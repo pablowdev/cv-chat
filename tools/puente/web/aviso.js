@@ -6754,7 +6754,8 @@ document.addEventListener('pointerdown', (ev) => {
         return;
       }
       known.set(id, d.embeds);
-      document.querySelectorAll('[data-msg-id="' + id + '"]').forEach(m => { defer(m, true); render(app, m, d.embeds); });
+      // (igual que al abrir el canal: solo si el mensaje tiene un enlace de afuera; un enlace al mismo chat ya tiene su tarjeta)
+      document.querySelectorAll('[data-msg-id="' + id + '"]').forEach(m => { if (!previewLinks(m).length) return; defer(m, true); render(app, m, d.embeds); });
     });
     // Al abrir la app Haven puede pedir sus vistas previas antes de que esto este listo, y llegan
     // despues de la de Discord: en un mensaje que ya tiene la de Discord, la de Haven no queda
