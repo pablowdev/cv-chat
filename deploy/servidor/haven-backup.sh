@@ -3,7 +3,7 @@
 # BACKUP_REMOTE: destino rclone (por defecto personal2:CV-respaldo-2, el Drive personal).
 #  - Base de datos: copia en caliente con la API de backup de SQLite (consistente
 #    aunque Haven este funcionando), comprimida con zstd.
-#  - Configuracion: docker-compose.yml, Caddyfile, .env, parches, herramientas,
+#  - Configuracion: docker-compose.yml, Caddyfile, .env, parches, herramientas, el tema,
 #    certificados de Caddy y archivos subidos a Haven.
 #  - Foro (/opt/foro, vBulletin) y sitio principal (/opt/sitio), si estan en este
 #    servidor: la base del foro en caliente (mariadb-dump) y su configuracion y codigo.
@@ -17,8 +17,9 @@
 # El registro va a /var/log/haven/backup.log (haven-backup.service) y la configuracion de rclone esta en
 # /etc/haven/rclone.conf (solo root).
 # Desde el 30/11/2026 lo que sube a Drive va cifrado con age para la clave publica /etc/haven/respaldo-age.pub: la
-# privada la guarda el dueño (no esta en el servidor) y sin ella no se puede abrir. En el servidor quedan tambien las
-# copias sin cifrar (backup-local, solo root). La configuracion lleva la firma de Android (apps-firma).
+# privada no va a Drive y sin ella no se puede abrir. En el servidor quedan tambien las copias sin cifrar
+# (backup-local, solo root). La configuracion lleva la firma de Android (apps-firma).
+# Como restaurar: deploy/servidor/RESTAURAR.md.
 set -eu
 umask 077
 cd /opt/haven
@@ -39,6 +40,10 @@ OUT=/opt/haven/backup-local
 TMPDB=haven-data/backup-en-curso.db
 
 echo "== $(date -u '+%F %T') inicio"
+# Despues de un reinicio del servidor el timer (Persistent) larga la copia enseguida: esperar a que Haven termine de
+# arrancar (hasta 5 minutos; si no, se intenta igual)
+i=0
+while [ "$(docker inspect -f '{{.State.Health.Status}}' haven 2>/dev/null)" != healthy ] && [ $i -lt 30 ]; do i=$((i + 1)); sleep 10; done
 rm -f "$TMPDB"
 docker exec -u node haven node -e "require('/app/node_modules/better-sqlite3')('/data/haven.db').backup('/data/backup-en-curso.db').then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})"
 zstd -q -T0 -10 --rm "$TMPDB" -o "$OUT/haven-db_$STAMP.db.zst"
@@ -47,8 +52,9 @@ tar --zstd -cf "$OUT/haven-config_$STAMP.tar.zst" \
   --exclude='haven-data/haven.db*' --exclude='haven-data/backups' --exclude='haven-data/backup-en-curso.db*' \
   --exclude='haven-data/media-cache' --exclude='haven-data/tmp-restore' --exclude='haven-data/uploads/discord' \
   docker-compose.yml Caddyfile .env patches tools haven-data caddy-data \
+  $( [ -d tema ] && echo tema ) \
   $( [ -d bacity-datos ] && echo bacity-datos bacity.env ) \
-  $( [ -d apps-firma ] && echo apps-firma )  # (BACITY, si esta: las cuentas del juego y su clave; la firma de Android)
+  $( [ -d apps-firma ] && echo apps-firma )  # (el tema y su fuente; BACITY: las cuentas del juego y su clave; la firma de Android)
 
 if [ -f /opt/foro/.env ]; then
   FORO_PWD=$(grep '^MARIADB_ROOT_PASSWORD=' /opt/foro/.env | cut -d= -f2-)
