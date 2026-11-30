@@ -297,12 +297,45 @@ function liquidarInvitaciones() {
 }
 
 // ── Primero en el ranking de Curveball ──
+// Desde el 30/11/2026 no se paga solo: el puntaje lo manda el navegador (tiene un tope por nivel, pero se puede
+// inventar uno creible). Queda pendiente (curveball_pendiente), se avisa a los administradores y lo aprueban o lo
+// rechazan en Admin → Economía (resolverCurveball, desde monedas.js). Uno por cuenta y por mes, como antes.
 function liquidarCurveball(ahora) {
   let top = null;
-  try { top = db.prepare('SELECT user_id u, puntaje FROM puente_curveball_puntajes ORDER BY puntaje DESC, actualizado ASC LIMIT 1').get(); } catch { return; } // (sin Curveball)
+  try { top = db.prepare('SELECT user_id u, nivel, puntaje FROM puente_curveball_puntajes ORDER BY puntaje DESC, actualizado ASC LIMIT 1').get(); } catch { return; } // (sin Curveball)
   if (!top || !(top.puntaje > Number(leer('curveball_record', 0)))) return;
   poner('curveball_record', top.puntaje);
-  pagar(top.u, REG.curveballPrimero, 'ranking-primero', 'juegos', `curveball-primero:${top.u}:${diaAR(ahora).slice(0, 7)}`, 'Primero en el ranking de Curveball');
+  const clave = `curveball-primero:${top.u}:${diaAR(ahora).slice(0, 7)}`;
+  if (!esCuenta(top.u) || db.prepare('SELECT 1 FROM puente_monedas_mov WHERE clave = ?').get(clave)) return; // (ya lo cobro este mes)
+  poner('curveball_pendiente', JSON.stringify({ u: top.u, puntaje: top.puntaje, nivel: top.nivel, clave, t: ahora }));
+  log(`monedas: record de Curveball de Haven #${top.u} (${top.puntaje}, nivel ${top.nivel}): el premio espera la aprobacion de un administrador`);
+  avisarAdmins('🏆 Récord nuevo en Curveball', `${top.puntaje} puntos en el nivel ${top.nivel}. El premio de ${REG.curveballPrimero} monedas espera tu aprobación en Admin → Economía.`);
+}
+function avisarAdmins(titulo, texto) {
+  let admins = [];
+  try { admins = db.prepare("SELECT id FROM users WHERE is_admin = 1 AND IFNULL(is_guest, 0) = 0 AND username != 'discord-historial'").all().map((r) => r.id); } catch { return; }
+  for (const id of admins) {
+    try { require('./campana.js').registrar(id, { origen: 'chat', titulo, texto, url: '/app', clave: 'curveball-premio-' + id + '-' + Date.now() }); } catch (err) { warn('monedas: campanita:', err.message); }
+    try { require('./avisos.js').avisarUsuario(id, { title: titulo, body: texto, url: '/app', tag: 'puente-curveball-premio' }); } catch { /* sin push */ }
+  }
+}
+// El premio que espera aprobacion (o null), con el nombre de la cuenta
+function curveballPendiente() {
+  let p = null;
+  try { p = JSON.parse(leer('curveball_pendiente', 'null')); } catch { return null; }
+  if (!p || !p.u) return null;
+  const u = db.prepare('SELECT COALESCE(display_name, username) nombre FROM users WHERE id = ?').get(Number(p.u));
+  return { ...p, nombre: u ? u.nombre : null, premio: REG.curveballPrimero };
+}
+// Aprobarlo (se paga) o rechazarlo; en los dos casos deja de estar pendiente
+function resolverCurveball(aprobar, adminId) {
+  const p = curveballPendiente();
+  if (!p) return { error: 'No hay ningún premio esperando.' };
+  db.prepare('DELETE FROM puente_monedas_estado WHERE clave = ?').run('curveball_pendiente');
+  if (!aprobar) { log(`monedas: premio de Curveball de Haven #${p.u} (${p.puntaje}) rechazado por Haven #${adminId}`); return { ok: true, pagado: false }; }
+  const r = pagar(p.u, REG.curveballPrimero, 'ranking-primero', 'juegos', p.clave, 'Primero en el ranking de Curveball');
+  log(`monedas: premio de Curveball de Haven #${p.u} (${p.puntaje}) aprobado por Haven #${adminId}`);
+  return { ok: true, pagado: !!(r && r.ok !== false) };
 }
 
 // ── Podio semanal de CS 1.6 ──
@@ -506,4 +539,4 @@ function setup(ctx) {
   setInterval(() => ciclo(), 10 * 60e3).unref?.();
 }
 
-module.exports = { setup, ciclo, REG, _pagoSuave: pagoSuave, _repartirCS16: repartirCS16, _liquidarForo: liquidarForo, _liquidarPasoForo: liquidarPasoForo };
+module.exports = { setup, ciclo, REG, curveballPendiente, resolverCurveball, _pagoSuave: pagoSuave, _repartirCS16: repartirCS16, _liquidarForo: liquidarForo, _liquidarPasoForo: liquidarPasoForo };

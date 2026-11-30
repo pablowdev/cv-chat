@@ -234,6 +234,16 @@ async function handle(req, res, p, u, h) {
     return h.json(res, 200, mias(user.id));
   }
   if (p !== '/puente/api/admin/monedas' && !p.startsWith('/puente/api/admin/monedas/')) return false;
+  // El premio de Curveball que espera aprobacion (monedas-fuentes.js): { aprobar: true|false }
+  if (p === '/puente/api/admin/monedas/curveball' && req.method === 'POST') {
+    const quien = h.sessionUser(req);
+    if (!quien) return h.json(res, 401, { error: 'sin sesion' });
+    const admin = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(quien.id);
+    if (!admin || !admin.is_admin) return h.json(res, 403, { error: 'solo administradores' });
+    const b = (await h.readJson(req)) || {};
+    const r = require('./monedas-fuentes.js').resolverCurveball(b.aprobar === true, quien.id);
+    return h.json(res, r.ok ? 200 : 400, r);
+  }
   if (req.method !== 'GET') return h.json(res, 405, { error: 'metodo' });
   const user = h.sessionUser(req);
   if (!user) return h.json(res, 401, { error: 'sin sesion' });
@@ -241,7 +251,11 @@ async function handle(req, res, p, u, h) {
   if (!yo || !yo.is_admin) return h.json(res, 403, { error: 'solo administradores' });
   res.setHeader('Cache-Control', 'no-store');
   const par = (k) => (u && u.searchParams ? u.searchParams.get(k) : null);
-  if (p === '/puente/api/admin/monedas') return h.json(res, 200, resumen());
+  if (p === '/puente/api/admin/monedas') {
+    let curveball = null;
+    try { curveball = require('./monedas-fuentes.js').curveballPendiente(); } catch { /* sin fuentes */ }
+    return h.json(res, 200, { ...resumen(), curveball });
+  }
   if (p === '/puente/api/admin/monedas/movimientos') return h.json(res, 200, movimientosAdmin({ q: par('q'), uid: par('uid'), origen: par('origen'), tipo: par('tipo'), n: par('n') }));
   if (p === '/puente/api/admin/monedas/saldos') return h.json(res, 200, saldosAdmin());
   if (p === '/puente/api/admin/monedas/origen') return h.json(res, 200, origenAdmin(par('periodo')));

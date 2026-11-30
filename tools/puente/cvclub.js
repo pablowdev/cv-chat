@@ -4,7 +4,8 @@
 // Asi lo tiene quien viene seguido: una persona activa junta 200 en una o dos semanas; la bienvenida sola no alcanza.
 //
 //  - Se paga desde la pastilla de las monedas. Dura 30 dias (si ya lo tenia, se suma al final).
-//  - Se renueva solo si alcanza (se puede apagar); 3 dias antes llega un aviso a la campanita.
+//  - Se renueva solo si alcanza (se puede apagar); 3 dias antes llega un aviso (campanita, celular y mail). A los del
+//    mes gratis, ademas, 10 dias antes (desde el 30/11/2026 su renovacion esta prendida por defecto).
 //  - Si se vence: lo elegido queda guardado pero no se ve (la forma del avatar vuelve al circulo hasta que renueve).
 //  - Quienes ya usaban algo de esto cuando se lanzo tienen el primer mes gratis (una sola vez).
 //  - Los invitados no.
@@ -23,6 +24,8 @@ function setup(ctx) {
   db.exec(`CREATE TABLE IF NOT EXISTS puente_cvclub (
     user_id INTEGER PRIMARY KEY, hasta INTEGER NOT NULL, auto INTEGER NOT NULL DEFAULT 1, desde INTEGER NOT NULL,
     gratis INTEGER NOT NULL DEFAULT 0, forma TEXT, avisado INTEGER, actualizado INTEGER NOT NULL)`);
+  // (el aviso de 10 dias antes, para los del mes gratis)
+  try { db.exec('ALTER TABLE puente_cvclub ADD COLUMN avisado10 INTEGER'); } catch { /* ya esta */ }
   regalarPrimerMes();
   // La forma del avatar: Haven la cambia por el socket (set-avatar-shape); sin CV Club solo se puede el circulo
   if (io) io.on('connection', (socket) => {
@@ -38,8 +41,8 @@ function setup(ctx) {
       next();
     });
   });
-  setInterval(() => { try { revisar(); } catch (err) { warn('cvclub:', err.message); } }, 10 * 60e3).unref?.();
-  setTimeout(() => { try { revisar(); } catch (err) { warn('cvclub:', err.message); } }, 90e3).unref?.();
+  setInterval(() => { try { revisar(); avisar10(); } catch (err) { warn('cvclub:', err.message); } }, 10 * 60e3).unref?.();
+  setTimeout(() => { try { revisar(); avisar10(); } catch (err) { warn('cvclub:', err.message); } }, 90e3).unref?.();
 }
 
 function activo(uid) {
@@ -65,6 +68,22 @@ function apagar(uid) {
   } catch { /* sin columna */ }
   if (io) io.emit('puente-perfil', { id: Number(uid) });
 }
+
+// El mismo aviso por mail, a quien tiene el email confirmado (con el boton que abre la pastilla de las monedas)
+function mandarMail(uid, asunto, titulo, parrafos, en) {
+  try {
+    const email = require('./email.js');
+    if (!email.on || !email.on()) return;
+    const em = email.status(Number(uid));
+    if (!em || !em.email || !em.confirmado) return;
+    const url = String(process.env.PUBLIC_URL || 'https://chat.circulovicioso.club').replace(/\/+$/, '') + '/app?monedas=1';
+    email.sendMail(em.email, asunto, titulo, parrafos, [en ? 'See my CV Club' : 'Ver mi CV Club', url],
+      en ? 'You get this because your CV Chat account has CV Club.' : 'Te llega porque tu cuenta de CV Chat tiene CV Club.', en ? { en: true } : {})
+      .catch((err) => warn('cvclub: mail:', err.message));
+  } catch (err) { warn('cvclub: mail:', err.message); }
+}
+const enIngles = (uid) => { try { return require('./email.js').idiomaDe(Number(uid)) === 'en'; } catch { return false; } };
+const diaAR = (t) => { const d = new Date(t - 3 * 3600e3); return d.getUTCDate() + '/' + (d.getUTCMonth() + 1); };
 
 function avisar(uid, titulo, texto) {
   try { require('./campana.js').registrar(Number(uid), { origen: 'chat', titulo, texto, url: '/app?monedas=1', clave: 'cvclub-' + uid + '-' + Date.now() }); } catch (err) { warn('cvclub: campanita:', err.message); }
@@ -102,8 +121,36 @@ function revisar() {
   for (const f of db.prepare('SELECT * FROM puente_cvclub WHERE hasta > ? AND hasta <= ? AND avisado IS NULL').all(ahora, ahora + 3 * DIA)) {
     db.prepare('UPDATE puente_cvclub SET avisado = ? WHERE user_id = ?').run(ahora, f.user_id);
     const s = M().saldo(f.user_id);
-    avisar(f.user_id, 'Tu CV Club se vence en 3 días', f.auto ? (s >= PRECIO ? `Se renueva solo: se cobran ${PRECIO} monedas.` : `Para renovarlo hacen falta ${PRECIO} monedas y tenés ${s}.`) : 'Renovalo desde la pastilla de monedas para no perder tu estilo.');
+    const texto = f.auto ? (s >= PRECIO ? `Se renueva solo: se cobran ${PRECIO} monedas.` : `Para renovarlo hacen falta ${PRECIO} monedas y tenés ${s}.`) : 'Renovalo desde la pastilla de monedas para no perder tu estilo.';
+    avisar(f.user_id, 'Tu CV Club se vence en 3 días', texto);
+    mandarAviso(f, s, 3);
   }
+}
+
+// A los del mes gratis, 10 dias antes de que termine: que se renueva solo (o como seguir) y como apagarlo
+function avisar10() {
+  const ahora = Date.now();
+  for (const f of db.prepare('SELECT * FROM puente_cvclub WHERE gratis = 1 AND hasta > ? AND hasta <= ? AND avisado10 IS NULL').all(ahora + 3 * DIA, ahora + 10 * DIA)) {
+    db.prepare('UPDATE puente_cvclub SET avisado10 = ? WHERE user_id = ?').run(ahora, f.user_id);
+    const s = M().saldo(f.user_id);
+    const texto = f.auto
+      ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} monedas. Si no lo querés, apagá la renovación en la pastilla de monedas.` : `Se renueva solo por ${PRECIO} monedas, y tenés ${s}. Si no lo querés, apagá la renovación en la pastilla de monedas.`)
+      : `Para seguir con tu estilo, prendé la renovación automática o pagalo (${PRECIO} monedas) desde la pastilla de monedas.`;
+    avisar(f.user_id, `Tu mes gratis de CV Club termina el ${diaAR(f.hasta)}`, texto);
+    mandarAviso(f, s, 10);
+  }
+}
+// El mail de los avisos de 10 y de 3 dias
+function mandarAviso(f, s, dias) {
+  const en = enIngles(f.user_id), fecha = diaAR(f.hasta), gratis = !!f.gratis;
+  if (en) {
+    const que = gratis ? `Your free month of CV Club ends on ${fecha}` : `Your CV Club ends on ${fecha}`;
+    const parr = [`${que} (in ${dias} days).`, f.auto ? (s >= PRECIO ? `It renews by itself for ${PRECIO} coins (you have ${s}). If you don't want it, turn off the renewal from the coins pill.` : `It renews by itself for ${PRECIO} coins, but you have ${s}. Earn the rest by chatting and playing, or turn off the renewal from the coins pill.`) : `To keep your name style, banner, theme and avatar shape, turn on the automatic renewal or pay it (${PRECIO} coins) from the coins pill.`];
+    return mandarMail(f.user_id, que, 'CV Club', parr, true);
+  }
+  const que = gratis ? `Tu mes gratis de CV Club termina el ${fecha}` : `Tu CV Club se vence el ${fecha}`;
+  const parr = [`${que} (en ${dias} días).`, f.auto ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} monedas (tenés ${s}). Si no lo querés, apagá la renovación desde la pastilla de monedas.` : `Se renueva solo por ${PRECIO} monedas, pero tenés ${s}. Juntá lo que falta charlando y jugando, o apagá la renovación desde la pastilla de monedas.`) : `Para seguir con el estilo de tu nombre, el banner, el tema y la forma del avatar, prendé la renovación automática o pagalo (${PRECIO} monedas) desde la pastilla de monedas.`];
+  mandarMail(f.user_id, que, 'CV Club', parr, false);
 }
 
 // Los que ya usaban algo de esto: el primer mes gratis, una sola vez

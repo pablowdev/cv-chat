@@ -352,6 +352,23 @@
       }));
       frag.appendChild(sp);
     }
+    // el premio de Curveball (desde el 30/11/2026 no se paga solo: el puntaje lo manda el navegador)
+    if (d.curveball) {
+      var c = d.curveball, sc = seccion('Premio de Curveball para aprobar');
+      sc.appendChild(el('p', 'c2-sub ec-sub', (c.nombre || ('#' + c.u)) + ' hizo ' + num(c.puntaje) + ' puntos (nivel ' + c.nivel + '), el récord nuevo. ' +
+        'El puntaje lo manda el navegador: si te parece creíble, aprobá el premio de ' + num(c.premio) + ' monedas.'));
+      var acc = el('div', 'ec-filas');
+      var resolver = function (aprobar) {
+        return function () {
+          var bs = acc.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+          fetch(API + '/curveball', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ aprobar: aprobar }) })
+            .then(function () { cargar(true); }, function () { for (var j = 0; j < bs.length; j++) bs[j].disabled = false; });
+        };
+      };
+      acc.append(boton('Aprobar el premio', 'ec-ir', resolver(true)), boton('Rechazarlo', 'ec-ir rojo', resolver(false)));
+      sc.appendChild(acc);
+      frag.appendChild(sc);
+    }
     var t = el('div', 'c2-tiles');
     t.append(
       tile('Cuentas con monedas', num(d.cuentas)),
