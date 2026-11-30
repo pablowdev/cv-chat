@@ -1388,6 +1388,8 @@ async function handle(req, res) {
     const h = handoffs.get(code);
     handoffs.delete(code); // un solo uso
     if (!h || h.exp < Date.now()) return json(res, 404, { error: 'El paso caducó. Volvé a tocar "Entrar con Discord".' });
+    // Con la app de codigos (TOTP de Haven): siempre su codigo, como al entrar con la contraseña (dospasos.js)
+    if (dospasos.on() && dospasos.tieneTotp(h.user.id)) return json(res, 200, dospasos.pedirApp(h.user.id, { token: h.token, user: h.user }));
     if (dospasos.on() && !dospasos.confiable(req, h.user.id)) return json(res, 200, await dospasos.pedir(req, h.user.id, { token: h.token, user: h.user }));
     return json(res, 200, { token: h.token, user: h.user });
   }

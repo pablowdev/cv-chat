@@ -1,6 +1,7 @@
 // El codigo por email al entrar desde un dispositivo nuevo (dospasos.js). Cuando el servidor contesta
 // { puenteCodigo, ticket } en vez de la sesion, se pide el codigo aca, y la pagina (el inicio de sesion
 // de Haven, o entrar con Discord o el foro) recibe la sesion como siempre: no se entera del paso.
+// Con { app: true } (entrar con Discord o el foro a una cuenta con la app de codigos) pide el codigo de la app.
 (function () {
   'use strict';
   if (window.__puenteCodigo) return;
@@ -79,7 +80,28 @@
         b.addEventListener('click', ir);
         i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(); });
       }
-      if (paso.sinEmail) sinEmail(); else codigo(paso.email);
+      function app() {
+        box.textContent = '';
+        box.append(el('h2', null, 'Código de tu app'),
+          el('p', null, 'Tu cuenta tiene la verificación en dos pasos con una app de códigos. Poné el código de 6 números que muestra la app, o uno de tus códigos de respaldo.'));
+        const i = el('input'); i.autocomplete = 'one-time-code'; i.maxLength = 9; i.placeholder = '000000'; i.spellcheck = false;
+        const b = el('button', null, 'Entrar'); b.type = 'button';
+        box.append(i, el('div', 'pc-error'), b, cancelar);
+        setTimeout(() => i.focus(), 50);
+        const ir = async () => {
+          const c = i.value.replace(/\s/g, '');
+          if (!/^\d{6}$/.test(c) && c.replace(/[^A-Za-z0-9]/g, '').length !== 8) return error('El código de la app tiene 6 números (el de respaldo, 8 letras y números).');
+          b.disabled = true; error('');
+          const r = await post('', { ticket: paso.ticket, codigo: c });
+          b.disabled = false;
+          if (!r.ok) { error(r.d.error || 'No se pudo.'); if (/Se venció|Demasiados/.test(r.d.error || '')) b.disabled = true; else i.select(); return; }
+          o.remove(); resolve(r.d);
+        };
+        b.addEventListener('click', ir);
+        i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(); });
+        i.addEventListener('input', () => { if (/^\d{6}$/.test(i.value.replace(/\s/g, ''))) ir(); });
+      }
+      if (paso.app) app(); else if (paso.sinEmail) sinEmail(); else codigo(paso.email);
     });
   }
 

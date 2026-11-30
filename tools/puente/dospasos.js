@@ -11,6 +11,8 @@
 //   POST /puente/api/auth/codigo/reenviar   { ticket }
 //   POST /puente/api/auth/codigo/email      { ticket, email }   (cuenta sin email: se manda ahi, y queda confirmado)
 // "Entrar con un codigo por mail" (clave.js) usa el mismo paso, con tickets fijos (el mail no se cambia)
+// Entrar con Discord o con el foro a una cuenta con la app de codigos: el mismo paso pide el codigo de la app
+// ({ puenteCodigo, ticket, app }), siempre, como el inicio de sesion de Haven.
 // y señuelos para las cuentas que no existen o no pueden entrar asi.
 // Una cuenta nueva (registrarse) deja recordado el dispositivo donde se creo.
 
@@ -112,12 +114,59 @@ function senuelo() {
   return ticket;
 }
 
+// Entrar con Discord o con el foro a una cuenta con la app de codigos (TOTP de Haven): siempre se pide el codigo
+// de la app, como al entrar con la contraseña. Con las reglas de Haven (auth.js): cada codigo sirve una vez, 10
+// errores en 15 minutos frenan la cuenta (los mismos que cuentan en su inicio de sesion) y vale un codigo de respaldo.
+function pedirApp(userId, final) {
+  const ticket = crypto.randomBytes(24).toString('base64url');
+  tickets.set(ticket, { userId, final, app: true, exp: Date.now() + CODIGO_MS, intentos: 0, enviados: 0 });
+  return { puenteCodigo: true, ticket, app: true };
+}
+function codigoApp(req, res, json, t, ticket, dato) {
+  let auth, OTPAuth;
+  try { auth = require('/app/src/auth'); OTPAuth = require('/app/node_modules/otpauth'); } catch (err) {
+    warn('dos pasos (app de codigos):', err.message);
+    return json(res, 503, { error: 'Ahora no se puede revisar el código de la app. Entrá con tu usuario y contraseña.' });
+  }
+  if (auth.totpLimited(t.userId)) return json(res, 429, { error: 'Demasiados códigos equivocados. Esperá unos minutos y volvé a iniciar sesión.' });
+  if (++t.intentos > INTENTOS) { tickets.delete(ticket); return json(res, 429, { error: 'Demasiados intentos: volvé a iniciar sesión.' }); }
+  const u = db.prepare('SELECT username, totp_enabled, totp_secret FROM users WHERE id = ?').get(t.userId);
+  if (!u || !u.totp_enabled || !u.totp_secret) { tickets.delete(ticket); return json(res, 404, { error: 'Se venció el paso: volvé a iniciar sesión.' }); }
+  const code = String(dato || '').replace(/\s/g, '');
+  const totp = new OTPAuth.TOTP({ issuer: 'Haven', label: u.username, algorithm: 'SHA1', digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(u.totp_secret) });
+  const ok = (/^\d{6}$/.test(code) && auth.acceptTotpCode(t.userId, totp, code)) || usarRespaldo(t.userId, code);
+  if (!ok) { auth.noteTotpFail(t.userId); return json(res, 400, { error: 'Ese código no es. Poné el que muestra ahora la app.' }); }
+  tickets.delete(ticket);
+  res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], recordar(req, t.userId)));
+  log(`dos pasos: codigo de la app verificado para Haven #${t.userId} (entrar con Discord o el foro)`);
+  return json(res, 200, t.final);
+}
+// Un codigo de respaldo de Haven (XXXX-XXXX, guardado con sha256 en totp_backup_codes): sirve una vez
+function usarRespaldo(userId, code) {
+  const n = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (n.length !== 8) return false;
+  const buscado = Buffer.from(sha(n.slice(0, 4) + '-' + n.slice(4)), 'hex');
+  for (const bc of db.prepare('SELECT id, code_hash FROM totp_backup_codes WHERE user_id = ? AND used = 0').all(userId)) {
+    const h = Buffer.from(String(bc.code_hash || ''), 'hex');
+    if (h.length === buscado.length && crypto.timingSafeEqual(h, buscado)) {
+      db.prepare('UPDATE totp_backup_codes SET used = 1 WHERE id = ?').run(bc.id);
+      log(`dos pasos: codigo de respaldo usado por Haven #${userId}`);
+      return true;
+    }
+  }
+  return false;
+}
+
 async function handle(req, res, p, h) {
   const { json, readJson } = h;
   if (!['/puente/api/auth/codigo', '/puente/api/auth/codigo/reenviar', '/puente/api/auth/codigo/email'].includes(p) || req.method !== 'POST') return false;
   const body = await readJson(req) || {};
   const t = tickets.get(String(body.ticket || ''));
   if (!t || t.exp < Date.now()) return json(res, 404, { error: 'Se venció el paso: volvé a iniciar sesión.' });
+  if (t.app) {
+    if (p !== '/puente/api/auth/codigo') return json(res, 400, { error: 'Este paso es con el código de tu app.' });
+    return codigoApp(req, res, json, t, String(body.ticket), body.codigo);
+  }
   if (p === '/puente/api/auth/codigo/reenviar') {
     if (!t.para) return json(res, 400, { error: 'Poné tu email primero.' });
     if (t.enviados >= (t.fijo ? 2 : 4)) return json(res, 429, { error: 'Ya te mandamos varios códigos: revisá tu correo (y la carpeta de spam), o volvé a iniciar sesión en un rato.' });
@@ -203,4 +252,4 @@ function alRegistrar(req, res) {
   envolver(req, res, (d, status) => (status < 300 && d && d.token && d.user && d.user.id ? { cookie: recordar(req, d.user.id) } : null));
 }
 
-module.exports = { setup, on, handle, confiable, recordar, pedir, senuelo, alEntrar, alTotp, alRegistrar, tieneTotp, envolver };
+module.exports = { setup, on, handle, confiable, recordar, pedir, pedirApp, senuelo, alEntrar, alTotp, alRegistrar, tieneTotp, envolver };

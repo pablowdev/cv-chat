@@ -257,7 +257,8 @@ async function handle(req, res, p, u) {
         const r = login(f);
         // En un dispositivo nuevo no entra sola: pide el codigo al iniciar sesion (dospasos.js)
         const dp = require('./dospasos.js');
-        if (r.listo) { const uid = h.takeHandoff(r.listo); if (uid && (!dp.on() || dp.confiable(req, uid))) cuenta.open(req, res, uid); }
+        // Con la app de codigos tampoco entra sola: la pide el inicio de sesion
+        if (r.listo) { const uid = h.takeHandoff(r.listo); if (uid && (!dp.on() || (dp.confiable(req, uid) && !dp.tieneTotp(uid)))) cuenta.open(req, res, uid); }
       }
       return go(entry.volver);
     }
