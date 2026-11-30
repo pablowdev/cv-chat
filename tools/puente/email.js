@@ -168,8 +168,12 @@ const enElDia = () => db.prepare('SELECT COUNT(*) n FROM puente_email_envios WHE
 // Los que salieron de verdad por cada servicio en las ultimas 24 horas (todos, tambien los codigos y
 // los avisos que no se anotan en puente_email_envios). Para Resend vale la cuenta mas alta de las dos
 const salidos = (via) => db.prepare('SELECT COUNT(*) n FROM puente_email_salidos WHERE via = ? AND enviado > ?').get(via, Date.now() - DIA_MS).n;
-const lugarResend = () => Math.max(salidos('resend'), enElDia()) < DAILY_CAP;
-const lugarBrevo = () => !!brevo && salidos('brevo') < BREVO_CAP;
+// Los ultimos lugares del dia son solo para los codigos de entrada (opts.codigo): los demas mails paran antes, asi
+// nadie puede agotar el cupo pidiendo confirmaciones o recuperaciones y dejar a todos sin poder entrar
+// (el domingo el resumen semanal llega a ~305 mails: con esto, despues siguen quedando lugares para los demas)
+const RESERVA_CODIGOS = 15, RESERVA_CODIGOS_BREVO = 25;
+const lugarResend = (codigo) => Math.max(salidos('resend'), enElDia()) < DAILY_CAP - (codigo ? 0 : RESERVA_CODIGOS);
+const lugarBrevo = (codigo) => !!brevo && salidos('brevo') < BREVO_CAP - (codigo ? 0 : RESERVA_CODIGOS_BREVO);
 // Si un envio masivo puede mandar uno mas sin comerse la reserva de los mails importantes
 const hayLugarMasivo = () => enElDia() < CUPO_MASIVO + (brevo ? CUPO_MASIVO_BREVO : 0);
 
@@ -206,8 +210,9 @@ async function porBrevo(to, subject, html, text, headers) {
 // paragraphs: textos; para el resumen semanal (resumen-semanal.js) tambien { titulo } (un subtitulo) y { texto, url }
 // (una linea que es un enlace). opts.baja: el enlace para dejar de recibir ese mail (abajo y en List-Unsubscribe)
 async function sendMail(to, subject, title, paragraphs, button, footer, opts = {}) {
-  if (!lugarResend() && !lugarBrevo()) {
-    warn('email: se llego al limite de mails del dia; no se manda');
+  const codigo = !!opts.codigo;
+  if (!lugarResend(codigo) && !lugarBrevo(codigo)) {
+    warn(`email: se llego al limite de mails del dia${codigo ? '' : ' (fuera de la reserva para codigos)'}; no se manda`);
     return false;
   }
   const name = appName();
@@ -230,8 +235,8 @@ ${paragraphs.map(p => typeof p === 'string' ? `<tr><td style="font-size:15px;lin
   const headers = opts.baja ? { 'List-Unsubscribe': `<${opts.baja}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : null;
   // Primero Resend; si no tiene lugar o falla, Brevo
   let via = null;
-  if (lugarResend() && await porResend(to, subject, html, text, headers)) via = 'resend';
-  else if (lugarBrevo() && await porBrevo(to, subject, html, text, headers)) via = 'brevo';
+  if (lugarResend(codigo) && await porResend(to, subject, html, text, headers)) via = 'resend';
+  else if (lugarBrevo(codigo) && await porBrevo(to, subject, html, text, headers)) via = 'brevo';
   if (!via) return false;
   db.prepare('INSERT INTO puente_email_salidos (enviado, via) VALUES (?, ?)').run(Date.now(), via);
   db.prepare('DELETE FROM puente_email_salidos WHERE enviado < ?').run(Date.now() - 2 * DIA_MS);

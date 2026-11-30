@@ -6513,18 +6513,24 @@ document.addEventListener('pointerdown', (ev) => {
   // ── Texto con el formato de Discord (negrita, cursiva, citas, enlaces...) ──
   function md(raw) {
     const keep = [];
-    let s = String(raw || '').replace(/\\([\\`*_{}[\]()#+\-.!~|>:@<='"])/g, (m, c) => { keep.push(c); return '\u0000' + (keep.length - 1) + '\u0000'; });
+    let s = String(raw || '').replace(/[\u0000-\u0002]/g, '').replace(/\\([\\`*_{}[\]()#+\-.!~|>:@<='"])/g, (m, c) => { keep.push(c); return '\u0000' + (keep.length - 1) + '\u0000'; });
     s = esc(s);
     const code = [];
     s = s.replace(/`([^`\n]+)`/g, (m, c) => { code.push(c); return '\u0001' + (code.length - 1) + '\u0001'; });
-    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer" data-embed-deferred="puente">${t}</a>`);
-    s = s.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (m, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener noreferrer" data-embed-deferred="puente">${u}</a>`);
-    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<u>$1</u>')
+    // Los enlaces ya armados se guardan aparte (marcador \u0002): asi el paso de las direcciones sueltas y la
+    // negrita no se meten adentro de un atributo (una direccion dentro de otra rompia las comillas del href).
+    const hechos = [];
+    const guardar = html => '\u0002' + (hechos.push(html) - 1) + '\u0002';
+    const enf = x => x.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<u>$1</u>')
       .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/(^|[^\w_])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>')
       .replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
+    s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)\u0002]+)\)/g, (m, t, u) => guardar(`<a href="${u}" target="_blank" rel="noopener noreferrer" data-embed-deferred="puente">${enf(t)}</a>`));
+    s = s.replace(/(^|[\s(>])(https?:\/\/[^\s<)\u0002]+)/g, (m, p, u) => p + guardar(`<a href="${u}" target="_blank" rel="noopener noreferrer" data-embed-deferred="puente">${u}</a>`));
+    s = enf(s);
     // Citas: lineas que empiezan con "> "
     s = s.split('\n').map(l => (/^&gt; ?/.test(l) ? '<span class="pe-quote">' + l.replace(/^&gt; ?/, '') + '</span>' : l)).join('\n');
     s = s.replace(/\n/g, '<br>').replace(/<\/span><br><span class="pe-quote">/g, '<br>');
+    for (let v = 0; v < 4 && s.includes('\u0002'); v++) s = s.replace(/\u0002(\d+)\u0002/g, (m, i) => hechos[Number(i)] || '');
     s = s.replace(/\u0001(\d+)\u0001/g, (m, i) => '<code>' + code[i] + '</code>');
     return s.replace(/\u0000(\d+)\u0000/g, (m, i) => esc(keep[i]));
   }

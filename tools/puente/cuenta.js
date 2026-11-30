@@ -305,7 +305,7 @@ async function handle(req, res, p, u) {
     const volver = safeReturn(body.volver, `https://${dominio}/cuenta`);
     if (con === 'discord') {
       if (!h.discord.on()) return json(res, 503, { error: 'La vinculación con Discord no está disponible ahora.' });
-      return json(res, 200, { url: h.discord.start(user.id, volver) });
+      return json(res, 200, { url: h.discord.start(user.id, volver, res) });
     }
     if (!h.foro.on()) return json(res, 503, { error: 'La vinculación con el foro no está disponible ahora.' });
     return json(res, 200, { url: h.foro.start(res, 'vincular', user, volver) });
@@ -374,4 +374,15 @@ async function handle(req, res, p, u) {
   return false;
 }
 
-module.exports = { setup, handle, on, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio };
+// Para las cookies de "vincular" (Discord, foro): empezado en el chat quedan solo en el chat; empezado en otro lugar
+// del dominio (la pagina "Mi cuenta" de la web, en <dominio>) van para todo el dominio, porque la vuelta llega siempre
+// al chat. siempre: para borrarlas (tambien la que se puso para todo el dominio)
+function dominioCookie(req, siempre = false) {
+  const host = String((req && req.headers && req.headers.host) || '').split(':')[0].toLowerCase();
+  if (!dominio || !(host === dominio || host.endsWith('.' + dominio))) return '';
+  let chat = '';
+  try { chat = new URL(publicUrl).hostname.toLowerCase(); } catch { /* sin PUBLIC_URL */ }
+  return siempre || host !== chat ? `; Domain=${dominio}` : '';
+}
+
+module.exports = { setup, handle, on, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio, dominioCookie };

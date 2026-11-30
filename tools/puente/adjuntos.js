@@ -18,6 +18,10 @@ const MAX_BYTES = Number(process.env.PUENTE_ADJUNTO_MAX_MB || 100) * 1024 * 1024
 const MIN_FREE_BYTES = Number(process.env.PUENTE_DISCO_MIN_LIBRE_GB || 5) * 1024 ** 3;
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp']);
 const EXT_ALIASES = { jfif: 'jpg', jpe: 'jpg' };
+// Solo estas extensiones se guardan como vienen. Cualquier otra (html, svg, js, xml...) queda .bin: se descarga y
+// nunca se muestra en el chat, que comparte el dominio con la sesion.
+const EXT_OK = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'heic', 'mp4', 'mov', 'm4v', 'webm', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'm4a', 'flac', 'aac',
+  'pdf', 'epub', 'mobi', 'txt', 'srt', 'md', 'csv', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'zip', 'rar', '7z', 'gz', 'tar', 'torrent', 'wad', 'bin']);
 
 let ready = false;
 function ensureDir() {
@@ -27,7 +31,8 @@ function ensureDir() {
 function extOf(name) {
   const m = String(name || '').toLowerCase().match(/\.([a-z0-9]{1,8})$/);
   const ext = m ? m[1] : 'bin';
-  return EXT_ALIASES[ext] || ext;
+  const e = EXT_ALIASES[ext] || ext;
+  return EXT_OK.has(e) ? e : 'bin';
 }
 
 // La extension de una foto segun lo que es de verdad (una PNG que se llama .jpg, como las que manda el celular a

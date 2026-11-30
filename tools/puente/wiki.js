@@ -83,15 +83,22 @@ function urlSegura(u, imagen) {
 // Markdown (lo de siempre: titulos, negrita, cursiva, listas, citas, enlaces, fotos, codigo).
 // Todo se escapa primero: no pasa HTML de nadie.
 function inline(t) {
-  const codes = [];
-  t = esc(t).replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
-  t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, u) => { const s = urlSegura(u.replace(/&amp;/g, '&'), true); return s ? `<img src="${esc(s)}" alt="${alt}" loading="lazy">` : m; });
-  t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, u) => { const s = urlSegura(u.replace(/&amp;/g, '&'), false); return s ? `<a href="${esc(s)}"${/^https?:/.test(s) ? ' target="_blank" rel="noopener nofollow"' : ''}>${txt}</a>` : m; });
-  t = t.replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (m, pre, u) => `${pre}<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`);
-  t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
-  t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>').replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
-  t = t.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
-  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+  // Lo ya convertido en HTML (codigo, fotos, enlaces) se guarda aparte con un marcador, asi los pasos
+  // siguientes (enlaces sueltos, negrita) no pueden meterse adentro de una etiqueta ni romper sus comillas.
+  const guardado = [];
+  const guardar = html => `\u0001${guardado.push(html) - 1}\u0001`;
+  const sinMarcas = x => x.replace(/\u0001\d+\u0001/g, '');
+  const enfasis = x => x.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>').replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>')
+    .replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+  t = esc(String(t).replace(/\u0001/g, ''));
+  t = t.replace(/`([^`\n]+)`/g, (_, c) => guardar(`<code>${c}</code>`));
+  t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, u) => { const s = urlSegura(u.replace(/&amp;/g, '&'), true); return s ? guardar(`<img src="${esc(s)}" alt="${sinMarcas(alt)}" loading="lazy">`) : m; });
+  t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, u) => { const s = urlSegura(u.replace(/&amp;/g, '&'), false); return s ? guardar(`<a href="${esc(s)}"${/^https?:/.test(s) ? ' target="_blank" rel="noopener nofollow"' : ''}>${enfasis(txt)}</a>`) : m; });
+  t = t.replace(/(^|[\s(])(https?:\/\/[^\s<\u0001]+[^\s<\u0001.,;:!?)\]'"])/g, (m, pre, u) => pre + guardar(`<a href="${u}" target="_blank" rel="noopener nofollow">${u}</a>`));
+  t = enfasis(t);
+  for (let vuelta = 0; vuelta < 4 && t.includes('\u0001'); vuelta++) t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => guardado[Number(i)] || '');
+  return t;
 }
 function markdown(md) {
   const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');

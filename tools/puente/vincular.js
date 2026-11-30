@@ -149,7 +149,7 @@ function setup(ctx) {
       on: () => !!(clientId && clientSecret),
       info: (userId) => { const l = db.prepare('SELECT discord_user_id, discord_username, discord_global_name, discord_avatar FROM puente_vinculos WHERE haven_user_id = ?').get(userId);
         return l ? { nombre: l.discord_global_name || l.discord_username, usuario: l.discord_username, avatar: l.discord_avatar ? `https://cdn.discordapp.com/avatars/${l.discord_user_id}/${l.discord_avatar}.png?size=128` : null } : null; },
-      start: (userId, volver) => authorizeUrl({ purpose: 'link', userId, volver }, email.on() ? 'identify email' : 'identify'),
+      start: (userId, volver, res) => authorizeUrl({ purpose: 'link', userId, volver }, email.on() ? 'identify email' : 'identify', res),
       unlink: (userId) => {
         const l = db.prepare('SELECT discord_user_id FROM puente_vinculos WHERE haven_user_id = ?').get(userId);
         if (!l) return 0;
@@ -1284,7 +1284,7 @@ async function handle(req, res) {
     const now = Date.now();
     for (const [k, v] of states) if (v.exp < now) states.delete(k);
     const state = crypto.randomBytes(24).toString('hex');
-    return json(res, 200, { url: authorizeUrl({ purpose: 'link', userId: user.id }, email.on() ? 'identify email' : 'identify') });
+    return json(res, 200, { url: authorizeUrl({ purpose: 'link', userId: user.id }, email.on() ? 'identify email' : 'identify', res) });
   }
 
   if (p === '/puente/api/desvincular' && req.method === 'POST') {
@@ -1300,7 +1300,7 @@ async function handle(req, res) {
 
   if (p === '/puente/api/recuperar/iniciar' && req.method === 'POST') {
     if (!clientId || !clientSecret) return json(res, 503, { error: 'La recuperación todavía no está configurada en el servidor.' });
-    return json(res, 200, { url: authorizeUrl({ purpose: 'recover' }) });
+    return json(res, 200, { url: authorizeUrl({ purpose: 'recover' }, 'identify', res) });
   }
 
   if (p === '/puente/api/recuperar/estado' && req.method === 'GET') {
@@ -1372,7 +1372,7 @@ async function handle(req, res) {
     }
     if (p === '/puente/api/email/discord' && req.method === 'POST') {
       if (!clientId || !clientSecret) return json(res, 503, { error: 'Discord no está configurado en el servidor.' });
-      return json(res, 200, { url: authorizeUrl({ purpose: 'email', userId: user.id }, 'identify email') });
+      return json(res, 200, { url: authorizeUrl({ purpose: 'email', userId: user.id }, 'identify email', res) });
     }
     return send(res, 404, 'text/plain', 'No encontrado');
   }
@@ -1380,7 +1380,7 @@ async function handle(req, res) {
   // ── Entrar con Discord ──
   if (p === '/puente/api/entrar/iniciar' && req.method === 'POST') {
     if (!clientId || !clientSecret || !generateToken) return json(res, 503, { error: 'Entrar con Discord todavía no está configurado en el servidor.' });
-    return json(res, 200, { url: authorizeUrl({ purpose: 'login' }, 'identify email') });
+    return json(res, 200, { url: authorizeUrl({ purpose: 'login' }, 'identify email', res) });
   }
   if (p === '/puente/api/entrar/sesion' && req.method === 'POST') {
     const body = await readJson(req);
@@ -1469,6 +1469,14 @@ async function handle(req, res) {
       : `${entry && entry.purpose === 'login' ? '/puente/entrar' : '/puente/vincular'}?${new URLSearchParams(params)}` });
     if (u.searchParams.get('error')) return back({ error: 'cancelado' });
     if (!entry || entry.exp < Date.now()) return back({ error: 'caducado' });
+    // Atado al navegador que lo empezo (cookie puente_discord = state). Si no, alguien podia mandarle su enlace de
+    // Discord a otra persona y quedarse con el Discord (y el email) de ella. Vincular y confirmar el email lo exigen;
+    // entrar y recuperar, no (ahi no hay nada que robar, y en el celular la vuelta puede abrir otro navegador).
+    const cDiscord = ((req.headers.cookie || '').match(/(?:^|;\s*)puente_discord=([^;]+)/) || [])[1] || '';
+    const borrarDiscord = 'puente_discord=; Path=/puente/discord; Max-Age=0; HttpOnly; Secure; SameSite=Lax', dcDiscord = cuenta.dominioCookie(req, true);
+    res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], borrarDiscord, ...(dcDiscord ? [borrarDiscord + dcDiscord] : [])));
+    if (cDiscord && cDiscord !== state) return back({ error: 'caducado' });
+    if (!cDiscord && (entry.purpose === 'link' || entry.purpose === 'email')) { warn(`OAuth: vuelta de Discord sin la cookie del navegador que lo empezo (${entry.purpose}, Haven #${entry.userId})`); return back({ error: 'caducado' }); }
     const code = u.searchParams.get('code');
     if (!code) return back({ error: 'cancelado' });
 
@@ -1893,12 +1901,13 @@ function members() {
 
 function redirectUri() { return `${publicUrl}/puente/discord/callback`; }
 
-function authorizeUrl(entry, scope = 'identify') {
+function authorizeUrl(entry, scope = 'identify', res = null) {
   const now = Date.now();
   for (const [k, v] of states) if (v.exp < now) states.delete(k);
   for (const [k, v] of recoveries) if (v.exp < now) recoveries.delete(k);
   const state = crypto.randomBytes(24).toString('hex');
   states.set(state, { ...entry, exp: now + STATE_TTL_MS });
+  if (res) res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], `puente_discord=${state}; Path=/puente/discord; Max-Age=${Math.round(STATE_TTL_MS / 1000)}; HttpOnly; Secure; SameSite=Lax${cuenta.dominioCookie(res.req)}`));
   const q = new URLSearchParams({ client_id: clientId, response_type: 'code', scope, redirect_uri: redirectUri(), state, prompt: 'consent' });
   return `https://discord.com/oauth2/authorize?${q}`;
 }

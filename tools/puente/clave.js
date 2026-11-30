@@ -110,10 +110,10 @@ async function mandarCodigo(user, para) {
   const abrir = 'https://chat.' + (dominio() || 'circulovicioso.club') + '/app';
   if (email.idiomaDe(user.id) === 'en') return email.sendMail(para, `${codigo} is your code to set a password`, 'Your code to set a password',
     [`Hi ${user.username}: you asked to set a password on your ${appName()} account.`, `Your code is: ${codigo}`, "It expires in 10 minutes. If this wasn't you, don't share it with anyone."],
-    ['Open CV Chat', abrir], "You're getting this email because someone with your session open asked to set a password.", { en: true });
+    ['Open CV Chat', abrir], "You're getting this email because someone with your session open asked to set a password.", { en: true, codigo: true });
   return email.sendMail(para, `${codigo} es tu código para poner tu contraseña`, 'Tu código para poner una contraseña',
     [`Hola ${user.username}: pediste poner una contraseña en tu cuenta de ${appName()}.`, `Tu código es: ${codigo}`, 'Vence en 10 minutos. Si no fuiste vos, no lo compartas con nadie.'],
-    ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/app'], 'Te llega este mail porque alguien con tu sesión abierta pidió poner una contraseña.');
+    ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/app'], 'Te llega este mail porque alguien con tu sesión abierta pidió poner una contraseña.', { codigo: true });
 }
 
 async function handle(req, res, p, u, h) {

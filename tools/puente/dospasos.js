@@ -79,11 +79,11 @@ async function mandarCodigo(t) {
   if (email.idiomaDe(t.userId) === 'en') {
     return email.sendMail(t.para, `${codigo} is your code to sign in to ${appName()}`, 'Your sign-in code',
       [`Hi ${u.username || ''}: someone (probably you) is signing in to your Círculo Vicioso account from a new device.`, `Your code is: ${codigo}`, "It expires in 10 minutes. If this wasn't you, don't share it with anyone and change your password."],
-      ['Open CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/'], "You're getting this email because your account asks for a code when signing in from a new device.", { en: true });
+      ['Open CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/'], "You're getting this email because your account asks for a code when signing in from a new device.", { en: true, codigo: true });
   }
   const ok = await email.sendMail(t.para, `${codigo} es tu código para entrar a ${appName()}`, 'Tu código para entrar',
     [`Hola ${u.username || ''}: alguien (seguramente vos) está entrando a tu cuenta de Círculo Vicioso desde un dispositivo nuevo.`, `Tu código es: ${codigo}`, 'Vence en 10 minutos. Si no fuiste vos, no lo compartas con nadie y cambiá tu contraseña.'],
-    ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/'], 'Te llega este mail porque la cuenta pide un código al entrar desde un dispositivo nuevo.');
+    ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/'], 'Te llega este mail porque la cuenta pide un código al entrar desde un dispositivo nuevo.', { codigo: true });
   return ok;
 }
 
@@ -96,8 +96,9 @@ async function pedir(req, userId, final, opts = {}) {
   const ticket = crypto.randomBytes(24).toString('base64url');
   tickets.set(ticket, t);
   const em = email.status(userId);
-  if (!em.email) return { puenteCodigo: true, ticket, sinEmail: true };
+  if (!em.email) { t.sinEmail = true; return { puenteCodigo: true, ticket, sinEmail: true }; }
   t.para = em.email;
+  t.emailConfirmado = !!em.confirmado;
   // Sin confirmar: poner el codigo que llego ahi tambien lo confirma
   if (!em.confirmado) t.nuevoEmail = em.email;
   const ok = await mandarCodigo(t);
@@ -127,6 +128,10 @@ async function handle(req, res, p, h) {
   if (p === '/puente/api/auth/codigo/email') {
     // Entrar con un codigo por mail: va solo al email confirmado de la cuenta
     if (t.fijo) return json(res, 403, { error: 'Para entrar con un código, la cuenta necesita un email confirmado.' });
+    // Solo para la cuenta sin email, o con uno sin confirmar (por si lo escribio mal). Un email confirmado no se
+    // cambia desde aca: si no, con la contraseña (o un Discord o foro vinculado) alcanzaba para desviar el codigo
+    // a otro email y quedarse con la cuenta.
+    if (t.emailConfirmado) return json(res, 403, { error: 'El código va al email confirmado de tu cuenta. Si ya no tenés acceso a ese email, escribinos a pablowdev@gmail.com.' });
     // Cuentas sin email: se manda a ese (y queda confirmado al poner el codigo)
     const e = String(body.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) return json(res, 400, { error: 'Ese email no parece válido.' });

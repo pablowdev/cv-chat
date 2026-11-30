@@ -166,7 +166,7 @@ function start(res, para, user, volver) {
   const q = new URLSearchParams({ estado, para });
   if (user) q.set('cuenta', user.display_name || user.username);
   q.set('firma', sign(`${estado}|${para}|${q.get('cuenta') || ''}`));
-  addCookie(res, `puente_foro=${estado}; Path=/puente/foro; Max-Age=${STATE_TTL_MS / 1000}; HttpOnly; Secure; SameSite=Lax`);
+  addCookie(res, `puente_foro=${estado}; Path=/puente/foro; Max-Age=${STATE_TTL_MS / 1000}; HttpOnly; Secure; SameSite=Lax${cuenta.dominioCookie(res.req)}`);
   return `${foroUrl}/cvchat.php?${q}`;
 }
 // Para "Mi cuenta" en la web (cuenta.js)
@@ -245,6 +245,8 @@ async function handle(req, res, p, u) {
     const entry = states.get(estado);
     const go = (to, params) => {
       addCookie(res, 'puente_foro=; Path=/puente/foro; Max-Age=0; HttpOnly; Secure; SameSite=Lax');
+      const dcForo = cuenta.dominioCookie(req, true);
+      if (dcForo) addCookie(res, 'puente_foro=; Path=/puente/foro; Max-Age=0; HttpOnly; Secure; SameSite=Lax' + dcForo);
       return send(res, 302, 'text/plain', '', { Location: params ? `${to}?${new URLSearchParams(params)}` : to });
     };
     // Entrada automatica (cuenta unica): siempre vuelve a la pagina de donde vino, sin carteles
@@ -270,6 +272,9 @@ async function handle(req, res, p, u) {
     // Empezado en otro navegador: no sigue (con la cookie del que lo empezo)
     const c = cookie(req, 'puente_foro');
     if (c && c !== estado) return back({ error: 'caducado' });
+    // Vincular exige la cookie del navegador que lo empezo: si no, alguien podia mandarle su enlace a otra persona
+    // y quedarse con la cuenta del foro de ella. Entrar no la exige (no hay nada que robar).
+    if (!c && entry.para === 'vincular') return back({ error: 'caducado' });
 
     if (entry.para === 'entrar') return back(login(f));
 
