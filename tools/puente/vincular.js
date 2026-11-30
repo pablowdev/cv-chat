@@ -961,6 +961,16 @@ async function handle(req, res) {
     return send(res, 200, tipo, fs.readFileSync(file), { ETag: etag, 'Cache-Control': cache });
   }
 
+  // Para el monitor de afuera (UptimeRobot, por palabra clave): dice "respaldo ok" solo si el ultimo respaldo salio
+  // bien y tiene menos de 36 horas (deploy/servidor/haven-backup.sh lo anota en haven-data/puente-respaldo.json).
+  // Publico y sin detalles.
+  if (p === '/puente/salud-respaldo' && req.method === 'GET') {
+    let r = null;
+    try { r = JSON.parse(fs.readFileSync('/data/puente-respaldo.json', 'utf8')); } catch { /* todavia no hay */ }
+    const bien = !!(r && r.ok) && !!r.fecha && Date.now() - Date.parse(r.fecha) <= 36 * 3600e3;
+    return send(res, 200, 'text/plain; charset=utf-8', bien ? 'respaldo ok' : 'respaldo con problemas', { 'Cache-Control': 'no-store' });
+  }
+
   // El registro de los Juegos (juegos-registro.js): las fichas que deja cada juego al instalarse, y los archivos
   // de los juegos que no tienen su propia ruta aca (las carpetas de abajo siguen con la suya)
   if (req.method === 'GET' && (p === '/puente/api/juegos/registro' || /^\/puente\/[a-z0-9-]{2,24}\/[^/]+$/.test(p))) {
