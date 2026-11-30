@@ -6,4 +6,4 @@ Requires=docker.service
 [Service]
 Type=oneshot
 TimeoutStartSec=2h
-ExecStart=/bin/sh -c '/opt/haven/tools/backup.sh >> /opt/haven/tools/backup.log 2>&1'
+ExecStart=/bin/sh -c '/usr/local/sbin/haven-backup.sh >> /var/log/haven/backup.log 2>&1'

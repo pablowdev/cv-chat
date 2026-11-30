@@ -125,4 +125,4 @@ docker exec -i -u 33 foro-web php < herramientas/mapa-del-sitio.php
 Si se cambian opciones directo en la tabla `setting`, `herramientas/rehacer-opciones.php` hace que
 vBulletin las vuelva a leer (montando `herramientas/` en `/herramientas`).
 
-La copia diaria (`tools/backup.sh`) incluye la base del foro y `/opt/foro` + `/opt/sitio`.
+La copia diaria (`deploy/servidor/haven-backup.sh`) incluye la base del foro y `/opt/foro` + `/opt/sitio`.

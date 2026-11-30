@@ -6,10 +6,12 @@
 #    Un solo mail por caida.
 #  - El mail sale por Resend y, si falla, por Brevo (las claves de /opt/haven/.env, como email.js).
 #  - A ALERTA_MAIL (en .env), o al mail publico del club si no esta.
-#   VIGIA_PRUEBA=1 tools/vigia.sh   -> manda un mail de prueba ahora
+#   VIGIA_PRUEBA=1 /usr/local/sbin/haven-vigia.sh   -> manda un mail de prueba ahora
+# Lo corre root: vive en /usr/local/sbin, fuera de /opt/haven/tools (Haven monta esa carpeta y puede escribirla).
+# Se instala con deploy/servidor/instalar.sh.
 set -u
 ENV=/opt/haven/.env
-ESTADO=/opt/haven/tools/.vigia
+ESTADO=/var/lib/haven-host/vigia
 val() { grep "^$1=" "$ENV" 2>/dev/null | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"; }
 URL=$(val PUBLIC_URL); URL=${URL:-https://chat.circulovicioso.club}
 PARA=$(val ALERTA_MAIL); PARA=${PARA:-pablowdev@gmail.com}
@@ -36,7 +38,11 @@ if [ "${VIGIA_PRUEBA:-0}" = "1" ]; then
 fi
 
 FALLAS=0; AVISADO=0
-[ -f "$ESTADO" ] && . "$ESTADO"
+# (el estado se lee, nunca se ejecuta)
+if [ -f "$ESTADO" ]; then
+  FALLAS=$(sed -n 's/^FALLAS=\([0-9]\{1,6\}\)$/\1/p' "$ESTADO" | head -1); FALLAS=${FALLAS:-0}
+  AVISADO=$(sed -n 's/^AVISADO=\([01]\)$/\1/p' "$ESTADO" | head -1); AVISADO=${AVISADO:-0}
+fi
 CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "$URL/puente/api/juegos/registro" || true)
 if [ "$CODIGO" = "200" ]; then
   if [ "$AVISADO" = "1" ]; then mandar "CV Chat volvio" "CV Chat vuelve a contestar ($AHORA)."; fi

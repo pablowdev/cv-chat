@@ -5,4 +5,4 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'flock -n /run/haven-hilos.lock docker exec -u node haven node /tools/hilos-discord.js --aplicar --auto >> /opt/haven/tools/registro.log 2>&1'
+ExecStart=/bin/sh -c 'flock -n /run/haven-hilos.lock docker exec -u node haven node /tools/hilos-discord.js --aplicar --auto >> /var/log/haven/registro.log 2>&1'

@@ -93,7 +93,7 @@ CV Chat funciona sobre [Haven](https://github.com/ancsemi/Haven), un chat libre 
 | Vigía de la sincronización | `tools/puente/vigia.js` | Avisa a los administradores apenas algo puede cortar el puente, por ejemplo un permiso que le falta al bot en un canal, y dice qué tildar. |
 | Sin Brotli | `tools/puente/sin-brotli.js` | Protección contra una falla de Node.js con respuestas comprimidas con Brotli (corregida en Node 22.23.4 y Haven 4.26.4). Queda como segunda barrera: los pedidos a otros sitios no aceptan Brotli. |
 | Invitación a la prueba de Google Play | `tools/puente/invitar-play.js` | Script que se corre a mano para invitar por mail, de a pocos por día, a las cuentas con email confirmado a probar la app de Google Play. A cada cuenta le llega una sola vez. |
-| Copias de seguridad | `tools/backup.sh` | Copia diaria de la base de datos (consistente aunque Haven esté funcionando) y de la configuración, subida con rclone. |
+| Copias de seguridad | `deploy/servidor/haven-backup.sh` | Copia diaria de la base de datos (consistente aunque Haven esté funcionando) y de la configuración, subida con rclone. |
 
 ## Tema Discord+ (`theme/`)
 
@@ -129,8 +129,8 @@ Pasos:
 2. Crear `/opt/haven/.env` a partir de `deploy/env.example`.
 3. `docker compose up -d`. Registrar tu cuenta de admin en Haven y, en **Settings → Ferry**, pegar el token del bot. **Ferry tiene que quedar apagado**, porque el puente lo reemplaza.
 4. Guardar el *Client Secret* de OAuth2 con `sudo tools/guardar-secreto.sh` y reiniciar: `docker compose up -d`.
-5. Instalar los temporizadores: copiar `deploy/systemd/*` a `/etc/systemd/system/` y ejecutar `systemctl enable --now haven-sync.timer haven-hilos.timer haven-backup.timer`. Para la copia de seguridad hace falta configurar un remoto de rclone en `tools/rclone.conf`.
-6. La primera sincronización importa todo el historial. Se puede lanzar a mano con `systemctl start haven-sync.service` y seguir en `tools/sincronizacion.log`.
+5. Instalar los temporizadores: copiar `deploy/systemd/*` a `/etc/systemd/system/` y ejecutar `systemctl enable --now haven-sync.timer haven-hilos.timer haven-backup.timer`. Los scripts que corre root (respaldo, vigía, aviso de disco) se instalan con `sudo sh deploy/servidor/instalar.sh`: van a `/usr/local/sbin`, fuera de `/opt/haven/tools`, que Haven puede escribir. Para la copia de seguridad hace falta configurar un remoto de rclone en `/etc/haven/rclone.conf` (solo root).
+6. La primera sincronización importa todo el historial. Se puede lanzar a mano con `systemctl start haven-sync.service` y seguir en `/var/log/haven/sincronizacion.log`.
 
 Los mensajes importados se guardan a nombre de un usuario técnico `discord-historial` (sin permisos ni contraseña). Hay que crearlo en la tabla `users` antes de la primera importación: así los mensajes no salen con la etiqueta del admin y el conteo de no leídos sigue siendo rápido.
 

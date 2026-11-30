@@ -1080,7 +1080,7 @@ async function handle(req, res) {
     return json(res, r.ok ? 200 : 400, r);
   }
 
-  // Como salio la ultima copia de seguridad (tools/backup.sh la anota en haven-data/puente-respaldo.json):
+  // Como salio la ultima copia de seguridad (deploy/servidor/haven-backup.sh la anota en haven-data/puente-respaldo.json):
   // solo administradores, para el aviso de la pagina "Miembros" si fallo o hace mas de un dia y medio que no hay
   if (p === '/puente/api/respaldo' && req.method === 'GET') {
     const user = sessionUser(req);

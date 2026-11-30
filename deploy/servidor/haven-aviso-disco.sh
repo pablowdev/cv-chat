@@ -3,11 +3,13 @@
 # defecto) libres, publica un mensaje en el canal de Haven AVISO_CANAL
 # ("admilinks" por defecto, un canal que solo ven los admins). Como mucho un
 # aviso cada 3 dias. Lo ejecuta haven-aviso-disco.timer una vez al dia.
-#   AVISO_PRUEBA=1 tools/aviso-disco.sh   -> manda un aviso de prueba ahora
+#   AVISO_PRUEBA=1 /usr/local/sbin/haven-aviso-disco.sh   -> manda un aviso de prueba ahora
+# Lo corre root: vive en /usr/local/sbin, fuera de /opt/haven/tools (Haven monta esa carpeta y puede escribirla).
+# Se instala con deploy/servidor/instalar.sh.
 set -eu
 UMBRAL_GB=${AVISO_DISCO_GB:-20}
 CANAL=${AVISO_CANAL:-admilinks}
-STAMP=/opt/haven/tools/.aviso-disco
+STAMP=/var/lib/haven-host/aviso-disco
 FREE=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
 TOTAL=$(df -BG --output=size / | tail -1 | tr -dc 0-9)
 

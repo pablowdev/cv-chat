@@ -1,13 +1,13 @@
 // Alertas para los administradores, al celular (la notificacion push; con la app abierta, el cartelito): lo que
 // antes habia que ir a mirar. Cada 10 minutos se revisa:
-//   - el respaldo de la noche (tools/backup.sh deja como salio en /data/puente-respaldo.json): si fallo, o si
+//   - el respaldo de la noche (deploy/servidor/haven-backup.sh deja como salio en /data/puente-respaldo.json): si fallo, o si
 //     paso mas de un dia y medio sin ninguno
 //   - el disco: menos de ALERTA_DISCO_GB libres (15 por defecto), y otra vez si quedan menos de 5
 //   - los juegos que no arrancaron al prender el servidor (puente.js los anota con juegosCaidos)
 //   - un error grave de Haven (/data/crash.log: una excepcion sin atrapar, la memoria muy alta, el servidor que no
 //     pudo escuchar; no los "Event loop lag" ni los apagados normales), una vez por dia y tipo
 // Cada alerta sale una sola vez (tabla puente_alertas). Si el chat entero se cae, esto no puede avisar: para eso
-// esta tools/vigia.sh, que corre afuera de Haven y manda un mail. PUENTE_ALERTAS=0 lo apaga.
+// esta deploy/servidor/haven-vigia.sh, que corre afuera de Haven y manda un mail. PUENTE_ALERTAS=0 lo apaga.
 
 const fs = require('fs');
 let db = null, log = () => {}, warn = () => {};
@@ -75,7 +75,7 @@ function revisar() {
     // El respaldo de la noche
     let r = null;
     try { r = JSON.parse(fs.readFileSync(RESPALDO, 'utf8')); } catch { /* todavia no hubo */ }
-    if (r && r.ok === false) avisar('respaldo:' + r.fecha, 'El respaldo de anoche falló', String(r.error || 'Mirá tools/backup.log en el servidor.').slice(0, 200));
+    if (r && r.ok === false) avisar('respaldo:' + r.fecha, 'El respaldo de anoche falló', String(r.error || 'Mirá /var/log/haven/backup.log en el servidor.').slice(0, 200));
     else if (r && r.fecha && Date.now() - Date.parse(r.fecha) > 36 * 3600e3) avisar('respaldo-viejo:' + hoy(), 'No hubo respaldo anoche', `El último que salió bien es del ${new Date(Date.parse(r.fecha) - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}. Puede que el timer no haya corrido.`);
     // El disco
     try {

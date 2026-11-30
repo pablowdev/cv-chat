@@ -5,4 +5,4 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/opt/haven/tools/aviso-disco.sh
+ExecStart=/usr/local/sbin/haven-aviso-disco.sh

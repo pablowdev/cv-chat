@@ -4,4 +4,4 @@ After=docker.service network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/opt/haven/tools/vigia.sh
+ExecStart=/usr/local/sbin/haven-vigia.sh

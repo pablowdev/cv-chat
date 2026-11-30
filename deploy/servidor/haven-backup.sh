@@ -12,6 +12,10 @@
 # <remoto>/uploads y se suman cada noche solo los nuevos: rclone copy, que nunca borra
 # alla lo que ya subio. La primera vez son unos 70 GB.
 # Como salio la ultima copia: haven-data/puente-respaldo.json ({ ok, fecha, error }).
+# Lo corre root: vive en /usr/local/sbin, fuera de /opt/haven/tools (Haven monta esa carpeta y puede escribirla).
+# Se instala con deploy/servidor/instalar.sh.
+# El registro va a /var/log/haven/backup.log (haven-backup.service) y la configuracion de rclone esta en
+# /etc/haven/rclone.conf (solo root).
 set -eu
 umask 077
 cd /opt/haven
@@ -19,9 +23,14 @@ STAMP=$(date -u +%Y-%m-%d_%H%M)
 # (personal2: el Drive personal con el cliente de Google del club, que no comparte el limite con todos
 # los que usan rclone y solo ve lo que crea; la carpeta de antes, personal:CV-respaldo, se borro el 13/11/2026)
 REMOTE=${BACKUP_REMOTE:-personal2:CV-respaldo-2}
+RCLONE_CONF=/etc/haven/rclone.conf
 ESTADO=/opt/haven/haven-data/puente-respaldo.json
+# El estado va en haven-data, que el contenedor puede escribir: se escribe aparte (mktemp) y se cambia de un saque
+# (mv reemplaza un enlace que alguien haya dejado con ese nombre, no escribe adonde apunta). Lo lee el chat (644).
+anotar() { t=$(mktemp "$ESTADO.XXXXXX") && printf '%s\n' "$1" > "$t" && chmod 644 "$t" && mv -f "$t" "$ESTADO"; }
 # Si algo falla, queda anotado (el estado se pisa con "ok" al final)
-trap 'r=$?; [ $r -eq 0 ] || printf "{\"ok\":false,\"fecha\":\"%s\",\"error\":\"la copia termino con error %s (ver tools/backup.log)\"}\n" "$(date -u +%FT%TZ)" "$r" > "$ESTADO"; chmod 644 "$ESTADO" 2>/dev/null || true' EXIT
+al_salir() { [ "$1" -eq 0 ] || anotar "{\"ok\":false,\"fecha\":\"$(date -u +%FT%TZ)\",\"error\":\"la copia termino con error $1 (ver /var/log/haven/backup.log)\"}" || true; }
+trap 'al_salir $?' EXIT
 OUT=/opt/haven/backup-local
 TMPDB=haven-data/backup-en-curso.db
 
@@ -52,17 +61,17 @@ for p in haven-db_ haven-config_ foro-db_ foro-config_; do ls -1t "$OUT"/$p* 2>/
 # (la segunda copia sobre todo) y al final queda anotado como error.
 ERROR1=""
 if ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db_*" --include "haven-config_*" --include "foro-db_*" --include "foro-config_*" \
-     --config /opt/haven/tools/rclone.conf --drive-chunk-size 16M --timeout 2m --retries 5; then
+     --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5; then
   ERROR1="la subida a Drive no termino (Google limito la cantidad de pedidos); lo que falto se sube la noche siguiente"
   echo "!! $ERROR1"
 fi
-rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --config /opt/haven/tools/rclone.conf || echo "!! no pude borrar las copias viejas de Drive"
+rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --config "$RCLONE_CONF" || echo "!! no pude borrar las copias viejas de Drive"
 # Los archivos subidos (fotos, videos, el historial de Discord): solo los que faltan.
 # Mientras corre la subida inicial (cv-respaldo-inicial) no: dos copias a la vez duplican archivos en Drive
 if systemctl is-active -q cv-respaldo-inicial 2>/dev/null; then
   echo "archivos subidos: los esta copiando la subida inicial"
 else
-  timeout 80m rclone copy haven-data/uploads "$REMOTE/uploads" --config /opt/haven/tools/rclone.conf \
+  timeout 80m rclone copy haven-data/uploads "$REMOTE/uploads" --config "$RCLONE_CONF" \
     --transfers 4 --checkers 8 --bwlimit 12M --drive-chunk-size 16M --timeout 2m --retries 5 --exclude "*.part" \
     || echo "!! los archivos subidos no terminaron de copiarse; siguen la noche siguiente"
 fi
@@ -71,14 +80,13 @@ fi
 # ahi lo viejo se borra sin pasar por la papelera, que tambien ocupa lugar.
 REMOTE2=${BACKUP_REMOTE2:-}
 AVISO2=""
-if [ -n "$REMOTE2" ] && ! { timeout 30m rclone copy "$OUT" "$REMOTE2" --include "haven-db_$STAMP.*" --config /opt/haven/tools/rclone.conf --drive-chunk-size 16M --timeout 2m --retries 5 \
-       && rclone delete "$REMOTE2" --min-age 7d --drive-use-trash=false --config /opt/haven/tools/rclone.conf; }; then
+if [ -n "$REMOTE2" ] && ! { timeout 30m rclone copy "$OUT" "$REMOTE2" --include "haven-db_$STAMP.*" --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5 \
+       && rclone delete "$REMOTE2" --min-age 7d --drive-use-trash=false --config "$RCLONE_CONF"; }; then
   AVISO2=',"aviso":"la segunda copia no se pudo subir"'
 fi
 if [ -n "$ERROR1" ]; then
-  printf '{"ok":false,"fecha":"%s","error":"%s"%s}\n' "$(date -u +%FT%TZ)" "$ERROR1" "$AVISO2" > "$ESTADO"
+  anotar "$(printf '{"ok":false,"fecha":"%s","error":"%s"%s}' "$(date -u +%FT%TZ)" "$ERROR1" "$AVISO2")"
 else
-  printf '{"ok":true,"fecha":"%s"%s}\n' "$(date -u +%FT%TZ)" "$AVISO2" > "$ESTADO"
+  anotar "$(printf '{"ok":true,"fecha":"%s"%s}' "$(date -u +%FT%TZ)" "$AVISO2")"
 fi
-chmod 644 "$ESTADO" # (lo lee el chat, que no corre como root)
 echo "== $(date -u '+%F %T') ok: $(du -h "$OUT"/haven-db_$STAMP.db.zst | cut -f1) base de datos, $(du -h "$OUT"/haven-config_$STAMP.tar.zst | cut -f1) configuracion$( [ -f "$OUT/foro-db_$STAMP.sql.zst" ] && echo ", foro $(du -h "$OUT"/foro-db_$STAMP.sql.zst | cut -f1)")"

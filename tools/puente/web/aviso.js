@@ -4326,7 +4326,7 @@ function leido(sc) {
       .then(r => (r.ok ? r.json() : null)).then(d => {
         if (!d || (d.ok && !d.aviso)) return;
         const cuando = d.fecha ? new Date(d.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
-        avisoRespaldo.textContent = d.ok ? `⚠️ La copia de seguridad principal está bien, pero ${d.aviso}.` : `⚠️ La copia de seguridad no salió bien${cuando ? ' (última: ' + cuando + ')' : ''}: ${d.error || 'revisá tools/backup.log en el servidor'}.`;
+        avisoRespaldo.textContent = d.ok ? `⚠️ La copia de seguridad principal está bien, pero ${d.aviso}.` : `⚠️ La copia de seguridad no salió bien${cuando ? ' (última: ' + cuando + ')' : ''}: ${d.error || 'revisá /var/log/haven/backup.log en el servidor'}.`;
         avisoRespaldo.classList.toggle('leve', !!d.ok);
         avisoRespaldo.hidden = false;
       }).catch(() => {});
