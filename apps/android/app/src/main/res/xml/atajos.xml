@@ -7,11 +7,6 @@
         <intent android:action="android.intent.action.VIEW" android:targetPackage="club.circulovicioso.chat"
             android:targetClass="club.circulovicioso.chat.Lanzador" android:data="https://chat.circulovicioso.club/app?juegos" />
     </shortcut>
-    <shortcut android:shortcutId="foro" android:enabled="true" android:icon="@drawable/atajo_foro"
-        android:shortcutShortLabel="@string/atajo_foro" android:shortcutLongLabel="@string/atajo_foro_largo">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="club.circulovicioso.chat"
-            android:targetClass="club.circulovicioso.chat.Lanzador" android:data="https://chat.circulovicioso.club/app?foro" />
-    </shortcut>
     <shortcut android:shortcutId="mercado" android:enabled="true" android:icon="@drawable/atajo_mercado"
         android:shortcutShortLabel="@string/atajo_mercado" android:shortcutLongLabel="@string/atajo_mercado_largo">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="club.circulovicioso.chat"
