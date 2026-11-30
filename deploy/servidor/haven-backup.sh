@@ -16,6 +16,9 @@
 # Se instala con deploy/servidor/instalar.sh.
 # El registro va a /var/log/haven/backup.log (haven-backup.service) y la configuracion de rclone esta en
 # /etc/haven/rclone.conf (solo root).
+# Desde el 30/11/2026 lo que sube a Drive va cifrado con age para la clave publica /etc/haven/respaldo-age.pub: la
+# privada la guarda el dueño (no esta en el servidor) y sin ella no se puede abrir. En el servidor quedan tambien las
+# copias sin cifrar (backup-local, solo root). La configuracion lleva la firma de Android (apps-firma).
 set -eu
 umask 077
 cd /opt/haven
@@ -24,6 +27,7 @@ STAMP=$(date -u +%Y-%m-%d_%H%M)
 # los que usan rclone y solo ve lo que crea; la carpeta de antes, personal:CV-respaldo, se borro el 13/11/2026)
 REMOTE=${BACKUP_REMOTE:-personal2:CV-respaldo-2}
 RCLONE_CONF=/etc/haven/rclone.conf
+CLAVE_AGE=/etc/haven/respaldo-age.pub
 ESTADO=/opt/haven/haven-data/puente-respaldo.json
 # El estado va en haven-data, que el contenedor puede escribir: se escribe aparte (mktemp) y se cambia de un saque
 # (mv reemplaza un enlace que alguien haya dejado con ese nombre, no escribe adonde apunta). Lo lee el chat (644).
@@ -43,7 +47,8 @@ tar --zstd -cf "$OUT/haven-config_$STAMP.tar.zst" \
   --exclude='haven-data/haven.db*' --exclude='haven-data/backups' --exclude='haven-data/backup-en-curso.db*' \
   --exclude='haven-data/media-cache' --exclude='haven-data/tmp-restore' --exclude='haven-data/uploads/discord' \
   docker-compose.yml Caddyfile .env patches tools haven-data caddy-data \
-  $( [ -d bacity-datos ] && echo bacity-datos bacity.env )  # (BACITY, si esta: las cuentas del juego y su clave)
+  $( [ -d bacity-datos ] && echo bacity-datos bacity.env ) \
+  $( [ -d apps-firma ] && echo apps-firma )  # (BACITY, si esta: las cuentas del juego y su clave; la firma de Android)
 
 if [ -f /opt/foro/.env ]; then
   FORO_PWD=$(grep '^MARIADB_ROOT_PASSWORD=' /opt/foro/.env | cut -d= -f2-)
@@ -53,14 +58,27 @@ if [ -f /opt/foro/.env ]; then
   tar --zstd -cf "$OUT/foro-config_$STAMP.tar.zst" -C /opt --exclude=foro/db --exclude=foro/paquete --exclude=foro/escribible foro sitio
 fi
 
-# Mantener solo las 3 copias locales mas recientes de cada tipo
-for p in haven-db_ haven-config_ foro-db_ foro-config_; do ls -1t "$OUT"/$p* 2>/dev/null | tail -n +4 | xargs -r rm -f; done
+# Cifrar lo de hoy para Drive (age); si falta la clave publica, no se sube nada sin cifrar
+CIFRADO=""
+if [ -s "$CLAVE_AGE" ]; then
+  for f in "$OUT"/haven-db_$STAMP.db.zst "$OUT"/haven-config_$STAMP.tar.zst "$OUT"/foro-db_$STAMP.sql.zst "$OUT"/foro-config_$STAMP.tar.zst; do
+    if [ -f "$f" ]; then age -R "$CLAVE_AGE" -o "$f.age" "$f"; fi
+  done
+  CIFRADO=1
+fi
+# Mantener solo las 3 copias locales mas recientes de cada tipo (sin cifrar y cifradas, por separado)
+for p in haven-db_ haven-config_ foro-db_ foro-config_; do
+  for suf in .zst .age; do ls -1t "$OUT"/$p*$suf 2>/dev/null | tail -n +4 | xargs -r rm -f; done
+done
 
 # Sube las copias locales que todavia no estan en Drive (no solo las de hoy): si una noche Google
 # no dejo subir alguna, se completa sola la noche siguiente. Si falla, se sigue igual con lo demas
 # (la segunda copia sobre todo) y al final queda anotado como error.
 ERROR1=""
-if ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db_*" --include "haven-config_*" --include "foro-db_*" --include "foro-config_*" \
+if [ -z "$CIFRADO" ]; then
+  ERROR1="falta la clave publica para cifrar ($CLAVE_AGE): no se subio nada a Drive"
+  echo "!! $ERROR1"
+elif ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db_*.age" --include "haven-config_*.age" --include "foro-db_*.age" --include "foro-config_*.age" \
      --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5; then
   ERROR1="la subida a Drive no termino (Google limito la cantidad de pedidos); lo que falto se sube la noche siguiente"
   echo "!! $ERROR1"
@@ -80,7 +98,7 @@ fi
 # ahi lo viejo se borra sin pasar por la papelera, que tambien ocupa lugar.
 REMOTE2=${BACKUP_REMOTE2:-}
 AVISO2=""
-if [ -n "$REMOTE2" ] && ! { timeout 30m rclone copy "$OUT" "$REMOTE2" --include "haven-db_$STAMP.*" --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5 \
+if [ -n "$REMOTE2" ] && ! { timeout 30m rclone copy "$OUT" "$REMOTE2" --include "haven-db_$STAMP.*.age" --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5 \
        && rclone delete "$REMOTE2" --min-age 7d --drive-use-trash=false --config "$RCLONE_CONF"; }; then
   AVISO2=',"aviso":"la segunda copia no se pudo subir"'
 fi
