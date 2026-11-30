@@ -34,6 +34,8 @@
 const crypto = require('crypto');
 
 const VERIFY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// El codigo para confirmar el email desde la app (va en el mismo mail que el enlace): vence en una hora, 5 intentos
+const CODIGO_TTL_MS = 60 * 60 * 1000, CODIGO_INTENTOS = 5;
 const RESET_TTL_MS = 60 * 60 * 1000;
 const DAILY_CAP = 95; // el plan gratis de Resend manda hasta 100 por dia
 const BREVO_CAP = 290; // y el de Brevo, hasta 300
@@ -63,6 +65,13 @@ function setup(ctx) {
       actualizado TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_puente_emails_email ON puente_emails(email);
+    CREATE TABLE IF NOT EXISTS puente_email_codigos (
+      haven_user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      vence INTEGER NOT NULL,
+      intentos INTEGER NOT NULL DEFAULT 0
+    );
     CREATE TABLE IF NOT EXISTS puente_email_cambios (
       token_hash TEXT PRIMARY KEY,
       haven_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -258,6 +267,12 @@ async function saveAndVerify(userId, rawEmail, pista) {
                 token_hash = excluded.token_hash, token_vence = excluded.token_vence, actualizado = CURRENT_TIMESTAMP`)
     .run(userId, email, hash(token), Date.now() + VERIFY_TTL_MS);
   note('confirmar', String(userId));
+  // y un codigo de 6 numeros, para confirmarlo sin salir de la app (el cartel de web/email.js lo pide)
+  const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  db.prepare(`INSERT INTO puente_email_codigos (haven_user_id, email, hash, vence, intentos) VALUES (?, ?, ?, ?, 0)
+              ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, hash = excluded.hash, vence = excluded.vence, intentos = 0`)
+    .run(userId, email, hash(userId + ':' + codigo), Date.now() + CODIGO_TTL_MS);
+  if (process.env.PUENTE_PRUEBA === '1') log(`email (prueba): codigo para confirmar el de Haven #${userId}: ${codigo}`);
   const u = db.prepare('SELECT username FROM users WHERE id = ?').get(userId);
   // el idioma: el de esta vez (con la pista de quien se registra), o el guardado, o por su ultima IP
   let idioma = null;
@@ -268,16 +283,34 @@ async function saveAndVerify(userId, rawEmail, pista) {
   }
   const enlace = `${publicUrl}/puente/email/confirmar?t=${token}`;
   const ok = idioma === 'en'
-    ? await sendMail(email, `Confirm your email on ${appName()}`, 'Confirm your email',
-      [`Hi${u ? ' ' + u.username : ''}!`, `Tap the button to confirm this is your email on ${appName()}. You'll be able to use it to recover your password if you ever forget it.`],
+    ? await sendMail(email, `${codigo} is your code to confirm your email on ${appName()}`, 'Confirm your email',
+      [`Hi${u ? ' ' + u.username : ''}!`, `Your code is: ${codigo}`, `Type it in ${appName()} (it expires in an hour), or tap the button. You'll also be able to use this email to recover your password if you ever forget it.`],
       ['Confirm my email', enlace],
-      "If this wasn't you, just ignore this email: nothing happens unless you confirm it.", { en: true })
-    : await sendMail(email, `Confirmá tu email en ${appName()}`, 'Confirmá tu email',
-      [`¡Hola${u ? ' ' + u.username : ''}!`, `Tocá el botón para confirmar que este es tu email en ${appName()}. Lo vas a poder usar para recuperar tu contraseña si alguna vez la olvidás.`],
+      "If this wasn't you, just ignore this email: nothing happens unless you confirm it.", { en: true, codigo: true })
+    : await sendMail(email, `${codigo} es tu código para confirmar tu email en ${appName()}`, 'Confirmá tu email',
+      [`¡Hola${u ? ' ' + u.username : ''}!`, `Tu código es: ${codigo}`, `Ponelo en ${appName()} (vence en una hora), o tocá el botón. Con este email también vas a poder recuperar tu contraseña si alguna vez la olvidás.`],
       ['Confirmar mi email', enlace],
-      'Si no fuiste vos, ignorá este mail: sin confirmarlo no pasa nada.');
+      'Si no fuiste vos, ignorá este mail: sin confirmarlo no pasa nada.', { codigo: true });
   if (ok) log(`email: mail de confirmacion para Haven #${userId}${idioma === 'en' ? ' (en ingles)' : ''}`);
-  return ok ? { ok: true, confirmado: false } : { error: 'No pudimos mandar el mail. Probá de nuevo en un rato.' };
+  return ok || process.env.PUENTE_PRUEBA === '1' ? { ok: true, confirmado: false } : { error: 'No pudimos mandar el mail. Probá de nuevo en un rato.' };
+}
+
+// El codigo del mail de confirmacion, puesto en la app: confirma el email que esta esperando (el mismo al que se mando)
+function confirmarConCodigo(userId, rawCodigo) {
+  const cur = db.prepare('SELECT email, confirmado FROM puente_emails WHERE haven_user_id = ?').get(userId);
+  if (cur && cur.confirmado) return { ok: true, confirmado: true, email: cur.email };
+  const c = db.prepare('SELECT email, hash, vence, intentos FROM puente_email_codigos WHERE haven_user_id = ?').get(userId);
+  if (!cur || !c || c.email !== cur.email || c.vence < Date.now()) return { error: 'El código venció. Tocá "Mandar otro código".' };
+  if (c.intentos >= CODIGO_INTENTOS) return { error: 'Demasiados intentos. Tocá "Mandar otro código".' };
+  db.prepare('UPDATE puente_email_codigos SET intentos = intentos + 1 WHERE haven_user_id = ?').run(userId);
+  const codigo = String(rawCodigo == null ? '' : rawCodigo).replace(/\D/g, '');
+  const a = Buffer.from(hash(userId + ':' + codigo)), b = Buffer.from(String(c.hash));
+  if (codigo.length !== 6 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return { error: 'Ese código no es. Revisá el último mail que te llegó.' };
+  if (takenByOther(c.email, userId)) return { error: 'Ese email ya está confirmado en otra cuenta. Poné otro.' };
+  db.prepare('UPDATE puente_emails SET confirmado = 1, token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP WHERE haven_user_id = ?').run(userId);
+  db.prepare('DELETE FROM puente_email_codigos WHERE haven_user_id = ?').run(userId);
+  log(`email: confirmado con el codigo para Haven #${userId}`);
+  return { ok: true, confirmado: true, email: c.email };
 }
 
 async function resend(userId) {
@@ -423,4 +456,4 @@ function hookRegister(req, res, next, validate) {
   });
 }
 
-module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, resend, confirm, fromDiscord, fromDiscordIfMissing, fromForoIfMissing, forgot, resetInfo, reset, hookRegister };
+module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, confirm, fromDiscord, fromDiscordIfMissing, fromForoIfMissing, forgot, resetInfo, reset, hookRegister };

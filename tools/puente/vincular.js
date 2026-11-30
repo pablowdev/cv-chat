@@ -1359,11 +1359,19 @@ async function handle(req, res) {
       // Con PUENTE_EMAIL_OBLIGATORIO=1, quien no tiene email (salvo los invitados) no puede cerrar el cartel sin poner uno
       const guest = (db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id) || {}).is_guest;
       const obligatorio = process.env.PUENTE_EMAIL_OBLIGATORIO === '1' && !guest;
-      return json(res, 200, { ...email.status(user.id), discord: !!(clientId && clientSecret), vinculado: linked, obligatorio, invitado: !!guest });
+      // Y desde el 30/11/2026 tiene que estar confirmado: sin eso, el cartel no se cierra (PUENTE_EMAIL_CONFIRMAR=0 lo apaga)
+      const confirmar = obligatorio && process.env.PUENTE_EMAIL_CONFIRMAR !== '0';
+      return json(res, 200, { ...email.status(user.id), discord: !!(clientId && clientSecret), vinculado: linked, obligatorio, confirmar, invitado: !!guest });
     }
     if (p === '/puente/api/email/guardar' && req.method === 'POST') {
       const body = await readJson(req);
       const r = await email.saveAndVerify(user.id, body && body.email, email.pistaDe(req));
+      return json(res, r.ok ? 200 : 400, r);
+    }
+    // El codigo del mail de confirmacion, puesto en el cartel (web/email.js)
+    if (p === '/puente/api/email/codigo' && req.method === 'POST') {
+      const body = await readJson(req);
+      const r = email.confirmarConCodigo(user.id, body && body.codigo);
       return json(res, r.ok ? 200 : 400, r);
     }
     if (p === '/puente/api/email/reenviar' && req.method === 'POST') {

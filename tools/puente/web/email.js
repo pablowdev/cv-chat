@@ -2,7 +2,8 @@
 // instalar la app: para quien todavia no tiene un email confirmado, que sirve
 // para recuperar la contraseña. Se escribe a mano (llega un mail para
 // confirmarlo) o se usa el de la cuenta de Discord. "Ahora no" lo vuelve a
-// mostrar a los pocos dias. window.puenteEmail.open() lo abre desde la tarjeta
+// mostrar a los pocos dias (salvo que sea obligatorio: desde el 30/11/2026 hay que confirmarlo con el codigo que
+// llega por mail para usar CV Chat). window.puenteEmail.open() lo abre desde la tarjeta
 // de la cuenta, tambien para cambiar el email.
 (function () {
   'use strict';
@@ -27,7 +28,8 @@
       '#puente-email-modal .puente-email-form input:focus{border-color:#5865f2}' +
       '#puente-email-modal .puente-email-form button,#puente-email-modal .puente-email-discord{width:100%;height:2.75rem;margin:0}' +
       '#puente-email-modal .puente-email-discord{display:block;max-width:22rem;margin:0 auto;background:#5865f2;color:#fff;border:0}' +
-      '#puente-email-modal .android-beta-promo-actions{margin-top:.75rem}';
+      '#puente-email-modal .android-beta-promo-actions{margin-top:.75rem}' +
+      '#puente-email-modal .puente-email-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem;margin-top:.5rem}';
     document.head.appendChild(s);
   }
 
@@ -45,8 +47,12 @@
   }, 1000);
   function snooze() { store(s => s.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS))); close(); }
 
-  // state: { email, confirmado, discord } ; msg: texto de resultado opcional
-  function build(state, msg) {
+  // state: { email, confirmado, discord, obligatorio, confirmar } ; msg: texto de resultado opcional ;
+  // editar: mostrar el campo del email aunque haya uno esperando confirmacion (para cambiarlo)
+  // Con state.confirmar (desde el 30/11/2026) el email tiene que quedar confirmado para usar CV Chat: el cartel no se
+  // cierra hasta poner el codigo que llega por mail (o tocar su enlace), y ahi mismo se puede cambiar el email, por si
+  // se puso uno que no sirve.
+  function build(state, msg, editar) {
     close();
     styles();
     overlay = el('div', 'modal-overlay');
@@ -58,44 +64,102 @@
     icon.style.cssText = 'font-size:2.5rem;display:flex;align-items:center;justify-content:center';
     const badge = el('span', 'android-beta-promo-badge', 'TU CUENTA');
     badge.style.background = 'var(--accent-bright,#5865f2)';
-    const pending = state.email && !state.confirmado;
-    // Obligatorio (PUENTE_EMAIL_OBLIGATORIO): sin email no se puede cerrar
-    const forced = !!state.obligatorio && !state.email;
+    const pending = !!state.email && !state.confirmado;
+    // Obligatorio (PUENTE_EMAIL_OBLIGATORIO): sin email, o sin confirmarlo (state.confirmar), no se puede cerrar
+    const forced = !!state.obligatorio && (!state.email || (!!state.confirmar && !state.confirmado));
     overlay.classList.toggle('puente-email-obligatorio', forced);
+    // Esperando confirmacion: se pide el codigo (salvo que quiera cambiar el email)
+    const conCodigo = pending && !editar;
     const title = el('h3', 'android-beta-promo-title', state.confirmado ? 'Tu email de recuperación' : pending ? 'Confirmá tu email' : forced ? 'Agregá tu email para seguir' : 'Agregá un email');
     const sub = el('p', 'android-beta-promo-subtitle', state.confirmado
       ? 'Tu email confirmado es ' + state.email + '. Si olvidás tu contraseña, te mandamos ahí un enlace para recuperarla.'
-      : pending
-        ? 'Te mandamos un mail a ' + state.email + '. Tocá el enlace del mail para confirmarlo; fijate también en la carpeta de spam.'
-        : forced
-          ? 'Ahora todas las cuentas necesitan un email: si alguna vez perdés tu contraseña, te mandamos ahí un enlace para recuperarla. No se muestra a nadie.'
-          : 'Si alguna vez perdés tu contraseña, te mandamos un enlace a este email para recuperarla. No se muestra a nadie.');
+      : conCodigo
+        ? 'Te mandamos un código de 6 números a ' + state.email + (forced ? '. Para usar CV Chat, ponelo acá' : '. Ponelo acá') + ' (o tocá el enlace del mail). Fijate también en la carpeta de spam.'
+        : pending
+          ? 'Escribí el email que quieras usar y te mandamos ahí un código nuevo.'
+          : forced
+            ? 'Para usar CV Chat necesitás un email que funcione: te mandamos un código para confirmarlo. Sirve también para recuperar tu contraseña y no se muestra a nadie.'
+            : 'Si alguna vez perdés tu contraseña, te mandamos un enlace a este email para recuperarla. No se muestra a nadie.');
 
     const status = el('p', 'puente-email-msg', msg || '');
     status.style.cssText = 'margin:0 0 .75rem;font-size:.875rem;min-height:1.2em;color:var(--text-secondary,#b5bac1)';
+    const parts = [icon, badge, title, sub, status];
 
-    const form = el('form', 'puente-email-form');
-    const input = el('input');
-    input.type = 'email'; input.required = true; input.maxLength = 200; input.autocomplete = 'email';
-    input.placeholder = 'tu@email.com';
-    if (pending) input.value = state.email;
-    const save = el('button', 'btn btn-accent android-beta-submit', pending ? 'Mandar el mail de nuevo' : state.confirmado ? 'Cambiar el email' : 'Guardar el email');
-    save.type = 'submit';
-    form.append(input, save);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const value = input.value.trim();
-      save.disabled = true; status.textContent = 'Mandando…';
-      const same = pending && value.toLowerCase() === String(state.email).toLowerCase();
-      (same ? call('POST', '/puente/api/email/reenviar') : call('POST', '/puente/api/email/guardar', { email: value })).then(({ ok, d }) => {
-        save.disabled = false;
-        if (!ok) { status.textContent = d.error || 'No se pudo. Probá de nuevo en un rato.'; return; }
-        if (d.confirmado) { build({ email: value, confirmado: true, discord: state.discord }, '¡Listo!'); return; }
-        build({ email: value, confirmado: false, discord: state.discord }, '¡Mail enviado! Revisá tu bandeja de entrada.');
-      }).catch(() => { save.disabled = false; status.textContent = 'No hay conexión. Probá de nuevo.'; });
-    });
+    if (conCodigo) {
+      // El codigo que llego por mail
+      const form = el('form', 'puente-email-form');
+      const input = el('input');
+      input.inputMode = 'numeric'; input.autocomplete = 'one-time-code'; input.maxLength = 7; input.placeholder = '000000';
+      input.style.cssText = 'text-align:center;letter-spacing:.2em;font-size:1.125rem';
+      const listo = el('button', 'btn btn-accent android-beta-submit', 'Confirmar');
+      listo.type = 'submit';
+      form.append(input, listo);
+      let mandando = false;
+      const ir = () => {
+        const c = input.value.replace(/\D/g, '');
+        if (c.length !== 6) { status.textContent = 'El código tiene 6 números.'; return; }
+        if (mandando) return;
+        mandando = true; listo.disabled = true; status.textContent = 'Revisando…';
+        call('POST', '/puente/api/email/codigo', { codigo: c }).then(({ ok, d }) => {
+          mandando = false; listo.disabled = false;
+          if (!ok) { status.textContent = d.error || 'No se pudo. Probá de nuevo.'; input.select(); return; }
+          build(Object.assign({}, state, { email: d.email || state.email, confirmado: true }), '¡Listo! Tu email quedó confirmado.');
+          setTimeout(() => { if (overlay && !overlay.classList.contains('puente-email-obligatorio')) close(); }, 2500);
+        }).catch(() => { mandando = false; listo.disabled = false; status.textContent = 'No hay conexión. Probá de nuevo.'; });
+      };
+      form.addEventListener('submit', (e) => { e.preventDefault(); ir(); });
+      input.addEventListener('input', () => { if (input.value.replace(/\D/g, '').length === 6) ir(); });
+      // Otro codigo, o cambiar el email (por si el que puso no sirve)
+      const mas = el('div', 'puente-email-mas');
+      const otro = el('button', 'btn android-beta-promo-later', 'Mandar otro código');
+      otro.type = 'button';
+      otro.addEventListener('click', () => {
+        otro.disabled = true; status.textContent = 'Mandando…';
+        call('POST', '/puente/api/email/reenviar').then(({ ok, d }) => {
+          if (ok && d.confirmado) { build(Object.assign({}, state, { confirmado: true }), '¡Listo!'); return; }
+          status.textContent = ok ? 'Te mandamos otro código a ' + state.email + '.' : (d.error || 'No se pudo. Probá de nuevo en un rato.');
+          setTimeout(() => { otro.disabled = false; }, 20000);
+        }).catch(() => { otro.disabled = false; status.textContent = 'No hay conexión. Probá de nuevo.'; });
+      });
+      const cambiar = el('button', 'btn android-beta-promo-later', 'Cambiar el email');
+      cambiar.type = 'button';
+      cambiar.addEventListener('click', () => build(state, '', true));
+      mas.append(otro, cambiar);
+      parts.push(form, mas);
+      setTimeout(() => input.focus(), 50);
+    } else {
+      // El email: agregarlo, cambiarlo (tambien el que espera confirmacion) o, ya confirmado, cambiarlo por otro
+      const form = el('form', 'puente-email-form');
+      const input = el('input');
+      input.type = 'email'; input.required = true; input.maxLength = 200; input.autocomplete = 'email';
+      input.placeholder = 'tu@email.com';
+      const save = el('button', 'btn btn-accent android-beta-submit', state.confirmado ? 'Cambiar el email' : 'Mandarme el código');
+      save.type = 'submit';
+      form.append(input, save);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const value = input.value.trim();
+        save.disabled = true; status.textContent = 'Mandando…';
+        call('POST', '/puente/api/email/guardar', { email: value }).then(({ ok, d }) => {
+          save.disabled = false;
+          if (!ok) { status.textContent = d.error || 'No se pudo. Probá de nuevo en un rato.'; return; }
+          if (d.confirmado) { build(Object.assign({}, state, { email: value, confirmado: true }), '¡Listo!'); return; }
+          build(Object.assign({}, state, { email: value, confirmado: false }), 'Te mandamos un código a ' + value + '.');
+        }).catch(() => { save.disabled = false; status.textContent = 'No hay conexión. Probá de nuevo.'; });
+      });
+      parts.push(form);
+      if (pending) {
+        // (cambiando el que espera confirmacion: volver a poner el codigo que ya llego)
+        const mas = el('div', 'puente-email-mas');
+        const volver = el('button', 'btn android-beta-promo-later', 'Ya tengo el código');
+        volver.type = 'button';
+        volver.addEventListener('click', () => build(state, ''));
+        mas.appendChild(volver);
+        parts.push(mas);
+      }
+      if (!state.confirmado) setTimeout(() => input.focus(), 50);
+    }
 
-    const parts = [icon, badge, title, sub, status, form];
     if (state.discord && !state.confirmado) {
       const or = el('div', '', 'o');
       or.style.cssText = 'margin:.75rem 0;font-size:.8125rem;color:var(--text-muted,#80848e)';
@@ -124,7 +188,6 @@
     overlay.appendChild(card);
     overlay.addEventListener('click', (e) => { if (e.target === overlay && !forced) (state.confirmado ? close() : snooze()); });
     document.body.appendChild(overlay);
-    if (!state.confirmado && !pending) setTimeout(() => input.focus(), 50);
   }
 
   function open(msg) {
@@ -156,7 +219,8 @@
     if (busy) { setTimeout(maybeShow, 5000); return; }
     call('GET', '/puente/api/email/estado').then(({ ok, d }) => {
       if (!ok || d.confirmado || d.invitado) return; // (los invitados, jugar sin cuenta: sin email)
-      const forced = d.obligatorio && !d.email;
+      // (sin email, o sin confirmar si hay que confirmarlo: no se puede dejar para despues)
+      const forced = d.obligatorio && (!d.email || !!d.confirmar);
       const until = parseInt(store(s => s.getItem(SNOOZE_KEY)) || '0', 10);
       if (!forced && until > Date.now()) return; // "Ahora no" vale solo si ya puso uno o no es obligatorio
       build(d);
