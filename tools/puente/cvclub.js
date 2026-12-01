@@ -10,12 +10,17 @@
 //  - Quienes ya usaban algo de esto cuando se lanzo tienen el primer mes gratis (una sola vez).
 //  - Los invitados no.
 //
-//  GET  /puente/api/cvclub          (sesion) { precio, activo, hasta, auto, gratis, saldo }
+//  GET  /puente/api/cvclub          (sesion) { precio, activo, hasta, auto, gratis, saldo, color: { precio, hasta } }
 //  POST /puente/api/cvclub/pagar    (sesion) se cobra y suma 30 dias
 //  POST /puente/api/cvclub/auto     (sesion) { auto: true|false } renovar solo
-//  activo(uid) -> true/false (lo usa perfil.js)
+//  POST /puente/api/cvclub/color    (sesion) solo el color del nombre, 7 dias por 40 monedas (se suma al final)
+//  activo(uid), colorActivo(uid) -> true/false (los usa perfil.js)
+//
+// El color por una semana (desde el 1/12/2026, plan de diciembre aprobado por el dueño: algo chico en que gastar): quien
+// no es de CV Club puede pagar 40 monedas para que su nombre se vea de un color (solido, sin degradé ni fuente) 7 dias.
 
 const PRECIO = 200, DIAS = 30, DIA = 864e5;
+const PRECIO_COLOR = 40, DIAS_COLOR = 7;
 let db = null, io = null, log = () => {}, warn = () => {};
 const M = () => require('./monedas.js');
 
@@ -26,6 +31,8 @@ function setup(ctx) {
     gratis INTEGER NOT NULL DEFAULT 0, forma TEXT, avisado INTEGER, actualizado INTEGER NOT NULL)`);
   // (el aviso de 10 dias antes, para los del mes gratis)
   try { db.exec('ALTER TABLE puente_cvclub ADD COLUMN avisado10 INTEGER'); } catch { /* ya esta */ }
+  // el color del nombre por una semana (fin: cuando ya se aviso a todos que termino)
+  db.exec('CREATE TABLE IF NOT EXISTS puente_color_semana (user_id INTEGER PRIMARY KEY, hasta INTEGER NOT NULL, fin INTEGER, actualizado INTEGER NOT NULL)');
   regalarPrimerMes();
   // La forma del avatar: Haven la cambia por el socket (set-avatar-shape); sin CV Club solo se puede el circulo
   if (io) io.on('connection', (socket) => {
@@ -49,6 +56,26 @@ function activo(uid) {
   try { const r = db.prepare('SELECT hasta FROM puente_cvclub WHERE user_id = ?').get(Number(uid)); return !!r && r.hasta > Date.now(); } catch { return false; }
 }
 function fila(uid) { return db.prepare('SELECT * FROM puente_cvclub WHERE user_id = ?').get(Number(uid)) || null; }
+function colorHasta(uid) { try { const r = db.prepare('SELECT hasta FROM puente_color_semana WHERE user_id = ?').get(Number(uid)); return r && r.hasta > Date.now() ? r.hasta : 0; } catch { return 0; } }
+function colorActivo(uid) { return colorHasta(uid) > 0; }
+// a todos: como se ve ahora el nombre de alguien
+function mostrar(uid) {
+  if (!io) return;
+  try { const p = require('./perfil.js'); io.emit('puente-perfil', { id: Number(uid), ...(p.estiloDe ? p.estiloDe(uid) : {}) }); } catch { /* sin perfil */ }
+}
+// Pagar el color por una semana: 7 dias desde hoy, o desde que se termina si todavia lo tiene
+function pagarColor(uid) {
+  const u = db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(Number(uid));
+  if (!u || u.g) return { error: 'Es para cuentas del club.' };
+  const ahora = Date.now(), antes = colorHasta(uid), desde = antes || ahora, hasta = desde + DIAS_COLOR * DIA;
+  const r = M().cobrar(Number(uid), PRECIO_COLOR, { tipo: 'color-semana', origen: 'chat', clave: `color-semana:${uid}:${new Date(desde).toISOString().slice(0, 16)}`, detalle: 'Color del nombre por una semana' });
+  if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} monedas.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+  db.prepare(`INSERT INTO puente_color_semana (user_id, hasta, fin, actualizado) VALUES (?, ?, NULL, ?)
+    ON CONFLICT(user_id) DO UPDATE SET hasta = excluded.hasta, fin = NULL, actualizado = excluded.actualizado`).run(Number(uid), hasta, ahora);
+  if (!antes) mostrar(uid);
+  log(`cvclub: ${uid} pago el color por una semana, hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
+  return { ok: true, hasta, saldo: r.saldo };
+}
 
 // Lo que se ve de alguien: al entrar (o renovar) vuelve su estilo y su forma; al vencerse, se esconden
 function prender(uid) {
@@ -125,6 +152,13 @@ function revisar() {
     avisar(f.user_id, 'Tu CV Club se vence en 3 días', texto);
     mandarAviso(f, s, 3);
   }
+  // el color por una semana que termino: que todos lo dejen de ver
+  try {
+    for (const f of db.prepare('SELECT user_id FROM puente_color_semana WHERE hasta <= ? AND fin IS NULL').all(ahora)) {
+      db.prepare('UPDATE puente_color_semana SET fin = ? WHERE user_id = ?').run(ahora, f.user_id);
+      mostrar(f.user_id);
+    }
+  } catch (err) { warn('cvclub: color:', err.message); }
 }
 
 // A los del mes gratis, 10 dias antes de que termine: que se renueva solo (o como seguir) y como apagarlo
@@ -173,7 +207,8 @@ function regalarPrimerMes() {
 
 function estado(uid) {
   const f = fila(uid), ahora = Date.now();
-  return { precio: PRECIO, dias: DIAS, activo: !!f && f.hasta > ahora, hasta: f && f.hasta > ahora ? f.hasta : 0, auto: f ? !!f.auto : true, gratis: !!(f && f.gratis && f.hasta > ahora), saldo: M().saldo(uid) };
+  return { precio: PRECIO, dias: DIAS, activo: !!f && f.hasta > ahora, hasta: f && f.hasta > ahora ? f.hasta : 0, auto: f ? !!f.auto : true, gratis: !!(f && f.gratis && f.hasta > ahora), saldo: M().saldo(uid),
+    color: { precio: PRECIO_COLOR, dias: DIAS_COLOR, hasta: colorHasta(uid) } };
 }
 
 async function handle(req, res, p, u, h) {
@@ -184,6 +219,10 @@ async function handle(req, res, p, u, h) {
   if (p === '/puente/api/cvclub' && req.method === 'GET') return h.json(res, 200, estado(user.id));
   if (p === '/puente/api/cvclub/pagar' && req.method === 'POST') {
     const r = pagar(user.id);
+    return r.ok ? h.json(res, 200, { ok: true, ...estado(user.id) }) : h.json(res, 400, r);
+  }
+  if (p === '/puente/api/cvclub/color' && req.method === 'POST') {
+    const r = pagarColor(user.id);
     return r.ok ? h.json(res, 200, { ok: true, ...estado(user.id) }) : h.json(res, 400, r);
   }
   if (p === '/puente/api/cvclub/auto' && req.method === 'POST') {
@@ -200,4 +239,4 @@ function insignias(uid) {
   return activo(uid) ? [['cvclub', '✨', 'CV Club', 'Es parte de CV Club: viene seguido y lo banca con sus monedas']] : [];
 }
 
-module.exports = { setup, handle, activo, insignias, estado, PRECIO, _revisar: revisar };
+module.exports = { setup, handle, activo, colorActivo, insignias, estado, PRECIO, PRECIO_COLOR, _revisar: revisar };

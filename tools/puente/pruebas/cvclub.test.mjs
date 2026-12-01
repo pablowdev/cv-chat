@@ -13,7 +13,7 @@ const cvclub = require('../cvclub.js');
 const DIA = 864e5;
 const db = baseDePrueba();
 cuenta(db, 1, 'ana'); cuenta(db, 2, 'beto'); cuenta(db, 3, 'invitado', { invitado: true });
-cuenta(db, 4, 'caro', { forma: 'square' }); cuenta(db, 5, 'dani');
+cuenta(db, 4, 'caro', { forma: 'square' }); cuenta(db, 5, 'dani'); cuenta(db, 6, 'eva');
 monedas.setup({ db, log() {}, warn() {} });
 // (los relojes de setup: el primer repaso a los 90 segundos y despues cada 10 minutos)
 mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
@@ -113,4 +113,45 @@ test('a los del mes gratis, el aviso de 10 dias sale una sola vez', () => {
   mock.timers.tick(10 * 60e3);
   assert.equal(fila(4).avisado10, avisado);
   mock.timers.reset();
+});
+
+// El color del nombre por una semana (desde el 1/12/2026): 40 monedas, 7 dias, solo el color (solido)
+const perfil = require('../perfil.js');
+perfil.setup({ db, io: null, log() {}, warn() {} });
+async function estilo(uid, cuerpo) {
+  let salida = null;
+  const h = { sessionUser: () => ({ id: uid, username: 'u' + uid }), json: (res, code, body) => { salida = { code, body }; return true; }, readJson: async () => cuerpo };
+  await perfil.handle({ method: 'POST' }, {}, '/puente/api/perfil/estilo', null, h);
+  return salida;
+}
+
+test('el color por una semana: cobra 40, dura 7 dias y se suma al final; sin monedas no', async () => {
+  assert.equal((await pedir(6, 'POST', '/puente/api/cvclub/color')).code, 400, 'sin monedas no');
+  assert.equal(cvclub.colorActivo(6), false);
+  monedas.dar(6, 100, op);
+  const a = await pedir(6, 'POST', '/puente/api/cvclub/color');
+  assert.equal(a.code, 200);
+  assert.equal(a.body.saldo, 60);
+  assert.ok(cvclub.colorActivo(6));
+  assert.ok(cerca(a.body.color.hasta, Date.now() + 7 * DIA));
+  const b = await pedir(6, 'POST', '/puente/api/cvclub/color');
+  assert.equal(b.body.saldo, 20);
+  assert.equal(b.body.color.hasta, a.body.color.hasta + 7 * DIA);
+  assert.equal(cvclub.activo(6), false, 'no es CV Club');
+});
+
+test('con el color por una semana se guarda y se ve solo el color; lo demas sigue siendo de CV Club', async () => {
+  assert.equal((await estilo(6, { color: '#ff8800', color2: '#00ff88' })).code, 403, 'el degradé no');
+  assert.equal((await estilo(6, { color: null, fuente: 'pixel' })).code, 403, 'la fuente no');
+  assert.equal((await estilo(6, { color: '#ff8800', color2: null, fuente: null, tema1: null, tema2: null })).code, 200);
+  assert.deepEqual({ ...perfil.all()[6] }, { c: '#ff8800' });
+  assert.equal((await estilo(5, { color: '#ff8800' })).code, 403, 'sin la semana paga, no');
+});
+
+test('al terminar la semana, el color deja de verse', () => {
+  db.prepare('UPDATE puente_color_semana SET hasta = ? WHERE user_id = 6').run(Date.now() - 1000);
+  cvclub._revisar();
+  assert.equal(cvclub.colorActivo(6), false);
+  assert.equal(perfil.all()[6], undefined);
+  assert.ok(db.prepare('SELECT fin FROM puente_color_semana WHERE user_id = 6').get().fin > 0);
 });

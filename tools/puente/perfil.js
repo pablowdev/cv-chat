@@ -55,12 +55,16 @@ function all() {
     if (r.fuente) v.f = r.fuente;
     if (r.tema1 && r.tema2) { v.t1 = r.tema1; v.t2 = r.tema2; }
     if (r.banner) v.b = r.banner;
-    // (desde el 20/11/2026 es de CV Club: el de quien no lo tiene queda guardado pero no se ve)
-    if (Object.keys(v).length && club(r.id)) out[r.id] = v;
+    // (desde el 20/11/2026 es de CV Club: el de quien no lo tiene queda guardado pero no se ve; con el color por una
+    // semana, desde el 1/12/2026, se ve solo el color, solido)
+    if (!Object.keys(v).length) continue;
+    if (club(r.id)) out[r.id] = v;
+    else if (r.color && colorSemana(r.id)) out[r.id] = { c: r.color };
   }
   return out;
 }
 function club(id) { try { return require('./cvclub.js').activo(id); } catch { return true; } }
+function colorSemana(id) { try { return require('./cvclub.js').colorActivo(id); } catch { return false; } }
 // el estilo de alguien (cvclub.js, al prender: { c, c2, f, t1, t2, b } o {})
 function estiloDe(id) { return all()[Number(id)] || {}; }
 
@@ -121,9 +125,13 @@ async function handle(req, res, p, u, h) {
     const body = (await h.readJson(req)) || {};
     const c = cleanStyle(p.endsWith('/color') ? { color: body.color } : body);
     if (c.error) return h.json(res, 400, { error: c.error });
-    // (sacarlo todo se puede siempre; elegir algo, solo con CV Club)
-    if (Object.values(c.fields).some((x) => x) && !club(user.id)) return h.json(res, 403, { error: 'El estilo del nombre y del perfil es de CV Club.', cvclub: true });
-    const v = save(user.id, c.fields);
+    // (sacarlo todo se puede siempre; elegir algo, solo con CV Club; con el color por una semana, solo el color)
+    const pide = Object.keys(c.fields).filter((k) => c.fields[k]);
+    if (pide.length && !club(user.id) && !(colorSemana(user.id) && pide.every((k) => k === 'color'))) {
+      return h.json(res, 403, { error: colorSemana(user.id) ? 'Con el color por una semana va solo el color (sólido). El degradé, la fuente y el tema son de CV Club.' : 'El estilo del nombre y del perfil es de CV Club.', cvclub: true });
+    }
+    // (con el color por una semana se cambia solo el color: lo demas que tenia de CV Club queda guardado para cuando vuelva)
+    const v = save(user.id, pide.length && !club(user.id) ? { color: c.fields.color } : c.fields);
     log(`perfil: ${user.username} cambio su estilo`);
     return h.json(res, 200, { ok: true, perfil: v });
   }

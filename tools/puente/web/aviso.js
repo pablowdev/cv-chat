@@ -13629,6 +13629,26 @@ document.addEventListener('pointerdown', (ev) => {
           }).catch(() => { b.disabled = false; });
         });
         a.appendChild(b);
+        // o solo el color del nombre, por una semana (cvclub.js, desde el 1/12/2026): solido, sin degradé ni fuente
+        if (c.color) {
+          const dia = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' });
+          const pc = el('p', 'pep-club-color');
+          a.appendChild(pc);
+          if (c.color.hasta) pc.textContent = `🎨 Tu color se ve hasta el ${dia(c.color.hasta)}: elegí un color sólido y guardá.`;
+          else {
+            pc.textContent = `¿Solo el color del nombre? ${c.color.precio} monedas por ${c.color.dias} días (sólido, sin degradé ni fuente).`;
+            const k = el('button', 'pep-club-btn pep-club-color-btn', c.saldo >= c.color.precio ? `Solo el color (${c.color.precio} monedas)` : `Te faltan ${c.color.precio - c.saldo} monedas`);
+            k.type = 'button'; k.disabled = c.saldo < c.color.precio;
+            k.addEventListener('click', () => {
+              k.disabled = true;
+              fetch('/puente/api/cvclub/color', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }).then((r) => r.json()).then((d) => {
+                if (d && d.ok) { k.remove(); pc.textContent = `🎨 ¡Listo! Tu color se ve hasta el ${dia(d.color.hasta)}: elegí un color sólido y guardá.`; }
+                else { k.textContent = (d && d.error) || 'No se pudo.'; }
+              }).catch(() => { k.disabled = false; });
+            });
+            a.appendChild(k);
+          }
+        }
         box.insertBefore(a, box.firstChild);
       }).catch(() => {});
     }
@@ -13652,6 +13672,9 @@ document.addEventListener('pointerdown', (ev) => {
     #rename-modal .pep-club p { margin: .375rem 0 .625rem; font-size: .8125rem; color: #c9ccd1; line-height: 1.4; }
     #rename-modal .pep-club-btn { border: 0; border-radius: .5rem; padding: .5rem .875rem; background: #e0a83a; color: #2a1d05; font: inherit; font-weight: 700; cursor: pointer; }
     #rename-modal .pep-club-btn:disabled { background: #3a3940; color: #949ba4; cursor: default; }
+    #rename-modal .pep-club-color { margin-top: .875rem !important; }
+    #rename-modal .pep-club-color-btn { background: transparent; color: #e0a83a; box-shadow: inset 0 0 0 1px #e0a83a; }
+    #rename-modal .pep-club-color-btn:disabled { box-shadow: none; }
     #rename-modal.pep-overlay { align-items: center; justify-content: center; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0, 0, 0, .78) !important; }
     #rename-modal .pep-modal { contain: layout paint; }
     #rename-modal .pep-opciones, #rename-modal .pep-beneficios, #rename-modal .pep-medio { overscroll-behavior: contain; }
