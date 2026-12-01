@@ -1561,6 +1561,11 @@ async function handle(req, res) {
     const r = await require('./tester-play.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  // El primer dia de alguien nuevo: el canal con movimiento y la invitacion a jugar (primer-dia.js)
+  if (p.startsWith('/puente/api/primer-dia')) {
+    const r = await require('./primer-dia.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
   // CV Club: la suscripcion con monedas (cvclub.js)
   if (p.startsWith('/puente/api/cvclub')) {
     const r = await require('./cvclub.js').handle(req, res, p, u, { sessionUser, json, readJson });

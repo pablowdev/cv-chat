@@ -19250,3 +19250,63 @@ var puenteSinUbicacion = (function () {
     document.querySelectorAll('iframe').forEach((f) => { try { f.contentWindow.dispatchEvent(new Event('puente:privados')); } catch { /* otro origen */ } });
   })();
 })();
+
+// El primer dia de alguien nuevo (primer-dia.js; plan de diciembre, fila 21; el dueño eligio sin saludo del bot): la
+// primera vez que entra con la cuenta recien hecha y el email confirmado, lo lleva al canal con mas movimiento de la
+// ultima hora y le muestra una invitacion a jugar una partida. Espera a que no haya otra ventana abierta (el cartel
+// del email, la Guia, el aviso de las notificaciones). Una sola vez por cuenta (el servidor lo anota).
+(function () {
+  'use strict';
+  if (window.name === 'cv-ventana') return;
+  const token = () => { try { return localStorage.getItem('haven_token') || ''; } catch { return ''; } };
+  try { if (JSON.parse(atob(token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).isGuest === true) return; } catch { return; }
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const api = (p, post) => fetch('/puente/api/primer-dia' + p, { method: post ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+  const tapado = () => [...document.querySelectorAll('.modal-overlay, .puente-hoja-fondo')].some((m) => m.offsetParent !== null && getComputedStyle(m).display !== 'none');
+  let vueltas = 0;
+  function probar() {
+    const app = window.app;
+    if (!app || typeof app.switchChannel !== 'function' || !Array.isArray(app.channels) || !app.channels.length || tapado()) { if (++vueltas < 900) setTimeout(probar, 2000); return; }
+    api('').then((d) => {
+      if (!d) return;
+      if (d.esperar) { if (++vueltas < 900) setTimeout(probar, 15000); return; }
+      if (d.nuevo) mostrar(app, d);
+    }).catch(() => { /* sin red: la proxima vez que entre */ });
+  }
+  function mostrar(app, d) {
+    const mios = new Map(app.channels.filter((c) => c && !c.is_dm && !c.is_group).map((c) => [String(c.code), c]));
+    const code = (d.canales || []).map(String).find((c) => mios.has(c)), canal = code ? mios.get(code) : null;
+    if (canal && String(app.currentChannel) !== code) app.switchChannel(code);
+    api('/visto', true).catch(() => {});
+    const nombre = (app.user && (app.user.displayName || app.user.username)) || '';
+    const t = el('div', 'puente-primer-dia');
+    t.setAttribute('role', 'status');
+    const x = el('button', 'puente-pd-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.addEventListener('click', () => t.remove());
+    t.append(x, el('b', 'puente-pd-titulo', `👋 ¡Hola${nombre ? ', ' + nombre : ''}!`));
+    t.append(el('p', 'puente-pd-texto', canal ? `Te trajimos a #${canal.name}, donde hay gente charlando ahora. Escribí cuando quieras.` : 'Escribí cuando quieras: acá se charla de todo.'));
+    t.append(el('p', 'puente-pd-texto', '¿Jugamos una partida? Armá una mesa y les avisamos a los que quieren jugar.'));
+    const fila = el('div', 'puente-pd-juegos');
+    for (const [id, txt] of [['truco', '🃏 Truco'], ['pool', '🎱 Pool'], ['', 'Ver todos los juegos']]) {
+      const a = el('a', 'puente-pd-btn' + (id ? '' : ' otro'), txt);
+      a.href = '/app?juegos' + (id ? '=' + id : '');
+      a.addEventListener('click', () => setTimeout(() => t.remove(), 0));
+      fila.appendChild(a);
+    }
+    t.appendChild(fila);
+    document.body.appendChild(t);
+  }
+  const css = el('style');
+  css.textContent = `
+    .puente-primer-dia { position: fixed; z-index: 9000; right: 16px; bottom: 88px; width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 12px; background: #2b2d31; color: #dbdee1; border: 1px solid rgba(255, 255, 255, .06); box-shadow: 0 8px 28px rgba(0, 0, 0, .45); font-size: 14px; line-height: 1.4; }
+    .puente-primer-dia .puente-pd-titulo { display: block; margin: 0 28px 6px 0; font-size: 16px; color: #f2f3f5; }
+    .puente-primer-dia .puente-pd-texto { margin: 0 0 8px; color: #b5bac1; }
+    .puente-primer-dia .puente-pd-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #949ba4; font-size: 14px; cursor: pointer; }
+    .puente-primer-dia .puente-pd-x:hover { background: rgba(255, 255, 255, .06); color: #dbdee1; }
+    .puente-primer-dia .puente-pd-juegos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+    .puente-primer-dia .puente-pd-btn { padding: 7px 12px; border-radius: 8px; background: #5865f2; color: #fff; font-weight: 600; text-decoration: none; }
+    .puente-primer-dia .puente-pd-btn.otro { background: #4e5058; }
+    @media (max-width: 600px) { .puente-primer-dia { left: 12px; right: 12px; width: auto; bottom: 76px; } }
+  `;
+  document.head.appendChild(css);
+  setTimeout(probar, 4000);
+})();
