@@ -18,6 +18,12 @@ let index = new Map();          // clave -> Set de dueños ("h<id de Haven>" o "
 let members = [];               // de Discord: [{ id, names: [...] }]
 let builtAt = 0;
 const REFRESH_MS = 30 * 60 * 1000;
+// Quienes escribieron en Discord (el historial importado, casi un millon de mensajes): id de Discord -> su nombre.
+// Se arma en tandas por id y le devuelve el hilo a Haven entre tanda y tanda. En una sola consulta tardaba ~1 s, y
+// cada 30 minutos el chat entero se trababa ese segundo ("Event loop lag" en el registro de Haven, 1/12/2026).
+let historial = new Map();
+let armando = null;
+let TANDA = 20000;
 
 // Numeros que se usan como letras (los signos se ignoran: "PabloW!" es "PabloW")
 const LOOK = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g', l: 'i' };
@@ -46,14 +52,42 @@ function build() {
   for (const v of db.prepare('SELECT haven_user_id h, discord_user_id d, discord_username un, discord_global_name gn FROM puente_vinculos').all()) {
     for (const n of [v.un, v.gn]) if (n) { add(map, n, 'd' + v.d); add(map, n, 'h' + v.h); }
   }
-  // Quienes escribieron en Discord (nombre del historial importado)
-  try {
-    for (const r of db.prepare(`SELECT pa.discord_user_id d, MAX(m.webhook_username) n FROM puente_autores pa JOIN messages m ON m.id = pa.message_id
-      WHERE m.webhook_username IS NOT NULL GROUP BY pa.discord_user_id`).all()) add(map, r.n, 'd' + r.d);
-  } catch (err) { warn('identidad: historial:', err.message); }
+  // Quienes escribieron en Discord (nombre del historial importado), ya armado en tandas (armarHistorial)
+  for (const [d, n] of historial) add(map, n, 'd' + d);
   for (const m of members) for (const n of m.names) add(map, n, 'd' + m.id);
   index = map;
   builtAt = Date.now();
+}
+
+// El mismo orden que MAX() de SQLite con textos (bytes UTF-8, o sea por punto de codigo), no el de ">" de JS (UTF-16)
+function mayorQue(a, b) {
+  const x = [...a], y = [...b];
+  for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt(0) > y[i].codePointAt(0);
+  return x.length > y.length;
+}
+
+// Lo mismo que "SELECT discord_user_id, MAX(webhook_username) ... GROUP BY discord_user_id", pero en tandas
+function armarHistorial() {
+  if (armando) return armando;
+  armando = (async () => {
+    const nuevo = new Map();
+    const tanda = db.prepare(`SELECT pa.message_id id, pa.discord_user_id d, m.webhook_username n FROM puente_autores pa
+      JOIN messages m ON m.id = pa.message_id WHERE pa.message_id > ? ORDER BY pa.message_id LIMIT ?`);
+    let desde = 0;
+    for (;;) {
+      const filas = tanda.all(desde, TANDA);
+      for (const r of filas) {
+        if (r.n == null) continue;
+        const d = String(r.d), n = String(r.n), v = nuevo.get(d);
+        if (v === undefined || (n !== v && mayorQue(n, v))) nuevo.set(d, n);
+      }
+      if (filas.length < TANDA) break;
+      desde = filas[filas.length - 1].id;
+      await new Promise((listo) => setImmediate(listo));
+    }
+    historial = nuevo;
+  })().catch((err) => warn('identidad: historial:', err.message)).finally(() => { armando = null; });
+  return armando;
 }
 
 async function fetchMembers() {
@@ -75,8 +109,11 @@ async function fetchMembers() {
 
 function setup(ctx) {
   ({ db, io, api, log, warn, getGuildId } = ctx);
+  if (ctx.tandaHistorial) TANDA = ctx.tandaHistorial; // las pruebas, con tandas chicas
   try { build(); } catch (err) { warn('identidad:', err.message); }
-  setInterval(() => { fetchMembers().catch(err => warn('identidad: miembros:', err.message)); }, REFRESH_MS);
+  armarHistorial().then(() => { try { build(); } catch (err) { warn('identidad:', err.message); } });
+  const t = setInterval(() => { armarHistorial().then(() => fetchMembers()).catch(err => warn('identidad: miembros:', err.message)); }, REFRESH_MS);
+  if (t.unref) t.unref();
   // El cambio de nombre propio (Haven: "rename-user"): no el de otra persona
   io.on('connection', socket => {
     socket.use((packet, next) => {
@@ -160,4 +197,4 @@ function collisions() {
   return out;
 }
 
-module.exports = { setup, onGuildReady, problem, deDiscord, onLinked, collisions, key, _test: { build, index: () => index } };
+module.exports = { setup, onGuildReady, problem, deDiscord, onLinked, collisions, key, _test: { build, index: () => index, armarHistorial, historial: () => historial } };
