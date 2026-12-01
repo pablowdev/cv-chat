@@ -30,6 +30,8 @@
 //  POST /puente/api/mercado/foto        { imagen: data:image/...;base64 }  -> { foto }
 //  POST /puente/api/mercado/publicar    { id?, tipo, estado, titulo, descripcion, precio, moneda, zona, fotos[] }
 //  POST /puente/api/mercado/renovar     { id }   (si ya habia vencido, vuelve como nueva: arriba y con aviso)
+//  POST /puente/api/mercado/destacar    { id }   sale primero (en el orden de siempre) 7 dias, por 30 monedas; se suma al
+//                                                final (desde el 1/12/2026, plan de diciembre aprobado por el dueño)
 //  POST /puente/api/mercado/borrar      { id }
 //  POST /puente/api/mercado/vendido     { id, comprador (id de cuenta) | fuera: true }
 //  POST /puente/api/mercado/reactivar   { id }
@@ -57,6 +59,7 @@ const MAX_BYTES = 12 * 1024 * 1024;
 const MAX_ACTIVAS = 20, MAX_POR_DIA = 15;
 const MONEDAS = new Set(['ARS', 'USD', 'USDT']);
 const PAGE = 30;
+const DESTACAR = { precio: 30, dias: 7 };
 const ADMIN_CHANNEL = () => process.env.AVISO_CANAL || 'admilinks';
 const NEWS_CHANNEL = () => String(process.env.MERCADO_CANAL || process.env.FORO_CANAL || 'que-paso').trim().toLowerCase();
 const appLink = id => (process.env.PUBLIC_URL || '').replace(/\/+$/, '') + '/app?mercado=' + id;
@@ -149,6 +152,8 @@ function setup(ctx) {
     if (!cols.has(c)) db.exec(`ALTER TABLE puente_mercado ADD COLUMN ${c} ${t}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_puente_mercado_foro ON puente_mercado(foro_nodo) WHERE foro_nodo IS NOT NULL');
+  // (destacada: hasta cuando sale primero)
+  if (!cols.has('destacada_hasta')) db.exec('ALTER TABLE puente_mercado ADD COLUMN destacada_hasta INTEGER');
   try { sharp = require('./vendor/node_modules/sharp'); } catch { warn('mercado: sin sharp, no se pueden subir fotos'); }
   // Fotos subidas que nunca se publicaron: afuera al dia
   setInterval(cleanup, 6 * 3600e3).unref();
@@ -190,6 +195,7 @@ function card(r, me) {
     id: r.id, tipo: r.tipo, condicion: r.condicion, titulo: r.titulo, precio: r.precio, moneda: r.moneda, zona: r.zona,
     foto: f[0] ? URL_DIR + f[0] : null, creado: r.creado, renovado: r.renovado, vence: vence(r),
     estado: r.estado, oculta: !!r.oculta, vencida: r.estado === 'activa' && vence(r) < now(), mia: r.user_id === me,
+    destacada: (r.destacada_hasta || 0) > now(), destacadaHasta: (r.destacada_hasta || 0) > now() ? r.destacada_hasta : 0,
     vendedor: delForoSinCuenta(r) ? { id: null, nombre: r.foro_autor, avatar: null } : s ? { id: s.id, nombre: s.nombre, avatar: s.avatar } : null,
     foro: r.origen === 'foro' ? foroDe(r) : null, // los temas que habia hecho en el foro quedaron de archivo
   };
@@ -509,7 +515,8 @@ function lista(q, me) {
     if (q.get('min') && Number.isFinite(min)) { cond.push('m.precio >= ?'); params.push(min); }
     if (q.get('max') && Number.isFinite(max)) { cond.push('m.precio <= ?'); params.push(max); }
   }
-  const order = q.get('orden') === 'barato' ? 'm.precio IS NULL, m.precio ASC' : q.get('orden') === 'caro' ? 'm.precio IS NULL, m.precio DESC' : 'm.renovado DESC';
+  // (en el orden de siempre, las destacadas primero)
+  const order = q.get('orden') === 'barato' ? 'm.precio IS NULL, m.precio ASC' : q.get('orden') === 'caro' ? 'm.precio IS NULL, m.precio DESC' : `(CASE WHEN m.destacada_hasta > ${now()} THEN 0 ELSE 1 END), m.renovado DESC`;
   const desde = Math.max(0, Number(q.get('desde')) || 0);
   const rows = db.prepare(`SELECT m.* FROM puente_mercado m WHERE ${cond.join(' AND ')} ORDER BY ${order}, m.id DESC LIMIT ${PAGE + 1} OFFSET ?`).all(...params, desde);
   // (las busquedas, para las estadisticas: medidas.js)
@@ -640,6 +647,18 @@ async function handle(req, res, p, u, h) {
     // Republicada despues de vencer: como nueva, con su aviso en #que-paso
     if (vencida) { newsNotice(r, user); log(`mercado: ${user.username} republicó "${r.titulo}"`); }
     return h.json(res, 200, { ok: true, republicada: vencida });
+  }
+
+  if (p === '/puente/api/mercado/destacar' && req.method === 'POST') {
+    const r = ownItem(body.id);
+    if (!r) return h.json(res, 404, { error: 'Esa publicación no es tuya o ya no está.' });
+    if (r.estado !== 'activa' || r.oculta || vence(r) < now()) return h.json(res, 400, { error: 'Solo se puede destacar una publicación activa.' });
+    const antes = (r.destacada_hasta || 0) > now() ? r.destacada_hasta : 0, desde = antes || now(), hasta = desde + DESTACAR.dias * DAY;
+    const c = require('./monedas.js').cobrar(me, DESTACAR.precio, { tipo: 'mercado-destacar', origen: 'mercado', clave: `mercado-destacar:${r.id}:${new Date(desde).toISOString().slice(0, 16)}`, detalle: `Destacar "${clean(r.titulo, 60)}" ${DESTACAR.dias} días` });
+    if (!c.ok) return h.json(res, 400, { error: c.falta ? `Te faltan ${c.falta} monedas.` : 'No se pudo cobrar.', falta: c.falta || 0 });
+    db.prepare('UPDATE puente_mercado SET destacada_hasta = ? WHERE id = ?').run(hasta, r.id);
+    log(`mercado: ${user.username} destacó "${r.titulo}" hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
+    return h.json(res, 200, { ok: true, hasta, saldo: c.saldo });
   }
 
   if (p === '/puente/api/mercado/borrar' && req.method === 'POST') {

@@ -11179,6 +11179,7 @@ document.addEventListener('pointerdown', (ev) => {
     if (it.estado === 'vendida') ph.appendChild(el('span', 'mk-sello', 'Vendido'));
     else if (it.vencida) ph.appendChild(el('span', 'mk-sello gris', 'Vencida'));
     else if (it.oculta) ph.appendChild(el('span', 'mk-sello rojo', 'Oculta'));
+    else if (it.destacada) ph.appendChild(el('span', 'mk-sello dorado', '⭐ Destacada'));
     c.append(ph, el('div', 'mk-tprecio', money(it.precio, it.moneda)), el('div', 'mk-ttitulo', it.titulo));
     const meta = [it.vencida ? ago(it.renovado) : it.tipo === 'servicio' ? 'Servicio' : it.condicion === 'nuevo' ? 'Nuevo' : it.condicion === 'usado' ? 'Usado' : '', it.zona || ''].filter(Boolean).join(' · ');
     if (meta) c.appendChild(el('div', 'mk-tmeta', meta));
@@ -11303,6 +11304,12 @@ document.addEventListener('pointerdown', (ev) => {
       btn('Editar', '', () => go('publicar', it));
       if (it.estado === 'activa') btn(it.tipo === 'servicio' ? 'Registrar una venta' : 'Marcar como vendido', 'mk-primario', () => go('vendido', it));
       if (it.estado === 'vendida') btn('Volver a publicar', '', async () => { const r = await api('reactivar', { id: it.id }); if (r.error) return toast(r.error, 'error'); show('item', it.id); });
+      // destacarla: sale primero 7 dias, por 30 monedas (mercado.js); si ya esta destacada, se suman 7 dias
+      if (it.estado === 'activa' && !it.vencida && !it.oculta) btn(it.destacada ? `Destacada hasta el ${new Date(it.destacadaHasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: sumar 7 días (30 monedas)` : 'Destacar 7 días (30 monedas)', '', async () => {
+        const r = await api('destacar', { id: it.id });
+        if (r.error) return toast(r.error, 'error');
+        toast('¡Listo! Tu publicación sale primero hasta el ' + new Date(r.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }), 'success'); show('item', it.id);
+      });
       if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn('Renovar 30 días', '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast('Publicación renovada', 'success'); show('item', it.id); });
     }
     if (it.mia || d.admin) btn('Borrar', 'mk-peligro', async () => {
@@ -17900,7 +17907,7 @@ var puenteSinUbicacion = (function () {
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const num = (n) => (Number(n) || 0).toLocaleString('es-AR');
   const MONEDA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#e0a83a"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff3c4" stroke-width="1.6" opacity=".8"/><path d="M10 9.2h3.2a1.6 1.6 0 0 1 0 3.2H10m0 0h3.6a1.6 1.6 0 0 1 0 3.2H10V9.2" fill="none" stroke="#5a3d06" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus monedas del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace' };
+  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus monedas del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace', 'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)' };
   const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
   const JUEGOS = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
   let btn = null, panel = null, datos = null;

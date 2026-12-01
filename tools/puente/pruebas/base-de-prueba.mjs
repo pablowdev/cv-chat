@@ -22,7 +22,7 @@ export function baseDePrueba() {
     },
   };
   db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, display_name TEXT, is_admin INTEGER DEFAULT 0,
-             is_guest INTEGER DEFAULT 0, avatar_shape TEXT, password_version INTEGER DEFAULT 1);
+             is_guest INTEGER DEFAULT 0, avatar_shape TEXT, avatar TEXT, password_version INTEGER DEFAULT 1);
            CREATE TABLE server_settings (key TEXT PRIMARY KEY, value TEXT);`);
   return db;
 }
