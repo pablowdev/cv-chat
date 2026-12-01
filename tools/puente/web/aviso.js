@@ -1073,9 +1073,13 @@ function sheetDrag(sheet, opts) {
       const q = (filter || '').trim().toLowerCase();
       for (const s of sections) {
         if (q && s.id === 'freq') continue;
+        // Por el nombre que se ve, y ademas con la busqueda de Haven: desde la 4.31 _emojiSearchScore (palabras clave,
+        // jerga, el emoji mismo); antes _emojiSearchMatch
         const items = q ? s.items.filter(it => {
-          if (it.raw && typeof app._emojiSearchMatch === 'function') return app._emojiSearchMatch(it.raw, it.label, q);
-          return String(it.label || it.value).toLowerCase().includes(q);
+          if (String(it.label || it.value).toLowerCase().includes(q)) return true;
+          if (!it.raw) return false;
+          if (typeof app._emojiSearchScore === 'function') return app._emojiSearchScore(it.raw, q) >= 0;
+          return typeof app._emojiSearchMatch === 'function' && !!app._emojiSearchMatch(it.raw, it.label, q);
         }) : s.items;
         if (!items.length) continue;
         const head = el('div', 'puente-react-title', s.title);
@@ -1323,9 +1327,12 @@ function sheetDrag(sheet, opts) {
       let firstItem = null;
       for (const s of sections) {
         if (q && s.id === 'freq') continue;
+        // Igual que en el de las reacciones: el nombre que se ve, y la busqueda de Haven (4.31: _emojiSearchScore)
         const items = q ? s.items.filter(it => {
-          if (it.raw && typeof app._emojiSearchMatch === 'function') return app._emojiSearchMatch(it.raw, app.emojiNames && app.emojiNames[it.raw] || '', q);
-          return String(it.label || it.value).toLowerCase().includes(q);
+          if (String(it.label || it.value).toLowerCase().includes(q)) return true;
+          if (!it.raw) return false;
+          if (typeof app._emojiSearchScore === 'function') return app._emojiSearchScore(it.raw, q) >= 0;
+          return typeof app._emojiSearchMatch === 'function' && !!app._emojiSearchMatch(it.raw, app.emojiNames && app.emojiNames[it.raw] || '', q);
         }) : s.items;
         if (!items.length) continue;
         if (!firstItem) firstItem = items[0];

@@ -2572,6 +2572,11 @@ html body .message-content .link-preview .link-preview-gallery-img { border-radi
 html body .message-content .link-preview .lp-stats { margin-top: 0.75rem; font-size: 0.8125rem; color: #b5bac1; }
 html body .message-content .link-preview--yt .link-preview-yt { max-width: 100% !important; margin-top: 1rem; border-radius: 0.25rem; overflow: hidden; }
 html body .message-content .link-preview--yt .link-preview-yt iframe { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; }
+/* Modo cine (el boton de los videos desde Haven 4.31): el reproductor del ancho del chat y no mas alto que la ventana,
+   como en Haven. Con los topes de arriba (27rem y 25rem) el boton no hacia nada (1/12/2026). */
+html body .message-content .link-preview.media-theater { max-width: none; }
+html body .message-content .link-preview--yt.media-theater .link-preview-yt { max-width: min(100%, calc((100vh - 13rem) * 16 / 9)) !important; margin-inline: auto; }
+html body .message-content .link-preview--rich.media-theater .lp-video { max-height: calc(100vh - 13rem) !important; }
 /* Varias imagenes (tuits con 2 a 4 fotos): altas como en Discord, no una franja */
 html body .message-content .link-preview .link-preview-gallery { gap: 0.25rem; }
 html body .message-content .link-preview .link-preview-gallery-img { width: 100%; object-fit: cover; }
