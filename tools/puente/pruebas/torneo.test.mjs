@@ -1,6 +1,6 @@
 // El torneo semanal y las noches de juego (torneo.js): que sabado y que juego, anotarse y borrarse (con su devolucion),
 // que partidas cuentan (entre anotados, en el horario, de al menos 2 minutos, como mucho 2 por pareja), los premios,
-// el torneo que no se juega y los anuncios (solo con server_settings puente_torneo_anuncios = '1').
+// el torneo que no se juega y los anuncios (prendidos salvo con server_settings puente_torneo_anuncios = '0').
 // Correr con: node --test tools/puente/pruebas/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,10 +107,11 @@ test('con menos de 2 anotados no hay torneo y se devuelve la inscripcion', () =>
   assert.equal(torneo.estado(2, ar('2026-12-13T10:00:00')).fase, 'cancelado');
 });
 
-test('los anuncios salen solo cuando el dueño los prende, y una vez cada uno', async () => {
+test('los anuncios salen una vez cada uno, y con el interruptor en 0, ninguno', async () => {
+  db.prepare("INSERT INTO server_settings (key, value) VALUES ('puente_torneo_anuncios', '0')").run();
   await torneo.ciclo(ar('2026-12-14T12:30:00'));
   assert.deepEqual(avisos(), [], 'apagados: nada');
-  db.prepare("INSERT INTO server_settings (key, value) VALUES ('puente_torneo_anuncios', '1')").run();
+  db.prepare("UPDATE server_settings SET value = '1' WHERE key = 'puente_torneo_anuncios'").run();
   await torneo.ciclo(ar('2026-12-14T12:31:00'));
   await torneo.ciclo(ar('2026-12-14T12:32:00'));
   assert.equal(avisos().length, 1, 'el del lunes, una vez');

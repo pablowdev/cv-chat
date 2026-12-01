@@ -10,7 +10,7 @@
 // Las noches de juego: Truco los martes y Pool los jueves, a las 22. A las 21 un aviso en #que-paso y a las 21:55 a
 // los que pidieron "Avisame" de ese juego (busco-partida.js), con el mismo tope por dia.
 // Los anuncios (el del torneo el lunes, el recordatorio del sabado a las 20 y los resultados) y los avisos de las
-// noches salen solo con server_settings puente_torneo_anuncios = '1': el dueño aprueba los textos antes.
+// noches: el dueño aprobo los textos el 1/12/2026. Se apagan con server_settings puente_torneo_anuncios = '0'.
 //
 //  GET  /puente/api/torneo           (sesion) el torneo que se ve: { sabado, fecha, juego, nombre, icono, empieza, termina,
 //                                     fase: 'inscripcion'|'jugando'|'pagado'|'cancelado', precio, premios, pozo, anotados,
@@ -157,7 +157,8 @@ function estado(uid, ahora = Date.now()) {
 }
 
 // ── Los anuncios en #que-paso (como juegos-aviso.js: un mensaje del canal a nombre de "Juegos") ──
-const anunciosOn = () => { try { const r = db.prepare("SELECT value FROM server_settings WHERE key = 'puente_torneo_anuncios'").get(); return !!r && r.value === '1'; } catch { return false; } };
+// (prendidos salvo que server_settings puente_torneo_anuncios diga '0')
+const anunciosOn = () => { try { const r = db.prepare("SELECT value FROM server_settings WHERE key = 'puente_torneo_anuncios'").get(); return !(r && r.value === '0'); } catch { return true; } };
 function publicar(content) {
   const ch = db.prepare('SELECT id, code FROM channels WHERE LOWER(name) = ? AND is_dm = 0 ORDER BY id LIMIT 1').get(CANAL());
   if (!ch) return false;
