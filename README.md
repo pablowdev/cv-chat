@@ -15,7 +15,7 @@ CV Chat es el chat de [Círculo Vicioso Club](https://circulovicioso.club): la c
 
 CV Chat funciona sobre [Haven](https://github.com/ancsemi/Haven), un chat libre y autoalojado (licencia AGPL-3.0). Haven corre sin modificar sus archivos (salvo un parche pequeño, explicado abajo) y todo lo de CV Chat se suma desde afuera, dentro del mismo proceso.
 
-> **English summary for Haven developers:** CV Chat runs on top of Haven 4.26.4 without touching its core files. It hooks `initFerry` through a `--require` preload to reach the same `db` and `io`. It adds a live two-way Discord relay (including threads, edits and deletes), Discord account linking via OAuth2 `identify`, unforgeable verified identity on relayed messages, channel access mirrored from Discord permissions, Discord-based password recovery, full-history sync and member counter channels, plus its own UI and apps. See the issues on ancsemi/Haven for the bugs and proposals that came out of this work.
+> **English summary for Haven developers:** CV Chat runs on top of Haven 4.31.0 without touching its core files. It hooks `initFerry` through a `--require` preload to reach the same `db` and `io`. It adds a live two-way Discord relay (including threads, edits and deletes), Discord account linking via OAuth2 `identify`, unforgeable verified identity on relayed messages, channel access mirrored from Discord permissions, Discord-based password recovery, full-history sync and member counter channels, plus its own UI and apps. See the issues on ancsemi/Haven for the bugs and proposals that came out of this work.
 
 ## Cómo funciona (detalle técnico)
 

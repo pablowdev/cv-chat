@@ -4,10 +4,10 @@
 # Para migrar: copiar /opt/haven entero a otro servidor y `docker compose up -d`.
 services:
   haven:
-    # Version fijada (4.24.0): el puente, el tema y patches/ se revisaron para esta version. Revisarlos antes de actualizar.
+    # Version fijada (4.31.0, desde el 1/12/2026): el puente, el tema y patches/ se revisaron para esta version. Revisarlos antes de actualizar.
     # Antes de pasar a 4.23.0 se marco import_authors_cleared=1 en server_settings: esa migracion de
     # Haven le saca el dueño a los mensajes importados, y aca son del usuario discord-historial a proposito.
-    image: ghcr.io/ancsemi/haven@sha256:b66c3a432f5531be2be7ab697418144869c0878bfe5e1d36869af13d9d987637
+    image: ghcr.io/ancsemi/haven@sha256:57f7ab3f0caeec3770cd83741169c6ff64e42dd4949656dab90da53de539ecfe
     container_name: haven
     volumes:
       - ./haven-data:/data
@@ -58,6 +58,27 @@ services:
       options:
         max-size: "100m"
         max-file: "10"
+
+  # BACITY: el juego de mundo abierto (su propio repo; lo instala herramientas/desplegar.mjs en ./bacity)
+  bacity:
+    image: node:22-alpine
+    container_name: bacity
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "servidor.mjs"]
+    env_file: ./bacity.env
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=1280
+    volumes:
+      - ./bacity:/app:ro
+      - ./bacity-datos:/datos
+    mem_limit: 2g
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/bacity/salud"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 networks:
   foro-frente:

@@ -51,7 +51,7 @@ El resultado de cada noche queda en `/var/log/haven/backup.log` y en `haven-data
 
 Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede andar mientras eso termina: hasta entonces faltan las imágenes viejas.
 
-1. **Servidor**: Ubuntu 24.04 con procesador ARM, como el actual. Si el procesador es otro, en `docker-compose.yml` hay que cambiar la imagen fijada por la etiqueta de la misma versión, por ejemplo `ghcr.io/ancsemi/haven:4.26.4`.
+1. **Servidor**: Ubuntu 24.04 con procesador ARM, como el actual. Si el procesador es otro, en `docker-compose.yml` hay que cambiar la imagen fijada por la etiqueta de la misma versión, por ejemplo `ghcr.io/ancsemi/haven:4.31.0`.
 
    Instalar lo que hace falta:
 
