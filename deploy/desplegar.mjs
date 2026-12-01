@@ -43,7 +43,8 @@ const valor = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : 
 const si = args.includes('--si'), forzar = args.includes('--forzar'), igual = args.includes('--igual'), sinPruebas = args.includes('--sin-pruebas');
 const motivo = String(valor('--motivo') || '').normalize('NFD').replace(/[^a-z0-9._-]+/gi, '-').toLowerCase();
 const host = process.env.CV_HOST, clave = process.env.CV_CLAVE, url = String(process.env.CV_URL || '').replace(/\/+$/, '');
-const raizSrv = String(process.env.CV_RAIZ || '/opt/haven').replace(/\/+$/, ''), contenedor = process.env.CV_CONTENEDOR || 'haven';
+// (Git Bash convierte /opt/... en C:/Program Files/Git/opt/...: se vuelve a la ruta del servidor)
+const raizSrv = String(process.env.CV_RAIZ || '/opt/haven').replace(/\\/g, '/').replace(/^.*(\/opt\/[\w.-]+)\/*$/, '$1'), contenedor = process.env.CV_CONTENEDOR || 'haven';
 const probarVuelta = process.env.CV_PROBAR_VUELTA === '1';
 const ssh = [...(clave ? ['-i', clave] : []), '-o', 'BatchMode=yes'];
 const salir = (m) => { console.error(`\n✗ ${m}\n`); process.exit(1); };
