@@ -13,7 +13,9 @@
 //  - Contra la computadora: la quinta parte, con tope de 30 por dia; ganarle en el juego del dia, 20 una vez por dia.
 //  - Tiempo en CV Hotel: 2 cada 10 minutos, hasta 20 por dia.
 //  - Tope suave por dia (partidas, compu, desafio y tiempo): hasta 300 entero, de 300 a 500 la mitad, despues nada.
-//  - Dia activo (3 mensajes validos, una partida o 10 minutos en el hotel o en Capa 2): 5; cada 7 dias seguidos, 30.
+//  - Dia activo (1 mensaje valido, una partida o 10 minutos usando CV Chat, en cualquier parte): 10; cada 7 dias
+//    seguidos, 30. (Hasta el 30/11/2026 eran 5, con 3 mensajes o 10 minutos en el hotel o en Capa 2: el plan de
+//    diciembre, aprobado por el dueño, lo abrio para que todos los que vienen ganen algo.)
 //  - Por semana: dias con 3 mensajes validos (2: 20, 3: 50, 5: 80, 7: 120); reacciones de personas distintas a tus
 //    mensajes (5 cada una, hasta 10 personas; solo cuentas de 7 dias o mas); el podio de la semana 150, 100 y 50.
 //  - Curveball: quien sale primero en el ranking de puntajes (supera el record del primero) cobra 100, como mucho una
@@ -52,7 +54,7 @@ const REG = {
   compu: 0.2, compuTopeDia: 30, desafio: 20,
   suave1: 300, suave2: 500,
   tiempoCada: 600, tiempoPago: 2, tiempoTope: 20,
-  diaActivo: 5, racha7: 30,
+  diaActivo: 10, diaActivoMensajes: 1, diaActivoSeg: 600, racha7: 30,
   semanal: (d) => (d >= 7 ? 120 : d >= 5 ? 80 : d >= 3 ? 50 : d >= 2 ? 20 : 0),
   reaccion: 5, reaccionTope: 10, reaccionEdad: 7 * DIA,
   podio: [150, 100, 50], podioMinimo: 30,
@@ -232,11 +234,14 @@ function liquidarDia(dia) {
   }
   for (const [u, n] of porU) {
     db.prepare('INSERT INTO puente_monedas_chat (user_id, dia, validos) VALUES (?, ?, ?) ON CONFLICT(user_id, dia) DO UPDATE SET validos = excluded.validos').run(u, dia, n);
-    if (n >= 3) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(u, dia);
+    if (n >= REG.diaActivoMensajes) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(u, dia);
   }
-  for (const r of db.prepare("SELECT user_id u, seccion, SUM(seg) seg FROM puente_uso WHERE dia = ? AND seccion IN ('j:hotel', 'j:bacity') GROUP BY user_id, seccion").all(dia)) {
-    if (r.seg >= 600) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(r.u, dia);
-    if (r.seccion === 'j:hotel') pagarConTope(r.u, dia, Math.min(REG.tiempoTope, Math.floor(r.seg / REG.tiempoCada) * REG.tiempoPago), 'tiempo-hotel', 'hotel', `tiempo:hotel:${r.u}:${dia}`, 'Tiempo en CV Hotel');
+  // 10 minutos usando CV Chat ese dia, sumando todo (canales, juegos, el hotel, Capa 2, el Marketplace...)
+  for (const r of db.prepare('SELECT user_id u, SUM(seg) seg FROM puente_uso WHERE dia = ? GROUP BY user_id').all(dia)) {
+    if (r.seg >= REG.diaActivoSeg) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(r.u, dia);
+  }
+  for (const r of db.prepare("SELECT user_id u, SUM(seg) seg FROM puente_uso WHERE dia = ? AND seccion = 'j:hotel' GROUP BY user_id").all(dia)) {
+    pagarConTope(r.u, dia, Math.min(REG.tiempoTope, Math.floor(r.seg / REG.tiempoCada) * REG.tiempoPago), 'tiempo-hotel', 'hotel', `tiempo:hotel:${r.u}:${dia}`, 'Tiempo en CV Hotel');
   }
   // dia activo y racha
   const ayer = sumarDias(dia, -1);
