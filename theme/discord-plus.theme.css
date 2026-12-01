@@ -2478,11 +2478,14 @@ html.puente-invitado #puente-monedas-btn { display: none !important; }
 
 /* PC: barrita del mensaje y menu del clic derecho como Discord de escritorio (aviso.js) */
 @media (hover: hover) and (pointer: fine) {
+  /* Arriba a la derecha. Desde Haven 4.31 la suya va abajo (bottom: 2px) o al lado de las reacciones (left, right y
+     bottom en el style del elemento, _placeMessageToolbar): con nuestro top quedaba estirada todo el alto del mensaje
+     (1/12/2026). Por eso bottom, left y right con !important. */
   html body .msg-toolbar.puente-tb {
-    top: -1rem; right: 1rem; gap: 0; padding: 0.125rem; align-items: center;
+    top: -1rem; right: 1rem !important; bottom: auto !important; left: auto !important; gap: 0; padding: 0.125rem; align-items: center;
     background: #1e1e22; border: 1px solid #29292d; border-radius: 0.5rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   }
-  html body .messages > :first-child .msg-toolbar.puente-tb { top: auto; bottom: 2px; }
+  html body .messages > :first-child .msg-toolbar.puente-tb { top: auto; bottom: 2px !important; }
   html body .msg-toolbar.puente-tb > :not(.puente-tb-row) { display: none !important; }
   .puente-tb-row { display: flex; align-items: center; }
   html body .msg-toolbar .puente-tb-btn {
