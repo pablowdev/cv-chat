@@ -1,0 +1,116 @@
+// CV Club (cvclub.js): pagar cobra 200 y da 30 dias (o los suma al final), sin monedas no se cobra nada, se renueva solo
+// si alcanza y si no se apaga (la forma del avatar vuelve al circulo y queda guardada), los avisos de 3 y de 10 dias
+// salen una sola vez y el mes gratis se da una sola vez.
+// Correr con: node --test tools/puente/pruebas/*.test.mjs
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { baseDePrueba, cuenta } from './base-de-prueba.mjs';
+
+const require = createRequire(import.meta.url);
+const monedas = require('../monedas.js');
+const cvclub = require('../cvclub.js');
+const DIA = 864e5;
+const db = baseDePrueba();
+cuenta(db, 1, 'ana'); cuenta(db, 2, 'beto'); cuenta(db, 3, 'invitado', { invitado: true });
+cuenta(db, 4, 'caro', { forma: 'square' }); cuenta(db, 5, 'dani');
+monedas.setup({ db, log() {}, warn() {} });
+// (los relojes de setup: el primer repaso a los 90 segundos y despues cada 10 minutos)
+mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+cvclub.setup({ db, io: null, log() {}, warn() {} });
+
+const op = { tipo: 'prueba', origen: 'admin' };
+const fila = (id) => db.prepare('SELECT * FROM puente_cvclub WHERE user_id = ?').get(id);
+const cerca = (a, b) => Math.abs(a - b) < 60e3;
+async function pedir(uid, metodo, ruta, cuerpo) {
+  let salida = null;
+  const h = { sessionUser: () => (uid ? { id: uid } : null), json: (res, code, body) => { salida = { code, body }; return true; }, readJson: async () => cuerpo };
+  await cvclub.handle({ method: metodo }, { setHeader() {} }, ruta, null, h);
+  return salida;
+}
+
+test('el mes gratis: a quien ya usaba el estilo, una sola vez', () => {
+  const f = fila(4);
+  assert.equal(f.gratis, 1);
+  assert.equal(f.auto, 0);
+  assert.ok(cerca(f.hasta, Date.now() + 30 * DIA));
+  assert.equal(cvclub.estado(4).gratis, true);
+  cvclub.setup({ db, io: null, log() {}, warn() {} });
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM puente_cvclub').get().n, 1);
+  assert.equal(fila(4).hasta, f.hasta);
+});
+
+test('pagar cobra 200 y da 30 dias; pagar de nuevo los suma al final', async () => {
+  monedas.dar(1, 500, op);
+  const a = await pedir(1, 'POST', '/puente/api/cvclub/pagar');
+  assert.equal(a.code, 200);
+  assert.equal(a.body.saldo, 300);
+  assert.ok(cvclub.activo(1));
+  assert.ok(cerca(fila(1).hasta, Date.now() + 30 * DIA));
+  const hasta = fila(1).hasta;
+  const b = await pedir(1, 'POST', '/puente/api/cvclub/pagar');
+  assert.equal(b.body.saldo, 100);
+  assert.equal(fila(1).hasta, hasta + 30 * DIA);
+});
+
+test('sin monedas no se cobra nada', async () => {
+  const hasta = fila(1).hasta;
+  const r = await pedir(1, 'POST', '/puente/api/cvclub/pagar');
+  assert.equal(r.code, 400);
+  assert.equal(r.body.falta, 100);
+  assert.equal(monedas.saldo(1), 100);
+  assert.equal(fila(1).hasta, hasta);
+});
+
+test('sin sesion no; los invitados tampoco', async () => {
+  assert.equal((await pedir(null, 'GET', '/puente/api/cvclub')).code, 401);
+  const r = await pedir(3, 'POST', '/puente/api/cvclub/pagar');
+  assert.equal(r.code, 400);
+  assert.equal(fila(3), undefined);
+});
+
+test('la renovacion automatica se puede apagar (si ya lo tenes)', async () => {
+  assert.equal((await pedir(1, 'POST', '/puente/api/cvclub/auto', { auto: false })).body.auto, false);
+  assert.equal(fila(1).auto, 0);
+  assert.equal((await pedir(5, 'POST', '/puente/api/cvclub/auto', { auto: false })).code, 400);
+});
+
+test('al vencerse, se renueva solo si alcanza', () => {
+  monedas.dar(2, 250, op);
+  db.prepare('INSERT INTO puente_cvclub (user_id, hasta, auto, desde, gratis, actualizado) VALUES (2, ?, 1, ?, 0, ?)').run(Date.now() - 3600e3, Date.now() - 31 * DIA, Date.now());
+  cvclub._revisar();
+  assert.equal(monedas.saldo(2), 50);
+  assert.ok(cvclub.activo(2));
+  assert.ok(cerca(fila(2).hasta, Date.now() + 30 * DIA));
+});
+
+test('si no alcanza, se apaga y la forma del avatar vuelve al circulo (y queda guardada)', () => {
+  db.prepare("UPDATE users SET avatar_shape = 'hexagon' WHERE id = 5").run();
+  db.prepare('INSERT INTO puente_cvclub (user_id, hasta, auto, desde, gratis, actualizado) VALUES (5, ?, 1, ?, 0, ?)').run(Date.now() - 3600e3, Date.now() - 31 * DIA, Date.now());
+  cvclub._revisar();
+  assert.equal(cvclub.activo(5), false);
+  assert.equal(fila(5).forma, 'hexagon');
+  assert.equal(db.prepare('SELECT avatar_shape s FROM users WHERE id = 5').get().s, 'circle');
+  assert.ok(fila(5).hasta < Date.now() - 7 * DIA);
+  assert.deepEqual(cvclub.insignias(5), []);
+  assert.equal(cvclub.insignias(2)[0][0], 'cvclub');
+});
+
+test('el aviso de 3 dias sale una sola vez', () => {
+  db.prepare('UPDATE puente_cvclub SET hasta = ?, avisado = NULL WHERE user_id = 1').run(Date.now() + 2 * DIA);
+  cvclub._revisar();
+  const avisado = fila(1).avisado;
+  assert.ok(avisado > 0);
+  cvclub._revisar();
+  assert.equal(fila(1).avisado, avisado);
+});
+
+test('a los del mes gratis, el aviso de 10 dias sale una sola vez', () => {
+  db.prepare('UPDATE puente_cvclub SET hasta = ?, avisado10 = NULL WHERE user_id = 4').run(Date.now() + 8 * DIA);
+  mock.timers.tick(90e3);
+  const avisado = fila(4).avisado10;
+  assert.ok(avisado > 0);
+  mock.timers.tick(10 * 60e3);
+  assert.equal(fila(4).avisado10, avisado);
+  mock.timers.reset();
+});
