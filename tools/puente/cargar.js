@@ -16,6 +16,11 @@
 // todavia tiene la falla (anterior a 22.23.4; Haven 4.26.4 ya viene con uno corregido)
 if (require('./sin-brotli-hace-falta.js')()) require('./sin-brotli.js');
 
+// Las fuentes para las imagenes que arma el puente con sharp (la portada del Marketplace, las vistas previas): desde
+// Haven 4.31 la imagen viene sin /etc/fonts ni fuentes y el texto salia en cuadraditos (1/12/2026). Si falta la
+// configuracion del sistema, la nuestra (fuentes-sistema/fonts.conf, con las DejaVu que traia Haven 4.26.4).
+if (!process.env.FONTCONFIG_FILE && !require('fs').existsSync('/etc/fonts/fonts.conf')) process.env.FONTCONFIG_FILE = require('path').join(__dirname, 'fuentes-sistema', 'fonts.conf');
+
 const Module = require('module');
 const path = require('path');
 
