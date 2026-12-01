@@ -5,6 +5,7 @@
 #   ssh <usuario>@<servidor> 'sudo sh /tmp/cv-servidor/servidor/instalar.sh'
 # Deja:
 #   /usr/local/sbin/haven-backup.sh, haven-vigia.sh, haven-aviso-disco.sh   (root)
+#   /usr/local/sbin/haven-probar-restauracion.sh   (a mano, una vez por mes: ver RESTAURAR.md)
 #   /var/lib/haven-host/   el estado de la vigia y del aviso de disco         (root, 700)
 #   /var/log/haven/        backup.log, sincronizacion.log, registro.log      (root, 750)
 #   /etc/haven/            rclone.conf, la configuracion del respaldo         (root, 700; se pone a mano)
@@ -15,7 +16,7 @@ U=$(cd "$D/../systemd" && pwd)
 install -d -m 700 -o root -g root /var/lib/haven-host /etc/haven
 install -d -m 750 -o root -g root /var/log/haven
 install -m 755 -o root -g root "$D/haven-backup.sh" "$D/haven-vigia.sh" /usr/local/sbin/
-install -m 700 -o root -g root "$D/haven-aviso-disco.sh" /usr/local/sbin/
+install -m 700 -o root -g root "$D/haven-aviso-disco.sh" "$D/haven-probar-restauracion.sh" /usr/local/sbin/
 for u in "$U"/haven-*.service "$U"/haven-*.timer; do install -m 644 -o root -g root "$u" /etc/systemd/system/; done
 systemctl daemon-reload
 [ -f /etc/haven/rclone.conf ] || echo "OJO: falta /etc/haven/rclone.conf (sin eso el respaldo no sube a Drive)"
