@@ -22,5 +22,7 @@ install -d -m 755 -o root -g root /usr/local/lib/haven
 install -m 644 -o root -g root "$D/haven-vivas.js" /usr/local/lib/haven/
 for u in "$U"/haven-*.service "$U"/haven-*.timer; do install -m 644 -o root -g root "$u" /etc/systemd/system/; done
 systemctl daemon-reload
+# (la emulacion x86 de CS 1.6 tiene que correr en cada arranque: ver haven-binfmt.service)
+systemctl enable haven-binfmt.service >/dev/null 2>&1 || true
 [ -f /etc/haven/rclone.conf ] || echo "OJO: falta /etc/haven/rclone.conf (sin eso el respaldo no sube a Drive)"
 echo "instalado"
