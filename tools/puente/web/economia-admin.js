@@ -40,7 +40,8 @@
     'hotel-aprobacion': 'CV Hotel: mueble aprobado', 'capa2-armeria': 'Capa 2: armería', 'capa2-encontrada': 'Capa 2: plata encontrada',
     'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro',
     'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace',
-    'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)'
+    'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)',
+    'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo'
   };
   var ORIGENES = { chat: 'Chat', juegos: 'Juegos', hotel: 'CV Hotel', capa2: 'Capa 2', foro: 'Foro', mercado: 'Marketplace', admin: 'Admin', sistema: 'Sistema' };
   function tipoLindo(t) { return TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2: ' + t.slice(6) : /^hotel-/.test(t) ? 'CV Hotel: ' + t.slice(6) : t); }

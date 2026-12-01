@@ -3427,6 +3427,19 @@ html body .reactions-row .puente-mas-reaccion:active { background: #3f3e44; }
    dibujadas de nuevo (aviso.js) */
 /* Biblioteca de Juegos (aviso.js, biblioteca): tarjetas con la tapa de cada juego, como Steam */
 .puente-jg .jg-bib { max-width: 72rem; margin: 0 auto; padding: 0.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+/* El torneo del sabado (torneo.js): arriba de las mesas */
+.puente-jg .jg-torneo { display: flex; gap: 0.875rem; align-items: flex-start; margin: 0.75rem 0 0.25rem; padding: 0.875rem 1rem; border-radius: 0.75rem; background: linear-gradient(135deg, rgba(224, 168, 58, 0.16), rgba(88, 101, 242, 0.14)); border: 1px solid rgba(224, 168, 58, 0.35); }
+.puente-jg .jg-torneo-ico { font-size: 1.75rem; line-height: 1; }
+.puente-jg .jg-torneo-tx { flex: 1; min-width: 0; }
+.puente-jg .jg-torneo-t { font-size: 1rem; font-weight: 700; color: #f2f3f5; }
+.puente-jg .jg-torneo-s { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.4; color: #c9ccd1; }
+.puente-jg .jg-torneo-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin-top: 0.625rem; }
+.puente-jg .jg-torneo-btn { border: 0; border-radius: 0.5rem; padding: 0.5rem 0.875rem; background: #e0a83a; color: #2a1d05; font: inherit; font-weight: 700; cursor: pointer; }
+.puente-jg .jg-torneo-btn.suave { background: transparent; color: #b5bac1; box-shadow: inset 0 0 0 1px #4e5058; font-weight: 600; }
+.puente-jg .jg-torneo-btn:disabled { opacity: 0.6; cursor: default; }
+.puente-jg .jg-torneo-ok { font-weight: 700; color: #57f287; }
+.puente-jg .jg-torneo-tabla { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.5; color: #dbdee1; }
+.puente-jg .jg-torneo-tabla li.yo { font-weight: 700; color: #f2f3f5; }
 /* La Copa Mudanza, arriba de la biblioteca */
 .puente-jg .jg-copa { margin-top: 1rem; padding: 1rem 1.125rem; border-radius: 1rem; background: linear-gradient(135deg, #3a2a06, #1f1c14 60%); border: 1px solid #6b5212; }
 .puente-jg .jg-copa-t { font-size: 1.125rem; font-weight: 800; color: #f8d36a; }

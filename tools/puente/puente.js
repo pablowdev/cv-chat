@@ -191,6 +191,8 @@ function start(deps) {
   try { require('./cvclub.js').setup({ db, io, log, warn }); } catch (err) { warn('cvclub:', err.message); }
   // El primer dia de alguien nuevo: el canal con movimiento y la invitacion a jugar (web/aviso.js)
   try { require('./primer-dia.js').setup({ db, log, warn }); } catch (err) { warn('primer dia:', err.message); }
+  // El torneo del sabado y las noches de juego (anotarse, la tabla, los premios y los anuncios)
+  try { require('./torneo.js').setup({ db, io, log, warn }); } catch (err) { warn('torneo:', err.message); }
   // Las tarjetas de acciones, cripto, monedas y dolar en los mensajes ($UMAC, $BTC, $BLUE, $DÓLAR)
   try { require('./cotiza.js').setup({ db, log, warn }); } catch (err) { warn('cotiza:', err.message); }
   // Los juegos: cada uno deja su ficha al instalarse (juegos-registro.js) con sus modulos de servidor, y aca se

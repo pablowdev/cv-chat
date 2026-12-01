@@ -12371,6 +12371,9 @@ document.addEventListener('pointerdown', (ev) => {
     const b = el('div', 'jg-bib'); page.appendChild(b);
     const seguir = el('div'); b.appendChild(seguir);
     const mesasBox = el('div'); b.appendChild(mesasBox); // las mesas que esperan rival, de todos los juegos (pintarMesas)
+    // el torneo del sabado (torneo.js), arriba de las mesas
+    const torneoBox = el('div'); b.insertBefore(torneoBox, mesasBox);
+    if (!esInvitado()) pintarTorneo(torneoBox);
     const titulo = el('div', 'jg-bib-titulo', `Tus juegos (${JUEGOS.filter(j => !j.tarjeta.aparte).length})`); b.appendChild(titulo);
     // (el titulo cuenta las tarjetas que se ven: un juego que este servidor no tiene se saca, y los "aparte" se suman al aparecer)
     const contar = () => { titulo.textContent = `Tus juegos (${[...grilla.querySelectorAll('.jg-tapa:not(.pronto)')].filter(x => x.style.display !== 'none').length})`; };
@@ -12520,6 +12523,57 @@ document.addEventListener('pointerdown', (ev) => {
     const marcar = () => { const t = Date.now(); if (t - ultimo < 2000) return; ultimo = t; try { window.__puenteUsoActivo && window.__puenteUsoActivo(); } catch { /* sin uso */ } };
     ifr.addEventListener('load', () => { if (oculto) { try { ifr.contentWindow.postMessage({ puente: 'segundo-plano', oculto: true }, location.origin); } catch { /* otro origen */ } } /* (si se recarga estando en segundo plano, que lo sepa) */ try { const w = ifr.contentWindow; for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) w.addEventListener(ev, marcar, { passive: true, capture: true }); if (c.foco) w.focus(); } catch { /* otro origen */ } });
     marco.appendChild(ifr); b.appendChild(marco); page.appendChild(b);
+  }
+  // El torneo del sabado (torneo.js): en la biblioteca, arriba de las mesas. Anotarse y borrarse antes de que empiece,
+  // la tabla mientras se juega y el podio despues (hasta el lunes, cuando abre el de la semana que viene)
+  function pintarTorneo(box) {
+    let tok = ''; try { tok = localStorage.getItem('haven_token') || ''; } catch { /* sin almacenamiento */ }
+    const pedir = (p, post) => fetch('/puente/api/torneo' + p, { method: post ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
+      .then((r) => r.json().catch(() => null).then((d) => (r.ok && d ? d : { error: (d && d.error) || 'No se pudo. Probá de nuevo.' })));
+    const mon = (n) => '🪙 ' + Number(n || 0).toLocaleString('es-AR');
+    const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
+    const pintar = (t) => {
+      box.textContent = '';
+      if (!t || t.error) return;
+      const c = el('div', 'jg-torneo'), tx = el('div', 'jg-torneo-tx');
+      c.append(el('div', 'jg-torneo-ico', '🏆'), tx);
+      const linea = (cls, s) => tx.appendChild(el('div', cls, s));
+      const boton = (txt, cls, fn) => { const b = el('button', 'jg-torneo-btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; };
+      if (t.fase === 'inscripcion') {
+        linea('jg-torneo-t', `Torneo del sábado ${t.fecha}: ${t.nombre}`);
+        linea('jg-torneo-s', `De 21 a 23 · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`);
+        linea('jg-torneo-s', `Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`);
+        const acc = el('div', 'jg-torneo-acc');
+        if (t.yo) {
+          acc.append(el('span', 'jg-torneo-ok', '✓ Estás anotado'), boton('Borrarme', 'suave', (b) => {
+            b.disabled = true;
+            pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('Te borraste del torneo: se te devolvieron las monedas', 'success'); pintar(d); });
+          }));
+        } else acc.append(boton(`Anotarme (${mon(t.precio)})`, '', (b) => {
+          b.disabled = true;
+          pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('¡Listo! Estás anotado en el torneo del sábado', 'success'); pintar(d); });
+        }));
+        tx.appendChild(acc);
+      } else if (t.fase === 'jugando') {
+        linea('jg-torneo-t', `Torneo de ${t.nombre}: se está jugando hasta las 23`);
+        linea('jg-torneo-s', t.yo ? `Jugá contra otros anotados: armá una mesa de ${t.nombre} o sumate a una.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.`);
+        if (t.tabla.length) {
+          const ol = el('ol', 'jg-torneo-tabla');
+          for (const x of t.tabla.slice(0, 5)) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.nombre} · ${plural(x.ganadas, 'ganada')}, ${plural(x.perdidas, 'perdida')}`));
+          tx.appendChild(ol);
+        }
+        if (t.yo) { const acc = el('div', 'jg-torneo-acc'); acc.appendChild(boton(`Jugar ${t.nombre}`, '', () => go('inicio', t.juego))); tx.appendChild(acc); }
+      } else if (t.fase === 'pagado' && t.podio) {
+        linea('jg-torneo-t', `Torneo de ${t.nombre} del ${t.fecha}`);
+        linea('jg-torneo-s', t.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${x.nombre} (${mon(x.premio)})`).join(' · '));
+        linea('jg-torneo-s', `El sábado que viene: ${t.proximo}.`);
+      } else if (t.fase === 'cancelado') {
+        linea('jg-torneo-t', `El torneo del ${t.fecha} no se jugó`);
+        linea('jg-torneo-s', `Se devolvieron las inscripciones. El sábado que viene: ${t.proximo}.`);
+      } else return;
+      box.appendChild(c);
+    };
+    pedir('').then(pintar).catch(() => { /* sin torneo: no se muestra */ });
   }
   async function inicio(which) {
     // un juego con ficha: su sala (los de pantalla) o su ventana (la pila queda en la vista del juego, para que el
@@ -17907,7 +17961,7 @@ var puenteSinUbicacion = (function () {
   const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
   const num = (n) => (Number(n) || 0).toLocaleString('es-AR');
   const MONEDA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#e0a83a"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff3c4" stroke-width="1.6" opacity=".8"/><path d="M10 9.2h3.2a1.6 1.6 0 0 1 0 3.2H10m0 0h3.6a1.6 1.6 0 0 1 0 3.2H10V9.2" fill="none" stroke="#5a3d06" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus monedas del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace', 'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)' };
+  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus monedas del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace', 'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)', 'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo' };
   const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
   const JUEGOS = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
   let btn = null, panel = null, datos = null;
