@@ -1342,6 +1342,19 @@ html body [data-haven-region="main"]:has(> #puente-dm-home) { position: relative
   html body [data-haven-region="account"] .user-names:hover .current-user { text-decoration: none; color: #fff; }
 }
 
+/* La barra de la cuenta desde Haven 4.31: Haven puso su propia foto (#user-bar-avatar, que abre "Editar perfil", con
+   el puntito de conexion adentro) y con la nuestra se veian dos fotos (1/12/2026). Su foto no se ve y su boton no arma
+   caja: el puntito vuelve a quedar sobre nuestra foto, como antes, y un clic ahi abre nuestra tarjeta. */
+html body [data-haven-region="account"]:has(.puente-account-avatar) #user-bar-avatar { display: contents; }
+html body [data-haven-region="account"]:has(.puente-account-avatar) #user-bar-avatar > :not(#connection-led) { display: none !important; }
+html body [data-haven-region="account"]:has(.puente-account-avatar) #connection-led { pointer-events: none; }
+/* Tambien nuevas en la 4.31: la linea "Establecer estado" (el estado ya se elige en tu tarjeta en la PC y con el
+   puntito en el celular) y el boton "@" de menciones. Con las dos, en el celular el nombre quedaba en una letra. */
+html body [data-haven-region="account"]:has(.puente-account-avatar) #user-bar-status-text,
+html body [data-haven-region="account"]:has(.puente-account-avatar) #mentions-btn { display: none !important; }
+/* Y en el encabezado de los mensajes directos, "Ordenar" (⇅), como sus vecinos "Organizar" y "Nuevo grupo" */
+html body .puente-ver-dms #dm-toggle-header #dm-sort-btn { display: none !important; }
+
 /* PC: tu tarjeta al hacer clic en tu nombre o avatar (aviso.js) */
 #puente-yo {
   position: fixed; z-index: 100010; width: 18.75rem; box-sizing: border-box; padding-bottom: 0.75rem;
