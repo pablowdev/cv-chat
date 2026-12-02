@@ -6032,6 +6032,8 @@ document.addEventListener('pointerdown', (ev) => {
     if (app.currentChannel !== r.codigo) await switchAndWait(app, r.codigo);
     if (r.hilo) {
       app._jumpToMessage(r.hilo);
+      // (si va a una respuesta, el hilo entero: llegan de a 50 y puede estar mas atras; Haven la muestra y la marca)
+      if (r.mensaje && String(r.mensaje) !== String(r.hilo)) app._threadJumpTarget = Number(r.mensaje);
       if (typeof app._openThread === 'function') app._openThread(r.hilo);
       for (let i = 0; i < 40; i++) {
         const el = document.querySelector('#thread-panel [data-msg-id="' + r.mensaje + '"]');
