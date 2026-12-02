@@ -19,7 +19,7 @@ const modulo = (nombre) => require(path.join(DIR, nombre));
 // Arranca el puente y el resto de CV Chat, con la misma base y los mismos sockets que Haven. Va despues de la capa de
 // sockets (server.js), igual que antes. Si falla, Haven sigue andando sin CV Chat: el error queda en el registro con
 // "[puente] no pudo arrancar" (lo buscan deploy/desplegar.mjs y deploy/armar-imagen.mjs para volver atras solos).
-let vincular = null;
+let vincular = null, sockets = null;
 function arrancar({ db, io }) {
   try {
     modulo('puente.js').start({ db, io });
@@ -27,9 +27,10 @@ function arrancar({ db, io }) {
     console.error('[puente] no pudo arrancar:', err);
   }
   try { vincular = modulo('vincular.js'); } catch (err) { console.error('[puente] sin vincular.js:', err); }
+  try { sockets = modulo('sockets.js'); } catch (err) { console.error('[puente] sin sockets.js:', err); }
 }
 
-// Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, las vistas previas de los enlaces...
+// Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, el manifiesto y los iconos de la app...
 // (vincular.js, atender). Es lo primero que pone server.js en app. Hasta que arranca el puente (o si
 // no arranco), todo sigue derecho a Haven; tambien con un vincular.js de antes del 2/12/2026, que se enganchaba solo.
 function http(req, res, next) {
@@ -125,6 +126,22 @@ function vistaPreviaGuardar(url, data) {
   try { vincular.vistaPreviaGuardar(url, data); } catch (err) { console.warn('[puente] vista previa (guardar):', err.message); }
 }
 
+// El historial de un canal ('message-history', src/socketHandlers/messages.js) o de un hilo ('thread-messages'), antes
+// de mandarlo, con lo de CV Chat (tools/puente/sockets.js): las reacciones de Discord persona por persona, sus embeds y
+// las vistas previas ya guardadas de los enlaces. extra (el de un canal): el pedido y cuando se empezo a atender, para
+// medirlo. Hasta que arranca el puente (o si algo falla), va el de Haven tal cual.
+function historial(evento, payload, extra) {
+  if (!sockets || typeof sockets.historial !== 'function') return payload;
+  try { return sockets.historial(evento, payload, extra) || payload; } catch (err) { console.warn('[puente] historial:', err.message); return payload; }
+}
+
+// Las preferencias de una persona ('preferences', src/socketHandlers/users.js), antes de mandarlas: sin las que fija
+// el tema de CV Chat (sockets.js). Hasta que arranca el puente, las de Haven tal cual.
+function preferencias(payload) {
+  if (!sockets || typeof sockets.preferencias !== 'function') return payload;
+  try { return sockets.preferencias(payload) || payload; } catch (err) { console.warn('[puente] preferencias:', err.message); return payload; }
+}
+
 // El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
 // null hasta que arranca el puente.
 function nombre() {
@@ -143,4 +160,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, historial, preferencias, nombre, direccion, sinAvisoSolicitudes, DIR };

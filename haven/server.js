@@ -158,8 +158,8 @@ const { takeSilent } = require('./src/silentMessages');
 const botComponents = require('./src/botComponents');
 
 const app = express();
-// CV Chat: lo de CV Chat va antes que todo lo de Haven en cada pedido (/puente/*, las vistas previas de los enlaces...:
-// src/cvchat.js). Antes era un enganche en http.Server.prototype.emit.
+// CV Chat: lo de CV Chat va antes que todo lo de Haven en cada pedido (/puente/*, el manifiesto y los iconos de la
+// app...: src/cvchat.js). Antes era un enganche en http.Server.prototype.emit.
 app.use(require('./src/cvchat').http);
 // CV Chat: el importador de Discord busca los mensajes sin mandar nada hasta terminar, y el servidor corta las
 // conexiones a los 2 minutos sin actividad: las tandas grandes fallaban con "Unexpected end of JSON input". Para

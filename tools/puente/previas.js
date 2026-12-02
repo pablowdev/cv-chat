@@ -122,16 +122,7 @@ function buscar(mensaje) {
 }
 
 function escuchar(io) {
-  // El historial de un canal o de un hilo, a uno solo
-  io.on('connection', socket => {
-    const emit = socket.emit;
-    socket.emit = function (event, payload, ...rest) {
-      if ((event === 'message-history' || event === 'thread-messages') && payload && Array.isArray(payload.messages) && !payload.puentePrevias) {
-        try { const p = previasDe(payload.messages); if (p) payload = { ...payload, puentePrevias: p }; } catch (err) { warn('previas:', err.message); }
-      }
-      return emit.call(this, event, payload, ...rest);
-    };
-  });
+  // (el historial de un canal o de un hilo, a uno solo: previasDe, que llama sockets.js antes de que Haven lo mande)
   // Los mensajes nuevos, a todo el canal
   for (const metodo of ['to', 'in']) {
     const orig = io[metodo].bind(io);
@@ -154,4 +145,4 @@ function escuchar(io) {
   }
 }
 
-module.exports = { setup, servir, contestada, enlaces };
+module.exports = { setup, servir, contestada, enlaces, previasDe };

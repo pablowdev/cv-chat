@@ -17,6 +17,8 @@ const createEncryptionKeyReads = require('../db/encryptionKeys');
 const profile = require('../db/userProfiles');
 const { savePreference, deletePreference, nicknameUpsert, deleteNickname, nicknameEntries } = require('../db/userPreferences');
 const { parseStatus, updateStatus } = require('./profileStatus');
+// CV Chat: las preferencias van sin las que fija el tema de CV Chat (../cvchat.js)
+const cvchat = require('../cvchat');
 
 const PUSH_SCOPES = ['all', 'mentions'];
 const deletableKeys = ['timezone', 'time_format', 'channel_order', 'server_mute', 'muted_users', 'media_group_layout', 'dm_sort', 'dm_order', 'pinned_dms'];
@@ -663,7 +665,7 @@ module.exports = function register(socket, ctx) {
     const rows = db.prepare('SELECT key, value FROM user_preferences WHERE user_id = ?').all(socket.user.id);
     const prefs = {};
     rows.forEach(r => { prefs[r.key] = r.value; });
-    socket.emit('preferences', prefs);
+    socket.emit('preferences', cvchat.preferencias(prefs)); // CV Chat: ../cvchat.js
   });
 
   // Whether this account may save a theme file as its theme. Every failure

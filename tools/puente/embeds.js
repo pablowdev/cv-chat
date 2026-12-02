@@ -28,18 +28,8 @@ function setup(ctx) {
     haven_message_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
     por INTEGER, fecha INTEGER NOT NULL
   )`);
-  // Junto con el historial de un canal o de un hilo van los embeds que ya estan guardados
-  // (puenteEmbeds) y cuales mensajes no van a tener (puenteSinEmbed): web/aviso.js los dibuja con
-  // el mensaje, sin tener que preguntarlos despues
-  if (io) io.on('connection', socket => {
-    const emitir = socket.emit;
-    socket.emit = function (event, payload, ...rest) {
-      if ((event === 'message-history' || event === 'thread-messages') && payload && Array.isArray(payload.messages) && !payload.puenteEmbeds) {
-        try { const h = paraHistorial(payload.messages); if (h) payload = { ...payload, ...h }; } catch (err) { warn('embeds:', err.message); }
-      }
-      return emitir.call(this, event, payload, ...rest);
-    };
-  });
+  // (junto con el historial de un canal o de un hilo van los embeds que ya estan guardados y cuales mensajes no van a
+  // tener: paraHistorial, que llama sockets.js antes de que Haven lo mande)
 }
 
 const str = (v, n) => (typeof v === 'string' && v ? v.slice(0, n) : undefined);
@@ -184,9 +174,10 @@ async function forUser(user, ids) {
   return out;
 }
 
-// Para el historial que se le manda a alguien (ya puede ver esos mensajes): los embeds guardados, y
-// los mensajes con enlaces que no van a tener (no estan en Discord). Los que faltan pedirle a Discord
-// se piden ya; llegan por el socket ("puente-embeds")
+// Para el historial que se le manda a alguien (ya puede ver esos mensajes; sockets.js): los embeds guardados
+// (puenteEmbeds), y los mensajes con enlaces que no van a tener (puenteSinEmbed: no estan en Discord). web/aviso.js
+// los dibuja con el mensaje, sin tener que preguntarlos despues. Los que faltan pedirle a Discord se piden ya; llegan
+// por el socket ("puente-embeds")
 // (los que tienen una cotizacion, $UMAC o $BLUE, tambien: si les quitaron la vista previa, la tarjeta no va)
 const COTIZA = /(^|[^\w$])\$[A-Za-zÁÉÍÓÚÑáéíóúñ]/;
 function paraHistorial(messages) {
@@ -230,4 +221,4 @@ async function quitar(user, id) {
   return { ok: true };
 }
 
-module.exports = { setup, capture, onDiscordUpdate, forUser, clean, quitar };
+module.exports = { setup, capture, onDiscordUpdate, forUser, clean, quitar, paraHistorial };

@@ -36,6 +36,8 @@ const createReadPositions = require('../db/readPositions');
 const { advanceThreadRead, openThreadRead } = createReadPositions;
 const emitChannelRead = require('./channelReadEvents');
 const { mentionsMeCondition } = require('../mentionFilter');
+// CV Chat: el historial de un canal o de un hilo va con lo de CV Chat (../cvchat.js)
+const cvchat = require('../cvchat');
 
 module.exports = function register(socket, ctx) {
   const { io, db, state, userHasPermission, getUserEffectiveLevel, getChannelRoleChain,
@@ -263,6 +265,7 @@ module.exports = function register(socket, ctx) {
   }
 
   socket.on('get-messages', (data) => {
+    const inicio = process.hrtime.bigint(); // CV Chat: para medir cuanto tarda (../cvchat.js, historial)
     if (!data || typeof data !== 'object') return;
     const code = typeof data.code === 'string' ? data.code.trim() : '';
     if (!code || !/^[a-f0-9]{8}$/i.test(code)) return;
@@ -544,13 +547,14 @@ module.exports = function register(socket, ctx) {
     ).get(socket.user.id, channel.id);
     const lastReadMessageId = readPos ? readPos.last_read_message_id : 0;
 
-    socket.emit('message-history', {
+    // CV Chat: con lo de CV Chat (../cvchat.js)
+    socket.emit('message-history', cvchat.historial('message-history', {
       channelCode: code,
       messages: (after || around) ? enriched : enriched.reverse(),
       lastReadMessageId,
       pinnedCount: db.prepare('SELECT COUNT(*) as cnt FROM pinned_messages WHERE channel_id = ? AND message_id > ?').get(channel.id, floor).cnt,
       ...(around ? { around } : {})
-    });
+    }, { pedido: data, inicio }));
   });
 
   // ── Search messages (global FTS5 across the user's channels) ─────────────
@@ -2992,7 +2996,8 @@ module.exports = function register(socket, ctx) {
       return obj;
     });
 
-    socket.emit('thread-messages', {
+    // CV Chat: con lo de CV Chat (../cvchat.js)
+    socket.emit('thread-messages', cvchat.historial('thread-messages', {
       parentId,
       // Blog mode (#5742): the client shows the post_part replies with the
       // post and the rest under Comments.
@@ -3004,7 +3009,7 @@ module.exports = function register(socket, ctx) {
       closed: !!(parent.is_forum && parent.closed),
       ...formatThreadParent(parent),
       messages: enriched
-    });
+    }));
   });
 
   // ── Send message to thread ──────────────────────────────

@@ -54,18 +54,20 @@ function setup({ db, io, log }) {
       if (event === 'set-preference' && data && BLOCKED_PREFS.has(data.key)) return; // no se guarda
       next();
     });
-    const emit = socket.emit;
-    socket.emit = function (event, payload, ...rest) {
-      if (event === 'preferences' && payload && typeof payload === 'object') {
-        payload = { ...payload };
-        for (const k of BLOCKED_PREFS) delete payload[k];
-      }
-      return emit.call(this, event, payload, ...rest);
-    };
+    // (y las preferencias que se le mandan a cada uno: preferencias, que llama sockets.js antes de que Haven las mande)
   });
   // Las elecciones viejas ya no sirven: se borran para que no vuelvan si se apaga esto.
   const n = db.prepare("DELETE FROM user_preferences WHERE key IN ('theme', 'effects', 'channel_order')").run().changes;
   log(`tema fijo para todos${n ? ` (${n} elecciones propias borradas)` : ''}`);
+}
+
+// Las preferencias que Haven le manda a cada uno (sockets.js, antes de mandarlas): sin el tema propio (Haven aplica el
+// del servidor). Un objeto nuevo: el de Haven queda igual
+function preferencias(payload) {
+  if (!on() || !payload || typeof payload !== 'object') return payload;
+  const p = { ...payload };
+  for (const k of BLOCKED_PREFS) delete p[k];
+  return p;
 }
 
 function defaultTheme(db) {
@@ -176,4 +178,4 @@ function pageHead(db, html) {
   return html.replace(marker, `${fonts}<script src="/puente/tema-fijo.js"></script>${HIDE_CSS}${marker}`);
 }
 
-module.exports = { setup, script, pageHead, publish, on };
+module.exports = { setup, script, pageHead, publish, on, preferencias };
