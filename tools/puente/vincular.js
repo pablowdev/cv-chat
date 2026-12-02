@@ -71,6 +71,7 @@ function setup(ctx) {
   try { verifyToken = require('/app/src/auth').verifyToken; } catch (err) { warn('no encuentro verifyToken de Haven:', err.message); return; }
   try { generateToken = require('/app/src/auth').generateToken; } catch (err) { warn('no encuentro generateToken de Haven (sin "Entrar con Discord"):', err.message); }
   try { nombres.ensureColumn(db); } catch (err) { warn('nombres:', err.message); }
+  try { require('./historial-mover.js').setup({ db, log, warn }); } catch (err) { warn('historial:', err.message); }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS puente_autores (
@@ -2120,11 +2121,9 @@ function link(havenUserId, me) {
     const owner = historyOwner(me.id);
     if (owner && owner !== havenUserId) return -1;
     if (!owner) db.prepare('INSERT INTO puente_historial (discord_user_id, haven_user_id, desde) VALUES (?, ?, ?)').run(String(me.id), havenUserId, Date.now());
-    // Sin el nombre de Discord guardado en cada mensaje: se ven con el de la cuenta (nombres.js)
-    const moved = db.prepare(`UPDATE messages SET user_id = ?, imported_from = NULL, webhook_username = NULL
-                       WHERE id IN (SELECT message_id FROM puente_autores WHERE discord_user_id = ?) AND imported_from = 'discord'`)
-      .run(havenUserId, me.id).changes;
-    return moved;
+    // Sin el nombre de Discord guardado en cada mensaje: se ven con el de la cuenta (nombres.js). Con muchos mensajes,
+    // en tandas en segundo plano para no trabar el chat (historial-mover.js)
+    return require('./historial-mover.js').mover(havenUserId, me.id);
   })();
 }
 
@@ -2140,6 +2139,7 @@ function unlink(havenUserId, discordUserId) {
 function moveHistory(discordUserId, toHavenUserId) {
   discordUserId = String(discordUserId);
   return db.transaction(() => {
+    require('./historial-mover.js').olvidar(discordUserId); // si estaba pasando en tandas, lo de aca manda
     const from = historyOwner(discordUserId);
     const dest = toHavenUserId || ghostId();
     const n = db.prepare(`UPDATE messages SET user_id = ?, imported_from = ${toHavenUserId ? 'NULL' : "'discord'"}

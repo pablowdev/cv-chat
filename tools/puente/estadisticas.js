@@ -53,7 +53,7 @@ function retirar() {
       }
       delete map[k]; changed = true;
     }
-    if (changed) { db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run(SETTING, JSON.stringify(map)); refreshAllChannelLists(); }
+    if (changed) { db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run(SETTING, JSON.stringify(map)); refreshChannelLists(); }
   } catch (err) { warn('estadisticas: retirar:', err.message); }
 }
 
@@ -83,15 +83,16 @@ function ensureChannels() {
 function update() {
   try {
     const map = ids();
-    let renamed = false;
     for (const s of STATS) {
       if (!map[s.key]) continue;
       const ch = db.prepare('SELECT id, name, code FROM channels WHERE id = ?').get(map[s.key]);
       if (!ch) continue;
       const name = s.label(s.count(db));
-      if (ch.name !== name) { rename(ch, name); renamed = true; }
+      // Solo el nombre: el contador esta en SERVER STATS, que no se muestra en la lista (aviso.js, "El club hoy").
+      // Antes se volvia a mandar la lista de canales a todas las sesiones con cada cuenta nueva, y con 40 conectadas
+      // el chat se trababa ~1 s (2/12/2026)
+      if (ch.name !== name) rename(ch, name);
     }
-    if (renamed) refreshAllChannelLists();
   } catch (err) { warn('estadisticas:', err.message); }
 }
 
@@ -107,21 +108,30 @@ function onDiscordChannelUpdate(d) {
   const name = [...d.name].slice(0, 50).join('');
   if (!ch || ch.name === name) return;
   rename(ch, name);
-  refreshAllChannelLists();
+  refreshChannelLists(ch.code);
 }
 
-// Vuelve a mandar la lista de canales a todas las sesiones abiertas, como hace
-// Haven al renombrar un canal.
-let refreshTimer = null;
-function refreshAllChannelLists() {
-  clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => {
-    for (const s of io.of('/').sockets.values()) {
-      if (!s.user || s.user.isBot) continue;
-      const fns = s.listeners('get-channels');
-      try { for (const fn of fns) fn(); } catch { /* sesion cerrada */ }
-    }
-  }, 500);
+// Vuelve a mandar la lista de canales (Haven con "channel-renamed" solo cambia el titulo, no la lista) a las sesiones
+// que ven ese canal (todas, sin code). De a una sesion por vuelta del hilo: armar cada lista cuesta (Haven cuenta los
+// no leidos de cada canal) y todas juntas lo trababan ~1 s con 40 conectados (2/12/2026).
+const pendientes = new Set();
+let andando = false;
+function refreshChannelLists(code) {
+  for (const s of io.of('/').sockets.values()) {
+    if (!s.user || s.user.isBot) continue;
+    if (code && !(s.rooms && s.rooms.has(code))) continue;
+    pendientes.add(s);
+  }
+  if (andando || !pendientes.size) return;
+  andando = true;
+  const siguiente = () => {
+    const s = pendientes.values().next().value;
+    if (!s) { andando = false; return; }
+    pendientes.delete(s);
+    if (s.connected !== false) { try { for (const fn of s.listeners('get-channels')) fn(); } catch { /* sesion cerrada */ } }
+    setImmediate(siguiente);
+  };
+  setTimeout(siguiente, 500);
 }
 
-module.exports = { setup, update, onDiscordChannelUpdate };
+module.exports = { setup, update, onDiscordChannelUpdate, _test: { refreshChannelLists, pendientes: () => pendientes.size } };
