@@ -4,6 +4,8 @@
 const { verifyToken } = require('../auth');
 const { youTubeVideoId } = require('../youtubeLink');
 const { absoluteHttpUrl, cleanPreviewUrls } = require('../previewUrls');
+// CV Chat: sus vistas previas, y las de Haven guardadas (../cvchat.js)
+const cvchat = require('../cvchat');
 
 module.exports = function registerLinkPreview(deps) {
   const { app } = deps;
@@ -193,15 +195,27 @@ module.exports = function registerLinkPreview(deps) {
     const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
 
-    const url = (req.query.url || '').trim();
+    let url = (req.query.url || '').trim();
     if (!url) return res.status(400).json({ error: 'Missing url param' });
+
+    // CV Chat: antes que lo de Haven, sus tarjetas propias (el Marketplace, el foro, los tuits), las ya guardadas y
+    // los enlaces a mensajes; los de fxtwitter y parecidos siguen como los de x.com. Lo que contesta Haven queda
+    // guardado (contestar, en vez de res.json)
+    const pedida = url;
+    const cv = await cvchat.vistaPrevia(req, res, url);
+    if (cv === true) return;
+    url = cv;
+    const contestar = (data) => {
+      cvchat.vistaPreviaGuardar(pedida, data);
+      return res.json(data);
+    };
 
     // Cache check FIRST: cache hits should never consume a rate-limit slot.
     // Reopening a chat full of links was hitting 429 because the limiter ran
     // before the cache lookup. (#5337)
     const cached = linkPreviewCache.get(url);
     if (cached && Date.now() - cached.ts < PREVIEW_CACHE_TTL) {
-      return res.json(cached.data);
+      return contestar(cached.data);
     }
 
     // Cache miss: now apply the per-IP rate limit.
@@ -513,7 +527,7 @@ module.exports = function registerLinkPreview(deps) {
           });
         } catch {
           // A hop pointed somewhere private, or the page never answered.
-          return res.json({ title: null, description: null, image: null, siteName: null });
+          return contestar({ title: null, description: null, image: null, siteName: null });
         }
         const currentUrl = resp.url;
         previewBase = currentUrl;
@@ -522,7 +536,7 @@ module.exports = function registerLinkPreview(deps) {
         if (resp.status < 200 || resp.status >= 300 ||
             (!contentType.includes('text/html') && !contentType.includes('application/xhtml'))) {
           linkPreviewCache.set(url, { data: { title: null, description: null, image: null, siteName: null }, ts: Date.now() });
-          return res.json({ title: null, description: null, image: null, siteName: null });
+          return contestar({ title: null, description: null, image: null, siteName: null });
         }
 
         const chunk = resp.body.toString('utf8');
@@ -642,9 +656,9 @@ module.exports = function registerLinkPreview(deps) {
         }
       }
 
-      res.json(data);
+      contestar(data);
     } catch {
-      res.json({ title: null, description: null, image: null, siteName: null });
+      contestar({ title: null, description: null, image: null, siteName: null });
     }
   });
 

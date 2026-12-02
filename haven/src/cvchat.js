@@ -103,6 +103,28 @@ function enviarPagina(req, res, cual, html) {
   res.end(cuerpo);
 }
 
+// La vista previa de un enlace (src/routes/link-preview.js), con la sesion ya revisada y antes que lo de Haven: las
+// tarjetas propias de CV Chat (el Marketplace, el foro, los tuits), las que ya estan guardadas, y los enlaces a mensajes,
+// que no llevan tarjeta (vincular.js). Devuelve true si ya se contesto, o el enlace con el que sigue Haven (los de
+// fxtwitter y parecidos, como el de x.com). Hasta que arranca el puente (o si algo falla), sigue Haven con el enlace
+// como llego.
+async function vistaPrevia(req, res, url) {
+  if (!vincular || typeof vincular.vistaPrevia !== 'function') return url;
+  try {
+    const r = await vincular.vistaPrevia(req, res, url);
+    return r === true || (typeof r === 'string' && r) ? r : url;
+  } catch (err) {
+    console.warn('[puente] vista previa:', err.message);
+    return res.headersSent ? true : url;
+  }
+}
+
+// Lo que contesta Haven por un enlace (url: como se pidio) queda guardado para la proxima vez (vincular.js, previas.js)
+function vistaPreviaGuardar(url, data) {
+  if (!vincular || typeof vincular.vistaPreviaGuardar !== 'function') return;
+  try { vincular.vistaPreviaGuardar(url, data); } catch (err) { console.warn('[puente] vista previa (guardar):', err.message); }
+}
+
 // El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
 // null hasta que arranca el puente.
 function nombre() {
@@ -121,4 +143,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, nombre, direccion, sinAvisoSolicitudes, DIR };

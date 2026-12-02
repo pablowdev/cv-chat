@@ -27,6 +27,7 @@ Se trajo la versión 4.31.0 completa y sin tocar, menos `docs/` y `website/`, qu
 | 2/12/2026 | Pasa al código de Haven lo que el puente le cambiaba a sus respuestas: los archivos con `?v=` se guardan un día, solo existen (y se listan) los temas publicados, y la app de códigos muestra "CV Chat: usuario" con el logo | `server.js`, `src/auth.js`, `src/cvchat.js` |
 | 2/12/2026 | Iniciar sesión, crearse la cuenta y el código de la app de códigos llaman a CV Chat: el usuario como está guardado (o por su email), el email obligatorio y los nombres reservados, y el código por email en un dispositivo nuevo. Antes el puente leía y reescribía esos pedidos y respuestas | `src/auth.js`, `src/cvchat.js` |
 | 2/12/2026 | Las páginas de inicio de sesión (`/`) y del chat (`/app`) salen ya con lo de CV Chat (el aviso, la pantalla de carga, el logo, las tarjetas para compartir), con la huella de la página armada para el 304 y la lista de páginas propias que pueden abrir el chat adentro. Antes el puente envolvía esas respuestas | `server.js`, `src/cvchat.js` |
+| 2/12/2026 | Las vistas previas de los enlaces llaman a CV Chat antes que lo de Haven (las tarjetas del Marketplace, del foro y de los tuits, las ya guardadas, los enlaces a mensajes sin tarjeta, los de fxtwitter y parecidos como los de x.com), y lo que contesta Haven queda guardado. Antes el puente leía esos pedidos y envolvía las respuestas | `src/routes/link-preview.js`, `src/cvchat.js` |
 
 ## La imagen
 

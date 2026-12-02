@@ -59,11 +59,9 @@ function guardar(url, d) {
   try { qSet.run(url, JSON.stringify(d), Date.now() + ttl); } catch (err) { warn('previas:', err.message); }
 }
 
-// GET /api/link-preview?url=...: si esta guardada (y vigente), se contesta desde aca y true. Si no,
-// se anota lo que conteste Haven (o el resto del puente) y false, para que siga como siempre
-function handle(req, res, user) {
-  let url = '';
-  try { url = (new URL(req.url, 'http://x').searchParams.get('url') || '').trim(); } catch { return false; }
+// /api/link-preview?url=... (haven/src/routes/link-preview.js, por vincular.js, vistaPrevia): si esta guardada (y
+// vigente), se contesta desde aca y true. Si no, false, y sigue como siempre
+function servir(res, url, user) {
   if (!url || !user) return false;
   const d = guardada(url);
   if (d && permitida(url)) {
@@ -72,27 +70,12 @@ function handle(req, res, user) {
     res.end(body);
     return true;
   }
-  anotar(res, url);
   return false;
 }
-function anotar(res, url) {
-  const chunks = [];
-  const { write, end, writeHead } = res;
-  let cab = {}; // las cabeceras que van directo en writeHead (asi contesta el resto del puente) no las da getHeader
-  res.writeHead = function (s, a, b) { const h = typeof a === 'object' && a ? a : b; if (h && typeof h === 'object' && !Array.isArray(h)) for (const k of Object.keys(h)) cab[k.toLowerCase()] = h[k]; return writeHead.apply(this, arguments); };
-  res.write = function (c, enc, cb) { try { if (c && typeof c !== 'function') chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8')); } catch { /* sigue */ } return write.apply(this, arguments); };
-  res.end = function (c, enc, cb) {
-    try {
-      if (c && typeof c !== 'function') chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8'));
-      const tipo = String(res.getHeader('content-type') || cab['content-type'] || '');
-      const comprimida = res.getHeader('content-encoding') || cab['content-encoding'];
-      if (res.statusCode === 200 && /json/.test(tipo) && !comprimida) {
-        const d = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if (d && typeof d === 'object' && !d.error) guardar(url, d);
-      }
-    } catch { /* no se guarda */ }
-    return end.apply(this, arguments);
-  };
+// Lo que se contesta (la tarjeta, o que no hay nada para mostrar) queda guardado para la proxima vez. url: el enlace
+// como se pidio
+function contestada(url, d) {
+  if (d && typeof d === 'object' && !d.error) guardar(url, d);
 }
 
 // Los enlaces de un texto, como los arma el navegador (a.href), que es como los busca Haven
@@ -171,4 +154,4 @@ function escuchar(io) {
   }
 }
 
-module.exports = { setup, handle, enlaces };
+module.exports = { setup, servir, contestada, enlaces };

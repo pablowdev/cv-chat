@@ -185,10 +185,13 @@ function setup(ctx) {
   log('vinculacion de cuentas lista en /puente/vincular');
 }
 
-// ── HTTP: lo de CV Chat, antes que todo lo de Haven ──
-// /puente/*, el aviso en /app, el inicio de sesion, las vistas previas... Haven lo llama primero que nada en cada pedido
-// (haven/server.js, por src/cvchat.js): o el pedido se atiende aca, o sigue a Haven (next), a veces con algo agregado a
-// lo que Haven conteste. Hasta que termina setup (o si le falta algo de Haven), todo sigue derecho a Haven
+// ── HTTP ──
+// atender: /puente/*, el manifiesto y los iconos de la app, y lo que en CV Chat no va (la app de Haven, los
+// personajes...). Haven lo llama primero que nada en cada pedido (haven/server.js, por src/cvchat.js): o el pedido se
+// atiende aca, o sigue a Haven (next). Lo demas lo llaman las rutas de Haven, cada una en su lugar: las paginas / y
+// /app (pagina, marcos), iniciar sesion y crearse la cuenta (usuarioParaEntrar, antesDeRegistrar, sesionNueva) y las
+// vistas previas de los enlaces (vistaPrevia, vistaPreviaGuardar). Hasta que termina setup (o si le falta algo de
+// Haven), todo va como en Haven
 let preparado = false;
 function atender(req, res, next) {
   if (!preparado || typeof req.url !== 'string') return next();
@@ -228,23 +231,32 @@ function atender(req, res, next) {
     handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
     return;
   }
-  // (las paginas / y /app con lo de CV Chat: haven/server.js las manda con pagina y marcos, mas abajo)
-  if (url.startsWith('/api/link-preview?')) {
-    // Un enlace a una publicacion del Marketplace (/app?mercado=<id> o la web) o al Marketplace: su tarjeta (mercado.js)
-    if (mercadoPreview(req, res)) return;
-    // Un enlace a un mensaje (de CV Chat o de Discord) se ve como "#canal › mensaje"
-    // (web/aviso.js): sin tarjeta de vista previa
-    if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return; }
-    // Las ya guardadas, al instante; si no, se guarda lo que se conteste (previas.js)
-    if (req.method === 'GET' && require('./previas.js').handle(req, res, sessionUser(req))) return;
-    // Un enlace al foro: la tarjeta con el tema (foro-lector.js)
-    if (foroPreview(req, res)) return;
-    req.url = twitterProxyToX(url);
-    // (Express ya leyo la direccion antes de llegar aca: Haven toma el enlace de req.query, que va traducido tambien)
-    if (req.url !== url && req.query && typeof req.query === 'object') req.query.url = new URL(req.url, 'http://x').searchParams.get('url');
-    if (tweetPreview(req, res, next)) return;
-  }
+  // (las paginas / y /app con lo de CV Chat: haven/server.js las manda con pagina y marcos, mas abajo; las vistas
+  // previas de los enlaces: haven/src/routes/link-preview.js, con vistaPrevia y vistaPreviaGuardar, tambien mas abajo)
   next();
+}
+
+// Las vistas previas de los enlaces (haven/src/routes/link-preview.js, por src/cvchat.js), con la sesion ya revisada
+// por Haven y antes que lo suyo. true si ya se contesto; si no, el enlace con el que sigue Haven
+async function vistaPrevia(req, res, url) {
+  if (!preparado) return url;
+  // Un enlace a una publicacion del Marketplace (/app?mercado=<id> o la web) o al Marketplace: su tarjeta (mercado.js)
+  if (mercadoPreview(res, url)) return true;
+  // Un enlace a un mensaje (de CV Chat o de Discord) se ve como "#canal › mensaje"
+  // (web/aviso.js): sin tarjeta de vista previa
+  if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return true; }
+  // Las ya guardadas, al instante; lo que se conteste se guarda (previas.js; lo de Haven, con vistaPreviaGuardar)
+  if (req.method === 'GET' && require('./previas.js').servir(res, url, sessionUser(req))) return true;
+  // Un enlace al foro: la tarjeta con el tema (foro-lector.js)
+  if (await foroPreview(res, url)) return true;
+  const x = twitterAX(url);
+  if (await tweetPreview(req, res, x, url)) return true;
+  return x;
+}
+// Lo que contesta Haven por un enlace (url: como se pidio) queda guardado para la proxima vez (previas.js)
+function vistaPreviaGuardar(url, data) {
+  if (!preparado) return;
+  require('./previas.js').contestada(url, data);
 }
 
 // Haven arma una tarjeta completa (autor, texto, video, estadisticas) para los
@@ -253,15 +265,9 @@ function atender(req, res, next) {
 // Para esos usa un lector generico con un resultado pobre. Antes de que Haven
 // pida la vista previa, se traduce el enlace al de x.com equivalente.
 const TWITTER_PROXY = /^https?:\/\/(?:[a-z0-9-]+\.)?(?:fxtwitter|fixupx|vxtwitter|fixvx|twittpr|faggotx)\.com\/([A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d+)/i;
-function twitterProxyToX(reqUrl) {
-  try {
-    const u = new URL(reqUrl, 'http://x');
-    const target = u.searchParams.get('url') || '';
-    const m = target.match(TWITTER_PROXY);
-    if (!m) return reqUrl;
-    u.searchParams.set('url', `https://x.com/${m[1]}/status/${m[2]}`);
-    return u.pathname + u.search;
-  } catch { return reqUrl; }
+function twitterAX(enlace) {
+  const m = String(enlace).match(TWITTER_PROXY);
+  return m ? `https://x.com/${m[1]}/status/${m[2]}` : enlace;
 }
 
 // Tarjeta de los tuits: Haven la pide a la API publica de fxtwitter una sola vez
@@ -272,83 +278,82 @@ function twitterProxyToX(reqUrl) {
 const TWEET_RE = /^https?:\/\/(?:(?:www\.|mobile\.)?(?:twitter|x)\.com)\/([A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d+)/i;
 const tweetCache = new Map(); // id del tuit -> { at, data }
 const TWEET_TTL_MS = 30 * 60 * 1000;
-function mercadoPreview(req, res) {
+// (las tres, con la sesion ya revisada por Haven: vistaPrevia)
+function mercadoPreview(res, url) {
   let target, own;
-  try { target = new URL(new URL(req.url, 'http://x').searchParams.get('url') || ''); own = publicUrl ? new URL(publicUrl).host : null; } catch { return false; }
+  try { target = new URL(url); own = publicUrl ? new URL(publicUrl).host : null; } catch { return false; }
   const mercado = require('./mercado.js');
   const id = mercado.idDeEnlace(target.href, own);
   // el Marketplace entero: la portada, con las ultimas publicaciones
   const portada = !id && mercado.esPortada(target.href, own);
   if (!id && !portada) return false;
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ') || !verifyToken || !verifyToken(auth.slice(7))) return false;
   const data = portada ? mercado.vistaPortada() : mercado.vistaPrevia(id);
   if (data) send(res, 200, 'application/json', JSON.stringify({ ...data, url: target.href }));
   else json(res, 404, { error: 'no esta' });
   return true;
 }
-function foroPreview(req, res) {
-  let target;
-  try { target = new URL(req.url, 'http://x').searchParams.get('url') || ''; } catch { return false; }
-  if (!foroLector.nodoDe(target.trim())) return false;
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ') || !verifyToken || !verifyToken(auth.slice(7))) return false;
-  foroLector.vistaPrevia(target.trim()).then(data => {
-    if (data) send(res, 200, 'application/json', JSON.stringify({ ...data, url: target }));
-    else json(res, 404, { error: 'no esta' });
-  }).catch(() => { if (!res.headersSent) json(res, 502, { error: 'el foro no contesto' }); });
+// (lo que contestan el foro y los tuits queda guardado, como lo de Haven: previas.js)
+async function foroPreview(res, url) {
+  if (!foroLector.nodoDe(url)) return false;
+  try {
+    const data = await foroLector.vistaPrevia(url);
+    if (data) {
+      const d = { ...data, url };
+      require('./previas.js').contestada(url, d);
+      send(res, 200, 'application/json', JSON.stringify(d));
+    } else json(res, 404, { error: 'no esta' });
+  } catch { if (!res.headersSent) json(res, 502, { error: 'el foro no contesto' }); }
   return true;
 }
 
-function tweetPreview(req, res, next) {
+// target: el enlace del tuit (el de x.com); pedida: como se pidio. true si ya se contesto; si no, sigue Haven
+async function tweetPreview(req, res, target, pedida) {
   if (req.method !== 'GET') return false;
-  let target;
-  try { target = new URL(req.url, 'http://x').searchParams.get('url') || ''; } catch { return false; }
-  const m = TWEET_RE.exec(target.trim());
-  if (!m || !verifyToken) return false;
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ') || !verifyToken(auth.slice(7))) return false; // Haven contesta "sin sesion"
+  const m = TWEET_RE.exec(target);
+  if (!m) return false;
   try { if (!require('/app/src/automod').previewAllowed(target)) return false; } catch { return false; }
-  const reply = (data) => send(res, 200, 'application/json', JSON.stringify({ ...data, url: target }));
+  const reply = (data) => {
+    const d = { ...data, url: target };
+    require('./previas.js').contestada(pedida, d);
+    send(res, 200, 'application/json', JSON.stringify(d));
+  };
   const hit = tweetCache.get(m[2]);
   if (hit && Date.now() - hit.at < TWEET_TTL_MS) { reply(hit.data); return true; }
-  (async () => {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const r = await fetch(`https://api.fxtwitter.com/${m[1]}/status/${m[2]}`, {
-          signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HavenBot/2.1; +https://github.com/ancsemi/Haven)' } });
-        const tw = r.ok ? (await r.json())?.tweet : null;
-        if (tw) {
-          const a = tw.author || {};
-          // (si el tuit no trae nada propio, va lo del tuit que cita: el video o las fotos del citado)
-          const q = tw.quote || null;
-          const propias = tw.media?.photos?.length || tw.media?.videos?.length;
-          const media = propias ? tw.media : (q?.media || {});
-          const photos = (media.photos || []).map(p => p.url).filter(Boolean);
-          const vid = media.videos?.[0] || null;
-          const qa = q?.author?.screen_name;
-          const text = (tw.text || '') + (q && q.text ? `\n\n↪ ${qa ? '@' + qa : 'Cita'}: ${q.text}` : '');
-          const data = {
-            kind: 'twitter', siteName: 'X / Twitter', accentColor: '#1d9bf0',
-            author: a.name || null, handle: a.screen_name ? `@${a.screen_name}` : null, avatar: a.avatar_url || null,
-            title: a.name ? `${a.name} on X` : 'X / Twitter', text: text || null, description: text.slice(0, 280) || null,
-            image: vid?.thumbnail_url || photos[0] || null, images: photos.length >= 2 ? photos.slice(0, 4) : undefined,
-            video: vid?.url || null, videoType: vid?.url ? 'video/mp4' : undefined,
-            // (las medidas, para la tarjeta de los tuits que llegan de Discord: web/aviso.js, conVideo)
-            videoW: vid?.width || undefined, videoH: vid?.height || undefined,
-            stats: { replies: tw.replies ?? -1, reposts: tw.retweets ?? -1, likes: tw.likes ?? -1, views: tw.views ?? -1 },
-          };
-          tweetCache.set(m[2], { at: Date.now(), data });
-          if (tweetCache.size > 2000) tweetCache.delete(tweetCache.keys().next().value);
-          return reply(data);
-        }
-        if (r.status === 404) break; // el tuit no existe (o lo borraron): que siga Haven
-      } catch { /* se vuelve a intentar */ }
-      if (attempt === 0) await new Promise(ok => setTimeout(ok, 1500));
-    }
-    next();
-  })().catch(() => { if (!res.headersSent) next(); });
-  return true;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(`https://api.fxtwitter.com/${m[1]}/status/${m[2]}`, {
+        signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HavenBot/2.1; +https://github.com/ancsemi/Haven)' } });
+      const tw = r.ok ? (await r.json())?.tweet : null;
+      if (tw) {
+        const a = tw.author || {};
+        // (si el tuit no trae nada propio, va lo del tuit que cita: el video o las fotos del citado)
+        const q = tw.quote || null;
+        const propias = tw.media?.photos?.length || tw.media?.videos?.length;
+        const media = propias ? tw.media : (q?.media || {});
+        const photos = (media.photos || []).map(p => p.url).filter(Boolean);
+        const vid = media.videos?.[0] || null;
+        const qa = q?.author?.screen_name;
+        const text = (tw.text || '') + (q && q.text ? `\n\n↪ ${qa ? '@' + qa : 'Cita'}: ${q.text}` : '');
+        const data = {
+          kind: 'twitter', siteName: 'X / Twitter', accentColor: '#1d9bf0',
+          author: a.name || null, handle: a.screen_name ? `@${a.screen_name}` : null, avatar: a.avatar_url || null,
+          title: a.name ? `${a.name} on X` : 'X / Twitter', text: text || null, description: text.slice(0, 280) || null,
+          image: vid?.thumbnail_url || photos[0] || null, images: photos.length >= 2 ? photos.slice(0, 4) : undefined,
+          video: vid?.url || null, videoType: vid?.url ? 'video/mp4' : undefined,
+          // (las medidas, para la tarjeta de los tuits que llegan de Discord: web/aviso.js, conVideo)
+          videoW: vid?.width || undefined, videoH: vid?.height || undefined,
+          stats: { replies: tw.replies ?? -1, reposts: tw.retweets ?? -1, likes: tw.likes ?? -1, views: tw.views ?? -1 },
+        };
+        tweetCache.set(m[2], { at: Date.now(), data });
+        if (tweetCache.size > 2000) tweetCache.delete(tweetCache.keys().next().value);
+        reply(data);
+        return true;
+      }
+      if (r.status === 404) break; // el tuit no existe (o lo borraron): que siga Haven
+    } catch { /* se vuelve a intentar */ }
+    if (attempt === 0) await new Promise(ok => setTimeout(ok, 1500));
+  }
+  return false; // que siga Haven
 }
 
 // La pagina de inicio de sesion ('inicio', /) o la del chat ('app', /app) con lo de CV Chat: login.js o aviso.js antes
@@ -510,10 +515,10 @@ function appAjena(req) {
   return /; wv\)/.test(ua) && !NAVEGADOR_DE_RED.test(ua);
 }
 
-// /api/link-preview?url=... de un enlace a un mensaje o canal de Discord, o a CV Chat mismo
-function isMessageLink(previewUrl) {
+// Un enlace a un mensaje o canal de Discord, o a CV Chat mismo (para su vista previa: vistaPrevia)
+function isMessageLink(enlace) {
   let target;
-  try { target = new URL(new URL(previewUrl, 'http://x').searchParams.get('url') || ''); } catch { return false; }
+  try { target = new URL(enlace); } catch { return false; }
   if (/^(?:(?:ptb|canary)\.)?discord(?:app)?\.com$/i.test(target.hostname) && target.pathname.startsWith('/channels/')) return true;
   let own = null;
   try { own = publicUrl ? new URL(publicUrl).hostname : null; } catch { /* sin PUBLIC_URL */ }
@@ -2065,4 +2070,4 @@ function recordAuthor(messageId, discordUserId) {
   if (messageId && discordUserId) db.prepare('INSERT OR IGNORE INTO puente_autores (message_id, discord_user_id) VALUES (?, ?)').run(messageId, discordUserId);
 }
 
-module.exports = { setup, atender, pagina, marcos, usuarioParaEntrar, antesDeRegistrar, sesionNueva, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };
+module.exports = { setup, atender, pagina, marcos, usuarioParaEntrar, antesDeRegistrar, sesionNueva, vistaPrevia, vistaPreviaGuardar, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };
