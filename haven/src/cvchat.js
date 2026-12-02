@@ -11,6 +11,7 @@
  */
 
 const path = require('path');
+const crypto = require('crypto');
 
 const DIR = process.env.CV_PUENTE || '/tools/puente';
 const modulo = (nombre) => require(path.join(DIR, nombre));
@@ -28,8 +29,8 @@ function arrancar({ db, io }) {
   try { vincular = modulo('vincular.js'); } catch (err) { console.error('[puente] sin vincular.js:', err); }
 }
 
-// Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, el aviso en /app, el inicio de sesion, las
-// vistas previas... (vincular.js, atender). Es lo primero que pone server.js en app. Hasta que arranca el puente (o si
+// Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, las vistas previas de los enlaces...
+// (vincular.js, atender). Es lo primero que pone server.js en app. Hasta que arranca el puente (o si
 // no arranco), todo sigue derecho a Haven; tambien con un vincular.js de antes del 2/12/2026, que se enganchaba solo.
 function http(req, res, next) {
   if (!vincular || typeof vincular.atender !== 'function') return next();
@@ -71,6 +72,37 @@ async function sesionNueva(req, res, como, cuerpo) {
   }
 }
 
+// Manda la pagina de inicio de sesion ('inicio', /) o la del chat ('app', /app) con lo de CV Chat (vincular.js, pagina):
+// login.js o aviso.js, el logo, la pantalla de carga, las tarjetas para compartir... server.js arma la de Haven y la
+// manda por aca, con su tipo (Content-Type) y su Cache-Control ya puestos.
+// - Se puede abrir adentro de las paginas propias (la ventanita de mensajes de la web, del foro y de CV Hotel) y de
+//   ninguna otra: la politica de marcos de CV Chat (vincular.js, marcos), sin X-Frame-Options.
+// - La huella (ETag) es la de la pagina ya armada: el navegador que ya tiene exactamente esta recibe un 304 de pocos
+//   bytes en vez de los ~450 KB de cada apertura. Solo cuenta la huella (no la fecha: la pagina cambia sin que cambie
+//   el archivo).
+// Hasta que arranca el puente (o si algo falla), va la de Haven tal cual, con sus encabezados.
+function enviarPagina(req, res, cual, html) {
+  let armada = null;
+  if (vincular && typeof vincular.pagina === 'function') {
+    try { armada = vincular.pagina(req, html, cual); } catch (err) { console.warn(`[puente] la pagina (${cual}):`, err.message); }
+  }
+  if (typeof armada !== 'string') return res.send(Buffer.from(html, 'utf8'));
+  try {
+    const politica = res.getHeader('Content-Security-Policy');
+    if (typeof politica === 'string') res.setHeader('Content-Security-Policy', vincular.marcos(politica));
+    res.removeHeader('X-Frame-Options');
+  } catch (err) { console.warn(`[puente] la pagina (${cual}), marcos:`, err.message); }
+  const cuerpo = Buffer.from(armada, 'utf8');
+  const etag = '"' + crypto.createHash('sha1').update(cuerpo).digest('base64url').slice(0, 27) + '"';
+  res.setHeader('ETag', etag);
+  if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).some((t) => t.replace(/^W\//, '') === etag)) {
+    res.statusCode = 304;
+    return res.end();
+  }
+  res.setHeader('Content-Length', cuerpo.length);
+  res.end(cuerpo);
+}
+
 // El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
 // null hasta que arranca el puente.
 function nombre() {
@@ -89,4 +121,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, nombre, direccion, sinAvisoSolicitudes, DIR };

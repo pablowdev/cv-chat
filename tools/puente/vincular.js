@@ -228,9 +228,8 @@ function atender(req, res, next) {
     handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
     return;
   }
-  if (url === '/app' || url.startsWith('/app?')) injectScript(req, res, '/puente/aviso.js');
-  else if (url === '/' || url.startsWith('/?')) injectScript(req, res, '/puente/login.js');
-  else if (url.startsWith('/api/link-preview?')) {
+  // (las paginas / y /app con lo de CV Chat: haven/server.js las manda con pagina y marcos, mas abajo)
+  if (url.startsWith('/api/link-preview?')) {
     // Un enlace a una publicacion del Marketplace (/app?mercado=<id> o la web) o al Marketplace: su tarjeta (mercado.js)
     if (mercadoPreview(req, res)) return;
     // Un enlace a un mensaje (de CV Chat o de Discord) se ve como "#canal › mensaje"
@@ -352,130 +351,93 @@ function tweetPreview(req, res, next) {
   return true;
 }
 
-// Agrega <script src> antes de </body> en una pagina HTML de Haven, tanto si se
-// envia de una vez (res.send) como por partes (res.sendFile).
-function injectScript(req, res, src) {
-  // Haven nunca contesta 304 (su huella es la de la pagina sin lo que se agrega aca): se pide la
-  // pagina completa y la huella se calcula sobre la pagina ya armada. Asi el navegador que ya tiene
-  // exactamente esta recibe un 304 de pocos bytes en vez de los ~450 KB de cada apertura.
-  const etagCliente = String(req.headers['if-none-match'] || '');
-  delete req.headers['if-none-match'];
-  delete req.headers['if-modified-since'];
+// La pagina de inicio de sesion ('inicio', /) o la del chat ('app', /app) con lo de CV Chat: login.js o aviso.js antes
+// de </body>, el logo, la pantalla de carga, las tarjetas para compartir... La arma Haven y la manda asi (haven/server.js,
+// por src/cvchat.js, enviarPagina). null hasta que termina setup: va la de Haven tal cual
+function pagina(req, html, cual) {
+  if (!preparado || typeof html !== 'string') return null;
+  const src = cual === 'app' ? '/puente/aviso.js' : '/puente/login.js';
   // y origen.js: de donde llego la gente (origenes.js)
   const tag = `<script src="${src}" defer></script><script src="/puente/origen.js" defer></script>`;
-  const chunks = [];
-  const isHtml = () => String(res.getHeader('Content-Type') || '').includes('text/html');
-  const toBuf = (c, enc) => (Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8'));
-  const origSetHeader = res.setHeader, origWrite = res.write, origEnd = res.end;
-  res.setHeader = function (name, value) {
-    const n = String(name).toLowerCase();
-    if (n === 'content-length' && isHtml()) return this; // se calcula al final
-    // Los mensajes en una ventanita de la web y del foro (barra.js): el chat se puede abrir
-    // adentro de esas paginas propias, y de ninguna otra
-    if (n === 'x-frame-options') return this;
-    if (n === 'content-security-policy' && typeof value === 'string') {
-      // (y la consola de CV Hotel en su dominio propio: la ventanita de mensajes; solo enmarcar, no es una pagina que pregunte quien es)
-      value = value.replace("frame-ancestors 'self'", "frame-ancestors 'self' " + [...cuenta.origins(), ...(cuenta.dominio() ? ['https://hotel.' + cuenta.dominio()] : [])].join(' '));
-      // Y el foro y la web adentro del chat (el boton del foro, aviso.js). Tambien los
-      // juegos que terminan en otro dominio (CS 1.6: cliente.origen en su ficha).
-      const fuentes = new Set(cuenta.origins());
-      try {
-        for (const j of require('./juegos-registro.js').lista()) if (j.cliente && j.cliente.origen) fuentes.add(j.cliente.origen);
-      } catch { /* sin fichas: quedan las de siempre */ }
-      if (fuentes.size) value = value.replace("frame-src 'self'", "frame-src 'self' " + [...fuentes].join(' '));
-    }
-    return origSetHeader.call(this, name, value);
-  };
-  res.write = function (chunk, encoding, cb) {
-    if (!isHtml() || res.headersSent) return origWrite.call(this, chunk, encoding, cb);
-    if (chunk) chunks.push(toBuf(chunk, encoding));
-    const done = typeof encoding === 'function' ? encoding : cb;
-    if (typeof done === 'function') process.nextTick(done);
-    return true;
-  };
-  res.end = function (chunk, encoding, cb) {
-    const done = typeof chunk === 'function' ? chunk : typeof encoding === 'function' ? encoding : cb;
-    if (chunk && typeof chunk !== 'function') chunks.push(toBuf(chunk, encoding));
-    let body = Buffer.concat(chunks);
-    try {
-      if (isHtml() && !res.headersSent) {
-        let html = body.toString('utf8');
-        if (html.includes('</body>') && !html.includes(src)) html = html.replace('</body>', tag + '</body>');
-        // La lista de mensajes directos aparece ya ordenada (aviso.js le pone puente-ordenada); si no, igual a los 3 s
-        if (src === '/puente/aviso.js' && html.includes('</head>') && !html.includes('puente-ordenada')) html = html.replace('</head>', '<style>@keyframes puente-ver{to{visibility:visible}}#dm-list:not(.puente-ordenada){visibility:hidden;animation:puente-ver 0s 3s forwards}</style></head>');
-        // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno
-        // de los juegos: a jugar como invitado (afuera.js, antes que Haven; origen.js primero, para que cuente de
-        // donde llego)
-        if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script></head>');
-        // La ventanita de mensajes de la web y del foro (/app?ventana=1): no se ve el chat entero mientras
-        // carga, solo cuando ya esta la lista de mensajes (aviso.js pone puente-ventana-lista); si no, a los 4 s
-        if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
-          // mientras tanto, una ruedita en el medio
-          '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
-          'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear infinite,puente-ventana-fin 0s 4s forwards}</style></head>');
-        // Pantalla de inicio de sesion ("/"): el logo y el nombre del servidor en vez
-        // de "HAVEN" y su lema, con el aspecto de la app (login.css). "by Haven" queda
-        // chiquito abajo, junto a la version.
-        if (html.includes('data-haven-page="auth"') && !html.includes('puente-login-logo')) {
-          const row = db.prepare("SELECT value FROM server_settings WHERE key = 'server_name'").get();
-          const name = String((row && row.value) || 'Haven').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-          html = html.replace('<div class="logo">⬡</div>', '<img class="puente-login-logo" src="/puente/logo-carga.png" alt="">')
-            .replace('<h1>HAVEN</h1>', `<h1>${name}</h1><p class="puente-login-sub">¡Qué bueno verte por acá!</p>`)
-            .replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image"><link rel="stylesheet" href="/puente/login.css">' +
-              (email.on() ? '<meta name="puente-email" content="1">' : '') +
-              // Llegando a jugar como invitado (?jugar=, afuera.js): la tarjeta no se ve hasta que login.js pone la entrada de
-              // invitado y saca html.puente-pre (si no, se veia un instante el formulario de usuario y contraseña, en
-              // ingles). Como mucho 2,5 s. (Sin script: la pagina no deja los de adentro)
-              '<style>@keyframes puente-pre-ver{to{visibility:visible}}html.puente-pre .auth-card{visibility:hidden;animation:puente-pre-ver 0s 2.5s forwards}</style></head>');
-          if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
-        }
-        // La pantalla "Bienvenido a Haven" (y el banner del servidor que la
-        // acompana) no se muestra ni un instante: aviso.js abre un canal enseguida.
-        // Va dentro de la pagina para que valga antes de que cargue el tema.
-        if (html.includes('id="no-channel-msg"') && !html.includes('puente-sin-bienvenida')) {
-          html = html.replace('</head>', '<style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,' +
-            'html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,' +
-            'html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style></head>');
-        }
-        // Pantalla de carga con el logo, como Discord: tapa la pagina vacia de Haven
-        // mientras se conecta y se acomoda todo, con el logo grande girando como las
-        // agujas del reloj; aviso.js la saca con un fundido cuando ya cargaron los canales y los
-        // mensajes. Si algo falla, se va sola a los 8 s.
-        if (html.includes('id="no-channel-msg"') && !html.includes('puente-carga') && !/[?&]ventana=1(&|$)/.test(req.url)) {
-          const size = 'min(62vmin,520px)';
-          html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image">' +
-            '<style id="puente-carga">' +
-            'html::before,html::after{content:"";position:fixed;opacity:1;visibility:visible;' +
-            'transition:opacity .3s ease,visibility 0s linear .3s}' +
-            'html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}' +
-            'html::after{left:50%;top:50%;width:' + size + ';height:' + size + ';margin:calc(' + size + ' / -2) 0 0 calc(' + size + ' / -2);' +
-            'z-index:2147483646;background:url(/puente/logo-carga.png) center/contain no-repeat;' +
-            'animation:puente-carga-gira 2.4s linear infinite,puente-carga-fin .3s ease 8s forwards}' +
-            'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none}' +
-            '@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
-            '@keyframes puente-carga-fin{to{opacity:0;visibility:hidden}}</style></head>');
-        }
-        // Cartel para agregar un email de recuperacion (email.js)
-        if (email.on() && html.includes('id="no-channel-msg"') && !html.includes('/puente/email.js')) {
-          html = html.replace('</body>', '<script src="/puente/email.js" defer></script></body>');
-        }
-        html = shareTags(html, req.url);
-        { const quien = lectorDe(req); if (quien) log(`tarjeta: ${quien} leyo ${String(req.url || '').slice(0, 120)}`); }
-        body = Buffer.from(temaFijo.pageHead(db, instalable.pageHead(db, html)), 'utf8');
-        if (this.statusCode === 200) {
-          const etag = '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 27) + '"';
-          origSetHeader.call(this, 'ETag', etag);
-          if (mismaHuella(etagCliente, etag)) {
-            this.statusCode = 304;
-            this.removeHeader('Content-Length');
-            return origEnd.call(this, undefined, done);
-          }
-        }
-        origSetHeader.call(this, 'Content-Length', body.length);
-      }
-    } catch { /* si algo falla, se sirve la pagina tal cual */ }
-    return origEnd.call(this, body.length ? body : undefined, done);
-  };
+  if (html.includes('</body>') && !html.includes(src)) html = html.replace('</body>', tag + '</body>');
+  // La lista de mensajes directos aparece ya ordenada (aviso.js le pone puente-ordenada); si no, igual a los 3 s
+  if (src === '/puente/aviso.js' && html.includes('</head>') && !html.includes('puente-ordenada')) html = html.replace('</head>', '<style>@keyframes puente-ver{to{visibility:visible}}#dm-list:not(.puente-ordenada){visibility:hidden;animation:puente-ver 0s 3s forwards}</style></head>');
+  // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno
+  // de los juegos: a jugar como invitado (afuera.js, antes que Haven; origen.js primero, para que cuente de
+  // donde llego)
+  if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script></head>');
+  // La ventanita de mensajes de la web y del foro (/app?ventana=1): no se ve el chat entero mientras
+  // carga, solo cuando ya esta la lista de mensajes (aviso.js pone puente-ventana-lista); si no, a los 4 s
+  if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
+    // mientras tanto, una ruedita en el medio
+    '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
+    'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear infinite,puente-ventana-fin 0s 4s forwards}</style></head>');
+  // Pantalla de inicio de sesion ("/"): el logo y el nombre del servidor en vez
+  // de "HAVEN" y su lema, con el aspecto de la app (login.css). "by Haven" queda
+  // chiquito abajo, junto a la version.
+  if (html.includes('data-haven-page="auth"') && !html.includes('puente-login-logo')) {
+    const row = db.prepare("SELECT value FROM server_settings WHERE key = 'server_name'").get();
+    const name = String((row && row.value) || 'Haven').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    html = html.replace('<div class="logo">⬡</div>', '<img class="puente-login-logo" src="/puente/logo-carga.png" alt="">')
+      .replace('<h1>HAVEN</h1>', `<h1>${name}</h1><p class="puente-login-sub">¡Qué bueno verte por acá!</p>`)
+      .replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image"><link rel="stylesheet" href="/puente/login.css">' +
+        (email.on() ? '<meta name="puente-email" content="1">' : '') +
+        // Llegando a jugar como invitado (?jugar=, afuera.js): la tarjeta no se ve hasta que login.js pone la entrada de
+        // invitado y saca html.puente-pre (si no, se veia un instante el formulario de usuario y contraseña, en
+        // ingles). Como mucho 2,5 s. (Sin script: la pagina no deja los de adentro)
+        '<style>@keyframes puente-pre-ver{to{visibility:visible}}html.puente-pre .auth-card{visibility:hidden;animation:puente-pre-ver 0s 2.5s forwards}</style></head>');
+    if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
+  }
+  // La pantalla "Bienvenido a Haven" (y el banner del servidor que la
+  // acompana) no se muestra ni un instante: aviso.js abre un canal enseguida.
+  // Va dentro de la pagina para que valga antes de que cargue el tema.
+  if (html.includes('id="no-channel-msg"') && !html.includes('puente-sin-bienvenida')) {
+    html = html.replace('</head>', '<style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,' +
+      'html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,' +
+      'html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style></head>');
+  }
+  // Pantalla de carga con el logo, como Discord: tapa la pagina vacia de Haven
+  // mientras se conecta y se acomoda todo, con el logo grande girando como las
+  // agujas del reloj; aviso.js la saca con un fundido cuando ya cargaron los canales y los
+  // mensajes. Si algo falla, se va sola a los 8 s.
+  if (html.includes('id="no-channel-msg"') && !html.includes('puente-carga') && !/[?&]ventana=1(&|$)/.test(req.url)) {
+    const size = 'min(62vmin,520px)';
+    html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image">' +
+      '<style id="puente-carga">' +
+      'html::before,html::after{content:"";position:fixed;opacity:1;visibility:visible;' +
+      'transition:opacity .3s ease,visibility 0s linear .3s}' +
+      'html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}' +
+      'html::after{left:50%;top:50%;width:' + size + ';height:' + size + ';margin:calc(' + size + ' / -2) 0 0 calc(' + size + ' / -2);' +
+      'z-index:2147483646;background:url(/puente/logo-carga.png) center/contain no-repeat;' +
+      'animation:puente-carga-gira 2.4s linear infinite,puente-carga-fin .3s ease 8s forwards}' +
+      'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none}' +
+      '@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
+      '@keyframes puente-carga-fin{to{opacity:0;visibility:hidden}}</style></head>');
+  }
+  // Cartel para agregar un email de recuperacion (email.js)
+  if (email.on() && html.includes('id="no-channel-msg"') && !html.includes('/puente/email.js')) {
+    html = html.replace('</body>', '<script src="/puente/email.js" defer></script></body>');
+  }
+  html = shareTags(html, req.url);
+  { const quien = lectorDe(req); if (quien) log(`tarjeta: ${quien} leyo ${String(req.url || '').slice(0, 120)}`); }
+  return temaFijo.pageHead(db, instalable.pageHead(db, html));
+}
+
+// La politica de contenido de esas paginas (src/cvchat.js, enviarPagina, que tambien les saca X-Frame-Options): los
+// mensajes en una ventanita de la web y del foro (barra.js): el chat se puede abrir adentro de esas paginas propias, y
+// de ninguna otra
+function marcos(value) {
+  if (!preparado || typeof value !== 'string') return value;
+  // (y la consola de CV Hotel en su dominio propio: la ventanita de mensajes; solo enmarcar, no es una pagina que pregunte quien es)
+  value = value.replace("frame-ancestors 'self'", "frame-ancestors 'self' " + [...cuenta.origins(), ...(cuenta.dominio() ? ['https://hotel.' + cuenta.dominio()] : [])].join(' '));
+  // Y el foro y la web adentro del chat (el boton del foro, aviso.js). Tambien los
+  // juegos que terminan en otro dominio (CS 1.6: cliente.origen en su ficha).
+  const fuentes = new Set(cuenta.origins());
+  try {
+    for (const j of require('./juegos-registro.js').lista()) if (j.cliente && j.cliente.origen) fuentes.add(j.cliente.origen);
+  } catch { /* sin fichas: quedan las de siempre */ }
+  if (fuentes.size) value = value.replace("frame-src 'self'", "frame-src 'self' " + [...fuentes].join(' '));
+  return value;
 }
 
 const DESCARGAS = { android: 'CV-Chat-Android.apk', windows: 'CV-Chat-Windows.exe' };
@@ -2103,4 +2065,4 @@ function recordAuthor(messageId, discordUserId) {
   if (messageId && discordUserId) db.prepare('INSERT OR IGNORE INTO puente_autores (message_id, discord_user_id) VALUES (?, ?)').run(messageId, discordUserId);
 }
 
-module.exports = { setup, atender, usuarioParaEntrar, antesDeRegistrar, sesionNueva, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };
+module.exports = { setup, atender, pagina, marcos, usuarioParaEntrar, antesDeRegistrar, sesionNueva, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };

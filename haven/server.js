@@ -158,8 +158,8 @@ const { takeSilent } = require('./src/silentMessages');
 const botComponents = require('./src/botComponents');
 
 const app = express();
-// CV Chat: lo de CV Chat va antes que todo lo de Haven en cada pedido (/puente/*, el aviso en /app, el inicio de sesion,
-// las vistas previas...: src/cvchat.js). Antes era un enganche en http.Server.prototype.emit.
+// CV Chat: lo de CV Chat va antes que todo lo de Haven en cada pedido (/puente/*, las vistas previas de los enlaces...:
+// src/cvchat.js). Antes era un enganche en http.Server.prototype.emit.
 app.use(require('./src/cvchat').http);
 // CV Chat: el importador de Discord busca los mensajes sin mandar nada hasta terminar, y el servidor corta las
 // conexiones a los 2 minutos sin actividad: las tandas grandes fallaban con "Unexpected end of JSON input". Para
@@ -707,6 +707,15 @@ if (RUFFLE_DIR) {
 // below still serve.
 app.use('/games/roms', express.static(GAMES_ROMS_DIR, { dotfiles: 'deny', maxAge: 0 }));
 
+// CV Chat: la pagina de inicio de sesion, con lo de CV Chat (src/cvchat.js). Va antes de los archivos de public/, que
+// si no la mandan tal cual (index.html)
+app.get('/', (req, res) => {
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  res.setHeader('Content-Type', 'text/html; charset=UTF-8');
+  res.setHeader('Cache-Control', 'public, max-age=0');
+  require('./src/cvchat').enviarPagina(req, res, 'inicio', html);
+});
+
 // ── Static files with caching ────────────────────────────
 app.use(express.static(path.join(__dirname, 'public'), {
   dotfiles: 'deny',       // block .env, .git, etc.
@@ -1199,7 +1208,9 @@ app.get('/app', (req, res) => {
   const ver = require('./package.json').version;
   let html = fs.readFileSync(path.join(__dirname, 'public', 'app.html'), 'utf8');
   html = html.replace(/(\?v=)[^"']*/g, `$1${ver}`);
-  res.type('html').send(html);
+  // CV Chat: con lo de CV Chat (src/cvchat.js)
+  res.type('html');
+  require('./src/cvchat').enviarPagina(req, res, 'app', html);
 });
 
 // ── Vanity invite link (/invite/:code) ────────────────
