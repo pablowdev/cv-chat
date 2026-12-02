@@ -612,11 +612,12 @@ _threadTitleFrom(content) {
   return plain.length > 80 ? plain.slice(0, 79) + '…' : plain;
 },
 
-// CV Chat: arriba del hilo, el mensaje que lo empezo con su formato (negritas, enlaces, emojis); y su nombre en el
-// titulo (en un foro el titulo es el del canal: app-forum.js)
+// CV Chat: arriba del hilo, el mensaje que lo empezo con su formato (negritas, enlaces, emojis; una foto o un archivo
+// por su nombre, como en las respuestas: _threadRootPreview); y su nombre en el titulo (en un foro el titulo es el del
+// canal: app-forum.js)
 _setThreadStarter(content) {
   const preview = document.getElementById('thread-parent-preview');
-  if (preview) preview.innerHTML = this._formatContent(String(content || ''));
+  if (preview) preview.innerHTML = this._formatContent(this._threadRootPreview(String(content || ''), 300));
   const title = document.getElementById('thread-panel-title');
   const name = this._forumActive ? '' : this._threadTitleFrom(content);
   if (title && name) title.textContent = name;

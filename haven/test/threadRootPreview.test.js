@@ -38,7 +38,11 @@ test('long roots are cut to the length asked for', () => {
 });
 
 test('the header, the reloaded header and the Threads list all use it', () => {
-  assert.match(read('public/js/modules/app-threads.js'), /getElementById\('thread-parent-preview'\)\.textContent = this\._threadRootPreview\(/);
-  assert.match(read('public/js/modules/app-socket-events.js'), /preview\.textContent = this\._threadRootPreview\(data\.parentContent\);/);
+  // CV Chat: el encabezado (al abrir y al recargar) pasa por _setThreadStarter, que lo muestra con su formato pero
+  // nombra las fotos y los archivos con _threadRootPreview
+  const threads = read('public/js/modules/app-threads.js');
+  assert.match(threads, /preview\.innerHTML = this\._formatContent\(this\._threadRootPreview\(String\(content \|\| ''\), 300\)\);/);
+  assert.match(threads, /this\._setThreadStarter\(msgEl\?\.dataset\?\.rawContent/);
+  assert.match(read('public/js/modules/app-socket-events.js'), /this\._setThreadStarter\(data\.parentContent\);/);
   assert.match(read('public/js/modules/app-media-gallery.js'), /const preview = this\._threadRootPreview\(th\.content, 300\);/);
 });

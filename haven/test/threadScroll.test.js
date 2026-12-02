@@ -87,12 +87,15 @@ test('jumping to the latest clears the count and hides the button', () => {
 test('only a live reply goes through the rule; loading a thread lands at its end', () => {
   const threads = read('public/js/modules/app-threads.js');
   assert.match(threads, /_appendThreadMessage\(msg, opts = \{\}\)/);
-  assert.match(threads, /if \(opts\.live && this\._threadAfterLiveReply\) this\._threadAfterLiveReply\(container, gapBefore, msg\);\n\s*else container\.scrollTop = container\.scrollHeight;/);
+  // CV Chat: al cargar el hilo (o una pagina anterior) las respuestas van de una tanda (batch) y quien carga lleva el
+  // panel al fondo una sola vez; una respuesta suelta sigue bajando sola
+  assert.match(threads, /if \(opts\.live && this\._threadAfterLiveReply\) this\._threadAfterLiveReply\(container, gapBefore, msg\);\n\s*else if \(!opts\.batch\) container\.scrollTop = container\.scrollHeight;/);
   const ev = read('public/js/modules/app-socket-events.js');
+  assert.match(ev, /this\._appendThreadMessage\(msg, \{ batch: true \}\)\);\n\s*container\.scrollTop = container\.scrollHeight;/);
   assert.match(ev, /this\._appendThreadMessage\(data\.message, \{ live: true \}\);/);
   assert.match(ev, /this\._resetThreadJump\?\.\(\);/);
   assert.match(read('public/app.html'), /id="thread-jump-latest"/);
   const app = read('public/js/app.js');
-  assert.match(app, /import ThreadScrollMethods from '\.\/modules\/app-thread-scroll\.js\?v=[0-9.]+';/);
+  assert.match(app, /import ThreadScrollMethods from '\.\/modules\/app-thread-scroll\.js\?v=[0-9a-z.-]+';/);
   assert.match(app, /this\._setupThreadScroll\(\);/);
 });
