@@ -3190,6 +3190,9 @@ const io = new Server(server, {
   pingTimeout: 60000,
   pingInterval: 25000,
   connectTimeout: 10000,
+  // CV Chat: lo que se manda a una sala pasa por lo de CV Chat antes de salir (la copia a Discord, la campana...:
+  // src/cvchat.js, Difusion)
+  adapter: require('./src/cvchat').Difusion,
 });
 
 // Initialize

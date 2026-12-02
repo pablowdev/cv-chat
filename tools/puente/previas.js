@@ -123,26 +123,18 @@ function buscar(mensaje) {
 
 function escuchar(io) {
   // (el historial de un canal o de un hilo, a uno solo: previasDe, que llama sockets.js antes de que Haven lo mande)
-  // Los mensajes nuevos, a todo el canal
-  for (const metodo of ['to', 'in']) {
-    const orig = io[metodo].bind(io);
-    io[metodo] = function (room) {
-      const op = orig(room);
-      const emit = op.emit.bind(op);
-      op.emit = function (event, payload, ...rest) {
-        if ((event === 'new-message' || event === 'new-thread-message') && payload && payload.message && !payload.puentePrevias) {
-          try {
-            const p = previasDe([payload.message]);
-            if (p) payload = { ...payload, puentePrevias: p };
-            const m = payload.message;
-            setImmediate(() => { try { buscar(m); } catch (err) { warn('previas:', err.message); } });
-          } catch (err) { warn('previas:', err.message); }
-        }
-        return emit(event, payload, ...rest);
-      };
-      return op;
-    };
-  }
+  // Los mensajes nuevos, a todo el canal, cuando Haven (o el puente) los manda a la sala (sockets.js, alCanal)
+  require('./sockets.js').difusion('previas', (room, event, payload) => {
+    if ((event === 'new-message' || event === 'new-thread-message') && payload && payload.message && !payload.puentePrevias) {
+      try {
+        const p = previasDe([payload.message]);
+        if (p) payload = { ...payload, puentePrevias: p };
+        const m = payload.message;
+        setImmediate(() => { try { buscar(m); } catch (err) { warn('previas:', err.message); } });
+      } catch (err) { warn('previas:', err.message); }
+    }
+    return payload;
+  });
 }
 
 module.exports = { setup, servir, contestada, enlaces, previasDe };

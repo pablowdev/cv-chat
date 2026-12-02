@@ -656,23 +656,16 @@ function emitNew(channel, messageId, rootId) {
 // Haven -> Discord
 // ══════════════════════════════════════════════════════════════════════════
 function hookHavenEmits() {
-  for (const method of ['to', 'in']) {
-    const orig = io[method].bind(io);
-    io[method] = function (room) {
-      const op = orig(room);
-      const emit = op.emit.bind(op);
-      op.emit = function (event, payload, ...rest) {
-        try { onHavenEmit(event, payload); } catch (err) { warn('hook:', err.message); }
-        // Las reacciones de Discord, persona por persona (un objeto nuevo: el de
-        // Haven queda igual para el resto del puente)
-        if (event === 'reactions-updated' && payload && payload.messageId && Array.isArray(payload.reactions)) {
-          try { payload = { ...payload, reactions: reacciones.expandReactions(payload.messageId, payload.reactions) }; } catch (err) { warn('reacciones:', err.message); }
-        }
-        return emit(event, payload, ...rest);
-      };
-      return op;
-    };
-  }
+  // Lo que Haven (o el puente) manda a una sala (sockets.js, alCanal): la copia a Discord de lo nuevo, lo editado, lo
+  // borrado y las reacciones. Y las reacciones de Discord, persona por persona (un objeto nuevo: el de Haven queda igual
+  // para el resto del puente)
+  require('./sockets.js').difusion('puente', (room, event, payload) => {
+    try { onHavenEmit(event, payload); } catch (err) { warn('hook:', err.message); }
+    if (event === 'reactions-updated' && payload && payload.messageId && Array.isArray(payload.reactions)) {
+      try { payload = { ...payload, reactions: reacciones.expandReactions(payload.messageId, payload.reactions) }; } catch (err) { warn('reacciones:', err.message); }
+    }
+    return payload;
+  });
   // Borrados hechos por una persona en Haven: antes de que Haven borre, se
   // anota a que mensaje de Discord corresponde (despues ya no esta en la base),
   // para borrarlo tambien alla cuando Haven confirme. La limpieza automatica de

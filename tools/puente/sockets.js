@@ -44,6 +44,25 @@ function paquete(socket, packet, next) {
   seguir();
 }
 
+// ── Lo que Haven manda a una sala ──
+// io.to(sala).emit e io.in(sala).emit, justo antes de salir (el adaptador de Socket.IO de Haven: src/cvchat.js,
+// Difusion). Cada modulo anota lo suyo al arrancar, donde antes reemplazaba io.to e io.in: campana, previas y puente.
+// Corren al reves de como se anotaron, como antes (el ultimo envolvia a los anteriores): primero puente (la copia a
+// Discord de lo nuevo, lo editado, lo borrado y las reacciones, y las reacciones de Discord persona por persona),
+// despues previas (las vistas previas guardadas de un mensaje nuevo) y al final campana (menciones y respuestas).
+// procesar(sala, evento, payload) devuelve lo que sale: el mismo objeto, u otro con lo agregado.
+const difusiones = [];
+function difusion(nombre, procesar) {
+  difusiones.push({ nombre, procesar });
+}
+function alCanal(sala, evento, payload) {
+  for (let i = difusiones.length - 1; i >= 0; i--) {
+    const { nombre, procesar } = difusiones[i];
+    try { const r = procesar(sala, evento, payload); if (r !== undefined) payload = r; } catch (err) { warn(`${nombre}:`, err.message); }
+  }
+  return payload;
+}
+
 // Lo que encontro el buscador del chat, antes de mandarlo: se anota para la busqueda que se pidio (medidas.js)
 function resultadosBusqueda(socket, payload) {
   try { require('./medidas.js').resultados(socket, payload); } catch (err) { warn('medidas:', err.message); }
@@ -81,4 +100,4 @@ function preferencias(payload) {
   try { return temaFijo.preferencias(payload); } catch (err) { warn('tema fijo:', err.message); return payload; }
 }
 
-module.exports = { setup, entrante, paquete, resultadosBusqueda, historial, preferencias };
+module.exports = { setup, entrante, paquete, difusion, alCanal, resultadosBusqueda, historial, preferencias };

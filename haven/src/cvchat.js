@@ -12,6 +12,7 @@
 
 const path = require('path');
 const crypto = require('crypto');
+const { Adapter } = require('socket.io-adapter');
 
 const DIR = process.env.CV_PUENTE || '/tools/puente';
 const modulo = (nombre) => require(path.join(DIR, nombre));
@@ -19,15 +20,36 @@ const modulo = (nombre) => require(path.join(DIR, nombre));
 // Arranca el puente y el resto de CV Chat, con la misma base y los mismos sockets que Haven. Va despues de la capa de
 // sockets (server.js), igual que antes. Si falla, Haven sigue andando sin CV Chat: el error queda en el registro con
 // "[puente] no pudo arrancar" (lo buscan deploy/desplegar.mjs y deploy/armar-imagen.mjs para volver atras solos).
+// (sockets.js va antes que el puente: lo que manda a las salas mientras arranca ya pasa por lo que se va anotando)
 let vincular = null, sockets = null;
 function arrancar({ db, io }) {
+  try { sockets = modulo('sockets.js'); } catch (err) { console.error('[puente] sin sockets.js:', err); }
   try {
     modulo('puente.js').start({ db, io });
   } catch (err) {
     console.error('[puente] no pudo arrancar:', err);
   }
   try { vincular = modulo('vincular.js'); } catch (err) { console.error('[puente] sin vincular.js:', err); }
-  try { sockets = modulo('sockets.js'); } catch (err) { console.error('[puente] sin sockets.js:', err); }
+}
+
+// Lo que se manda a una sala (io.to(sala).emit, io.in(sala).emit), justo antes de salir, pasa por lo de CV Chat
+// (tools/puente/sockets.js, alCanal): la copia a Discord de los mensajes nuevos, las ediciones, los borrados y las
+// reacciones; las reacciones de Discord persona por persona; las vistas previas guardadas de un mensaje nuevo, y la
+// campana. Es el adaptador de Socket.IO que server.js le da al servidor de sockets (todo envio a una sala pasa por su
+// broadcast). Solo los de una sala y sin excepciones (io.to(sala) / io.in(sala)), como antes. Hasta que arranca el
+// puente (o si algo falla), sale tal cual.
+class Difusion extends Adapter {
+  broadcast(packet, opts) {
+    if (sockets && typeof sockets.alCanal === 'function' && packet && packet.type === 2 && Array.isArray(packet.data)
+      && typeof packet.data[0] === 'string' && opts && opts.rooms && opts.rooms.size === 1 && !(opts.except && opts.except.size)) {
+      try {
+        const [sala] = opts.rooms;
+        const sale = sockets.alCanal(sala, packet.data[0], packet.data[1]);
+        if (sale !== undefined && sale !== packet.data[1]) packet.data = [packet.data[0], sale, ...packet.data.slice(2)];
+      } catch (err) { console.warn('[puente] envio a una sala:', err.message); }
+    }
+    return super.broadcast(packet, opts);
+  }
 }
 
 // Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, el manifiesto y los iconos de la app...
@@ -176,4 +198,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, paquete, resultadosBusqueda, historial, preferencias, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, paquete, resultadosBusqueda, historial, preferencias, Difusion, nombre, direccion, sinAvisoSolicitudes, DIR };

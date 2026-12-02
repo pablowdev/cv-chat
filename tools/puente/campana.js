@@ -101,22 +101,15 @@ function deMensaje(payload, enHilo) {
     registrar(uid, { origen: 'chat', titulo: `${autor} ${que} en #${ch.name}`, texto, url, clave: `chat-${m.id}` });
   }
 }
+// Los mensajes nuevos de cada canal, cuando Haven (o el puente) los manda a la sala (sockets.js, alCanal)
 function escuchar(io) {
   if (!io) return;
-  for (const metodo of ['to', 'in']) {
-    const orig = io[metodo].bind(io);
-    io[metodo] = function (room) {
-      const op = orig(room);
-      const emit = op.emit.bind(op);
-      op.emit = function (event, payload, ...rest) {
-        if (typeof room === 'string' && room.startsWith('channel:') && (event === 'new-message' || event === 'new-thread-message')) {
-          try { deMensaje(payload, event === 'new-thread-message'); } catch (err) { warn('campana:', err.message); }
-        }
-        return emit(event, payload, ...rest);
-      };
-      return op;
-    };
-  }
+  require('./sockets.js').difusion('campana', (room, event, payload) => {
+    if (typeof room === 'string' && room.startsWith('channel:') && (event === 'new-message' || event === 'new-thread-message')) {
+      try { deMensaje(payload, event === 'new-thread-message'); } catch (err) { warn('campana:', err.message); }
+    }
+    return payload;
+  });
 }
 
 module.exports = { setup, registrar, sinLeer, lista, leer, handle };
