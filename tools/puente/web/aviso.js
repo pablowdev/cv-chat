@@ -7311,6 +7311,41 @@ document.addEventListener('pointerdown', (ev) => {
   })();
 })();
 
+// La columna de la izquierda en la PC, siempre en el mismo orden: mensajes directos, separador, el logo del servidor,
+// Marketplace, Juegos y Foro. Desde Haven 4.31 el logo se pone justo antes del primer separador de la columna
+// (_placeHomeServer, cada vez que Haven la redibuja), y ese es el nuestro: segun que cargaba primero, Marketplace y
+// Juegos quedaban arriba del logo (1/12/2026). Cada vez que algo cambia en la columna, se vuelve a este orden.
+(function () {
+  'use strict';
+  function ordenar() {
+    const bar = document.getElementById('server-bar'), home = document.getElementById('home-server');
+    if (!bar || !home || home.parentNode !== bar) return;
+    const hijo = (cls) => [...bar.children].find((x) => x.classList.contains(cls));
+    const dm = hijo('puente-pc-dm'), sep = hijo('puente-pc-sep');
+    if (sep && home.previousElementSibling !== sep) bar.insertBefore(sep, home);
+    if (dm && sep && sep.previousElementSibling !== dm) bar.insertBefore(dm, sep);
+    let antes = home;
+    for (const cls of ['puente-mk-btn', 'puente-jg-btn', 'puente-fo-btn']) {
+      const b = hijo(cls);
+      if (!b) continue;
+      if (antes.nextElementSibling !== b) antes.after(b);
+      antes = b;
+    }
+  }
+  let t = 0;
+  (function wait() {
+    const bar = document.getElementById('server-bar');
+    if (!bar) { if (++t < 120) setTimeout(wait, 500); return; }
+    let pendiente = false;
+    new MutationObserver(() => {
+      if (pendiente) return;
+      pendiente = true;
+      queueMicrotask(() => { pendiente = false; try { ordenar(); } catch (err) { console.warn('[puente] columna:', err); } });
+    }).observe(bar, { childList: true });
+    ordenar();
+  })();
+})();
+
 // Celular: los mensajes directos como en la app de Discord. Arriba "Mensajes"
 // (en vez del nombre del servidor) con un boton + para empezar una conversacion,
 // y cada conversacion con el avatar de la otra persona, su nombre y hace cuanto
@@ -13599,8 +13634,10 @@ document.addEventListener('pointerdown', (ev) => {
       if (b) s.appendChild(b);
       left.appendChild(s);
     }
-    // Lo que sobra del editor viejo (titulos sueltos) se va
-    box.querySelector('.avatar-settings')?.remove();
+    // Lo que sobra del editor viejo (titulos sueltos) no se ve. Escondido y no sacado: desde Haven 4.31 ahi adentro
+    // estan su banner y su tema, y al abrir el editor los busca (sin ellos tiraba un error y el nuestro no se
+    // actualizaba desde la segunda vez, 1/12/2026)
+    box.querySelector('.avatar-settings')?.classList.add('pep-fuera');
 
     // Mas opciones: grupos (y personas, solo admins)
     const more = el('details', 'pep-mas');
@@ -13743,6 +13780,7 @@ document.addEventListener('pointerdown', (ev) => {
     #rename-modal .pep-club-color { margin-top: .875rem !important; }
     #rename-modal .pep-club-color-btn { background: transparent; color: #e0a83a; box-shadow: inset 0 0 0 1px #e0a83a; }
     #rename-modal .pep-club-color-btn:disabled { box-shadow: none; }
+    #rename-modal .pep-fuera { display: none !important; }
     #rename-modal.pep-overlay { align-items: center; justify-content: center; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0, 0, 0, .78) !important; }
     #rename-modal .pep-modal { contain: layout paint; }
     #rename-modal .pep-opciones, #rename-modal .pep-beneficios, #rename-modal .pep-medio { overscroll-behavior: contain; }
@@ -13836,7 +13874,9 @@ document.addEventListener('pointerdown', (ev) => {
     // Un solo "Editar perfil", se abra desde donde se abra
     const open = app._openRenameModal;
     app._openRenameModal = function (...a) {
-      const r = open.apply(this, a);
+      // Si a Haven le falla algo al abrirlo, el editor de CV Chat igual se arma y se pone al dia
+      let r;
+      try { r = open.apply(this, a); } catch (err) { console.warn('[puente] editor de perfil (Haven):', err); }
       try { openEditor(this); } catch (err) { console.warn('[puente] editor de perfil:', err); }
       return r;
     };
@@ -14054,7 +14094,7 @@ document.addEventListener('pointerdown', (ev) => {
   const ADMIN = [
     { id: 'servidor', icon: '🏠', name: 'Servidor', ids: ['section-branding', 'section-presence', 'section-custom-tos'] },
     { id: 'personas', icon: '🛡️', name: 'Miembros y moderación', ids: ['section-members', 'section-roles', 'section-moderation', 'section-security', 'section-automod'] },
-    { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', ids: ['section-emojis', 'section-stickers', 'section-uploads'] },
+    { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
     { id: 'manten', icon: '🧰', name: 'Mantenimiento', ids: ['section-backup', 'section-audit-log'] },
   ];
   // Lo que no se usa en CV Chat (o choca con su diseño): no se muestra
@@ -14070,9 +14110,35 @@ document.addEventListener('pointerdown', (ev) => {
     // probado), la voz (apagada en todos los canales), sus insignias (CV Chat tiene sus medallas), sus codigos
     // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor
     // de diseño (choca con el de CV Chat)
-    'section-update', 'section-connectivity', 'section-badges', 'section-invite', 'section-cleanup', 'section-modmode'];
+    'section-update', 'section-connectivity', 'section-badges', 'section-invite', 'section-cleanup', 'section-modmode',
+    // Nuevas en Haven 4.31 que CV Chat no usa: sus novedades (la ventana viene apagada, ver abajo), las llamadas
+    // (la voz esta apagada), los tipos de canal y las cuentas de bots
+    'section-whats-new', 'section-call-settings', 'section-channel-types', 'section-bot-accounts'];
   const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
   let built = false, current = null, refs = {};
+  // Haven 4.31 avisa sus novedades (su lista de cambios, en ingles) en una ventana la primera vez que se entra despues de
+  // actualizarlo: en CV Chat no, como antes. Quien ya eligio otra cosa, la mantiene.
+  try { if (localStorage.getItem('haven_whats_new') == null) localStorage.setItem('haven_whats_new', 'off'); } catch { /* sin almacenamiento: Haven tampoco la muestra */ }
+  // Haven 4.31 arma sus propias paginas en Configuracion (app-settings-pages.js): esconde las secciones que no son de
+  // su pagina (sp-off), achica los textos de ayuda a un boton ⓘ (sp-tip) y cambia margenes (sp-body). Aca las paginas
+  // son las de CV Chat, asi que eso se deshace (1/12/2026: no se veian la contraseña, los dos pasos, los avisos...).
+  function sinPaginasHaven() {
+    const app = window.app;
+    if (app && typeof app._showSettingsPage === 'function' && !app._showSettingsPage.puente) {
+      const nada = function () { /* las paginas son las de CV Chat */ };
+      nada.puente = true;
+      app._showSettingsPage = nada;
+    }
+    const m = document.getElementById('settings-modal');
+    if (!m) return;
+    m.classList.remove('sp-search');
+    m.querySelectorAll('.sp-body').forEach((x) => x.classList.remove('sp-body'));
+    m.querySelectorAll('.sp-nav').forEach((x) => x.classList.remove('sp-nav'));
+    m.querySelectorAll('.sp-off').forEach((x) => x.classList.remove('sp-off'));
+    m.querySelectorAll('.sp-list').forEach((x) => x.classList.add('pas-fuera'));
+    m.querySelectorAll('.sp-tip-btn').forEach((x) => x.remove());
+    m.querySelectorAll('.sp-tip').forEach((x) => x.classList.remove('sp-tip', 'sp-tip-open'));
+  }
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
   const esInv = () => !!(window.app && window.app.user && window.app.user.isGuest);
   const misCats = () => (esInv() ? USER.filter(c => c.id === 'idioma' || c.id === 'acces') : USER);
@@ -14312,6 +14378,7 @@ document.addEventListener('pointerdown', (ev) => {
     box.querySelector('#settings-tab-bar')?.classList.add('pas-fuera');
     for (const id of REMOVED) { document.getElementById(id)?.classList.add('pas-fuera'); navItemFor(id)?.classList.add('pas-fuera'); }
     sinHaven();
+    sinPaginasHaven();
     const pw = document.getElementById('section-password'), tf = document.getElementById('section-2fa');
     if (pw && tf) pw.insertAdjacentElement('afterend', tf);
     // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo
@@ -14323,6 +14390,7 @@ document.addEventListener('pointerdown', (ev) => {
   function opened() {
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
+    try { sinPaginasHaven(); } catch (err) { console.warn('[puente] configuracion (paginas de Haven):', err); }
     build(modal);
     if (!built) return;
     // En la computadora se abre en "Mi cuenta"; en el celular, en la lista
@@ -14460,6 +14528,7 @@ document.addEventListener('pointerdown', (ev) => {
   (function wait() {
     const m = document.getElementById('settings-modal');
     if (!m || !window.app) { if (++tries < 120) setTimeout(wait, 500); return; }
+    try { sinPaginasHaven(); } catch (err) { console.warn('[puente] configuracion (paginas de Haven):', err); }
     let was = m.style.display === 'flex';
     new MutationObserver(() => {
       const now = m.style.display === 'flex';
@@ -14771,7 +14840,8 @@ document.addEventListener('pointerdown', (ev) => {
       if (typeof str !== 'string' || /[\uE000-\uE002]/.test(str) || !/[-_*]/.test(str)) return original.apply(this, arguments);
       const p = proteger(str);
       if (p === str) return original.apply(this, arguments);
-      const out = original.call(this, p);
+      // (desde Haven 4.31 hay un segundo parametro, { e2e }: va igual)
+      const out = original.call(this, p, ...Array.prototype.slice.call(arguments, 1));
       return typeof out === 'string' ? devolver(out) : out;
     };
   })();
