@@ -1,6 +1,10 @@
 // Threads: the preview under a message, opening and closing the thread panel,
 // replies and quotes in it, sending, @mention tracking, and pop-out mode.
 
+// CV Chat: un hilo de un canal abre con sus ultimas respuestas, y las anteriores llegan de a tantas al subir
+// (_threadLoadOlder). Un foro va entero (el servidor no lo pagina).
+const THREAD_PAGE = 50;
+
 export default {
 
 // ═══════════════════════════════════════════════════════
@@ -275,13 +279,17 @@ _openThread(parentId) {
   if (this._channelBlocksPosting?.()) this._applyThreadClosed(false);
 
   // Request thread messages from server
-  this.socket.emit('get-thread-messages', { parentId });
+  // (CV Chat: de a una pagina; para ir a una respuesta que te nombro, el hilo entero, que puede estar mas atras)
+  this._threadHasMore = false;
+  this._threadLoadingOlder = false;
+  this.socket.emit('get-thread-messages', this._threadJumpTarget ? { parentId } : { parentId, limit: THREAD_PAGE });
 
   // Update header
   const msgEl = document.querySelector(`[data-msg-id="${parentId}"]`);
   const author = msgEl?.querySelector('.message-author')?.textContent || t('thread_runtime.starter');
   document.getElementById('thread-panel-title').textContent = t('msg_toolbar.thread');
-  document.getElementById('thread-parent-preview').textContent = this._threadRootPreview(msgEl?.dataset?.rawContent ?? msgEl?.querySelector('.message-content')?.textContent ?? '');
+  // CV Chat: el nombre del hilo y el mensaje que lo empezo, con su formato (_setThreadStarter)
+  this._setThreadStarter(msgEl?.dataset?.rawContent ?? msgEl?.querySelector('.message-content')?.textContent ?? '');
 
   const avatarImg = msgEl?.querySelector('.message-avatar-img');
   let avatar = null;
@@ -408,14 +416,17 @@ _sendThreadMessage() {
   }
 },
 
+// CV Chat: opts.batch (al cargar el hilo o una pagina anterior): sin medir ni mover el panel por cada respuesta, que
+// hacia recalcularlo entero cada vez (500 respuestas: medio minuto); quien carga lo lleva al fondo una vez. opts.into:
+// un contenedor aparte (la pagina anterior, que despues va arriba de todo).
 _appendThreadMessage(msg, opts = {}) {
   const container = document.getElementById('thread-messages');
   if (!container) return;
   // Where the reader was before this reply went in (app-thread-scroll.js).
-  const gapBefore = container.scrollHeight - container.scrollTop - container.clientHeight;
+  const gapBefore = opts.batch ? 0 : container.scrollHeight - container.scrollTop - container.clientHeight;
   // In a blog-mode forum a reply goes to the post's own section or to the
   // comments under it (#5742); otherwise straight into the thread.
-  const target = this._forumBlogTargetFor?.(msg) || container;
+  const target = opts.into || this._forumBlogTargetFor?.(msg) || container;
 
   // Apply the local user's nickname assignment so thread messages match
   // everywhere else nicknames are honored. (#5291)
@@ -525,7 +536,7 @@ _appendThreadMessage(msg, opts = {}) {
         ${avatarHtml}
         <div class="thread-msg-body">
           <div class="thread-msg-header">
-            <span class="thread-msg-author" style="color:${authorColor}">${this._roleNameHtml(authorRole, displayName)}</span>${msg.bot ? '<span class="bot-badge">BOT</span>' : ''}
+            <span class="thread-msg-author" style="color:${authorColor}">${this._roleNameHtml(authorRole, displayName)}</span>${msg.imported_from === 'discord' ? '<span class="discord-badge">DISCORD</span>' : msg.bot ? '<span class="bot-badge">BOT</span>' : ''}
             <span class="thread-msg-time"${this._timeAttr(msg.created_at)}>${this._formatTime(msg.created_at)}</span>
             <span class="thread-msg-header-spacer"></span>
             <div class="thread-msg-toolbar">
@@ -542,7 +553,7 @@ _appendThreadMessage(msg, opts = {}) {
   }
   if (msg.nsfw) this._applyMessageNsfw?.(el, true);
   target.appendChild(el);
-  if (target !== container) this._forumBlogRecount?.();
+  if (target !== container && !opts.into) this._forumBlogRecount?.();
   // Link cards in threads, the same as in the channel (#5620).
   this._fetchLinkPreviews(el);
   try { this._decryptE2EImages?.(el); } catch (err) { console.warn('[Thread] _decryptE2EImages failed', err); }
@@ -552,7 +563,27 @@ _appendThreadMessage(msg, opts = {}) {
   // Loading the thread lands at its end; a reply arriving later moves the
   // view only for a reader who is already there.
   if (opts.live && this._threadAfterLiveReply) this._threadAfterLiveReply(container, gapBefore, msg);
-  else container.scrollTop = container.scrollHeight;
+  else if (!opts.batch) container.scrollTop = container.scrollHeight;
+},
+
+// CV Chat: arriba de todo en un hilo largo, la pagina anterior (app-thread-scroll.js, al subir)
+_threadLoadOlder() {
+  if (!this._threadHasMore || this._threadLoadingOlder || !this._activeThreadParent) return;
+  const first = document.querySelector('#thread-messages > .thread-message[data-msg-id]');
+  if (!first) return;
+  this._threadLoadingOlder = true;
+  this.socket.emit('get-thread-messages', { parentId: this._activeThreadParent, limit: THREAD_PAGE, before: Number(first.dataset.msgId) });
+},
+
+// CV Chat: la pagina anterior va arriba de lo que ya esta, sin mover lo que se esta leyendo
+_threadPrependOlder(messages) {
+  const box = document.getElementById('thread-messages');
+  if (!box || !messages.length) return;
+  const page = document.createElement('div');
+  messages.forEach(msg => this._appendThreadMessage(msg, { batch: true, into: page }));
+  const height = box.scrollHeight, top = box.scrollTop;
+  box.prepend(...page.children);
+  box.scrollTop = top + (box.scrollHeight - height);
 },
 
 // Up in the empty reply box: edit your newest reply in the open thread,
@@ -572,6 +603,25 @@ _editLastThreadMessage() {
 // The line under a thread's header, and its row in the Threads list:
 // pictures and files by name, as reply lines show them, never the address
 // they are stored under.
+// CV Chat: el nombre de un hilo, como en Discord: la primera linea del mensaje que lo empezo, sin las marcas de
+// formato (los ** se veian tal cual)
+_threadTitleFrom(content) {
+  const line = String(content || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+  const plain = (this._replyPreviewText ? this._replyPreviewText(line) : line)
+    .replace(/\*\*|__|~~|\|\||`+/g, '').replace(/(^|\s)\*(?=\S)|(\S)\*(?=\s|$)/g, '$1$2').replace(/\s+/g, ' ').trim();
+  return plain.length > 80 ? plain.slice(0, 79) + '…' : plain;
+},
+
+// CV Chat: arriba del hilo, el mensaje que lo empezo con su formato (negritas, enlaces, emojis); y su nombre en el
+// titulo (en un foro el titulo es el del canal: app-forum.js)
+_setThreadStarter(content) {
+  const preview = document.getElementById('thread-parent-preview');
+  if (preview) preview.innerHTML = this._formatContent(String(content || ''));
+  const title = document.getElementById('thread-panel-title');
+  const name = this._forumActive ? '' : this._threadTitleFrom(content);
+  if (title && name) title.textContent = name;
+},
+
 _threadRootPreview(content, max = 120) {
   const text = this._replyPreviewText ? this._replyPreviewText(content) : String(content || '');
   return text.length > max ? text.substring(0, max) + '…' : text;

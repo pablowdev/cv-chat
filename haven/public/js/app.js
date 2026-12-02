@@ -6,7 +6,7 @@
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv1';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
@@ -67,7 +67,7 @@ import UtilityMethods  from './modules/app-utilities.js?v=4.29.91';
 import MessageContentMethods from './modules/app-message-content.js?v=4.29.87';
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20';
-import ThreadMethods from './modules/app-threads.js?v=4.31.7441';
+import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv1';
 import AdminMethods    from './modules/app-admin.js?v=4.31.7441';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
@@ -111,7 +111,7 @@ import TypingMethods from './modules/app-typing.js?v=4.31.7450';
 import MessageNsfwMethods from './modules/app-message-nsfw.js?v=4.25.10';
 import MediaPlaybackMethods from './modules/app-media-playback.js?v=4.27.49';
 import PermDraftMethods from './modules/app-perm-draft.js?v=4.26.1';
-import ThreadScrollMethods from './modules/app-thread-scroll.js?v=4.24.26';
+import ThreadScrollMethods from './modules/app-thread-scroll.js?v=4.24.26-cv1';
 import ChannelCategoryMethods from './modules/app-channel-categories.js?v=4.22.2';
 import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js?v=4.22.23';
 import BadgeMethods from './modules/app-badges.js?v=4.24.15';

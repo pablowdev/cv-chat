@@ -1201,11 +1201,34 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// CV Chat: la version de los archivos del navegador lleva una huella de lo que hay en public/js y public/css. Si cambia
+// algo, cambian las direcciones (?v=) y nadie se queda con lo viejo: se guardan un dia (setHeaders, mas arriba). La
+// version sola de Haven ya no cambia con cada cambio de CV Chat.
+const CLIENT_VERSION = (() => {
+  const base = require('./package.json').version;
+  try {
+    const hash = crypto.createHash('sha1');
+    const walk = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(js|css)$/.test(e.name)) hash.update(path.relative(__dirname, p)).update(fs.readFileSync(p));
+      }
+    };
+    walk(path.join(__dirname, 'public', 'js'));
+    walk(path.join(__dirname, 'public', 'css'));
+    return base + '-' + hash.digest('hex').slice(0, 10);
+  } catch (err) {
+    console.warn('[cvchat] sin huella de los archivos del navegador:', err.message);
+    return base;
+  }
+})();
+
 app.get('/app', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   // Inject current version into cache-busting query strings so client
   // assets are never served stale after an update (especially in Electron).
-  const ver = require('./package.json').version;
+  const ver = CLIENT_VERSION; // CV Chat: con la huella de los archivos (arriba)
   let html = fs.readFileSync(path.join(__dirname, 'public', 'app.html'), 'utf8');
   html = html.replace(/(\?v=)[^"']*/g, `$1${ver}`);
   // CV Chat: con lo de CV Chat (src/cvchat.js)

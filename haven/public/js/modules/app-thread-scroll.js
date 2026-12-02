@@ -22,6 +22,8 @@ _setupThreadScroll() {
   box.addEventListener('scroll', () => {
     if (this._threadGap(box) <= 40) this._threadUnseen = 0;
     this._updateThreadJump();
+    // CV Chat: cerca de arriba, las respuestas anteriores de un hilo largo (app-threads.js)
+    if (box.scrollTop < 400) this._threadLoadOlder?.();
   }, { passive: true });
   btn.addEventListener('click', () => this._threadJumpToLatest());
 },

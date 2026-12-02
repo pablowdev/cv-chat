@@ -13407,7 +13407,7 @@ document.addEventListener('pointerdown', (ev) => {
     const rules = [];
     for (const [id, v] of Object.entries(map)) {
       if (!/^\d+$/.test(id)) continue;
-      rules.push(nameRules(`.message[data-user-id="${id}"] .message-author, .user-item[data-user-id="${id}"] .user-item-name, #profile-popup[data-puente-uid="${id}"] .profile-popup-displayname`, v));
+      rules.push(nameRules(`.message[data-user-id="${id}"] .message-author, .thread-message[data-user-id="${id}"] .thread-msg-author, .user-item[data-user-id="${id}"] .user-item-name, #profile-popup[data-puente-uid="${id}"] .profile-popup-displayname`, v));
     }
     style.textContent = rules.filter(Boolean).join('\n');
   }

@@ -21,19 +21,39 @@ function threadParent(db, parentId, { channelId, sending = false } = {}) {
   `).get(parentId, ...(channelId === undefined ? [] : [channelId]));
 }
 
-function threadMessages(db, parentId, channelId) {
-  const scope = channelId === undefined ? '' : `AND m.channel_id = ? AND ${threadHistoryVisible('m')}`;
-  return db.prepare(`
+const THREAD_MESSAGE_COLUMNS = `
     SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username,
            m.webhook_avatar, m.imported_from, m.is_archived, m.silent, m.nsfw,
            COALESCE(m.webhook_username, u.display_name, u.username, '[Deleted User]') AS username,
            u.id AS user_id, COALESCE(m.webhook_avatar, u.avatar) AS avatar,
            COALESCE(u.avatar_shape, 'circle') AS avatar_shape, u.border, u.border_transform,
            COALESCE(u.animate_profile, 'trigger') AS animate_profile
-    FROM messages m LEFT JOIN users u ON m.user_id = u.id
+    FROM messages m LEFT JOIN users u ON m.user_id = u.id`;
+
+function threadMessages(db, parentId, channelId) {
+  const scope = channelId === undefined ? '' : `AND m.channel_id = ? AND ${threadHistoryVisible('m')}`;
+  return db.prepare(`${THREAD_MESSAGE_COLUMNS}
     WHERE m.thread_id = ? ${scope}
     ORDER BY m.created_at ASC, m.id ASC
   `).all(parentId, ...(channelId === undefined ? [] : [channelId]));
+}
+
+// CV Chat: una pagina de un hilo, de lo mas nuevo para atras y en el mismo orden que threadMessages (por fecha; los
+// mensajes traidos de Discord tienen su fecha de alla, que no sigue al numero): las `limit` respuestas anteriores a la
+// respuesta `before` (o las ultimas, sin before), y si quedan mas.
+function threadMessagesPage(db, parentId, { before = null, limit }) {
+  let cursor = null;
+  if (before) {
+    cursor = db.prepare('SELECT created_at, id FROM messages WHERE id = ? AND thread_id = ?').get(before, parentId);
+    if (!cursor) return { messages: [], hasMore: false };
+  }
+  const rows = db.prepare(`${THREAD_MESSAGE_COLUMNS}
+    WHERE m.thread_id = ? ${cursor ? 'AND (m.created_at < ? OR (m.created_at = ? AND m.id < ?))' : ''}
+    ORDER BY m.created_at DESC, m.id DESC
+    LIMIT ?
+  `).all(parentId, ...(cursor ? [cursor.created_at, cursor.created_at, cursor.id] : []), limit + 1);
+  const hasMore = rows.length > limit;
+  return { messages: rows.slice(0, limit).reverse(), hasMore };
 }
 
 function threadReplyContexts(db, ids, parentId, channelId) {
@@ -167,6 +187,6 @@ function formatThreadMessage(message, reply, reactions) {
 }
 
 module.exports = {
-  threadHistoryVisible, threadParent, threadMessages, threadReplyContexts, threadReplyTarget, insertThreadReply,
+  threadHistoryVisible, threadParent, threadMessages, threadMessagesPage, threadReplyContexts, threadReplyTarget, insertThreadReply,
   threadSummaries, channelThreads, formatChannelThreads, formatThreadParent, formatThreadMessage,
 };

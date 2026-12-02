@@ -18,7 +18,7 @@ const mediaGroup = require('../mediaGroup');
 const { sizeCeiling, sizeRefusal, isGroupEnvelope, editNeedsOriginalImage } = require('../messageLimits');
 const { REPLY_CONTEXT_SELECT, insertMessage, getActiveMute, muteNotice, updateMessageContent } = require('../db/messagePosting');
 const { addReaction, removeReaction, reactionsForMessages, reactionsByMessage } = require('../db/messageReactions');
-const { threadParent, threadMessages, threadReplyContexts, insertThreadReply, threadSummaries,
+const { threadParent, threadMessages, threadMessagesPage, threadReplyContexts, insertThreadReply, threadSummaries,
         channelThreads, formatChannelThreads, formatThreadParent, formatThreadMessage } = require('../db/messageThreads');
 const { messageChannel, messageChannelMember, messageForAction, messageAuthor,
         ownDeleteOverride, deleteMessage, findPin, countPins, insertPin, deletePin, clearDestructAt,
@@ -2946,9 +2946,15 @@ module.exports = function register(socket, ctx) {
     // A role gate on the channel covers its threads too (#5597).
     if (!socket.user.isAdmin && !ctx.roleGateAllows(socket.user.id, db.prepare('SELECT id, role_gate FROM channels WHERE id = ?').get(channel.id))) return;
 
+    // CV Chat: un hilo de un canal comun abre de a una pagina (limit: las ultimas respuestas; before: las anteriores a
+    // esa respuesta, al subir), asi uno largo abre al instante. Sin limit, o en un foro, va entero, como antes.
+    const limit = isInt(data.limit) && data.limit > 0 && data.limit <= 200 && !parent.is_forum ? data.limit : null;
+    const before = limit && isInt(data.before) ? data.before : null;
+
     // Opening a thread marks every reply in it seen for this account, and the
     // person's other devices drop the unread dot too (#5641).
-    try {
+    // (CV Chat: al abrirlo, no con cada pagina anterior)
+    if (!before) try {
       openThreadRead(db, socket.user.id, parentId);
       for (const [, s] of io.sockets.sockets) {
         if (s !== socket && s.user && s.user.id === socket.user.id) s.emit('thread-read', { channelCode: parent.channel_code, parentId });
@@ -2957,7 +2963,8 @@ module.exports = function register(socket, ctx) {
       console.error('Thread read error:', err);
     }
 
-    const messages = threadMessages(db, parentId);
+    const page = limit ? threadMessagesPage(db, parentId, { before, limit }) : null;
+    const messages = page ? page.messages : threadMessages(db, parentId);
 
     // Enrich with reactions and reply context
     const msgIds = messages.map(m => m.id);
@@ -3010,6 +3017,8 @@ module.exports = function register(socket, ctx) {
       // A closed forum topic: only moderators and admins may still reply.
       closed: !!(parent.is_forum && parent.closed),
       ...formatThreadParent(parent),
+      // CV Chat: de a una pagina, si quedan respuestas mas viejas y a que respuesta sigue esta (before)
+      ...(page ? { page: true, hasMore: page.hasMore, before } : {}),
       messages: enriched
     }));
   });

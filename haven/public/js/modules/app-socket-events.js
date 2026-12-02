@@ -28,6 +28,17 @@ _listenFeatureEvents() {
 
   // ── Threads ───────────────────────────────────────
   this.socket.on('thread-messages', async (data) => {
+    // CV Chat: una pagina anterior de un hilo largo (al subir, _threadLoadOlder) va arriba de lo que ya esta
+    if (data.page && data.before) {
+      if (String(data.parentId) !== String(this._activeThreadParent)) return;
+      if (data.messages && data.messages.length) {
+        try { await this._decryptMessages(data.messages, data.channelCode || this.currentChannel); } catch (err) { console.warn('[Thread] could not decrypt thread messages', err); }
+      }
+      this._threadHasMore = !!data.hasMore;
+      this._threadLoadingOlder = false;
+      this._threadPrependOlder?.(data.messages || []);
+      return;
+    }
     this._applyThreadClosed?.(!!data.closed);
     if (data.parentUsername) {
       this._setThreadParentHeader({
@@ -52,8 +63,8 @@ _listenFeatureEvents() {
 
     // Update parent preview from server (authoritative source)
     if (data.parentContent) {
-      const preview = document.getElementById('thread-parent-preview');
-      if (preview) preview.textContent = this._threadRootPreview(data.parentContent);
+      // CV Chat: con su formato, y el nombre del hilo en el titulo (app-threads.js)
+      this._setThreadStarter(data.parentContent);
     }
     const container = document.getElementById('thread-messages');
     if (!container) return;
@@ -63,8 +74,13 @@ _listenFeatureEvents() {
     // Blog mode: the post's own section, then Comments (#5742).
     this._forumBlogPrepareThread?.(data);
     if (data.messages) {
-      data.messages.forEach(msg => this._appendThreadMessage(msg));
+      // CV Chat: todas de una tanda y despues al fondo, una sola vez (app-threads.js, _appendThreadMessage)
+      data.messages.forEach(msg => this._appendThreadMessage(msg, { batch: true }));
+      container.scrollTop = container.scrollHeight;
     }
+    // CV Chat: si quedan respuestas mas viejas, llegan al subir (de a una pagina)
+    this._threadHasMore = !!(data.page && data.hasMore);
+    this._threadLoadingOlder = false;
     this._forumBlogAfterLoad?.();
     this._resetThreadJump?.();
     this._threadJumpToMention?.();
