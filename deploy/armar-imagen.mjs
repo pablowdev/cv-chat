@@ -28,7 +28,10 @@
 //     Si con la imagen nueva tambien cambian archivos del puente (tools/...), en vez de --usar:
 //     deploy/desplegar.mjs --imagen, que sube los archivos y cambia la imagen en un solo corte (y vuelve atras las dos).
 // Las imagenes anteriores quedan en el servidor. Para volver atras a mano: en el docker-compose.yml del servidor, la
-// imagen anterior en la linea image: de haven, y `sudo docker compose up -d --no-deps haven` en esa carpeta.
+// imagen anterior en la linea image: de haven, y `sudo docker compose up -d --no-deps haven` en esa carpeta. Si ese
+// cambio se subio con desplegar.mjs --imagen, volver tambien los archivos del puente que subio: estan, con el
+// docker-compose.yml de antes, en el respaldo que dejo (/opt/haven/backup-local/antes-<motivo>-<fecha>). La imagen y
+// esos archivos van juntos (por ejemplo, desde el 2/12/2026 la imagen llama a vincular.js para lo HTTP de CV Chat).
 //
 // Requisitos: arbol limpio, HEAD == origin/main, ssh y scp en PATH, sudo sin contraseña en el servidor.
 // Variables: CV_HOST (usuario@servidor, obligatoria), CV_CLAVE (la clave de ssh), CV_URL (la direccion del chat).

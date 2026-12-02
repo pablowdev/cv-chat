@@ -30,9 +30,9 @@ function arrancar({ db, io }) {
 
 // Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, el aviso en /app, el inicio de sesion, las
 // vistas previas... (vincular.js, atender). Es lo primero que pone server.js en app. Hasta que arranca el puente (o si
-// no arranco), todo sigue derecho a Haven.
+// no arranco), todo sigue derecho a Haven; tambien con un vincular.js de antes del 2/12/2026, que se enganchaba solo.
 function http(req, res, next) {
-  if (!vincular) return next();
+  if (!vincular || typeof vincular.atender !== 'function') return next();
   vincular.atender(req, res, next);
 }
 
