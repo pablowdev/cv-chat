@@ -46,7 +46,7 @@ CV Chat está hecho sobre [Haven](https://github.com/ancsemi/Haven), un chat lib
 | Aviso dentro de Haven | `tools/puente/web/` | Muestra "Vinculá tu cuenta de Discord" en la aplicación y "¿Olvidaste tu contraseña?" en la pantalla de inicio de sesión. |
 | Contadores | `tools/puente/estadisticas.js` | Canales "👥 <app>-N" (con el título de la app, por ejemplo "cv-chat-80") y "🔗 discord-link-N". También copia en vivo los nombres de los canales de Discord, por ejemplo los contadores de miembros. |
 | Reenvíos y avatares | `tools/puente/adjuntos.js` | Los mensajes reenviados en Discord se muestran como "↪ Reenviado" con el texto citado y sus adjuntos. Al vincular la cuenta, si no tiene avatar en Haven, se usa el de Discord. |
-| Nombres como en Discord | `tools/puente/cargar.js`, `tools/puente/web/aviso.js` | Haven solo acepta nombres para mostrar de 2 a 20 caracteres con letras, números, espacios y "_". Acá se aceptan los mismos que en Discord: de 1 a 32 caracteres, cualquiera (sin caracteres de control), también al cambiarlo en "Editar perfil". Haven los muestra siempre como texto (se probó con nombres que llevan HTML). |
+| Nombres como en Discord | `haven/src/socketHandlers/helpers.js`, `tools/puente/web/aviso.js` | Haven solo acepta nombres para mostrar de 2 a 20 caracteres con letras, números, espacios y "_". Acá se aceptan los mismos que en Discord: de 1 a 32 caracteres, cualquiera (sin caracteres de control), también al cambiarlo en "Editar perfil". Haven los muestra siempre como texto (se probó con nombres que llevan HTML). |
 | Vistas previas como en Discord | `tools/puente/embeds.js`, `tools/puente/web/aviso.js` | El puente guarda el embed que arma Discord para cada enlace (llega con el mensaje o enseguida, de los dos lados; los mensajes viejos se le piden a Discord una vez) y CV Chat lo dibuja igual que Discord, al instante, en vez de buscar cada enlace en internet. Donde no hay embed de Discord (mensajes directos, canales sin sincronizar, o enlaces que Discord deja vacíos, como los de X) queda la vista previa de Haven. |
 | Vistas previas guardadas | `tools/puente/previas.js` | Lo que contesta la vista previa de Haven se guarda en la base (3 días las tarjetas, 6 horas cuando no hay nada, 1 hora las del foro), así la tarjeta aparece junto con el mensaje y no un segundo después, también después de reiniciar. |
 | Vista previa al compartir | `tools/puente/vistas.js`, `tools/puente/vincular.js`, `tools/mazo-pixel/tapas-enlace.js` | La imagen que ven WhatsApp, Telegram, X y Discord al compartir un enlace: un canal o un mensaje de CV Chat muestra los últimos mensajes con nombres y fotos (solo canales que ve cualquiera con cuenta, nunca directos, cerrados ni +18); un tema del foro, su título y el principio; un juego, su tapa. Dentro de CV Chat, los enlaces a los juegos (`/app?juegos=pool`) se ven con la misma tarjeta. |
@@ -107,9 +107,11 @@ Al entrar se abre el último canal que se usó en ese navegador, en vez de la pa
 
 Instalación: copiar `theme/discord-plus.theme.css` a `/opt/haven/tema/` y descargar allí la fuente Inter (OFL) de [Fontsource](https://fontsource.org/fonts/inter): `inter-latin-wght-normal.woff2` e `inter-latin-ext-wght-normal.woff2`. Están montados en `deploy/docker-compose.yml`. Después, en Haven: publicar el tema y elegirlo; y en **Settings → Server Branding**, compartirlo, junto con la barra compacta, como valor por defecto para los miembros.
 
-## Parches a Haven (`patches/`)
+## Cambios a Haven (`haven/`)
 
-- `import-timeout.js`: evita que la importación se corte a los 2 minutos. Solo afecta a `/api/import/discord/*`.
+El código de Haven está en `haven/` (de dónde viene y cómo se le pasan los arreglos de seguridad: `haven/ORIGEN.md`). Cada lugar que CV Chat le cambió dice "CV Chat:" en un comentario (`grep -rn "CV Chat:" haven/`). Haven arranca lo propio de CV Chat directamente (`haven/src/cvchat.js`), sin cargar nada por fuera.
+
+- El importador de Discord no se corta a los 2 minutos (`haven/server.js`, solo `/api/import/discord/*`). Antes era `patches/import-timeout.js`, cargado con `NODE_OPTIONS`.
 
 Los parches anteriores del importador (canales con hilos y leer 4 canales a la vez) ya vienen en Haven 4.23.
 

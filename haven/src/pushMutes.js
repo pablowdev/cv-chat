@@ -40,6 +40,9 @@ function quietRecipients(db, { channelId, senderUserId, messageContent, replyToU
       if (r.value === 'all' || (r.value === 'mentions' && !mentions(r))) quiet.add(r.user_id);
     }
   }
+  // CV Chat: tampoco a quien tiene una solicitud de mensaje sin aceptar en esta conversacion, ni a quien bloqueo al que
+  // escribe (src/cvchat.js)
+  for (const id of require('./cvchat').sinAvisoSolicitudes(db, channelId, senderUserId)) quiet.add(id);
   return quiet;
 }
 

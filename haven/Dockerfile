@@ -69,6 +69,9 @@ ENV PORT=3000 \
     HAVEN_DATA_DIR=/data \
     NODE_ENV=production
 
+# CV Chat: las fuentes para el texto de las imagenes que se arman con sharp (la base no trae ninguna): fuentes/
+ENV FONTCONFIG_FILE=/app/fuentes/fonts.conf
+
 # Create data directory; give ownership to non-root 'node' user
 RUN mkdir -p /data/certs /data/uploads && chown -R node:node /app /data
 

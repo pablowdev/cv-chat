@@ -23,7 +23,8 @@
 //     guardan y siguen); el mismo candado; un respaldo del docker-compose.yml; y si el chat no queda bien (responde,
 //     arranca el puente y estan los mismos modulos "listo" que antes), vuelve solo a la imagen anterior.
 //     Solo cambia la imagen de haven: si el docker-compose.yml del servidor tiene otra diferencia con el de este
-//     repositorio (sin contar los comentarios), frena sin tocar nada.
+//     repositorio (sin contar los comentarios), frena sin tocar nada. Con --compose aplica tambien los otros cambios del
+//     servicio haven (volumenes, variables...), que muestra antes; las diferencias en otros servicios frenan siempre.
 // Las imagenes anteriores quedan en el servidor. Para volver atras a mano: en el docker-compose.yml del servidor, la
 // imagen anterior en la linea image: de haven, y `sudo docker compose up -d --no-deps haven` en esa carpeta.
 //
@@ -40,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const si = args.includes('--si'), usar = args.includes('--usar'), igual = args.includes('--igual');
+const si = args.includes('--si'), usar = args.includes('--usar'), igual = args.includes('--igual'), conCompose = args.includes('--compose');
 const host = process.env.CV_HOST, clave = process.env.CV_CLAVE, url = String(process.env.CV_URL || '').replace(/\/+$/, '');
 // (Git Bash convierte /opt/... en C:/Program Files/Git/opt/...: se vuelve a la ruta del servidor)
 const raizSrv = String(process.env.CV_RAIZ || '/opt/haven').replace(/\\/g, '/').replace(/^.*(\/opt\/[\w.-]+)\/*$/, '$1');
@@ -57,7 +58,7 @@ const idDe = (img) => {
   catch { return ''; }
 };
 
-for (const a of args) if (!['--si', '--usar', '--igual'].includes(a)) salir(`No conozco ${a}.`);
+for (const a of args) if (!['--si', '--usar', '--igual', '--compose'].includes(a)) salir(`No conozco ${a}.`);
 if (!host) salir('Falta CV_HOST (usuario@servidor).');
 if (!/^\/opt\/[\w.-]+$/.test(raizSrv) || !/^[\w.-]+$/.test(contenedor)) salir('CV_RAIZ o CV_CONTENEDOR raros.');
 const sucio = git('status', '--porcelain');
@@ -82,11 +83,17 @@ const deHaven = (texto, campo) => {
   }
   return null;
 };
-// Lo que tiene que coincidir entre el servidor y el repositorio: todo menos la imagen y el pull_policy de haven, los
-// comentarios y las lineas en blanco
-const sinImagen = (texto) => partir(texto)
-  .filter(({ l, enHaven }) => !(enHaven && /^    (image|pull_policy):/.test(l)) && !/^\s*(#.*)?$/.test(l))
-  .map(({ l }) => l.replace(/\s+$/, ''));
+// Lo que se compara entre el servidor y el repositorio, sin la imagen y el pull_policy de haven, los comentarios ni las
+// lineas en blanco: las lineas del servicio haven (h) y las demas (r)
+const partes = (texto) => {
+  const h = [], r = [];
+  for (const { l, enHaven } of partir(texto)) {
+    if (/^\s*(#.*)?$/.test(l) || (enHaven && /^    (image|pull_policy):/.test(l))) continue;
+    (enHaven ? h : r).push(l.replace(/\s+$/, ''));
+  }
+  return { h, r };
+};
+const solo = (x, y) => x.filter((l) => !y.includes(l)).slice(0, 12).map((l) => `    ${l}`).join('\n') || '    (nada: cambia el orden)';
 
 const etiqueta = `cv-chat/haven:${git('rev-parse', 'HEAD:haven').slice(0, 12)}`;
 const composeRepo = execFileSync('git', ['show', 'HEAD:deploy/docker-compose.yml'], { cwd: raiz, maxBuffer: 16 * 1024 * 1024 });
@@ -109,14 +116,16 @@ if (usar) {
   if (imagenRepo.startsWith('cv-chat/') && deHaven(textoRepo, 'pull_policy') !== 'never')
     salir('En deploy/docker-compose.yml, debajo de la imagen de haven tiene que ir "pull_policy: never" (las imágenes cv-chat/... no están en ningún registro).');
   if (!idDe(imagenRepo)) salir(`${imagenRepo} no está armada en el servidor. Se arma con --si, desde el commit de esa imagen.`);
-  if (enUso === imagenRepo) { console.log('\nHaven ya usa esa imagen: no hay nada que cambiar.\n'); process.exit(0); }
   const composeServidor = execFileSync('ssh', [...ssh, host, `sudo -n cat ${raizSrv}/docker-compose.yml`], { maxBuffer: 16 * 1024 * 1024 });
-  const a = sinImagen(composeServidor.toString('utf8')), b = sinImagen(textoRepo);
-  if (a.join('\n') !== b.join('\n')) {
-    const solo = (x, y) => x.filter((l) => !y.includes(l)).slice(0, 10).map((l) => `    ${l}`).join('\n') || '    (nada: cambia el orden)';
-    salir(`El docker-compose.yml del servidor tiene otras diferencias con el de este repositorio, además de la imagen de haven.\nNo se tocó nada.\n  Solo en el servidor:\n${solo(a, b)}\n  Solo en el repositorio:\n${solo(b, a)}`);
-  }
-  console.log(`\nVa a pasar Haven a ${imagenRepo} y recrear el contenedor ${contenedor} (unos segundos sin chat)${igual ? ', aunque haya partidas (--igual)' : ', si no hay partidas en juego'}.`);
+  const a = partes(composeServidor.toString('utf8')), b = partes(textoRepo);
+  if (a.r.join('\n') !== b.r.join('\n'))
+    salir(`El docker-compose.yml del servidor tiene diferencias con el de este repositorio fuera del servicio haven.\nNo se tocó nada.\n  Solo en el servidor:\n${solo(a.r, b.r)}\n  Solo en el repositorio:\n${solo(b.r, a.r)}`);
+  const otrosCambios = a.h.join('\n') !== b.h.join('\n');
+  if (otrosCambios && !conCompose)
+    salir(`El servicio haven del docker-compose.yml del servidor tiene otras diferencias con el de este repositorio, además de la imagen.\nNo se tocó nada. Si son cambios a propósito de este commit, repetí con --compose.\n  Solo en el servidor:\n${solo(a.h, b.h)}\n  Solo en el repositorio:\n${solo(b.h, a.h)}`);
+  if (enUso === imagenRepo && !otrosCambios) { console.log('\nHaven ya usa esa imagen: no hay nada que cambiar.\n'); process.exit(0); }
+  if (otrosCambios) console.log(`\nTambién cambia el servicio haven (--compose):\n  Sale:\n${solo(a.h, b.h)}\n  Entra:\n${solo(b.h, a.h)}`);
+  console.log(`\nVa a pasar Haven a ${imagenRepo}${otrosCambios ? ', con esos cambios,' : ''} y recrear el contenedor ${contenedor} (unos segundos sin chat)${igual ? ', aunque haya partidas (--igual)' : ', si no hay partidas en juego'}.`);
   if (!si) { console.log('\nPlan listo (no se tocó nada). Para hacerlo: agregá --si.\n'); process.exit(0); }
   await cambiar(composeServidor);
   process.exit(0);

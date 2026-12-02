@@ -67,51 +67,22 @@ function isValidUploadPath(value) {
   return /^\/uploads\/[\w\-.]+$/.test(value);
 }
 
-// ── Display names (#5509) ───────────────────────────────
-// Letters, numbers and combining marks from any script, plus underscore and
-// space. Widened from ASCII so people can write their own name in their own
-// language, without giving up what the old charset was really buying:
-//   - no dots, slashes or colons, so a display name still cannot carry a
-//     working URL (the reason the ASCII rule existed).
-//   - no format characters. Zero-width joiners and bidi overrides are Cf, not
-//     letters, so they cannot pass. Two display names can never differ by
-//     something nobody can see, and nobody can flip the sidebar to RTL.
-// Homoglyphs remain possible (Cyrillic "а" reads as Latin "a"). No charset
-// fixes that; the automod deny-list is what reserves names like "Admin".
-const DISPLAY_NAME_ALLOWED = /^[\p{L}\p{N}\p{M}_ ]+$/u;
-
-// Vietnamese and several Indic scripts legitimately stack marks on one base.
-// Past three in a row it is Zalgo, which climbs out of the message row and
-// over the rest of the UI.
-const DISPLAY_NAME_MARK_RUN = /\p{M}{4,}/u;
-
-const DISPLAY_NAME_MIN = 2;
-const DISPLAY_NAME_MAX = 20;
+// ── Display names ───────────────────────────────────────
+// CV Chat: los nombres para mostrar son como en Discord: de 1 a 32 caracteres, cualquiera (emojis, puntos, simbolos),
+// sin los caracteres de control. Dos personas pueden llamarse igual (cada una tiene su usuario). Haven aceptaba de 2 a 20
+// caracteres, solo letras, numeros, espacios y "_" (#5509); en CV Chat los nombres llegan de Discord tal cual. Se
+// muestran siempre como texto, nunca como HTML.
+const DISPLAY_NAME_ERROR = 'El nombre tiene que tener entre 1 y 32 caracteres';
 
 /**
  * Validate a display name and return its canonical form.
  * Returns { value } on success, or { error } carrying a user-facing message.
  */
 function normalizeDisplayName(raw) {
-  const tooLong = `Display name must be ${DISPLAY_NAME_MIN}-${DISPLAY_NAME_MAX} characters`;
-  if (typeof raw !== 'string') return { error: tooLong };
-
-  // NFC first. The same name typed two ways (composed vs decomposed) becomes
-  // one string, so the length below counts what the user actually sees and the
-  // duplicate-name check compares like with like.
-  const value = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
-
-  // Code points, not UTF-16 units, or scripts outside the BMP would be charged
-  // double for characters that occupy one column.
+  if (typeof raw !== 'string') return { error: DISPLAY_NAME_ERROR };
+  const value = raw.normalize('NFC').replace(/\p{Cc}/gu, '').trim();
   const length = [...value].length;
-  if (length < DISPLAY_NAME_MIN || length > DISPLAY_NAME_MAX) return { error: tooLong };
-
-  if (!DISPLAY_NAME_ALLOWED.test(value)) {
-    return { error: 'Letters, numbers, underscores, and spaces only' };
-  }
-  if (DISPLAY_NAME_MARK_RUN.test(value)) {
-    return { error: 'Too many stacked accent marks' };
-  }
+  if (length < 1 || length > 32) return { error: DISPLAY_NAME_ERROR };
   return { value };
 }
 

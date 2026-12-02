@@ -10,7 +10,7 @@
 //  - Contestar es aceptar. Rechazar la oculta (quien escribio no se entera). Bloquear: no te puede escribir
 //    mas, en ninguna conversacion (se deshace en Mi cuenta).
 //  - Las conversaciones que ya existian al prender esto quedan aceptadas. Los grupos no cambian.
-//  - El texto va cifrado: el servidor no lo lee. El aviso al telefono se corta en cargar.js (sinAviso) y la
+//  - El texto va cifrado: el servidor no lo lee. El aviso al telefono se corta en Haven (sinAviso, desde haven/src/pushMutes.js) y la
 //    app (aviso.js) no hace sonar ni cuenta como no leido lo que es solicitud.
 
 const MAX_MENSAJES = 3;
@@ -141,7 +141,7 @@ function aceptar(s, origen) {
   if (s.de) avisar(s.de, { tipo: 'aceptada', code: s.code });
 }
 
-// (cargar.js) A quienes no avisarles al telefono por un mensaje en este canal: quien recibe una solicitud
+// (haven/src/pushMutes.js) A quienes no avisarles al telefono por un mensaje en este canal: quien recibe una solicitud
 // sin aceptar (pendiente o rechazada) y quien bloqueo al que escribe.
 function sinAviso(dbHaven, channelId, senderUserId) {
   const d = db || dbHaven;

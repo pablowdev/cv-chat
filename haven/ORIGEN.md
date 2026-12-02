@@ -13,7 +13,16 @@ Ahora el código de Haven es parte de este repositorio, y la imagen con la que c
 
 ## Qué cambió respecto del original
 
-Se trajo la versión 4.31.0 completa y sin tocar, menos `docs/` y `website/`, que son la documentación y la página de Haven y nunca formaron parte de su imagen. Los cambios propios están en el historial: `git log -- haven/`.
+Se trajo la versión 4.31.0 completa y sin tocar, menos `docs/` y `website/`, que son la documentación y la página de Haven y nunca formaron parte de su imagen. Los cambios propios están en el historial (`git log -- haven/`), y cada lugar cambiado dice "CV Chat:" en un comentario (`grep -rn "CV Chat:" haven/`).
+
+| Desde | Qué | Dónde |
+| --- | --- | --- |
+| 2/12/2026 | La base de la imagen fijada por versión y digest | `Dockerfile` |
+| 2/12/2026 | Haven arranca lo de CV Chat directamente (el puente con Discord y lo demás de `tools/puente`), en vez de que se enganche desde afuera con `NODE_OPTIONS=--require` | `src/cvchat.js`, `server.js` |
+| 2/12/2026 | Nombres para mostrar como en Discord: de 1 a 32 caracteres, cualquiera (Haven: de 2 a 20, letras, números, espacios y "_") | `src/socketHandlers/helpers.js` |
+| 2/12/2026 | Sin aviso al teléfono para quien tiene una solicitud de mensaje sin aceptar o bloqueó al que escribe | `src/pushMutes.js` |
+| 2/12/2026 | El importador de Discord no se corta a los 2 minutos | `server.js` |
+| 2/12/2026 | Fuentes para el texto de las imágenes (la base no trae ninguna) | `fuentes/`, `Dockerfile` |
 
 ## La imagen
 

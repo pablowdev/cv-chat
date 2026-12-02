@@ -158,6 +158,10 @@ const { takeSilent } = require('./src/silentMessages');
 const botComponents = require('./src/botComponents');
 
 const app = express();
+// CV Chat: el importador de Discord busca los mensajes sin mandar nada hasta terminar, y el servidor corta las
+// conexiones a los 2 minutos sin actividad: las tandas grandes fallaban con "Unexpected end of JSON input". Para
+// /api/import/discord/*, 30 minutos.
+app.use('/api/import/discord/', (req, res, next) => { req.socket.setTimeout(30 * 60 * 1000); next(); });
 const BOT_AUDIO_DIR = path.join(UPLOADS_DIR, 'bot-audio');
 fs.mkdirSync(BOT_AUDIO_DIR, { recursive: true });
 let botAudioManager = null;
@@ -3427,6 +3431,11 @@ initFerry({
     }
   }
 });
+
+// ── CV Chat ──────────────────────────────────────────────
+// El puente con Discord y todo lo demas de CV Chat (src/cvchat.js), con la misma base y los mismos sockets que Haven.
+// Arranca aca, justo despues de Ferry, como cuando se enganchaba desde afuera.
+require('./src/cvchat').arrancar({ db, io });
 
 }
 

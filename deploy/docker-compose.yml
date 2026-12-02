@@ -9,14 +9,14 @@ services:
     # deploy/armar-imagen.mjs, que tambien la pone a andar. No esta en ningun registro: por eso pull_policy: never.
     # Antes de pasar a 4.23.0 se marco import_authors_cleared=1 en server_settings: esa migracion de
     # Haven le saca el dueño a los mensajes importados, y aca son del usuario discord-historial a proposito.
-    image: cv-chat/haven:da401ae49815
+    image: cv-chat/haven:a0491afbffe4
     pull_policy: never
     container_name: haven
     volumes:
       - ./haven-data:/data
-      # Los parches del importador de Discord (app-discord-import.js e import.js) ya vienen en Haven 4.23.0.
-      - ./patches/import-timeout.js:/patches/import-timeout.js:ro
-      # Herramientas propias (script de hilos y privados, ejecutado por haven-hilos.timer)
+      # Lo propio de CV Chat (tools/puente: el puente con Discord, las cuentas, las monedas, los juegos...), que Haven
+      # arranca directamente (haven/src/cvchat.js), y las herramientas (tools/*.js, como el script de hilos y privados
+      # que corre haven-hilos.timer)
       - ./tools:/tools
       # Tema Discord+ (solo aspecto) y su fuente Inter, servidos desde /themes
       - ./tema/discord-plus.theme.css:/app/themes/discord-plus.theme.css:ro
@@ -27,8 +27,6 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - FORCE_HTTP=true
-      # PARCHE: ver patches/import-timeout.js
-      - NODE_OPTIONS=--require /patches/import-timeout.js --require /tools/puente/cargar.js
     # Tambien en la red del lector del foro (/opt/foro): solo le llega al lector, no al foro
     networks: [default, foro-lector]
     restart: unless-stopped

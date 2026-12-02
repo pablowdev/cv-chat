@@ -10,15 +10,16 @@
 // - El nombre de Discord tal cual (emojis, puntos, simbolos), de 1 a 32
 //   caracteres como en Discord; solo se le sacan los caracteres de control. Como
 //   en Discord, dos personas pueden tener el mismo nombre para mostrar (cada una
-//   tiene su @usuario). Haven acepta esos nombres por cargar.js.
+//   tiene su @usuario). Es la regla de Haven (haven/src/socketHandlers/helpers.js).
 // - Los mensajes de una cuenta vinculada no guardan el nombre de Discord
 //   (webhook_username): asi Haven muestra siempre el de la cuenta, el actual.
 //   Al desvincular se les vuelve a poner el de Discord.
 
-const { discordLikeName } = require('./cargar.js');
+// La misma regla con que Haven acepta los nombres para mostrar (adentro del contenedor)
+const { normalizeDisplayName } = require('/app/src/socketHandlers/helpers');
 
 function cleanName(raw) {
-  const c = discordLikeName(String(raw || ''));
+  const c = normalizeDisplayName(String(raw || ''));
   return c.error ? null : c.value;
 }
 

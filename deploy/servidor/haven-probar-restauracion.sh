@@ -41,12 +41,12 @@ paso "2. Descifrar y abrir"
 age -d -i "$CLAVE" "$R/bajado/$CFG" | tar --zstd -xf - -C "$H"
 age -d -i "$CLAVE" "$R/bajado/$DB" | zstd -q -d -o "$H/haven-data/haven.db"
 chown "$(stat -c %u:%g "$H/haven-data")" "$H/haven-data/haven.db"
-for x in docker-compose.yml Caddyfile .env patches/import-timeout.js tools/puente/cargar.js haven-data/.env caddy-data \
+for x in docker-compose.yml Caddyfile .env tools/puente/puente.js haven-data/.env caddy-data \
          tema/discord-plus.theme.css tema/inter-latin-wght-normal.woff2 tema/inter-latin-ext-wght-normal.woff2 \
          bacity-datos bacity.env apps-firma; do
   [ -e "$H/$x" ] || falla "el respaldo no tiene $x"
 done
-echo "estan todos: docker-compose.yml, Caddyfile, .env, parches, herramientas, tema, certificados, Capa 2 y firma de Android"
+echo "estan todos: docker-compose.yml, Caddyfile, .env, herramientas y puente, tema, certificados, Capa 2 y firma de Android"
 ( cd "$H/haven-data" && du -sh haven.db uploads )
 if [ -s "$R/bajado/$FDB" ]; then
   fin=$(age -d -i "$CLAVE" "$R/bajado/$FDB" | zstd -q -d -c | tail -n 1)
@@ -97,9 +97,14 @@ done
 [ $n -gt 0 ] && grep -q "^JWT_SECRET=$K\$" "$H/haven-data/.env" || falla "no pude cambiar la clave de sesiones"
 unset K
 docker network create --internal $RED >/dev/null
+# Hasta el 2/12/2026 el puente se cargaba desde afuera (NODE_OPTIONS=--require, con el parche del importador); desde
+# entonces Haven lo arranca solo. Si el docker-compose.yml restaurado todavia tiene NODE_OPTIONS en haven, se usa igual
+set --
+NOPT=$(awk '/^  [A-Za-z0-9_-]+:[ \t]*$/ { s = ($1 == "haven:") } /^[^ \t#]/ { s = 0 } s && /^ *- NODE_OPTIONS=/ { sub(/^ *- NODE_OPTIONS=/, ""); print; exit }' "$H/docker-compose.yml")
+if [ -n "$NOPT" ]; then set -- -e "NODE_OPTIONS=$NOPT"; fi
+if [ -n "$NOPT" ] && [ -f "$H/patches/import-timeout.js" ]; then set -- "$@" -v "$H/patches/import-timeout.js:/patches/import-timeout.js:ro"; fi
 docker run -d --name $C --network $RED --env-file "$H/.env" -e PUENTE_PRUEBA=1 -e PORT=3000 -e HOST=0.0.0.0 -e FORCE_HTTP=true \
-  -e NODE_OPTIONS="--require /patches/import-timeout.js --require /tools/puente/cargar.js" \
-  -v "$H/haven-data:/data" -v "$H/patches/import-timeout.js:/patches/import-timeout.js:ro" -v "$H/tools:/tools" \
+  "$@" -v "$H/haven-data:/data" -v "$H/tools:/tools" \
   -v "$H/tema/discord-plus.theme.css:/app/themes/discord-plus.theme.css:ro" \
   -v "$H/tema/inter-latin-wght-normal.woff2:/app/themes/inter-latin-wght-normal.woff2:ro" \
   -v "$H/tema/inter-latin-ext-wght-normal.woff2:/app/themes/inter-latin-ext-wght-normal.woff2:ro" \
