@@ -194,12 +194,7 @@ function atender(req, res, next) {
   if (!preparado || typeof req.url !== 'string') return next();
   const url = req.url;
   if (appHaven(req.headers['user-agent'])) { json(res, 403, { error: mensajeAppHaven(), message: mensajeAppHaven() }); return; }
-  // Los archivos de Haven con su version en la direccion (?v=): el celular los guarda un dia en vez de volver a
-  // preguntar por cada uno (mas de 120) cada vez que se abre la app. Cuando Haven los cambia, cambia la direccion
-  if (req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(url)) {
-    const poner = res.setHeader;
-    res.setHeader = function (name, value) { if (String(name).toLowerCase() === 'cache-control') value = 'public, max-age=86400'; return poner.call(this, name, value); };
-  }
+  // (los archivos con ?v= que se guardan un dia: haven/server.js, express.static)
   if (url.startsWith('/manifest.webmanifest') || url.startsWith('/puente/icono-') || url.startsWith('/icon-192.svg') || url.startsWith('/icon-512.svg') || url.startsWith('/locales/')) {
     try { if (instalable.handle(db, req, res)) return; } catch (err) { warn('error en', url, err.message); }
   }
@@ -219,30 +214,14 @@ function atender(req, res, next) {
     // misma pagina que /app, con el diseño de CV Chat. El #... lo conserva el navegador
     if (ruta === '/app.html') { redirect(res, '/app' + url.slice(ruta.length)); return; }
     if (ruta === '/index.html') { redirect(res, '/' + url.slice(ruta.length)); return; }
-    // Los temas de Haven que no son los de CV Chat (los publicados): no se sirven ni se listan
-    if (/^\/themes\/[^/]+\.theme\.css$/.test(ruta) && !temasPublicados().includes(ruta.slice('/themes/'.length))) { send(res, 404, 'text/plain', 'No encontrado'); return; }
-    if (ruta === '/api/themes') soloTemasPublicados(res);
+    // (solo los temas publicados, los de CV Chat: haven/server.js, temasPublicados)
   }
   // "Personas" de Haven (escribir con otro nombre y foto): en CV Chat no hay, para nadie
   // (la seccion de Editar perfil no se muestra, tema)
   if (req.method === 'POST' && (url === '/api/personas' || url.startsWith('/api/personas?'))) {
     send(res, 403, 'application/json', JSON.stringify({ error: 'En CV Chat no hay personajes.' })); return;
   }
-  // Activar la verificacion con una app de codigos (Authy, Google Authenticator): Haven arma el QR
-  // como "Haven: usuario"; se rehace como "CV Chat: usuario" con el logo de la app (las apps que
-  // aceptan logo lo toman de ahi). La clave secreta es la misma, asi que los codigos no cambian
-  if (req.method === 'POST' && url.split('?')[0] === '/api/auth/totp/setup') dospasos.envolver(req, res, (d, status) => {
-    if (status >= 300 || !d || typeof d.otpauthUri !== 'string') return null;
-    const o = new URL(d.otpauthUri);
-    const secret = o.searchParams.get('secret');
-    const usuario = decodeURIComponent(o.pathname.replace(/^\/+/, '')).split(':').pop();
-    if (!secret || !usuario) return null;
-    const emisor = appName();
-    const q = new URLSearchParams({ secret, issuer: emisor, algorithm: o.searchParams.get('algorithm') || 'SHA1', digits: o.searchParams.get('digits') || '6', period: o.searchParams.get('period') || '30' });
-    if (publicUrl) q.set('image', String(publicUrl).replace(/\/+$/, '') + '/puente/icono-512.png');
-    const uri = 'otpauth://totp/' + encodeURIComponent(emisor) + ':' + encodeURIComponent(usuario) + '?' + q.toString().replace(/\+/g, '%20');
-    return require('/app/node_modules/qrcode').toDataURL(uri, { width: 256, margin: 2 }).then(qr => ({ body: { ...d, otpauthUri: uri, qrDataUrl: qr } }));
-  });
+  // (la app de codigos muestra "CV Chat: usuario" con el logo: haven/src/auth.js, /totp/setup)
   // Codigo por email en cada dispositivo nuevo (dospasos.js): al iniciar sesion; el codigo de la app
   // (TOTP) y registrarse dejan recordado el dispositivo
   if (req.method === 'POST' && dospasos.on()) {
@@ -586,33 +565,6 @@ function appAjena(req) {
   // La app de escritorio de Haven (Electron, como la de CV Chat, que se marca con "CVChat/")
   if (/ Electron\//.test(ua) && !/ CVChat\//.test(ua)) return true;
   return /; wv\)/.test(ua) && !NAVEGADOR_DE_RED.test(ua);
-}
-
-// Los temas que existen en CV Chat: los publicados (Configuracion -> temas del servidor)
-function temasPublicados() {
-  try {
-    const row = db.prepare("SELECT value FROM server_settings WHERE key = 'published_themes'").get();
-    const lista = JSON.parse((row && row.value) || '[]');
-    return Array.isArray(lista) ? lista : [];
-  } catch { return []; }
-}
-// /api/themes de Haven lista todos los archivos de temas: solo quedan los publicados
-function soloTemasPublicados(res) {
-  const origEnd = res.end;
-  res.end = function (chunk, encoding, cb) {
-    try {
-      if (res.statusCode === 200 && chunk && !res.headersSent) {
-        const lista = JSON.parse(Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk));
-        if (Array.isArray(lista)) {
-          const ok = temasPublicados();
-          const body = JSON.stringify(lista.filter(t => t && ok.includes(t.file)));
-          res.setHeader('Content-Length', Buffer.byteLength(body));
-          return origEnd.call(this, body, 'utf8', typeof encoding === 'function' ? encoding : cb);
-        }
-      }
-    } catch { /* se manda como venia */ }
-    return origEnd.call(this, chunk, encoding, cb);
-  };
 }
 
 // /api/link-preview?url=... de un enlace a un mensaje o canal de Discord, o a CV Chat mismo
@@ -2154,4 +2106,4 @@ function recordAuthor(messageId, discordUserId) {
   if (messageId && discordUserId) db.prepare('INSERT OR IGNORE INTO puente_autores (message_id, discord_user_id) VALUES (?, ?)').run(messageId, discordUserId);
 }
 
-module.exports = { setup, atender, recordAuthor, whoReacted, historyOwner, moveHistory, members };
+module.exports = { setup, atender, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };

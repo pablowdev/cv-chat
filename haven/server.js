@@ -713,6 +713,13 @@ app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,             // ETag for conditional requests
   lastModified: true,     // Last-Modified header
   maxAge: 0,              // always revalidate (prevents stale JS/CSS after deploys)
+  // CV Chat: los archivos con su version en la direccion (/js/... y /css/...?v=...) se guardan un dia: el celular no
+  // vuelve a preguntar por cada uno (mas de 120) cada vez que se abre la app, y cuando cambian, cambia la direccion
+  setHeaders: (res) => {
+    if (res.req && res.req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(res.req.originalUrl)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  },
 }));
 
 // ── Serve uploads from storage ──────────────────────────
@@ -744,6 +751,22 @@ const extensionUpdater = createExtensionUpdater({
 });
 
 app.use('/plugins', express.static(PLUGINS_DIR, { dotfiles: 'deny', maxAge: 0 }));
+// CV Chat: solo existen los temas publicados (los de CV Chat; Configuracion -> temas del servidor). Los demas archivos de
+// temas no se sirven ni se listan (/api/themes, abajo)
+async function temasPublicados() {
+  try {
+    const row = await db.async.prepare("SELECT value FROM server_settings WHERE key = 'published_themes'").get();
+    const lista = row ? JSON.parse(row.value) : [];
+    return Array.isArray(lista) ? lista : [];
+  } catch { return []; }
+}
+app.use('/themes', (req, res, next) => {
+  if (req.method !== 'GET' || !/^\/[^/]+\.theme\.css$/.test(req.path)) return next();
+  temasPublicados().then((publicados) => {
+    if (publicados.includes(req.path.slice(1))) return next();
+    res.status(404).set('Cache-Control', 'no-store').type('text/plain').send('No encontrado');
+  }, next);
+});
 app.use('/themes', createThemeFileMiddleware(THEMES_DIR));
 app.use('/themes',  express.static(THEMES_DIR,  { dotfiles: 'deny', maxAge: 0 }));
 
@@ -785,7 +808,8 @@ app.get('/api/themes', async (req, res) => {
       }
     } catch { /* DB not ready yet or parse error, default to empty */ }
     const themes = readThemeMetadataSnapshot(THEMES_DIR)
-      .map(theme => ({ ...theme, published: theme.compatible && published.includes(theme.file) }));
+      .map(theme => ({ ...theme, published: theme.compatible && published.includes(theme.file) }))
+      .filter(theme => published.includes(theme.file)); // CV Chat: solo los publicados (arriba, temasPublicados)
     res.json(themes);
   } catch (err) {
     console.error('Failed to list themes:', err.message);

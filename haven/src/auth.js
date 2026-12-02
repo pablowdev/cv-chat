@@ -1161,9 +1161,12 @@ router.post('/totp/setup', authLimiter, async (req, res) => {
     }
 
     // Generate a new TOTP secret
+    // CV Chat: en la app de codigos (Authy, Google Authenticator...) se ve "CV Chat: usuario", con el logo de la app
+    // (las que aceptan logo lo toman de image)
+    const cvchat = require('./cvchat');
     const secret = new OTPAuth.Secret({ size: 20 });
     const totp = new OTPAuth.TOTP({
-      issuer: 'Haven',
+      issuer: cvchat.nombre() || 'Haven',
       label: user.username,
       algorithm: 'SHA1',
       digits: 6,
@@ -1174,7 +1177,8 @@ router.post('/totp/setup', authLimiter, async (req, res) => {
     // Store secret (not yet enabled, user must verify first)
     db.prepare('UPDATE users SET totp_secret = ? WHERE id = ?').run(secret.base32, user.id);
 
-    const otpauthUri = totp.toString();
+    const logo = cvchat.direccion('/puente/icono-512.png');
+    const otpauthUri = totp.toString() + (logo ? '&image=' + encodeURIComponent(logo) : '');
     const qrDataUrl = await QRCode.toDataURL(otpauthUri, { width: 256, margin: 2 });
 
     res.json({

@@ -36,10 +36,22 @@ function http(req, res, next) {
   vincular.atender(req, res, next);
 }
 
+// El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
+// null hasta que arranca el puente.
+function nombre() {
+  try { return vincular && typeof vincular.appName === 'function' ? vincular.appName() : null; } catch { return null; }
+}
+
+// La direccion completa de algo del chat (con PUBLIC_URL), o null si no esta configurada
+function direccion(ruta) {
+  const base = String(process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  return base ? base + ruta : null;
+}
+
 // Notificaciones al telefono: a quien tiene una solicitud de mensaje sin aceptar (o bloqueo al que escribe) no le llega
 // nada por esa conversacion (solicitudes.js). Se suman a los que Haven ya deja afuera (src/pushMutes.js).
 function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, nombre, direccion, sinAvisoSolicitudes, DIR };
