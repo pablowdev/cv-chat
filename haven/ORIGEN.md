@@ -23,6 +23,7 @@ Se trajo la versión 4.31.0 completa y sin tocar, menos `docs/` y `website/`, qu
 | 2/12/2026 | Sin aviso al teléfono para quien tiene una solicitud de mensaje sin aceptar o bloqueó al que escribe | `src/pushMutes.js` |
 | 2/12/2026 | El importador de Discord no se corta a los 2 minutos | `server.js` |
 | 2/12/2026 | Fuentes para el texto de las imágenes (la base no trae ninguna) | `fuentes/`, `Dockerfile` |
+| 2/12/2026 | Lo de CV Chat se atiende antes que todo lo de Haven en cada pedido (`/puente/*`, el aviso en `/app`, el inicio de sesión, las vistas previas...), como la primera parte de la app de Express, en vez de un enganche en `http.Server.prototype.emit` | `server.js`, `src/cvchat.js` |
 
 ## La imagen
 

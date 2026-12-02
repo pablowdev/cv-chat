@@ -18,12 +18,22 @@ const modulo = (nombre) => require(path.join(DIR, nombre));
 // Arranca el puente y el resto de CV Chat, con la misma base y los mismos sockets que Haven. Va despues de la capa de
 // sockets (server.js), igual que antes. Si falla, Haven sigue andando sin CV Chat: el error queda en el registro con
 // "[puente] no pudo arrancar" (lo buscan deploy/desplegar.mjs y deploy/armar-imagen.mjs para volver atras solos).
+let vincular = null;
 function arrancar({ db, io }) {
   try {
     modulo('puente.js').start({ db, io });
   } catch (err) {
     console.error('[puente] no pudo arrancar:', err);
   }
+  try { vincular = modulo('vincular.js'); } catch (err) { console.error('[puente] sin vincular.js:', err); }
+}
+
+// Lo de CV Chat que va antes que todo lo de Haven en cada pedido: /puente/*, el aviso en /app, el inicio de sesion, las
+// vistas previas... (vincular.js, atender). Es lo primero que pone server.js en app. Hasta que arranca el puente (o si
+// no arranco), todo sigue derecho a Haven.
+function http(req, res, next) {
+  if (!vincular) return next();
+  vincular.atender(req, res, next);
 }
 
 // Notificaciones al telefono: a quien tiene una solicitud de mensaje sin aceptar (o bloqueo al que escribe) no le llega
@@ -32,4 +42,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, sinAvisoSolicitudes, DIR };

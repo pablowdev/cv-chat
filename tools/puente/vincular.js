@@ -30,7 +30,6 @@
 // Necesita DISCORD_CLIENT_SECRET en /opt/haven/.env y, en el Developer Portal,
 // el redirect <PUBLIC_URL>/puente/discord/callback.
 
-const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -182,112 +181,111 @@ function setup(ctx) {
   require('./equipo.js').setup({ db, io, log, warn });
   // Las apps de Haven no se conectan (appHaven): el mensaje les llega como error de conexion
   io.use((socket, next) => (appHaven(socket.handshake.headers['user-agent']) ? next(new Error(mensajeAppHaven())) : next()));
-  hookHttp();
+  preparado = true; // (atender: lo de CV Chat, antes que Haven)
   log('vinculacion de cuentas lista en /puente/vincular');
 }
 
-// ── HTTP: atiende /puente/* antes que Haven, e inyecta el aviso en /app ──
-function hookHttp() {
-  const origEmit = http.Server.prototype.emit;
-  http.Server.prototype.emit = function (event, req, res, ...rest) {
-    if (event === 'request' && req && typeof req.url === 'string') {
-      const url = req.url;
-      if (appHaven(req.headers['user-agent'])) { json(res, 403, { error: mensajeAppHaven(), message: mensajeAppHaven() }); return true; }
-      // Los archivos de Haven con su version en la direccion (?v=): el celular los guarda un dia en vez de volver a
-      // preguntar por cada uno (mas de 120) cada vez que se abre la app. Cuando Haven los cambia, cambia la direccion
-      if (req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(url)) {
-        const poner = res.setHeader;
-        res.setHeader = function (name, value) { if (String(name).toLowerCase() === 'cache-control') value = 'public, max-age=86400'; return poner.call(this, name, value); };
-      }
-      if (url.startsWith('/manifest.webmanifest') || url.startsWith('/puente/icono-') || url.startsWith('/icon-192.svg') || url.startsWith('/icon-512.svg') || url.startsWith('/locales/')) {
-        try { if (instalable.handle(db, req, res)) return true; } catch (err) { warn('error en', url, err.message); }
-      }
-      // App de Android (Trusted Web Activity): sin esto se ve la barra del navegador arriba.
-      // PUENTE_ANDROID_PAQUETE y PUENTE_ANDROID_SHA256 (la huella del certificado con que se firma)
-      if (url === '/.well-known/assetlinks.json' && process.env.PUENTE_ANDROID_PAQUETE && process.env.PUENTE_ANDROID_SHA256) {
-        const huellas = String(process.env.PUENTE_ANDROID_SHA256).split(',').map(x => x.trim().toUpperCase()).filter(x => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
-        json(res, 200, [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: String(process.env.PUENTE_ANDROID_PAQUETE).replace(/[^a-zA-Z0-9_.]/g, ''), sha256_cert_fingerprints: huellas } }]);
-        return true;
-      }
-      if (req.method === 'GET') {
-        const ruta = url.split('?')[0];
-        // La app de Haven (la de Google Play) u otra app que meta CV Chat adentro de su propia
-        // ventana: se veia sin el diseño de CV Chat. Va a la pagina para bajar la app propia
-        if (PAGINAS_APP.has(ruta) && appAjena(req)) { redirect(res, '/puente/descargar?desde=otra-app'); return true; }
-        // /app.html (los enlaces para compartir un canal, la vuelta de "Conectar" de Haven): la
-        // misma pagina que /app, con el diseño de CV Chat. El #... lo conserva el navegador
-        if (ruta === '/app.html') { redirect(res, '/app' + url.slice(ruta.length)); return true; }
-        if (ruta === '/index.html') { redirect(res, '/' + url.slice(ruta.length)); return true; }
-        // Los temas de Haven que no son los de CV Chat (los publicados): no se sirven ni se listan
-        if (/^\/themes\/[^/]+\.theme\.css$/.test(ruta) && !temasPublicados().includes(ruta.slice('/themes/'.length))) { send(res, 404, 'text/plain', 'No encontrado'); return true; }
-        if (ruta === '/api/themes') soloTemasPublicados(res);
-      }
-      // "Personas" de Haven (escribir con otro nombre y foto): en CV Chat no hay, para nadie
-      // (la seccion de Editar perfil no se muestra, tema)
-      if (req.method === 'POST' && (url === '/api/personas' || url.startsWith('/api/personas?'))) {
-        send(res, 403, 'application/json', JSON.stringify({ error: 'En CV Chat no hay personajes.' })); return true;
-      }
-      // Activar la verificacion con una app de codigos (Authy, Google Authenticator): Haven arma el QR
-      // como "Haven: usuario"; se rehace como "CV Chat: usuario" con el logo de la app (las apps que
-      // aceptan logo lo toman de ahi). La clave secreta es la misma, asi que los codigos no cambian
-      if (req.method === 'POST' && url.split('?')[0] === '/api/auth/totp/setup') dospasos.envolver(req, res, (d, status) => {
-        if (status >= 300 || !d || typeof d.otpauthUri !== 'string') return null;
-        const o = new URL(d.otpauthUri);
-        const secret = o.searchParams.get('secret');
-        const usuario = decodeURIComponent(o.pathname.replace(/^\/+/, '')).split(':').pop();
-        if (!secret || !usuario) return null;
-        const emisor = appName();
-        const q = new URLSearchParams({ secret, issuer: emisor, algorithm: o.searchParams.get('algorithm') || 'SHA1', digits: o.searchParams.get('digits') || '6', period: o.searchParams.get('period') || '30' });
-        if (publicUrl) q.set('image', String(publicUrl).replace(/\/+$/, '') + '/puente/icono-512.png');
-        const uri = 'otpauth://totp/' + encodeURIComponent(emisor) + ':' + encodeURIComponent(usuario) + '?' + q.toString().replace(/\+/g, '%20');
-        return require('/app/node_modules/qrcode').toDataURL(uri, { width: 256, margin: 2 }).then(qr => ({ body: { ...d, otpauthUri: uri, qrDataUrl: qr } }));
-      });
-      // Codigo por email en cada dispositivo nuevo (dospasos.js): al iniciar sesion; el codigo de la app
-      // (TOTP) y registrarse dejan recordado el dispositivo
-      if (req.method === 'POST' && dospasos.on()) {
-        const ruta = url.split('?')[0];
-        if (ruta === '/api/auth/login') dospasos.alEntrar(req, res);
-        else if (ruta === '/api/auth/totp/validate') dospasos.alTotp(req, res);
-        else if (ruta === '/api/auth/register') dospasos.alRegistrar(req, res);
-      }
-      // Iniciar sesion: Haven compara el usuario letra por letra, y en el celular el teclado pone la primera en
-      // mayuscula ("Coso1947"); otros escriben su email. Se busca la cuenta sin importar mayusculas (si hay una
-      // sola) o por su email confirmado, y Haven recibe el usuario como esta guardado
-      if (req.method === 'POST' && url.split('?')[0] === '/api/auth/login') {
-        const server = this;
-        acomodarUsuario(req, () => origEmit.call(server, event, req, res, ...rest));
-        return true;
-      }
-      // Registro con email obligatorio (email.js)
-      if (req.method === 'POST' && (url === '/api/auth/register' || url.startsWith('/api/auth/register?')) && email.on() && req.headers['x-puente-interno'] !== INTERNAL) {
-        const server = this;
-        // Nombres reservados (identidad.js): no crearse la cuenta con el nombre de otra persona
-        email.hookRegister(req, res, () => origEmit.call(server, event, req, res, ...rest), (body) => require('./identidad.js').problem(0, String(body.username || '')));
-        return true;
-      }
-      if (url.startsWith('/puente/')) {
-        handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
-        return true;
-      }
-      if (url === '/app' || url.startsWith('/app?')) injectScript(req, res, '/puente/aviso.js');
-      else if (url === '/' || url.startsWith('/?')) injectScript(req, res, '/puente/login.js');
-      else if (url.startsWith('/api/link-preview?')) {
-        // Un enlace a una publicacion del Marketplace (/app?mercado=<id> o la web) o al Marketplace: su tarjeta (mercado.js)
-        if (mercadoPreview(req, res)) return true;
-        // Un enlace a un mensaje (de CV Chat o de Discord) se ve como "#canal › mensaje"
-        // (web/aviso.js): sin tarjeta de vista previa
-        if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return true; }
-        // Las ya guardadas, al instante; si no, se guarda lo que se conteste (previas.js)
-        if (req.method === 'GET' && require('./previas.js').handle(req, res, sessionUser(req))) return true;
-        // Un enlace al foro: la tarjeta con el tema (foro-lector.js)
-        if (foroPreview(req, res)) return true;
-        req.url = twitterProxyToX(url);
-        const server = this;
-        if (tweetPreview(req, res, () => origEmit.call(server, event, req, res, ...rest))) return true;
-      }
-    }
-    return origEmit.call(this, event, req, res, ...rest);
-  };
+// ── HTTP: lo de CV Chat, antes que todo lo de Haven ──
+// /puente/*, el aviso en /app, el inicio de sesion, las vistas previas... Haven lo llama primero que nada en cada pedido
+// (haven/server.js, por src/cvchat.js): o el pedido se atiende aca, o sigue a Haven (next), a veces con algo agregado a
+// lo que Haven conteste. Hasta que termina setup (o si le falta algo de Haven), todo sigue derecho a Haven
+let preparado = false;
+function atender(req, res, next) {
+  if (!preparado || typeof req.url !== 'string') return next();
+  const url = req.url;
+  if (appHaven(req.headers['user-agent'])) { json(res, 403, { error: mensajeAppHaven(), message: mensajeAppHaven() }); return; }
+  // Los archivos de Haven con su version en la direccion (?v=): el celular los guarda un dia en vez de volver a
+  // preguntar por cada uno (mas de 120) cada vez que se abre la app. Cuando Haven los cambia, cambia la direccion
+  if (req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(url)) {
+    const poner = res.setHeader;
+    res.setHeader = function (name, value) { if (String(name).toLowerCase() === 'cache-control') value = 'public, max-age=86400'; return poner.call(this, name, value); };
+  }
+  if (url.startsWith('/manifest.webmanifest') || url.startsWith('/puente/icono-') || url.startsWith('/icon-192.svg') || url.startsWith('/icon-512.svg') || url.startsWith('/locales/')) {
+    try { if (instalable.handle(db, req, res)) return; } catch (err) { warn('error en', url, err.message); }
+  }
+  // App de Android (Trusted Web Activity): sin esto se ve la barra del navegador arriba.
+  // PUENTE_ANDROID_PAQUETE y PUENTE_ANDROID_SHA256 (la huella del certificado con que se firma)
+  if (url === '/.well-known/assetlinks.json' && process.env.PUENTE_ANDROID_PAQUETE && process.env.PUENTE_ANDROID_SHA256) {
+    const huellas = String(process.env.PUENTE_ANDROID_SHA256).split(',').map(x => x.trim().toUpperCase()).filter(x => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+    json(res, 200, [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: String(process.env.PUENTE_ANDROID_PAQUETE).replace(/[^a-zA-Z0-9_.]/g, ''), sha256_cert_fingerprints: huellas } }]);
+    return;
+  }
+  if (req.method === 'GET') {
+    const ruta = url.split('?')[0];
+    // La app de Haven (la de Google Play) u otra app que meta CV Chat adentro de su propia
+    // ventana: se veia sin el diseño de CV Chat. Va a la pagina para bajar la app propia
+    if (PAGINAS_APP.has(ruta) && appAjena(req)) { redirect(res, '/puente/descargar?desde=otra-app'); return; }
+    // /app.html (los enlaces para compartir un canal, la vuelta de "Conectar" de Haven): la
+    // misma pagina que /app, con el diseño de CV Chat. El #... lo conserva el navegador
+    if (ruta === '/app.html') { redirect(res, '/app' + url.slice(ruta.length)); return; }
+    if (ruta === '/index.html') { redirect(res, '/' + url.slice(ruta.length)); return; }
+    // Los temas de Haven que no son los de CV Chat (los publicados): no se sirven ni se listan
+    if (/^\/themes\/[^/]+\.theme\.css$/.test(ruta) && !temasPublicados().includes(ruta.slice('/themes/'.length))) { send(res, 404, 'text/plain', 'No encontrado'); return; }
+    if (ruta === '/api/themes') soloTemasPublicados(res);
+  }
+  // "Personas" de Haven (escribir con otro nombre y foto): en CV Chat no hay, para nadie
+  // (la seccion de Editar perfil no se muestra, tema)
+  if (req.method === 'POST' && (url === '/api/personas' || url.startsWith('/api/personas?'))) {
+    send(res, 403, 'application/json', JSON.stringify({ error: 'En CV Chat no hay personajes.' })); return;
+  }
+  // Activar la verificacion con una app de codigos (Authy, Google Authenticator): Haven arma el QR
+  // como "Haven: usuario"; se rehace como "CV Chat: usuario" con el logo de la app (las apps que
+  // aceptan logo lo toman de ahi). La clave secreta es la misma, asi que los codigos no cambian
+  if (req.method === 'POST' && url.split('?')[0] === '/api/auth/totp/setup') dospasos.envolver(req, res, (d, status) => {
+    if (status >= 300 || !d || typeof d.otpauthUri !== 'string') return null;
+    const o = new URL(d.otpauthUri);
+    const secret = o.searchParams.get('secret');
+    const usuario = decodeURIComponent(o.pathname.replace(/^\/+/, '')).split(':').pop();
+    if (!secret || !usuario) return null;
+    const emisor = appName();
+    const q = new URLSearchParams({ secret, issuer: emisor, algorithm: o.searchParams.get('algorithm') || 'SHA1', digits: o.searchParams.get('digits') || '6', period: o.searchParams.get('period') || '30' });
+    if (publicUrl) q.set('image', String(publicUrl).replace(/\/+$/, '') + '/puente/icono-512.png');
+    const uri = 'otpauth://totp/' + encodeURIComponent(emisor) + ':' + encodeURIComponent(usuario) + '?' + q.toString().replace(/\+/g, '%20');
+    return require('/app/node_modules/qrcode').toDataURL(uri, { width: 256, margin: 2 }).then(qr => ({ body: { ...d, otpauthUri: uri, qrDataUrl: qr } }));
+  });
+  // Codigo por email en cada dispositivo nuevo (dospasos.js): al iniciar sesion; el codigo de la app
+  // (TOTP) y registrarse dejan recordado el dispositivo
+  if (req.method === 'POST' && dospasos.on()) {
+    const ruta = url.split('?')[0];
+    if (ruta === '/api/auth/login') dospasos.alEntrar(req, res);
+    else if (ruta === '/api/auth/totp/validate') dospasos.alTotp(req, res);
+    else if (ruta === '/api/auth/register') dospasos.alRegistrar(req, res);
+  }
+  // Iniciar sesion: Haven compara el usuario letra por letra, y en el celular el teclado pone la primera en
+  // mayuscula ("Coso1947"); otros escriben su email. Se busca la cuenta sin importar mayusculas (si hay una
+  // sola) o por su email confirmado, y Haven recibe el usuario como esta guardado
+  if (req.method === 'POST' && url.split('?')[0] === '/api/auth/login') {
+    acomodarUsuario(req, next);
+    return;
+  }
+  // Registro con email obligatorio (email.js)
+  if (req.method === 'POST' && (url === '/api/auth/register' || url.startsWith('/api/auth/register?')) && email.on() && req.headers['x-puente-interno'] !== INTERNAL) {
+    // Nombres reservados (identidad.js): no crearse la cuenta con el nombre de otra persona
+    email.hookRegister(req, res, next, (body) => require('./identidad.js').problem(0, String(body.username || '')));
+    return;
+  }
+  if (url.startsWith('/puente/')) {
+    handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
+    return;
+  }
+  if (url === '/app' || url.startsWith('/app?')) injectScript(req, res, '/puente/aviso.js');
+  else if (url === '/' || url.startsWith('/?')) injectScript(req, res, '/puente/login.js');
+  else if (url.startsWith('/api/link-preview?')) {
+    // Un enlace a una publicacion del Marketplace (/app?mercado=<id> o la web) o al Marketplace: su tarjeta (mercado.js)
+    if (mercadoPreview(req, res)) return;
+    // Un enlace a un mensaje (de CV Chat o de Discord) se ve como "#canal › mensaje"
+    // (web/aviso.js): sin tarjeta de vista previa
+    if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return; }
+    // Las ya guardadas, al instante; si no, se guarda lo que se conteste (previas.js)
+    if (req.method === 'GET' && require('./previas.js').handle(req, res, sessionUser(req))) return;
+    // Un enlace al foro: la tarjeta con el tema (foro-lector.js)
+    if (foroPreview(req, res)) return;
+    req.url = twitterProxyToX(url);
+    // (Express ya leyo la direccion antes de llegar aca: Haven toma el enlace de req.query, que va traducido tambien)
+    if (req.url !== url && req.query && typeof req.query === 'object') req.query.url = new URL(req.url, 'http://x').searchParams.get('url');
+    if (tweetPreview(req, res, next)) return;
+  }
+  next();
 }
 
 // Haven arma una tarjeta completa (autor, texto, video, estadisticas) para los
@@ -2156,4 +2154,4 @@ function recordAuthor(messageId, discordUserId) {
   if (messageId && discordUserId) db.prepare('INSERT OR IGNORE INTO puente_autores (message_id, discord_user_id) VALUES (?, ?)').run(messageId, discordUserId);
 }
 
-module.exports = { setup, recordAuthor, whoReacted, historyOwner, moveHistory, members };
+module.exports = { setup, atender, recordAuthor, whoReacted, historyOwner, moveHistory, members };

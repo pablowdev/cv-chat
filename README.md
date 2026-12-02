@@ -109,7 +109,7 @@ Instalación: copiar `theme/discord-plus.theme.css` a `/opt/haven/tema/` y desca
 
 ## Cambios a Haven (`haven/`)
 
-El código de Haven está en `haven/` (de dónde viene y cómo se le pasan los arreglos de seguridad: `haven/ORIGEN.md`). Cada lugar que CV Chat le cambió dice "CV Chat:" en un comentario (`grep -rn "CV Chat:" haven/`). Haven arranca lo propio de CV Chat directamente (`haven/src/cvchat.js`), sin cargar nada por fuera.
+El código de Haven está en `haven/` (de dónde viene y cómo se le pasan los arreglos de seguridad: `haven/ORIGEN.md`). Cada lugar que CV Chat le cambió dice "CV Chat:" en un comentario (`grep -rn "CV Chat:" haven/`). Haven arranca lo propio de CV Chat directamente (`haven/src/cvchat.js`), sin cargar nada por fuera, y en cada pedido lo primero que mira es lo de CV Chat (`/puente/*`, el aviso en `/app`, el inicio de sesión, las vistas previas: `tools/puente/vincular.js`, `atender`).
 
 - El importador de Discord no se corta a los 2 minutos (`haven/server.js`, solo `/api/import/discord/*`). Antes era `patches/import-timeout.js`, cargado con `NODE_OPTIONS`.
 
