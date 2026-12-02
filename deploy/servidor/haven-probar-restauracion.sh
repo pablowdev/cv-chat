@@ -55,9 +55,16 @@ fi
 rm -rf "$R/bajado"
 
 paso "3. La base de datos"
-IMG=$(sed -n 's/^ *image: *\(ghcr\.io\/ancsemi\/haven[^ ]*\).*/\1/p' "$H/docker-compose.yml" | head -n 1)
+# La linea image: del servicio haven. Desde el 2/12/2026 es la imagen propia (cv-chat/haven:...), que se arma desde el
+# repositorio con deploy/armar-imagen.mjs: no se puede bajar de ningun lado
+IMG=$(awk '/^  [A-Za-z0-9_-]+:[ \t]*$/ { s = ($1 == "haven:") } /^[^ \t#]/ { s = 0 } s && $1 == "image:" { print $2; exit }' "$H/docker-compose.yml")
 [ -n "$IMG" ] || falla "no encuentro la imagen de Haven en docker-compose.yml"
-docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
+if ! docker image inspect "$IMG" >/dev/null 2>&1; then
+  case "$IMG" in
+    cv-chat/*) falla "la imagen $IMG no esta en este servidor (se arma con deploy/armar-imagen.mjs)";;
+    *) docker pull -q "$IMG" >/dev/null;;
+  esac
+fi
 echo "imagen: $IMG"
 CUENTA=$(docker run --rm --network none -u "$(stat -c %u:%g "$H/haven-data")" -v "$H/haven-data:/data" --entrypoint node "$IMG" -e '
 const db = require("/app/node_modules/better-sqlite3")("/data/haven.db");

@@ -10,7 +10,9 @@
 # Debian slim rather than Alpine: the voice relay (Large Server Setup) runs a
 # media program that is only built for glibc systems, so on Alpine it could
 # not be installed at all.
-FROM node:22-bookworm-slim
+# CV Chat: la base fijada (version y digest), la misma con la que se armo la imagen 4.31.0 de
+# Haven. Se cambia a proposito, despues de probarla (la revision de seguridad de cada mes).
+FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 
 # OpenSSL  → auto-generate self-signed HTTPS certs
 # tini     → proper PID 1 signal handling (clean shutdown)

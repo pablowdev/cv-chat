@@ -13,9 +13,9 @@ CV Chat es el chat de [Círculo Vicioso Club](https://circulovicioso.club): la c
 
 ## Basado en Haven
 
-CV Chat funciona sobre [Haven](https://github.com/ancsemi/Haven), un chat libre y autoalojado (licencia AGPL-3.0). Haven corre sin modificar sus archivos (salvo un parche pequeño, explicado abajo) y todo lo de CV Chat se suma desde afuera, dentro del mismo proceso.
+CV Chat está hecho sobre [Haven](https://github.com/ancsemi/Haven), un chat libre y autoalojado (licencia AGPL-3.0). Desde el 2/12/2026 el código de Haven 4.31.0 es parte de este repositorio (carpeta `haven/`, ver [haven/ORIGEN.md](haven/ORIGEN.md)), y la imagen con la que corre el chat se arma desde ahí con `deploy/armar-imagen.mjs`. Por ahora ese código está igual que en Haven (salvo un parche pequeño, explicado abajo) y todo lo de CV Chat se suma desde afuera, dentro del mismo proceso. De a poco va a pasar adentro.
 
-> **English summary for Haven developers:** CV Chat runs on top of Haven 4.31.0 without touching its core files. It hooks `initFerry` through a `--require` preload to reach the same `db` and `io`. It adds a live two-way Discord relay (including threads, edits and deletes), Discord account linking via OAuth2 `identify`, unforgeable verified identity on relayed messages, channel access mirrored from Discord permissions, Discord-based password recovery, full-history sync and member counter channels, plus its own UI and apps. See the issues on ancsemi/Haven for the bugs and proposals that came out of this work.
+> **English summary for Haven developers:** CV Chat is built on Haven 4.31.0, whose source now lives in this repo (`haven/`, unchanged so far) and is what the Docker image is built from. It hooks `initFerry` through a `--require` preload to reach the same `db` and `io`. It adds a live two-way Discord relay (including threads, edits and deletes), Discord account linking via OAuth2 `identify`, unforgeable verified identity on relayed messages, channel access mirrored from Discord permissions, Discord-based password recovery, full-history sync and member counter channels, plus its own UI and apps. See the issues on ancsemi/Haven for the bugs and proposals that came out of this work.
 
 ## Cómo funciona (detalle técnico)
 
@@ -127,10 +127,11 @@ Requisitos: un servidor Linux con Docker, un dominio y una aplicación de Discor
 Pasos:
 1. Copiar el contenido de este repositorio a `/opt/haven`. Copiar `deploy/docker-compose.yml` y `deploy/Caddyfile` a `/opt/haven`, y poner tu dominio en el Caddyfile.
 2. Crear `/opt/haven/.env` a partir de `deploy/env.example`.
-3. `docker compose up -d`. Registrar tu cuenta de admin en Haven y, en **Settings → Ferry**, pegar el token del bot. **Ferry tiene que quedar apagado**, porque el puente lo reemplaza.
-4. Guardar el *Client Secret* de OAuth2 con `sudo tools/guardar-secreto.sh` y reiniciar: `docker compose up -d`.
-5. Instalar los temporizadores: copiar `deploy/systemd/*` a `/etc/systemd/system/` y ejecutar `systemctl enable --now haven-sync.timer haven-hilos.timer haven-backup.timer`. Los scripts que corre root (respaldo, vigía, aviso de disco) se instalan con `sudo sh deploy/servidor/instalar.sh`: van a `/usr/local/sbin`, fuera de `/opt/haven/tools`, que Haven puede escribir. Para la copia de seguridad hace falta configurar un remoto de rclone en `/etc/haven/rclone.conf` (solo root).
-6. La primera sincronización importa todo el historial. Se puede lanzar a mano con `systemctl start haven-sync.service` y seguir en `/var/log/haven/sincronizacion.log`.
+3. Armar la imagen del chat, desde una PC con este repositorio y acceso por SSH al servidor: `CV_HOST=<usuario>@<servidor> CV_CLAVE=<clave ssh> node deploy/armar-imagen.mjs --si`. No se baja de ningún lado: se arma en el servidor desde `haven/`. Su etiqueta tiene que ser la de la línea `image:` de haven en `docker-compose.yml`.
+4. `docker compose up -d`. Registrar tu cuenta de admin en Haven y, en **Settings → Ferry**, pegar el token del bot. **Ferry tiene que quedar apagado**, porque el puente lo reemplaza.
+5. Guardar el *Client Secret* de OAuth2 con `sudo tools/guardar-secreto.sh` y reiniciar: `docker compose up -d`.
+6. Instalar los temporizadores: copiar `deploy/systemd/*` a `/etc/systemd/system/` y ejecutar `systemctl enable --now haven-sync.timer haven-hilos.timer haven-backup.timer`. Los scripts que corre root (respaldo, vigía, aviso de disco) se instalan con `sudo sh deploy/servidor/instalar.sh`: van a `/usr/local/sbin`, fuera de `/opt/haven/tools`, que Haven puede escribir. Para la copia de seguridad hace falta configurar un remoto de rclone en `/etc/haven/rclone.conf` (solo root).
+7. La primera sincronización importa todo el historial. Se puede lanzar a mano con `systemctl start haven-sync.service` y seguir en `/var/log/haven/sincronizacion.log`.
 
 Los mensajes importados se guardan a nombre de un usuario técnico `discord-historial` (sin permisos ni contraseña). Hay que crearlo en la tabla `users` antes de la primera importación: así los mensajes no salen con la etiqueta del admin y el conteo de no leídos sigue siendo rápido.
 

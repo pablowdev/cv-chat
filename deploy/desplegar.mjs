@@ -57,7 +57,7 @@ const pedidos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--
 if (!pedidos.length) salir('Decí qué archivos subir (rutas de este repositorio).');
 const destinoDe = (f) => (f === 'theme/discord-plus.theme.css' ? raizSrv + '/tema/discord-plus.theme.css' : f.startsWith('tools/') ? raizSrv + '/' + f : null);
 for (const f of pedidos) {
-  if (!destinoDe(f)) salir(`No sé a dónde va ${f} (solo tools/... y theme/discord-plus.theme.css).`);
+  if (!destinoDe(f)) salir(`No sé a dónde va ${f} (solo tools/... y theme/discord-plus.theme.css)${f.startsWith("haven/") ? ". Lo de haven/ va adentro de la imagen: deploy/armar-imagen.mjs" : ""}.`);
   if (!/^[\w./-]+$/.test(f) || f.split('/').includes('..')) salir(`Ruta rara: ${f}`);
 }
 const sucio = git('status', '--porcelain');

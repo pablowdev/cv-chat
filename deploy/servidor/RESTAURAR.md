@@ -51,7 +51,7 @@ El resultado de cada noche queda en `/var/log/haven/backup.log` y en `haven-data
 
 Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede andar mientras eso termina: hasta entonces faltan las imágenes viejas.
 
-1. **Servidor**: Ubuntu 24.04 con procesador ARM, como el actual. Si el procesador es otro, en `docker-compose.yml` hay que cambiar la imagen fijada por la etiqueta de la misma versión, por ejemplo `ghcr.io/ancsemi/haven:4.31.0`.
+1. **Servidor**: Ubuntu 24.04, con procesador ARM como el actual o x86. La imagen del chat se arma en el mismo servidor y para su procesador (paso 7).
 
    Instalar lo que hace falta:
 
@@ -87,7 +87,15 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
 
 6. **Capa 2**: instalar el código desde su repo, con su `desplegar.mjs`, en `/opt/haven/bacity`. Sin el código, el contenedor `bacity` no arranca, pero el chat sí.
 
-7. **Levantar**:
+7. **La imagen del chat**: no se baja de ningún registro. Se arma desde este repositorio (carpeta `haven/`), desde una PC con el repositorio y acceso por SSH al servidor nuevo, con `sudo` sin contraseña. Tarda unos minutos:
+
+   ```sh
+   CV_HOST=<usuario>@<servidor nuevo> CV_CLAVE=<clave ssh> node deploy/armar-imagen.mjs --si
+   ```
+
+   La etiqueta que arma (`cv-chat/haven:...`) tiene que ser la de la línea `image:` de haven en `/opt/haven/docker-compose.yml`. Si no coincide, porque el repositorio está en otro commit que el respaldo, se pone en esa línea la que armó.
+
+8. **Levantar**:
 
    ```sh
    cd /opt/haven && sudo docker compose up -d
@@ -96,11 +104,11 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
    - `docker ps` tiene que mostrar a `haven` como `healthy`.
    - `docker logs haven` tiene que mostrar los módulos que dicen "listo": truco, pool, ajedrez, hotel, curveball...
 
-8. **DNS**: apuntar los dominios a la IP nueva: `circulovicioso.club`, `chat.`, `hotel.`, `capa2.`, `juegos.`, `marketplace.`, `cs.`, `hanzi.` y `foro.`. Caddy usa los certificados de `caddy-data` o saca nuevos solo.
+9. **DNS**: apuntar los dominios a la IP nueva: `circulovicioso.club`, `chat.`, `hotel.`, `capa2.`, `juegos.`, `marketplace.`, `cs.`, `hanzi.` y `foro.`. Caddy usa los certificados de `caddy-data` o saca nuevos solo.
 
-9. **La página principal**: sale de `foro-config`, carpeta `sitio/`. Se copia a `/opt/sitio` y se levanta con `cd /opt/sitio && docker compose up -d`.
+10. **La página principal**: sale de `foro-config`, carpeta `sitio/`. Se copia a `/opt/sitio` y se levanta con `cd /opt/sitio && docker compose up -d`.
 
-10. **Scripts de root y timers**: correr `deploy/servidor/instalar.sh`; cómo se corre está en su encabezado. Después:
+11. **Scripts de root y timers**: correr `deploy/servidor/instalar.sh`; cómo se corre está en su encabezado. Después:
 
     ```sh
     sudo rclone config --config /etc/haven/rclone.conf     # remoto personal2, la cuenta de Google del dueño
@@ -108,9 +116,9 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
     sudo systemctl enable --now haven-backup.timer haven-vigia.timer haven-sync.timer haven-hilos.timer haven-auditoria.timer haven-aviso-disco.timer
     ```
 
-11. **Foro**: está apagado desde el 30/11/2026 por un problema de seguridad. Se restaura solo si se decide prenderlo, y nunca `foro-web` sin actualizar antes. Viene de `foro-config` (carpeta `foro/`) y de `foro-db`.
+12. **Foro**: está apagado desde el 30/11/2026 por un problema de seguridad. Se restaura solo si se decide prenderlo, y nunca `foro-web` sin actualizar antes. Viene de `foro-config` (carpeta `foro/`) y de `foro-db`.
 
-12. **Comprobar**:
+13. **Comprobar**:
     - entrar al chat, abrir un canal viejo y un juego;
     - en Admin → Economía, ver que las monedas estén;
     - correr `haven-backup.sh` a mano y mirar que el respaldo suba a Drive.
