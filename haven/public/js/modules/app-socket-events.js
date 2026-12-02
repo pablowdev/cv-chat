@@ -74,9 +74,14 @@ _listenFeatureEvents() {
     // Blog mode: the post's own section, then Comments (#5742).
     this._forumBlogPrepareThread?.(data);
     if (data.messages) {
-      // CV Chat: todas de una tanda y despues al fondo, una sola vez (app-threads.js, _appendThreadMessage)
+      // CV Chat: todas de una tanda y despues al fondo, una sola vez (app-threads.js, _appendThreadMessage). Y otra vez
+      // en el cuadro siguiente: aviso.js les agrega enseguida etiquetas, tarjetas y avatares, y crecen (quedaba unos
+      // 250px arriba del final). No si se abrio para ir a una respuesta (_threadJumpToMention elige donde)
       data.messages.forEach(msg => this._appendThreadMessage(msg, { batch: true }));
       container.scrollTop = container.scrollHeight;
+      if (data.page && !this._threadJumpTarget) {
+        requestAnimationFrame(() => { if (container.isConnected && String(this._activeThreadParent) === String(data.parentId)) container.scrollTop = container.scrollHeight; });
+      }
     }
     // CV Chat: si quedan respuestas mas viejas, llegan al subir (de a una pagina)
     this._threadHasMore = !!(data.page && data.hasMore);
