@@ -25,6 +25,8 @@
 //     Solo cambia la imagen de haven: si el docker-compose.yml del servidor tiene otra diferencia con el de este
 //     repositorio (sin contar los comentarios), frena sin tocar nada. Con --compose aplica tambien los otros cambios del
 //     servicio haven (volumenes, variables...), que muestra antes; las diferencias en otros servicios frenan siempre.
+//     Si con la imagen nueva tambien cambian archivos del puente (tools/...), en vez de --usar:
+//     deploy/desplegar.mjs --imagen, que sube los archivos y cambia la imagen en un solo corte (y vuelve atras las dos).
 // Las imagenes anteriores quedan en el servidor. Para volver atras a mano: en el docker-compose.yml del servidor, la
 // imagen anterior en la linea image: de haven, y `sudo docker compose up -d --no-deps haven` en esa carpeta.
 //
@@ -38,6 +40,7 @@ import { mkdtempSync, writeFileSync, readdirSync, rmSync, readFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deHaven, partes, solo } from './compose-haven.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -66,34 +69,6 @@ if (sucio) salir(`El árbol no está limpio:\n${sucio}`);
 git('fetch', 'origin', '--quiet');
 const head = git('rev-parse', 'HEAD');
 if (head !== git('rev-parse', 'origin/main')) salir('HEAD no coincide con origin/main. Hacé: git pull --ff-only (o subí tus commits).');
-
-// Las lineas de un docker-compose.yml, marcando las del servicio haven (de "  haven:" al siguiente servicio)
-function partir(texto) {
-  let enHaven = false;
-  return texto.split(/\r?\n/).map((l) => {
-    if (/^  [\w-]+:\s*$/.test(l)) enHaven = l.trim() === 'haven:';
-    else if (/^\S/.test(l) && !/^#/.test(l)) enHaven = false;
-    return { l, enHaven };
-  });
-}
-const deHaven = (texto, campo) => {
-  for (const { l, enHaven } of partir(texto)) {
-    const m = enHaven && new RegExp(`^    ${campo}:\\s*(\\S+)\\s*$`).exec(l);
-    if (m) return m[1];
-  }
-  return null;
-};
-// Lo que se compara entre el servidor y el repositorio, sin la imagen y el pull_policy de haven, los comentarios ni las
-// lineas en blanco: las lineas del servicio haven (h) y las demas (r)
-const partes = (texto) => {
-  const h = [], r = [];
-  for (const { l, enHaven } of partir(texto)) {
-    if (/^\s*(#.*)?$/.test(l) || (enHaven && /^    (image|pull_policy):/.test(l))) continue;
-    (enHaven ? h : r).push(l.replace(/\s+$/, ''));
-  }
-  return { h, r };
-};
-const solo = (x, y) => x.filter((l) => !y.includes(l)).slice(0, 12).map((l) => `    ${l}`).join('\n') || '    (nada: cambia el orden)';
 
 const etiqueta = `cv-chat/haven:${git('rev-parse', 'HEAD:haven').slice(0, 12)}`;
 const composeRepo = execFileSync('git', ['show', 'HEAD:deploy/docker-compose.yml'], { cwd: raiz, maxBuffer: 16 * 1024 * 1024 });

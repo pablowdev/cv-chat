@@ -26,21 +26,30 @@
 //  - despues comprueba que Haven responda, que el puente arranque y que esten los mismos modulos "listo" que antes. Si
 //    no, vuelve solo a la version anterior y reinicia de nuevo.
 //
+// --imagen: en el mismo paso, cambia tambien la imagen de haven por la de deploy/docker-compose.yml (armada antes con
+// deploy/armar-imagen.mjs --si). Es para los cambios que tocan a la vez haven/ y el puente: sube los archivos, pone el
+// docker-compose.yml del repositorio y recrea el contenedor (un solo corte). Muestra antes lo que cambia en el servicio
+// haven; si el docker-compose.yml del servidor tiene otra diferencia con el del repositorio fuera de haven, frena. Si
+// el chat no queda bien, vuelven los archivos y el docker-compose.yml de antes (y la imagen anterior).
+//
 // Requisitos: arbol limpio, HEAD == origin/main, ssh/scp en PATH.
 // Variables: CV_HOST (usuario@servidor, obligatoria), CV_CLAVE (la clave de ssh), CV_URL (la direccion del chat).
 // Para probar este script contra una copia: CV_RAIZ (en vez de /opt/haven), CV_CONTENEDOR (en vez de haven) y
 // CV_PROBAR_VUELTA=1 (simula que el chat no quedo bien despues de reiniciar, para ver la vuelta atras).
 // --sin-pruebas: no corre las pruebas (solo para una urgencia).
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, readdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deHaven, partes, solo } from './compose-haven.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const valor = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const si = args.includes('--si'), forzar = args.includes('--forzar'), igual = args.includes('--igual'), sinPruebas = args.includes('--sin-pruebas');
+const conImagen = args.includes('--imagen');
 const motivo = String(valor('--motivo') || '').normalize('NFD').replace(/[^a-z0-9._-]+/gi, '-').toLowerCase();
 const host = process.env.CV_HOST, clave = process.env.CV_CLAVE, url = String(process.env.CV_URL || '').replace(/\/+$/, '');
 // (Git Bash convierte /opt/... en C:/Program Files/Git/opt/...: se vuelve a la ruta del servidor)
@@ -112,15 +121,40 @@ else {
 
 writeFileSync(path.join(tmp, 'lista.txt'), pedidos.map((f, k) => `${k} ${hashes.get(f)} ${destinoDe(f)}`).join('\n') + '\n');
 writeFileSync(path.join(tmp, 'conocidos.txt'), conocidos.join('\n') + '\n');
-const reiniciar = pedidos.some((f) => /^tools\/puente\/[^/]+\.(js|cjs|json)$/.test(f));
+const reiniciar = conImagen || pedidos.some((f) => /^tools\/puente\/[^/]+\.(js|cjs|json)$/.test(f));
 if (reiniciar) writeFileSync(path.join(tmp, 'vivas.js'), readFileSync(path.join(raiz, 'deploy/servidor/haven-vivas.js')));
+
+// --imagen: el docker-compose.yml del repositorio, con la imagen nueva de haven (que ya tiene que estar armada)
+let imagenNueva = '', shaCompose = '', cambiosHaven = '';
+if (conImagen) {
+  const composeRepo = execFileSync('git', ['show', 'HEAD:deploy/docker-compose.yml'], { cwd: raiz, maxBuffer: 16 * 1024 * 1024 });
+  const textoRepo = composeRepo.toString('utf8');
+  imagenNueva = deHaven(textoRepo, 'image') || '';
+  if (!/^[\w./:@-]+$/.test(imagenNueva)) { rmSync(tmp, { recursive: true, force: true }); salir('No encuentro la imagen de haven en deploy/docker-compose.yml.'); }
+  if (imagenNueva.startsWith('cv-chat/') && deHaven(textoRepo, 'pull_policy') !== 'never') { rmSync(tmp, { recursive: true, force: true }); salir('En deploy/docker-compose.yml, debajo de la imagen de haven tiene que ir "pull_policy: never".'); }
+  try { execFileSync('ssh', [...ssh, host, `sudo -n docker image inspect -f '{{.Id}}' ${imagenNueva}`], { stdio: ['ignore', 'pipe', 'ignore'] }); }
+  catch { rmSync(tmp, { recursive: true, force: true }); salir(`${imagenNueva} no está armada en el servidor: primero node deploy/armar-imagen.mjs --si.`); }
+  const composeServidor = execFileSync('ssh', [...ssh, host, `sudo -n cat ${raizSrv}/docker-compose.yml`], { maxBuffer: 16 * 1024 * 1024 });
+  const a = partes(composeServidor.toString('utf8')), b = partes(textoRepo);
+  if (a.r.join('\n') !== b.r.join('\n')) {
+    rmSync(tmp, { recursive: true, force: true });
+    salir(`El docker-compose.yml del servidor tiene diferencias con el de este repositorio fuera del servicio haven.\nNo se tocó nada.\n  Solo en el servidor:\n${solo(a.r, b.r)}\n  Solo en el repositorio:\n${solo(b.r, a.r)}`);
+  }
+  const imagenAhora = deHaven(composeServidor.toString('utf8'), 'image');
+  if (a.h.join('\n') !== b.h.join('\n')) cambiosHaven = `  Sale:\n${solo(a.h, b.h)}\n  Entra:\n${solo(b.h, a.h)}`;
+  if (imagenAhora === imagenNueva && !cambiosHaven) { rmSync(tmp, { recursive: true, force: true }); salir(`--imagen: el docker-compose.yml del servidor ya tiene ${imagenNueva} y nada más cambia en haven. Sin --imagen, solo se suben los archivos.`); }
+  shaCompose = createHash('sha256').update(composeServidor).digest('hex');
+  writeFileSync(path.join(tmp, 'compose.yml'), composeRepo);
+  cambiosHaven = `  Imagen: ${imagenAhora} → ${imagenNueva}\n${cambiosHaven}`;
+}
 
 console.log(`\nCV Chat — ${new Date().toLocaleString('es-AR')}`);
 console.log(`Commit:  ${head.slice(0, 8)}  ${git('log', '-1', '--format=%s')}`);
 console.log(`Motivo:  ${motivo}`);
 for (const f of pedidos) console.log(`  ${hashes.get(f).slice(0, 10)}  ${f}  ->  ${destinoDe(f)}`);
 if (raizSrv !== '/opt/haven' || contenedor !== 'haven') console.log(`(contra la copia: ${raizSrv}, contenedor ${contenedor})`);
-console.log(reiniciar ? `Después: reinicia ${contenedor} (cambia un módulo del puente)${igual ? ', aunque haya partidas (--igual)' : ', si no hay partidas en juego'}.` : 'Después: no hace falta reiniciar.');
+if (conImagen) console.log(`Con --imagen, cambia el servicio haven del docker-compose.yml:\n${cambiosHaven.replace(/\n+$/, '')}`);
+console.log(reiniciar ? `Después: ${conImagen ? `recrea ${contenedor} con la imagen nueva` : `reinicia ${contenedor} (cambia un módulo del puente)`}${igual ? ', aunque haya partidas (--igual)' : ', si no hay partidas en juego'}.` : 'Después: no hace falta reiniciar.');
 if (!si) { rmSync(tmp, { recursive: true, force: true }); console.log('\nPlan listo (no se tocó nada). Para subir: agregá --si.\n'); process.exit(0); }
 
 const remoto = `/tmp/cv-deploy-${Date.now()}`;
@@ -136,6 +170,10 @@ flock -w 300 9 || { echo "CANDADO"; rm -rf "$T"; exit 6; }
 exec 8>/opt/haven/backup-local/worgs-deploy.lock
 flock -w 300 8 || { echo "CANDADO"; rm -rf "$T"; exit 6; }
 while read -r k exp d; do [ "$(git hash-object --no-filters "$T/a$k")" = "$exp" ] || { echo "HASH MAL a$k"; exit 1; }; done < "$T/lista.txt"
+if [ '${conImagen ? 1 : 0}' = 1 ]; then
+  [ "$(sha256sum < '${raizSrv}/docker-compose.yml' | cut -d' ' -f1)" = '${shaCompose}' ] || { echo "CAMBIO"; rm -rf "$T"; exit 8; }
+  docker image inspect '${imagenNueva}' >/dev/null 2>&1 || { echo "SIN-IMAGEN"; rm -rf "$T"; exit 7; }
+fi
 AJENOS=0
 while read -r k exp d; do
   if [ -f "$d" ]; then grep -qx "$(git hash-object --no-filters "$d") $k" "$T/conocidos.txt" || { echo "AJENO $d"; AJENOS=1; }; fi
@@ -157,6 +195,15 @@ while read -r k exp d; do
   mkdir -p "$(dirname "$d")"; cat "$T/a$k" > "$d"
   printf 'FINAL %s %s\\n' "$(git hash-object --no-filters "$d")" "$k"
 done < "$T/lista.txt"
+volverArchivos() { while read -r k exp d; do if [ -f "$B$d" ]; then cat "$B$d" > "$d"; else rm -f "$d"; fi; done < "$T/lista.txt"; }
+if [ '${conImagen ? 1 : 0}' = 1 ]; then
+  cp -p '${raizSrv}/docker-compose.yml' "$B/docker-compose.yml"
+  cat "$T/compose.yml" > '${raizSrv}/docker-compose.yml'
+  if ! (cd '${raizSrv}' && docker compose config -q) >/dev/null 2>&1; then
+    cat "$B/docker-compose.yml" > '${raizSrv}/docker-compose.yml'; volverArchivos
+    echo "COMPOSE-MAL"; rm -rf "$T"; exit 9
+  fi
+fi
 echo "RESPALDO $B"
 if [ '${reiniciar ? 1 : 0}' = 1 ]; then
   sano() {  # 0: bien; 1: todavia no; 2: mal (no tiene sentido esperar)
@@ -174,19 +221,25 @@ if [ '${reiniciar ? 1 : 0}' = 1 ]; then
     for i in $(seq 1 40); do sleep 3; r=0; sano "$1" || r=$?; [ $r -eq 0 ] && return 0; [ $r -eq 2 ] && return 1; done
     return 1
   }
+  # (con --imagen, se recrea el contenedor con el docker-compose.yml nuevo; si no, se reinicia)
+  arrancar() { if [ '${conImagen ? 1 : 0}' = 1 ]; then (cd '${raizSrv}' && docker compose up -d --no-deps haven) >/dev/null 2>&1; else docker restart "$CT" >/dev/null; fi; }
   INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ); MOTIVO=""
-  docker restart "$CT" >/dev/null
+  arrancar || MOTIVO="no se pudo arrancar el contenedor"
   echo "REINICIO $CT"
-  if ! esperar todo; then
+  BIEN=1
+  if [ -n "$MOTIVO" ] || ! esperar todo; then BIEN=0
+  elif [ '${conImagen ? 1 : 0}' = 1 ] && [ "$(docker inspect -f '{{.Config.Image}}' "$CT")" != '${imagenNueva}' ]; then BIEN=0; MOTIVO="el contenedor no quedo con la imagen nueva"; fi
+  if [ $BIEN = 0 ]; then
     echo "MAL $MOTIVO"
-    # volver a como estaba: lo que habia, de vuelta; lo nuevo, afuera
-    while read -r k exp d; do if [ -f "$B$d" ]; then cat "$B$d" > "$d"; else rm -f "$d"; fi; done < "$T/lista.txt"
+    # volver a como estaba: lo que habia, de vuelta; lo nuevo, afuera (y el docker-compose.yml de antes)
+    volverArchivos
+    if [ '${conImagen ? 1 : 0}' = 1 ]; then cat "$B/docker-compose.yml" > '${raizSrv}/docker-compose.yml'; fi
     INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    docker restart "$CT" >/dev/null
+    arrancar || true
     if esperar basico; then echo "VUELTA ATRAS sano"; else echo "VUELTA ATRAS sin-responder"; fi
     rm -rf "$T"; exit 5
   fi
-  echo "SANO"
+  echo "SANO $(docker inspect -f '{{.Config.Image}}' "$CT")"
 fi
 rm -rf "$T"
 `;
@@ -204,13 +257,16 @@ rm -rf "$T"
       salir(`Después de reiniciar, el chat no quedó bien: ${linea('MAL ') || '?'}.\nSe volvió a la versión anterior y se reinició de nuevo: ${v === 'sano' ? 'el chat anda' : 'OJO, EL CHAT TODAVÍA NO RESPONDE'}.\nLo que se subió quedó en el repo pero no en el servidor. Respaldo: ${respaldo}`);
     }
     if (e.status === 6) salir('Hay otro despliegue en curso (el candado siguió ocupado 5 minutos). No se tocó nada.');
+    if (e.status === 7) salir(`${imagenNueva} ya no está en el servidor. No se tocó nada.`);
+    if (e.status === 8) salir('El docker-compose.yml del servidor cambió mientras tanto. No se tocó nada: volvé a correrlo.');
+    if (e.status === 9) salir('docker compose config dio error con el docker-compose.yml nuevo. Volvieron los archivos y el docker-compose.yml de antes; no se reinició nada.');
     throw e;
   }
   const finales = new Map();
   for (const l of salida.split(/\r?\n/)) { const m = /^FINAL ([0-9a-f]{40}) (\d+)$/.exec(l); if (m) finales.set(pedidos[Number(m[2])], m[1]); }
   for (const [f, h] of hashes) if (finales.get(f) !== h) salir(`${f} no quedó igual después de subirlo. Respaldo: ${respaldo}`);
   console.log(`\n✓ Subido y verificado (${hashes.size} archivos). Respaldo: ${respaldo}`);
-  if (salida.includes('REINICIO ')) console.log(`✓ ${contenedor} reiniciado: responde, el puente arrancó y están todos los módulos.`);
+  if (salida.includes('REINICIO ')) console.log(`✓ ${contenedor} ${conImagen ? `recreado con ${imagenNueva}` : 'reiniciado'}: responde, el puente arrancó y están todos los módulos.`);
   if (url) {
     let bien = false;
     for (let i = 0; i < 30 && !bien; i++) { await new Promise((ok) => setTimeout(ok, 2000)); try { bien = (await fetch(`${url}/`, { cache: 'no-store' })).ok && (await fetch(`${url}/puente/aviso.js`, { cache: 'no-store' })).ok; } catch { /* todavia no */ } }
