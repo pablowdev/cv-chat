@@ -43,7 +43,7 @@ import { mkdtempSync, writeFileSync, readdirSync, rmSync, readFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deHaven, partes, solo } from './compose-haven.mjs';
+import { deHaven, partes, solo, cambiosDeHaven } from './compose-haven.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -141,7 +141,7 @@ if (conImagen) {
     salir(`El docker-compose.yml del servidor tiene diferencias con el de este repositorio fuera del servicio haven.\nNo se tocó nada.\n  Solo en el servidor:\n${solo(a.r, b.r)}\n  Solo en el repositorio:\n${solo(b.r, a.r)}`);
   }
   const imagenAhora = deHaven(composeServidor.toString('utf8'), 'image');
-  if (a.h.join('\n') !== b.h.join('\n')) cambiosHaven = `  Sale:\n${solo(a.h, b.h)}\n  Entra:\n${solo(b.h, a.h)}`;
+  if (a.h.join('\n') !== b.h.join('\n')) cambiosHaven = cambiosDeHaven(a.h, b.h);
   if (imagenAhora === imagenNueva && !cambiosHaven) { rmSync(tmp, { recursive: true, force: true }); salir(`--imagen: el docker-compose.yml del servidor ya tiene ${imagenNueva} y nada más cambia en haven. Sin --imagen, solo se suben los archivos.`); }
   shaCompose = createHash('sha256').update(composeServidor).digest('hex');
   writeFileSync(path.join(tmp, 'compose.yml'), composeRepo);

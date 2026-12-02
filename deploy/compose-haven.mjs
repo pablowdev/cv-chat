@@ -33,3 +33,10 @@ export function partes(texto) {
 
 // Las lineas de x que no estan en y, para mostrarlas
 export const solo = (x, y) => x.filter((l) => !y.includes(l)).slice(0, 12).map((l) => `    ${l}`).join('\n') || '    (nada: cambia el orden)';
+
+// Lo que cambia en el servicio haven, de antes (a) a despues (b): lo que sale y lo que entra
+export function cambiosDeHaven(a, b) {
+  const sale = a.filter((l) => !b.includes(l)).length, entra = b.filter((l) => !a.includes(l)).length;
+  if (!sale && !entra) return '  (cambia el orden de las líneas)';
+  return [sale ? `  Sale:\n${solo(a, b)}` : '', entra ? `  Entra:\n${solo(b, a)}` : ''].filter(Boolean).join('\n');
+}

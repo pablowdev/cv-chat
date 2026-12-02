@@ -40,7 +40,7 @@ import { mkdtempSync, writeFileSync, readdirSync, rmSync, readFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deHaven, partes, solo } from './compose-haven.mjs';
+import { deHaven, partes, solo, cambiosDeHaven } from './compose-haven.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -99,7 +99,7 @@ if (usar) {
   if (otrosCambios && !conCompose)
     salir(`El servicio haven del docker-compose.yml del servidor tiene otras diferencias con el de este repositorio, además de la imagen.\nNo se tocó nada. Si son cambios a propósito de este commit, repetí con --compose.\n  Solo en el servidor:\n${solo(a.h, b.h)}\n  Solo en el repositorio:\n${solo(b.h, a.h)}`);
   if (enUso === imagenRepo && !otrosCambios) { console.log('\nHaven ya usa esa imagen: no hay nada que cambiar.\n'); process.exit(0); }
-  if (otrosCambios) console.log(`\nTambién cambia el servicio haven (--compose):\n  Sale:\n${solo(a.h, b.h)}\n  Entra:\n${solo(b.h, a.h)}`);
+  if (otrosCambios) console.log(`\nTambién cambia el servicio haven (--compose):\n${cambiosDeHaven(a.h, b.h)}`);
   console.log(`\nVa a pasar Haven a ${imagenRepo}${otrosCambios ? ', con esos cambios,' : ''} y recrear el contenedor ${contenedor} (unos segundos sin chat)${igual ? ', aunque haya partidas (--igual)' : ', si no hay partidas en juego'}.`);
   if (!si) { console.log('\nPlan listo (no se tocó nada). Para hacerlo: agregá --si.\n'); process.exit(0); }
   await cambiar(composeServidor);
