@@ -48,14 +48,12 @@ function setup({ db, io, log }) {
     valores TEXT NOT NULL,
     actualizado TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
-  io.on('connection', socket => {
-    socket.use((packet, next) => {
-      const [event, data] = packet;
-      if (event === 'set-preference' && data && BLOCKED_PREFS.has(data.key)) return; // no se guarda
-      next();
-    });
-    // (y las preferencias que se le mandan a cada uno: preferencias, que llama sockets.js antes de que Haven las mande)
+  require('./sockets.js').entrante('tema fijo: preferencias', (socket, packet, next) => {
+    const [event, data] = packet;
+    if (event === 'set-preference' && data && BLOCKED_PREFS.has(data.key)) return; // no se guarda
+    next();
   });
+  // (y las preferencias que se le mandan a cada uno: preferencias, que llama sockets.js antes de que Haven las mande)
   // Las elecciones viejas ya no sirven: se borran para que no vuelvan si se apaga esto.
   const n = db.prepare("DELETE FROM user_preferences WHERE key IN ('theme', 'effects', 'channel_order')").run().changes;
   log(`tema fijo para todos${n ? ` (${n} elecciones propias borradas)` : ''}`);

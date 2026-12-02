@@ -82,20 +82,18 @@ function setup(ctx) {
 function guardJoinByCode() {
   const isGuarded = db.prepare('SELECT id FROM channels WHERE code = ? COLLATE NOCASE AND discord_channel_id IS NOT NULL');
   const isMember = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?');
-  io.on('connection', socket => {
-    socket.use((packet, next) => {
-      try {
-        const [event, data] = packet;
-        if (event !== 'join-channel' || !socket.user || socket.user.isAdmin) return next();
-        const code = data && typeof data.code === 'string' ? data.code.trim() : '';
-        const ch = code ? isGuarded.get(code) : null;
-        if (ch && !isMember.get(ch.id, socket.user.id)) {
-          socket.emit('error-msg', 'Invalid channel code. Double-check it');
-          return; // no se pasa a Haven
-        }
-      } catch (err) { warn('accesos: guardia de codigos:', err.message); }
-      next();
-    });
+  require('./sockets.js').entrante('accesos: unirse por codigo', (socket, packet, next) => {
+    try {
+      const [event, data] = packet;
+      if (event !== 'join-channel' || !socket.user || socket.user.isAdmin) return next();
+      const code = data && typeof data.code === 'string' ? data.code.trim() : '';
+      const ch = code ? isGuarded.get(code) : null;
+      if (ch && !isMember.get(ch.id, socket.user.id)) {
+        socket.emit('error-msg', 'Invalid channel code. Double-check it');
+        return; // no se pasa a Haven
+      }
+    } catch (err) { warn('accesos: guardia de codigos:', err.message); }
+    next();
   });
 }
 
@@ -125,46 +123,44 @@ function guardPosting() {
   const byCode = db.prepare('SELECT id FROM channels WHERE code = ?');
   const byMessage = db.prepare('SELECT channel_id FROM messages WHERE id = ?');
   const hasReaction = db.prepare('SELECT 1 FROM reactions WHERE message_id = ? AND emoji = ? LIMIT 1');
-  io.on('connection', socket => {
-    socket.use((packet, next) => {
-      let deny = null;
-      try {
-        const [event, data] = packet;
-        if (!socket.user || socket.user.isAdmin || !data || typeof data !== 'object') return next();
-        let channelId = null, need = [];
-        if (event === 'send-message' || event === 'schedule-message' || event === 'create-poll') {
-          const c = typeof data.code === 'string' ? byCode.get(data.code.trim()) : null;
-          channelId = c && c.id;
-          need = ['send'];
-          if (typeof data.content === 'string' && UPLOAD_LINE.test(data.content)) need.push('attach');
-        } else if (event === 'send-thread-message') {
-          const m = byMessage.get(data.parentId);
-          channelId = m && m.channel_id;
-          need = ['thread'];
-          if (typeof data.content === 'string' && UPLOAD_LINE.test(data.content)) need.push('attach');
-        } else if (event === 'add-reaction') {
-          const m = byMessage.get(data.messageId);
-          channelId = m && m.channel_id;
-          // Como en Discord: sumarse a una reaccion que ya esta no necesita permiso
-          if (m && !hasReaction.get(data.messageId, String(data.emoji || ''))) need = ['react'];
+  require('./sockets.js').entrante('accesos: permisos de Discord', (socket, packet, next) => {
+    let deny = null;
+    try {
+      const [event, data] = packet;
+      if (!socket.user || socket.user.isAdmin || !data || typeof data !== 'object') return next();
+      let channelId = null, need = [];
+      if (event === 'send-message' || event === 'schedule-message' || event === 'create-poll') {
+        const c = typeof data.code === 'string' ? byCode.get(data.code.trim()) : null;
+        channelId = c && c.id;
+        need = ['send'];
+        if (typeof data.content === 'string' && UPLOAD_LINE.test(data.content)) need.push('attach');
+      } else if (event === 'send-thread-message') {
+        const m = byMessage.get(data.parentId);
+        channelId = m && m.channel_id;
+        need = ['thread'];
+        if (typeof data.content === 'string' && UPLOAD_LINE.test(data.content)) need.push('attach');
+      } else if (event === 'add-reaction') {
+        const m = byMessage.get(data.messageId);
+        channelId = m && m.channel_id;
+        // Como en Discord: sumarse a una reaccion que ya esta no necesita permiso
+        if (m && !hasReaction.get(data.messageId, String(data.emoji || ''))) need = ['react'];
+      }
+      if (channelId && need.length) {
+        const flags = flagsFor(socket.user.id, channelId);
+        if (flags !== null) deny = need.find(k => !(flags & P[k].bit)) || null;
+        // Sin Discord vinculado: escribir pide el email confirmado y unos minutos de cuenta
+        if (!deny && flags !== null && (need.includes('send') || need.includes('thread'))) {
+          const why = unlinkedWriteProblem(socket.user.id);
+          if (why) deny = { text: why };
         }
-        if (channelId && need.length) {
-          const flags = flagsFor(socket.user.id, channelId);
-          if (flags !== null) deny = need.find(k => !(flags & P[k].bit)) || null;
-          // Sin Discord vinculado: escribir pide el email confirmado y unos minutos de cuenta
-          if (!deny && flags !== null && (need.includes('send') || need.includes('thread'))) {
-            const why = unlinkedWriteProblem(socket.user.id);
-            if (why) deny = { text: why };
-          }
-        }
-      } catch (err) { warn('accesos: guardia de permisos:', err.message); }
-      if (!deny) return next();
-      const text = typeof deny === 'object' ? deny.text : NO[deny];
-      const cb = packet[packet.length - 1];
-      if (typeof cb === 'function') cb({ error: text });
-      socket.emit('error-msg', text);
-      // no se pasa a Haven
-    });
+      }
+    } catch (err) { warn('accesos: guardia de permisos:', err.message); }
+    if (!deny) return next();
+    const text = typeof deny === 'object' ? deny.text : NO[deny];
+    const cb = packet[packet.length - 1];
+    if (typeof cb === 'function') cb({ error: text });
+    socket.emit('error-msg', text);
+    // no se pasa a Haven
   });
 }
 

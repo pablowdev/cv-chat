@@ -34,7 +34,7 @@ const FUNCIONES = {
 
 let db = null, warn = () => {};
 const pend = new Map(); // dia|funcion|user -> veces (se guarda cada minuto)
-const busquedasChat = new Map(); // socket -> { q, at }
+const busquedasChat = new WeakMap(); // socket -> { q, at }
 const porIp = new Map();
 
 function setup(ctx) {
@@ -52,31 +52,27 @@ function setup(ctx) {
     CREATE TABLE IF NOT EXISTS puente_busquedas (dia TEXT NOT NULL, donde TEXT NOT NULL, termino TEXT NOT NULL, veces INTEGER NOT NULL DEFAULT 0, sin INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (dia, donde, termino)) WITHOUT ROWID;
   `);
-  if (ctx.io) ctx.io.on('connection', (socket) => {
-    socket.use((packet, next) => {
-      try {
-        const ev = packet && packet[0];
-        const uid = socket.user && socket.user.id;
-        if (uid && FUNCIONES[ev]) {
-          const k = hoyAR() + '|' + FUNCIONES[ev] + '|' + uid;
-          pend.set(k, (pend.get(k) || 0) + 1);
-        }
-        if (ev === 'search-messages' && packet[1] && typeof packet[1].query === 'string' && !(packet[1].page > 1)) busquedasChat.set(socket.id, { q: packet[1].query, at: Date.now() });
-      } catch { /* nunca frena el pedido */ }
-      next();
-    });
-    // Lo que encontro el buscador del chat
-    const emit = socket.emit.bind(socket);
-    socket.emit = (event, payload, ...rest) => {
-      if (event === 'search-results') {
-        const b = busquedasChat.get(socket.id);
-        if (b) { busquedasChat.delete(socket.id); try { busqueda('chat', b.q, payload && typeof payload.total === 'number' ? payload.total : Array.isArray(payload && payload.results) ? payload.results.length : 0); } catch { /* nada */ } }
+  if (ctx.io) require('./sockets.js').entrante('medidas', (socket, packet, next) => {
+    try {
+      const ev = packet && packet[0];
+      const uid = socket.user && socket.user.id;
+      if (uid && FUNCIONES[ev]) {
+        const k = hoyAR() + '|' + FUNCIONES[ev] + '|' + uid;
+        pend.set(k, (pend.get(k) || 0) + 1);
       }
-      return emit(event, payload, ...rest);
-    };
-    socket.on('disconnect', () => busquedasChat.delete(socket.id));
+      if (ev === 'search-messages' && packet[1] && typeof packet[1].query === 'string' && !(packet[1].page > 1)) busquedasChat.set(socket, { q: packet[1].query, at: Date.now() });
+    } catch { /* nunca frena el pedido */ }
+    next();
   });
+  // (y lo que encontro el buscador del chat: resultados, mas abajo)
   setInterval(guardar, 60 * 1000).unref();
+}
+
+// Lo que encontro el buscador del chat (search-results: haven/src/socketHandlers/messages.js, por src/cvchat.js, y
+// buscar.js), antes de mandarlo: para la busqueda que se anoto al pedirla
+function resultados(socket, payload) {
+  const b = busquedasChat.get(socket);
+  if (b) { busquedasChat.delete(socket); try { busqueda('chat', b.q, payload && typeof payload.total === 'number' ? payload.total : Array.isArray(payload && payload.results) ? payload.results.length : 0); } catch { /* nada */ } }
 }
 function guardar() {
   if (!pend.size || !db) return;
@@ -189,4 +185,4 @@ function datos(ini, fin, iniAnt, finAnt) {
   };
 }
 
-module.exports = { setup, handle, busqueda, datos, FUNCIONES };
+module.exports = { setup, handle, busqueda, datos, FUNCIONES, resultados };

@@ -93,6 +93,8 @@ const registerMessageNsfw = require('./messageNsfw');
 const registerBlockedNames = require('./blockedNames');
 const createLiveAccess = require('./liveAccess');
 const { createMemberView } = require('../memberView');
+// CV Chat: lo de CV Chat sobre lo que llega por el socket (../cvchat.js)
+const cvchat = require('../cvchat');
 const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || 'admin').toLowerCase();
 
 // Some failures would repeat on every timer tick, connection or message.
@@ -2555,6 +2557,10 @@ function setupSocketHandlers(io, db, opts = {}) {
       }
       next();
     });
+
+    // CV Chat: lo de CV Chat sobre lo que llega, despues de lo de Haven y antes de sus manejadores (los permisos de los
+    // canales de Discord, los nombres reservados, las solicitudes de mensajes, el buscador...: ../cvchat.js, paquete)
+    socket.use((packet, next) => cvchat.paquete(socket, packet, next));
 
     // ── Auto-moderation enforcement (v3.42.0) ─────────────
     //

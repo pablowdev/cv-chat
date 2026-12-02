@@ -681,26 +681,24 @@ function hookHavenEmits() {
   const esPC = (socket) => { const ua = String((socket.handshake && socket.handshake.headers['user-agent']) || ''); return /Windows NT|CrOS|X11|Linux x86_64/.test(ua) && !/Android|Mobile/i.test(ua); };
   // Las de Windows (Edge) que ya estaban guardadas: fuera
   try { const n = db.prepare("DELETE FROM push_subscriptions WHERE endpoint LIKE 'https://%.notify.windows.com/%'").run().changes; if (n) log(`sin avisos en la PC: ${n} suscripciones de Windows borradas`); } catch (err) { warn('suscripciones de Windows:', err.message); }
-  io.on('connection', socket => {
-    socket.use((packet, next) => {
-      try {
-        const [event, data] = packet;
-        // El usuario tecnico que representa a la gente de Discord sin vincular no recibe mensajes directos
-        if (data && event === 'start-dm' && Number(data.targetUserId) === (db.prepare("SELECT id FROM users WHERE username = 'discord-historial'").get() || {}).id) {
-          socket.emit('error-msg', 'Ese usuario representa a la gente de Discord sin cuenta vinculada: no se le pueden mandar mensajes directos.');
-          return;
-        }
-        // En la PC no hay notificaciones del sistema (aviso.js, puente-sin-avisos-pc): no se guarda su suscripcion
-        if (event === 'push-subscribe' && esPC(socket)) {
-          if (data && typeof data.endpoint === 'string' && socket.user) db.prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?').run(socket.user.id, data.endpoint);
-          return;
-        }
-        if (data && (event === 'rename-channel' || event === 'set-channel-topic') && typeof data.code === 'string') watchChannelEdit(data.code, socket);
-        if (data && event === 'delete-message' && Number.isInteger(data.messageId)) rememberDelete(data.messageId);
-        else if (data && event === 'delete-messages' && Array.isArray(data.messageIds)) data.messageIds.slice(0, 500).forEach(id => Number.isInteger(id) && rememberDelete(id));
-      } catch (err) { warn('borrados:', err.message); }
-      next();
-    });
+  require('./sockets.js').entrante('puente: mensajes directos, avisos en la PC, canales y borrados', (socket, packet, next) => {
+    try {
+      const [event, data] = packet;
+      // El usuario tecnico que representa a la gente de Discord sin vincular no recibe mensajes directos
+      if (data && event === 'start-dm' && Number(data.targetUserId) === (db.prepare("SELECT id FROM users WHERE username = 'discord-historial'").get() || {}).id) {
+        socket.emit('error-msg', 'Ese usuario representa a la gente de Discord sin cuenta vinculada: no se le pueden mandar mensajes directos.');
+        return;
+      }
+      // En la PC no hay notificaciones del sistema (aviso.js, puente-sin-avisos-pc): no se guarda su suscripcion
+      if (event === 'push-subscribe' && esPC(socket)) {
+        if (data && typeof data.endpoint === 'string' && socket.user) db.prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?').run(socket.user.id, data.endpoint);
+        return;
+      }
+      if (data && (event === 'rename-channel' || event === 'set-channel-topic') && typeof data.code === 'string') watchChannelEdit(data.code, socket);
+      if (data && event === 'delete-message' && Number.isInteger(data.messageId)) rememberDelete(data.messageId);
+      else if (data && event === 'delete-messages' && Array.isArray(data.messageIds)) data.messageIds.slice(0, 500).forEach(id => Number.isInteger(id) && rememberDelete(id));
+    } catch (err) { warn('borrados:', err.message); }
+    next();
   });
   // (y en el historial de un canal o de un hilo: sockets.js, que Haven llama antes de mandarlo)
 }

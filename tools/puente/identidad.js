@@ -115,17 +115,15 @@ function setup(ctx) {
   const t = setInterval(() => { armarHistorial().then(() => fetchMembers()).catch(err => warn('identidad: miembros:', err.message)); }, REFRESH_MS);
   if (t.unref) t.unref();
   // El cambio de nombre propio (Haven: "rename-user"): no el de otra persona
-  io.on('connection', socket => {
-    socket.use((packet, next) => {
-      try {
-        const [event, data] = packet;
-        if (event === 'rename-user' && socket.user && !socket.user.isAdmin && data && typeof data.username === 'string') {
-          const err = problem(socket.user.id, data.username);
-          if (err) { socket.emit('error-msg', err); return; }
-        }
-      } catch (e) { warn('identidad: guardia:', e.message); }
-      next();
-    });
+  require('./sockets.js').entrante('identidad: nombres reservados', (socket, packet, next) => {
+    try {
+      const [event, data] = packet;
+      if (event === 'rename-user' && socket.user && !socket.user.isAdmin && data && typeof data.username === 'string') {
+        const err = problem(socket.user.id, data.username);
+        if (err) { socket.emit('error-msg', err); return; }
+      }
+    } catch (e) { warn('identidad: guardia:', e.message); }
+    next();
   });
 }
 function onGuildReady() { fetchMembers().catch(err => warn('identidad: miembros:', err.message)); }

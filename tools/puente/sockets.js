@@ -1,9 +1,11 @@
-// Lo de CV Chat en lo que Haven manda por el socket (parte del puente). Haven lo llama desde sus manejadores
-// (haven/src/socketHandlers, por src/cvchat.js), cada uno en su lugar, antes de mandar:
-//  - el historial de un canal ('message-history') o de un hilo ('thread-messages');
-//  - las preferencias de una persona ('preferences').
-// Hasta el 2/12/2026 cada modulo reemplazaba socket.emit en cada conexion. Hasta que termina setup (o si algo falla),
-// va lo que armo Haven, tal cual.
+// Lo de CV Chat en los sockets de Haven (parte del puente). Haven lo llama (por src/cvchat.js):
+//  - Lo que llega, antes de sus manejadores (paquete: el ultimo socket.use de haven/src/socketHandlers/index.js): las
+//    revisiones de cada modulo (entrante), en el orden en que se anotan al arrancar el puente.
+//  - Lo que manda, desde sus manejadores, cada uno en su lugar, antes de mandar: el historial de un canal
+//    ('message-history') o de un hilo ('thread-messages'), las preferencias de una persona ('preferences') y lo que
+//    encontro el buscador ('search-results').
+// Hasta el 2/12/2026 cada modulo se enganchaba solo a cada conexion (socket.use, y reemplazando socket.emit). Hasta que
+// termina setup (o si algo falla), va lo de Haven, tal cual.
 
 const reacciones = require('./reacciones.js');
 const embeds = require('./embeds.js');
@@ -11,13 +13,40 @@ const previas = require('./previas.js');
 const medicion = require('./medicion.js');
 const temaFijo = require('./tema-fijo.js');
 
-let warn = () => {};
+let warn = (...a) => console.warn('[puente]', ...a);
 let listo = false;
 
 // Va al final del arranque del puente (puente.js, start), cuando los modulos de aca ya estan listos
 function setup(ctx) {
   ({ warn } = ctx);
   listo = true;
+}
+
+// ── Lo que llega ──
+// Cada modulo anota su revision al arrancar (en su setup, donde antes ponia su socket.use), y van en ese orden:
+// accesos (unirse por codigo, permisos de Discord), identidad, medidas, cvclub, leidos, solicitudes, escribiendo,
+// tema fijo, buscar y puente (mensajes directos, avisos en la PC, canales y borrados). revisar(socket, paquete, next):
+// como un socket.use: llama a next para que siga (a la revision siguiente y despues a Haven), o no, y el pedido no
+// llega a Haven.
+const entrantes = [];
+function entrante(nombre, revisar) {
+  entrantes.push({ nombre, revisar });
+}
+function paquete(socket, packet, next) {
+  let i = 0;
+  const seguir = () => {
+    if (i >= entrantes.length) return next();
+    const { nombre, revisar } = entrantes[i++];
+    let siguio = false;
+    const siguiente = () => { if (siguio) return; siguio = true; seguir(); };
+    try { revisar(socket, packet, siguiente); } catch (err) { warn(`${nombre}:`, err.message); siguiente(); }
+  };
+  seguir();
+}
+
+// Lo que encontro el buscador del chat, antes de mandarlo: se anota para la busqueda que se pidio (medidas.js)
+function resultadosBusqueda(socket, payload) {
+  try { require('./medidas.js').resultados(socket, payload); } catch (err) { warn('medidas:', err.message); }
 }
 
 // El historial de un canal o de un hilo, antes de mandarlo. En este orden:
@@ -52,4 +81,4 @@ function preferencias(payload) {
   try { return temaFijo.preferencias(payload); } catch (err) { warn('tema fijo:', err.message); return payload; }
 }
 
-module.exports = { setup, historial, preferencias };
+module.exports = { setup, entrante, paquete, resultadosBusqueda, historial, preferencias };

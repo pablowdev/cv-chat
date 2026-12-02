@@ -565,6 +565,8 @@ module.exports = function register(socket, ctx) {
   // (E2E), so they never reach here. (search-overhaul phase 2)
   const SEARCH_PAGE_SIZE = 25;
   socket.on('search-messages', (data) => {
+    // CV Chat: lo que encontro el buscador queda anotado para las estadisticas (../cvchat.js, resultadosBusqueda)
+    const enviarResultados = (r) => { cvchat.resultadosBusqueda(socket, r); return socket.emit('search-results', r); };
     if (!data || typeof data !== 'object') return;
     let query = typeof data.query === 'string' ? data.query.trim().slice(0, 300) : '';
     if (!query) return;
@@ -611,7 +613,7 @@ module.exports = function register(socket, ctx) {
     // ── Free-text MATCH (tokenizer-aware; skipped when there's no text) ──
     let usesFts = false;
     if (query.length > 0) {
-      if (query.length < minQueryChars(tokenizer)) return socket.emit('search-results', empty);
+      if (query.length < minQueryChars(tokenizer)) return enviarResultados(empty);
       const matchExpr = buildMatchQuery(query, tokenizer);
       if (matchExpr) { conditions.push('messages_fts MATCH ?'); params.push(matchExpr); usesFts = true; }
     }
@@ -620,7 +622,7 @@ module.exports = function register(socket, ctx) {
     const anyFilter = filters.from || filters.has || filters.in || filters.pinned ||
                       filters.before || filters.after || filters.during || filters.tag || filters.mentions;
     if (!usesFts && !anyFilter) {
-      return socket.emit('search-results', empty);
+      return enviarResultados(empty);
     }
 
     // ── Access scope: non-DM channels the user belongs to ──
@@ -630,8 +632,8 @@ module.exports = function register(socket, ctx) {
       const target = filters.inIsCode
         ? db.prepare('SELECT id FROM channels WHERE code = ? AND is_dm = 0').get(filters.in)
         : db.prepare('SELECT id FROM channels WHERE name = ? COLLATE NOCASE AND is_dm = 0').get(filters.in);
-      if (!target) return socket.emit('search-results', empty);
-      if (!hasChannelAccess(target.id)) return socket.emit('search-results', empty);
+      if (!target) return enviarResultados(empty);
+      if (!hasChannelAccess(target.id)) return enviarResultados(empty);
       conditions.push('m.channel_id = ?');
       params.push(target.id);
     } else {
@@ -642,7 +644,7 @@ module.exports = function register(socket, ctx) {
       `).all(socket.user.id)
         .filter(ch => socket.user.isAdmin || ctx.roleGateAllows(socket.user.id, ch))
         .map(ch => ch.id);
-      if (!reachable.length) return socket.emit('search-results', empty);
+      if (!reachable.length) return enviarResultados(empty);
       conditions.push(`m.channel_id IN (${reachable.map(() => '?').join(',')})`);
       params.push(...reachable);
     }
@@ -685,7 +687,7 @@ module.exports = function register(socket, ctx) {
     // message matches if any of its attachment tags starts with the value.
     if (filters.tag) {
       const norm = normalizeTagName(filters.tag);
-      if (!norm) return socket.emit('search-results', empty);
+      if (!norm) return enviarResultados(empty);
       conditions.push("m.id IN (SELECT at.message_id FROM attachment_tags at JOIN upload_tags ut ON ut.id = at.tag_id WHERE ut.name_norm LIKE ? ESCAPE '\\')");
       params.push(escapeLike(norm.norm) + '%');
     }
@@ -694,7 +696,7 @@ module.exports = function register(socket, ctx) {
     if (filters.mentions) {
       const me = db.prepare('SELECT username FROM users WHERE id = ?').get(socket.user.id);
       const cond = me && mentionsMeCondition(socket.user.id, me.username);
-      if (!cond) return socket.emit('search-results', empty);
+      if (!cond) return enviarResultados(empty);
       conditions.push(cond.sql);
       params.push(...cond.params);
     }
@@ -731,7 +733,7 @@ module.exports = function register(socket, ctx) {
       `).all(...params, (page - 1) * SEARCH_PAGE_SIZE);
     } catch (e) {
       console.warn('[search] query failed:', e.message);
-      return socket.emit('search-results', empty);
+      return enviarResultados(empty);
     }
 
     results.forEach(r => {
@@ -766,7 +768,7 @@ module.exports = function register(socket, ctx) {
       results.forEach(r => { const tg = tagMap.get(r.id); if (tg && tg.length) r.attachmentTags = tg; });
     }
 
-    socket.emit('search-results', { results, total, page, query: data.query, filters, token });
+    enviarResultados({ results, total, page, query: data.query, filters, token });
   });
 
   // Tell the client the minimum query length for the active tokenizer (trigram

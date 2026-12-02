@@ -69,51 +69,49 @@ function setup(ctx) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const sumar = db.prepare('UPDATE puente_dm_solicitudes SET enviados = enviados + 1, actualizada = ? WHERE code = ?');
 
-  io.on('connection', (socket) => {
-    socket.use((packet, next) => {
-      let error = null;
-      try {
-        const [evento, data] = packet;
-        if (evento !== 'send-message' || !socket.user || !data || typeof data !== 'object' || typeof data.code !== 'string') return next();
-        const c = canal.get(data.code.trim());
-        if (!c || !c.is_dm || c.is_group || c.is_self_dm || miembros.get(c.id).n !== 2) return next();
-        const yo = socket.user.id;
-        const o = otro.get(c.id, yo);
-        if (!o) return next();
-        const el = o.user_id;
-        if (bloqueo.get(el, yo)) error = 'No podés mandarle mensajes a esta persona.';
-        else {
-          const ahora = Date.now();
-          const s = fila.get(c.code);
-          if (!s) {
-            // El primer mensaje de una conversacion nueva
-            const merc = permisosMercado.get(`${yo}:${el}`);
-            if (esEquipo(yo)) insertar.run(c.code, yo, el, 'aceptada', 'equipo', null, 0, ahora, ahora);
-            else if (yaEscribio.get(c.id, el)) insertar.run(c.code, yo, el, 'aceptada', 'conocido', null, 0, ahora, ahora);
-            else if (merc && merc.hasta > ahora) insertar.run(c.code, yo, el, 'aceptada', 'mercado', merc.titulo, 0, ahora, ahora);
-            else if (pendientesDe.get(yo, ahora - 7 * 24 * 3600e3).n >= MAX_PENDIENTES) {
-              error = `Tenés ${MAX_PENDIENTES} solicitudes de mensaje sin responder: esperá a que te contesten antes de escribirle a alguien nuevo.`;
-            } else {
-              insertar.run(c.code, yo, el, 'pendiente', null, null, 1, ahora, ahora);
-              avisar(el, { tipo: 'nueva', code: c.code });
-              avisar(yo, { tipo: 'enviada', code: c.code });
-            }
-          } else if (s.estado !== 'aceptada') {
-            if (s.para === yo) {
-              // Contestar es aceptar
-              aceptar(s, 'respuesta');
-            } else if (s.de === yo) {
-              if (s.enviados >= MAX_MENSAJES) error = `Hasta que acepte tu solicitud podés mandar ${MAX_MENSAJES} mensajes. Esperá a que te conteste.`;
-              else { sumar.run(ahora, c.code); if (s.estado === 'pendiente') avisar(el, { tipo: 'nueva', code: c.code }); }
-            }
+  require('./sockets.js').entrante('solicitudes: mensajes directos', (socket, packet, next) => {
+    let error = null;
+    try {
+      const [evento, data] = packet;
+      if (evento !== 'send-message' || !socket.user || !data || typeof data !== 'object' || typeof data.code !== 'string') return next();
+      const c = canal.get(data.code.trim());
+      if (!c || !c.is_dm || c.is_group || c.is_self_dm || miembros.get(c.id).n !== 2) return next();
+      const yo = socket.user.id;
+      const o = otro.get(c.id, yo);
+      if (!o) return next();
+      const el = o.user_id;
+      if (bloqueo.get(el, yo)) error = 'No podés mandarle mensajes a esta persona.';
+      else {
+        const ahora = Date.now();
+        const s = fila.get(c.code);
+        if (!s) {
+          // El primer mensaje de una conversacion nueva
+          const merc = permisosMercado.get(`${yo}:${el}`);
+          if (esEquipo(yo)) insertar.run(c.code, yo, el, 'aceptada', 'equipo', null, 0, ahora, ahora);
+          else if (yaEscribio.get(c.id, el)) insertar.run(c.code, yo, el, 'aceptada', 'conocido', null, 0, ahora, ahora);
+          else if (merc && merc.hasta > ahora) insertar.run(c.code, yo, el, 'aceptada', 'mercado', merc.titulo, 0, ahora, ahora);
+          else if (pendientesDe.get(yo, ahora - 7 * 24 * 3600e3).n >= MAX_PENDIENTES) {
+            error = `Tenés ${MAX_PENDIENTES} solicitudes de mensaje sin responder: esperá a que te contesten antes de escribirle a alguien nuevo.`;
+          } else {
+            insertar.run(c.code, yo, el, 'pendiente', null, null, 1, ahora, ahora);
+            avisar(el, { tipo: 'nueva', code: c.code });
+            avisar(yo, { tipo: 'enviada', code: c.code });
+          }
+        } else if (s.estado !== 'aceptada') {
+          if (s.para === yo) {
+            // Contestar es aceptar
+            aceptar(s, 'respuesta');
+          } else if (s.de === yo) {
+            if (s.enviados >= MAX_MENSAJES) error = `Hasta que acepte tu solicitud podés mandar ${MAX_MENSAJES} mensajes. Esperá a que te conteste.`;
+            else { sumar.run(ahora, c.code); if (s.estado === 'pendiente') avisar(el, { tipo: 'nueva', code: c.code }); }
           }
         }
-      } catch (err) { warn('solicitudes:', err.message); }
-      if (!error) return next();
-      const cb = packet[packet.length - 1];
-      if (typeof cb === 'function') cb({ error });
-      socket.emit('error-msg', error);
-    });
+      }
+    } catch (err) { warn('solicitudes:', err.message); }
+    if (!error) return next();
+    const cb = packet[packet.length - 1];
+    if (typeof cb === 'function') cb({ error });
+    socket.emit('error-msg', error);
   });
   log('solicitudes: listas');
 }

@@ -18,22 +18,20 @@ const lastSent = new Map(); // canal de Discord -> ultima vez que el bot "escrib
 function setup(ctx) {
   ({ db, io, api, log, warn, isBridged, getBotUserId } = ctx);
   const chByCode = db.prepare('SELECT id, discord_channel_id d FROM channels WHERE code = ?');
-  io.on('connection', (socket) => {
-    socket.use((packet, next) => {
-      next();
-      if (!packet || packet[0] !== 'typing' || !socket.user) return;
-      try {
-        const data = packet[1] || {};
-        if (typeof data.code !== 'string' || data.code !== socket.currentChannel) return;
-        const ch = chByCode.get(data.code);
-        if (!ch || !ch.d || !isBridged(ch.d)) return;
-        // Discord muestra el "escribiendo" 10 segundos: alcanza con avisar cada 8
-        const now = Date.now();
-        if (now - (lastSent.get(ch.d) || 0) < 8000) return;
-        lastSent.set(ch.d, now);
-        api('POST', `/channels/${ch.d}/typing`).then(r => { if (r && r.__error && r.__error !== 429) warn('escribiendo: Discord respondió', r.__error); }).catch(() => {});
-      } catch (err) { warn('escribiendo:', err.message); }
-    });
+  require('./sockets.js').entrante('escribiendo', (socket, packet, next) => {
+    next();
+    if (!packet || packet[0] !== 'typing' || !socket.user) return;
+    try {
+      const data = packet[1] || {};
+      if (typeof data.code !== 'string' || data.code !== socket.currentChannel) return;
+      const ch = chByCode.get(data.code);
+      if (!ch || !ch.d || !isBridged(ch.d)) return;
+      // Discord muestra el "escribiendo" 10 segundos: alcanza con avisar cada 8
+      const now = Date.now();
+      if (now - (lastSent.get(ch.d) || 0) < 8000) return;
+      lastSent.set(ch.d, now);
+      api('POST', `/channels/${ch.d}/typing`).then(r => { if (r && r.__error && r.__error !== 429) warn('escribiendo: Discord respondió', r.__error); }).catch(() => {});
+    } catch (err) { warn('escribiendo:', err.message); }
   });
 }
 

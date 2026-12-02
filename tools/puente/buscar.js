@@ -35,19 +35,20 @@ function setup(ctx) {
   try {
     db.exec('CREATE INDEX IF NOT EXISTS puente_idx_mensajes_autor_discord ON messages(webhook_username COLLATE NOCASE)');
   } catch (err) { warn('buscador: no pude crear el indice de autores:', err.message); }
-  ctx.io.on('connection', (socket) => {
-    const times = [];
-    socket.use((packet, next) => {
-      if (!packet || packet[0] !== 'search-messages') return next();
-      try {
-        const now = Date.now();
-        while (times.length && now - times[0] > 10000) times.shift();
-        if (times.length >= 8) { socket.emit('search-throttled', { token: packet[1] && packet[1].token }); return; }
-        times.push(now);
-        if (search(socket, packet[1])) return; // contestado
-      } catch (err) { warn('buscador:', err.message); }
-      next(); // que lo conteste Haven
-    });
+  // Las busquedas de cada conexion en los ultimos 10 s (el freno)
+  const veces = new WeakMap();
+  require('./sockets.js').entrante('buscar', (socket, packet, next) => {
+    if (!packet || packet[0] !== 'search-messages') return next();
+    let times = veces.get(socket);
+    if (!times) veces.set(socket, (times = []));
+    try {
+      const now = Date.now();
+      while (times.length && now - times[0] > 10000) times.shift();
+      if (times.length >= 8) { socket.emit('search-throttled', { token: packet[1] && packet[1].token }); return; }
+      times.push(now);
+      if (search(socket, packet[1])) return; // contestado
+    } catch (err) { warn('buscador:', err.message); }
+    next(); // que lo conteste Haven
   });
   log('buscador listo (from: y mentions: con los autores de Discord)');
 }
@@ -82,7 +83,7 @@ function search(socket, data) {
   const filters = { from: f.from || null, in: f.in || null, has: f.has || null, pinned: f.pinned || null, before: f.before || null,
     after: f.after || null, during: f.during || null, tag: f.tag || null, mentions: f.mentions || null };
   const empty = { results: [], total: 0, page: 1, query: data.query, filters, token };
-  const reply = (payload) => { socket.emit('search-results', payload); return true; };
+  const reply = (payload) => { require('./medidas.js').resultados(socket, payload); socket.emit('search-results', payload); return true; };
 
   // La etiqueta de un adjunto la sigue resolviendo Haven (vocabulario propio)
   if (f.tag) return false;

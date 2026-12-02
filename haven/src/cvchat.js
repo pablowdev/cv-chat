@@ -126,6 +126,22 @@ function vistaPreviaGuardar(url, data) {
   try { vincular.vistaPreviaGuardar(url, data); } catch (err) { console.warn('[puente] vista previa (guardar):', err.message); }
 }
 
+// Lo que llega por el socket, despues de lo de Haven y antes de sus manejadores (el ultimo socket.use de
+// src/socketHandlers/index.js): lo que revisa CV Chat (tools/puente/sockets.js), como los permisos de los canales de
+// Discord, los nombres reservados, las solicitudes de mensajes o el buscador. Llama a next para que siga a Haven, o no,
+// y el pedido no llega. Hasta que arranca el puente, todo sigue derecho a Haven.
+function paquete(socket, packet, next) {
+  if (!sockets || typeof sockets.paquete !== 'function') return next();
+  sockets.paquete(socket, packet, next);
+}
+
+// Lo que encontro el buscador (src/socketHandlers/messages.js, search-messages), antes de mandarlo: CV Chat lo anota
+// para sus estadisticas (sockets.js). No cambia lo que se manda.
+function resultadosBusqueda(socket, payload) {
+  if (!sockets || typeof sockets.resultadosBusqueda !== 'function') return;
+  try { sockets.resultadosBusqueda(socket, payload); } catch (err) { console.warn('[puente] buscador:', err.message); }
+}
+
 // El historial de un canal ('message-history', src/socketHandlers/messages.js) o de un hilo ('thread-messages'), antes
 // de mandarlo, con lo de CV Chat (tools/puente/sockets.js): las reacciones de Discord persona por persona, sus embeds y
 // las vistas previas ya guardadas de los enlaces. extra (el de un canal): el pedido y cuando se empezo a atender, para
@@ -160,4 +176,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, historial, preferencias, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, paquete, resultadosBusqueda, historial, preferencias, nombre, direccion, sinAvisoSolicitudes, DIR };

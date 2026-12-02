@@ -35,18 +35,16 @@ function setup(ctx) {
   db.exec('CREATE TABLE IF NOT EXISTS puente_color_semana (user_id INTEGER PRIMARY KEY, hasta INTEGER NOT NULL, fin INTEGER, actualizado INTEGER NOT NULL)');
   regalarPrimerMes();
   // La forma del avatar: Haven la cambia por el socket (set-avatar-shape); sin CV Club solo se puede el circulo
-  if (io) io.on('connection', (socket) => {
-    socket.use((paquete, next) => {
-      try {
-        const [ev, d] = paquete;
-        if (ev === 'set-avatar-shape' && d && d.shape && d.shape !== 'circle' && socket.user && !activo(socket.user.id)) {
-          socket.emit('avatar-shape-updated', { shape: 'circle' });
-          socket.emit('puente-cvclub', { falta: 'forma' });
-          return;
-        }
-      } catch { /* sigue */ }
-      next();
-    });
+  if (io) require('./sockets.js').entrante('cvclub: forma del avatar', (socket, paquete, next) => {
+    try {
+      const [ev, d] = paquete;
+      if (ev === 'set-avatar-shape' && d && d.shape && d.shape !== 'circle' && socket.user && !activo(socket.user.id)) {
+        socket.emit('avatar-shape-updated', { shape: 'circle' });
+        socket.emit('puente-cvclub', { falta: 'forma' });
+        return;
+      }
+    } catch { /* sigue */ }
+    next();
   });
   setInterval(() => { try { revisar(); avisar10(); } catch (err) { warn('cvclub:', err.message); } }, 10 * 60e3).unref?.();
   setTimeout(() => { try { revisar(); avisar10(); } catch (err) { warn('cvclub:', err.message); } }, 90e3).unref?.();

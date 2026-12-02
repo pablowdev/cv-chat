@@ -31,31 +31,32 @@ function setup({ db, io, warn }) {
     return out;
   };
 
-  io.on('connection', (socket) => {
-    socket.use((packet, next) => {
-      next();
-      const [event, data] = packet;
-      if (!READ_EVENTS.has(event) || !socket.user) return;
-      // Despues de que Haven lo guarde
-      setImmediate(() => {
-        try {
-          const peers = others(socket);
-          if (!peers.length) return;
-          if (event === 'mark-all-read') {
-            const counts = {};
-            for (const c of mineQ.all(socket.user.id)) counts[c.code] = unread(socket.user.id, c.id);
-            for (const s of peers) s.emit('puente-leido', { counts });
-            return;
-          }
-          const code = data && typeof data.code === 'string' ? data.code.trim() : '';
-          const ch = code && chanQ.get(code);
-          if (!ch) return;
-          const n = unread(socket.user.id, ch.id);
-          for (const s of peers) s.emit('puente-leido', { counts: { [code]: n } });
-        } catch (err) { warn('leidos:', err.message); }
-      });
+  // Lo leido, en los otros dispositivos de la misma cuenta (lo que llega por el socket: sockets.js)
+  require('./sockets.js').entrante('leidos', (socket, packet, next) => {
+    next();
+    const [event, data] = packet;
+    if (!READ_EVENTS.has(event) || !socket.user) return;
+    // Despues de que Haven lo guarde
+    setImmediate(() => {
+      try {
+        const peers = others(socket);
+        if (!peers.length) return;
+        if (event === 'mark-all-read') {
+          const counts = {};
+          for (const c of mineQ.all(socket.user.id)) counts[c.code] = unread(socket.user.id, c.id);
+          for (const s of peers) s.emit('puente-leido', { counts });
+          return;
+        }
+        const code = data && typeof data.code === 'string' ? data.code.trim() : '';
+        const ch = code && chanQ.get(code);
+        if (!ch) return;
+        const n = unread(socket.user.id, ch.id);
+        for (const s of peers) s.emit('puente-leido', { counts: { [code]: n } });
+      } catch (err) { warn('leidos:', err.message); }
     });
+  });
 
+  io.on('connection', (socket) => {
     socket.on('puente-no-leidos', (data, ack) => {
       if (typeof ack !== 'function' || !socket.user) return;
       try {
