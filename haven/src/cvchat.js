@@ -36,6 +36,41 @@ function http(req, res, next) {
   vincular.atender(req, res, next);
 }
 
+// Iniciar sesion (src/auth.js, /login, antes que lo de Haven): el usuario como esta guardado, sin espacios de mas, sin
+// importar mayusculas (si hay una sola cuenta asi) o por su email confirmado (vincular.js). Si no aparece, queda lo
+// escrito y Haven contesta lo de siempre.
+function antesDeEntrar(req, res, next) {
+  if (vincular && typeof vincular.usuarioParaEntrar === 'function' && req.body && typeof req.body.username === 'string') {
+    try { req.body.username = vincular.usuarioParaEntrar(req.body.username); } catch (err) { console.warn('[puente] iniciar sesion (usuario):', err.message); }
+  }
+  next();
+}
+
+// Crearse una cuenta (src/auth.js, /register, antes que lo de Haven): el email es obligatorio y no se puede usar el
+// nombre de otra persona (vincular.js). Lo que no va, con su error y sin llegar a Haven.
+function antesDeRegistrar(req, res, next) {
+  let problema = null;
+  if (vincular && typeof vincular.antesDeRegistrar === 'function') {
+    try { problema = vincular.antesDeRegistrar(req); } catch (err) { console.warn('[puente] crear la cuenta:', err.message); }
+  }
+  if (problema) return res.status(400).set('Cache-Control', 'no-store').json({ error: problema });
+  next();
+}
+
+// Una sesion nueva (src/auth.js): 'entrar' (usuario y contraseña), 'app' (el codigo de la app de codigos) o 'registro'
+// (la cuenta nueva). Devuelve lo que se contesta: en un dispositivo nuevo, en vez de la sesion, el paso del codigo que
+// llega por email; si no, la sesion, con el dispositivo recordado y, en la cuenta nueva, su email guardado (vincular.js,
+// dospasos.js). Si algo falla, va la sesion como la armo Haven.
+async function sesionNueva(req, res, como, cuerpo) {
+  if (!vincular || typeof vincular.sesionNueva !== 'function') return cuerpo;
+  try {
+    return (await vincular.sesionNueva(req, res, como, cuerpo)) || cuerpo;
+  } catch (err) {
+    console.warn('[puente] dos pasos:', err.message);
+    return cuerpo;
+  }
+}
+
 // El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
 // null hasta que arranca el puente.
 function nombre() {
@@ -54,4 +89,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, nombre, direccion, sinAvisoSolicitudes, DIR };

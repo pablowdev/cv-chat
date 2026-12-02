@@ -3,8 +3,8 @@
 // recordado 30 dias (la cookie cv_disp, del dominio). Quien tiene la verificacion con la app de codigos
 // (TOTP de Haven) sigue con esa.
 //
-// Donde se abre una sesion (vincular.js): el inicio de sesion de Haven (/api/auth/login y el paso del
-// codigo de la app, /api/auth/totp/validate), entrar con Discord o con el foro (/puente/api/entrar/sesion)
+// Donde se abre una sesion: el inicio de sesion de Haven (/api/auth/login y el paso del codigo de la app,
+// /api/auth/totp/validate: haven/src/auth.js llama a sesionNueva), entrar con Discord o con el foro (/puente/api/entrar/sesion)
 // y la entrada sola desde el foro (foro.js). En un dispositivo nuevo, en vez de la sesion vuelve
 // { puenteCodigo, ticket, email } y la pagina (web/codigo.js) pide el codigo:
 //   POST /puente/api/auth/codigo            { ticket, codigo }  -> la sesion que se estaba abriendo
@@ -203,53 +203,18 @@ async function handle(req, res, p, h) {
   return json(res, 200, t.final);
 }
 
-// Las respuestas de Haven que abren sesion (/api/auth/login, /api/auth/totp/validate, /api/auth/register):
-// se mira el JSON antes de mandarlo. cambiar(body, status) -> { body, cookie } o null (sigue igual)
-function envolver(req, res, cambiar) {
-  const chunks = [];
-  const orig = { writeHead: res.writeHead, write: res.write, end: res.end, setHeader: res.setHeader };
-  let estado = null, cabeceras = null;
-  res.writeHead = function (s, a, b) { estado = s; cabeceras = typeof a === 'object' ? a : b; return this; };
-  res.setHeader = function (n, v) { if (String(n).toLowerCase() === 'content-length') return this; return orig.setHeader.call(this, n, v); };
-  res.write = function (c, enc, cb) { if (c) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8')); if (typeof enc === 'function') enc(); else if (typeof cb === 'function') cb(); return true; };
-  res.end = function (c, enc, cb) {
-    if (c && typeof c !== 'function') chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8'));
-    const done = typeof c === 'function' ? c : typeof enc === 'function' ? enc : cb;
-    const restaurar = () => { res.writeHead = orig.writeHead; res.write = orig.write; res.end = orig.end; res.setHeader = orig.setHeader; };
-    let cuerpo = Buffer.concat(chunks);
-    const status = estado || res.statusCode;
-    const seguir = (buf) => {
-      restaurar();
-      if (cabeceras) for (const [k, v] of Object.entries(cabeceras)) if (String(k).toLowerCase() !== 'content-length') res.setHeader(k, v);
-      res.setHeader('Content-Length', buf.length);
-      res.writeHead(status);
-      res.end(buf, done);
-    };
-    let d = null;
-    try { d = JSON.parse(cuerpo.toString('utf8')); } catch { return seguir(cuerpo); }
-    Promise.resolve().then(() => cambiar(d, status)).then((r) => {
-      if (r && r.cookie) res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], r.cookie));
-      seguir(r && r.body ? Buffer.from(JSON.stringify(r.body)) : cuerpo);
-    }).catch((err) => { warn('dos pasos:', err.message); seguir(cuerpo); });
-    return this;
-  };
-}
-// Inicio de sesion de Haven: con sesion, y dispositivo nuevo, se pide el codigo
-function alEntrar(req, res) {
-  envolver(req, res, async (d, status) => {
-    if (status >= 300 || !d || !d.token || !d.user || !d.user.id) return null;
-    if (tieneTotp(d.user.id)) return { cookie: recordar(req, d.user.id) }; // ya paso el codigo de la app
-    if (confiable(req, d.user.id)) return null;
-    return { body: await pedir(req, d.user.id, d) };
-  });
-}
-// El paso del codigo de la app de Haven: ese dispositivo queda recordado
-function alTotp(req, res) {
-  envolver(req, res, (d, status) => (status < 300 && d && d.token && d.user && d.user.id ? { cookie: recordar(req, d.user.id) } : null));
-}
-// Cuenta nueva: el dispositivo donde se creo queda recordado
-function alRegistrar(req, res) {
-  envolver(req, res, (d, status) => (status < 300 && d && d.token && d.user && d.user.id ? { cookie: recordar(req, d.user.id) } : null));
+// Una sesion nueva de Haven (haven/src/auth.js, por vincular.js sesionNueva): lo que se contesta.
+//  - 'entrar' (usuario y contraseña): en un dispositivo nuevo, en vez de la sesion, el paso del codigo por email; con
+//    la app de codigos (TOTP de Haven) ya se paso su codigo, y el dispositivo queda recordado.
+//  - 'app' (el codigo de la app de codigos) y 'registro' (la cuenta nueva): el dispositivo queda recordado.
+async function sesionNueva(req, res, como, cuerpo) {
+  const id = cuerpo.user.id;
+  if (como === 'entrar' && !tieneTotp(id)) {
+    if (confiable(req, id)) return cuerpo;
+    return pedir(req, id, cuerpo);
+  }
+  res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], recordar(req, id)));
+  return cuerpo;
 }
 
-module.exports = { setup, on, handle, confiable, recordar, pedir, pedirApp, senuelo, alEntrar, alTotp, alRegistrar, tieneTotp, envolver };
+module.exports = { setup, on, handle, confiable, recordar, pedir, pedirApp, senuelo, sesionNueva, tieneTotp };

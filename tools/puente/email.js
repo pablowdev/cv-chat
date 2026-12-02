@@ -420,40 +420,17 @@ async function reset(token, password) {
   return { ok: true, usuario: user.username };
 }
 
-// Registro de Haven (POST /api/auth/register): sin un email valido no se crea la
-// cuenta. Se lee el cuerpo antes que Haven (que entonces no lo vuelve a leer) y,
-// si la cuenta se crea, se guarda el email y se manda el mail de confirmacion.
-function hookRegister(req, res, next, validate) {
-  const parts = []; let size = 0, over = false;
-  req.on('data', c => { size += c.length; if (size > 128 * 1024) over = true; else parts.push(c); });
-  req.on('error', () => {});
-  req.on('end', () => {
-    let body = null;
-    try { body = over ? null : JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'); } catch { body = null; }
-    const reply = (status, error) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ error })); };
-    if (!body || typeof body !== 'object') return reply(400, 'Solicitud inválida.');
-    const other = typeof validate === 'function' ? validate(body) : null;
-    if (other) return reply(400, other);
-    const email = norm(body.email);
-    if (!email) return reply(400, 'Poné tu email: sirve para recuperar la contraseña si la olvidás.');
-    if (!valid(email)) return reply(400, 'Ese email no parece válido.');
-    if (takenByOther(email, 0)) return reply(400, 'Ese email ya está en uso en otra cuenta.');
-    delete body.email;
-    req.body = body;
-    req._body = true; // express.json no lo vuelve a leer
-    const origEnd = res.end;
-    res.end = function (chunk, ...rest) {
-      try {
-        if (res.statusCode === 200 && chunk) {
-          const data = JSON.parse(Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk));
-          const id = data && data.user && data.user.id;
-          if (id) { const pista = pistaDe(req); setImmediate(() => saveAndVerify(id, email, pista).catch(err => warn('email al registrarse:', err.message))); }
-        }
-      } catch { /* la cuenta igual se creo */ }
-      return origEnd.call(this, chunk, ...rest);
-    };
-    next();
-  });
+// Crearse una cuenta en Haven (POST /api/auth/register; vincular.js, antesDeRegistrar): sin un email valido no se
+// crea. Devuelve { error } o { email } (normalizado). validate(body): otro error antes (los nombres reservados), o null.
+// El email se guarda, y se manda el mail de confirmacion, cuando la cuenta queda creada (saveAndVerify).
+function paraRegistrarse(body, validate) {
+  const other = typeof validate === 'function' ? validate(body) : null;
+  if (other) return { error: other };
+  const email = norm(body.email);
+  if (!email) return { error: 'Poné tu email: sirve para recuperar la contraseña si la olvidás.' };
+  if (!valid(email)) return { error: 'Ese email no parece válido.' };
+  if (takenByOther(email, 0)) return { error: 'Ese email ya está en uso en otra cuenta.' };
+  return { email };
 }
 
-module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, confirm, fromDiscord, fromDiscordIfMissing, fromForoIfMissing, forgot, resetInfo, reset, hookRegister };
+module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, confirm, fromDiscord, fromDiscordIfMissing, fromForoIfMissing, forgot, resetInfo, reset, paraRegistrarse };

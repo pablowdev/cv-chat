@@ -10,6 +10,8 @@ const QRCode = require('qrcode');
 const https = require('https');
 const http = require('http');
 const { agentFor } = require('./outboundProxy');
+// CV Chat: iniciar sesion, crearse la cuenta y la app de codigos llaman a CV Chat (src/cvchat.js)
+const cvchat = require('./cvchat');
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -516,7 +518,9 @@ function provisionNewUser(db, userId, username, io, { welcome = true } = {}) {
   }
 }
 
-router.post('/register', authLimiter, async (req, res) => {
+// CV Chat: antes que lo de Haven (y sin contar para su limite de intentos, como siempre), el email obligatorio y los
+// nombres reservados (cvchat.antesDeRegistrar)
+router.post('/register', cvchat.antesDeRegistrar, authLimiter, async (req, res) => {
   if (getAsyncDb().kind === 'postgres') {
     return require('./db/postgres/register').registerPostgres(req, res, {
       db: getAsyncDb(), sanitizeString, adminUsername: ADMIN_USERNAME,
@@ -724,10 +728,11 @@ router.post('/register', authLimiter, async (req, res) => {
       }
     }
 
-    res.json({
+    // CV Chat: la cuenta nueva guarda su email (y le llega el mail para confirmarlo) y el dispositivo queda recordado
+    res.json(await cvchat.sesionNueva(req, res, 'registro', {
       token,
       user: { id: result.lastInsertRowid, username, isAdmin: !!isAdmin, displayName: username }
-    });
+    }));
   } catch (err) {
     console.error('Register error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -735,7 +740,9 @@ router.post('/register', authLimiter, async (req, res) => {
 });
 
 // ── Login ─────────────────────────────────────────────────
-router.post('/login', authLimiter, async (req, res) => {
+// CV Chat: antes que lo de Haven, el usuario como esta guardado: sin espacios de mas, sin importar mayusculas o por su
+// email confirmado (cvchat.antesDeEntrar)
+router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
   try {
     const username = sanitizeString(req.body.username, 20);
     const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -863,7 +870,8 @@ router.post('/login', authLimiter, async (req, res) => {
       }
     }
 
-    res.json({
+    // CV Chat: en un dispositivo nuevo, antes de la sesion se pide el codigo que llega por email
+    res.json(await cvchat.sesionNueva(req, res, 'entrar', {
       token,
       user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName, e2ePassphrase: !!user.e2e_passphrase },
       // (#5300) Set when an admin reset this user's password to a temp
@@ -872,7 +880,7 @@ router.post('/login', authLimiter, async (req, res) => {
       // before doing anything else. False when the user logged in with
       // their original password (which silently cancels the reset).
       mustChangePassword: usedTemp
-    });
+    }));
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -1133,11 +1141,12 @@ router.post('/totp/validate', authLimiter, async (req, res) => {
       _sessionSignOptions()
     );
 
-    res.json({
+    // CV Chat: el dispositivo queda recordado (no pide el codigo por email)
+    res.json(await cvchat.sesionNueva(req, res, 'app', {
       token,
       user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName, e2ePassphrase: !!user.e2e_passphrase },
       mustChangePassword: !!challenge.mustChangePassword
-    });
+    }));
   } catch (err) {
     console.error('TOTP validate error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -1163,7 +1172,6 @@ router.post('/totp/setup', authLimiter, async (req, res) => {
     // Generate a new TOTP secret
     // CV Chat: en la app de codigos (Authy, Google Authenticator...) se ve "CV Chat: usuario", con el logo de la app
     // (las que aceptan logo lo toman de image)
-    const cvchat = require('./cvchat');
     const secret = new OTPAuth.Secret({ size: 20 });
     const totp = new OTPAuth.TOTP({
       issuer: cvchat.nombre() || 'Haven',

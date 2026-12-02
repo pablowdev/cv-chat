@@ -222,27 +222,8 @@ function atender(req, res, next) {
     send(res, 403, 'application/json', JSON.stringify({ error: 'En CV Chat no hay personajes.' })); return;
   }
   // (la app de codigos muestra "CV Chat: usuario" con el logo: haven/src/auth.js, /totp/setup)
-  // Codigo por email en cada dispositivo nuevo (dospasos.js): al iniciar sesion; el codigo de la app
-  // (TOTP) y registrarse dejan recordado el dispositivo
-  if (req.method === 'POST' && dospasos.on()) {
-    const ruta = url.split('?')[0];
-    if (ruta === '/api/auth/login') dospasos.alEntrar(req, res);
-    else if (ruta === '/api/auth/totp/validate') dospasos.alTotp(req, res);
-    else if (ruta === '/api/auth/register') dospasos.alRegistrar(req, res);
-  }
-  // Iniciar sesion: Haven compara el usuario letra por letra, y en el celular el teclado pone la primera en
-  // mayuscula ("Coso1947"); otros escriben su email. Se busca la cuenta sin importar mayusculas (si hay una
-  // sola) o por su email confirmado, y Haven recibe el usuario como esta guardado
-  if (req.method === 'POST' && url.split('?')[0] === '/api/auth/login') {
-    acomodarUsuario(req, next);
-    return;
-  }
-  // Registro con email obligatorio (email.js)
-  if (req.method === 'POST' && (url === '/api/auth/register' || url.startsWith('/api/auth/register?')) && email.on() && req.headers['x-puente-interno'] !== INTERNAL) {
-    // Nombres reservados (identidad.js): no crearse la cuenta con el nombre de otra persona
-    email.hookRegister(req, res, next, (body) => require('./identidad.js').problem(0, String(body.username || '')));
-    return;
-  }
+  // (iniciar sesion, crearse la cuenta y el codigo por email en un dispositivo nuevo: haven/src/auth.js, con
+  // usuarioParaEntrar, antesDeRegistrar y sesionNueva, mas abajo)
   if (url.startsWith('/puente/')) {
     handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
     return;
@@ -1996,36 +1977,52 @@ async function registerThroughHaven(req, username) {
   }
 }
 
-// El usuario con que se inicia sesion, como esta guardado: sin espacios de mas, sin importar mayusculas (si hay
-// una sola cuenta asi) o, si se escribio un email, la cuenta con ese email confirmado. Si no aparece, queda lo
-// escrito (Haven contesta lo de siempre: usuario o contraseña incorrectos). La contraseña no se toca
-function acomodarUsuario(req, next) {
-  const parts = []; let size = 0, over = false;
-  req.on('data', c => { size += c.length; if (size > 64 * 1024) over = true; else parts.push(c); });
-  req.on('error', () => {});
-  req.on('end', () => {
-    let body = null;
-    try { body = over ? null : JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'); } catch { body = null; }
-    if (body && typeof body === 'object' && typeof body.username === 'string') {
-      try {
-        const dato = body.username.trim();
-        let usuario = dato;
-        if (dato && !db.prepare('SELECT 1 FROM users WHERE username = ?').get(dato)) {
-          const iguales = db.prepare('SELECT username FROM users WHERE username = ? COLLATE NOCASE AND IFNULL(is_guest, 0) = 0 LIMIT 2').all(dato);
-          if (iguales.length === 1) usuario = iguales[0].username;
-          else if (!iguales.length && dato.includes('@')) {
-            const porEmail = db.prepare(`SELECT u.username FROM puente_emails e JOIN users u ON u.id = e.haven_user_id
-              WHERE lower(e.email) = ? AND e.confirmado = 1 AND IFNULL(u.is_guest, 0) = 0 LIMIT 2`).all(dato.toLowerCase());
-            if (porEmail.length === 1) usuario = porEmail[0].username;
-          }
-        }
-        body.username = usuario;
-      } catch (err) { warn('iniciar sesion (usuario):', err.message); }
+// Iniciar sesion: Haven compara el usuario letra por letra, y en el celular el teclado pone la primera en mayuscula
+// ("Coso1947"); otros escriben su email. Devuelve el usuario como esta guardado: sin espacios de mas, sin importar
+// mayusculas (si hay una sola cuenta asi) o, si se escribio un email, la cuenta con ese email confirmado. Si no aparece,
+// queda lo escrito (Haven contesta lo de siempre: usuario o contraseña incorrectos). La contraseña no se toca. Lo llama
+// haven/src/auth.js (/login, antes que lo de Haven, por src/cvchat.js)
+function usuarioParaEntrar(escrito) {
+  if (!preparado || typeof escrito !== 'string') return escrito;
+  const dato = escrito.trim();
+  let usuario = dato;
+  if (dato && !db.prepare('SELECT 1 FROM users WHERE username = ?').get(dato)) {
+    const iguales = db.prepare('SELECT username FROM users WHERE username = ? COLLATE NOCASE AND IFNULL(is_guest, 0) = 0 LIMIT 2').all(dato);
+    if (iguales.length === 1) usuario = iguales[0].username;
+    else if (!iguales.length && dato.includes('@')) {
+      const porEmail = db.prepare(`SELECT u.username FROM puente_emails e JOIN users u ON u.id = e.haven_user_id
+        WHERE lower(e.email) = ? AND e.confirmado = 1 AND IFNULL(u.is_guest, 0) = 0 LIMIT 2`).all(dato.toLowerCase());
+      if (porEmail.length === 1) usuario = porEmail[0].username;
     }
-    req.body = body && typeof body === 'object' ? body : {};
-    req._body = true; // express.json no lo vuelve a leer
-    next();
-  });
+  }
+  return usuario;
+}
+
+// Crearse una cuenta: el email es obligatorio (email.js) y no se puede usar el nombre de otra persona (identidad.js).
+// Devuelve el error para mostrar, o null. El email no le llega a Haven: se guarda (y se manda a confirmar) cuando la
+// cuenta queda creada (sesionNueva). Las cuentas que crea el puente mismo (con INTERNAL) no pasan por aca. Lo llama
+// haven/src/auth.js (/register, antes que lo de Haven, por src/cvchat.js)
+const registros = new WeakMap(); // pedido -> { email, pista }
+function antesDeRegistrar(req) {
+  if (!preparado || !email.on() || req.headers['x-puente-interno'] === INTERNAL) return null;
+  const body = req.body;
+  if (!body || typeof body !== 'object') return 'Solicitud inválida.';
+  const r = email.paraRegistrarse(body, (b) => require('./identidad.js').problem(0, String(b.username || '')));
+  if (r.error) return r.error;
+  delete body.email;
+  registros.set(req, { email: r.email, pista: email.pistaDe(req) });
+  return null;
+}
+
+// Una sesion nueva ('entrar', 'app' o 'registro': haven/src/auth.js, por src/cvchat.js): lo que se contesta. La cuenta
+// nueva guarda su email; en un dispositivo nuevo, en vez de la sesion se pide el codigo que llega por email, y donde ya
+// se paso, el dispositivo queda recordado (dospasos.js)
+async function sesionNueva(req, res, como, cuerpo) {
+  if (!preparado || !cuerpo || !cuerpo.token || !cuerpo.user || !cuerpo.user.id) return cuerpo;
+  const id = cuerpo.user.id;
+  const reg = como === 'registro' ? registros.get(req) : null;
+  if (reg) setImmediate(() => email.saveAndVerify(id, reg.email, reg.pista).catch(err => warn('email al registrarse:', err.message)));
+  return dospasos.on() ? dospasos.sesionNueva(req, res, como, cuerpo) : cuerpo;
 }
 
 // Usuario y contraseña de una cuenta (el inicio de sesion de Haven, con sus limites de intentos)
@@ -2106,4 +2103,4 @@ function recordAuthor(messageId, discordUserId) {
   if (messageId && discordUserId) db.prepare('INSERT OR IGNORE INTO puente_autores (message_id, discord_user_id) VALUES (?, ?)').run(messageId, discordUserId);
 }
 
-module.exports = { setup, atender, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };
+module.exports = { setup, atender, usuarioParaEntrar, antesDeRegistrar, sesionNueva, appName, recordAuthor, whoReacted, historyOwner, moveHistory, members };
