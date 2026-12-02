@@ -128,10 +128,11 @@ if (!si) {
 }
 
 if (!idNueva) {
-  // El codigo de haven/ tal como esta en git (sin conversiones de fin de linea), con la fecha del ultimo commit que lo
-  // cambio: el mismo codigo arma siempre los mismos archivos
+  // El codigo de haven/ tal como esta en git (sin conversiones de fin de linea, con los permisos 644 y 755 de git y la
+  // fecha del ultimo commit que lo cambio): el mismo codigo arma siempre los mismos archivos. En el servidor se
+  // desempaqueta en una carpeta y se arma desde ahi: con el tar por la entrada, docker build no aplica el .dockerignore
   const fecha = git('log', '-1', '--format=%cI', 'HEAD', '--', 'haven');
-  const contexto = execFileSync('git', ['-c', 'core.autocrlf=false', 'archive', '--format=tar', `--mtime=${fecha}`, `${head}:haven`],
+  const contexto = execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'tar.umask=022', 'archive', '--format=tar', `--mtime=${fecha}`, `${head}:haven`],
     { cwd: raiz, maxBuffer: 1024 * 1024 * 1024 });
   const etiquetas = [
     'org.opencontainers.image.title=cv-chat-haven',
@@ -145,7 +146,7 @@ if (!idNueva) {
   const t0 = Date.now();
   try {
     execFileSync('ssh', [...ssh, host,
-      `sudo -n docker build --progress=plain ${etiquetas} -t ${etiqueta} - > ${registro} 2>&1; r=$?; tail -n 20 ${registro}; [ $r -ne 0 ] || rm -f ${registro}; exit $r`],
+      `D=$(mktemp -d /tmp/cv-imagen-XXXXXX) && (umask 022; tar -x -p --no-same-owner -C "$D") && sudo -n docker build --progress=plain ${etiquetas} -t ${etiqueta} "$D" > ${registro} 2>&1; r=$?; rm -rf "$D"; tail -n 20 ${registro}; [ $r -ne 0 ] || rm -f ${registro}; exit $r`],
     { input: contexto, stdio: ['pipe', 'inherit', 'inherit'] });
   } catch { salir(`No se pudo armar la imagen. Arriba está el final de lo que dijo docker build; todo está en ${registro}, en el servidor.`); }
   idNueva = idDe(etiqueta);
@@ -162,7 +163,7 @@ function inventario(img) {
   const r = { archivos: new Map(), node: '', dpkg: new Map(), raras: [] };
   for (const l of salida.split('\n')) {
     let m;
-    if ((m = /^([0-9a-f]{40}) ([x-]) (\d+:\d+) (.+)$/.exec(l))) r.archivos.set(m[4], `${m[1]} ${m[2]} ${m[3]}`);
+    if ((m = /^([0-9a-f]{40}) ([0-7]{3,4}) (\d+:\d+) (.+)$/.exec(l))) r.archivos.set(m[4], `${m[1]} ${m[2]} ${m[3]}`);
     else if ((m = /^L (\S+) (.+)$/.exec(l))) r.archivos.set(m[2], `-> ${m[1]}`);
     else if ((m = /^NODE (.+)$/.exec(l))) r.node = m[1];
     else if ((m = /^DPKG (\S+) (.+)$/.exec(l))) r.dpkg.set(m[1], m[2]);
