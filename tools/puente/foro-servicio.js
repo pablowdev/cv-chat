@@ -195,6 +195,42 @@ async function privadosDe(foroId, fresco) {
   if (cachePm.size > 300) cachePm.delete(cachePm.keys().next().value);
   return d;
 }
+// Los privados del foro viejo guardados en la base del chat (tools/foro/importar-privados.js): desde que el vBulletin se
+// apaga se leen de aca, con lo mismo que daba el foro ({ mensajes, nombres, fotos }). null si no estan guardados.
+let privTablas = null, privTablasEn = 0;
+function privadosGuardados(foroId) {
+  if (privTablas === null || Date.now() - privTablasEn > 60000) {
+    privTablasEn = Date.now();
+    privTablas = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'foro_viejo_privados_para'").get();
+  }
+  if (!privTablas) return null;
+  const mensajes = [];
+  const gente = new Set();
+  const destinatarios = db.prepare('SELECT userid FROM foro_viejo_privados_para WHERE nodeid = ? AND userid != ?');
+  for (const m of db.prepare(`SELECT p.nodeid, p.conversacion, p.de, p.autor, p.titulo, p.texto, p.fecha FROM foro_viejo_privados p
+      WHERE p.nodeid IN (SELECT nodeid FROM foro_viejo_privados_para WHERE userid = ?) ORDER BY p.fecha, p.nodeid`).all(foroId)) {
+    const para = destinatarios.all(m.nodeid, m.de).map(r => r.userid);
+    mensajes.push({ nodo: m.nodeid, conversacion: m.conversacion, de: m.de, de_nombre: m.autor || '', para, titulo: m.titulo || '', texto: m.texto || '', fecha: Number(m.fecha) * 1000 });
+    gente.add(m.de); for (const u of para) gente.add(u);
+  }
+  const nombres = {}, fotos = {};
+  const persona = db.prepare('SELECT usuario, nombre, avatar FROM foro_viejo_personas WHERE userid = ?');
+  for (const u of gente) { const p = persona.get(u); if (p) { nombres[u] = p.nombre || p.usuario; if (p.avatar) fotos[u] = p.avatar; } }
+  return { mensajes, nombres, fotos };
+}
+// La cuenta del foro de una cuenta de CV Chat (y al reves): la union de siempre (puente_foro) o la del foro pasado
+// (foro_viejo_personas: la habilitada, la del mismo mail)
+function foroDe(havenUserId) {
+  const r = db.prepare('SELECT foro_user_id FROM puente_foro WHERE haven_user_id = ?').get(havenUserId);
+  if (r) return r.foro_user_id;
+  try { const p = db.prepare('SELECT userid FROM foro_viejo_personas WHERE haven_user_id = ?').get(havenUserId); return p ? p.userid : null; } catch { return null; }
+}
+function cuentaDe(foroUserId) {
+  const r = db.prepare('SELECT haven_user_id FROM puente_foro WHERE foro_user_id = ?').get(foroUserId);
+  if (r) return r.haven_user_id;
+  try { const p = db.prepare('SELECT haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(foroUserId); return p ? p.haven_user_id || null : null; } catch { return null; }
+}
+
 // Los privados nuevos del foro a las cuentas unidas: el aviso (como un mensaje directo)
 async function privadosNuevos() {
   const unidas = db.prepare('SELECT haven_user_id, foro_user_id FROM puente_foro').all();
@@ -225,17 +261,20 @@ async function handle(req, res, p, u) {
   const { json, sessionUser } = h;
   const yo = sessionUser(req);
   if (!yo) return json(res, 401, { error: 'sin sesion' });
-  const mio = (db.prepare('SELECT foro_user_id FROM puente_foro WHERE haven_user_id = ?').get(yo.id) || {}).foro_user_id;
-  if (!on() || !mio) return json(res, 200, { unida: !!mio, mensajes: [], conversaciones: [] });
-  let d;
-  try { d = await privadosDe(mio, u.searchParams.get('fresco') === '1'); } catch (err) { warn('foro: privados:', err.message); return json(res, 503, { error: 'El foro no contestó. Probá de nuevo.' }); }
+  const mio = foroDe(yo.id);
+  // Guardados en la base del chat (el foro viejo apagado) o, si no, del foro en vivo
+  let d = mio ? privadosGuardados(mio) : null;
+  if (!d) {
+    if (!on() || !mio) return json(res, 200, { unida: !!mio, mensajes: [], conversaciones: [] });
+    try { d = await privadosDe(mio, u.searchParams.get('fresco') === '1'); } catch (err) { warn('foro: privados:', err.message); return json(res, 503, { error: 'El foro no contestó. Probá de nuevo.' }); }
+  }
   const nombre = id => d.nombres[id] || 'Alguien';
   const foto = id => (d.fotos && d.fotos[id]) || null;
   const armar = m => ({ mio: m.de === mio, de: nombre(m.de), foto: foto(m.de), texto: plano(m.texto), titulo: m.titulo || null, fecha: m.fecha });
   const con = Number(u.searchParams.get('con')) || 0;
   if (con) {
     // Con esa persona: solo lo que se hablaron de a dos
-    const suyo = (db.prepare('SELECT foro_user_id FROM puente_foro WHERE haven_user_id = ?').get(con) || {}).foro_user_id;
+    const suyo = foroDe(con);
     if (!suyo) return json(res, 200, { unida: true, mensajes: [] });
     const dos = d.mensajes.filter(m => { const g = new Set([m.de, ...m.para]); return g.size === 2 && g.has(mio) && g.has(suyo); });
     return json(res, 200, { unida: true, con: nombre(suyo), mensajes: dos.map(armar) });
@@ -245,7 +284,7 @@ async function handle(req, res, p, u) {
   for (const m of d.mensajes) {
     const otros = [...new Set([m.de, ...m.para])].filter(x => x !== mio).sort((a, b) => a - b);
     const k = otros.join(',');
-    if (!grupos.has(k)) grupos.set(k, { clave: k, con: otros.map(nombre), fotos: otros.map(foto), cuentas: otros.map(x => (db.prepare('SELECT haven_user_id FROM puente_foro WHERE foro_user_id = ?').get(x) || {}).haven_user_id || null), mensajes: [] });
+    if (!grupos.has(k)) grupos.set(k, { clave: k, con: otros.map(nombre), fotos: otros.map(foto), cuentas: otros.map(x => cuentaDe(x)), mensajes: [] });
     grupos.get(k).mensajes.push(armar(m));
   }
   const conversaciones = [...grupos.values()].sort((a, b) => b.mensajes[b.mensajes.length - 1].fecha - a.mensajes[a.mensajes.length - 1].fecha);

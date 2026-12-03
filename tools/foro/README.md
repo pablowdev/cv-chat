@@ -70,3 +70,11 @@ habilita (todo lo suyo pasa a la cuenta: mensajes, me gusta, votos y su foto si 
 - Si confirma ese mismo mail en una cuenta de CV Chat (`tools/puente/email.js`), se unen solas.
 - Desde Mi cuenta, "Sumar" la cuenta del foro con un código a su mail del foro (para quien ya tiene CV Chat con otro mail).
 - A mano, un administrador: `habilitar.js` (`FORO=<usuario, mail o número>`, `CUENTA=<usuario de CV Chat>`, `SI=1`).
+
+## Los mensajes privados
+
+Los privados del foro viejo se leían en vivo del vBulletin (`tools/puente/foro-servicio.js`, `/puente/api/foro/privados`).
+Para apagarlo sin perderlos: `deploy/foro/migrar/exportar-privados.sh` los exporta de la copia aislada (con sus
+destinatarios, las personas y sus fotos) e `importar-privados.js` (`MODO=probar`, `hacer` o `deshacer`, `UNIR_EMAIL=1`)
+los guarda en `foro_viejo_privados` y `foro_viejo_privados_para`. Desde ahí se leen, con la misma respuesta: cada uno los
+ve con la cuenta unida a la suya del foro. La copia se comparó con lo que daba el foro en vivo, persona por persona.
