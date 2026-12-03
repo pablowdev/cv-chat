@@ -9,7 +9,8 @@
 //    MAX_PENDIENTES solicitudes sin aceptar en los ultimos 7 dias.
 //  - Contestar es aceptar. Rechazar la oculta (quien escribio no se entera). Bloquear: no te puede escribir
 //    mas, en ninguna conversacion (se deshace en Mi cuenta).
-//  - Las conversaciones que ya existian al prender esto quedan aceptadas. Los grupos no cambian.
+//  - Las conversaciones que ya existian al prender esto quedan aceptadas, menos las que estaban vacias (nadie
+//    habia escrito nunca): esas cuentan como nuevas y su primer mensaje sigue las mismas reglas. Los grupos no cambian.
 //  - El texto va cifrado: el servidor no lo lee. El aviso al telefono se corta en Haven (sinAviso, desde haven/src/pushMutes.js) y la
 //    app (aviso.js) no hace sonar ni cuenta como no leido lo que es solicitud.
 
@@ -63,6 +64,7 @@ function setup(ctx) {
   const miembros = db.prepare('SELECT COUNT(*) n FROM channel_members WHERE channel_id = ?');
   const fila = db.prepare('SELECT * FROM puente_dm_solicitudes WHERE code = ?');
   const yaEscribio = db.prepare('SELECT 1 FROM messages WHERE channel_id = ? AND user_id = ? LIMIT 1');
+  const hayMensajes = db.prepare('SELECT 1 FROM messages WHERE channel_id = ? LIMIT 1');
   const bloqueo = db.prepare('SELECT 1 FROM puente_bloqueos WHERE user_id = ? AND bloqueado_id = ?');
   const pendientesDe = db.prepare(`SELECT COUNT(*) n FROM puente_dm_solicitudes WHERE de = ? AND estado != 'aceptada' AND creada > ?`);
   const insertar = db.prepare(`INSERT OR REPLACE INTO puente_dm_solicitudes (code, de, para, estado, origen, detalle, enviados, creada, actualizada)
@@ -83,7 +85,9 @@ function setup(ctx) {
       if (bloqueo.get(el, yo)) error = 'No podés mandarle mensajes a esta persona.';
       else {
         const ahora = Date.now();
-        const s = fila.get(c.code);
+        let s = fila.get(c.code);
+        // Ya existia al prender las solicitudes, pero vacia: cuenta como nueva
+        if (s && s.origen === 'existente' && !hayMensajes.get(c.id)) s = null;
         if (!s) {
           // El primer mensaje de una conversacion nueva
           const merc = permisosMercado.get(`${yo}:${el}`);
