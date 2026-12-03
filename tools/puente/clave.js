@@ -17,6 +17,17 @@
 //    Contesta siempre lo mismo ({ puenteCodigo, ticket, motivo: 'mail' }) exista o no la cuenta, y la
 //    pagina pide el codigo con el mismo paso de dospasos.js (web/codigo.js). Sin admins, cuentas con la
 //    app de codigos, invitados ni suspendidas: esas entran con usuario y contraseña.
+// 3. Habilitar la cuenta del foro viejo (desde diciembre de 2026 el foro es de CV Chat: haven/src/foro.js): quien
+//    escribio en el foro y no tiene cuenta pone su usuario o su mail del foro en "Entrar con un codigo por mail" (o en
+//    "Entrar con el foro"); el codigo va a su mail del foro, y con el codigo bien elige su nombre de usuario y acepta
+//    las condiciones:
+//      POST /puente/api/foro/habilitar  { paso, usuario, acepto }  -> la sesion de su cuenta nueva
+//    La cuenta nueva queda con su nombre del foro para mostrar, su mail del foro confirmado y todo lo suyo del foro
+//    (mensajes, me gusta, votos, foto). La respuesta del primer paso es la misma de siempre: no se sabe si existe.
+// 4. Sumar la cuenta del foro viejo a la propia (Mi cuenta, para quien ya tiene CV Chat con otro mail), con sesion:
+//      GET  /puente/api/foro/cuenta        -> { disponible, unida, usuario, nombre, avatar, mensajes }
+//      POST /puente/api/foro/sumar/codigo  { dato }    (mail o usuario del foro) -> el codigo va al mail del foro
+//      POST /puente/api/foro/sumar         { codigo }  -> todo lo suyo del foro pasa a esta cuenta
 
 const crypto = require('crypto');
 const CODIGO_MS = 10 * 60 * 1000;
@@ -169,6 +180,7 @@ async function handle(req, res, p, u, h) {
 
 // ── Entrar con un codigo por mail ──
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
+const foroNativo = () => require('/app/src/foro.js');
 async function entrar(req, res, h) {
   const { json, readJson, sessionFor, dospasos } = h;
   try {
@@ -187,6 +199,19 @@ async function entrar(req, res, h) {
     let apta = !!user && !user.is_admin && !user.totp_enabled && !user.is_guest && user.username !== 'discord-historial';
     if (apta) { try { if (db.prepare('SELECT 1 FROM bans WHERE user_id = ?').get(user.id)) apta = false; } catch { /* sin la tabla */ } }
     if (apta && !emailConfirmado(user.id)) apta = false;
+    // Alguien del foro viejo que todavia no tiene cuenta (por su usuario o su mail del foro): el codigo va a su mail
+    // del foro, y con el codigo bien, el paso de habilitarla (pasoForo)
+    if (!user) {
+      let p = null;
+      try { p = foroNativo().durmiente(db, dato); } catch (err) { warn('habilitar foro:', err.message); }
+      if (p && dospasos.pedirPara) {
+        if (!hayLugar('entrar-foro:' + p.userid, ENTRAR_POR_CUENTA)) return json(res, 429, { error: 'Pediste varios códigos seguidos. Esperá un rato y probá de nuevo.' });
+        const r = await dospasos.pedirPara({ clave: 'foro:' + p.userid, para: p.email, foro: { nombre: p.nombre }, alVerificar: () => pasoForo(p.userid, h) });
+        if (r.noSalio) warn(`habilitar foro: no salio el mail para la persona ${p.userid} del foro`);
+        log(`habilitar foro: codigo pedido para ${p.usuario} (foro #${p.userid})`);
+        return json(res, 200, respuesta(r.ticket));
+      }
+    }
     if (!apta) {
       await espera(300 + crypto.randomInt(0, 900)); // como lo que tarda mandar el mail
       return json(res, 200, respuesta(dospasos.senuelo()));
@@ -201,4 +226,126 @@ async function entrar(req, res, h) {
   }
 }
 
-module.exports = { setup, marcar, desmarcar, sinClave, handle, entrar };
+// ── Habilitar la cuenta del foro viejo ──
+const PASO_MS = 30 * 60 * 1000;
+const pasos = new Map(); // paso -> { foroUserId, email, nombre, exp }
+setInterval(() => { const now = Date.now(); for (const [k, v] of pasos) if (v.exp < now) pasos.delete(k); }, 10 * 60 * 1000).unref();
+
+// El nombre del foro, con las reglas de Haven para el usuario (3 a 20: letras, numeros y "_") y libre (tambien de los
+// nombres reservados de la comunidad: identidad.js; el suyo del foro no cuenta)
+function proponerUsuario(nombre, usernameTakenHaven, foroUserId) {
+  const usernameTaken = (n) => { if (usernameTakenHaven(n)) return true; try { return !!require('./identidad.js').problem(0, n, null, { foroUserId }); } catch { return false; } };
+  let base = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
+  if (base.length < 3) base = (base + '_cv').replace(/^_+/, '').padEnd(3, '0').slice(0, 20);
+  if (!usernameTaken(base)) return base;
+  for (let i = 2; i < 1000; i++) { const c = base.slice(0, 20 - String(i).length) + i; if (!usernameTaken(c)) return c; }
+  return base.slice(0, 14) + crypto.randomBytes(3).toString('hex');
+}
+
+// Con el codigo bien (dospasos.js): el paso de elegir el nombre y aceptar las condiciones
+function pasoForo(foroUserId, h) {
+  const p = db.prepare('SELECT userid, usuario, nombre, email, haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(foroUserId);
+  if (!p || p.haven_user_id) return { error: 'Esa cuenta del foro ya está habilitada: entrá con tu usuario de CV Chat.' };
+  const paso = crypto.randomBytes(24).toString('base64url');
+  const nombre = p.nombre || p.usuario;
+  pasos.set(paso, { foroUserId, email: String(p.email || '').trim().toLowerCase(), nombre, exp: Date.now() + PASO_MS });
+  let mensajes = 0;
+  try { const d = foroNativo().durmiente(db, p.email); mensajes = d ? d.mensajes : 0; } catch { /* sin el numero */ }
+  return { puenteForo: { paso, usuario: proponerUsuario(p.usuario || nombre, h.usernameTaken, foroUserId), nombre, mensajes } };
+}
+
+async function habilitarForo(req, res, h) {
+  const { json, readJson, sessionFor, dospasos, register, usernameProblem, email } = h;
+  try {
+    const body = await readJson(req) || {};
+    const clave = String(body.paso || '');
+    const paso = pasos.get(clave);
+    if (!paso || paso.exp < Date.now()) return json(res, 404, { error: 'Se venció el paso: volvé a pedir el código.' });
+    if (!body.acepto) return json(res, 400, { error: 'Tenés que aceptar las condiciones y confirmar que tenés 18 años o más.' });
+    const usuario = String(body.usuario || '').trim();
+    let problema = usernameProblem(usuario);
+    if (!problema) { try { problema = require('./identidad.js').problem(0, usuario, null, { foroUserId: paso.foroUserId }); } catch { /* sin ese control */ } }
+    if (problema) return json(res, 400, { error: problema });
+    const p = db.prepare('SELECT haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(paso.foroUserId);
+    if (!p || p.haven_user_id) { pasos.delete(clave); return json(res, 409, { error: 'Esa cuenta del foro ya está habilitada: entrá con tu usuario de CV Chat.' }); }
+    if (email && email.takenByOther && email.takenByOther(paso.email, 0)) {
+      pasos.delete(clave);
+      return json(res, 409, { error: 'Ese mail ya está en otra cuenta de CV Chat: entrá con esa y sumá tu cuenta del foro desde Mi cuenta.' });
+    }
+    const r = await register(req, usuario);
+    if (!r.ok) return json(res, 400, { error: r.error });
+    pasos.delete(clave);
+    const uid = r.user.id;
+    const x = foroNativo().habilitar(db, paso.foroUserId, uid, 'habilitada');
+    if (x.error) warn(`habilitar foro: ${x.error} (foro #${paso.foroUserId}, Haven #${uid})`);
+    try { email.confirmarDirecto(uid, paso.email); } catch (err) { warn('habilitar foro (mail):', err.message); }
+    const nombre = String(paso.nombre || '').trim().slice(0, 32);
+    // Su nombre del foro para mostrar, si no es el de otra persona de la comunidad (identidad.js)
+    let nombreLibre = false;
+    try { nombreLibre = !require('./identidad.js').problem(uid, nombre, null, { foroUserId: paso.foroUserId }); } catch { nombreLibre = false; }
+    if (nombre && nombre !== usuario && nombreLibre) { try { db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(nombre, uid); } catch (err) { warn('habilitar foro (nombre):', err.message); } }
+    if (dospasos.on()) res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], dospasos.recordar(req, uid)));
+    log(`habilitar foro: cuenta habilitada ${usuario} (Haven #${uid}) <- foro #${paso.foroUserId}: ${x.mensajes || 0} mensajes, ${x.megusta || 0} me gusta, ${x.votos || 0} votos`);
+    return json(res, 200, sessionFor(uid));
+  } catch (err) {
+    warn('habilitar foro:', err.message);
+    return json(res, 500, { error: 'Algo falló. Probá de nuevo en un momento.' });
+  }
+}
+
+// ── Sumar la cuenta del foro viejo a la propia ──
+const sumas = new Map(); // userId -> { foroUserId, hash, exp, intentos }
+function mandarCodigoSumar(user, per, codigo) {
+  if (process.env.PUENTE_PRUEBA === '1') { log(`sumar foro (prueba): codigo para Haven #${user.id} (foro #${per.userid}): ${codigo}`); return Promise.resolve(true); }
+  return email.sendMail(per.email, `${codigo} es tu código para sumar tu cuenta del foro a ${appName()}`, 'Tu cuenta del foro, en CV Chat',
+    [`Hola ${per.nombre || ''}: ${user.username} pidió sumar tu cuenta del foro de Círculo Vicioso a su cuenta de ${appName()}, con todo lo que escribiste.`, `Tu código es: ${codigo}`, 'Vence en 10 minutos. Si no fuiste vos, no lo compartas con nadie: sin el código no pasa nada.'],
+    ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/app'], 'Te llega este mail porque es el que tenías en el foro de Círculo Vicioso.', { codigo: true });
+}
+async function cuentaForo(req, res, p, h) {
+  const { sessionUser, json, readJson } = h;
+  if (!['/puente/api/foro/cuenta', '/puente/api/foro/sumar/codigo', '/puente/api/foro/sumar'].includes(p)) return false;
+  try {
+    const user = sessionUser(req);
+    if (!user) return json(res, 401, { error: 'sin sesion' });
+    let nat = null;
+    try { nat = foroNativo(); } catch { nat = null; }
+    if (!nat || !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'foro_viejo_personas'").get()) return json(res, 200, { disponible: false });
+    const mia = db.prepare('SELECT userid, usuario, nombre, avatar FROM foro_viejo_personas WHERE haven_user_id = ?').get(user.id);
+    if (p === '/puente/api/foro/cuenta' && req.method === 'GET') {
+      if (!mia) return json(res, 200, { disponible: true, unida: false });
+      const n = db.prepare("SELECT COUNT(DISTINCT m.id) AS n FROM messages m JOIN foro_viejo_nodos x ON x.message_id = m.id WHERE x.userid = ? AND x.tipo NOT IN ('Attach', 'Photo')").get(mia.userid).n;
+      return json(res, 200, { disponible: true, unida: true, usuario: mia.usuario, nombre: mia.nombre || mia.usuario, avatar: mia.avatar || null, mensajes: n });
+    }
+    if (req.method !== 'POST') return false;
+    if (mia) return json(res, 409, { error: 'Tu cuenta ya tiene unida una cuenta del foro.' });
+    const body = await readJson(req) || {};
+    if (p === '/puente/api/foro/sumar/codigo') {
+      if (!email || !email.on || !email.on()) return json(res, 503, { error: 'Ahora no podemos mandar mails. Probá más tarde.' });
+      if (!hayLugar('foro-sumar:' + user.id, ENVIOS_POR_CUENTA)) return json(res, 429, { error: 'Ya te mandamos varios códigos: revisá el correo (y el spam) o probá en un rato.' });
+      const per = nat.durmiente(db, String(body.dato || '').trim().slice(0, 200));
+      if (!per) return json(res, 404, { error: 'No encontramos una cuenta del foro sin unir con ese mail o usuario. Si ya la uniste a otra cuenta de CV Chat, entrá con esa.' });
+      const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+      sumas.set(user.id, { foroUserId: per.userid, hash: sha(user.id + ':foro:' + codigo), exp: Date.now() + 10 * 60 * 1000, intentos: 0 });
+      const ok = await mandarCodigoSumar(user, per, codigo);
+      if (!ok) return json(res, 502, { error: 'No se pudo mandar el mail. Probá de nuevo en un momento.' });
+      log(`sumar foro: codigo pedido por ${user.username} (Haven #${user.id}) para foro #${per.userid}`);
+      return json(res, 200, { ok: true, email: tapar(per.email), nombre: per.nombre, mensajes: per.mensajes });
+    }
+    // sumar
+    const sm = sumas.get(user.id);
+    if (!sm || sm.exp < Date.now()) { sumas.delete(user.id); return json(res, 400, { error: 'El código venció: pedí otro.' }); }
+    if (++sm.intentos > INTENTOS) { sumas.delete(user.id); return json(res, 429, { error: 'Demasiados intentos: pedí otro código.' }); }
+    const codigo = String(body.codigo || '').replace(/\D/g, '');
+    if (codigo.length !== 6 || !crypto.timingSafeEqual(Buffer.from(sha(user.id + ':foro:' + codigo)), Buffer.from(sm.hash))) return json(res, 400, { error: 'Ese código no es. Revisá el último mail que te llegó.' });
+    sumas.delete(user.id);
+    const r = nat.habilitar(db, sm.foroUserId, user.id, 'sumada');
+    if (r.error) return json(res, 409, { error: r.error });
+    log(`sumar foro: ${user.username} (Haven #${user.id}) sumo la cuenta del foro #${sm.foroUserId}: ${r.mensajes} mensajes, ${r.megusta} me gusta, ${r.votos} votos`);
+    return json(res, 200, { ok: true, mensajes: r.mensajes, megusta: r.megusta, votos: r.votos });
+  } catch (err) {
+    warn('sumar foro:', err.message);
+    return json(res, 500, { error: 'Algo falló. Probá de nuevo en un momento.' });
+  }
+}
+
+module.exports = { setup, marcar, desmarcar, sinClave, handle, entrar, habilitarForo, cuentaForo };

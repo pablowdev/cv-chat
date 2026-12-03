@@ -1311,10 +1311,15 @@ async function handle(req, res) {
     if (dospasos.on() && !dospasos.confiable(req, h.user.id)) return json(res, 200, await dospasos.pedir(req, h.user.id, { token: h.token, user: h.user }));
     return json(res, 200, { token: h.token, user: h.user });
   }
-  // Entrar con un codigo por mail (clave.js): siempre con el codigo, aunque el dispositivo sea conocido
+  // Entrar con un codigo por mail (clave.js): siempre con el codigo, aunque el dispositivo sea conocido. Tambien quien
+  // escribio en el foro viejo y todavia no tiene cuenta: el codigo va a su mail del foro, y despues la habilita
   if (p === '/puente/api/entrar/codigo' && req.method === 'POST') {
     if (!generateToken) return json(res, 503, { error: 'Entrar con un código no está disponible ahora. Entrá con tu usuario y contraseña.' });
-    return clave.entrar(req, res, { json, readJson, sessionFor, dospasos });
+    return clave.entrar(req, res, { json, readJson, sessionFor, dospasos, usernameTaken });
+  }
+  if (p === '/puente/api/foro/habilitar' && req.method === 'POST') {
+    if (!generateToken) return json(res, 503, { error: 'Habilitar la cuenta no está disponible ahora. Probá en un rato.' });
+    return clave.habilitarForo(req, res, { json, readJson, sessionFor, dospasos, register: registerThroughHaven, usernameProblem, email });
   }
   if (p === '/puente/api/entrar/nuevo' && req.method === 'GET') {
     const sg = signups.get(u.searchParams.get('codigo') || '');
@@ -1524,6 +1529,11 @@ async function handle(req, res) {
   }
   if (p.startsWith('/puente/api/actividad/')) {
     const r = await require('./actividad.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
+  // Sumar la cuenta del foro viejo a la propia (Mi cuenta: clave.js)
+  if (p === '/puente/api/foro/cuenta' || p.startsWith('/puente/api/foro/sumar')) {
+    const r = await clave.cuentaForo(req, res, p, { sessionUser, json, readJson });
     if (r !== false) return;
   }
   if (p.startsWith('/puente/api/clave/')) {

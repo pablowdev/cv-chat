@@ -77,6 +77,12 @@ async function mandarCodigo(t) {
   t.enviados = (t.enviados || 0) + 1;
   // Solo en la copia de prueba (prueba-todo.sh): el codigo va al registro, no por mail
   if (process.env.PUENTE_PRUEBA === '1') { log(`dos pasos (prueba): codigo para Haven #${t.userId}: ${codigo}`); return true; }
+  // Habilitar la cuenta del foro viejo (clave.js): todavia no hay cuenta, el mail es el del foro
+  if (t.foro) {
+    return email.sendMail(t.para, `${codigo} es tu código para habilitar tu cuenta del foro en ${appName()}`, 'Tu cuenta del foro, en CV Chat',
+      [`Hola ${t.foro.nombre || ''}: el foro de Círculo Vicioso ahora es parte de ${appName()}, con todo lo que escribiste. Alguien (seguramente vos) pidió habilitar tu cuenta.`, `Tu código es: ${codigo}`, 'Vence en 10 minutos. Si no fuiste vos, no hagas nada: sin el código no pasa nada.'],
+      ['Abrir CV Chat', 'https://chat.' + (dominio() || 'circulovicioso.club') + '/'], 'Te llega este mail porque es el que tenías en el foro de Círculo Vicioso.', { codigo: true });
+  }
   const u = db.prepare('SELECT username FROM users WHERE id = ?').get(t.userId) || {};
   if (email.idiomaDe(t.userId) === 'en') {
     return email.sendMail(t.para, `${codigo} is your code to sign in to ${appName()}`, 'Your sign-in code',
@@ -106,6 +112,17 @@ async function pedir(req, userId, final, opts = {}) {
   const ok = await mandarCodigo(t);
   return { puenteCodigo: true, ticket, email: tapar(em.email), ...(ok ? {} : { noSalio: true }) };
 }
+// Un codigo para alguien sin cuenta todavia (la persona del foro viejo que habilita la suya: clave.js). clave: lo que
+// lo identifica ('foro:<numero>'), para: su mail, foro: { nombre } para el mail. Con el codigo bien se contesta lo que
+// devuelva alVerificar() (sin recordar el dispositivo: todavia no hay cuenta). Fijo: el mail no se cambia
+async function pedirPara({ clave, para, foro, alVerificar }) {
+  const t = { userId: String(clave), para, foro: foro || null, alVerificar, final: null, exp: Date.now() + CODIGO_MS, enviados: 0, fijo: true, emailConfirmado: true };
+  const ticket = crypto.randomBytes(24).toString('base64url');
+  tickets.set(ticket, t);
+  const ok = await mandarCodigo(t);
+  return { puenteCodigo: true, ticket, email: tapar(para), ...(ok ? {} : { noSalio: true }) };
+}
+
 // Un paso que no abre nada (clave.js): para la cuenta que no existe o no puede entrar con un codigo,
 // la misma respuesta que una de verdad. Ningun codigo le sirve y "Mandar otro" no manda nada
 function senuelo() {
@@ -196,6 +213,13 @@ async function handle(req, res, p, h) {
   if (++t.intentos > INTENTOS) { tickets.delete(String(body.ticket)); return json(res, 429, { error: 'Demasiados intentos: volvé a iniciar sesión.' }); }
   if (codigo.length !== 6 || !crypto.timingSafeEqual(Buffer.from(sha(t.userId + ':' + codigo)), Buffer.from(t.hash))) return json(res, 400, { error: 'Ese código no es. Revisá el último mail que te llegó.' });
   tickets.delete(String(body.ticket));
+  // Sin cuenta todavia (habilitar la del foro viejo): lo que arme quien pidio el codigo
+  if (t.alVerificar) {
+    let final = null;
+    try { final = await t.alVerificar(); } catch (err) { warn('dos pasos (sin cuenta):', err.message); }
+    log(`dos pasos: codigo verificado para ${t.userId}`);
+    return final ? json(res, 200, final) : json(res, 500, { error: 'Algo falló. Probá de nuevo en un momento.' });
+  }
   if (t.nuevoEmail && email.confirmarDirecto) email.confirmarDirecto(t.userId, t.nuevoEmail);
   res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], recordar(req, t.userId)));
   log(`dos pasos: dispositivo nuevo verificado para Haven #${t.userId}`);
@@ -217,4 +241,4 @@ async function sesionNueva(req, res, como, cuerpo) {
   return cuerpo;
 }
 
-module.exports = { setup, on, handle, confiable, recordar, pedir, pedirApp, senuelo, sesionNueva, tieneTotp };
+module.exports = { setup, on, handle, confiable, recordar, pedir, pedirPara, pedirApp, senuelo, sesionNueva, tieneTotp };

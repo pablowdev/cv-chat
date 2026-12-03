@@ -141,14 +141,46 @@ function selfOwners(havenUserId, discordUserId) {
 }
 
 const MSG = 'Ese nombre es de otra persona de la comunidad. Si es tuyo, vinculá tu Discord para usarlo.';
-// null si se puede usar, o el mensaje de error
-function problem(havenUserId, name, discordUserId) {
+const MSG_FORO = 'Ese nombre es de alguien del foro de Círculo Vicioso. Si es tuyo, entrá con tu mail del foro ("Entrar con el foro") y habilitá tu cuenta.';
+// null si se puede usar, o el mensaje de error. opts.foroUserId: quien esta habilitando su cuenta del foro viejo
+// (clave.js), que puede usar su nombre de alla
+function problem(havenUserId, name, discordUserId, opts = {}) {
   if (Date.now() - builtAt > REFRESH_MS) { try { build(); } catch { /* el anterior */ } }
   const owners = index.get(key(name));
-  if (!owners || !owners.size) return null;
-  const me = selfOwners(havenUserId, discordUserId);
-  for (const o of owners) if (me.has(o)) return null;
-  return MSG;
+  if (owners && owners.size) {
+    const me = selfOwners(havenUserId, discordUserId);
+    for (const o of owners) if (me.has(o)) return null;
+    return MSG;
+  }
+  // El nombre de alguien del foro viejo que todavia no habilito su cuenta (haven/src/foro.js): es suyo. Quien ya se
+  // llama asi en CV Chat lo sigue usando
+  const f = duenioForo(name);
+  if (f != null && f !== (opts && opts.foroUserId)) {
+    if (havenUserId) {
+      const u = db.prepare('SELECT username, display_name FROM users WHERE id = ?').get(havenUserId);
+      if (u && (key(u.username) === key(name) || key(u.display_name) === key(name))) return null;
+    }
+    return MSG_FORO;
+  }
+  return null;
+}
+// Los nombres (usuario y nombre para mostrar) de las personas del foro viejo sin cuenta todavia, por su clave. Un
+// minuto guardados
+let foroNombres = null, foroNombresEn = 0;
+function duenioForo(name) {
+  if (!foroNombres || Date.now() - foroNombresEn > 60000) {
+    foroNombres = new Map();
+    foroNombresEn = Date.now();
+    try {
+      if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'foro_viejo_personas'").get()) {
+        for (const p of db.prepare('SELECT userid, usuario, nombre FROM foro_viejo_personas WHERE haven_user_id IS NULL').all()) {
+          for (const n of [p.usuario, p.nombre]) { const k = key(n); if (k && !foroNombres.has(k)) foroNombres.set(k, p.userid); }
+        }
+      }
+    } catch (err) { warn('identidad (foro):', err.message); }
+  }
+  const k = key(name);
+  return k ? foroNombres.get(k) : undefined;
 }
 
 // El nombre es de alguien de Discord (el historial, la lista de miembros o una cuenta vinculada): para

@@ -194,4 +194,96 @@ function votosViejos(db, ids) {
   return out;
 }
 
-module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaEnReacciones, votosViejos };
+// ── Las cuentas del foro viejo ──
+// Quien escribio en el foro viejo y no tiene cuenta de CV Chat queda "dormido" (foro_viejo_personas sin
+// haven_user_id): sus mensajes se ven con su nombre y su foto del foro y no cuenta como usuario del chat. Cuando
+// vuelve con su mail del foro y lo comprueba (un codigo: tools/puente/clave.js), o confirma ese mismo mail en una
+// cuenta de CV Chat (tools/puente/email.js), o lo une un administrador, se "habilita": todo lo suyo pasa a esa cuenta.
+
+const normal = (s) => String(s || '').normalize('NFKC').trim().toLowerCase();
+
+// Una persona dormida por su mail o su nombre del foro (usuario o nombre para mostrar), o null. Solo si hay una sola
+// asi y tiene mail (para mandarle el codigo).
+function durmiente(db, dato) {
+  if (!tablaExiste(db, 'foro_viejo_personas')) return null;
+  const d = normal(dato);
+  if (!d) return null;
+  const filas = d.includes('@')
+    ? db.prepare("SELECT userid, usuario, nombre, email, mensajes, avatar FROM foro_viejo_personas WHERE haven_user_id IS NULL AND lower(trim(email)) = ? AND IFNULL(grupo, '') NOT LIKE '%Banned%'").all(d)
+    : db.prepare("SELECT userid, usuario, nombre, email, mensajes, avatar FROM foro_viejo_personas WHERE haven_user_id IS NULL AND (lower(trim(usuario)) = ? OR lower(trim(nombre)) = ?) AND IFNULL(grupo, '') NOT LIKE '%Banned%'").all(d, d);
+  if (filas.length !== 1 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(filas[0].email || '').trim())) return null;
+  const p = filas[0];
+  const escritos = db.prepare("SELECT COUNT(DISTINCT n.message_id) AS n FROM foro_viejo_nodos n JOIN messages m ON m.id = n.message_id WHERE n.userid = ? AND m.user_id IS NULL AND n.tipo NOT IN ('Attach', 'Photo')").get(p.userid).n;
+  return { userid: p.userid, usuario: p.usuario, nombre: p.nombre || p.usuario, email: String(p.email).trim().toLowerCase(), mensajes: escritos, avatar: p.avatar || null };
+}
+
+// Pasa a la cuenta havenUserId todo lo de la persona del foro viejo: sus mensajes (con su nombre de la cuenta), sus me
+// gusta y sus votos (como de verdad), su foto si la cuenta no tiene, y la deja unida (tambien en puente_foro, la union
+// de siempre, para sus mensajes privados del foro). como: 'habilitada', 'mismo email', 'sumada', 'administrador'.
+// Devuelve lo que paso, o { error }.
+function habilitar(db, foroUserId, havenUserId, como) {
+  if (!tablaExiste(db, 'foro_viejo_personas')) return { error: 'No hay foro viejo pasado.' };
+  const p = db.prepare('SELECT userid, usuario, nombre, avatar, haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(foroUserId);
+  if (!p) return { error: 'No está esa persona del foro.' };
+  if (p.haven_user_id && p.haven_user_id !== havenUserId) return { error: 'Esa cuenta del foro ya está unida a otra cuenta.' };
+  const u = db.prepare('SELECT id, avatar FROM users WHERE id = ?').get(havenUserId);
+  if (!u) return { error: 'No está esa cuenta.' };
+  const r = { mensajes: 0, megusta: 0, votos: 0, foto: false };
+  db.transaction(() => {
+    db.prepare("UPDATE foro_viejo_personas SET haven_user_id = ?, unida_por = COALESCE(unida_por, ?), habilitada = COALESCE(habilitada, datetime('now')) WHERE userid = ?").run(havenUserId, como, foroUserId);
+    // Sus mensajes: los que se pasaron a su nombre del foro (sin cuenta)
+    r.mensajes = db.prepare(`UPDATE messages SET user_id = ?, imported_from = NULL, webhook_username = NULL, webhook_avatar = NULL
+      WHERE user_id IS NULL AND id IN (SELECT message_id FROM foro_viejo_nodos WHERE userid = ? AND message_id IS NOT NULL AND tipo NOT IN ('Attach', 'Photo'))`).run(havenUserId, foroUserId).changes;
+    // Sus me gusta: en un tema, el voto del foro; en una respuesta, 👍
+    const tema = db.prepare('SELECT thread_id FROM messages WHERE id = ?');
+    const voto = db.prepare('INSERT OR IGNORE INTO forum_votes (message_id, user_id, value, created_at) VALUES (?, ?, 1, ?)');
+    const reac = db.prepare("INSERT OR IGNORE INTO reactions (message_id, user_id, emoji, created_at) VALUES (?, ?, '👍', ?)");
+    const cuando = (s) => (s ? new Date(Number(s) * 1000).toISOString().replace('T', ' ').slice(0, 19) : null);
+    for (const g of db.prepare('SELECT message_id, fecha FROM foro_viejo_megusta WHERE de_userid = ? AND message_id IS NOT NULL').all(foroUserId)) {
+      const m = tema.get(g.message_id);
+      if (!m) continue;
+      r.megusta += (m.thread_id == null ? voto : reac).run(g.message_id, havenUserId, cuando(g.fecha)).changes;
+    }
+    // Sus votos en las encuestas
+    const pv = db.prepare('INSERT OR IGNORE INTO poll_votes (message_id, user_id, option_index, created_at) VALUES (?, ?, ?, ?)');
+    for (const v of db.prepare('SELECT message_id, opcion, fecha FROM foro_viejo_votos WHERE userid = ? AND message_id IS NOT NULL AND opcion IS NOT NULL').all(foroUserId)) {
+      if (db.prepare('SELECT 1 FROM messages WHERE id = ?').get(v.message_id)) r.votos += pv.run(v.message_id, havenUserId, v.opcion, cuando(v.fecha)).changes;
+    }
+    // Su foto del foro, si la cuenta no tiene
+    if (!u.avatar && p.avatar) r.foto = db.prepare('UPDATE users SET avatar = ? WHERE id = ? AND avatar IS NULL').run(p.avatar, havenUserId).changes > 0;
+    // La union de siempre (puente_foro): sus mensajes privados del foro se ven en el chat (tools/puente/foro-servicio.js)
+    if (tablaExiste(db, 'puente_foro') && !db.prepare('SELECT 1 FROM puente_foro WHERE haven_user_id = ? OR foro_user_id = ?').get(havenUserId, foroUserId)) {
+      db.prepare('INSERT INTO puente_foro (haven_user_id, foro_user_id, foro_username, foro_avatar) VALUES (?, ?, ?, ?)').run(havenUserId, foroUserId, p.usuario || p.nombre || '', p.avatar || null);
+    }
+  })();
+  nombresCache = null;
+  return r;
+}
+
+// Una cuenta confirmo un mail: si es el de una persona dormida del foro viejo, se unen (como al pasar el foro, con
+// las del mismo mail confirmado). null si no hay nadie asi.
+function habilitarPorEmail(db, havenUserId, email) {
+  const e = normal(email);
+  if (!e.includes('@') || !tablaExiste(db, 'foro_viejo_personas')) return null;
+  if (db.prepare('SELECT 1 FROM foro_viejo_personas WHERE haven_user_id = ?').get(havenUserId)) return null; // ya tiene una
+  const filas = db.prepare('SELECT userid FROM foro_viejo_personas WHERE haven_user_id IS NULL AND lower(trim(email)) = ?').all(e);
+  if (filas.length !== 1) return null;
+  return { userid: filas[0].userid, ...habilitar(db, filas[0].userid, havenUserId, 'mismo email') };
+}
+
+// Los nombres de las personas dormidas (usuario y nombre del foro), para no dejarlos usar a otro (tools/puente/
+// identidad.js): Map(nombre en minusculas -> userid del foro). Un minuto guardados.
+let nombresCache = null;
+function nombresDurmientes(db) {
+  if (nombresCache && Date.now() - nombresCache.en < 60000) return nombresCache.mapa;
+  const mapa = new Map();
+  if (tablaExiste(db, 'foro_viejo_personas')) {
+    for (const p of db.prepare('SELECT userid, usuario, nombre FROM foro_viejo_personas WHERE haven_user_id IS NULL').all()) {
+      for (const n of [p.usuario, p.nombre]) { const k = normal(n); if (k) mapa.set(k, p.userid); }
+    }
+  }
+  nombresCache = { en: Date.now(), mapa };
+  return mapa;
+}
+
+module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes };

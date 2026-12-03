@@ -165,13 +165,20 @@
       alert(d.error || 'No se pudo. Probá de nuevo.');
     }).catch(() => { btn.disabled = false; alert('No hay conexión. Probá de nuevo.'); });
   }
+  // Entrar con el foro: desde diciembre de 2026 el foro es de CV Chat. Quien tenia cuenta en el foro la habilita con un
+  // codigo a su mail del foro (clave.js): el cuadro de "Entrar con un codigo por mail", con el aviso del foro
+  function abrirForo() {
+    const tab = document.querySelector('.auth-tab[data-tab="login"]');
+    if (tab && !tab.classList.contains('active')) tab.click();
+    window.dispatchEvent(new Event('puente-foro-codigo'));
+  }
   function button(cls, icon, label, foro) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-primary ' + cls;
     btn.innerHTML = icon + '<span></span>';
     btn.querySelector('span').textContent = label;
-    btn.addEventListener('click', () => go(btn, foro));
+    btn.addEventListener('click', () => (foro ? abrirForo() : go(btn, false)));
     return btn;
   }
   function add(form, label, labelForo) {
@@ -208,6 +215,9 @@
   btn.innerHTML = MAIL + '<span></span>';
   btn.querySelector('span').textContent = 'Entrar con un código por mail';
   const box = el('div', 'puente-mail-box'); box.hidden = true;
+  // (con "Entrar con el foro": quien tenia cuenta en el foro viejo la habilita aca)
+  const nota = el('p', 'puente-mail-nota', 'Si tenías cuenta en el foro de Círculo Vicioso, poné tu mail (o tu usuario) del foro: te mandamos un código y habilitás tu cuenta en CV Chat, con todo lo que escribiste.');
+  nota.hidden = true;
   const group = el('div', 'form-group');
   const label = el('label', null, 'Tu usuario o tu mail'); label.htmlFor = 'puente-mail-usuario';
   const input = el('input');
@@ -216,14 +226,19 @@
   group.append(label, input);
   const error = el('div', 'puente-mail-error'); error.setAttribute('role', 'alert');
   const ir = el('button', 'btn-primary puente-mail-ir', 'Mandarme el código'); ir.type = 'button';
-  box.append(group, error, ir);
+  box.append(nota, group, error, ir);
   foro.insertAdjacentElement('afterend', btn);
   btn.insertAdjacentElement('afterend', box);
   btn.addEventListener('click', () => {
     box.hidden = !box.hidden;
     if (box.hidden) return;
+    nota.hidden = true; label.textContent = 'Tu usuario o tu mail';
     const u = document.getElementById('login-username');
     if (u && u.value && !input.value) input.value = u.value;
+    input.focus();
+  });
+  window.addEventListener('puente-foro-codigo', () => {
+    box.hidden = false; nota.hidden = false; label.textContent = 'Tu mail o tu usuario del foro';
     input.focus();
   });
   function enter(d) {
@@ -245,11 +260,52 @@
       // codigo.js ataja la respuesta, pide el codigo y devuelve la sesion
       const r = await fetch('/puente/api/entrar/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ usuario }) });
       const d = await r.json().catch(() => ({}));
+      // Alguien del foro viejo, con el codigo bien: elegir el nombre y aceptar los terminos
+      if (r.ok && d && d.puenteForo && d.puenteForo.paso) { habilitar(d.puenteForo); return; }
       if (r.ok && d && d.token && d.user) { if (enter(d)) return; }
       else if (r.ok && d && d.puenteCodigo) error.textContent = 'Recargá la página y probá de nuevo.';
       else error.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.';
     } catch { error.textContent = 'No hay conexión. Probá de nuevo.'; }
     ir.disabled = false;
+  }
+  // Habilitar la cuenta del foro viejo (clave.js): su nombre de usuario (el del foro, si esta libre) y los terminos
+  function habilitar(pf) {
+    box.textContent = '';
+    const hola = el('p', 'puente-foro-hola'); hola.append(el('b', null, '¡Hola de nuevo, ' + (pf.nombre || '') + '!'));
+    const sub = el('p', 'puente-foro-sub', (pf.mensajes ? (pf.mensajes === 1 ? 'Tu mensaje del foro queda' : 'Tus ' + pf.mensajes + ' mensajes del foro quedan') : 'Lo tuyo del foro queda') + ' en tu cuenta de CV Chat. Elegí tu nombre de usuario para entrar (podés dejar este).');
+    const g = el('div', 'form-group');
+    const l = el('label', null, 'Nombre de usuario'); l.htmlFor = 'puente-foro-usuario';
+    const u = el('input'); u.type = 'text'; u.id = 'puente-foro-usuario'; u.maxLength = 20; u.value = pf.usuario || ''; u.autocomplete = 'username';
+    u.setAttribute('autocapitalize', 'off'); u.spellcheck = false;
+    const ayuda = el('small', 'puente-foro-ayuda', '3 a 20 letras, números o _ (sin espacios ni tildes)');
+    g.append(l, u, ayuda);
+    const ac = el('label', 'puente-foro-acepto');
+    const cb = el('input'); cb.type = 'checkbox';
+    const tx = el('span', null, 'Tengo 18 años o más y acepto los ');
+    const t = el('a', null, 'Términos'); t.href = '#';
+    t.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const k = document.getElementById('eula-link'); if (k) k.click(); });
+    tx.appendChild(t);
+    ac.append(cb, tx);
+    const err = el('div', 'puente-mail-error'); err.setAttribute('role', 'alert');
+    const listo = el('button', 'btn-primary puente-mail-ir', 'Habilitar mi cuenta'); listo.type = 'button';
+    box.append(hola, sub, g, ac, err, listo);
+    box.hidden = false;
+    u.focus();
+    async function ir2() {
+      if (!cb.checked) { err.textContent = 'Marcá la casilla para seguir.'; return; }
+      const usuario = u.value.trim();
+      if (!usuario) { err.textContent = 'Elegí tu nombre de usuario.'; u.focus(); return; }
+      listo.disabled = true; err.textContent = '';
+      try {
+        const r = await fetch('/puente/api/foro/habilitar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ paso: pf.paso, usuario, acepto: true }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d && d.token && d.user) { if (enter(d)) return; }
+        else err.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.';
+      } catch { err.textContent = 'No hay conexión. Probá de nuevo.'; }
+      listo.disabled = false;
+    }
+    listo.addEventListener('click', ir2);
+    u.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ir2(); } });
   }
   ir.addEventListener('click', pedir);
   // Enter en el campo: el codigo, no el inicio de sesion de Haven

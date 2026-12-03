@@ -152,11 +152,22 @@ function takenByOther(email, userId) {
   return !!db.prepare('SELECT 1 FROM puente_emails WHERE email = ? AND confirmado = 1 AND haven_user_id != ?').get(email, userId);
 }
 
+// Un mail recien confirmado: si es el de alguien del foro viejo que todavia no habilito su cuenta, se unen (todo lo
+// suyo del foro pasa a esta cuenta: haven/src/foro.js), como al pasar el foro con las cuentas del mismo mail
+function alConfirmar(userId, rawEmail) {
+  try {
+    const r = require('/app/src/foro.js').habilitarPorEmail(db, userId, rawEmail);
+    if (r && !r.error) log(`email: Haven #${userId} unida a la persona ${r.userid} del foro viejo (mismo mail): ${r.mensajes} mensajes, ${r.megusta} me gusta, ${r.votos} votos`);
+    else if (r && r.error) warn(`email (foro viejo): ${r.error} (Haven #${userId})`);
+  } catch (err) { if (err.code !== 'MODULE_NOT_FOUND') warn('email (foro viejo):', err.message); }
+}
+
 // El email queda confirmado sin el enlace: la persona puso el codigo que le llego ahi (dospasos.js)
 function confirmarDirecto(userId, rawEmail) {
   const e = String(rawEmail || '').trim().toLowerCase();
   db.prepare(`INSERT INTO puente_emails (haven_user_id, email, confirmado, origen, token_hash, token_vence) VALUES (?, ?, 1, 'codigo', NULL, NULL)
               ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, confirmado = 1, token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP`).run(userId, e);
+  alConfirmar(userId, e);
 }
 function status(userId) {
   const r = db.prepare('SELECT email, confirmado FROM puente_emails WHERE haven_user_id = ?').get(userId);
@@ -310,6 +321,7 @@ function confirmarConCodigo(userId, rawCodigo) {
   db.prepare('UPDATE puente_emails SET confirmado = 1, token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP WHERE haven_user_id = ?').run(userId);
   db.prepare('DELETE FROM puente_email_codigos WHERE haven_user_id = ?').run(userId);
   log(`email: confirmado con el codigo para Haven #${userId}`);
+  alConfirmar(userId, c.email);
   return { ok: true, confirmado: true, email: c.email };
 }
 
@@ -326,6 +338,7 @@ function confirm(token) {
   if (takenByOther(r.email, r.haven_user_id)) return { error: 'Ese email ya está confirmado en otra cuenta.' };
   db.prepare('UPDATE puente_emails SET confirmado = 1, token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP WHERE haven_user_id = ?').run(r.haven_user_id);
   log(`email: confirmado para Haven #${r.haven_user_id}`);
+  alConfirmar(r.haven_user_id, r.email);
   return { ok: true, email: r.email, idioma: idiomaDe(r.haven_user_id) };
 }
 
@@ -339,6 +352,7 @@ function fromDiscord(userId, me) {
               ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, confirmado = 1, origen = 'discord',
                 token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP`).run(userId, email);
   log(`email: tomado de Discord para Haven #${userId}`);
+  alConfirmar(userId, email);
   return { ok: true };
 }
 // Al vincular: solo si todavia no tiene uno confirmado (no pisa el que eligio)
@@ -358,6 +372,7 @@ function fromForoIfMissing(userId, rawEmail) {
                 ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, confirmado = 1, origen = 'foro',
                   token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP`).run(userId, email);
     log(`email: tomado del foro para Haven #${userId}`);
+    alConfirmar(userId, email);
   } catch (err) { warn('email del foro:', err.message); }
 }
 

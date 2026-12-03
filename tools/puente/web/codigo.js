@@ -36,7 +36,7 @@
         box.append(el('h2', null, 'Revisá tu email'),
           el('p', null, paso.motivo === 'mail'
             // Entrar con un codigo por mail (clave.js): no se dice si la cuenta existe
-            ? `Si la cuenta tiene un email confirmado, te mandamos un código${email ? ' a ' + email : ''}. Ponelo acá para entrar.`
+            ? `Si tenés cuenta (en CV Chat o en el foro) con ese mail o usuario, te mandamos un código${email ? ' a ' + email : ''}. Ponelo acá para seguir.`
             : `Por seguridad, la primera vez que entrás desde este dispositivo te pedimos un código. Te lo mandamos a ${email || 'tu email'}${paso.noSalio ? ' (si no llega, tocá "Mandar otro")' : ''}.`));
         const i = el('input'); i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 7; i.placeholder = '000000';
         const b = el('button', null, 'Entrar'); b.type = 'button';

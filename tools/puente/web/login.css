@@ -251,3 +251,11 @@ html.puente-nombre body.auth-page .auth-tabs { display: none !important; }
 .puente-solo-btn.primario:hover { background: #4752c4; }
 .puente-solo-otro { margin-top: 4px; padding: 6px; border: 0; background: none; color: #949ba4; font: inherit; font-size: 0.875rem; cursor: pointer; }
 .puente-solo-otro:hover { color: #dbdee1; text-decoration: underline; }
+/* Habilitar la cuenta del foro viejo (login.js, clave.js) */
+html body.auth-page .puente-mail-nota { margin: 0 0 0.5rem; color: #b5bac1; font-size: 0.8125rem; line-height: 1.4; }
+html body.auth-page .puente-mail-nota[hidden] { display: none; }
+html body.auth-page .puente-foro-hola { margin: 0 0 0.25rem; font-size: 1rem; }
+html body.auth-page .puente-foro-sub { margin: 0 0 0.75rem; color: #b5bac1; font-size: 0.8125rem; line-height: 1.4; }
+html body.auth-page .puente-foro-ayuda { display: block; margin-top: 0.25rem; color: #949ba4; font-size: 0.75rem; }
+html body.auth-page .auth-form label.puente-foro-acepto { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.5rem 0; font-size: 0.8125rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: #dbdee1; cursor: pointer; }
+html body.auth-page .auth-form label.puente-foro-acepto input { margin-top: 0.125rem; }

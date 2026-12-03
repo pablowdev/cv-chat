@@ -14286,7 +14286,7 @@ document.addEventListener('pointerdown', (ev) => {
     const box = refs.links;
     const token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
     const pedir = (u) => fetch(u, { headers: { Authorization: 'Bearer ' + token } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [st, fo, em] = await Promise.all([pedir('/puente/api/estado'), pedir('/puente/api/foro/estado'), window.puenteEmail ? pedir('/puente/api/email/estado') : null]);
+    const [st, fo, em, cf] = await Promise.all([pedir('/puente/api/estado'), pedir('/puente/api/foro/estado'), window.puenteEmail ? pedir('/puente/api/email/estado') : null, pedir('/puente/api/foro/cuenta')]);
     box.textContent = '';
     const caja = el('div', 'settings-section pas-cuentas');
     caja.appendChild(el('h5', 'settings-section-title', '🔗 Tus cuentas'));
@@ -14302,8 +14302,13 @@ document.addEventListener('pointerdown', (ev) => {
     // La pagina: la misma cuenta que el chat
     const web = 'https://' + location.hostname.replace(/^chat\./, '');
     row(st && st.avatar, '🌐', 'Página y chat', '@' + (yo.username || '') + ' · la misma cuenta', true, 'Ver', () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
-    // El foro (si no esta unida, la cuenta del foro se crea sola la primera vez que entra)
-    if (fo && fo.disponible) {
+    // El foro de CV Chat (desde diciembre de 2026): la cuenta del foro viejo unida a esta, o sumarla con un codigo que
+    // llega al mail del foro (clave.js)
+    if (cf && cf.disponible) {
+      if (cf.unida) row(cf.avatar, '💬', 'Foro', (cf.nombre || cf.usuario) + ' · lo tuyo del foro viejo (' + (cf.mensajes || 0) + ' mensajes) está en esta cuenta', true, 'Ver', () => { window.puenteForo && window.puenteForo.abrir(); });
+      else row(null, '💬', 'Foro', '¿Tenías cuenta en el foro viejo? Sumá lo que escribiste', false, 'Sumar', () => sumarForo(fillLinks));
+    } else if (fo && fo.disponible) {
+      // (el foro viejo: si no esta unida, la cuenta del foro se crea sola la primera vez que entra)
       const ff = fo.foro && fo.foro.avatar && /^https:\/\//.test(fo.foro.avatar) ? fo.foro.avatar : null;
       row(ff, '💬', 'Foro', fo.vinculado ? (fo.foro && fo.foro.usuario) + ' · la misma cuenta' : 'Sin unir · se crea sola al entrar al foro', !!fo.vinculado,
         fo.vinculado ? 'Ver' : 'Unir', () => { location.href = '/puente/vincular'; });
@@ -14319,6 +14324,63 @@ document.addEventListener('pointerdown', (ev) => {
     // La app de Android esta en prueba: "Mandar mi opinión" (opiniones.js)
     if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', 'App de Android (en prueba)', 'Contanos qué anda mal o qué mejorar', true, 'Opinar', () => window.puenteOpinion.abrir());
     box.appendChild(caja);
+  }
+
+  // Sumar la cuenta del foro viejo: el mail o el usuario del foro, el codigo que llega a ese mail, y listo
+  function sumarForo(listo) {
+    if (document.getElementById('puente-sumar-foro')) return;
+    const token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
+    const post = (u, body) => fetch(u, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: { error: 'No hay conexión. Probá de nuevo.' } }));
+    const capa = el('div'); capa.id = 'puente-sumar-foro';
+    capa.style.cssText = 'position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7)';
+    const caja = el('div');
+    caja.style.cssText = 'position:relative;width:100%;max-width:420px;padding:22px;border-radius:10px;background:#313338;color:#dbdee1;font-size:14px;line-height:1.45';
+    const cerrar = () => capa.remove();
+    capa.addEventListener('click', (e) => { if (e.target === capa) cerrar(); });
+    const x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+    x.style.cssText = 'position:absolute;top:8px;right:10px;border:0;background:none;color:#b5bac1;font-size:24px;cursor:pointer';
+    x.addEventListener('click', cerrar);
+    const h = el('h2', null, 'Sumar tu cuenta del foro'); h.style.cssText = 'margin:0 0 6px;color:#f2f3f5;font-size:19px';
+    const p = el('p', null, 'Poné el mail (o el usuario) que usabas en el foro de Círculo Vicioso: te mandamos un código a ese mail y todo lo que escribiste pasa a esta cuenta.');
+    p.style.cssText = 'margin:0 0 12px;color:#b5bac1';
+    const input = el('input'); input.type = 'text'; input.maxLength = 200; input.placeholder = 'Tu mail o tu usuario del foro';
+    input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:6px;background:#1e1f22;color:#dbdee1;font:inherit';
+    const err = el('div'); err.style.cssText = 'min-height:1.2em;margin:8px 0;color:#f23f43;font-size:13px';
+    const btn = el('button', null, 'Mandarme el código'); btn.type = 'button';
+    btn.style.cssText = 'width:100%;padding:10px;border:0;border-radius:6px;background:#5865f2;color:#fff;font:inherit;font-weight:600;cursor:pointer';
+    caja.append(x, h, p, input, err, btn);
+    capa.appendChild(caja);
+    document.body.appendChild(capa);
+    input.focus();
+    let paso = 'dato';
+    async function seguir() {
+      const v = input.value.trim();
+      if (!v) { err.textContent = paso === 'dato' ? 'Escribí tu mail o tu usuario del foro.' : 'Poné el código del mail.'; input.focus(); return; }
+      btn.disabled = true; err.textContent = '';
+      if (paso === 'dato') {
+        const { ok, d } = await post('/puente/api/foro/sumar/codigo', { dato: v });
+        btn.disabled = false;
+        if (!ok) { err.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.'; return; }
+        paso = 'codigo';
+        p.textContent = 'Te mandamos un código a ' + (d.email || 'tu mail del foro') + ' para sumar la cuenta de ' + (d.nombre || 'el foro') + '. Vence en 10 minutos (si no llega, revisá el spam).';
+        input.value = ''; input.placeholder = 'El código de 6 números'; input.inputMode = 'numeric'; input.maxLength = 6;
+        btn.textContent = 'Sumar mi cuenta del foro';
+        input.focus();
+        return;
+      }
+      const { ok, d } = await post('/puente/api/foro/sumar', { codigo: v });
+      btn.disabled = false;
+      if (!ok) { err.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.'; return; }
+      h.textContent = '¡Listo!';
+      p.textContent = 'Tu cuenta del foro ya es parte de esta: ' + (d.mensajes || 0) + ' mensajes' + (d.megusta ? ', ' + d.megusta + ' me gusta' : '') + ' y lo demás que tenías. Se ve en el foro con tu nombre.';
+      input.remove(); err.remove();
+      btn.textContent = 'Cerrar';
+      btn.onclick = () => { cerrar(); try { listo && listo(); } catch { /* sigue */ } };
+      paso = 'listo';
+    }
+    btn.addEventListener('click', () => { if (paso !== 'listo') seguir(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); seguir(); } if (e.key === 'Escape') cerrar(); });
   }
 
   function build(modal) {

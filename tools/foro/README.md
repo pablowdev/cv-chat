@@ -58,3 +58,15 @@ El pasaje crea los foros privados (solo los administradores los ven). Para abrir
 `cerrar`, adentro del contenedor de Haven): públicos y con todos adentro (las cuentas nuevas se suman solas a los canales
 públicos), o privados otra vez. La web pública del foro (`foro.<dominio>`, `haven/src/foroWeb.js`) muestra solo los foros
 públicos; Caddy le pasa todo ese dominio al chat en `/cvforo` y las fotos en `/uploads`.
+
+## Las cuentas del foro viejo
+
+Quien escribió en el foro y no tiene cuenta de CV Chat queda "dormido": sus mensajes se ven con su nombre y su foto del
+foro, no cuenta como usuario y sus nombres quedan reservados para esa persona (`tools/puente/identidad.js`). Su cuenta se
+habilita (todo lo suyo pasa a la cuenta: mensajes, me gusta, votos y su foto si no tiene; `haven/src/foro.js`, `habilitar`):
+
+- En el inicio de sesión, con "Entrar con el foro" o "Entrar con un código por mail": pone su mail o su usuario del foro,
+  le llega un código a su mail del foro, elige su nombre de usuario y acepta los términos (`tools/puente/clave.js`).
+- Si confirma ese mismo mail en una cuenta de CV Chat (`tools/puente/email.js`), se unen solas.
+- Desde Mi cuenta, "Sumar" la cuenta del foro con un código a su mail del foro (para quien ya tiene CV Chat con otro mail).
+- A mano, un administrador: `habilitar.js` (`FORO=<usuario, mail o número>`, `CUENTA=<usuario de CV Chat>`, `SI=1`).
