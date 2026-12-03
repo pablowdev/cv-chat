@@ -96,3 +96,5 @@ body.cv-foro-seccion #channel-list .puente-club-arriba { display: none !importan
   #messages.forum-view .forum-topic-meta { gap: 0.5rem; }
   #messages.forum-view .forum-topic-when { margin-left: auto; }
 }
+/* (el titulo del tema, con el mismo margen que los mensajes) */
+#thread-panel.cv-foro-tema .thread-forum-bar { margin-top: 0.25rem; padding: 0 1rem 0.75rem; }
