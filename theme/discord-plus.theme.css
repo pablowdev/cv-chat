@@ -1354,6 +1354,11 @@ html body [data-haven-region="account"]:has(.puente-account-avatar) #user-bar-st
 html body [data-haven-region="account"]:has(.puente-account-avatar) #mentions-btn { display: none !important; }
 /* Y en el encabezado de los mensajes directos, "Ordenar" (⇅), como sus vecinos "Organizar" y "Nuevo grupo" */
 html body .puente-ver-dms #dm-toggle-header #dm-sort-btn { display: none !important; }
+/* Un privado abierto, desde Haven 4.31 (#5920): el cartel "Private conversation" (sin traducir), una linea del color
+   del tema debajo del encabezado y un tinte detras de los mensajes. El duenio lo quiere como antes (3/12/2026). */
+html body #dm-private-tag { display: none !important; }
+html body.viewing-dm header.channel-header { box-shadow: none; }
+html body.viewing-dm #messages { background-color: transparent; }
 
 /* PC: tu tarjeta al hacer clic en tu nombre o avatar (aviso.js) */
 #puente-yo {
