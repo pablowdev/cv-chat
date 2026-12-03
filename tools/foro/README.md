@@ -78,3 +78,12 @@ Para apagarlo sin perderlos: `deploy/foro/migrar/exportar-privados.sh` los expor
 destinatarios, las personas y sus fotos) e `importar-privados.js` (`MODO=probar`, `hacer` o `deshacer`, `UNIR_EMAIL=1`)
 los guarda en `foro_viejo_privados` y `foro_viejo_privados_para`. Desde ahí se leen, con la misma respuesta: cada uno los
 ve con la cuenta unida a la suya del foro. La copia se comparó con lo que daba el foro en vivo, persona por persona.
+
+## Exportar el foro (para llevarlo a otro sistema)
+
+`exportar.js` arma un paquete con el foro entero tal como está (lo del foro viejo y lo escrito después): foros, temas,
+mensajes (en el formato del chat y en BBCode), personas, me gusta, encuestas y archivos, con un README que explica cada
+campo (`EXPORTACION.md`). `deploy/foro/exportar/phpbb/cargar.php` lo carga en un phpBB 3.3, el formato que casi todos los
+sistemas de foros saben importar, y `probar.sh` lo prueba en un phpBB descartable (bajado de phpbb.com con su huella
+comprobada, en una red interna). Probado el 3/12/2026: los 11 foros, los 387 temas, los 2496 mensajes con sus autores y
+fechas, las 502 personas y las 3 encuestas con sus 114 votos.
