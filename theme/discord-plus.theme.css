@@ -3772,7 +3772,8 @@ html body #puente-server-info .puente-server-linea { display: block; }
     margin: 0 -0.0625rem 0.3125rem 0.125rem !important; transition: background-color 0.15s, color 0.15s;
   }
   html body #message-input-area > #send-btn svg { width: 1.125rem; height: 1.125rem; }
-  html body #message-input-area > #message-input:not(.puente-ta-oculto):placeholder-shown ~ #send-btn { background: #35343a !important; color: #80848e !important; }
+  /* Gris con el cuadro vacio, salvo que haya una foto o un archivo listo para mandar (se puede enviar sin texto) */
+  html body:not(:has(#image-queue-bar > *)) #message-input-area > #message-input:not(.puente-ta-oculto):placeholder-shown ~ #send-btn { background: #35343a !important; color: #80848e !important; }
 }
 
 /* Franja azul "N mensajes nuevos desde las HH:MM" arriba del canal, como la de Discord (aviso.js) */
@@ -3955,7 +3956,7 @@ html body #thread-panel #thread-send-btn {
   order: 3; flex: 0 0 2.375rem; width: 2.375rem; height: 2.375rem; min-width: 2.375rem; border-radius: 50% !important;
   margin: 0 -0.0625rem 0.3125rem 0.125rem; background: #5865f2; color: #fff; transition: background-color 0.15s, color 0.15s;
 }
-html body #thread-panel #thread-input:placeholder-shown ~ #thread-send-btn { background: #35343a; color: #80848e; }
+html body #thread-panel:not(:has(#thread-image-queue-bar > *)) #thread-input:placeholder-shown ~ #thread-send-btn { background: #35343a; color: #80848e; }
 /* celular: sin GIF ni ventanita (como el canal), y la flecha para volver a la izquierda en vez de la × */
 @media (max-width: 768px) {
   html body #thread-panel #thread-gif-btn, html body #thread-panel #thread-panel-pip { display: none !important; }
