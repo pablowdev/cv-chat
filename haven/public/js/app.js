@@ -105,7 +105,9 @@ import MasterVolumeMethods from './modules/app-master-volume.js?v=4.29.71';
 import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
-import ForoMethods from './modules/cv-foro.js?v=cv4';
+import ForoMethods from './modules/cv-foro.js?v=cv5';
+// CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv1';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59';
@@ -496,6 +498,8 @@ class HavenApp {
     this._setupForumUnread();
     // CV Chat: el foro (cv-foro.js)
     this._setupForo();
+    // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
+    this._setupCambioRapido();
     this._setupThreadUnread();
     this._setupThreadScroll();
     this._setupThreadDock();
@@ -713,6 +717,7 @@ Object.assign(HavenApp.prototype,
   CallSettingsMethods,
   ForumUnreadMethods,
   ForoMethods,
+  CambioRapidoMethods,
   ThreadUnreadMethods,
   ThreadDockMethods,
   NavHistoryMethods,

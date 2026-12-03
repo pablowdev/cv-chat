@@ -1000,7 +1000,8 @@
       "message_unprotected": "Un mensaje fue desprotegido"
     },
     "thread_list": "Ver hilos",
-    "media_gallery": "Ver archivos y multimedia"
+    "media_gallery": "Ver archivos y multimedia",
+    "private_conversation": "🔒 Conversación privada"
   },
   "media": {
     "upload_file_title": "Subir archivo",
@@ -3941,7 +3942,16 @@
       "pick_in_channel_title": "Ir a #{{name}} y elegir un mensaje bajo el cual ponerlos",
       "pick_base": "{{n}} seleccionados: elige un mensaje en #{{name}} bajo el cual ponerlos",
       "select": "Seleccionar",
-      "deselect": "Deseleccionar"
+      "deselect": "Deseleccionar",
+      "select_replies": "Elegir respuestas para mover",
+      "unthread_desc_one": "Sacar {{n}} respuesta de este hilo:",
+      "unthread_desc_many": "Sacar {{n}} respuestas de este hilo:",
+      "unthread_back": "Volver a #{{name}}",
+      "unthread_hint": "Quedan como mensajes normales del canal, en el orden en que se escribieron, con sus autores, horarios, reacciones y fijados.",
+      "unthreaded_one": "Se volvió a #{{name}} {{n}} respuesta",
+      "unthreaded_many": "Se volvieron a #{{name}} {{n}} respuestas",
+      "unthread_mixed": "Los mensajes del canal y las respuestas de un hilo se mueven por separado. Primero sacá la selección de los otros.",
+      "unthread_failed": "No se pudieron mover las respuestas"
     },
     "hidden_channels": {
       "title": "Hidden Channels",
@@ -4723,7 +4733,16 @@
     "hours_ago": "hace {{n}} h",
     "days_ago": "hace {{n}} d",
     "tags_editor_title": "Etiquetas del foro",
-    "tags_editor_hint": "Una etiqueta por línea. Pon un emoji al principio si quieres uno, como \"🎨 Arte\". Hasta 20."
+    "tags_editor_hint": "Una etiqueta por línea. Pon un emoji al principio si quieres uno, como \"🎨 Arte\". Hasta 20.",
+    "select": "Seleccionar temas",
+    "select_title": "Elegí varios temas para moverlos o borrarlos de una vez",
+    "select_all": "Seleccionar todos",
+    "select_none": "Quitar la selección",
+    "move_topics_desc": "Mover {{n}} temas, con sus respuestas, a:",
+    "move_topics_done": "Se movieron {{n}} temas a {{name}}",
+    "state": "Estado del tema",
+    "state_open": "Abierto",
+    "state_hint": "Un tema cerrado se ve en gris y queda debajo de los abiertos."
   },
   "mod_cases": {
     "warn": "Advertir",

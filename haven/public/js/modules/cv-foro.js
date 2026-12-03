@@ -48,6 +48,8 @@ _foroPoner(on) {
   on = !!on;
   const antes = !!this._foroSeccion;
   this._foroSeccion = on;
+  // Cambiar de seccion (del chat al foro o al reves) termina la seleccion de temas o mensajes (_cvFueraDeLaSeleccion)
+  if (antes !== on && this._moveSelectionActive) this._exitMoveSelectionMode?.();
   document.body.classList.toggle('cv-foro-seccion', on);
   const sb = document.querySelector('[data-haven-region="navigation-sidebar"]');
   if (on && sb) sb.classList.remove('puente-ver-dms');
@@ -277,6 +279,7 @@ _foroPortadaAbierta() {
 },
 
 _foroPortadaMostrar() {
+  if (this._moveSelectionActive) this._exitMoveSelectionMode?.();
   try { this._closeThread?.(); } catch { /* sigue */ }
   const main = document.querySelector('[data-haven-region="main"]');
   if (!main) return;
@@ -392,6 +395,23 @@ _setupForo() {
     if (!this._foroSeccion || !(e.target instanceof Element)) return;
     if (e.target.closest('#home-server, #puente-rail .puente-rail-server')) this._foroSalir();
   }, true);
+  // La seleccion para mover o borrar varios (la de Haven, solo administradores y moderadores) termina al irse a otro
+  // lado: Juegos, el Marketplace o, en el celular, la lista de canales. Si no, su barra quedaba flotando encima de
+  // todo (tambien del panel de canales) y parecia trabada.
+  const body = document.getElementById('app-body');
+  const fuera = () => {
+    if (!this._moveSelectionActive) return;
+    let otro = false;
+    try {
+      otro = !!(body && body.classList.contains('mobile-sidebar-open'))
+        || !!(window.puenteJuegos && window.puenteJuegos.abierto && window.puenteJuegos.abierto())
+        || !!(window.puenteMercado && window.puenteMercado.abierto && window.puenteMercado.abierto());
+    } catch { otro = false; }
+    if (otro) this._exitMoveSelectionMode?.();
+  };
+  this._cvFueraDeLaSeleccion = fuera;
+  if (body) new MutationObserver(fuera).observe(body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('click', () => setTimeout(fuera, 350), true);
 },
 
 };
