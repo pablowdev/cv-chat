@@ -180,7 +180,8 @@ function setup(ctx) {
   // El equipo sin verificacion en dos pasos queda como miembro comun hasta que la prende
   require('./equipo.js').setup({ db, io, log, warn });
   // Las apps de Haven no se conectan (appHaven): el mensaje les llega como error de conexion
-  io.use((socket, next) => (appHaven(socket.handshake.headers['user-agent']) ? next(new Error(mensajeAppHaven())) : next()));
+  // (quien puede conectarse: sockets.js, conexion, despues de la llave)
+  require('./sockets.js').admision('apps de Haven', (socket, next) => (appHaven(socket.handshake.headers['user-agent']) ? next(new Error(mensajeAppHaven())) : next()));
   preparado = true; // (atender: lo de CV Chat, antes que Haven)
   log('vinculacion de cuentas lista en /puente/vincular');
 }

@@ -2214,6 +2214,10 @@ function setupSocketHandlers(io, db, opts = {}) {
     }
   });
 
+  // CV Chat: quien puede conectarse, despues de la sesion: con la llave de la pagina de CV Chat, y no las apps de Haven
+  // (../cvchat.js, conexion)
+  io.use((socket, next) => cvchat.conexion(socket, next));
+
   // Clean up connection tracker (every 5 min)
   setInterval(() => {
     const now = Date.now();

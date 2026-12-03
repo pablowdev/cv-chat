@@ -22,6 +22,29 @@ function setup(ctx) {
   listo = true;
 }
 
+// ── Quien puede conectarse ──
+// Despues de lo de Haven (cuantas conexiones por minuto, las IP bloqueadas y la sesion) y antes de que la conexion se
+// abra: el ultimo io.use de haven/src/socketHandlers/index.js, por src/cvchat.js. Cada modulo anota su revision al
+// arrancar, donde antes ponia su io.use, y van en ese orden: la llave de la pagina de CV Chat (llave.js) y las apps
+// de Haven (vincular.js). revisar(socket, next): como un io.use: next() deja pasar a la siguiente; next(error) no deja
+// conectarse (el mensaje le llega a la app).
+const admisiones = [];
+function admision(nombre, revisar) {
+  admisiones.push({ nombre, revisar });
+}
+function conexion(socket, next) {
+  let i = 0;
+  const seguir = (err) => {
+    if (err) return next(err);
+    if (i >= admisiones.length) return next();
+    const { nombre, revisar } = admisiones[i++];
+    let siguio = false;
+    const siguiente = (e) => { if (siguio) return; siguio = true; seguir(e); };
+    try { revisar(socket, siguiente); } catch (e) { warn(`${nombre}:`, e.message); siguiente(); }
+  };
+  seguir();
+}
+
 // ── Lo que llega ──
 // Cada modulo anota su revision al arrancar (en su setup, donde antes ponia su socket.use), y van en ese orden:
 // accesos (unirse por codigo, permisos de Discord), identidad, medidas, cvclub, leidos, solicitudes, escribiendo,
@@ -100,4 +123,4 @@ function preferencias(payload) {
   try { return temaFijo.preferencias(payload); } catch (err) { warn('tema fijo:', err.message); return payload; }
 }
 
-module.exports = { setup, entrante, paquete, difusion, alCanal, resultadosBusqueda, historial, preferencias };
+module.exports = { setup, admision, conexion, entrante, paquete, difusion, alCanal, resultadosBusqueda, historial, preferencias };

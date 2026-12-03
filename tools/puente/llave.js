@@ -32,7 +32,8 @@ function setup({ db, io, log, appName, publicUrl }) {
   const anotados = new Set();
   const mensaje = () => `Para usar ${appName()}, entrá desde la web o la app de ${appName()}: ${publicUrl || ''}/puente/descargar`;
 
-  io.use((socket, next) => {
+  // (quien puede conectarse: sockets.js, conexion, despues de la sesion de Haven)
+  require('./sockets.js').admision('llave', (socket, next) => {
     const auth = socket.handshake.auth || {};
     if (typeof auth.puente === 'string' && auth.puente.length === llave.length &&
         crypto.timingSafeEqual(Buffer.from(auth.puente), Buffer.from(llave))) return next();

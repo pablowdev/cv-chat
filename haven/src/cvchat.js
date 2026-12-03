@@ -148,6 +148,14 @@ function vistaPreviaGuardar(url, data) {
   try { vincular.vistaPreviaGuardar(url, data); } catch (err) { console.warn('[puente] vista previa (guardar):', err.message); }
 }
 
+// Quien puede conectarse (el ultimo io.use de src/socketHandlers/index.js, despues de la sesion): lo que revisa CV
+// Chat (tools/puente/sockets.js): la llave de la pagina de CV Chat (las apps de Haven y otras no entran). next(error)
+// no deja conectarse. Hasta que arranca el puente, entra como en Haven.
+function conexion(socket, next) {
+  if (!sockets || typeof sockets.conexion !== 'function') return next();
+  sockets.conexion(socket, next);
+}
+
 // Lo que llega por el socket, despues de lo de Haven y antes de sus manejadores (el ultimo socket.use de
 // src/socketHandlers/index.js): lo que revisa CV Chat (tools/puente/sockets.js), como los permisos de los canales de
 // Discord, los nombres reservados, las solicitudes de mensajes o el buscador. Llama a next para que siga a Haven, o no,
@@ -198,4 +206,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, paquete, resultadosBusqueda, historial, preferencias, Difusion, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, conexion, paquete, resultadosBusqueda, historial, preferencias, Difusion, nombre, direccion, sinAvisoSolicitudes, DIR };
