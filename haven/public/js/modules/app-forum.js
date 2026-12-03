@@ -248,6 +248,8 @@ _renderForum(messages) {
   const jumpBtn = document.getElementById('jump-to-bottom');
   if (jumpBtn) jumpBtn.classList.remove('visible');
   this._lazyMedia && this._lazyPump && this._lazyPump();
+  // CV Chat: la lista de este foro ya esta (para abrir un tema pedido: cv-foro.js)
+  this._foroListaDibujada?.(code);
 },
 
 _forumToolbarEl(code) {
@@ -1000,8 +1002,9 @@ _setupSettingsSearch() {
 // above the replies. A button on the bar switches back to the side panel,
 // and the choice sticks.
 
+// CV Chat: siempre a lo ancho (sin el boton para pasarlo al costado)
 _forumTopicFullPref() {
-  return localStorage.getItem('haven_forum_topic_full') !== '0';
+  return true;
 },
 
 _forumApplyThreadChrome(parentId) {
@@ -1011,7 +1014,7 @@ _forumApplyThreadChrome(parentId) {
   if (!panel || !bar) return;
   const topic = parentId && this._forumActive && this._forumTopics ? this._forumTopics.get(parentId) : null;
   if (!topic) {
-    panel.classList.remove('thread-panel-forum');
+    panel.classList.remove('thread-panel-forum', 'cv-foro-tema');
     panel.style.removeProperty('--thread-forum-left');
     panel.style.removeProperty('--thread-forum-right');
     bar.style.display = 'none';
@@ -1021,6 +1024,8 @@ _forumApplyThreadChrome(parentId) {
   }
   const full = this._forumTopicFullPref();
   panel.classList.toggle('thread-panel-forum', full);
+  // CV Chat: un tema del foro (sin el mensaje de arriba de los hilos, que aca es el primero de la lista: cv-foro.css)
+  panel.classList.add('cv-foro-tema');
   this._forumWatchChatColumn();
   this._forumSyncThreadEdges();
 
@@ -1122,7 +1127,8 @@ _forumThreadRenderTopic() {
   const html = this._formatContent(topic.content || '');
   this._mediaGridOff = false;
   body.innerHTML = html + (this._renderAttachmentTags ? this._renderAttachmentTags(topic.attachmentTags) : '');
-  container.prepend(body);
+  // CV Chat: como un mensaje, con quien lo escribio y cuando, igual que las respuestas (cv-foro.js)
+  container.prepend(this._foroTemaFila?.(topic, body) || body);
   // The same video player or link card the post gets in chat (#5745).
   this._fetchLinkPreviews?.(body);
   this._lazyMedia && this._lazyPump && this._lazyPump();

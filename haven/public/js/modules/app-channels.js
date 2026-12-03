@@ -16,7 +16,9 @@ _updateComposerVisibility(channel) {
   // override in one channel used to reveal the composer in all of them, and the
   // send was then refused. (#5468)
   const _isReadOnly = channel && channel.read_only === 1 && !this.user?.isAdmin && !channel.canOverrideReadOnly;
-  if (msgInputArea) msgInputArea.style.display = (_isReadOnly || (_textOff && _mediaOff)) ? 'none' : '';
+  // CV Chat: en un foro los temas se empiezan con "Nueva publicacion" y se responden adentro: sin el cuadro del canal
+  const _foro = !!(channel && channel.is_forum && !channel.is_dm && this._foroSinCuadro);
+  if (msgInputArea) msgInputArea.style.display = (_isReadOnly || (_textOff && _mediaOff) || _foro) ? 'none' : '';
   // A media-only channel has no text box to press Enter in, so the send
   // button is the only way to post an attachment: it stays, even for
   // someone who chose to hide it (#5880).
@@ -49,6 +51,8 @@ _updateComposerVisibility(channel) {
 },
 
 async switchChannel(code) {
+  // CV Chat: la seccion del foro sigue al canal, tambien si ya era este (venia de la portada: cv-foro.js)
+  this._foroAlCambiar?.(code);
   if (this.currentChannel === code) return;
 
   // Clear any pending image queue from previous channel
@@ -463,8 +467,9 @@ _renderChannels() {
   // out from under us until we navigate away). Hiding a parent hides its
   // sub-channels too, since they're orphaned once the parent isn't rendered.
   const _hiddenChannels = this._getHiddenChannels();
+  // CV Chat: los foros van en su propia seccion (cv-foro.js): con ella, solo los foros; sin ella, todo lo demas
   const regularChannels = this.channels.filter(c =>
-    !c.is_dm && (!_hiddenChannels.includes(c.code) || c.code === this.currentChannel));
+    !c.is_dm && (!_hiddenChannels.includes(c.code) || c.code === this.currentChannel) && (!this._foroEnLista || this._foroEnLista(c)));
   const dmChannels = this.channels.filter(c => c.is_dm);
 
   // Build parent → sub-channel tree
@@ -1015,6 +1020,9 @@ _renderChannels() {
     hiddenBar.addEventListener('click', () => this._openHiddenChannelsModal());
     list.appendChild(hiddenBar);
   }
+
+  // CV Chat: en la seccion del foro, la portada arriba de los foros (cv-foro.js)
+  this._foroListaArriba?.(list);
 
   // ── DM section (separate pane) ──
   const dmList = document.getElementById('dm-list');

@@ -406,6 +406,13 @@ module.exports = function register(socket, ctx) {
         if (!pollVoteMap.has(v.message_id)) pollVoteMap.set(v.message_id, []);
         pollVoteMap.get(v.message_id).push(v);
       });
+      // CV Chat: mas los votos del foro viejo de quien todavia no tiene cuenta (src/foro.js)
+      try {
+        for (const [id, lista] of require('../foro').votosViejos(db, msgIds)) {
+          if (!pollVoteMap.has(id)) pollVoteMap.set(id, []);
+          pollVoteMap.get(id).push(...lista);
+        }
+      } catch (err) { console.warn('[foro] votos viejos:', err.message); }
 
       // Attachment tags (#tagging): every tag across a message's attachments,
       // folded into one deduped list per message for the message footer.
@@ -2784,6 +2791,8 @@ module.exports = function register(socket, ctx) {
         FROM poll_votes pv JOIN users u ON pv.user_id = u.id
         WHERE pv.message_id = ? ORDER BY pv.id
       `).all(data.messageId);
+      // CV Chat: mas los votos del foro viejo de quien todavia no tiene cuenta (src/foro.js)
+      try { votes.push(...(require('../foro').votosViejos(db, [data.messageId]).get(data.messageId) || [])); } catch (err) { console.warn('[foro] votos viejos:', err.message); }
 
       emitPollUpdate(code, data.messageId, poll, votes);
     } catch (err) {
@@ -2816,6 +2825,8 @@ module.exports = function register(socket, ctx) {
         FROM poll_votes pv JOIN users u ON pv.user_id = u.id
         WHERE pv.message_id = ? ORDER BY pv.id
       `).all(data.messageId);
+      // CV Chat: mas los votos del foro viejo de quien todavia no tiene cuenta (src/foro.js)
+      try { votes.push(...(require('../foro').votosViejos(db, [data.messageId]).get(data.messageId) || [])); } catch (err) { console.warn('[foro] votos viejos:', err.message); }
 
       emitPollUpdate(code, data.messageId, poll, votes);
     } catch (err) {

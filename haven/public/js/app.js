@@ -6,7 +6,7 @@
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv2';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv3';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
@@ -40,7 +40,7 @@ import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52';
 import ContextMethods  from './modules/app-context.js?v=4.29.95';
-import ChannelMethods  from './modules/app-channels.js?v=4.29.95';
+import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv2';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69';
 import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
@@ -67,7 +67,7 @@ import UtilityMethods  from './modules/app-utilities.js?v=4.29.91';
 import MessageContentMethods from './modules/app-message-content.js?v=4.29.87';
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20';
-import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv2';
+import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv3';
 import AdminMethods    from './modules/app-admin.js?v=4.31.7441';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
@@ -80,7 +80,7 @@ import ModerationMethods from './modules/app-moderation.js?v=4.31.7441';
 import PlatformMethods from './modules/app-platform.js?v=4.27.49';
 import SearchMethods   from './modules/app-search.js?v=4.29.79';
 import FerryMethods    from './modules/app-ferry.js?v=4.29.82';
-import ForumMethods    from './modules/app-forum.js?v=4.29.94';
+import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4';
 import ForumVoteMethods from './modules/app-forum-votes.js?v=4.24.3';
 import ForumPictureVoteMethods from './modules/app-forum-picture-votes.js?v=4.24.3';
@@ -104,6 +104,8 @@ import CallSettingsMethods from './modules/app-call-settings.js?v=4.29.77';
 import MasterVolumeMethods from './modules/app-master-volume.js?v=4.29.71';
 import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
+// CV Chat: el foro en su propia seccion (cv-foro.js)
+import ForoMethods from './modules/cv-foro.js?v=cv3';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59';
@@ -492,6 +494,8 @@ class HavenApp {
     this._setupBadges();
     this._setupServerMute();
     this._setupForumUnread();
+    // CV Chat: el foro (cv-foro.js)
+    this._setupForo();
     this._setupThreadUnread();
     this._setupThreadScroll();
     this._setupThreadDock();
@@ -708,6 +712,7 @@ Object.assign(HavenApp.prototype,
   MasterVolumeMethods,
   CallSettingsMethods,
   ForumUnreadMethods,
+  ForoMethods,
   ThreadUnreadMethods,
   ThreadDockMethods,
   NavHistoryMethods,

@@ -42,3 +42,12 @@ reclame lo suyo.
 El texto de cada mensaje pasa del formato del foro (BBCode) al del chat con `bbcode.js`: negritas, cursivas, citas con
 quién las escribió, listas, tablas, enlaces, videos, menciones y los adjuntos donde estaban. Lo que el chat no tiene
 (tamaños, fuentes, colores, centrado) se saca y queda el texto; el original está en `foro_viejo_nodos`.
+
+## En la app
+
+Los foros no se mezclan con los canales del chat: el botón "Foro" de la columna de la izquierda abre la portada del
+foro (cada foro con sus números y lo último escrito, y los temas con actividad más reciente) y la lista de la izquierda
+pasa a ser la de los foros (`haven/public/js/modules/cv-foro.js`, `haven/src/foro.js`). Un tema se lee desde el
+principio, con su primer mensaje como una respuesta más. Las direcciones del foro viejo (`/node/123`,
+`/forum/.../123-titulo`, `?p=456`) llevan a su tema y a su respuesta. Los me gusta y los votos de quien todavía no tiene
+cuenta se ven igual que en el foro viejo: se suman al mostrarlos (`foro_viejo_megusta`, `foro_viejo_votos`).

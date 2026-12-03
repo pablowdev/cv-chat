@@ -35,7 +35,12 @@ function migrateForumVotes(db, addColumn) {
 function totalsOf(db, messageId) {
   const r = db.prepare(`SELECT COALESCE(SUM(value = 1), 0) AS likes, COALESCE(SUM(value = -1), 0) AS dislikes
     FROM forum_votes WHERE message_id = ?`).get(messageId);
-  return { likes: r.likes, dislikes: r.dislikes };
+  return { likes: r.likes + (viejos(db, [messageId]).get(messageId) || 0), dislikes: r.dislikes };
+}
+
+// CV Chat: los me gusta del foro viejo de quien todavia no tiene cuenta, sumados a los de cada tema (src/foro.js)
+function viejos(db, ids) {
+  try { return require('./foro').megustaTemas(db, ids); } catch (err) { console.warn('[foro] me gusta viejos:', err.message); return new Map(); }
 }
 
 // Map of message id to { likes, dislikes, mine } for a page of topics, where
@@ -51,6 +56,12 @@ function votesFor(db, userId, ids) {
   for (const r of db.prepare(`SELECT message_id, value FROM forum_votes WHERE user_id = ? AND message_id IN (${ph})`).all(userId, ...ids)) {
     const v = out.get(r.message_id);
     if (v) v.mine = r.value;
+  }
+  // CV Chat: mas los me gusta del foro viejo de quien todavia no tiene cuenta
+  for (const [id, n] of viejos(db, ids)) {
+    const v = out.get(id) || { likes: 0, dislikes: 0, mine: 0 };
+    v.likes += n;
+    out.set(id, v);
   }
   return out;
 }

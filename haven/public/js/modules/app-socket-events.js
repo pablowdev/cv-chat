@@ -78,7 +78,8 @@ _listenFeatureEvents() {
       // en el cuadro siguiente: aviso.js les agrega enseguida etiquetas, tarjetas y avatares, y crecen (quedaba unos
       // 250px arriba del final). No si se abrio para ir a una respuesta (_threadJumpToMention elige donde)
       data.messages.forEach(msg => this._appendThreadMessage(msg, { batch: true }));
-      container.scrollTop = container.scrollHeight;
+      // (un tema del foro se lee desde el principio: arriba, con su primer mensaje; cv-foro.js)
+      container.scrollTop = this._foroEsTema?.(data.parentId) && !this._threadJumpTarget ? 0 : container.scrollHeight;
       if (data.page && !this._threadJumpTarget) {
         requestAnimationFrame(() => { if (container.isConnected && String(this._activeThreadParent) === String(data.parentId)) container.scrollTop = container.scrollHeight; });
       }

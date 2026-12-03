@@ -4881,5 +4881,19 @@
     "title": "Novedades de Haven {{version}}",
     "settings_hint": "En Ajustes > Novedades eliges cuándo aparece.",
     "unavailable": "Las notas de la versión no están disponibles en este servidor."
+  },
+  "cv_foro": {
+    "title": "Foro",
+    "home": "Portada",
+    "forums": "Foros",
+    "recent": "Temas con actividad reciente",
+    "loading": "Cargando el foro…",
+    "error": "No se pudo cargar el foro.",
+    "retry": "Probar de nuevo",
+    "none": "Todavía no hay foros.",
+    "topics": "temas",
+    "topic_one": "tema",
+    "reply_word": "respuestas",
+    "reply_word_one": "respuesta"
   }
 }

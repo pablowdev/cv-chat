@@ -7193,11 +7193,14 @@ document.addEventListener('pointerdown', (ev) => {
     }
 
     const showDms = (on) => {
+      // (en el foro de CV Chat, sin los mensajes a la vista, el marcado es el foro: cv-foro.js)
+      const foro = !on && !!(window.app && window.app._foroSeccion);
       sb.classList.toggle('puente-ver-dms', on);
       dm.classList.toggle('active', on);
-      srv.classList.toggle('active', !on);
+      srv.classList.toggle('active', !on && !foro);
       if (pcDm) pcDm.classList.toggle('active', on);
-      if (home) home.classList.toggle('puente-inactivo', on);
+      if (home) home.classList.toggle('puente-inactivo', on || foro);
+      document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', foro));
       const list = document.getElementById('dm-list');
       if (on && list && list.style.display === 'none') document.getElementById('dm-toggle-header')?.click();
     };
@@ -16299,7 +16302,9 @@ var puenteSinUbicacion = (function () {
   })();
 })();
 // El foro adentro de CV Chat: un boton debajo del Marketplace y los Juegos (en la columna de la izquierda)
-// lo abre aca mismo, como esas dos paginas. El foro se ve sin la barra de la web (barra.js lo reconoce por
+// lo abre aca mismo, como esas dos paginas. Desde diciembre de 2026 el foro es de CV Chat (los foros de
+// haven/public/js/modules/cv-foro.js): cuando hay foros, el boton y las direcciones del foro (las del foro viejo
+// tambien) van ahi, y en esta ventana queda la web. El foro se ve sin la barra de la web (barra.js lo reconoce por
 // el nombre "cv-foro"); "Mensajes" del foro abre los mensajes directos de aca. En la misma ventana se ven
 // la wiki, Full Fat Search y el resto de la web (los enlaces del foro, de la web y de los mensajes), y lo
 // que en esas paginas lleva al chat se abre aca sin recargar: un canal o un mensaje, o #circulo-vicioso.
@@ -16326,12 +16331,25 @@ var puenteSinUbicacion = (function () {
 
   let page = null;
   const abierto = () => !!(page && !page.hidden);
+  // El foro de CV Chat, si esta persona tiene foros (cv-foro.js)
+  const nativo = () => !!(window.app && typeof window.app._foroHay === 'function' && window.app._foroHay());
   function cerrar() {
     if (page) page.hidden = true;
-    document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.remove('active'));
+    const enForo = !!(window.app && window.app._foroSeccion);
+    document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', enForo));
   }
   // ruta: del foro ("/node/123") o una direccion entera del foro o de la web
   function abrir(ruta) {
+    // Lo del foro (el boton, una ruta o una direccion del foro): al foro de CV Chat
+    let delForo = !ruta || (typeof ruta === 'string' && ruta.startsWith('/'));
+    if (ruta && /^https:\/\//.test(ruta)) { try { delForo = new URL(ruta).origin === FORO; } catch { delForo = false; } }
+    if (delForo && nativo()) {
+      if (abierto()) cerrar();
+      try { if (window.puenteJuegos && window.puenteJuegos.abierto()) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }
+      try { if (window.puenteMercado && window.puenteMercado.abierto()) { let n = 0; while (window.puenteMercado.abierto() && n++ < 20) window.puenteMercado.atras(); } } catch { /* sigue */ }
+      Promise.resolve(window.app._foroAbrir(ruta || null)).catch((err) => console.warn('[puente] foro:', err));
+      return;
+    }
     let dir = null;
     if (ruta && /^https:\/\//.test(ruta)) { try { const u = new URL(ruta); if (nuestro(u.origin)) dir = u.href; } catch { /* no */ } if (!dir) return; }
     else if (ruta) dir = FORO + ruta;
@@ -16380,7 +16398,8 @@ var puenteSinUbicacion = (function () {
     const ch = (app.channels || []).find(c => c && !c.is_dm && String(c.name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() === 'circulo-vicioso');
     if (ch && app.currentChannel !== ch.code) app.switchChannel(ch.code);
   }
-  window.puenteForo = { abierto, abrir, cerrar };
+  // (abierto: esta ventana; enSeccion: el foro de CV Chat)
+  window.puenteForo = { abierto, abrir, cerrar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
 
   function botones() {
     const mk = (cls) => {
@@ -16388,7 +16407,7 @@ var puenteSinUbicacion = (function () {
       b.innerHTML = ICONO;
       // el icono propio del foro (/puente/icono-foro.webp, no va al repositorio); si no esta, el dibujo
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-foro.webp?v=1'; }
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (abierto()) cerrar(); else abrir(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (nativo()) abrir(); else if (abierto()) cerrar(); else abrir(); });
       return b;
     };
     const after = (a, b, c) => document.querySelector(a) || document.querySelector(b) || document.querySelector(c);
@@ -16440,9 +16459,13 @@ var puenteSinUbicacion = (function () {
       e.preventDefault(); e.stopPropagation();
       abrir(u.href);
     }, true);
-    // /app?foro (o ?foro=/node/123): abre el foro aca
+    // /app?foro (o ?foro=/node/123): abre el foro aca (el de CV Chat apenas llegan los canales)
     const q = new URLSearchParams(location.search);
-    if (q.has('foro')) { const r = q.get('foro'); setTimeout(() => abrir(r && r.startsWith('/') ? r : '/'), 1500); }
+    if (q.has('foro')) {
+      const r = q.get('foro');
+      const ir = (n) => { if (nativo() || n > 20) abrir(r && r.startsWith('/') ? r : '/'); else setTimeout(() => ir(n + 1), 500); };
+      setTimeout(() => ir(0), 1500);
+    }
   })();
 })();
 // Crear un canal desde su categoria, como en Discord: un "+" al lado del nombre de la categoria (solo para
@@ -16838,6 +16861,7 @@ var puenteSinUbicacion = (function () {
       if (window.puenteForo && window.puenteForo.abierto()) return 'foro';
       if (window.puenteMercado && window.puenteMercado.abierto()) return 'mercado';
       if (window.puenteJuegos && window.puenteJuegos.abierto()) return 'j:' + (window.puenteJuegos.juego ? window.puenteJuegos.juego() : 'juegos');
+      if (window.app && window.app._foroSeccion) return 'foro';
       if (document.getElementById('puente-miembros')) return 'miembros';
       const app = window.app;
       const ch = app && app.currentChannel && (app.channels || []).find(c => c && c.code === app.currentChannel);

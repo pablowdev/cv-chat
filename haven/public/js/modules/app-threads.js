@@ -282,7 +282,8 @@ _openThread(parentId) {
   // (CV Chat: de a una pagina; para ir a una respuesta que te nombro, el hilo entero, que puede estar mas atras)
   this._threadHasMore = false;
   this._threadLoadingOlder = false;
-  this.socket.emit('get-thread-messages', this._threadJumpTarget ? { parentId } : { parentId, limit: THREAD_PAGE });
+  // (y un tema del foro, entero: se lee desde el principio)
+  this.socket.emit('get-thread-messages', this._threadJumpTarget || this._foroEsTema?.(parentId) ? { parentId } : { parentId, limit: THREAD_PAGE });
 
   // Update header
   const msgEl = document.querySelector(`[data-msg-id="${parentId}"]`);

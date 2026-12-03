@@ -363,7 +363,8 @@ async function deshacer() {
     const code = db.prepare('SELECT code FROM channels WHERE id = ?').get(id).code;
     if (f.tags.length) { c.emitir('set-forum-tags', { code, tags: f.tags.map((name) => ({ name })) }); await espera(200); }
     try { await c.pedir('set-forum-votes', { code, mode: 'likes' }); } catch (e) { console.log('votos', f.nombre, e.message); }
-    db.prepare('UPDATE channels SET cleanup_exempt = 1 WHERE id = ?').run(id);
+    // Que no se borre solo, sin voz, transmisiones ni musica (como los canales del chat) y en el orden del foro viejo
+    db.prepare('UPDATE channels SET cleanup_exempt = 1, voice_enabled = 0, streams_enabled = 0, music_enabled = 0, position = ? WHERE id = ?').run(plan.foros.indexOf(f), id);
     canalDe.set(f.nodeid, id);
   }
   c.cerrar();

@@ -5299,5 +5299,19 @@
     "title": "What's new in Haven {{version}}",
     "settings_hint": "Settings > What's New picks which updates show this.",
     "unavailable": "The release notes aren't available on this server."
+  },
+  "cv_foro": {
+    "title": "Forum",
+    "home": "Home",
+    "forums": "Forums",
+    "recent": "Recently active topics",
+    "loading": "Loading the forum…",
+    "error": "Could not load the forum.",
+    "retry": "Try again",
+    "none": "No forums yet.",
+    "topics": "topics",
+    "topic_one": "topic",
+    "reply_word": "replies",
+    "reply_word_one": "reply"
   }
 }

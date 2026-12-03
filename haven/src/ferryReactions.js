@@ -61,6 +61,8 @@ function mergeInto(db, messageIds, reactionMap) {
     // Haven's own reactions still show; only the Discord ones are missing.
     console.warn('[ferry] could not read Discord reactions:', err.message);
   }
+  // CV Chat: los me gusta del foro viejo de quien todavia no tiene cuenta, en las respuestas del foro (src/foro.js)
+  try { require('./foro').megustaEnReacciones(db, messageIds, reactionMap); } catch (err) { console.warn('[foro] me gusta viejos:', err.message); }
   return reactionMap;
 }
 

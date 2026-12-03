@@ -91,6 +91,8 @@ const registerChannelAddAll = require('./channelAddAll');
 const registerChannelMerge = require('./channelMerge');
 const registerMessageNsfw = require('./messageNsfw');
 const registerBlockedNames = require('./blockedNames');
+// CV Chat: la portada del foro y las direcciones del foro viejo (./foro.js)
+const registerForo = require('./foro');
 const createLiveAccess = require('./liveAccess');
 const { createMemberView } = require('../memberView');
 // CV Chat: lo de CV Chat sobre lo que llega por el socket (../cvchat.js)
@@ -2915,6 +2917,8 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerChannelMerge(socket, ctx);
     registerMessageNsfw(socket, ctx);
     registerBlockedNames(socket, ctx);
+    // CV Chat: el foro (./foro.js)
+    registerForo(socket, ctx);
 
     // ── Disconnect handler ────────────────────────────────
     // Socket.IO hands us why the socket went away, and throwing that away made
