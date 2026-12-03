@@ -139,7 +139,10 @@ _foroLeerRuta(ruta) {
   let u;
   try { u = new URL(String(ruta), 'https://foro.invalid'); } catch { return null; }
   const p = u.pathname.replace(/\/+$/, '');
-  let m = /^\/tema\/(\d+)$/.exec(p);
+  // (la web del foro: /tema/123-titulo; y ?pagina=N o #r456, una respuesta)
+  let m = /^\/tema\/(\d+)(?:-[^/]*)?$/.exec(p);
+  const resp = /^#r(\d+)$/.exec(u.hash);
+  if (m && resp) return { mensaje: Number(resp[1]) };
   if (m) return { mensaje: Number(m[1]) };
   // Una respuesta del foro viejo: ?p=456 o #post456
   const post = /^\d+$/.test(u.searchParams.get('p') || '') ? u.searchParams.get('p') : (/^#post(\d+)$/.exec(u.hash) || [])[1];

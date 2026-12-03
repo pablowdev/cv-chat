@@ -657,6 +657,9 @@ app.use((req, res, next) => {
 // Disable Express version disclosure
 app.disable('x-powered-by');
 
+// CV Chat: la web publica del foro (foro.<dominio>, que Caddy pasa a /cvforo/...): src/foroWeb.js
+app.use('/cvforo', require('./src/foroWeb').router());
+
 // ── Body Parsing with size limits ────────────────────────
 // Global limit bumped to 128kb so legit large-but-bounded payloads like the
 // per-user saved server list (PUT /api/auth/user-servers, ~40kb at 100+
