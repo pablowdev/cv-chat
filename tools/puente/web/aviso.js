@@ -8888,6 +8888,18 @@ document.addEventListener('pointerdown', (ev) => {
 
   function onPaste(e) {
     if (!alive) return;
+    // Fotos y archivos: directo a la cola de Haven (como su pegar del cuadro; un enlace solo sigue siendo un enlace).
+    // Firefox no le pasa los archivos del portapapeles al evento armado a mano de abajo, asi que ahi no se podian pegar
+    const cd = e.clipboardData;
+    let archivos = [];
+    try { archivos = cd ? Array.from(cd.items || []).filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean) : []; } catch { archivos = []; }
+    if (!archivos.length && cd && cd.files && cd.files.length) archivos = Array.from(cd.files);
+    const soloEnlace = /^https?:\/\/\S+$/i.test(((cd && cd.getData('text/plain')) || '').trim());
+    if (archivos.length && !soloEnlace && window.app && typeof window.app._queueComposerFiles === 'function') {
+      e.preventDefault();
+      window.app._queueComposerFiles(archivos);
+      return;
+    }
     syncSelToTa(true);
     flushInput();
     const before = getVal();
