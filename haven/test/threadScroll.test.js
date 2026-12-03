@@ -91,7 +91,8 @@ test('only a live reply goes through the rule; loading a thread lands at its end
   // panel al fondo una sola vez; una respuesta suelta sigue bajando sola
   assert.match(threads, /if \(opts\.live && this\._threadAfterLiveReply\) this\._threadAfterLiveReply\(container, gapBefore, msg\);\n\s*else if \(!opts\.batch\) container\.scrollTop = container\.scrollHeight;/);
   const ev = read('public/js/modules/app-socket-events.js');
-  assert.match(ev, /this\._appendThreadMessage\(msg, \{ batch: true \}\)\);\n\s*container\.scrollTop = container\.scrollHeight;/);
+  // CV Chat: un hilo queda al final; un tema del foro, arriba (se lee desde el principio: cv-foro.js)
+  assert.match(ev, /this\._appendThreadMessage\(msg, \{ batch: true \}\)\);\n\s*\/\/[^\n]*\n\s*container\.scrollTop = this\._foroEsTema\?\.\(data\.parentId\) && !this\._threadJumpTarget \? 0 : container\.scrollHeight;/);
   assert.match(ev, /this\._appendThreadMessage\(data\.message, \{ live: true \}\);/);
   assert.match(ev, /this\._resetThreadJump\?\.\(\);/);
   assert.match(read('public/app.html'), /id="thread-jump-latest"/);

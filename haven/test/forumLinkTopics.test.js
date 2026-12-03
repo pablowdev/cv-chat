@@ -79,7 +79,8 @@ test('cards and the open topic use the proxy and the chat link cards', () => {
   assert.match(forumSrc, /this\._lazySrcAttr\(this\._imgSrcAttr\(thumb\)\)/, 'card picture goes through the media proxy');
   assert.match(forumSrc, /thread-forum-thumb"><img \$\{this\._imgSrcAttr\(thumb\)\}/, 'topic header picture goes through the media proxy');
   assert.match(forumSrc, /this\._forumLoadLinkPreview\(msg\);/);
-  assert.match(forumSrc, /container\.prepend\(body\);\s*\/\/[^\n]*\n\s*this\._fetchLinkPreviews\?\.\(body\);/);
+  // CV Chat: el primer mensaje va adentro de su fila (con quien lo escribio: cv-foro.js) y despues, igual, la tarjeta
+  assert.match(forumSrc, /container\.prepend\(this\._foroTemaFila\?\.\(topic, body\) \|\| body\);\s*\/\/[^\n]*\n\s*this\._fetchLinkPreviews\?\.\(body\);/);
 });
 
 test('the server reads YouTube links and asks oEmbed for their title and thumbnail', () => {
