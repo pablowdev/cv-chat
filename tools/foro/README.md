@@ -51,3 +51,10 @@ pasa a ser la de los foros (`haven/public/js/modules/cv-foro.js`, `haven/src/for
 principio, con su primer mensaje como una respuesta más. Las direcciones del foro viejo (`/node/123`,
 `/forum/.../123-titulo`, `?p=456`) llevan a su tema y a su respuesta. Los me gusta y los votos de quien todavía no tiene
 cuenta se ven igual que en el foro viejo: se suman al mostrarlos (`foro_viejo_megusta`, `foro_viejo_votos`).
+
+## Abrirlo a todos
+
+El pasaje crea los foros privados (solo los administradores los ven). Para abrirlos, `abrir.js` (`MODO=ver`, `abrir` o
+`cerrar`, adentro del contenedor de Haven): públicos y con todos adentro (las cuentas nuevas se suman solas a los canales
+públicos), o privados otra vez. La web pública del foro (`foro.<dominio>`, `haven/src/foroWeb.js`) muestra solo los foros
+públicos; Caddy le pasa todo ese dominio al chat en `/cvforo` y las fotos en `/uploads`.
