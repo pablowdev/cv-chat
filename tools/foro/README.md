@@ -1,0 +1,44 @@
+# El foro de CV Chat
+
+Desde diciembre de 2026 el foro es parte de CV Chat: cada foro es un foro de Haven (el código de `haven/`), con las
+cuentas, las monedas y los avisos del chat. El foro viejo (vBulletin 5, en foro.circulovicioso.club hasta el 30/11/2026)
+se pasa entero a este foro con lo de esta carpeta.
+
+## Qué se pasa
+
+- Los 11 foros que tienen temas (sin las categorías vacías que solo ordenaban, sin la compra-venta vieja
+  "tejemanejes", que ya está en el Marketplace, y sin blogs, grupos ni mensajes en perfiles).
+- Cada tema con su título, sus etiquetas, su fecha, sus ediciones y sus votos de "me gusta"; cada respuesta en su tema;
+  los comentarios a una respuesta, como respuestas que la citan.
+- Las fotos, galerías y adjuntos (los mismos archivos; a las fotos se les sacan los datos de ubicación, como a cualquier
+  foto que se sube al chat), los videos y enlaces, y las encuestas con sus votos.
+- Quien tiene la cuenta del foro unida a la de CV Chat queda como autor de lo suyo, con su cuenta. Quien es solo del
+  foro no se crea como usuario: sus mensajes se ven con su nombre y su avatar del foro hasta que habilite su cuenta.
+
+Lo original queda guardado tal cual en las tablas `foro_viejo_*` de la base del chat (el texto con su BBCode, los
+números del foro viejo, los me gusta, los votos, las etiquetas, las suscripciones, las ediciones y las personas). Sirve
+para exportar el foro entero a otro sistema, para que los enlaces viejos lleven a su tema nuevo y para que cada persona
+reclame lo suyo.
+
+## Cómo se hace
+
+1. **La base del foro viejo, aislada.** Se carga un respaldo de la base del foro (`foro-db_<fecha>.sql.zst`, en el
+   respaldo diario) en un MariaDB sin red (`foro-migra-db`). Se usa una copia de antes del 29/11/2026.
+2. **La exportación** (`deploy/foro/migrar/exportar.sh`, como root en el servidor): deja en
+   `/opt/foro-migra/export/foro-v1` un archivo JSON por línea de cada cosa, los archivos y los avatares, sin contraseñas,
+   IP ni cumpleaños. Cada texto lleva su huella (MD5) para comprobar que salió idéntico.
+3. **El pasaje** (`importar.js`, adentro del contenedor de Haven, con la exportación copiada a `/data/foro-v1`):
+
+   ```sh
+   docker exec -u node -e DIR=/data/foro-v1 -e MODO=probar haven node /tools/foro/importar.js
+   docker exec -u node -e DIR=/data/foro-v1 -e MODO=hacer haven node /tools/foro/importar.js
+   ```
+
+   `MODO=probar` no escribe nada: arma todo, cuenta y muestra ejemplos (`VER=<números de nodo>`). `MODO=hacer` crea los
+   foros (privados, solo para los admins, salvo `ABRIR=1`) y escribe todo. `MODO=deshacer` borra todo lo pasado (los
+   mensajes, los foros, los archivos y las tablas `foro_viejo_*`) y deja el chat como estaba. Se puede correr de nuevo:
+   lo que ya está no se repite.
+
+El texto de cada mensaje pasa del formato del foro (BBCode) al del chat con `bbcode.js`: negritas, cursivas, citas con
+quién las escribió, listas, tablas, enlaces, videos, menciones y los adjuntos donde estaban. Lo que el chat no tiene
+(tamaños, fuentes, colores, centrado) se saca y queda el texto; el original está en `foro_viejo_nodos`.
