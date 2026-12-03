@@ -3,10 +3,11 @@
 //  - Un rato para volver. Haven borra la cuenta de invitado 5 segundos despues de su ultima conexion (#5381,
 //    socketHandlers/index.js): en el celular alcanzaba con irse a WhatsApp a pasar el enlace de la mesa, o con una
 //    recarga lenta, para volver y encontrarse afuera, con otro nombre y sin la mesa. Ahora se borra recien si pasan
-//    30 minutos sin que vuelva: el borrado de Haven (su DELETE, siempre el mismo) no hace nada, y lo hace esto cada
-//    minuto, igual que Haven (los mensajes protegidos quedan sin autor). Tambien los que quedaron de antes de un
-//    reinicio (con el de Haven, si se reiniciaba en esos 5 segundos, la cuenta quedaba para siempre). Las mesas
-//    tienen sus propios plazos (invitados-fuera.js).
+//    30 minutos sin que vuelva: en ese momento Haven, en vez de borrarla, avisa aca (seFue, por src/cvchat.js), y esto
+//    la borra cada minuto, igual que Haven (los mensajes protegidos quedan sin autor). Tambien los que quedaron de
+//    antes de un reinicio (con el de Haven, si se reiniciaba en esos 5 segundos, la cuenta quedaba para siempre).
+//    Hasta el 3/12/2026 esto envolvia db.prepare para que el DELETE de Haven no hiciera nada. Las mesas tienen sus
+//    propios plazos (invitados-fuera.js).
 //
 //  - "Quedate con este nombre": el invitado pasa a ser una cuenta, con el mismo nombre, sin salir de donde esta
 //    (la misma cuenta, asi sigue en su mesa). Pide lo mismo que el registro: email (email.js; le llega el mail para
@@ -20,8 +21,8 @@
 'use strict';
 
 const GRACIA_MS = 30 * 60e3;
-const SQL_HAVEN = 'DELETE FROM users WHERE id = ? AND is_guest = 1'; // (el de Haven, tal cual)
 let db, io, log = () => {}, warn = () => {};
+let listo = false;
 const fuera = new Map(); // id del invitado -> desde cuando no tiene ninguna conexion
 
 function conectados() {
@@ -30,16 +31,14 @@ function conectados() {
   return s;
 }
 
-// El borrado de Haven no hace nada: anota desde cuando no esta (lo borra barrer, si no vuelve)
-function margen() {
-  const prepare = db.prepare;
-  if (prepare.__puenteInvitados) return;
-  const envuelto = function (sql, ...rest) {
-    if (sql === SQL_HAVEN) return { run: (id) => { if (!fuera.has(Number(id))) fuera.set(Number(id), Date.now()); return { changes: 0, lastInsertRowid: 0 }; } };
-    return prepare.call(this, sql, ...rest);
-  };
-  envuelto.__puenteInvitados = true;
-  db.prepare = envuelto;
+// Haven avisa que un invitado se fue (src/cvchat.js, invitadoSeFue: 5 segundos despues de su ultima conexion), en vez de
+// borrarlo: se anota desde cuando no esta (lo borra barrer, si no vuelve). true: se ocupa esto; false (hasta que
+// arranca): lo borra Haven, como siempre.
+function seFue(id) {
+  if (!listo) return false;
+  const n = Number(id);
+  if (!fuera.has(n)) fuera.set(n, Date.now());
+  return true;
 }
 
 function borrar(g) {
@@ -153,9 +152,9 @@ async function handle(req, res, p, u, h) {
 function setup(ctx) {
   ({ db, io } = ctx);
   log = ctx.log || log; warn = ctx.warn || warn;
-  margen();
+  listo = true;
   setInterval(() => { try { barrer(); } catch (err) { warn('invitados:', err.message); } }, 60e3).unref();
   log(`invitados: tienen ${GRACIA_MS / 60e3} minutos para volver antes de que se borre su nombre`);
 }
 
-module.exports = { setup, handle, _test: { barrer, fuera, GRACIA_MS, SQL_HAVEN } };
+module.exports = { setup, handle, seFue, _test: { barrer, fuera, GRACIA_MS } };

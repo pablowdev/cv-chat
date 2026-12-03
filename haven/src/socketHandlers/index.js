@@ -2960,6 +2960,9 @@ function setupSocketHandlers(io, db, opts = {}) {
             if (s.user && s.user.id === guestId) { stillOnline = true; break; }
           }
           if (stillOnline) return;
+          // CV Chat: el invitado tiene un rato para volver. Si CV Chat se ocupa (tools/puente/invitados.js), lo borra
+          // recien si no vuelve, de la misma manera (los mensajes protegidos quedan sin autor); si no, Haven, como siempre.
+          if (cvchat.invitadoSeFue(guestId)) return;
           try {
             // Protected messages outlive the guest, unattributed, the way an
             // account deletion keeps them.

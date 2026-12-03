@@ -188,6 +188,16 @@ function preferencias(payload) {
   try { return sockets.preferencias(payload) || payload; } catch (err) { console.warn('[puente] preferencias:', err.message); return payload; }
 }
 
+// Un invitado que se fue (src/socketHandlers/index.js: 5 segundos despues de su ultima conexion, si no volvio): CV Chat
+// le da un rato para volver, y lo borra si no vuelve (tools/puente/invitados.js). true si CV Chat se ocupa; false (todavia
+// no arranco, o algo fallo): lo borra Haven, como siempre.
+function invitadoSeFue(id) {
+  try { return modulo('invitados.js').seFue(id) === true; } catch (err) {
+    if (err.code !== 'MODULE_NOT_FOUND') console.warn('[puente] invitados:', err.message);
+    return false;
+  }
+}
+
 // El nombre de la app (el del servidor, o PUENTE_TITULO), para lo que se ve afuera del chat (la app de codigos...).
 // null hasta que arranca el puente.
 function nombre() {
@@ -206,4 +216,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, conexion, paquete, resultadosBusqueda, historial, preferencias, Difusion, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, conexion, paquete, resultadosBusqueda, historial, preferencias, Difusion, invitadoSeFue, nombre, direccion, sinAvisoSolicitudes, DIR };
