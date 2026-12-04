@@ -107,7 +107,21 @@ import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
 import ForoMethods from './modules/cv-foro.js?v=cv6';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
-import CvBaseMethods from './modules/cv-base.js?v=cv1';
+import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv1';
+// CV Chat: las partes que estaban en aviso.js, en el mismo orden (cada una se anota y arranca con arrancarTemprano)
+import './modules/cv-comun.js?v=cv1';
+import './modules/cv-inicio.js?v=cv1';
+import './modules/cv-videos.js?v=cv1';
+import './modules/cv-toques.js?v=cv1';
+import './modules/cv-pc.js?v=cv1';
+import './modules/cv-cuadro.js?v=cv1';
+import './modules/cv-club.js?v=cv1';
+import './modules/cv-canales.js?v=cv1';
+import './modules/cv-miembros.js?v=cv1';
+import './modules/cv-actividad.js?v=cv1';
+import './modules/cv-buscar.js?v=cv1';
+import './modules/cv-mas.js?v=cv1';
+import './modules/cv-hojas.js?v=cv1';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv4';
@@ -746,6 +760,10 @@ Object.assign(HavenApp.prototype,
   ChannelTypeMethods,
   MentionsMethods,
 );
+
+// CV Chat: las partes propias que estaban en aviso.js arrancan aca, donde corria aviso.js: antes de que este la app
+// (la esperan ellas). Ver cv-base.js
+arrancarTemprano();
 
 // ── Boot ───────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {

@@ -9,11 +9,52 @@
 //    nunca se habia puesto. Momentos:
 //      'antes-de-cambiar' (codigo)            antes de cambiar de canal; devolver false lo frena (y no sigue nadie mas)
 //      'cambio' (codigo, anterior, promesa)   ya cambiado (lo de una vez; la promesa termina con el historial pedido)
-//      'bienvenida' ()                        Haven va a mostrar "Bienvenido": devolver false la evita
-//  - _cvArrancar(): arranca las partes propias, de a una y en orden (si una falla, las demas siguen). La llama app.js
-//    apenas esta la app.
+//      'bienvenida-mostrada' ()               Haven mostro "Bienvenido" (no habia canal abierto)
+//    Las funciones corren con this = la app.
+//  - Dos arranques, en el orden de las partes:
+//      cvTemprano(nombre, fn): las partes que estaban en aviso.js y pasaron tal cual. Corren donde corria aviso.js, antes
+//        de que este la app (la esperan ellas, como antes): asi lo suyo (estilos, escuchas de la pagina) queda en el
+//        mismo orden que antes respecto de Haven. app.js llama arrancarTemprano() apenas carga.
+//      _cvArrancar(): las partes escritas sobre la app (this = la app). Las llama app.js apenas esta la app.
+//    Cada parte va aparte: si una falla, las demas siguen.
+// El registro es uno solo para todo (window.__cv), asi da igual desde que archivo se use.
 
-// Las partes, en el orden en que estaban en aviso.js
+// (en las pruebas de Haven, que corren en Node, no hay window)
+const W = typeof window !== 'undefined' ? window : globalThis;
+const G = W.__cv || (W.__cv = { ganchos: {}, temprano: [], config: null, arrancoTemprano: false });
+
+W.cvConfig = function cvConfig() {
+  if (!G.config) {
+    let c = {};
+    try {
+      const m = typeof document !== 'undefined' && document.querySelector('meta[name="cv-config"]');
+      if (m && m.content) c = JSON.parse(m.content) || {};
+    } catch { c = {}; }
+    G.config = c;
+  }
+  return G.config;
+};
+
+W.cvAl = function cvAl(momento, fn) {
+  if (typeof fn !== 'function') return;
+  (G.ganchos[momento] = G.ganchos[momento] || []).push(fn);
+};
+
+W.cvTemprano = function cvTemprano(nombre, fn) {
+  if (typeof fn !== 'function') return;
+  if (G.arrancoTemprano) { try { fn(); } catch (err) { console.warn('[CV Chat] ' + nombre + ':', err); } return; }
+  G.temprano.push([nombre, fn]);
+};
+
+export function arrancarTemprano() {
+  if (G.arrancoTemprano) return;
+  G.arrancoTemprano = true;
+  for (const [nombre, fn] of G.temprano.splice(0)) {
+    try { fn(); } catch (err) { console.warn('[CV Chat] ' + nombre + ':', err); }
+  }
+}
+
+// Las partes escritas sobre la app, en el orden en que estaban en aviso.js
 const PARTES = [
   '_cvTitulo',          // cv-ventana.js: el titulo de la pestaña ("#canal | servidor")
   '_cvGlobito',         // cv-ventana.js: los no leidos en el icono de la app instalada
@@ -22,26 +63,12 @@ const PARTES = [
 
 export default {
 
-cvConfig() {
-  if (!this._cvConfigLeida) {
-    let c = {};
-    try {
-      const m = document.querySelector('meta[name="cv-config"]');
-      if (m && m.content) c = JSON.parse(m.content) || {};
-    } catch { c = {}; }
-    this._cvConfigLeida = c;
-  }
-  return this._cvConfigLeida;
-},
+cvConfig() { return W.cvConfig(); },
 
-cvAl(momento, fn) {
-  if (typeof fn !== 'function') return;
-  if (!this._cvGanchos) this._cvGanchos = {};
-  (this._cvGanchos[momento] = this._cvGanchos[momento] || []).push(fn);
-},
+cvAl(momento, fn) { W.cvAl(momento, fn); },
 
 _cvAvisar(momento, ...datos) {
-  const lista = this._cvGanchos && this._cvGanchos[momento];
+  const lista = G.ganchos[momento];
   if (!lista) return true;
   for (const fn of lista.slice()) {
     let r;

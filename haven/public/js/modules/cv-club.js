@@ -1,0 +1,563 @@
+// CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
+// cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
+
+// Arriba de la lista de canales: la "Guía del club" y la tarjeta "Ahora en el club" (club.js).
+//  - #bienvenida y #das-deglas salen de la lista: sus mensajes se ven en la Guía, los mismos (con sus
+//    reacciones, que se pueden tocar como en el chat; el enlace al mensaje de las reglas con su
+//    tarjeta, que lleva al original). Los canales siguen existiendo: para cambiar la bienvenida o las
+//    reglas se edita el mensaje ahi (los administradores tienen el atajo en la Guía). Si hay algo
+//    nuevo en esos canales, la fila de la Guía lo marca con un puntito.
+//  - La Guía se abre sola la primera vez que alguien entra a CV Chat en ese dispositivo.
+//  - La categoria "SERVER STATS" (canales que solo mostraban un numero en el nombre) sale de la lista:
+//    la tarjeta muestra quienes estan conectados y alguna mesa esperando rival; tocandola se abre
+//    "El club hoy" (mensajes de hoy, cuantos hay en Discord y en CV Chat, mesas, los que se sumaron).
+cvTemprano('club', function () {
+  const GUIA = [{ canal: 'bienvenida', titulo: 'Bienvenida' }, { canal: 'monedas', titulo: 'Monedas y CV Club' }, { canal: 'das-deglas', titulo: 'Reglas' }];
+  const STATS = /server\s*stats/i;
+  const BIENVENIDA_EN = 'cosas'; // a donde lleva "Darles la bienvenida"
+  // los juegos, de sus fichas (registroJuegos): su dibujito, si sus mesas son de a dos y como sumarse
+  let clubJuegos = [];
+  const fichaClub = (id) => clubJuegos.find((j) => j.id === id) || {};
+  const icono = (id) => fichaClub(id).icono || '🎲';
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^#/, '').trim();
+  const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null && text !== '') n.textContent = text; return n; };
+  const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  // Primera vez en este dispositivo (antes de que se anote el primer canal abierto)
+  let primeraVez = false;
+  try { primeraVez = !localStorage.getItem('puente_ultimo_canal') && !localStorage.getItem('puente_guia_vista'); } catch { /* sin almacenamiento */ }
+
+  let app = null, datos = null, arriba = null, fila = null, tarjeta = null, hoja = null;
+
+  const canalDe = (nombre) => (app.channels || []).find(c => c && !c.is_dm && !c.is_group && norm(c.name) === norm(nombre));
+  const guia = () => GUIA.map(g => { const c = canalDe(g.canal); return c ? { ...g, code: c.code, ch: c } : null; }).filter(Boolean);
+  function ocultos() {
+    const s = new Set(guia().map(g => g.code));
+    for (const c of app.channels || []) if (c && !c.is_dm && STATS.test(String(c.category || ''))) s.add(c.code);
+    return s;
+  }
+  window.puenteClub = { cerrar: () => cerrar(), oculto: (code) => { if (!app) app = window.app; return !!(app && Array.isArray(app.channels) && ocultos().has(code)); } };
+
+  // ── La lista ──
+  function pintar() {
+    const list = document.getElementById('channel-list');
+    if (!list) return;
+    const fuera = ocultos();
+    const porCat = new Map();
+    for (const it of list.querySelectorAll('.channel-item[data-code]')) {
+      const o = fuera.has(it.dataset.code);
+      if (it.classList.contains('puente-oculto') !== o) it.classList.toggle('puente-oculto', o);
+      const cat = it.dataset.catGroup;
+      if (cat != null) { const v = porCat.get(cat) || { todos: 0, fuera: 0 }; v.todos++; if (o) v.fuera++; porCat.set(cat, v); }
+    }
+    for (const h of list.querySelectorAll('.category-label[data-category]')) {
+      const v = porCat.get(h.dataset.category);
+      const o = !!(v && v.todos && v.todos === v.fuera);
+      if (h.classList.contains('puente-oculto') !== o) h.classList.toggle('puente-oculto', o);
+    }
+    if (!guia().length && !datos) return;
+    if (!arriba) armarArriba();
+    if (list.firstElementChild !== arriba) list.insertBefore(arriba, list.firstChild);
+    // Algo nuevo en la bienvenida o las reglas: el puntito
+    const nuevo = guia().some(g => (app.unreadCounts && app.unreadCounts[g.code]) > 0);
+    fila.classList.toggle('puente-guia-nuevo', nuevo);
+    fila.hidden = !guia().length;
+  }
+
+  function armarArriba() {
+    arriba = el('div', 'puente-club-arriba');
+    fila = el('button', 'puente-guia-fila');
+    fila.type = 'button';
+    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-sub', 'bienvenida, monedas y reglas'), el('span', 'puente-guia-punto'));
+    fila.addEventListener('click', abrirGuia);
+    tarjeta = el('div', 'puente-club-tarjeta');
+    tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
+    tarjeta.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) return; abrirHoy(); });
+    tarjeta.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirHoy(); });
+    arriba.append(fila, tarjeta);
+  }
+
+  function foto(p, cls) {
+    const c = el('span', 'puente-club-foto' + (cls ? ' ' + cls : ''));
+    if (p && p.foto) { const i = el('img'); i.src = p.foto; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); c.textContent = inicial(p); }; c.append(i); }
+    else c.textContent = inicial(p);
+    if (p && p.nombre) c.title = p.nombre;
+    return c;
+  }
+  const inicial = (p) => String((p && p.nombre) || '?').trim().charAt(0).toUpperCase() || '?';
+  const mesaTexto = (m) => m.quien + (fichaClub(m.juego).jugadores === 2 ? ' espera rival' : ' espera jugadores');
+  // (una mesa que espera rival: el boton pregunta si jugar o mirar, en la ventanita)
+  function entrar(m) { const b = el('button', 'puente-club-entrar', 'Entrar'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); ventanaMesa(m, true); }); return b; }
+  // Abre un enlace del club aca mismo (lo agarra el que abre las mesas de los juegos); antes cierra la hoja de "El club hoy" si estaba abierta
+  const irA = (href) => { cerrar(); const a = document.createElement('a'); a.href = href; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
+  // Sumarse a una mesa que espera rival: el evento de cada juego, y despues se abre la mesa
+  function jugar(x, boton, cerrar) {
+    const s = window.app && window.app.socket, ev = (fichaClub(x.juego).eventos || {}).unirse;
+    let id = null; try { id = new URL(x.enlace, location.origin).searchParams.get(x.juego); } catch { /* sin id */ }
+    if (!s || !s.connected || !ev || !id) { if (cerrar) cerrar(); irA(x.enlace); return; }
+    boton.disabled = true;
+    s.emit(ev, { id }, (r) => {
+      boton.disabled = false;
+      if (r && r.error) { try { window.app._showToast(r.error, 'error'); } catch { /* sin aviso */ } return; }
+      if (cerrar) cerrar();
+      irA(x.enlace);
+    });
+  }
+
+  // BACITY: quienes andan por la ciudad ahora (un renglon, con "Entrar"; el servidor lo manda solo a quien puede entrar)
+  const ciudadLista = (b, max) => {
+    const nom = (b.quienes || []).map(q => q.nombre), inv = b.invitados | 0;
+    const partes = nom.slice(0, max), resto = nom.length - partes.length + inv;
+    if (resto > 0) partes.push(partes.length ? (resto === 1 ? '1 más' : resto + ' más') : (resto === 1 ? '1 invitado' : resto + ' invitados'));
+    return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : (partes[0] || 'alguien');
+  };
+  // Los lugares donde se "anda" (BACITY y CV Hotel): como se dicen
+  const LUGAR = {
+    bacity: { fila: ['anda', 'andan', 'por la ciudad'], ventana: 'en la ciudad ahora', sub: ['Anda', 'Andan'], link: 'Entrar a la ciudad ›', ico: '🏙️' },
+    hotel: { fila: ['está', 'están', 'en el hotel'], ventana: 'en el hotel ahora', sub: ['Está', 'Están'], link: 'Entrar al hotel ›', ico: '🏨' },
+    cs16: { fila: ['está', 'están', 'en Dust2'], ventana: 'en Dust2 ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a la partida ›', ico: '🎯' },
+  };
+  const lugar = (b) => LUGAR[b.juego] || LUGAR.bacity;
+  const lugares = () => [datos && datos.bacity, datos && datos.hotel, datos && datos.cs16].filter(b => b && b.gente > 0 && b.enlace);
+  function filaCiudad(b) {
+    if (!b || !(b.gente > 0) || !b.enlace) return null;
+    const L = lugar(b);
+    const r = el('div', 'puente-club-mesa puente-club-ciudad');
+    const t = el('span', 'puente-club-mesa-txt');
+    t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + ciudadLista(b, 3) + ' ' + (b.gente === 1 ? L.fila[0] : L.fila[1]) + ' ' + L.fila[2]));
+    const a = el('button', 'puente-club-entrar', 'Entrar'); a.type = 'button'; a.title = 'Entrar a ' + b.nombre;
+    r.append(el('span', 'puente-club-mesa-ico', fichaClub(b.juego).icono || L.ico), t, a);
+    // tocar el renglon (o su boton): primero la ventanita con quienes estan, y ahi Entrar o Cerrar
+    r.title = 'Ver quiénes están';
+    r.addEventListener('click', (e) => { e.stopPropagation(); ventanaCiudad(b); });
+    return r;
+  }
+  function ventanaCiudad(b) {
+    document.querySelector('.puente-club-ventana-fondo')?.remove();
+    const fondo = el('div', 'puente-club-ventana-fondo');
+    const v = el('div', 'puente-club-ventana');
+    v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', b.nombre);
+    const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', esc);
+    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+    const cab = el('div', 'puente-club-ventana-cab');
+    const L = lugar(b);
+    cab.append(el('span', 'puente-club-ventana-ico', fichaClub(b.juego).icono || L.ico), el('span', 'puente-club-ventana-t', b.nombre));
+    v.append(cab);
+    v.append(el('div', 'puente-club-ventana-s', (b.gente === 1 ? '1 persona' : b.gente + ' personas') + ' ' + L.ventana));
+    v.append(el('div', 'puente-club-ventana-sub', b.gente === 1 ? L.sub[0] : L.sub[1]));
+    const l = el('ul', 'puente-club-ventana-lista');
+    for (const q of b.quienes || []) { const li = el('li', 'puente-club-ventana-quien'); li.append(foto(q, 'chica'), el('span', '', q.nombre)); l.append(li); }
+    const inv = b.invitados | 0;
+    if (inv) l.append(el('li', 'puente-club-gris', ((b.quienes || []).length ? 'y ' : '') + inv + (inv === 1 ? ' invitado' : ' invitados')));
+    v.append(l);
+    const acc = el('div', 'puente-club-ventana-acc');
+    const c = el('button', 'puente-club-ventana-cerrar', 'Cerrar'); c.type = 'button'; c.addEventListener('click', cerrar);
+    const en = el('button', 'puente-club-entrar', 'Entrar'); en.type = 'button';
+    en.addEventListener('click', () => { cerrar(); irA(b.enlace); });
+    acc.append(c, en);
+    v.append(acc);
+    fondo.append(v);
+    document.body.append(fondo);
+  }
+
+  function pintarTarjeta() {
+    if (!tarjeta || !datos) return;
+    const ciudades = lugares().map(filaCiudad).filter(Boolean);
+    tarjeta.replaceChildren();
+    const cab = el('div', 'puente-club-cab');
+    const n = el('span', 'puente-club-n');
+    n.append(el('span', 'puente-club-punto'), document.createTextNode(datos.conectados === 1 ? '1 conectado' : num(datos.conectados) + ' conectados'));
+    cab.append(el('span', 'puente-club-titulo', 'AHORA EN EL CLUB'), el('span', 'puente-club-flecha', '›'));
+    tarjeta.append(cab);
+    const fotos = el('div', 'puente-club-fotos');
+    tarjeta.append(fotos);
+    if (datos.fotos && datos.fotos.length) {
+      const caras = el('div', 'puente-club-caras');
+      const MAX = 4;
+      datos.fotos.slice(0, MAX).forEach(p => caras.append(foto(p)));
+      const resto = datos.conectados - Math.min(MAX, datos.fotos.length);
+      if (resto > 0) caras.append(el('span', 'puente-club-foto puente-club-mas', '+' + resto));
+      fotos.append(caras);
+    }
+    fotos.append(n);
+    // Una partida propia (la que se esta jugando o la que espera rival): primero, con "Volver"
+    const mia = (datos.mias || [])[0];
+    if (mia && mia.enlace) {
+      const r = el('div', 'puente-club-mesa');
+      const t = el('span', 'puente-club-mesa-txt');
+      const yo = String((window.app && window.app.user && (window.app.user.displayName || window.app.user.username)) || '').toLowerCase();
+      const otros = (mia.quienes || []).filter(q => String(q).toLowerCase() !== yo);
+      t.append(el('b', '', mia.nombre + ':'), document.createTextNode(' ' + (mia.quienes ? (otros.length ? 'tu partida con ' + otros.join(', ') : 'tu partida') : 'tu mesa espera rival')));
+      // (si ya te toca: 'Te toca', titilando suave)
+      const b = el('button', 'puente-club-entrar' + (mia.teToca ? ' puente-club-tetoca' : ''), mia.teToca ? 'Te toca' : 'Volver'); b.type = 'button'; b.title = mia.teToca ? 'Te toca jugar' : 'Volver a tu partida';
+      r.append(el('span', 'puente-club-mesa-ico', icono(mia.juego)), t, b);
+      r.title = 'Volver a tu partida';
+      r.addEventListener('click', (e) => { e.stopPropagation(); irA(mia.enlace); });
+      tarjeta.append(r);
+      for (const c of ciudades) tarjeta.append(c);
+      tarjeta.hidden = false;
+      return;
+    }
+    const m = (datos.abiertas || [])[0];
+    // (si no hay ninguna esperando rival: la que se esta jugando ahora entre gente del club)
+    const j = m ? null : (datos.enJuego || [])[0];
+    if (m || j) {
+      const r = el('div', 'puente-club-mesa');
+      const t = el('span', 'puente-club-mesa-txt');
+      const q = j && j.quienes;
+      t.append(el('b', '', (m || j).nombre + ':'), document.createTextNode(' ' + (m ? mesaTexto(m) : q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] + ' están jugando')));
+      r.append(el('span', 'puente-club-mesa-ico', icono((m || j).juego)), t);
+      if (m) r.append(entrar(m));
+      else if (j.enlace) { const a = el('a', 'puente-club-entrar', 'Mirar'); a.href = j.enlace; a.title = 'Mirar la partida'; r.append(a); }
+      // tocar la partida (no el boton): la ventanita con el detalle (en el celular el renglon queda cortado)
+      r.title = 'Ver la partida';
+      r.addEventListener('click', (e) => {
+        if (e.target instanceof Element && e.target.closest('a[href]')) { e.stopPropagation(); return; }
+        e.stopPropagation(); ventanaMesa(m || j, !!m);
+      });
+      tarjeta.append(r);
+    }
+    for (const c of ciudades) tarjeta.append(c);
+    tarjeta.hidden = false;
+  }
+
+  // La ventanita de una partida de la tarjeta: el juego, como esta, quienes juegan y el boton (Mirar o Entrar)
+  function ventanaMesa(x, abierta) {
+    document.querySelector('.puente-club-ventana-fondo')?.remove();
+    const fondo = el('div', 'puente-club-ventana-fondo');
+    const v = el('div', 'puente-club-ventana');
+    v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', x.nombre);
+    const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', esc);
+    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+    const cab = el('div', 'puente-club-ventana-cab');
+    cab.append(el('span', 'puente-club-ventana-ico', icono(x.juego)), el('span', 'puente-club-ventana-t', x.nombre));
+    v.append(cab);
+    if (abierta) {
+      v.append(el('div', 'puente-club-ventana-s', mesaTexto(x) + (x.detalle ? ' · ' + x.detalle : '')));
+      v.append(el('div', 'puente-club-ventana-sub', 'Arma la mesa'));
+      const l = el('ul', 'puente-club-ventana-lista'); l.append(el('li', '', x.quien)); v.append(l);
+    } else {
+      v.append(el('div', 'puente-club-ventana-s', 'Se está jugando ahora'));
+      v.append(el('div', 'puente-club-ventana-sub', (x.quienes || []).length === 1 ? 'Juega' : 'Juegan'));
+      const l = el('ul', 'puente-club-ventana-lista');
+      for (const q of x.quienes || []) l.append(el('li', '', q));
+      v.append(l);
+    }
+    const acc = el('div', 'puente-club-ventana-acc');
+    const c = el('button', 'puente-club-ventana-cerrar', 'Cerrar'); c.type = 'button'; c.addEventListener('click', cerrar);
+    acc.append(c);
+    // (los botones abren la mesa aca mismo y cierran la ventanita; una que espera rival: jugarla o solo mirarla)
+    if (x.enlace && abierta) {
+      v.append(el('div', 'puente-club-ventana-pregunta', '¿Querés jugar esta partida o solo mirarla?'));
+      const mi = el('button', 'puente-club-ventana-cerrar', '👀 Mirar'); mi.type = 'button';
+      mi.addEventListener('click', () => { cerrar(); irA(x.enlace); });
+      const ju = el('button', 'puente-club-entrar', 'Jugar'); ju.type = 'button';
+      ju.addEventListener('click', () => jugar(x, ju, cerrar));
+      acc.append(mi, ju);
+    } else if (x.enlace) {
+      const a = el('button', 'puente-club-entrar', '👀 Mirar'); a.type = 'button';
+      a.addEventListener('click', () => { cerrar(); irA(x.enlace); });
+      acc.append(a);
+    }
+    v.append(acc);
+    fondo.append(v);
+    document.body.append(fondo);
+  }
+
+  let pidiendo = false;
+  async function traerDatos() {
+    const tk = token();
+    if (!tk || pidiendo) return;
+    pidiendo = true;
+    try {
+      const r = await fetch('/puente/api/club', { headers: { Authorization: 'Bearer ' + tk } });
+      if (r.ok) { datos = await r.json(); pintar(); pintarTarjeta(); if (hoja && hoja.dataset.que === 'hoy') llenarHoy(); }
+    } catch { /* la proxima */ }
+    pidiendo = false;
+  }
+
+  // ── Las hojas (la Guía y "El club hoy"): toda la pantalla en el celular, una ventana en la PC ──
+  function cerrar() {
+    if (!hoja) return;
+    // (se va con un fundido corto: si desaparece de golpe debajo del dedo, Android pinta un destello)
+    const h = hoja; hoja = null;
+    h.classList.add('puente-hoja-saliendo');
+    setTimeout(() => h.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160);
+    document.removeEventListener('keydown', tecla, true);
+  }
+  function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }
+  function abrirHoja(que, titulo, icono) {
+    cerrar();
+    hoja = el('div', 'puente-hoja-fondo');
+    hoja.dataset.que = que;
+    const h = el('div', 'puente-hoja');
+    h.id = que === 'guia' ? 'puente-guia' : 'puente-club-hoy';
+    h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', titulo);
+    const cab = el('div', 'puente-hoja-cab');
+    if (icono) cab.append(el('span', 'puente-hoja-icono', icono));
+    cab.append(el('span', 'puente-hoja-titulo', titulo));
+    const x = el('button', 'puente-hoja-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.addEventListener('click', cerrar);
+    cab.append(x);
+    const cuerpo = el('div', 'puente-hoja-cuerpo');
+    h.append(cab, cuerpo);
+    hoja.append(h);
+    hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrar(); });
+    document.body.append(hoja);
+    document.addEventListener('keydown', tecla, true);
+    return cuerpo;
+  }
+  // Lo que lleva a otro lado (un canal, un mensaje, una mesa): se cierra la hoja y el panel de canales del celular
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const enHoja = hoja && hoja.contains(t), enTarjeta = tarjeta && tarjeta.contains(t);
+    if (!enHoja && !enTarjeta) return;
+    if (!t.closest('a[href], .puente-vista-chat, [data-ir]')) return;
+    setTimeout(() => { if (enHoja) cerrar(); try { app && app._closeMobilePanels && app._closeMobilePanels(); } catch { /* sigue */ } }, 0);
+  }, true);
+
+  // ── La Guía ──
+  // Los mensajes de un canal, como los manda Haven (con sus reacciones y autores)
+  // Si la conexion esta caida (la app recien vuelve de segundo plano), espera a que vuelva (hasta 30 s)
+  function conectado() {
+    const s = app.socket;
+    if (!s) return Promise.resolve(false);
+    if (s.connected) return Promise.resolve(true);
+    return new Promise((res) => {
+      const t = setTimeout(() => { s.off('connect', ok); res(false); }, 30000);
+      const ok = () => { clearTimeout(t); s.off('connect', ok); res(true); };
+      s.on('connect', ok);
+    });
+  }
+  async function traerConReintento(code, actual) {
+    for (let i = 0; i < 3; i++) {
+      if (!(await conectado())) return null;
+      const l = await traer(code, actual);
+      if (l) return l;
+      if (!hoja) return null;
+    }
+    return null;
+  }
+  function traer(code, actual) {
+    return new Promise((res) => {
+      const s = app.socket;
+      if (!s) return res(null);
+      let t = null;
+      const on = (d) => { if (!d || d.channelCode !== code || d.around) return; s.off('message-history', on); clearTimeout(t); res(Array.isArray(d.messages) ? d.messages : []); };
+      s.on('message-history', on);
+      t = setTimeout(() => { s.off('message-history', on); res(null); }, 8000);
+      // (si justo es el canal abierto, se pide como lo pide Haven: le llega lo mismo)
+      s.emit('get-messages', actual ? { code } : { code, limit: 20 });
+    });
+  }
+  function marcarLeido(g) {
+    const ch = g.ch;
+    if (!ch || !(app.unreadCounts && app.unreadCounts[g.code] > 0) || !ch.latestMessageId) return;
+    try { app.socket.emit('mark-read', { code: g.code, messageId: ch.latestMessageId }); } catch { return; }
+    app.unreadCounts[g.code] = 0;
+    try { app._updateBadge && app._updateBadge(g.code); } catch { /* sigue */ }
+    pintar();
+  }
+  async function abrirGuia() {
+    try { localStorage.setItem('puente_guia_vista', '1'); } catch { /* sin almacenamiento */ }
+    const cuerpo = abrirHoja('guia', 'Guía del club', '📖');
+    const lista = guia();
+    const cajas = lista.map(g => {
+      const sec = el('section', 'puente-guia-sec');
+      sec.dataset.code = g.code;
+      const cab = el('div', 'puente-guia-sec-cab');
+      cab.append(el('span', 'puente-guia-sec-titulo', g.titulo.toUpperCase()));
+      if (app.user && app.user.isAdmin) {
+        const ed = el('button', 'puente-guia-editar', 'Editar en #' + g.ch.name); ed.type = 'button'; ed.dataset.ir = '1';
+        ed.addEventListener('click', () => { cerrar(); app.switchChannel(g.code); });
+        cab.append(ed);
+      }
+      const msgs = el('div', 'puente-guia-msgs', 'Cargando…');
+      sec.append(cab, msgs);
+      cuerpo.append(sec);
+      return { g, msgs };
+    });
+    const pie = el('div', 'puente-guia-pie', 'La volvés a ver tocando "Guía del club", arriba de los canales');
+    cuerpo.append(pie);
+    for (const { g, msgs } of cajas) {
+      const lista = await traerConReintento(g.code, app.currentChannel === g.code);
+      if (!hoja || !msgs.isConnected) return;
+      msgs.replaceChildren();
+      if (!lista) {
+        msgs.append(el('span', '', 'No se pudo cargar. '));
+        const otra = el('button', 'puente-guia-editar', 'Reintentar'); otra.type = 'button';
+        otra.addEventListener('click', () => abrirGuia());
+        msgs.append(otra);
+        continue;
+      }
+      const orden = lista.slice().sort((a, b) => a.id - b.id);
+      let prev = null;
+      for (const m of orden) {
+        try { msgs.append(app._createMessageEl(m, prev)); prev = m; } catch (err) { console.warn('[puente] guia: mensaje', err); }
+      }
+      if (!orden.length) msgs.textContent = 'Todavía no hay nada acá.';
+      try { app._fetchLinkPreviews && app._fetchLinkPreviews(msgs); } catch { /* sin vistas previas */ }
+      marcarLeido(g);
+    }
+  }
+  // Las reacciones de la Guía: tocarlas suma o saca la propia, como en el chat
+  function reaccionesDe(id, reacciones) {
+    if (!hoja || hoja.dataset.que !== 'guia') return;
+    const m = hoja.querySelector('.message[data-msg-id="' + id + '"], .message-compact[data-msg-id="' + id + '"]');
+    if (!m) return;
+    const viejo = m.querySelector('.reactions-row'); if (viejo) viejo.remove();
+    let html = '';
+    try { html = app._renderReactions(id, reacciones || []); } catch { return; }
+    const cont = m.querySelector('.message-content');
+    if (html && cont) cont.insertAdjacentHTML('afterend', html);
+  }
+  document.addEventListener('click', (e) => {
+    const b = hoja && hoja.dataset.que === 'guia' && e.target instanceof Element && e.target.closest('#puente-guia .reaction-badge');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const m = b.closest('.message, .message-compact');
+    const id = m && parseInt(m.dataset.msgId, 10), emoji = b.dataset.emoji;
+    if (!id || !emoji) return;
+    app.socket.emit(b.classList.contains('own') ? 'remove-reaction' : 'add-reaction', { messageId: id, emoji });
+    // (la respuesta llega con "reactions-updated"; si no llega, se vuelve a pedir el canal)
+    const sec = b.closest('.puente-guia-sec');
+    const code = sec && sec.dataset.code;
+    setTimeout(async () => {
+      if (!code || !hoja) return;
+      const lista = await traer(code, app.currentChannel === code);
+      const msg = lista && lista.find(x => x.id === id);
+      if (msg) reaccionesDe(id, msg.reactions);
+    }, 900);
+  }, true);
+
+  // ── El club hoy ──
+  function caja(titulo) { const c = el('div', 'puente-club-caja'); c.append(el('div', 'puente-club-caja-tit', titulo)); return c; }
+  function dato(titulo, valor, punto, unidad) {
+    const c = el('div', 'puente-club-dato');
+    c.append(el('div', 'puente-club-caja-tit', titulo));
+    const v = el('div', 'puente-club-valor');
+    if (punto) v.append(el('span', 'puente-club-punto'));
+    v.append(document.createTextNode(num(valor)));
+    if (unidad) v.append(el('span', 'puente-club-unidad', unidad)); // (que se entienda que son personas, no mensajes)
+    c.append(v);
+    return c;
+  }
+  function llenarHoy() {
+    const cuerpo = hoja && hoja.querySelector('.puente-hoja-cuerpo');
+    if (!cuerpo || !datos) return;
+    cuerpo.replaceChildren();
+    const grilla = el('div', 'puente-club-datos');
+    grilla.append(dato('CONECTADOS', datos.conectados, true), dato('MENSAJES HOY', datos.mensajesHoy));
+    if (datos.discord) grilla.append(dato('EN DISCORD', datos.discord, false, 'miembros'));
+    grilla.append(dato('EN CV CHAT', datos.cuentas, false, datos.cuentas === 1 ? 'miembro' : 'miembros'));
+    cuerpo.append(grilla);
+    if (datos.fotos && datos.fotos.length) {
+      const c = caja('CONECTADOS AHORA');
+      const g = el('div', 'puente-club-gente');
+      for (const p of datos.fotos) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
+      if (datos.conectados > datos.fotos.length) g.append(el('span', 'puente-club-persona puente-club-gris', 'y ' + num(datos.conectados - datos.fotos.length) + ' más'));
+      c.append(g); cuerpo.append(c);
+    }
+    const mesas = caja('ESPERANDO RIVAL');
+    if (datos.abiertas && datos.abiertas.length) {
+      for (const m of datos.abiertas) {
+        const r = el('div', 'puente-club-mesa');
+        const t = el('span', 'puente-club-mesa-txt');
+        t.append(el('b', '', m.nombre), document.createTextNode((m.detalle ? ' ' + m.detalle : '') + ' · ' + m.quien));
+        r.append(el('span', 'puente-club-mesa-ico', icono(m.juego)), t, entrar(m));
+        mesas.append(r);
+      }
+    } else {
+      const r = el('div', 'puente-club-gris', 'Ninguna mesa esperando ahora. ');
+      const a = el('a', 'puente-club-link', 'Armar una partida ›'); a.href = '/app?juegos';
+      r.append(a); mesas.append(r);
+    }
+    cuerpo.append(mesas);
+    for (const bc of lugares()) {
+      const c = caja('EN ' + String(bc.nombre).toUpperCase() + ' AHORA');
+      const g = el('div', 'puente-club-gente');
+      for (const p of bc.quienes || []) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
+      const inv = bc.invitados | 0;
+      if (inv) g.append(el('span', 'puente-club-persona puente-club-gris', ((bc.quienes || []).length ? 'y ' : '') + inv + (inv === 1 ? ' invitado' : ' invitados')));
+      c.append(g);
+      const b = el('button', 'puente-club-link', lugar(bc).link); b.type = 'button'; b.dataset.ir = '1';
+      b.addEventListener('click', () => irA(bc.enlace));
+      c.append(b);
+      cuerpo.append(c);
+    }
+    if (datos.nuevos && datos.nuevos.length) {
+      const c = caja(datos.nuevos.length === 1 ? 'SE SUMÓ HOY' : 'SE SUMARON HOY');
+      const g = el('div', 'puente-club-gente');
+      for (const p of datos.nuevos) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
+      c.append(g);
+      const destino = canalDe(BIENVENIDA_EN);
+      if (destino) {
+        const b = el('button', 'puente-club-link', (datos.nuevos.length === 1 ? 'Darle' : 'Darles') + ' la bienvenida en #' + destino.name + ' ›');
+        b.type = 'button'; b.dataset.ir = '1';
+        b.addEventListener('click', () => { cerrar(); app.switchChannel(destino.code); });
+        c.append(b);
+      }
+      cuerpo.append(c);
+    }
+  }
+  function abrirHoy() {
+    abrirHoja('hoy', 'El club hoy');
+    llenarHoy();
+    traerDatos();
+  }
+
+  let tries = 0;
+  (function wait() {
+    app = window.app;
+    if (!app || !app.socket || typeof app.switchChannel !== 'function' || typeof app._createMessageEl !== 'function' || !Array.isArray(app.channels) || !app.channels.length || !document.getElementById('channel-list')) {
+      if (++tries < 240) setTimeout(wait, 500); return;
+    }
+    if (app.user && app.user.isGuest) return; // (los invitados del Truco no ven canales)
+    const list = document.getElementById('channel-list');
+    let pend = false;
+    new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pintar(); }); } }).observe(list, { childList: true });
+    // Los numeritos de sin leer cambian sin redibujar la lista
+    if (typeof app._updateBadge === 'function') {
+      const orig = app._updateBadge;
+      app._updateBadge = function (...a) { const r = orig.apply(this, a); try { if (fila) fila.classList.toggle('puente-guia-nuevo', guia().some(g => (this.unreadCounts && this.unreadCounts[g.code]) > 0)); } catch { /* sigue */ } return r; };
+    }
+    app.socket.on('reactions-updated', (d) => { if (d && d.messageId) reaccionesDe(d.messageId, d.reactions); });
+    pintar();
+    traerDatos();
+    setInterval(() => { if (document.visibilityState === 'visible') traerDatos(); }, 60e3);
+    // Cuando se arma, empieza o termina una partida (los juegos avisan a todos): la tarjeta al dia, sin
+    // pedir de mas (como mucho una vez cada 3 segundos)
+    let cambioT = null;
+    // (y cuando cambia el turno de una partida propia: para el 'Te toca')
+    // (los "cambio" de todos los juegos; los "estado" solo de los de pantalla: los de ventana mandan la partida en vivo)
+    const alCambio = () => { if (!cambioT) cambioT = setTimeout(() => { cambioT = null; if (document.visibilityState === 'visible') traerDatos(); }, 3000); };
+    (function conFichas() {
+      registroJuegos().then((js) => {
+        clubJuegos = js;
+        for (const j of js) {
+          const ev = j.eventos || {};
+          if (ev.cambio) app.socket.on(ev.cambio, alCambio);
+          if (ev.estado && j.cliente && j.cliente.tipo === 'pantalla') app.socket.on(ev.estado, alCambio);
+        }
+        pintarTarjeta();
+      }).catch(() => setTimeout(conFichas, 10000));
+    })();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') traerDatos(); });
+    document.getElementById('mobile-menu-btn')?.addEventListener('click', () => traerDatos());
+    // La primera vez en este dispositivo, la Guía sola
+    // (espera a que no haya otra ventana abierta, como el aviso de las notificaciones, hasta medio minuto)
+    if (primeraVez && guia().length) {
+      let n = 0;
+      const probar = () => {
+        const otra = [...document.querySelectorAll('.modal-overlay, .modal')].some(m => m.offsetParent !== null && getComputedStyle(m).display !== 'none');
+        if (!otra && !hoja) { abrirGuia(); return; }
+        if (++n < 30) setTimeout(probar, 1000);
+      };
+      setTimeout(probar, 1500);
+    }
+  })();
+});
