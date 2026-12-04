@@ -17,14 +17,14 @@ import ChannelMenuMethods from './modules/app-channel-menu.js?v=4.29.66';
 import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99';
 import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40';
-import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1';
+import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cv1';
 import PeopleMethods from './modules/app-people.js?v=4.29.76';
 import SettingsMethods from './modules/app-settings.js?v=4.29.95';
 import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8';
 import ExtensionUpdateMethods from './modules/app-extension-updates.js?v=4.17.18';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106';
-import MobileMethods from './modules/app-mobile.js?v=4.29.50';
+import MobileMethods from './modules/app-mobile.js?v=4.29.50-cv1';
 import MediaMethods    from './modules/app-media.js?v=4.27.57-cv1';
 import ImageZoomMethods from './modules/app-image-zoom.js?v=4.25.20';
 import MediaGridMethods from './modules/app-media-grid.js?v=4.27.31';
@@ -40,12 +40,12 @@ import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52';
 import ContextMethods  from './modules/app-context.js?v=4.29.95';
-import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv3';
+import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv4';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69';
 import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
 import ChannelMergeMethods from './modules/app-channel-merge.js?v=4.29.60';
-import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99';
+import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cv1';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
 import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv3';
@@ -106,6 +106,9 @@ import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
 import ForoMethods from './modules/cv-foro.js?v=cv6';
+// CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
+import CvBaseMethods from './modules/cv-base.js?v=cv1';
+import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv4';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
@@ -720,6 +723,8 @@ Object.assign(HavenApp.prototype,
   ForumUnreadMethods,
   ForoMethods,
   CambioRapidoMethods,
+  CvBaseMethods,
+  CvVentanaMethods,
   ThreadUnreadMethods,
   ThreadDockMethods,
   NavHistoryMethods,
@@ -746,4 +751,6 @@ Object.assign(HavenApp.prototype,
 document.addEventListener('DOMContentLoaded', async () => {
   await window.i18n?.init();
   window.app = new HavenApp();
+  // CV Chat: las partes propias del chat, apenas esta la app (cv-base.js)
+  window.app._cvArrancar?.();
 });

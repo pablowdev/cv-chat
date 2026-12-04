@@ -37,14 +37,9 @@ _setupMobile() {
   document.getElementById('mobile-right-close')?.addEventListener('click', () => this._closeMobilePanels());
 
   // Close sidebar when switching channels on mobile
-  const origSwitch = this.switchChannel.bind(this);
-  this.switchChannel = (code) => {
-    // Hand the switch's promise back: callers wait on it (a call starting in
-    // a DM, back and forward) and got nothing to wait on from this wrapper.
-    const switching = origSwitch(code);
-    this._closeMobilePanels();
-    return switching;
-  };
+  // CV Chat: right after the switch, from the 'cambio' moment (cv-base.js) instead
+  // of wrapping switchChannel (the wrappers fought over who came first).
+  this.cvAl?.('cambio', () => this._closeMobilePanels());
 
   // Swipe gesture support (touch)
   let touchStartX = 0;

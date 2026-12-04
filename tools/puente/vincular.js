@@ -368,6 +368,17 @@ function pagina(req, html, cual) {
   // y origen.js: de donde llego la gente (origenes.js)
   const tag = `<script src="${src}" defer></script><script src="/puente/origen.js" defer></script>`;
   if (html.includes('</body>') && !html.includes(src)) html = html.replace('</body>', tag + '</body>');
+  // Lo que las partes propias del chat necesitan saber del servidor (haven/public/js/modules/cv-base.js cvConfig): el
+  // titulo de la pestaña, los canales de inicio y el nombre de la app. Antes iba escrito adentro de aviso.js al servirlo
+  if (cual === 'app' && html.includes('</head>') && !html.includes('name="cv-config"')) {
+    const cfg = {
+      titulo: String(process.env.PUENTE_TITULO || '').replace(/[^\p{L}\p{N} ._!?¡¿-]/gu, '').slice(0, 60),
+      canalInicio: String(process.env.PUENTE_CANAL_INICIO || '').replace(/[^\p{L}\p{N}_,-]/gu, '').slice(0, 200),
+      app: appName(),
+    };
+    const attr = JSON.stringify(cfg).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    html = html.replace('</head>', `<meta name="cv-config" content="${attr}"></head>`);
+  }
   // La lista de mensajes directos aparece ya ordenada (aviso.js le pone puente-ordenada); si no, igual a los 3 s
   if (src === '/puente/aviso.js' && html.includes('</head>') && !html.includes('puente-ordenada')) html = html.replace('</head>', '<style>@keyframes puente-ver{to{visibility:visible}}#dm-list:not(.puente-ordenada){visibility:hidden;animation:puente-ver 0s 3s forwards}</style></head>');
   // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno

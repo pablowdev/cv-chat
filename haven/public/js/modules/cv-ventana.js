@@ -1,0 +1,133 @@
+// CV Chat: la ventana (venian de tools/puente/web/aviso.js; unificacion, etapa 4).
+//  - El titulo de la pestaña como Discord: "#canal | <servidor>" (o "@persona" en un mensaje directo), con los no leidos
+//    adelante en el navegador ("(3) #canal | ...") y sin ellos en la app instalada, donde van en el icono. Lo arma
+//    _updateTabTitle (app-channel-unread.js) con _cvLugar; al cambiar de canal se vuelve a poner (Haven no lo hacia).
+//  - App instalada (PC o celular): los no leidos en el icono, como Discord: un numero con los mensajes directos sin leer
+//    y, si solo hay canales sin leer, un punto. Los canales silenciados no cuentan. Lo llama _updateDesktopBadge.
+//  - Al entrar, un canal en vez de la pantalla "Bienvenido a Haven": el ultimo que se abrio en este navegador (nunca un
+//    mensaje privado) o, si no, el canal de inicio (PUENTE_CANAL_INICIO en .env: nombres separados por comas, el primero
+//    que la persona puede ver). Los enlaces a un canal (?channel=) o de invitacion (?invite=) siguen mandando, y si el
+//    canal ya no esta, el de inicio. Si mas tarde Haven vuelve a la bienvenida (borraron el canal abierto o le sacaron el
+//    acceso), se abre otro. La bienvenida de Haven queda escondida hasta que html.puente-bienvenida diga lo contrario
+//    (solo si de verdad no hay ningun canal).
+
+const ULTIMO = 'puente_ultimo_canal';
+const guardado = (fn) => { try { return fn(localStorage); } catch { return null; } };
+const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^#/, '');
+
+export default {
+
+// ── El titulo ──
+// Donde se esta: "#canal" o "@persona" ('' si no hay canal)
+_cvLugar() {
+  if (!this.currentChannel) return '';
+  const ch = (this.channels || []).find(c => c.code === this.currentChannel);
+  if (!ch) return '';
+  if (ch.is_dm) {
+    const quien = ch.dm_target && (ch.dm_target.display_name || ch.dm_target.username);
+    const arriba = ((document.getElementById('channel-header-name') || {}).textContent || '').trim().replace(/^@/, '');
+    return (quien || arriba) ? '@' + (quien || arriba) : '';
+  }
+  return ch.name ? '#' + ch.name : '';
+},
+
+_cvAppInstalada() {
+  try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches; } catch { return false; }
+},
+
+_cvTitulo() {
+  // Al cambiar de canal: enseguida y un rato despues (el nombre de la otra persona de un mensaje directo llega despues)
+  this.cvAl('cambio', (codigo, anterior, promesa) => {
+    const otra = () => { try { this._updateTabTitle(); } catch { /* despues */ } };
+    const luego = () => { setTimeout(otra, 0); setTimeout(otra, 800); };
+    Promise.resolve(promesa).then(luego, luego);
+  });
+  try { this._updateTabTitle(); } catch { /* despues */ }
+},
+
+// ── Los no leidos en el icono de la app instalada ──
+_cvGlobitoPoner() {
+  if (!('setAppBadge' in navigator)) return;
+  let silenciados;
+  try { silenciados = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]')); } catch { silenciados = new Set(); }
+  const servidorCallado = (typeof this._serverMuteMode === 'function' && this._serverMuteMode()) || 'off';
+  let directos = 0, canales = 0;
+  for (const ch of this.channels || []) {
+    const n = (this.unreadCounts || {})[ch.code] || 0;
+    if (!n || silenciados.has(ch.code)) continue;
+    if (ch.is_dm) directos += n;
+    else if (servidorCallado === 'off') canales += n;
+  }
+  const valor = directos > 0 ? directos : canales > 0 ? 0 : -1; // 0 = punto, -1 = nada
+  if (valor === this._cvGlobitoUltimo) return;
+  this._cvGlobitoUltimo = valor;
+  try {
+    const p = valor < 0 ? navigator.clearAppBadge() : valor === 0 ? navigator.setAppBadge() : navigator.setAppBadge(valor);
+    if (p && p.catch) p.catch(() => {});
+  } catch { /* el navegador no lo deja */ }
+},
+
+_cvGlobito() {
+  try { this._cvGlobitoPoner(); } catch { /* despues */ }
+},
+
+// ── Al entrar, un canal ──
+_cvCanalAlEntrar() {
+  const app = this;
+  const inicio = String(this.cvConfig().canalInicio || '');
+  const params = new URLSearchParams(location.search);
+  let abierto = !!(params.get('channel') || params.get('invite'));
+  let listo = false;
+  const bienvenida = () => document.documentElement.classList.add('puente-bienvenida');
+  // (Haven reabria al entrar la ventanita del ultimo mensaje privado; ya no la abre, pero quedaba anotada)
+  guardado(s => s.removeItem('haven_active_dm_pip'));
+
+  // Mensaje privado (de a dos o en grupo): al entrar nunca se abre uno
+  const privado = (code) => { const ch = app.channels.find(c => c && c.code === code); return !!(ch && (ch.is_dm || ch.is_group || ch.is_self_dm)); };
+  function elegir() {
+    const fuera = (code) => !!(window.puenteClub && window.puenteClub.oculto(code)); // (club: la Guia y SERVER STATS)
+    const esta = (code) => app.channels.some(c => c && c.code === code) && !fuera(code);
+    const ultimo = guardado(s => s.getItem(ULTIMO));
+    if (ultimo && esta(ultimo) && !privado(ultimo)) return ultimo;
+    if (inicio) {
+      for (const nombre of inicio.split(',')) {
+        const ch = app.channels.find(c => c && !c.is_dm && normal(c.name) === normal(nombre) && !fuera(c.code));
+        if (ch) return ch.code;
+      }
+    }
+    const primero = app.channels.find(c => c && !c.is_dm && !c.is_group && !fuera(c.code)) || app.channels.find(c => c && !c.is_dm && !c.is_group);
+    return primero ? primero.code : null;
+  }
+
+  // Cada canal que se abre queda anotado
+  this.cvAl('antes-de-cambiar', (code) => { if (code) guardado(s => s.setItem(ULTIMO, String(code))); });
+  // Si mas tarde Haven vuelve a la bienvenida: otro canal
+  this.cvAl('bienvenida-mostrada', () => {
+    if (!listo || app.currentChannel) return;
+    const destino = Array.isArray(app.channels) && app.channels.length ? elegir() : null;
+    if (destino) app.switchChannel(destino); else bienvenida();
+  });
+
+  let intentos = 0;
+  (function esperar() {
+    if (!Array.isArray(app.channels) || !app.channels.length) {
+      if (++intentos < 300) setTimeout(esperar, 100); else bienvenida(); // 30 s sin canales
+      return;
+    }
+    listo = true;
+    if (app.currentChannel) guardado(s => s.setItem(ULTIMO, String(app.currentChannel)));
+    if (!abierto && !app.currentChannel) {
+      abierto = true;
+      const destino = elegir();
+      if (destino) app.switchChannel(destino); else bienvenida();
+    }
+    // Por si un enlace (?channel= / ?invite=) no llego a abrir nada
+    setTimeout(() => {
+      if (app.currentChannel) return;
+      const destino = elegir();
+      if (destino) app.switchChannel(destino); else bienvenida();
+    }, 5000);
+  })();
+},
+
+};

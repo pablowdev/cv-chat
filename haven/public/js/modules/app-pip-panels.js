@@ -477,7 +477,22 @@ _bindThreadAndDmPanels() {
 // without leaving the user's current channel. The DM panel is its
 // own message view, which receives `new-message` events filtered by code,
 // sends via `send-message` with the PiP channel code.
+// CV Chat: sin la ventanita flotante de mensajes directos. Lo que la abria (el boton de mensaje de un perfil, un enlace,
+// la lista) abre la conversacion entera, como en Discord (era aviso.js). La ventanita de Haven queda en _openDMPiPHaven.
 _openDMPiP(code) {
+  try { this._closeDMPiP?.(); } catch { /* no habia ventanita */ }
+  if (!code || code === this.currentChannel) return;
+  this.switchChannel(code);
+  try { this._closeMobilePanels?.(); } catch { /* nada */ }
+  try { this._closeProfilePopup?.(); } catch { /* nada */ }
+  if (matchMedia('(pointer: coarse)').matches) {
+    // (Haven pone el cursor en el cuadro de escribir: en un celular se sacaba, para que no aparezca el teclado)
+    const soltar = () => { const a = document.activeElement; if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) a.blur(); };
+    setTimeout(soltar, 50); setTimeout(soltar, 400);
+  }
+},
+
+_openDMPiPHaven(code) {
   // Don't open as PiP if this DM is already the active main channel; user is
   // already viewing it. This prevents sidebar clicks, dm-opened events, and
   // channel-link clicks from spawning a redundant PiP overlay.

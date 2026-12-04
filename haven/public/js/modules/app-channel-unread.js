@@ -488,13 +488,13 @@ _updateTabTitle() {
     if (mutedSet.has(k)) return s;
     return s + v;
   }, 0);
-  // Include the server's display name so multiple Haven tabs are easy to tell
-  // apart at a glance (issue #5284).
+  // CV Chat: "#canal | servidor" (o "@persona" en un mensaje directo), como Discord, en vez de "Haven: servidor"; los no
+  // leidos adelante en el navegador, y en la app instalada no (van en el icono). (cv-ventana.js; era aviso.js)
   const serverName = (this.serverSettings && this.serverSettings.server_name) || '';
-  const base = serverName && serverName.toLowerCase() !== 'haven'
-    ? `Haven: ${serverName}`
-    : 'Haven';
-  document.title = total > 0 ? `(${total}) ${base}` : base;
+  const lugar = (this._cvLugar && this._cvLugar()) || '';
+  const base = lugar ? lugar + (serverName ? ' | ' + serverName : '') : (serverName || (this.cvConfig && this.cvConfig().titulo) || 'CV Chat');
+  const instalada = !!(this._cvAppInstalada && this._cvAppInstalada());
+  document.title = total > 0 && !instalada ? `(${total}) ${base}` : base;
 },
 
 _updateDesktopBadge() {
@@ -522,6 +522,8 @@ _updateDesktopBadge() {
   // and quietly reassert the correct state without spamming IPC.
   this._lastDesktopBadge = total > 0;
   window.havenDesktop?.setUnreadBadge?.(total > 0);
+  // CV Chat: la app instalada muestra los no leidos en su icono (cv-ventana.js; era aviso.js)
+  try { this._cvGlobitoPoner?.(); } catch { /* sin globito */ }
 },
 
 // Re-assert the desktop badge state when the window/tab regains focus.

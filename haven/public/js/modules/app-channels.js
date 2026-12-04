@@ -50,7 +50,18 @@ _updateComposerVisibility(channel) {
   if (_dividers[2]) _dividers[2].style.display = _textOff ? 'none' : '';
 },
 
-async switchChannel(code) {
+// CV Chat: cambiar de canal pasa por aca: lo que hacen las partes de CV Chat antes y despues (los momentos
+// 'antes-de-cambiar' y 'cambio' de cv-base.js), en un solo lugar y en orden, en vez de reemplazar esta funcion por
+// encima (llego a tener 20 capas que se pisaban). Lo de Haven sigue en _cambiarCanal.
+switchChannel(code, ...resto) {
+  if (this._cvAvisar && this._cvAvisar('antes-de-cambiar', code) === false) return Promise.resolve();
+  const anterior = this.currentChannel;
+  const promesa = this._cambiarCanal(code, ...resto);
+  if (this._cvAvisar) this._cvAvisar('cambio', code, anterior, promesa);
+  return promesa;
+},
+
+async _cambiarCanal(code) {
   // CV Chat: la seccion del foro sigue al canal, tambien si ya era este (venia de la portada: cv-foro.js)
   this._foroAlCambiar?.(code);
   if (this.currentChannel === code) return;
@@ -458,6 +469,8 @@ _showWelcome() {
   if (topicBar) topicBar.style.display = 'none';
   const dmNotice = document.getElementById('dm-cleanup-notice');
   if (dmNotice) { dmNotice.style.display = 'none'; dmNotice.textContent = ''; }
+  // CV Chat: si hay un canal para abrir, se abre en vez de quedarse en la bienvenida (cv-ventana.js)
+  this._cvAvisar?.('bienvenida-mostrada');
 },
 
 _renderChannels() {
