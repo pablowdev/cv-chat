@@ -339,6 +339,32 @@
 
   // ── Me gusta (temas) y 👍 (respuestas) ──
   const mios = new Set();
+  const tocados = new Set(); // los que se tocaron antes de saber cuales eran propios (eso gana)
+  // Al abrir la pagina (y al volver a ella con "atras"): los propios se ven apretados, con los numeros, las caritas y el
+  // cartelito al dia (la pagina puede ser de hace un minuto; /mios de esta web)
+  function marcarMios() {
+    const temas = [...new Set($$('[data-megusta]').map((b) => b.dataset.megusta))];
+    const resps = [...new Set($$('[data-reaccion]').map((b) => b.dataset.reaccion))];
+    if (!temas.length && !resps.length) return;
+    fetch('/mios?temas=' + temas.join(',') + '&respuestas=' + resps.join(','), { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+        if (!d) return;
+        const poner = (k, sel, x) => {
+          if (tocados.has(k) || !x) return;
+          x.mio ? mios.add(k) : mios.delete(k);
+          for (const b of $$(sel)) {
+            b.dataset.n = String(Number(x.n) || 0); b.classList.toggle('mio', !!x.mio);
+            const s = $('.n', b); if (s) s.textContent = num(x.n);
+            if (typeof x.titulo === 'string') b.title = x.titulo;
+            const c = $('.caras', b);
+            if (c && typeof x.caras === 'string') { const t = document.createElement('template'); t.innerHTML = x.caras; const nueva = t.content.firstElementChild; if (nueva) c.replaceWith(nueva); }
+          }
+        };
+        for (const [id, x] of Object.entries(d.temas || {})) poner('t' + id, `[data-megusta="${Number(id)}"]`, x);
+        for (const [id, x] of Object.entries(d.respuestas || {})) poner('r' + id, `[data-reaccion="${Number(id)}"]`, x);
+      });
+  }
+  window.addEventListener('pageshow', (e) => { if (e.persisted && yo && yo.conectado) { tocados.clear(); marcarMios(); } });
   function pintarMg(sel, n, mio) {
     for (const b of $$(sel)) {
       b.dataset.n = String(n); b.classList.toggle('mio', !!mio);
@@ -358,6 +384,7 @@
     const sel = `[data-megusta="${id}"]`;
     const antes = Number(b.dataset.n || 0), eraMio = mios.has('t' + id);
     const valor = eraMio ? 0 : 1;
+    tocados.add('t' + id);
     pintarMg(sel, Math.max(0, antes + (valor ? 1 : -1)), !!valor);
     valor ? mios.add('t' + id) : mios.delete('t' + id);
     try {
@@ -373,6 +400,7 @@
   async function reaccion(b) {
     const id = Number(b.dataset.reaccion);
     const antes = Number(b.dataset.n || 0), eraMio = mios.has('r' + id);
+    tocados.add('r' + id);
     pintarMg(`[data-reaccion="${id}"]`, Math.max(0, antes + (eraMio ? -1 : 1)), !eraMio);
     eraMio ? mios.delete('r' + id) : mios.add('r' + id);
     try { await pedir('reaccion', { mensaje: id, emoji: '👍', quitar: eraMio }, 30000); } catch (err) {
@@ -693,6 +721,8 @@
       for (const a of $$('[data-siguiendo]')) a.hidden = false;
       fetch(C.chat + '/puente/api/seguir', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null)
         .then((d) => { seguidos = new Set((d && d.seguidos) || []); marcarSeguidos(yo); });
+      // Sus me gusta, apretados
+      marcarMios();
     }
     // "Mis publicaciones"
     const mias = $('[data-mias]');

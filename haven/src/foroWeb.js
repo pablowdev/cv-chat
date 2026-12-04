@@ -356,7 +356,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -1146,6 +1146,45 @@ function router() {
       });
       res.json({ total: lista.length, html: filas.join('') });
     } catch (err) { console.warn('[foro web] me gusta:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+  });
+
+  // Lo de quien mira, de lo que se ve en una pagina (foroWeb.cliente.js, con la sesion; 4/12): sus me gusta apretados, y
+  // los numeros, las caritas y el cartelito al dia (las paginas se guardan un minuto: asi no queda apretado con el
+  // numero de antes). Solo de los temas y las respuestas que se ven en la web (las categorias publicas)
+  r.get('/mios', (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const lista = (q) => [...new Set(String(q || '').split(',').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 200);
+    const ph = (l) => l.map(() => '?').join(',');
+    try {
+      const base = db();
+      const s = req.cvforo;
+      const yo = quienEs(req);
+      const publicos = new Set(forosPublicos(base).map((f) => f.id));
+      const visible = (m) => publicos.has(m.channel_id) && !m.nsfw;
+      let temas = lista(req.query.temas), resps = lista(req.query.respuestas);
+      if (temas.length) temas = base.prepare(`SELECT id, channel_id, COALESCE(nsfw, 0) AS nsfw FROM messages
+        WHERE thread_id IS NULL AND id IN (${ph(temas)})`).all(...temas).filter(visible).map((m) => m.id);
+      if (resps.length) resps = base.prepare(`SELECT r.id, t.channel_id, COALESCE(t.nsfw, 0) AS nsfw FROM messages r
+        JOIN messages t ON t.id = r.thread_id AND t.thread_id IS NULL AND t.channel_id = r.channel_id
+        WHERE r.id IN (${ph(resps)})`).all(...resps).filter(visible).map((m) => m.id);
+      const out = { sesion: !!yo, temas: {}, respuestas: {} };
+      if (temas.length) {
+        const votos = votesFor(base, yo ? yo.id : 0, temas);
+        const caras = carasMg(base, temas);
+        for (const id of temas) {
+          const v = votos.get(id) || { likes: 0, mine: 0 };
+          const n = v.likes || 0, l = caras.get(id) || [];
+          out.temas[id] = { n, mio: v.mine === 1, caras: carasHtml(l, s), titulo: tituloMg(l, n) };
+        }
+      }
+      if (resps.length) {
+        const reacciones = reaccionesDe(base, resps);
+        const mias = new Set(yo ? base.prepare(`SELECT message_id FROM reactions WHERE user_id = ? AND emoji = '👍'
+          AND message_id IN (${ph(resps)})`).all(yo.id, ...resps).map((x) => x.message_id) : []);
+        for (const id of resps) { const m = reacciones.get(id); out.respuestas[id] = { n: (m && m.get('👍')) || 0, mio: mias.has(id) }; }
+      }
+      res.json(out);
+    } catch (err) { console.warn('[foro web] mios:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
   });
 
   r.get('/fuente/:id', (req, res) => {
