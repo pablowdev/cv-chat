@@ -535,3 +535,27 @@ a.gu-fila:hover { background: #2e2f35; }
 .gu-t b { color: #fff; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gu-t span { color: var(--apagado); font-size: 13px; }
 .gu-cargando { padding: 12px 10px; color: var(--apagado); font-size: 14px; }
+
+/* ── El tema con las columnas del foro (4/12/2026): a la izquierda el menu del inicio (volver queda a un clic), a la
+   derecha el indice del articulo, quien lo escribio y mas de la categoria. En el celular no cambia nada ── */
+.lay-tema { display: grid; grid-template-columns: 230px minmax(0, 700px) 290px; gap: 28px; max-width: 1340px; margin: 0 auto; padding: 0 20px; justify-content: center; }
+.lay-tema > .art { width: 100%; margin: 0; }
+.lay-tema > .nav, .lay-tema > .der { margin-top: 22px; }
+.der-tema { max-height: calc(100vh - 66px); overflow-y: auto; scrollbar-width: none; }
+.en-chat .der-tema { max-height: calc(100vh - 32px); }
+.art-texto h2[id], .art-texto h3[id], .art-texto h4[id] { scroll-margin-top: 64px; }
+.indice { padding-bottom: 12px; }
+.indice a { display: block; padding: 6px 0 6px 12px; border-left: 2px solid var(--borde); color: var(--apagado); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.indice a:hover { color: #fff; }
+.indice a.ind-3 { padding-left: 24px; font-size: 13.5px; }
+.indice a.ind-4 { padding-left: 36px; font-size: 13px; }
+.indice a.activo { border-left-color: var(--acento); color: #fff; font-weight: 700; }
+.autor-b { padding-bottom: 12px; }
+.autor-p { border-top: 0; padding-top: 2px; }
+.autor-p .persona-t b { font-size: 16px; }
+.autor-n { margin: 2px 0 12px; color: var(--apagado); font-size: 13px; }
+.btn-seguir.ancho { display: block; width: 100%; margin: 0 0 4px; padding: 8px 15px; }
+.autor-mas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde); color: var(--apagado); font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.autor-mas + .trend { border-top: 0; }
+@media (max-width: 1100px) { .lay-tema { grid-template-columns: 210px minmax(0, 700px); } }
+@media (max-width: 760px) { .lay-tema { display: block; padding: 0; } .lay-tema > .nav, .lay-tema > .der { margin-top: 0; } }

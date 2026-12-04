@@ -853,6 +853,52 @@ ${autor ? '' : `<button class="fab" type="button" data-crear aria-label="Crear p
   });
 }
 
+// El indice del articulo: los titulos del texto (los h2, h3 y h4 de textoHtml) con un id para ir a cada uno
+function conIndice(html) {
+  const indice = [];
+  let n = 0;
+  const out = html.replace(/<h([234])>([\s\S]*?)<\/h\1>/g, (m, nivel, adentro) => {
+    const id = 's' + (++n);
+    const texto = adentro.replace(/<[^>]+>/g, '').trim();
+    if (texto) indice.push({ id, nivel: Number(nivel), texto });
+    return `<h${nivel} id="${id}">${adentro}</h${nivel}>`;
+  });
+  return { html: out, indice };
+}
+// Un tema en una lista de la columna de la derecha: el titulo y cuantas respuestas tiene
+const temaCorto = (x) => `<a class="trend" href="${esc(dirTema(x))}"><div class="trend-t">${esc(tituloDe(x))}</div><div class="trend-n">${num(x.respuestas)} ${x.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
+// La columna de la derecha de un tema (el dueño, 4/12/2026: "se siente muy desaprovechado ese espacio"): el indice del
+// articulo (si tiene dos titulos o mas, y marca por donde se va leyendo), quien lo escribio (con Seguir y otros temas
+// suyos) y mas de la categoria
+function derechaTemaHtml(db, s, t, f, foros, indice) {
+  const bloques = [];
+  if (indice.length >= 2) {
+    bloques.push(`<nav class="bloque indice" aria-label="En este artículo"><h3>En este artículo</h3>${indice.map((x) =>
+      `<a class="ind-${x.nivel}" href="#${x.id}" data-indice="${x.id}">${x.texto}</a>`).join('')}</nav>`);
+  }
+  if (t.user_id && t.usuario) {
+    const usuario = String(t.usuario).toLowerCase();
+    const suyos = temasFeed(db, foros, { orden: 'nuevos', autores: [t.user_id] });
+    const otros = suyos.filas.filter((x) => x.id !== t.id).slice(0, 3);
+    const seg = seguidoresDe(db, t.user_id);
+    bloques.push(`<div class="bloque autor-b">
+      <div class="persona autor-p">
+        <a href="${esc(dirUsuario(t.usuario))}">${avatarHtml(t.avatar, t.autor, s, 'av grande')}</a>
+        <a class="persona-t" href="${esc(dirUsuario(t.usuario))}"><b>${esc(t.autor)}</b><span>@${esc(usuario)}</span></a>
+      </div>
+      <div class="autor-n">${num(suyos.total)} ${suyos.total === 1 ? 'tema' : 'temas'} · <span data-seguidores="${esc(usuario)}">${num(seg)}</span> ${seg === 1 ? 'seguidor' : 'seguidores'}</div>
+      ${botonSeguir(t.usuario, 'ancho')}
+      ${otros.length ? `<div class="autor-mas">Más de ${esc(t.autor)}</div>${otros.map(temaCorto).join('')}` : ''}
+    </div>`);
+  }
+  const mas = temasFeed(db, [f], { orden: 'activos' }).filas.filter((x) => x.id !== t.id).slice(0, 5);
+  if (mas.length) bloques.push(`<div class="bloque"><h3>Más en ${esc(f.nombre)}</h3>${mas.map(temaCorto).join('')}</div>`);
+  return `<aside class="der der-tema">
+    ${bloques.join('\n    ')}
+    <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
+  </aside>`;
+}
+
 function temaHtml(db, s, t, f, pag) {
   const { total, filas } = respuestasDe(db, t.id, pag);
   const paginasN = Math.max(1, Math.ceil(total / RESPUESTAS_POR_PAGINA));
@@ -870,6 +916,8 @@ function temaHtml(db, s, t, f, pag) {
   const tapa = portadaDe(db, t.id);
   const portada = tapa || fotosDe(t.content)[0] || null;
   const contenido = t.content;
+  const { html: textoArt, indice } = pag === 1 ? conIndice(textoHtml(contenido, s, 0, true)) : { html: '', indice: [] };
+  const foros = forosPublicos(db);
   const reaccionesHtml = (r) => {
     const id = r.id;
     const m = reacciones.get(id);
@@ -924,7 +972,9 @@ function temaHtml(db, s, t, f, pag) {
     ld,
     datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code },
     clase: 'es-tema',
-    cuerpo: `<main class="art">
+    cuerpo: `<div class="lay-tema">
+${navHtml(foros, f)}
+<main class="art">
   <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a>
   ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img src="${esc(tapa)}" alt=""></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
@@ -934,7 +984,7 @@ function temaHtml(db, s, t, f, pag) {
     <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}${t.edited_at ? ` · ${editadoHtml(t.edited_at)}` : ''}</div>
   </div>
   ${acciones('barra-acc')}
-  <div class="art-texto texto">${textoHtml(contenido, s, 0, true)}</div>
+  <div class="art-texto texto">${textoArt}</div>
   ${encuestaHtml}
   ${acciones('fin-art')}` : `<h1 class="art-titulo chico"><a href="${esc(dir)}">${esc(tit)}</a></h1>`}
   <section class="respuestas" id="respuestas">
@@ -946,6 +996,8 @@ function temaHtml(db, s, t, f, pag) {
     <span id="final"></span>
   </section>
 </main>
+${derechaTemaHtml(db, s, t, f, foros, indice)}
+</div>
 <nav class="barra-celu" aria-label="Acciones">
   <a class="acc" href="#respuestas">${I.com}<span>${num(total)}</span></a>
   ${botonMg(t.id, mgTema, carasTema, s)}

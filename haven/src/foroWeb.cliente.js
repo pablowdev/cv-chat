@@ -9,6 +9,27 @@
   try { C = JSON.parse(document.body.getAttribute('data-foro') || '{}'); } catch { C = {}; }
   if (!C.chat) return;
   const $ = (s, r) => (r || document).querySelector(s);
+  // El indice del articulo (columna de la derecha de un tema): marca el titulo que se esta leyendo; tocar uno va hasta ahi
+  function indice() {
+    const links = Array.from(document.querySelectorAll('[data-indice]'));
+    if (!links.length) return;
+    const titulos = links.map((a) => document.getElementById(a.dataset.indice)).filter(Boolean);
+    const marcar = () => {
+      let actual = null;
+      for (const h of titulos) { if (h.getBoundingClientRect().top <= 110) actual = h; else break; }
+      for (const a of links) a.classList.toggle('activo', !!actual && a.dataset.indice === actual.id);
+    };
+    let pedido = false;
+    addEventListener('scroll', () => { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; marcar(); }); }, { passive: true });
+    for (const a of links) a.addEventListener('click', (e) => {
+      const h = document.getElementById(a.dataset.indice);
+      if (!h) return;
+      e.preventDefault();
+      h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      try { history.replaceState(history.state, '', '#' + h.id); } catch { /* sin historial */ }
+    });
+    marcar();
+  }
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const el = (tag, attrs, ...hijos) => {
     const e = document.createElement(tag);
@@ -809,6 +830,7 @@
   compositor();
   responder();
   fijados();
+  indice();
   // Recien publicado: la direccion queda limpia (sin ?nuevo=1) y, si vino de "Crear publicación" de otra pagina, el cuadro
   try {
     const u = new URL(location.href);
