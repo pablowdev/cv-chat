@@ -10,10 +10,10 @@ const SETTINGS_PAGES = {
     ['access', '♿', 'settings.pages.access', 'Accessibility', ['section-zoom']],
     // Only in Haven Desktop: both sections are hidden in a browser, and a page with nothing in it is not listed.
     ['desktop', '🖥️', 'settings.pages.desktop', 'Shortcuts & desktop app', ['section-desktop-shortcuts', 'section-desktop-app']],
-    ['advanced', '🧩', 'settings.pages.advanced', 'Plugins & advanced', ['section-plugins', 'section-debug']]
+    ['advanced', '🧩', 'settings.pages.advanced', 'Plugins & advanced', ['section-debug']]
   ],
   admin: [
-    ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-channel-types', 'section-custom-tos', 'section-presence', 'section-update', 'section-extension-updates']],
+    ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-channel-types', 'section-custom-tos', 'section-presence', 'section-update']],
     ['people', '👥', 'settings.pages.people', 'People & roles', ['section-members', 'section-roles', 'section-badges', 'section-guests', 'section-whitelist', 'section-invite']],
     ['safety', '🛡️', 'settings.pages.safety', 'Safety', ['section-moderation', 'section-automod', 'section-security', 'section-modmode', 'section-audit-log']],
     ['content', '😎', 'settings.pages.content', 'Content', ['section-emojis', 'section-stickers', 'section-gifs', 'section-sounds-admin', 'section-tags-admin', 'section-uploads', 'section-cleanup']],

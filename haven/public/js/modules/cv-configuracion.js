@@ -25,12 +25,12 @@ cvTemprano('configuracion', function () {
   ];
   // Lo que no se usa en CV Chat (o choca con su diseño): no se muestra
   const REMOVED = ['section-layout', 'section-reaction-size', 'section-role-display', 'section-toolbar-icons', 'section-image-display', 'section-embed-size',
-    'section-banner-display', 'section-toggle-style', 'section-statusbar', 'section-soundboard-mode', 'section-activity', 'section-score-badges', 'section-plugins',
+    'section-banner-display', 'section-toggle-style', 'section-statusbar', 'section-soundboard-mode', 'section-activity', 'section-score-badges',
     'section-debug', 'section-desktop-shortcuts', 'section-desktop-app',
     // La frase de cifrado de Haven: el cifrado de los privados ya es automatico (cifrado.js) y casi
     // nadie entendia para que era. Si alguien ya tenia una, Haven se la sigue pidiendo en su ventana
     'section-e2e-passphrase',
-    'section-ferry', 'section-import', 'section-guests', 'section-whitelist', 'section-template', 'section-extension-updates',
+    'section-ferry', 'section-import', 'section-guests', 'section-whitelist', 'section-template',
     'section-large-server', 'section-sounds-admin', 'section-bots', 'section-tags-admin',
     // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
     // probado), la voz (apagada en todos los canales), sus insignias (CV Chat tiene sus medallas), sus codigos
@@ -128,11 +128,9 @@ cvTemprano('configuracion', function () {
       fuera(lbl);
       for (let n = lbl.nextElementSibling; n && !n.matches('.settings-group-label'); n = n.nextElementSibling) fuera(n);
     };
-    // Servidor: el banner ancho, los temas de Haven (el diseño de CV Chat es fijo) y sus valores para miembros nuevos
+    // Servidor: el banner ancho y los valores para miembros nuevos (los temas de Haven ya no existen)
     fuera(grupo('server-banner-file'));
-    conAyuda(fila('default-theme-select'));
     fuera(document.getElementById('member-defaults-group'));
-    fuera(grupo('admin-theme-list'));
     // Miembros: las versiones nuevas de Haven
     conAyuda(fila('update-banner-admin-only'));
     conAyuda(fila('update-channel-early'));

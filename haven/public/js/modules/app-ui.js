@@ -225,7 +225,7 @@ _bindAppChrome() {
       const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae?.isContentEditable;
       // getClientRects().length is 0 for hidden elements, incl. fixed overlays
       const popupOpen = [...document.querySelectorAll(
-        '.modal-overlay, #quick-switcher-overlay, #theme-popup, #search-container, .context-menu'
+        '.modal-overlay, #quick-switcher-overlay, #search-container, .context-menu'
       )].some(el => el.getClientRects().length > 0);
       const msgInput = document.getElementById('message-input');
       const msgArea = document.getElementById('message-area');
@@ -266,11 +266,10 @@ _bindAppChrome() {
       e.preventDefault();
       this._navigateUnreadChannel(e.key === 'ArrowUp' ? -1 : 1);
     }
-    // Escape = close modals, search, theme popup, quick switcher
+    // Escape = close modals, search, quick switcher
     if (e.key === 'Escape') {
       document.getElementById('search-container').style.display = 'none';
       document.getElementById('search-panel').style.display = 'none';
-      document.getElementById('theme-popup').style.display = 'none';
       document.getElementById('quick-switcher-overlay')?.remove();
       document.querySelectorAll('.modal-overlay').forEach(m => {
         const wasOpen = m.style.display && m.style.display !== 'none';
@@ -311,7 +310,7 @@ _bindAppChrome() {
     // jumping the main channel behind them is never what was meant. Haven's
     // context menu is .channel-ctx-menu; there is no .context-menu element.
     const somethingOpen = [...document.querySelectorAll(
-      '.modal-overlay, #quick-switcher-overlay, #theme-popup, #search-container, ' +
+      '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
       '#mention-dropdown, #channel-dropdown, #persona-dropdown, #ferry-dropdown, #gif-slash-picker, ' +
@@ -333,7 +332,7 @@ _bindAppChrome() {
     const draft = document.getElementById('thread-input');
     if (draft && draft.value.trim()) return;
     const inFront = [...document.querySelectorAll(
-      '.modal-overlay, #quick-switcher-overlay, #theme-popup, #search-container, ' +
+      '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
       '#mention-dropdown, #channel-dropdown, #persona-dropdown, #ferry-dropdown, #gif-slash-picker'
@@ -341,16 +340,6 @@ _bindAppChrome() {
     if (inFront) return;
     this._closeThread?.();
   }, true);
-
-  // Theme popup toggle
-  document.getElementById('theme-popup-toggle')?.addEventListener('click', () => {
-    const popup = document.getElementById('theme-popup');
-    // Flex: the themes scroll on their own and the effects stay pinned below.
-    popup.style.display = popup.style.display === 'none' ? 'flex' : 'none';
-  });
-  document.getElementById('theme-popup-close')?.addEventListener('click', () => {
-    document.getElementById('theme-popup').style.display = 'none';
-  });
 
   // Logout
   document.getElementById('logout-btn').addEventListener('click', () => {

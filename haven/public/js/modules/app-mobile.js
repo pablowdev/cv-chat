@@ -552,13 +552,6 @@ _handleMobileBackHaven() {
     return;
   }
 
-  // 3. Theme popup
-  const themePopup = document.getElementById('theme-popup');
-  if (themePopup && themePopup.style.display !== 'none' && themePopup.style.display !== '') {
-    themePopup.style.display = 'none';
-    return;
-  }
-
   // 4. Voice settings panel
   const voicePanel = document.getElementById('voice-settings-panel');
   if (voicePanel && voicePanel.classList.contains('open')) {

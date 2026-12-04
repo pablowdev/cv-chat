@@ -3,12 +3,10 @@
 //
 // An admin shares a snapshot of their own look-and-feel settings
 // (Settings > Server Branding). Each member starts from it once:
-//   - account settings (theme, effects) are written by the server, and only
-//     where the member never saved that setting, or still has exactly what an
-//     earlier set of defaults put there;
-//   - device settings (everything else, kept in this browser) are written
-//     here, and only where this browser still has Haven's built-in default,
-//     or exactly what an earlier set of defaults put there.
+//   - settings kept in this browser are written here, and only where this
+//     browser still has Haven's built-in default, or exactly what an earlier
+//     set of defaults put there.
+// (CV Chat: sin el tema, los efectos, los diseños ni los iconos Glyphs de Haven, que no existen mas: 4/12/2026)
 // Once received, the member's own changes always win. "Apply once to
 // everyone now" raises the version so every member gets the rule above once
 // more at their next load.
@@ -47,47 +45,8 @@ function setToggle(id, on) {
 const yesNo = (v) => (v ? t('settings.admin.member_defaults.on') : t('settings.admin.member_defaults.off'));
 
 // The curated list. Nothing here touches security, privacy, notifications,
-// audio devices, keys or the account. `late` settings need the plugins
-// (layouts, Haven Glyphs) to be loaded before they can be applied.
+// audio devices, keys or the account.
 const SETTINGS = [
-  {
-    key: 'theme', scope: 'account',
-    label: () => t('app.theme.title'),
-    read: (app) => lsGet('haven_theme') || app._userPrefs?.theme || '',
-    // Custom colours live in this browser only, so they cannot be shared.
-    shareable: (v) => !!v && v !== 'custom',
-    show: (v) => {
-      if (v.startsWith('file:')) return v.slice(5).replace(/\.theme\.css$/, '');
-      const opt = [...document.querySelectorAll('#default-theme-select option')].find(o => o.value === v);
-      return opt ? opt.textContent : v;
-    },
-  },
-  {
-    key: 'effects', scope: 'account',
-    label: () => t('app.theme.effect_overlay'),
-    read: () => lsGet('haven_effects') || 'auto',
-    show: (v) => {
-      if (v === 'auto') return t('app.theme.match_theme');
-      if (v === 'none') return t('app.theme.no_effects');
-      let list = [];
-      try { list = JSON.parse(v); } catch { return v; } // a legacy single effect name: show it as is
-      if (!Array.isArray(list) || !list.length) return t('app.theme.no_effects');
-      return list.map(fx => [...document.querySelectorAll('#effect-selector [data-effect]')].find(b => b.dataset.effect === fx)?.title || fx).join(', ');
-    },
-  },
-  {
-    key: 'layout', scope: 'device', late: true, dflt: '',
-    label: () => t('app.theme.layout'),
-    read: () => (typeof window._activeLayoutKey === 'function' ? window._activeLayoutKey() : ''),
-    apply: (v) => {
-      if (typeof window._setLayout !== 'function') return false;
-      const known = typeof window._layoutPluginFiles === 'function' ? window._layoutPluginFiles() : [];
-      if (v && !known.some(l => l.key === v)) return false; // that layout is not on this server
-      window._setLayout(v);
-      return true;
-    },
-    show: (v) => (v ? v.replace(/Layout$/, '') : t('app.theme.layout_original')),
-  },
   {
     key: 'density', scope: 'device', dflt: 'cozy',
     label: () => t('settings.layout.density.title'),
@@ -137,15 +96,10 @@ const SETTINGS = [
     label: () => t('settings.toolbar_icons.title'),
     read: () => {
       const raw = lsGet('haven-toolbar-icons');
-      return oneOf(raw === 'color' ? 'emoji' : raw, ['mono', 'emoji', 'glyphs'], 'mono');
+      return oneOf(raw === 'color' || raw === 'glyphs' ? 'emoji' : raw, ['mono', 'emoji'], 'mono');
     },
-    // Glyphs is a plugin, so it waits for the plugins; the other two do not.
-    lateFor: (v) => v === 'glyphs',
-    apply: (v) => {
-      if (v === 'glyphs' && !window.HavenPluginLoader?.loadedPlugins?.get?.('HavenGlyphs.plugin.js')?.instance) return false;
-      return pressPicker('toolbar-icon-picker', 'data-toolbaricons', v);
-    },
-    show: (v) => ({ mono: t('settings.toolbar_icons.monochrome'), emoji: t('settings.toolbar_icons.colorful'), glyphs: t('settings.toolbar_icons.glyphs') })[v] || v,
+    apply: (v) => pressPicker('toolbar-icon-picker', 'data-toolbaricons', v),
+    show: (v) => ({ mono: t('settings.toolbar_icons.monochrome'), emoji: t('settings.toolbar_icons.colorful') })[v] || v,
   },
   {
     key: 'role_display', scope: 'device', dflt: 'colored-name',
@@ -265,19 +219,6 @@ _setupMemberDefaults() {
   this._memberDefaultsReady = true;
   this._memberDefaultsPicks = null;
 
-  // Plugins load on their own schedule; layouts and Glyphs wait for them.
-  this._memberDefaultsPluginsIn = false;
-  this._memberDefaultsPluginWaiters = [];
-  const pluginsIn = () => {
-    if (this._memberDefaultsPluginsIn) return;
-    this._memberDefaultsPluginsIn = true;
-    this._memberDefaultsPluginWaiters.splice(0).forEach(fn => fn());
-  };
-  document.addEventListener('haven:plugins-loaded', pluginsIn, { once: true });
-  // The loader always fires the event; this only covers it firing before
-  // this listener existed.
-  setTimeout(pluginsIn, 10000);
-
   // Registered after the app's own handlers, so the settings and the
   // member's preferences are already stored when these run.
   this.socket.on('server-settings', () => {
@@ -296,7 +237,6 @@ _setupMemberDefaults() {
     this._memberDefaultsChecked = false;
     this._maybeApplyMemberDefaults();
   });
-  this.socket.on('member-defaults-applied', (applied) => this._applyAccountDefaultsLocally(applied || {}));
 
   document.getElementById('member-defaults-list')?.addEventListener('change', (e) => {
     const box = e.target.closest('input[type="checkbox"][data-key]');
@@ -323,16 +263,10 @@ _setupMemberDefaults() {
   ['open-settings-btn', 'mobile-settings-btn'].forEach(id => {
     document.getElementById(id)?.addEventListener('click', () => this._renderMemberDefaultsAdmin());
   });
-  document.addEventListener('haven:plugins-loaded', () => this._renderMemberDefaultsAdmin());
 },
 
 _memberDefaultsSnapshot() {
   return parseSnapshot(this.serverSettings?.member_defaults);
-},
-
-_memberDefaultsWhenPlugins(fn) {
-  if (this._memberDefaultsPluginsIn) fn();
-  else this._memberDefaultsPluginWaiters.push(fn);
 },
 
 // Runs once per page load, once both the server settings and the member's
@@ -344,12 +278,6 @@ _maybeApplyMemberDefaults() {
   const snap = this._memberDefaultsSnapshot();
   const keys = Object.keys(snap.s);
   if (!keys.length) return;
-
-  // Account settings: the server decides and writes, then reports back.
-  const accountRec = parseRecord(this._userPrefs?.member_defaults_applied);
-  if (keys.some(k => BY_KEY.get(k).scope === 'account') && (!accountRec || accountRec.v < snap.v)) {
-    this.socket.emit('apply-member-defaults');
-  }
 
   // Device settings: this browser keeps its own record per account.
   const recKey = RECORD_PREFIX + this.user.id;
@@ -372,35 +300,13 @@ _maybeApplyMemberDefaults() {
     }
   }
   const local = SETTINGS.filter(d => d.scope === 'device' && d.key in snap.s);
-  const isLate = (d) => d.late || d.lateFor?.(snap.s[d.key]);
-  local.filter(d => !isLate(d)).forEach(tryApply);
+  local.forEach(tryApply);
   const finish = () => {
     try {
       localStorage.setItem(recKey, JSON.stringify({ v: snap.v, a: { ...keep, ...applied } }));
     } catch { /* storage blocked (private mode): the defaults are offered again next load, still only over untouched settings */ }
   };
-  const late = local.filter(isLate);
-  if (!late.length) return finish();
-  this._memberDefaultsWhenPlugins(() => {
-    late.forEach(tryApply);
-    finish();
-  });
-},
-
-// The server wrote these account settings for the member: show them now,
-// the same way the preferences handler does at load.
-_applyAccountDefaultsLocally(applied) {
-  if (!this._userPrefs) this._userPrefs = {};
-  if (typeof applied.effects === 'string') {
-    this._userPrefs.effects = applied.effects;
-    if (typeof syncEffectsFromServer === 'function') syncEffectsFromServer(applied.effects);
-  }
-  if (typeof applied.theme === 'string') {
-    this._userPrefs.theme = applied.theme;
-    if (typeof applyThemeFromServer === 'function') applyThemeFromServer(applied.theme, true, true);
-  } else if (applied.effects && typeof applyEffects === 'function') {
-    applyEffects(_getStoredEffectMode());
-  }
+  finish();
 },
 
 // ── Admin side ──────────────────────────────────────────

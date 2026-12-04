@@ -976,19 +976,8 @@ _listenAdminAndPrefs() {
     if ((this._userPrefs.channel_order || this._userPrefs.pinned_dms || this._userPrefs.dm_sort) && Array.isArray(this.channels) && this.channels.length) this._renderChannels();
     // The top-bar Android banner waits for this record before it shows (#5594).
     this._syncAndroidBanner?.();
-    // Effects come back from the server like the theme does; restore them
-    // first so applyThemeFromServer() applies the saved pick, not the default.
-    if (prefs.effects && typeof syncEffectsFromServer === 'function') syncEffectsFromServer(prefs.effects);
-    if (prefs.theme) {
-      // User has a saved personal theme preference: apply it
-      applyThemeFromServer(prefs.theme, true, true);
-    } else if (this.serverSettings.default_theme) {
-      // No personal preference: apply the server's default theme
-      applyThemeFromServer(this.serverSettings.default_theme);
-    } else if (prefs.effects && typeof applyEffects === 'function') {
-      // No theme pass to carry them, so the restored effects apply here.
-      applyEffects(_getStoredEffectMode());
-    }
+    // (CV Chat: sin temas ni efectos de Haven; el tema de cada uno es de CV Chat, cv-temas.js)
+    if (prefs.cv_tema && window.cvTemas) window.cvTemas.desdeServidor(prefs.cv_tema);
     // Sync hide-own-score toggle to the server's stored value so reopening
     // settings on a fresh device shows the correct state.
     if (prefs.hide_nsfw != null) {

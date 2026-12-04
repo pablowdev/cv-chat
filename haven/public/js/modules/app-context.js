@@ -1315,12 +1315,6 @@ async _unsubscribePush() {
 
 // (CV Chat: aca iba el manejo del tunel de Haven; se saco en la unificacion, 4/12/2026)
 
-// ── Theme System ──────────────────────────────────────
-
-_setupThemes() {
-  initThemeSwitcher('theme-selector', this.socket);
-},
-
 // ── Status Bar ────────────────────────────────────────
 
 // Whether the status bar should be on screen: the saved preference, or the

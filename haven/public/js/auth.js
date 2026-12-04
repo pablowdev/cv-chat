@@ -78,25 +78,6 @@
     return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  // ── Theme switching ───────────────────────────────────
-  initThemeSwitcher('auth-theme-bar');
-
-  // Themes an admin has published are .theme.css files rather than built-in
-  // data-theme values, and plugin-loader.js (which knows about them) only runs
-  // on the app page. So the login page fetched nothing and showed none of them.
-  // /api/themes is unauthenticated, which is what makes this possible here. (#5537)
-  const publishedThemesPromise = (window.HavenThemeCompat?.fetchThemes?.(fetch) || fetch('/api/themes')
-    .then(r => {
-      if (!r.ok) throw new Error(`Theme metadata request failed (${r.status})`);
-      return r.json();
-    }))
-    .then(themes => {
-      if (!Array.isArray(themes)) throw new Error('Invalid theme metadata response');
-      injectPublishedThemeBar('auth-theme-bar', themes);
-      return themes;
-    })
-    .catch(() => null); // Preserve saved choices when theme metadata is temporarily unavailable.
-
   // ── Language switcher ─────────────────────────────────
   const langSelect = document.getElementById('auth-lang-select');
   if (langSelect) {
@@ -133,28 +114,8 @@
     }
   }
 
-  // ── Apply server default theme for first-time visitors ──
-  // Only applies when the user has no personal theme preference stored locally.
-  // Also fetch server title for login page branding.
+  // Server title for login page branding.
   fetch('/api/public-config').then(r => r.json()).then(async d => {
-    if (d.default_theme && !localStorage.getItem('haven_theme')) {
-      // A published theme is stored as "file:whatever.theme.css". Writing that
-      // straight into data-theme matched no stylesheet at all, so an admin who
-      // picked a custom theme as the server default got an unstyled login page
-      // on a first visit, and only saw the theme once a later page load found
-      // it in localStorage. Neither branch persists: this is the server's
-      // suggestion for someone who has not chosen, not a choice they made, and
-      // storing it would stop a later change to the default from ever reaching
-      // a returning visitor who has not signed in. (#5537, #5536)
-      if (d.default_theme.startsWith('file:')) {
-        const file = d.default_theme.slice(5);
-        const themes = await publishedThemesPromise;
-        const meta = themes?.find(theme => theme?.file === file);
-        if (meta) applyPublishedThemeBase(file, false, meta);
-      } else {
-        applyThemeFromServer(d.default_theme, false);
-      }
-    }
     if (d.server_title) {
       const titleEl = document.getElementById('server-title');
       if (titleEl) titleEl.textContent = d.server_title;

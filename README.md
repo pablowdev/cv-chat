@@ -101,11 +101,13 @@ Los colores, la tipografía y la disposición parecidos a Discord son parte del 
 
 La app de Android de Haven (Google Play) es nativa y no usa temas. Para tener el tema en el celular, la página se instala como app desde Chrome ("Instalar app"); con `PUENTE_TITULO` configurado, esa app lleva el nombre elegido, el icono del servidor y los colores del tema (`tools/puente/instalable.js`). En ese caso, los carteles de bienvenida de Haven que recomiendan su app de Android y la de PC se reemplazan por uno propio para instalar esta app, en la PC y en el celular (`tools/puente/web/instalar.js`).
 
-Con `PUENTE_TEMA_FIJO=1`, todos ven siempre el tema por defecto del servidor y no se puede elegir otro: se ocultan el botón de temas, la barra de temas del inicio de sesión y la lista de temas en Configuración (`tools/puente/tema-fijo.js`). El admin lo sigue cambiando para todos desde **Settings → Server Branding**. Además, las opciones de diseño de Configuración (disposición, densidad, accesibilidad, iconos, imágenes...) quedan solo para los administradores, y lo que elige un administrador se aplica a todos, por separado en la PC y en pantallas táctiles.
+Los temas y los complementos de Haven no existen más desde el 4/12/2026: no eran compatibles con el aspecto del chat y lo desarmaban. Los temas son los de CV Chat: `haven/public/js/cv-temas.js` tiene la lista y pone el elegido (guardado en el navegador y en la cuenta, con la preferencia `cv_tema`), y `haven/public/css/cv-temas.css` tiene un bloque por tema con solo variables de color, así un tema no puede desarmar la app (lo comprueba `haven/test/cvTemas.test.js`). Por ahora hay uno, "Oscuro", el de siempre. Para sumar uno: su entrada en la lista de `cv-temas.js` y su bloque en `cv-temas.css`.
+
+Con `PUENTE_TEMA_FIJO=1`, las opciones de diseño de Configuración (disposición, densidad, iconos, imágenes...) quedan solo para los administradores, y lo que elige un administrador se aplica a todos, por separado en la PC y en pantallas táctiles (`tools/puente/tema-fijo.js`).
 
 Al entrar se abre el último canal que se usó en ese navegador, en vez de la pantalla de bienvenida de Haven; la primera vez, el primero de `PUENTE_CANAL_INICIO` que la persona puede ver (por ejemplo `general,bienvenida`).
 
-La letra Inter (OFL) va con la imagen, en `haven/public/fonts/` (`NOTICE.txt`). En **Settings → Server Branding** el tema por defecto es la base de Haven (`haven`): el aspecto no depende de ningún tema.
+La letra Inter (OFL) va con la imagen, en `haven/public/fonts/` (`NOTICE.txt`).
 
 ## Cambios a Haven (`haven/`)
 

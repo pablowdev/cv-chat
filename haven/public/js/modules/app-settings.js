@@ -756,13 +756,6 @@ _bindSettings() {
     document.getElementById('recovery-gen-password').value = '';
   });
 
-  // ── Plugin refresh button ─────────────────────────────
-  document.getElementById('plugin-refresh-btn')?.addEventListener('click', () => {
-    if (window.HavenPluginLoader) {
-      window.HavenPluginLoader.refresh();
-      this._showToast(t('toasts.plugins_refreshing'), 'info');
-    }
-  });
 
   // ── Self-delete account ─────────────────────────────
   document.getElementById('delete-account-btn').addEventListener('click', () => {

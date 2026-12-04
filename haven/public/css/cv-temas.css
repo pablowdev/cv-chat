@@ -1,0 +1,18 @@
+/*
+  CV Chat: los temas de CV Chat (js/cv-temas.js tiene la lista y pone el elegido en <html data-cv-tema="...">).
+
+  Un tema es un bloque como este, y solo eso:
+
+    :root[data-cv-tema="claro"] {
+      color-scheme: light;
+      --bg-primary: #ffffff;
+      --text-primary: #060607;
+      ...
+    }
+
+  Adentro van solamente variables de color (--algo) y color-scheme: nada de reglas para elementos, tamaños, bordes ni
+  posiciones. Asi un tema no puede desarmar la app (lo comprueba test/cvTemas.test.js). El selector :root[...] pesa mas
+  que el :root de la base, asi que el tema gana sin importar el orden.
+
+  "oscuro" es el aspecto de siempre (css/cv-chat.css sobre la base de Haven) y no tiene bloque.
+*/

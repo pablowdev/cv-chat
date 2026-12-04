@@ -8,7 +8,6 @@ const { setEnvValue, clearEnvValue, isWritableKey } = require('../envStore');
 const { saveFcmToken } = require('../fcm');
 const { validHighScore, isKnownGame } = require('../highScores');
 const { badgesForProfile } = require('../badges');
-const { themePreferenceAllowed } = require('../themeMetadata');
 const { MEDIA_GROUP_LAYOUTS } = require('../mediaGroup');
 const { cleanEmojiFavorites } = require('../builtinEmojis');
 const { nameRefusal } = require('../blockedNames');
@@ -668,38 +667,16 @@ module.exports = function register(socket, ctx) {
     socket.emit('preferences', cvchat.preferencias(prefs)); // CV Chat: ../cvchat.js
   });
 
-  // Whether this account may save a theme file as its theme. Every failure
-  // counts against it: no permission, nothing published.
-  const themeFileAllowed = (value) => {
-    let canManage = false;
-    try {
-      canManage = !!(socket.user.isAdmin || userHasPermission(socket.user.id, 'manage_server'));
-    } catch (err) {
-      console.warn('[preferences] permission check failed:', err.message);
-    }
-    const setting = (name) => db.prepare('SELECT value FROM server_settings WHERE key = ?').get(name)?.value || '';
-    let published = [];
-    try {
-      published = JSON.parse(setting('published_themes') || '[]');
-    } catch {
-      // A malformed list publishes nothing; the picker reads it the same way.
-    }
-    const current = db.prepare("SELECT value FROM user_preferences WHERE user_id = ? AND key = 'theme'")
-      .get(socket.user.id)?.value || '';
-    return themePreferenceAllowed(value, { published, current, defaultTheme: setting('default_theme'), canManage });
-  };
-
   socket.on('set-preference', (data) => {
     if (!data || typeof data !== 'object') return;
     const key = typeof data.key === 'string' ? data.key.trim() : '';
     const value = typeof data.value === 'string' ? data.value.trim() : '';
 
     const allowedKeys = [
-      'theme', 'hide_score_badge', 'hide_nsfw',
-      // Visual effects picker (theme.js). Same reason as theme: a desktop app
-      // that lands on a different storage origin (http vs https autodetect)
-      // loses localStorage, and only server-side preferences come back.
-      'effects',
+      'hide_score_badge', 'hide_nsfw',
+      // CV Chat: el tema de CV Chat de cada uno (js/cv-temas.js), en todos sus dispositivos. Los temas y efectos de
+      // Haven ('theme', 'effects') no existen mas desde el 4/12/2026.
+      'cv_tema',
       // Rich presence. share_activity is the master switch and defaults to
       // OFF (absent row = not sharing); the two sub-toggles default ON but
       // only matter once the master is enabled.
@@ -731,10 +708,7 @@ module.exports = function register(socket, ctx) {
       // DMs pinned to the top of your own DM list (src/pinnedDms.js).
       'pinned_dms',
     ];
-    // 'effects' is a JSON array of effect ids, longer than the other values.
-    // A theme is saved as file:<file name>, and a community theme's file name
-    // can run long; at 50 it was dropped without a word and lost on reload.
-    const maxLen = key === 'effects' ? 400 : key === 'channel_order' ? 20000 : key === 'muted_users' ? 6000 : key === 'emoji_favorites' ? 1700 : key === 'pinned_dms' ? 4000 : key === 'dm_order' ? 20000 : key === 'theme' ? 200 : 50;
+    const maxLen = key === 'channel_order' ? 20000 : key === 'muted_users' ? 6000 : key === 'emoji_favorites' ? 1700 : key === 'pinned_dms' ? 4000 : key === 'dm_order' ? 20000 : 50;
     if (!allowedKeys.includes(key) || !value || value.length > maxLen) return;
     let stored = value;
     if (key === 'channel_order') {
@@ -756,13 +730,8 @@ module.exports = function register(socket, ctx) {
     if (key === 'server_mute' && value !== 'all' && value !== 'mentions') return;
     if (key === 'media_group_layout' && !MEDIA_GROUP_LAYOUTS.includes(value)) return;
     if (key === 'dm_sort' && !DM_SORT_MODES.includes(value)) return;
-    // Members pick from Haven's own themes and the published theme files. A
-    // refusal is quiet: the picker only offers allowed themes, so this is a
-    // stale list or a crafted request, and the client falls back on its own.
-    if (key === 'theme' && value.startsWith('file:') && !themeFileAllowed(value)) {
-      socket.emit('preference-refused', { key, value });
-      return;
-    }
+    // (un tema de CV Chat: su id, letras, numeros y guiones; la lista la tiene js/cv-temas.js)
+    if (key === 'cv_tema' && !/^[a-z0-9-]{1,30}$/.test(value)) return;
     if (key === 'muted_users') {
       let ids;
       try { ids = JSON.parse(value); } catch { return; } // not JSON: refused

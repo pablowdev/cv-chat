@@ -154,12 +154,6 @@ test('the settings page re-applies through window.HavenA11y after saving', () =>
   assert.equal(page.events.at(-1).type, 'haven:reduce-motion-change');
 });
 
-test('reduced motion keeps the CRT effect class off the first frame', () => {
-  const { classes } = runThemeInit({ haven_effects: '["crt"]', 'haven-reduce-motion': 'on' });
-  assert.equal(classes.has('fx-crt'), false);
-  assert.equal(runThemeInit({ haven_effects: '["crt"]' }).classes.has('fx-crt'), true);
-});
-
 test('every reduced-motion rule keys off the one html.reduce-motion class', () => {
   const css = readCoreCss();
   assert.doesNotMatch(css, /prefers-reduced-motion/, 'the OS setting reaches CSS only through theme-init.js');
@@ -214,13 +208,6 @@ test('the readable fonts are self-hosted with their licenses', () => {
   assert.match(notice, /OpenDyslexic/);
 });
 
-test('theme effects stand down under reduced motion and come back after', () => {
-  const src = read('public/js/theme.js');
-  assert.match(src, /if \(mode === 'none' \|\| _motionReduced\(\)\) return;/);
-  assert.match(src, /document\.addEventListener\('haven:reduce-motion-change', \(\) => \{\s*if \(_lastEffectsArgs\) applyEffects\(\.\.\._lastEffectsArgs\);/);
-  // The RGB theme holds its colors instead of cycling.
-  assert.match(src, /if \(document\.hidden \|\| _motionReduced\(\)\)/);
-});
 
 test('animated pictures wait for hover when motion is reduced', () => {
   const src = read('public/js/modules/app-appearance.js');

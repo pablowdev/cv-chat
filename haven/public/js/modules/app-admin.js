@@ -536,15 +536,10 @@ _applyServerSettings() {
     if (hideDisabledBadges) hideDisabledBadges.checked = this.serverSettings.hide_disabled_channel_badges === 'true';
     const categoryTabs = document.getElementById('category-layout-tabs');
     if (categoryTabs) categoryTabs.checked = this.serverSettings.category_layout === 'tabs';
-    const defaultTheme = document.getElementById('default-theme-select');
-    if (defaultTheme) {
-      defaultTheme.value = this.serverSettings.default_theme || '';
-    }
     const defaultLocale = document.getElementById('default-locale-select');
     if (defaultLocale) {
       defaultLocale.value = this.serverSettings.default_locale || '';
     }
-    this._renderAdminThemeList();
 
     if (typeof this._renderPermThresholds === 'function') this._renderPermThresholds();
   }
@@ -748,7 +743,6 @@ _syncSettingsNav() {
   // of roles listing the sub-sections they can access. ('*' for all subsection access)
   const settingsSectionsAccess = {
     'section-update':       [],
-    'section-extension-updates': [],
     'section-branding':     ['manage_server'],
     'section-channel-types': ['manage_server'],
     'section-presence':     [],
@@ -952,9 +946,7 @@ _snapshotAdminSettings() {
     registration_rate_limit_enabled: this.serverSettings.registration_rate_limit_enabled || 'false',
     registration_rate_limit_per_hour: this.serverSettings.registration_rate_limit_per_hour || '20',
     max_invite_uses: this.serverSettings.max_invite_uses || '0',
-    default_theme: this.serverSettings.default_theme || '',
     default_locale: this.serverSettings.default_locale || '',
-    published_themes: this.serverSettings.published_themes || '[]',
     custom_tos: this.serverSettings.custom_tos || '',
     role_icon_sidebar: this.serverSettings.role_icon_sidebar || 'true',
     role_icon_chat: this.serverSettings.role_icon_chat || 'false',
@@ -1259,27 +1251,6 @@ _saveAdminSettings() {
     changed = true;
   }
 
-  const themeList = document.getElementById('admin-theme-list');
-  if (themeList?.dataset.loaded === '1') {
-    const publishedThemes = JSON.stringify(
-      [...themeList.querySelectorAll('input[type="checkbox"]')]
-        .filter(cb => cb.checked)
-        .map(cb => cb.dataset.file)
-    );
-    if (publishedThemes !== (snap.published_themes || '[]')) {
-      this.socket.emit('update-server-setting', { key: 'published_themes', value: publishedThemes });
-      changed = true;
-    }
-  }
-
-  // Publish first so a newly-published file can pass server validation when it
-  // is selected as the default in the same save operation.
-  const defaultTheme = document.getElementById('default-theme-select')?.value || '';
-  if (defaultTheme !== (snap.default_theme || '')) {
-    this.socket.emit('update-server-setting', { key: 'default_theme', value: defaultTheme });
-    changed = true;
-  }
-
   const defaultLocale = document.getElementById('default-locale-select')?.value || '';
   if (defaultLocale !== (snap.default_locale || '')) {
     this.socket.emit('update-server-setting', { key: 'default_locale', value: defaultLocale });
@@ -1414,8 +1385,6 @@ _cancelAdminSettings() {
     if (asp) asp.checked = snap.allow_self_purge === 'true';
     const hdb = document.getElementById('hide-disabled-badges');
     if (hdb) hdb.checked = snap.hide_disabled_channel_badges === 'true';
-    const dt = document.getElementById('default-theme-select');
-    if (dt) dt.value = snap.default_theme || '';
     const dl = document.getElementById('default-locale-select');
     if (dl) dl.value = snap.default_locale || '';
     const ct = document.getElementById('custom-tos-input');
@@ -1434,108 +1403,6 @@ _cancelAdminSettings() {
     if (miu) miu.value = snap.max_invite_uses || '0';
   }
   document.getElementById('settings-modal').style.display = 'none';
-},
-
-async _renderAdminThemeList() {
-  const container = document.getElementById('admin-theme-list');
-  if (!container) return;
-  container.dataset.loaded = '0';
-  let themes = [];
-  try {
-    const response = await fetch('/api/themes');
-    if (!response.ok) throw new Error('Theme metadata request failed');
-    const result = await response.json();
-    if (!Array.isArray(result)) throw new Error('Invalid theme metadata response');
-    themes = result;
-    container.dataset.loaded = '1';
-  } catch { /* server not ready */ }
-
-  if (themes.length === 0) {
-    container.innerHTML = `<span style="font-size:0.75rem;color:var(--text-muted)">${t('settings.admin.no_themes')}</span>`;
-    return;
-  }
-
-  container.innerHTML = '';
-  for (const theme of themes) {
-    const label = document.createElement('label');
-    label.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:0.8125rem;cursor:pointer';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.dataset.file = theme.file;
-    cb.checked = !!theme.published && theme.compatible !== false;
-    cb.disabled = theme.compatible === false;
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = theme.name || theme.file;
-    const descSpan = document.createElement('span');
-    descSpan.style.cssText = 'font-size:0.6875rem;color:var(--text-muted)';
-    const compatibility = theme.compatible === false
-      ? ` [${t('settings.plugins_section.incompatible_theme')}]`
-      : '';
-    descSpan.textContent = `${theme.description || ''}${compatibility}`;
-    if (theme.compatible === false) {
-      label.style.opacity = '0.65';
-      label.title = t('settings.plugins_section.incompatible_theme_hint');
-    }
-    label.append(cb, nameSpan);
-    if (theme.description || theme.compatible === false) label.append(descSpan);
-    container.appendChild(label);
-  }
-
-  // Sync published file themes into the default-theme-select
-  const dtSelect = document.getElementById('default-theme-select');
-  if (dtSelect) {
-    // Remove any previously injected file: options
-    dtSelect.querySelectorAll('option[data-custom-theme]').forEach(o => o.remove());
-    const published = themes.filter(theme => theme.published && theme.compatible !== false);
-    if (published.length > 0) {
-      const seasonal = published.filter(t => window.HavenThemeCompat?.isSeasonalTheme?.(t)), standard = published.filter(t => !seasonal.includes(t));
-
-      if (standard.length > 0) {
-        const sep = document.createElement('option');
-        sep.disabled = true;
-        sep.textContent = `── ${t('settings.admin.custom_themes')} ──`;
-        sep.setAttribute('data-custom-theme', '1');
-        dtSelect.appendChild(sep);
-        for (const theme of standard) {
-          const opt = document.createElement('option');
-          opt.value = `file:${theme.file}`;
-          opt.textContent = theme.name || theme.file;
-          opt.setAttribute('data-custom-theme', '1');
-          dtSelect.appendChild(opt);
-        }
-      }
-
-      if (seasonal.length > 0) {
-        const sep = document.createElement('option');
-        sep.disabled = true;
-        sep.textContent = `── ${t('app.theme.seasonal')} ──`;
-        sep.setAttribute('data-custom-theme', '1');
-        dtSelect.appendChild(sep);
-        for (const theme of seasonal) {
-          const opt = document.createElement('option');
-          opt.value = `file:${theme.file}`;
-          opt.textContent = `${theme.icon ? theme.icon + ' ' : ''}${theme.name || theme.file}`;
-          opt.setAttribute('data-custom-theme', '1');
-          dtSelect.appendChild(opt);
-        }
-      }
-    }
-    const currentDefault = this.serverSettings.default_theme || '';
-    if (currentDefault.startsWith('file:') && !published.some(theme => `file:${theme.file}` === currentDefault)) {
-      const file = currentDefault.slice(5);
-      const theme = themes.find(item => item.file === file);
-      if (theme) {
-        const opt = document.createElement('option');
-        opt.value = currentDefault;
-        opt.textContent = `${theme.name || file} (${t('settings.plugins_section.incompatible_theme')})`;
-        opt.disabled = true;
-        opt.setAttribute('data-custom-theme', '1');
-        dtSelect.appendChild(opt);
-      }
-    }
-    // Re-apply saved value (may be a file: value)
-    dtSelect.value = this.serverSettings.default_theme || '';
-  }
 },
 
 _renderWhitelist(list) {

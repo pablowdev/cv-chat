@@ -798,15 +798,16 @@
    overlay layers render.
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-/* Strip base theme pseudo-element effects when custom layers are active */
-[data-fx-custom] .main::before,
-[data-fx-custom] .main::after,
-[data-fx-custom] .sidebar::after,
-[data-fx-custom] .sidebar-header::after,
-[data-fx-custom] .channel-header::after { content: none !important; }
-[data-fx-custom] .brand-text { animation: none !important; }
-[data-fx-custom] .sidebar,
-[data-fx-custom] .main { position: relative; }
+/* CV Chat: estas reglas valian siempre (html llevaba data-fx-custom vacio, del sistema de efectos de Haven); desde el
+   4/12/2026 ese sistema no existe y van con :root, que tiene la misma especificidad. */
+:root .main::before,
+:root .main::after,
+:root .sidebar::after,
+:root .sidebar-header::after,
+:root .channel-header::after { content: none !important; }
+:root .brand-text { animation: none !important; }
+:root .sidebar,
+:root .main { position: relative; }
 
 /* Effects sit behind what a panel shows, never on top of messages, media or
    the message box (owner, 2026-10-16). An effect is drawn inside its panel at

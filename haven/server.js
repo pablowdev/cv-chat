@@ -741,94 +741,9 @@ const { blockInternalUploads, serveUploads } = require('./src/storage/serve');
 app.use('/uploads', blockInternalUploads);
 app.use('/uploads', serveUploads(storage));
 
-// ── Plugin & Theme file serving ─────────────────────────
-const PLUGINS_DIR = path.join(__dirname, 'plugins');
-const THEMES_DIR  = path.join(__dirname, 'themes');
-const {
-  compatibleThemeFiles,
-  createThemeFileMiddleware,
-  readThemeMetadataSnapshot,
-  validatedThemeDefault,
-} = require('./src/themeMetadata');
-if (!fs.existsSync(PLUGINS_DIR)) fs.mkdirSync(PLUGINS_DIR, { recursive: true });
-if (!fs.existsSync(THEMES_DIR))  fs.mkdirSync(THEMES_DIR, { recursive: true });
-
-// ── Plugin & theme updater ─────────────────────────────
-// File checks and replacement live in the helper; HTTP authorization stays
-// here alongside the other admin endpoints.
-const { createExtensionUpdater } = require('./src/extensionUpdates');
-const extensionUpdater = createExtensionUpdater({
-  dirs: { plugin: PLUGINS_DIR, theme: THEMES_DIR },
-  stateDir: path.join(DATA_DIR, 'extension-updates'),
-  havenVersion: require('./package.json').version,
-});
-
-app.use('/plugins', express.static(PLUGINS_DIR, { dotfiles: 'deny', maxAge: 0 }));
-// CV Chat: solo existen los temas publicados (los de CV Chat; Configuracion -> temas del servidor). Los demas archivos de
-// temas no se sirven ni se listan (/api/themes, abajo)
-async function temasPublicados() {
-  try {
-    const row = await db.async.prepare("SELECT value FROM server_settings WHERE key = 'published_themes'").get();
-    const lista = row ? JSON.parse(row.value) : [];
-    return Array.isArray(lista) ? lista : [];
-  } catch { return []; }
-}
-app.use('/themes', (req, res, next) => {
-  if (req.method !== 'GET' || !/^\/[^/]+\.theme\.css$/.test(req.path)) return next();
-  temasPublicados().then((publicados) => {
-    if (publicados.includes(req.path.slice(1))) return next();
-    res.status(404).set('Cache-Control', 'no-store').type('text/plain').send('No encontrado');
-  }, next);
-});
-app.use('/themes', createThemeFileMiddleware(THEMES_DIR));
-app.use('/themes',  express.static(THEMES_DIR,  { dotfiles: 'deny', maxAge: 0 }));
-
-// API: list available plugins (*.plugin.js files)
-app.get('/api/plugins', (req, res) => {
-  try {
-    const files = fs.readdirSync(PLUGINS_DIR).filter(f => f.endsWith('.plugin.js'));
-    const plugins = files.map(f => {
-      // Try to read metadata from the first comment block
-      const content = fs.readFileSync(path.join(PLUGINS_DIR, f), 'utf8');
-      const meta = {};
-      const metaMatch = content.match(/\/\*\*[\s\S]*?\*\//);
-      if (metaMatch) {
-        const block = metaMatch[0];
-        const nameM = block.match(/@name\s+(.+)/);
-        const descM = block.match(/@description\s+(.+)/);
-        const authM = block.match(/@author\s+(.+)/);
-        const verM  = block.match(/@version\s+(.+)/);
-        if (nameM) meta.name = nameM[1].trim();
-        if (descM) meta.description = descM[1].trim();
-        if (authM) meta.author = authM[1].trim();
-        if (verM)  meta.version = verM[1].trim();
-      }
-      return { file: f, ...meta };
-    });
-    res.json(plugins);
-  } catch { res.json([]); }
-});
-
-// API: list available themes (*.theme.css files)
-app.get('/api/themes', async (req, res) => {
-  try {
-    let published = [];
-    try {
-      const row = await db.async.prepare("SELECT value FROM server_settings WHERE key = 'published_themes'").get();
-      if (row) {
-        const stored = JSON.parse(row.value);
-        if (Array.isArray(stored)) published = stored;
-      }
-    } catch { /* DB not ready yet or parse error, default to empty */ }
-    const themes = readThemeMetadataSnapshot(THEMES_DIR)
-      .map(theme => ({ ...theme, published: theme.compatible && published.includes(theme.file) }))
-      .filter(theme => published.includes(theme.file)); // CV Chat: solo los publicados (arriba, temasPublicados)
-    res.json(themes);
-  } catch (err) {
-    console.error('Failed to list themes:', err.message);
-    res.status(500).json({ error: 'Failed to list themes' });
-  }
-});
+// (CV Chat: aca se servian los complementos y los temas de Haven, con su lista (/api/plugins, /api/themes) y su
+// actualizador desde GitHub. No existen mas desde el 4/12/2026: el aspecto es css/cv-chat.css y los temas son los de
+// CV Chat, js/cv-temas.js. Queda plugins/AutoModQuarantine.plugin.js, que el AutoMod con IA carga en el servidor.)
 
 // ── File uploads (DB-configurable limit, avatar max 5 MB) ──
 const uploadDir = UPLOADS_DIR;
@@ -915,9 +830,6 @@ app.use('/api/auth', authRoutes);
 const activityRef = { engine: null };
 const { createConnectRoutes, baseUrl } = require('./src/connectRoutes');
 app.use('/connect', createConnectRoutes(() => activityRef.engine));
-
-// ── Plugin & theme update endpoints (src/routes/extensionUpdates.js) ──
-require('./src/routes/extensionUpdates')({ app, verifyToken, verifyAdminFromDb, extensionUpdater, late });
 
 // ── Push notification VAPID public key endpoint ──────────
 app.get('/api/push/vapid-key', (req, res) => {
@@ -1262,14 +1174,10 @@ app.get('/api/version', (req, res) => {
 });
 
 // ── Public config (unauthenticated: safe, read-only aesthetics) ──
-// Returns the admin-configured default theme so the login page can match
-// the server's look for first-time visitors who have no localStorage preference.
 app.get('/api/public-config', async (req, res) => {
   try {
     const { getDb } = require('./src/database');
     const db = getDb().async;
-    const themeRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'default_theme'").get();
-    const publishedThemesRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'published_themes'").get();
     const localeRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'default_locale'").get();
     const titleRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'server_title'").get();
     const tosRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'custom_tos'").get();
@@ -1278,11 +1186,7 @@ app.get('/api/public-config', async (req, res) => {
     const adminPwResetRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'admin_password_reset_enabled'").get();
     const loginSetting = async (k) => (await db.prepare('SELECT value FROM server_settings WHERE key = ?').get(k))?.value || '';
     const oidcConfig = db.kind === 'postgres' ? { enabled: false } : require('./src/oidc').getOidcConfig();
-    let storedPublishedThemes = [];
-    try { storedPublishedThemes = JSON.parse(publishedThemesRow?.value || '[]'); } catch { /* malformed setting: treat as no published themes */ }
-    const publishedThemes = compatibleThemeFiles(THEMES_DIR, storedPublishedThemes);
     res.json({
-      default_theme: validatedThemeDefault(THEMES_DIR, themeRow?.value || '', publishedThemes),
       default_locale: localeRow?.value || '',
       server_title: titleRow?.value || '',
       custom_tos: tosRow?.value || '',
@@ -1308,7 +1212,7 @@ app.get('/api/public-config', async (req, res) => {
       tls_issue: tlsIssue
     });
   } catch {
-    res.json({ default_theme: '', default_locale: '', server_title: '' });
+    res.json({ default_locale: '', server_title: '' });
   }
 });
 
@@ -3082,7 +2986,8 @@ const importUpload = multer({
 require('./src/routes/import')({ uploadDiskGuard, app, verifyAdminFromDb, uploadLimiter, importUpload });
 
 // ── Server templates: src/routes/serverTemplate.js ──
-require('./src/routes/serverTemplate')({ app, verifyAdminFromDb, uploadLimiter, uploadDiskGuard, THEMES_DIR, late });
+// (CV Chat: sin la carpeta de temas de Haven; las plantillas ya no llevan temas)
+require('./src/routes/serverTemplate')({ app, verifyAdminFromDb, uploadLimiter, uploadDiskGuard, THEMES_DIR: null, late });
 
 // Create HTTP or HTTPS server
 let server;

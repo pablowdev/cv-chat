@@ -1040,7 +1040,9 @@ function guardada(clave, fn) {
 
 function router() {
   const r = express.Router();
-  const fuentes = path.join(__dirname, '..', 'themes');
+  // La letra Inter, la misma del chat (public/fonts, adentro de la imagen; hasta el 4/12/2026 se leia de themes/, donde
+  // el compose montaba los archivos del tema viejo)
+  const fuentes = path.join(__dirname, '..', 'public', 'fonts');
 
   // Solo en foro.<dominio> (por otro, sigue lo de Haven)
   r.use((req, res, next) => {

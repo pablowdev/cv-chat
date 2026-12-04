@@ -28,7 +28,7 @@ const NAV_SETTLE_MS = 120;
 // thread in it anyway.
 const NAV_THREAD_WAIT_MS = 3000;
 // Windows that back closes before it moves anywhere. Each closes on Escape.
-const NAV_ON_TOP = '.modal-overlay, #quick-switcher-overlay, #theme-popup, #search-container, ' +
+const NAV_ON_TOP = '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
   '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, #gif-picker';
 
 const samePlace = (a, b) => !!a && !!b && a.channel === b.channel && a.thread === b.thread && a.dm === b.dm;

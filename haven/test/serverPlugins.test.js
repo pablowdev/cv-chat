@@ -43,13 +43,11 @@ test('an edited, replaced or unknown file is not run', () => {
   }
 });
 
-test('the extension updater leaves server-run plugins alone', () => {
+test('the server-run plugin is the only one the server loads', () => {
   assert.equal(isServerLoaded(NAME), true);
   assert.equal(isServerLoaded('plugins/' + NAME), true);
   assert.equal(isServerLoaded('BraidLayout.plugin.js'), false);
-  const src = fs.readFileSync(path.join(ROOT, 'src/extensionUpdates.js'), 'utf8');
-  assert.match(src, /endsWith\(extensionSuffix\(type\)\) && !isServerLoaded\(f\)/, 'never listed');
-  assert.match(src, /assertValid\(!isServerLoaded\(item\.file\)/, 'never written');
+  // (CV Chat: sin el actualizador de extensiones de Haven desde el 4/12/2026)
   assert.match(fs.readFileSync(path.join(ROOT, 'src/routes/automodRelay.js'), 'utf8'), /return loadServerPlugin\(pluginPath\)/);
 });
 
