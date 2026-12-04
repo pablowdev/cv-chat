@@ -1227,6 +1227,8 @@ _escapeHtml(str) {
 },
 
 async _subscribePush() {
+  // CV Chat: una parte de CV Chat puede frenarlo (momento '_subscribePush' de cv-base.js; en la PC, nunca)
+  if (this._cvAvisar && this._cvAvisar('_subscribePush') === false) return;
   const statusEl = document.getElementById('push-notif-status');
   const toggle = document.getElementById('push-notif-enabled');
   try {

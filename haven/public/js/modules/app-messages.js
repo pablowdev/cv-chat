@@ -5,7 +5,16 @@ export default {
 
 // ── Messages ──────────────────────────────────────────
 
-async _sendMessage() {
+// CV Chat: _sendMessage pasa por aca: lo que hacen las partes de CV Chat antes (momento '_sendMessage' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_sendMessage:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _sendMessageHaven.
+async _sendMessage(...a) {
+  let r;
+  try { if (!this._cvAvisar || this._cvAvisar('_sendMessage', ...a) !== false) r = await this._sendMessageHaven(...a); return r; }
+  finally { if (this._cvAvisar) this._cvAvisar('_sendMessage:listo', r, ...a); }
+},
+
+async _sendMessageHaven() {
   const input = document.getElementById('message-input');
   // `let` (not `const`) because DM slash commands like /me, /shrug rewrite this
   // before E2E encryption further down. (#5297)

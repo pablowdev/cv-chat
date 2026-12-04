@@ -484,6 +484,8 @@ _showWelcome() {
 },
 
 _renderChannels() {
+  // CV Chat: lo que hacen las partes de CV Chat antes de dibujar la lista (momento '_renderChannels' de cv-base.js)
+  if (this._cvAvisar) this._cvAvisar('_renderChannels');
   const list = document.getElementById('channel-list');
   list.innerHTML = '';
 

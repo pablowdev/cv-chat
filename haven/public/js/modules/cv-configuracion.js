@@ -48,13 +48,9 @@ cvTemprano('configuracion', function () {
   // Haven 4.31 arma sus propias paginas en Configuracion (app-settings-pages.js): esconde las secciones que no son de
   // su pagina (sp-off), achica los textos de ayuda a un boton ⓘ (sp-tip) y cambia margenes (sp-body). Aca las paginas
   // son las de CV Chat, asi que eso se deshace (1/12/2026: no se veian la contraseña, los dos pasos, los avisos...).
+  // (las paginas son las de CV Chat: momento '_showSettingsPage', cv-base.js, lo frena siempre)
+  cvAl('_showSettingsPage', () => false);
   function sinPaginasHaven() {
-    const app = window.app;
-    if (app && typeof app._showSettingsPage === 'function' && !app._showSettingsPage.puente) {
-      const nada = function () { /* las paginas son las de CV Chat */ };
-      nada.puente = true;
-      app._showSettingsPage = nada;
-    }
     const m = document.getElementById('settings-modal');
     if (!m) return;
     m.classList.remove('sp-search');

@@ -1063,8 +1063,12 @@ _lazySrcAttr(attrs) {
 },
 
 // The URL a lazy image shows or will show, for the lightbox and copy actions.
+// CV Chat: la original, no la reducida que se ve en el chat (/puente/mini/<ancho>/..., cv-imagenes.js): abrir,
+// descargar y copiar van con la original.
 _lazyRealSrc(img) {
-  return (img && (img.dataset?.lazySrc || img.getAttribute?.('src'))) || '';
+  const s = (img && (img.dataset?.lazySrc || img.getAttribute?.('src'))) || '';
+  const m = /\/puente\/mini\/\d+\/([^?#]+)/.exec(s);
+  return m ? location.origin + '/uploads/' + m[1] : s;
 },
 
 // Distance from the viewport, in px. Zero for anything on screen.

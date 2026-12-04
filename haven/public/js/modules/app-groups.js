@@ -635,7 +635,16 @@ async _groupCandidates() {
   for (const ch of (this.channels || [])) if (ch.is_dm && !ch.is_group && ch.dm_target) add(ch.dm_target.id, ch.dm_target.username);
   return [...seen.entries()].map(([id, username]) => ({ id, username: this._getNickname(id, username) })).sort((a, b) => a.username.localeCompare(b.username));
 },
-async _openGroupPicker({ code = null } = {}) {
+// CV Chat: _openGroupPicker pasa por aca: lo que hacen las partes de CV Chat antes (momento '_openGroupPicker' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_openGroupPicker:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _openGroupPickerHaven.
+async _openGroupPicker(...a) {
+  let r;
+  try { if (!this._cvAvisar || this._cvAvisar('_openGroupPicker', ...a) !== false) r = await this._openGroupPickerHaven(...a); return r; }
+  finally { if (this._cvAvisar) this._cvAvisar('_openGroupPicker:listo', r, ...a); }
+},
+
+async _openGroupPickerHaven({ code = null } = {}) {
   document.getElementById('group-picker-modal')?.remove();
   const ch = code && this.channels.find(c => c.code === code);
   // People already in the group, or already invited, stay in the list but

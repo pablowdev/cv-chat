@@ -32,8 +32,9 @@ cvTemprano('numero-de-reacciones', function () {
   (function enganchar() {
     const app = window.app;
     if (!app || typeof app._updateMessageReactions !== 'function') { if (++t < 120) setTimeout(enganchar, 1000); return; }
-    const original = app._updateMessageReactions;
-    app._updateMessageReactions = function (messageId) {
+    // (momentos '_updateMessageReactions' y '_updateMessageReactions:listo', cv-base.js)
+    let pendiente = null;
+    cvAl('_updateMessageReactions', (messageId) => {
       let antes = null;
       if (!quieto()) {
         try {
@@ -44,7 +45,11 @@ cvTemprano('numero-de-reacciones', function () {
           }
         } catch { antes = null; }
       }
-      const r = original.apply(this, arguments);
+      pendiente = antes;
+    });
+    cvAl('_updateMessageReactions:listo', (r, messageId) => {
+      const antes = pendiente;
+      pendiente = null;
       // Haven pone la fila de reacciones pegada al texto; las vistas previas de CV Chat (citas de mensajes y temas
       // del foro) van ahi mismo, asi que la reaccion nueva quedaba arriba de la cita. Va debajo, como al abrir el canal.
       try {
@@ -65,37 +70,12 @@ cvTemprano('numero-de-reacciones', function () {
           }
         }
       }, 0);
-      return r;
-    };
+    });
   })();
 });
 
-// Lo que se escribe queda como se escribio, como en Discord: una linea de solo guiones o guiones
-// bajos (Haven la volvia una raya casi invisible y el mensaje parecia vacio) y los asteriscos
-// sueltos, separados por espacios (Haven los tomaba como negrita o cursiva y se comia varios:
-// "**********" quedaba mas corto). Se cambian por unos caracteres que Haven no toca y se
-// devuelven al final. (puente-texto-tal-cual)
-cvTemprano('guiones', function () {
-  let t = 0;
-  const AST = '\uE000', GUION = '\uE001', BAJO = '\uE002';
-  const proteger = (str) => str
-    .replace(/^([ \t]*)(-{3,}|_{3,})([ \t]*)$/gm, (m, a, r, b) => a + (r[0] === '-' ? GUION : BAJO).repeat(r.length) + b)
-    .replace(/(^|\s)(\*+)(?=\s|$)/g, (m, a, r) => a + AST.repeat(r.length));
-  const devolver = (html) => html.replace(/\uE000/g, '*').replace(/\uE001/g, '-').replace(/\uE002/g, '_');
-  (function enganchar() {
-    const app = window.app;
-    if (!app || typeof app._formatContent !== 'function') { if (++t < 120) setTimeout(enganchar, 500); return; }
-    const original = app._formatContent;
-    app._formatContent = function (str) {
-      if (typeof str !== 'string' || /[\uE000-\uE002]/.test(str) || !/[-_*]/.test(str)) return original.apply(this, arguments);
-      const p = proteger(str);
-      if (p === str) return original.apply(this, arguments);
-      // (desde Haven 4.31 hay un segundo parametro, { e2e }: va igual)
-      const out = original.call(this, p, ...Array.prototype.slice.call(arguments, 1));
-      return typeof out === 'string' ? devolver(out) : out;
-    };
-  })();
-});
+// (Lo que se escribe queda como se escribio, guiones y asteriscos sueltos: ahora es parte de _formatContent,
+// app-message-content.js.)
 
 // Editar un mensaje en el celu como en Discord: el texto pasa al mismo cuadro de escribir, arriba
 // aparece "Editando mensaje" con una X para cancelar, el mensaje se marca en el chat y el cambio se
@@ -160,16 +140,23 @@ cvTemprano('editar-celu', function () {
   (function enganchar() {
     const app = window.app;
     if (!app || typeof app._startEditMessage !== 'function' || typeof app._sendMessage !== 'function' || !input() || !document.getElementById('reply-bar')) { if (++t < 120) setTimeout(enganchar, 1000); return; }
-    const empezar = app._startEditMessage;
-    app._startEditMessage = function (msgEl) {
+    // (momentos '_startEditMessage' y '_startEditMessage:listo', cv-base.js)
+    let empezando = null;
+    cvAl('_startEditMessage', (msgEl) => {
+      empezando = null;
       const enChat = msgEl && msgEl.closest && msgEl.closest('#messages');
-      if (!enChat || msgEl.classList.contains('editing')) return empezar.apply(this, arguments);
+      if (!enChat || msgEl.classList.contains('editing')) return; // lo de Haven solo
       if (ed) cancelar();
       const contentEl = msgEl.querySelector('.message-content');
-      const antes = contentEl ? contentEl.innerHTML : '';
-      const r = empezar.apply(this, arguments);
+      empezando = { msgEl, contentEl, antes: contentEl ? contentEl.innerHTML : '' };
+    });
+    cvAl('_startEditMessage:listo', function (r, msgEl) {
+      const e0 = empezando;
+      empezando = null;
+      if (!e0 || e0.msgEl !== msgEl) return;
+      const { contentEl, antes } = e0;
       const ta = msgEl.querySelector('textarea.edit-textarea');
-      if (!ta || !msgEl.classList.contains('editing') || !barra()) return r; // Haven no la abrio (mensaje protegido)
+      if (!ta || !msgEl.classList.contains('editing') || !barra()) return; // Haven no la abrio (mensaje protegido)
       // Mientras tanto el mensaje se sigue viendo como era (Haven lo vuelve a dibujar al terminar)
       const vista = document.createElement('div');
       vista.className = 'puente-editando-vista';
@@ -196,16 +183,14 @@ cvTemprano('editar-celu', function () {
         else if (r1.top < r2.top) sc.scrollTop -= r2.top - r1.top + 8;
       };
       requestAnimationFrame(verlo); setTimeout(verlo, 350); // y otra vez cuando sube el teclado
-      return r;
-    };
-    const enviar = app._sendMessage;
-    app._sendMessage = function () {
+    });
+    // Mandar es guardar la edicion (momento '_sendMessage', cv-base.js; devolver false lo toma)
+    cvAl('_sendMessage', function () {
       if (ed) {
-        if (ed.msgEl.isConnected && ed.msgEl.classList.contains('editing') && this.currentChannel === ed.canal) { guardar(); return; }
+        if (ed.msgEl.isConnected && ed.msgEl.classList.contains('editing') && this.currentChannel === ed.canal) { guardar(); return false; }
         terminar(false);
       }
-      return enviar.apply(this, arguments);
-    };
+    });
     // Otro canal: la edicion se deja (como en Discord), sin pisar lo que haya en el cuadro del otro canal
     // (momento 'antes-de-cambiar', cv-base.js)
     cvAl('antes-de-cambiar', () => {
@@ -262,16 +247,15 @@ cvTemprano('dms-ordenados', function () {
     if (!so || typeof app._renderChannels !== 'function' || !Array.isArray(app.channels)) { if (++t < 120) setTimeout(enganchar, 1000); return; }
     recientes();
     // Cada vez que Haven redibuja la lista, ordena por recientes (salvo que se haya elegido alfabetico)
-    const dibujar = app._renderChannels;
+    // (momento '_renderChannels', cv-base.js)
     // Si Haven volvio a traer la lista de canales, las fechas se perdieron: se piden de nuevo
     let pedido = 0;
-    app._renderChannels = function () {
+    cvAl('_renderChannels', () => {
       recientes();
       completar();
       const l = dms();
       if (l.length && !l.some((c) => c.last_activity) && Date.now() - pedido > 5000) { pedido = Date.now(); setTimeout(pedir, 300); }
-      return dibujar.apply(this, arguments);
-    };
+    });
     // Con lo recordado, ya en el orden bueno (sin esperar a las fechas del servidor); la lista se muestra
     // recien ordenada (vincular.js la tiene oculta hasta ahi, o hasta 3 s)
     const mostrar = () => { const l = document.getElementById('dm-list'); if (l) l.classList.add('puente-ordenada'); };
@@ -371,10 +355,12 @@ cvTemprano('notificaciones-pc', function () {
   (function enganchar() {
     const app = window.app, so = app && app.socket;
     if (!so || typeof app._fireNativeNotification !== 'function') { if (++t < 120) setTimeout(enganchar, 1000); return; }
-    app._fireNativeNotification = function () {}; // el sonido ya sono antes (notifications.play)
-    app._subscribePush = async function () {
+    // (momentos '_fireNativeNotification' y '_subscribePush', cv-base.js: devolver false los frena)
+    cvAl('_fireNativeNotification', () => false); // el sonido ya sono antes (notifications.play)
+    cvAl('_subscribePush', () => {
       const tg = document.getElementById('push-notif-enabled'); if (tg) tg.checked = false;
-    };
+      return false;
+    });
     if (window.havenDesktop && typeof window.havenDesktop.notify === 'function') { try { window.havenDesktop.notify = () => {}; } catch { /* solo lectura */ } }
     so.on('connect', () => setTimeout(borrar, 1500));
     setTimeout(borrar, 1500);

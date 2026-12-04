@@ -480,6 +480,8 @@ _bindThreadAndDmPanels() {
 // CV Chat: sin la ventanita flotante de mensajes directos. Lo que la abria (el boton de mensaje de un perfil, un enlace,
 // la lista) abre la conversacion entera, como en Discord (era aviso.js). La ventanita de Haven queda en _openDMPiPHaven.
 _openDMPiP(code) {
+  // CV Chat: una parte de CV Chat puede frenarlo (momento '_openDMPiP' de cv-base.js: las que se abren desde el hotel)
+  if (this._cvAvisar && this._cvAvisar('_openDMPiP', code) === false) return;
   try { this._closeDMPiP?.(); } catch { /* no habia ventanita */ }
   if (!code || code === this.currentChannel) return;
   this.switchChannel(code);

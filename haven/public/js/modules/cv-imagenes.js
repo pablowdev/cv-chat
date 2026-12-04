@@ -50,9 +50,7 @@ cvTemprano('imagenes-livianas', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._lazyRealSrc !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    // Abrir, descargar y copiar: la original
-    const real = app._lazyRealSrc;
-    app._lazyRealSrc = function (img) { return toOriginal(real.call(this, img)); };
+    // (Abrir, descargar y copiar: la original. Ahora es parte de _lazyRealSrc, app-media.js.)
     (function more(n) {
       if (app._lazyMedia) { app._lazyMedia.MAX_PARALLEL = 6; return; }
       if (n < 60) setTimeout(() => more(n + 1), 500);
@@ -397,8 +395,8 @@ cvTemprano('vistas-previas', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._fetchLinkPreviews !== 'function' || !app.socket) { if (++tries < 120) setTimeout(wait, 500); return; }
-    const orig = app._fetchLinkPreviews;
-    app._fetchLinkPreviews = function (containerEl, ...rest) {
+    // (momento '_fetchLinkPreviews', cv-base.js: lo toma y llama a lo de Haven, _fetchLinkPreviewsHaven, cuando hace falta)
+    cvAl('_fetchLinkPreviews', function (containerEl, ...rest) {
       const self = this;
       let msgs = [];
       // Los enlaces a temas del foro: su conversacion, antes de que Haven elija sus vistas previas
@@ -406,7 +404,7 @@ cvTemprano('vistas-previas', function () {
         if (containerEl) for (const m of (containerEl.matches && containerEl.matches('[data-msg-id]') ? [containerEl] : containerEl.querySelectorAll('[data-msg-id]'))) foroVista(self, m);
       } catch (err) { console.warn('[puente] foro:', err); }
       try { msgs = containerEl ? msgsIn(containerEl) : []; } catch { msgs = []; }
-      if (!msgs.length) return orig.call(self, containerEl, ...rest);
+      if (!msgs.length) return; // lo de Haven
       // Lo que ya se sabe (vino con el historial, o de antes) se dibuja ya, con el mensaje; solo se
       // espera por los que faltan, y los demas no esperan por ellos
       const pend = [];
@@ -416,16 +414,17 @@ cvTemprano('vistas-previas', function () {
         else if (sinDiscord.has(id)) defer(m, false); // sin embed de Discord: la vista previa de Haven
         else { defer(m, true); pend.push(m); }
       }
-      orig.call(self, containerEl, ...rest);
-      if (!pend.length) return;
+      self._fetchLinkPreviewsHaven(containerEl, ...rest);
+      if (!pend.length) return false;
       load(pend.map(m => m.dataset.msgId)).finally(() => {
         for (const m of pend) {
           const list = known.get(m.dataset.msgId);
           if (list) render(self, m, list);
-          else { defer(m, false); orig.call(self, m); }
+          else { defer(m, false); self._fetchLinkPreviewsHaven(m); }
         }
       });
-    };
+      return false;
+    });
     // El embed de Discord llega un instante despues del mensaje: se reemplaza al vuelo
     app.socket.on('puente-embeds', (d) => {
       if (!d || !d.messageId || !Array.isArray(d.embeds)) return;

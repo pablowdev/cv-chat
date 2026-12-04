@@ -43,9 +43,23 @@ _copyCodeBlock(button) {
   }
 },
 
+// CV Chat: lo que se escribe queda como se escribio, como en Discord (puente-texto-tal-cual): una linea de solo guiones
+// o guiones bajos (Haven la volvia una raya casi invisible y el mensaje parecia vacio) y los asteriscos sueltos,
+// separados por espacios (Haven los tomaba como negrita o cursiva y se comia varios: "**********" quedaba mas corto).
+// Se cambian por unos caracteres que Haven no toca y se devuelven al final. Lo de Haven sigue en _formatContentHaven.
+_formatContent(str, ...resto) {
+  if (typeof str !== 'string' || /[-]/.test(str) || !/[-_*]/.test(str)) return this._formatContentHaven(str, ...resto);
+  const p = str
+    .replace(/^([ \t]*)(-{3,}|_{3,})([ \t]*)$/gm, (m, a, r, b) => a + (r[0] === '-' ? '' : '').repeat(r.length) + b)
+    .replace(/(^|\s)(\*+)(?=\s|$)/g, (m, a, r) => a + ''.repeat(r.length));
+  if (p === str) return this._formatContentHaven(str, ...resto);
+  const out = this._formatContentHaven(p, ...resto);
+  return typeof out === 'string' ? out.replace(//g, '*').replace(//g, '-').replace(//g, '_') : out;
+},
+
 // opts.e2e: the text came from an end-to-end encrypted DM. Formatting is the
 // same; plugins that patch this method use it to leave private text alone.
-_formatContent(str, opts) {
+_formatContentHaven(str, opts) {
   if (typeof str !== 'string') str = String(str ?? '');
   // Control characters have no business in a message, and NUL in particular
   // is the delimiter of the placeholders below; strip them (keeping line
@@ -887,7 +901,17 @@ _renderReactions(msgId, reactions) {
   return badges ? `<div class="reactions-row">${badges}</div>` : '';
 },
 
-_updateMessageReactions(messageId, reactions) {
+// CV Chat: _updateMessageReactions pasa por aca: lo que hacen las partes de CV Chat antes (momento '_updateMessageReactions' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_updateMessageReactions:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _updateMessageReactionsHaven.
+_updateMessageReactions(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_updateMessageReactions', ...a) !== false) r = this._updateMessageReactionsHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_updateMessageReactions:listo', r, ...a);
+  return r;
+},
+
+_updateMessageReactionsHaven(messageId, reactions) {
   // Update both the main pane and the DM PiP if either contains this message.
   const els = document.querySelectorAll(`[data-msg-id="${messageId}"]`);
   if (!els.length) return;
@@ -1064,7 +1088,17 @@ _quoteMessage(msgEl) {
 // EDIT MESSAGE
 // ═══════════════════════════════════════════════════════
 
-_startEditMessage(msgEl, msgId) {
+// CV Chat: _startEditMessage pasa por aca: lo que hacen las partes de CV Chat antes (momento '_startEditMessage' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_startEditMessage:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _startEditMessageHaven.
+_startEditMessage(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_startEditMessage', ...a) !== false) r = this._startEditMessageHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_startEditMessage:listo', r, ...a);
+  return r;
+},
+
+_startEditMessageHaven(msgEl, msgId) {
   // Guard against re-entering edit mode
   if (msgEl.classList.contains('editing')) return;
   // A protected message is kept as it is; the server refuses the edit too.

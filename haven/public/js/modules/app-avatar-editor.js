@@ -1253,7 +1253,16 @@ _markAvatarUnsaved() {
 },
 
 // Commit pending avatar + shape to the server via HTTP (not socket!)
-async _commitAvatarSettings() {
+// CV Chat: _commitAvatarSettings pasa por aca: lo que hacen las partes de CV Chat antes (momento '_commitAvatarSettings' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_commitAvatarSettings:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _commitAvatarSettingsHaven.
+async _commitAvatarSettings(...a) {
+  let r;
+  try { if (!this._cvAvisar || this._cvAvisar('_commitAvatarSettings', ...a) !== false) r = await this._commitAvatarSettingsHaven(...a); return r; }
+  finally { if (this._cvAvisar) this._cvAvisar('_commitAvatarSettings:listo', r, ...a); }
+},
+
+async _commitAvatarSettingsHaven() {
   const status = document.getElementById('avatar-save-status');
   if (status) { status.textContent = t('media_runtime.avatar.saving'); status.style.color = 'var(--text-secondary)'; }
 

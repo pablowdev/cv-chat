@@ -232,13 +232,12 @@ cvTemprano('menu-lateral-celu', function () {
   (function vigilarFoto() {
     const app = window.app;
     if (!app || typeof app._commitAvatarSettings !== 'function') { if (++triesFoto < 120) setTimeout(vigilarFoto, 1000); return; }
-    const orig = app._commitAvatarSettings;
-    app._commitAvatarSettings = async function (...args) {
-      const antes = this.user && this.user.avatar;
-      const r = await orig.apply(this, args);
+    // (momentos '_commitAvatarSettings' y '_commitAvatarSettings:listo', cv-base.js)
+    let antes;
+    cvAl('_commitAvatarSettings', function () { antes = this.user && this.user.avatar; });
+    cvAl('_commitAvatarSettings:listo', function () {
       try { const ahora = this.user && this.user.avatar; if (ahora !== antes) fotoNueva(ahora || null); } catch (err) { console.warn('[puente] foto:', err); }
-      return r;
-    };
+    });
   })();
 
   let tries = 0;

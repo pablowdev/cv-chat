@@ -10,6 +10,9 @@
 //      'antes-de-cambiar' (codigo)            antes de cambiar de canal; devolver false lo frena (y no sigue nadie mas)
 //      'cambio' (codigo, anterior, promesa)   ya cambiado (lo de una vez; la promesa termina con el historial pedido)
 //      'bienvenida-mostrada' ()               Haven mostro "Bienvenido" (no habia canal abierto)
+//      '<funcion>' y '<funcion>:listo'        antes y despues de una funcion de Haven con frente (la de Haven queda en
+//                                             <funcion>Haven); devolver false en el de antes la toma la parte
+//    Los que se contestan (_cvContestar): la parte devuelve { valor } y esa es la respuesta de la funcion.
 //    Las funciones corren con this = la app.
 //  - Dos arranques, en el orden de las partes:
 //      cvTemprano(nombre, fn): las partes que estaban en aviso.js y pasaron tal cual. Corren donde corria aviso.js, antes
@@ -78,6 +81,19 @@ _cvAvisar(momento, ...datos) {
     if (r === false) return false;
   }
   return true;
+},
+
+// Los momentos que se contestan (funciones de Haven que devuelven algo, como _dmSendGateAsk): cada parte puede devolver
+// { valor } (o una promesa que termina en eso) y esa es la respuesta; si ninguna, null y sigue lo de Haven.
+async _cvContestar(momento, ...datos) {
+  const lista = G.ganchos[momento];
+  if (!lista) return null;
+  for (const fn of lista.slice()) {
+    let r;
+    try { r = await fn.apply(this, datos); } catch (err) { console.warn('[CV Chat] ' + momento + ':', err); continue; }
+    if (r && typeof r === 'object' && 'valor' in r) return r;
+  }
+  return null;
 },
 
 _cvArrancar() {

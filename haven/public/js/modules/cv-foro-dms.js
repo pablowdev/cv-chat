@@ -63,18 +63,17 @@ cvTemprano('buscar-en-foro', function () {
   (function enganchar() {
     const app = window.app;
     if (!app || typeof app._sendMessage !== 'function' || !input()) { if (++t < 120) setTimeout(enganchar, 1000); return; }
-    const enviar = app._sendMessage;
-    app._sendMessage = function () {
+    // (momento '_sendMessage', cv-base.js: devolver false lo toma; va primero, antes que guardar una edicion en el celu)
+    cvAl('_sendMessage', function () {
       const i = input();
       const m = i && /^\/foro(?:\s+([\s\S]*))?$/i.exec(i.value.trim());
       if (m) {
         i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }));
         try { this._hideSlashDropdown && this._hideSlashDropdown(); this._hideMentionDropdown && this._hideMentionDropdown(); } catch { /* */ }
         abrir((m[1] || '').trim());
-        return;
+        return false;
       }
-      return enviar.apply(this, arguments);
-    };
+    }, { primero: true });
   })();
 });
 
@@ -856,7 +855,8 @@ cvTemprano('cifrado', function () {
   (function tapar() {
     const a = app();
     if (!a || typeof a._showE2EPasswordModal !== 'function') { if (++tc < 2400) setTimeout(tapar, 50); return; }
-    a._showE2EPasswordModal = function () { try { sinContrasena(this); } catch (err) { console.warn('[puente] cifrado:', err); } };
+    // (momento '_showE2EPasswordModal', cv-base.js: lo toma siempre)
+    cvAl('_showE2EPasswordModal', function () { try { sinContrasena(this); } catch (err) { console.warn('[puente] cifrado:', err); } return false; });
     const tx = (k) => { try { return typeof window.t === 'function' ? window.t(k) : null; } catch { return null; } };
     const callar = ['platform.e2e.keys_changed', 'platform.e2e.errors.bad_password', 'platform.e2e.errors.no_password'].map(tx).filter(Boolean);
     // (sin los avisos de claves cambiadas o contraseña: momento '_showToast' de cv-base.js)
@@ -871,10 +871,10 @@ cvTemprano('cifrado', function () {
     const a = app();
     if (!a || !a.socket || typeof a._dmSendGateAsk !== 'function' || typeof a._sendMessage !== 'function' || !byId('messages')) { if (++t < 120) setTimeout(enganchar, 1000); return; }
     // Nada sale sin cifrar: sin la clave de la otra persona (o sin las propias todavia), el texto espera
-    const preguntar = a._dmSendGateAsk;
-    a._dmSendGateAsk = async function (ch) {
+    // (momento '_dmSendGateAsk', cv-base.js, con _cvContestar: { valor: null } es "no se manda"; sin respuesta, lo de Haven)
+    cvAl('_dmSendGateAsk', async function (ch) {
       const p = ch && !bloqueado ? await socio(ch) : null;
-      if (p) return preguntar.apply(this, arguments);
+      if (p) return; // con la clave de la otra persona: lo de Haven
       if (ch && !ch.is_group && captura && captura.code === ch.code && captura.texto) {
         const l = leerEspera();
         l.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), code: ch.code, texto: captura.texto, reply: captura.reply, t: Date.now() });
@@ -885,18 +885,21 @@ cvTemprano('cifrado', function () {
       } else if (typeof this._showToast === 'function') {
         this._showToast(listo() && !bloqueado ? 'Las fotos y archivos se pueden mandar cuando la otra persona entre a CV Chat (sus mensajes privados son cifrados).' : 'Un momento: se están preparando tus mensajes cifrados en este dispositivo.', 'info');
       }
-      return null;
-    };
-    const enviar = a._sendMessage;
-    a._sendMessage = async function () {
+      return { valor: null };
+    });
+    // Lo que se manda, por si tiene que esperar (momentos '_sendMessage' y '_sendMessage:listo', cv-base.js)
+    let cuadro = null;
+    cvAl('_sendMessage', function () {
       const i = byId('message-input');
+      cuadro = i;
       captura = { code: this.currentChannel, texto: i ? i.value.trim() : '', reply: this.replyingTo ? this.replyingTo.id : null };
-      try { return await enviar.apply(this, arguments); }
-      finally {
-        if (encolado && i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); if (typeof this._clearReply === 'function') this._clearReply(); }
-        encolado = false; captura = null;
-      }
-    };
+    });
+    cvAl('_sendMessage:listo', function () {
+      const i = cuadro;
+      cuadro = null;
+      if (encolado && i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); if (typeof this._clearReply === 'function') this._clearReply(); }
+      encolado = false; captura = null;
+    });
     a.socket.on('puente-llave-pedido', alPedido);
     a.socket.on('puente-llave-recibida', alRecibir);
     a.socket.on('connect', () => setTimeout(() => { asegurar(); if (esperandoOtro && (!listo() || bloqueado)) pedirLlave().catch(() => {}); mandarEsperando(); }, 2500));

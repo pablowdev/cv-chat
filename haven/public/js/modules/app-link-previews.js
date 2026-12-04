@@ -217,7 +217,17 @@ _generateVideoThumbnail(video) {
 
 // ── Link Previews ─────────────────────────────────────
 
-_fetchLinkPreviews(containerEl) {
+// CV Chat: _fetchLinkPreviews pasa por aca: lo que hacen las partes de CV Chat antes (momento '_fetchLinkPreviews' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_fetchLinkPreviews:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _fetchLinkPreviewsHaven.
+_fetchLinkPreviews(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_fetchLinkPreviews', ...a) !== false) r = this._fetchLinkPreviewsHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_fetchLinkPreviews:listo', r, ...a);
+  return r;
+},
+
+_fetchLinkPreviewsHaven(containerEl) {
   // Per-URL client cache so re-rendering a channel (or scrolling history,
   // or popping out a DM PiP) doesn't re-fetch previews we already have.
   // Without this, opening a chat with N links emits N requests every time

@@ -1292,6 +1292,8 @@ _requireE2E(action) {
  * Show the E2E password prompt modal.
  */
 _showE2EPasswordModal() {
+  // CV Chat: una parte de CV Chat lo toma (momento '_showE2EPasswordModal' de cv-base.js): la contraseña no se pide nunca
+  if (this._cvAvisar && this._cvAvisar('_showE2EPasswordModal') === false) return;
   const modal = document.getElementById('e2e-password-modal');
   const input = document.getElementById('e2e-pw-input');
   const errorEl = document.getElementById('e2e-pw-error');
@@ -1529,7 +1531,16 @@ _dmSendGate(code) {
   return asking;
 },
 
-async _dmSendGateAsk(ch) {
+// CV Chat: _dmSendGateAsk pasa por aca: una parte de CV Chat puede contestar ella (momento '_dmSendGateAsk' de
+// cv-base.js, con _cvContestar: la que devuelve { valor } da la respuesta; asi nada sale sin cifrar); si ninguna, lo de
+// Haven, que sigue en _dmSendGateAskHaven.
+async _dmSendGateAsk(...a) {
+  const cv = this._cvContestar ? await this._cvContestar('_dmSendGateAsk', ...a) : null;
+  if (cv) return cv.valor;
+  return this._dmSendGateAskHaven(...a);
+},
+
+async _dmSendGateAskHaven(ch) {
   const code = ch.code;
   const partnerId = ch.dm_target.id;
   const name = ch.dm_target.username;

@@ -574,10 +574,7 @@ cvTemprano('buscador-pc', function () {
     x.addEventListener('mousedown', (e) => e.preventDefault());
     x.addEventListener('click', (e) => { e.stopPropagation(); hide(); try { app._searchClose(); } catch { /* nada */ } input.value = ''; chips = []; drawChips(); });
     // Al cerrar la busqueda desde el panel, tambien se van las fichas
-    if (typeof app._searchClose === 'function') {
-      const origClose = app._searchClose;
-            cvAl('_searchClose:listo', () => { chips = []; drawChips(); }); // (momento de cv-base.js)
-    }
+    cvAl('_searchClose:listo', () => { chips = []; drawChips(); }); // (momento de cv-base.js)
     box.append(lupa, x);
     // Con resultados, la columna de la derecha se ensancha (como el panel de Discord)
     const panel = document.getElementById('search-panel');

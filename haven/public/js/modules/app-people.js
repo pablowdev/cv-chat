@@ -334,7 +334,17 @@ _bindPeople() {
   });
 },
 
-_openRenameModal() {
+// CV Chat: _openRenameModal pasa por aca: lo que hacen las partes de CV Chat antes (momento '_openRenameModal' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_openRenameModal:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _openRenameModalHaven.
+_openRenameModal(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_openRenameModal', ...a) !== false) r = this._openRenameModalHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_openRenameModal:listo', r, ...a);
+  return r;
+},
+
+_openRenameModalHaven() {
   document.getElementById('rename-modal').style.display = 'flex';
   const input = document.getElementById('rename-input');
   input.value = this.user.displayName || this.user.username;
@@ -370,17 +380,12 @@ _openRenameModal() {
 
 _saveRename() {
   const input = document.getElementById('rename-input');
-  // Mirrors normalizeDisplayName on the server (#5509) so a name in any
-  // script gets an instant answer here rather than a bare error-msg back.
-  const newName = input.value.normalize('NFC').trim().replace(/\s+/g, ' ');
-  if (!newName || [...newName].length < 2) {
-    return this._showToast(t('toasts.display_name_too_short'), 'error');
-  }
-  if (!/^[\p{L}\p{N}\p{M}_ ]+$/u.test(newName)) {
-    return this._showToast(t('toasts.display_name_invalid_chars'), 'error');
-  }
-  if (/\p{M}{4,}/u.test(newName)) {
-    return this._showToast(t('toasts.display_name_too_many_marks'), 'error');
+  // CV Chat: el nombre para mostrar como en Discord (puente-nombre-libre): de 1 a 32 caracteres, cualquiera (emojis,
+  // puntos, simbolos), lo mismo que acepta el servidor (normalizeDisplayName, src/helpers.js).
+  const newName = String(input.value || '').normalize('NFC').replace(/\p{Cc}/gu, '').trim();
+  const largo = [...newName].length;
+  if (largo < 1 || largo > 32) {
+    return this._showToast('El nombre tiene que tener entre 1 y 32 caracteres', 'error');
   }
   // Only an actual change goes to the server; a bio or avatar save with the
   // name left alone used to announce a rename to the whole channel.

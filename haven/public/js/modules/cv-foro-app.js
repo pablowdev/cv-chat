@@ -308,15 +308,14 @@ cvTemprano('mas-mensajes-directos', function () {
   (function esperar() {
     const app = window.app;
     if (!app || !app.socket || typeof app._openGroupPicker !== 'function') { if (++t < 120) setTimeout(esperar, 1000); return; }
-    const original = app._openGroupPicker;
-    app._openGroupPicker = async function (opts) {
-      const r = await original.apply(this, arguments);
-      if (opts && opts.code) return r; // sumar gente a un grupo: como siempre
+    // (momento '_openGroupPicker:listo', cv-base.js)
+    cvAl('_openGroupPicker:listo', function (r, opts) {
+      if (opts && opts.code) return; // sumar gente a un grupo: como siempre
       const modal = document.getElementById('group-picker-modal');
-      if (!modal) return r;
+      if (!modal) return;
       const q = (sel) => modal.querySelector(sel);
       const titulo = q('.gp-title'), nombre = q('.gp-name'), hint = q('.gp-hint'), viejo = q('.gp-go');
-      if (!viejo) return r;
+      if (!viejo) return;
       const hintGrupo = hint ? hint.textContent : '';
       if (titulo) titulo.textContent = 'Nuevo mensaje';
       if (nombre) nombre.placeholder = 'Nombre del grupo (opcional, con 2 o más)';
@@ -354,8 +353,7 @@ cvTemprano('mas-mensajes-directos', function () {
       pintar();
       if (nombre) { nombre.style.display = 'none'; }
       const bus = q('.gp-search'); if (bus) bus.focus();
-      return r;
-    };
+    });
   })();
 });
 

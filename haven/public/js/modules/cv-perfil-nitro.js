@@ -511,13 +511,12 @@ cvTemprano('perfil-nitro', function () {
       paintColors();
     });
     // Un solo "Editar perfil", se abra desde donde se abra
-    const open = app._openRenameModal;
-    app._openRenameModal = function (...a) {
+    // (momento '_openRenameModal', cv-base.js: lo toma, con lo de Haven adentro)
+    cvAl('_openRenameModal', function (...a) {
       // Si a Haven le falla algo al abrirlo, el editor de CV Chat igual se arma y se pone al dia
-      let r;
-      try { r = open.apply(this, a); } catch (err) { console.warn('[puente] editor de perfil (Haven):', err); }
+      try { this._openRenameModalHaven(...a); } catch (err) { console.warn('[puente] editor de perfil (Haven):', err); }
       try { openEditor(this); } catch (err) { console.warn('[puente] editor de perfil:', err); }
-      return r;
-    };
+      return false;
+    });
   })();
 });

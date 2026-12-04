@@ -93,6 +93,9 @@ _spAvailable(side, id) {
   return !!sec && (!navItem || navItem.style.display !== 'none');
 },
 _showSettingsPage(side, id, skip) {
+  // CV Chat: una parte de CV Chat puede frenarlo (momento '_showSettingsPage' de cv-base.js: las paginas de Configuracion
+  // son las de CV Chat, cv-configuracion.js)
+  if (this._cvAvisar && this._cvAvisar('_showSettingsPage', side, id, skip) === false) return;
   const s = this._spSides?.[side];
   if (!s?.pages) return;
   const usable = s.pages.filter(p => p[4].some(sid => this._spAvailable(side, sid)));

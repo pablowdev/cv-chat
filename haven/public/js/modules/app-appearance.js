@@ -185,14 +185,32 @@ _animCanAnimate(url) {
 
 // One frozen-frame data URL per unique image URL, deduped across every render.
 // Returns a Promise resolving to the data URL, or null if capture is blocked.
+// CV Chat: las fotos de perfil (las que pasaron por _freezePfpImg, en _cvAvatares) se copian al tamaño en que se ven
+// (hasta 160 px), achicadas fuera del hilo principal cuando el navegador puede: copiadas al tamaño original, de a una
+// y con el chat trabado, en un celular lento eran mas de 2 segundos al abrir. Las demas imagenes, como siempre.
+// (puente-fotos-livianas)
 _frozenFrame(url) {
   if (!this._frozenFrames) this._frozenFrames = new Map();
   const cached = this._frozenFrames.get(url);
   if (cached) return cached;
+  const avatar = !!(this._cvAvatares && this._cvAvatares.has(url));
   const p = new Promise((resolve) => {
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => {
+    im.onload = avatar ? async () => {
+      try {
+        const MAX = 160;
+        const w = im.naturalWidth || 1, h = im.naturalHeight || 1, k = Math.min(1, MAX / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * k)), chh = Math.max(1, Math.round(h * k));
+        const c = document.createElement('canvas'); c.width = cw; c.height = chh;
+        const ctx = c.getContext('2d');
+        let fuente = im;
+        if (typeof createImageBitmap === 'function') { try { fuente = await createImageBitmap(im, { resizeWidth: cw, resizeHeight: chh, resizeQuality: 'high' }); } catch { fuente = im; } }
+        ctx.drawImage(fuente, 0, 0, cw, chh);
+        if (fuente !== im && fuente.close) fuente.close();
+        resolve(c.toDataURL('image/png'));
+      } catch { resolve(null); }
+    } : () => {
       try {
         const c = document.createElement('canvas');
         c.width = im.naturalWidth || 1;
@@ -212,6 +230,11 @@ _frozenFrame(url) {
 // live URL is stashed on data-animated-src so 'trigger' can play it on demand.
 _freezePfpImg(img) {
   if (!img || img.dataset.animDone) return;
+  // CV Chat: queda anotada como foto de perfil (_frozenFrame la copia chica)
+  try {
+    const u = img.getAttribute('src') || '';
+    if (u && !u.startsWith('data:')) (this._cvAvatares || (this._cvAvatares = new Set())).add(u);
+  } catch { /* sigue */ }
   const mode = img.dataset.animate;
   if (mode !== 'trigger' && mode !== 'disabled') { img.dataset.animDone = '1'; return; }
   const url = img.getAttribute('src') || '';
