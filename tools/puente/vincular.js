@@ -364,11 +364,10 @@ async function tweetPreview(req, res, target, pedida) {
 // por src/cvchat.js, enviarPagina). null hasta que termina setup: va la de Haven tal cual
 function pagina(req, html, cual) {
   if (!preparado || typeof html !== 'string') return null;
+  // (desde el 4/12/2026 lo fijo esta escrito en haven/public/index.html y app.html: login.js, origen.js, el logo y el
+  // saludo de la pantalla de entrar, login.css, la lista de mensajes directos ya ordenada y sin "Bienvenido a Haven".
+  // Aca queda lo que depende del servidor o de la direccion)
   const src = cual === 'app' ? '/puente/aviso.js' : '/puente/login.js';
-  // y origen.js: de donde llego la gente (origenes.js)
-  // (la app ya no carga aviso.js: lo que tenia es parte del codigo del chat desde el 4/12/2026, haven/public/js/modules/cv-*.js)
-  const tag = (cual === 'app' ? '' : `<script src="${src}" defer></script>`) + '<script src="/puente/origen.js" defer></script>';
-  if (html.includes('</body>') && !html.includes('/puente/origen.js')) html = html.replace('</body>', tag + '</body>');
   // Lo que las partes propias del chat necesitan saber del servidor (haven/public/js/modules/cv-base.js cvConfig): el
   // titulo de la pestaña, los canales de inicio y el nombre de la app. Antes iba escrito adentro de aviso.js al servirlo
   if (cual === 'app' && html.includes('</head>') && !html.includes('name="cv-config"')) {
@@ -380,8 +379,6 @@ function pagina(req, html, cual) {
     const attr = JSON.stringify(cfg).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     html = html.replace('</head>', `<meta name="cv-config" content="${attr}"></head>`);
   }
-  // La lista de mensajes directos aparece ya ordenada (aviso.js le pone puente-ordenada); si no, igual a los 3 s
-  if (src === '/puente/aviso.js' && html.includes('</head>') && !html.includes('puente-ordenada')) html = html.replace('</head>', '<style>@keyframes puente-ver{to{visibility:visible}}#dm-list:not(.puente-ordenada){visibility:hidden;animation:puente-ver 0s 3s forwards}</style></head>');
   // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno
   // de los juegos: a jugar como invitado (afuera.js, antes que Haven; origen.js primero, para que cuente de
   // donde llego)
@@ -392,29 +389,15 @@ function pagina(req, html, cual) {
     // mientras tanto, una ruedita en el medio
     '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
     'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear infinite,puente-ventana-fin 0s 4s forwards}</style></head>');
-  // Pantalla de inicio de sesion ("/"): el logo y el nombre del servidor en vez
-  // de "HAVEN" y su lema, con el aspecto de la app (login.css). "by Haven" queda
-  // chiquito abajo, junto a la version.
-  if (html.includes('data-haven-page="auth"') && !html.includes('puente-login-logo')) {
+  // Pantalla de inicio de sesion ("/"): el nombre del servidor en vez de "HAVEN" (el logo, el saludo y login.css estan en
+  // index.html), si hay email (email.js) y, llegando a jugar como invitado (?jugar=, afuera.js), html.puente-pre: la
+  // tarjeta no se ve hasta que login.js pone la entrada de invitado (index.html, como mucho 2,5 s)
+  if (html.includes('data-haven-page="auth"') && html.includes('<h1>HAVEN</h1>')) {
     const row = db.prepare("SELECT value FROM server_settings WHERE key = 'server_name'").get();
     const name = String((row && row.value) || 'Haven').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    html = html.replace('<div class="logo">⬡</div>', '<img class="puente-login-logo" src="/puente/logo-carga.png" alt="">')
-      .replace('<h1>HAVEN</h1>', `<h1>${name}</h1><p class="puente-login-sub">¡Qué bueno verte por acá!</p>`)
-      .replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image"><link rel="stylesheet" href="/puente/login.css">' +
-        (email.on() ? '<meta name="puente-email" content="1">' : '') +
-        // Llegando a jugar como invitado (?jugar=, afuera.js): la tarjeta no se ve hasta que login.js pone la entrada de
-        // invitado y saca html.puente-pre (si no, se veia un instante el formulario de usuario y contraseña, en
-        // ingles). Como mucho 2,5 s. (Sin script: la pagina no deja los de adentro)
-        '<style>@keyframes puente-pre-ver{to{visibility:visible}}html.puente-pre .auth-card{visibility:hidden;animation:puente-pre-ver 0s 2.5s forwards}</style></head>');
+    html = html.replace('<h1>HAVEN</h1>', `<h1>${name}</h1>`);
+    if (email.on() && !html.includes('name="puente-email"')) html = html.replace('</head>', '<meta name="puente-email" content="1"></head>');
     if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
-  }
-  // La pantalla "Bienvenido a Haven" (y el banner del servidor que la
-  // acompana) no se muestra ni un instante: aviso.js abre un canal enseguida.
-  // Va dentro de la pagina para que valga antes de que cargue el tema.
-  if (html.includes('id="no-channel-msg"') && !html.includes('puente-sin-bienvenida')) {
-    html = html.replace('</head>', '<style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,' +
-      'html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,' +
-      'html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style></head>');
   }
   // Pantalla de carga con el logo, como Discord: tapa la pagina vacia de Haven
   // mientras se conecta y se acomoda todo, con el logo grande girando como las

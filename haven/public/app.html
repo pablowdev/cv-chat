@@ -17,6 +17,11 @@
   <script src="/js/theme-init.js?v=4.27.20"></script>
   <!-- CV Chat: los temas de CV Chat (cv-temas.js; los de Haven no existen mas desde el 4/12/2026) -->
   <script src="/js/cv-temas.js?v=1"></script>
+  <!-- CV Chat: la lista de mensajes directos aparece ya ordenada (cv-*.js le pone puente-ordenada); si no, igual a los 3 s -->
+  <style>@keyframes puente-ver{to{visibility:visible}}#dm-list:not(.puente-ordenada){visibility:hidden;animation:puente-ver 0s 3s forwards}</style>
+  <!-- CV Chat: la pantalla "Bienvenido a Haven" (y el banner del servidor que la acompaña) no se muestra ni un instante:
+       el chat abre un canal enseguida. Va en la pagina para que valga desde el primer cuadro -->
+  <style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style>
 </head>
 <body data-haven-page="app">
   <!-- CV Chat: el aspecto del chat. Va aca (y no en el head) para quedar despues de todos los estilos del head, tambien
@@ -5406,5 +5411,7 @@
   <script type="module" src="/js/app.js?v=4.31.7441"></script>
   <script src="/js/modules/stream-debug.js?v=4.21.0"></script>
   <script src="/js/password-eye.js?v=4.21.0"></script>
+  <!-- CV Chat: de donde llego la gente (tools/puente/origenes.js) -->
+  <script src="/puente/origen.js" defer></script>
 </body>
 </html>
