@@ -20,7 +20,8 @@ const I18n = (() => {
   // Locales available: add entries here as you create new locale files
   const SUPPORTED = ['en', 'fr', 'de', 'es', 'pl', 'ru', 'uk', 'zh', 'pt', 'fa', 'ja', 'ko'];
   const DEFAULT   = 'en';
-  const FLAGS = { en: 'gb', fr: 'fr', de: 'de', es: 'es', pl: 'pl', ru: 'ru', uk: 'ua', zh: 'cn', pt: 'br', ja: 'jp', ko: 'kr' };
+  // CV Chat: el español con la bandera argentina (ar.svg; hasta el 4/12/2026 la cambiaba cv-pc-mensajes.js mirando toda la pagina)
+  const FLAGS = { en: 'gb', fr: 'fr', de: 'de', es: 'ar', pl: 'pl', ru: 'ru', uk: 'ua', zh: 'cn', pt: 'br', ja: 'jp', ko: 'kr' };
 
   function _browserLocale() {
     const languages = Array.isArray(navigator.languages) && navigator.languages.length

@@ -270,6 +270,10 @@ _fetchLinkPreviewsHaven(containerEl) {
       const msgContent = link.closest('.message-content, .thread-msg-content');
       if (!msgContent) return;
       if (msgContent.querySelector(`.link-preview[data-url="${CSS.escape(url)}"]`)) return;
+      // CV Chat: un mensaje que ya tiene la vista previa de Discord (.puente-embeds, cv-imagenes.js) no lleva la de Haven
+      // (hasta el 4/12/2026 la sacaba cv-imagenes.js mirando toda la pagina)
+      const cvMsg = msgContent.closest && msgContent.closest('[data-msg-id]');
+      if (cvMsg && cvMsg.querySelector('.puente-embeds')) return;
       const ytCollapsed = this._embedFolded(url, slot);
       const wrapper = document.createElement('div');
       wrapper.className = 'link-preview link-preview--yt' + (ytCollapsed ? ' lp-collapsed' : '');
@@ -304,6 +308,10 @@ _fetchLinkPreviewsHaven(containerEl) {
 
         // Don't add duplicate previews
         if (msgContent.querySelector(`.link-preview[data-url="${CSS.escape(url)}"]`)) return;
+        // CV Chat: un mensaje que ya tiene la vista previa de Discord (.puente-embeds, cv-imagenes.js) no lleva la de Haven
+        // (hasta el 4/12/2026 la sacaba cv-imagenes.js mirando toda la pagina)
+        const cvMsg = msgContent.closest && msgContent.closest('[data-msg-id]');
+        if (cvMsg && cvMsg.querySelector('.puente-embeds')) return;
 
         // Unified rich embed card: social posts (Bluesky / X) gain an author
         // row, avatar and engagement stats; everything else renders the same

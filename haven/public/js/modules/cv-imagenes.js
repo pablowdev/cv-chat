@@ -443,15 +443,8 @@ cvTemprano('vistas-previas', function () {
       // (igual que al abrir el canal: solo si el mensaje tiene un enlace de afuera; un enlace al mismo chat ya tiene su tarjeta)
       document.querySelectorAll('[data-msg-id="' + id + '"]').forEach(m => { if (!previewLinks(m).length) return; defer(m, true); render(app, m, d.embeds); });
     });
-    // Al abrir la app Haven puede pedir sus vistas previas antes de que esto este listo, y llegan
-    // despues de la de Discord: en un mensaje que ya tiene la de Discord, la de Haven no queda
-    const sobra = (lp) => { const m = lp.closest('[data-msg-id]'); if (m && m.querySelector('.puente-embeds')) lp.remove(); };
-    new MutationObserver((muts) => {
-      for (const mu of muts) for (const n of mu.addedNodes) {
-        if (n.nodeType !== 1) continue;
-        if (n.classList.contains('link-preview')) sobra(n);
-        else if (n.firstElementChild) n.querySelectorAll('.link-preview').forEach(sobra);
-      }
-    }).observe(document.body, { childList: true, subtree: true });
+    // (Al abrir la app Haven puede pedir sus vistas previas antes de que esto este listo, y llegan despues de la de Discord:
+    // en un mensaje que ya tiene la de Discord, la de Haven no se agrega. Desde el 4/12/2026 lo decide
+    // _fetchLinkPreviewsHaven, app-link-previews.js, en vez de un observador de toda la pagina)
   })();
 });
