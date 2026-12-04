@@ -122,6 +122,15 @@ import './modules/cv-actividad.js?v=cv1';
 import './modules/cv-buscar.js?v=cv1';
 import './modules/cv-mas.js?v=cv1';
 import './modules/cv-hojas.js?v=cv1';
+import './modules/cv-escribir.js?v=cv1';
+import './modules/cv-enlaces.js?v=cv1';
+import './modules/cv-cuenta.js?v=cv1';
+import './modules/cv-imagenes.js?v=cv1';
+import './modules/cv-reacciones-permisos.js?v=cv1';
+import './modules/cv-menu-celu.js?v=cv1';
+import './modules/cv-perfiles.js?v=cv1';
+import './modules/cv-pc-edicion.js?v=cv1';
+import './modules/cv-varios-1.js?v=cv1';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv4';

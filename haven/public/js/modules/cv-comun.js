@@ -146,3 +146,7 @@ document.addEventListener('pointerdown', (ev) => {
   if (e && e.style.display === 'flex' && app && typeof app._toggleEmojiPicker === 'function') app._toggleEmojiPicker();
   if (g && g.style.display && g.style.display !== 'none') { if (app && typeof app._closeGifPicker === 'function') app._closeGifPicker(); else g.style.display = 'none'; }
 }, true);
+
+// La columna de la izquierda, siempre en el mismo orden: Foro, Juegos y Marketplace (la usan la parte del orden de la
+// columna y la de los atajos; estaba suelta en aviso.js)
+window.PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn'];
