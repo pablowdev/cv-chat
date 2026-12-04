@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv1';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv2';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv3';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72';
@@ -28,7 +28,7 @@ import MobileMethods from './modules/app-mobile.js?v=4.29.50';
 import MediaMethods    from './modules/app-media.js?v=4.27.57-cv1';
 import ImageZoomMethods from './modules/app-image-zoom.js?v=4.25.20';
 import MediaGridMethods from './modules/app-media-grid.js?v=4.27.31';
-import FeedAnchorMethods from './modules/app-feed-anchor.js?v=4.25.26.1';
+import FeedAnchorMethods from './modules/app-feed-anchor.js?v=4.25.26.2';
 import AttachmentMethods from './modules/app-attachments.js?v=4.26.17';
 import AvatarEditorMethods from './modules/app-avatar-editor.js?v=4.29.71';
 import BannerEditorMethods from './modules/app-banner-editor.js?v=4.29.77';
@@ -48,7 +48,7 @@ import ChannelMergeMethods from './modules/app-channel-merge.js?v=4.29.60';
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
-import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv1';
+import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv2';
 import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57';
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
@@ -63,7 +63,7 @@ import StreamTileMethods from './modules/app-stream-tiles.js?v=4.27.56';
 import MusicMethods from './modules/app-music.js?v=4.27.17';
 import MusicFileMethods from './modules/app-music-file.js?v=4.27.49';
 import MusicKeyMethods from './modules/app-music-keys.js?v=4.24.19';
-import UtilityMethods  from './modules/app-utilities.js?v=4.29.91';
+import UtilityMethods  from './modules/app-utilities.js?v=4.29.91.1';
 import MessageContentMethods from './modules/app-message-content.js?v=4.29.87';
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20';
@@ -481,6 +481,8 @@ class HavenApp {
     this._setupHideMedia();
     this._setupLazyMedia();
     this._setupFeedAnchor();
+    // CV Chat: someone who scrolled up to read stays there (app-feed-anchor.js)
+    this._setupReadingPlace();
     this._setupEmbedSizePicker();
     this._setupRoleDisplayPicker();
     this._setupNameColorPicker();

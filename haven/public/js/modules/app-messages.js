@@ -560,7 +560,8 @@ _renderMessages(messages, lastReadMessageId) {
     scrollToTarget();
     requestAnimationFrame(scrollToTarget);
     setTimeout(scrollToTarget, 300);
-  } else if (newMsgDividerInserted) {
+  } else if (newMsgDividerInserted && !this._readingAway?.()) {
+    // (CV Chat: someone who scrolled up to read in this channel stays there, below, not on the line)
     // Scroll to the "NEW MESSAGES" divider so the user sees where they left off
     this._coupledToBottom = false;
     const scrollToDivider = () => {
@@ -664,14 +665,12 @@ _prependMessages(messages) {
   container.insertBefore(fragment, container.firstChild);
 
   // 5. Realign anchor immediately after insert
-  let placed = container.scrollTop;
   const realign = () => {
     if (!anchorEl) return;
     const cr = container.getBoundingClientRect();
     const ar = anchorEl.getBoundingClientRect();
     const drift = (ar.top - cr.top) - anchorOffset;
     if (Math.abs(drift) > 0.5) container.scrollTop += drift;
-    placed = container.scrollTop;
   };
   realign();
 
@@ -725,32 +724,13 @@ _prependMessages(messages) {
     }
   }
 
-  // 7. Keep anchor stable while async content (images, embeds, link previews)
-  //    loads in the prepended area above the viewport.
-  placed = container.scrollTop;
-  let live = true;
-  const late = () => {
-    live = live && Math.abs(container.scrollTop - placed) <= 1;
-    live ? this._coupledToBottom || realign() : mo.disconnect();
-  };
-  for (const el of addedEls) {
-    if (!container.contains(el)) continue;
-    el.querySelectorAll('img').forEach(img => {
-      if (!img.complete) {
-        img.addEventListener('load', late, { once: true });
-        img.addEventListener('error', late, { once: true });
-      }
-    });
-  }
-
-  // Watch for DOM changes in prepended messages (link previews, YouTube
-  // embeds, E2E image decryption) that add height above the anchor.
-  const mo = new MutationObserver(late);
-  for (const el of addedEls) {
-    if (!container.contains(el)) continue;
-    mo.observe(el, { childList: true, subtree: true });
-  }
-  setTimeout(() => mo.disconnect(), 15000);
+  // 7. CV Chat: what grows later in the prepended messages (pictures, embeds,
+  //    link previews) is held by the feed anchor, with the message being read
+  //    now (app-feed-anchor.js). Haven also kept this anchor in place for 15
+  //    seconds, and the two corrections fought: a reader who kept scrolling up
+  //    was sent back to this message. (It was neutralized from
+  //    tools/puente/web/aviso.js, by swapping MutationObserver and
+  //    addEventListener while this ran.)
 
   // 8. Unfreeze on next frame
   requestAnimationFrame(() => { this._suppressCoupleCheck = false; });

@@ -340,8 +340,9 @@ _listenChannelsAndMessages() {
         lastScrollTop = st;
         return;
       }
-      // CV Chat: not while the "new messages" line is held (app-feed-anchor.js)
-      if (dist < 200 && this._noMoreFuture !== false && !this._newDividerPinned?.()) {
+      // CV Chat: not while the "new messages" line is held, nor while someone who scrolled up is reading
+      // (app-feed-anchor.js)
+      if (dist < 200 && this._noMoreFuture !== false && !this._newDividerPinned?.() && !this._readingAway?.()) {
         // Only couple if the DOM contains the actual latest messages.
         // When newer messages have been trimmed, the scroll "bottom" is
         // artificial and re-coupling would yank the user forward.

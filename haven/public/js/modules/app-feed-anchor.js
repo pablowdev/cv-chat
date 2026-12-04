@@ -23,6 +23,10 @@
 // How close to the end counts as reading the newest messages.
 const FEED_STICK_PX = 40;
 
+// CV Chat: how far up a reader has to scroll for the feed to stay where they
+// are reading (_setupReadingPlace).
+const AWAY_PX = 80;
+
 export default {
 
 // Brings a message to the middle of its list: a reply's original, a quote's
@@ -145,6 +149,83 @@ _releaseNewDivider() {
   if (sc) this._coupledToBottom = this._noMoreFuture !== false && sc.scrollHeight - sc.clientHeight - sc.scrollTop < 200;
 },
 
+// CV Chat: someone who scrolled up to read stays where they are reading.
+// Haven took the feed down to its end on its own: when a message came in
+// while it was "near" the end, when pictures finished loading, and when the
+// channel was drawn again after a reconnect. Once the reader has scrolled up
+// by more than AWAY_PX themselves (a finger, the wheel, the scroll bar or the
+// keys), the message being read stays put. The feed goes to the end with the
+// jump button, when sending a message, when switching channels, or when the
+// reader scrolls back down. (It was a layer over Haven in tools/puente/web/aviso.js.)
+_setupReadingPlace() {
+  const sc = document.getElementById('messages');
+  if (!sc || this._readingPlace) return;
+  const R = this._readingPlace = { away: false, code: null, id: null, top: 0, touching: false, gestureUntil: 0, allowUntil: 0, lastDraw: 0, restoringUntil: 0 };
+  const dist = () => sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+  const userScrolling = () => R.touching || Date.now() < R.gestureUntil;
+  sc.addEventListener('touchstart', () => { R.touching = true; }, { passive: true });
+  // (a flick keeps the list moving for a while after the finger is up)
+  const endTouch = () => { R.touching = false; R.gestureUntil = Date.now() + 2500; };
+  sc.addEventListener('touchend', endTouch, { passive: true });
+  sc.addEventListener('touchcancel', endTouch, { passive: true });
+  sc.addEventListener('wheel', () => { R.gestureUntil = Date.now() + 800; }, { passive: true });
+  // (the scroll bar)
+  sc.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') R.gestureUntil = Date.now() + 1500; }, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) &&
+        !(e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) R.gestureUntil = Date.now() + 800;
+  }, true);
+  sc.addEventListener('scroll', () => {
+    if (userScrolling()) {
+      R.away = dist() > AWAY_PX;
+      R.code = this.currentChannel;
+      if (R.away) { this._coupledToBottom = false; this._saveReadingPlace(); }
+      return;
+    }
+    // Haven took the reader to another message (a reply's original, a search
+    // result): that one is being read now. Not right after a drawing.
+    const now = Date.now();
+    if (R.away && now > R.restoringUntil && now - R.lastDraw > 1000) this._saveReadingPlace();
+  }, { passive: true });
+  new MutationObserver(() => { R.lastDraw = Date.now(); }).observe(sc, { childList: true });
+  // Sending a message does take the feed to the end, as in Discord.
+  const allow = () => { R.allowUntil = Date.now() + 4000; R.away = false; };
+  document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('#send-btn')) allow(); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && e.target instanceof Element && e.target.closest('#message-input-area')) allow();
+  }, true);
+},
+
+// Whether the feed stays where the reader is (they scrolled up in this channel).
+_readingAway() {
+  const R = this._readingPlace;
+  if (!R || !R.away) return false;
+  if (R.code !== this.currentChannel || Date.now() < R.allowUntil) { R.away = false; return false; }
+  return true;
+},
+
+_leaveReadingPlace() {
+  if (this._readingPlace) this._readingPlace.away = false;
+},
+
+_saveReadingPlace() {
+  const R = this._readingPlace, sc = document.getElementById('messages');
+  if (!R || !sc) return;
+  const el = this._feedReadingEl(sc);
+  R.id = el ? el.dataset.msgId : null;
+  R.top = el ? el.getBoundingClientRect().top - sc.getBoundingClientRect().top : 0;
+},
+
+// The message being read back where it was (after a drawing, or instead of going to the end).
+_restoreReadingPlace() {
+  const R = this._readingPlace, sc = document.getElementById('messages');
+  if (!R || !R.id || !sc) return;
+  const el = sc.querySelector(`[data-msg-id="${CSS.escape(R.id)}"]`);
+  if (!el) return;
+  const d = (el.getBoundingClientRect().top - sc.getBoundingClientRect().top) - R.top;
+  if (Math.abs(d) > 1) { R.restoringUntil = Date.now() + 150; sc.scrollTop += d; }
+},
+
 _setupFeedAnchor() {
   const sc = document.getElementById('messages');
   if (!sc || this._feedAnchor || typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return;
@@ -213,7 +294,8 @@ _watchFeedBox(sc, main) {
       return;
     }
     const live = this._noMoreFuture !== false && !this._isForumFeed?.();
-    if (this._feedShouldStick({ live, coupled: this._coupledToBottom, gapBefore, startsAtEnd: true })) {
+    // CV Chat: someone who scrolled up to read is not taken to the end (_setupReadingPlace)
+    if (this._feedShouldStick({ live, coupled: this._coupledToBottom && !this._readingAway?.(), gapBefore, startsAtEnd: true })) {
       // At the bottom is coupled, even when no scroll event said so.
       this._coupledToBottom = true;
       stick();

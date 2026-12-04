@@ -984,6 +984,8 @@ _isScrolledToBottom() {
 
 _scrollToBottom(force) {
   const el = document.getElementById('messages');
+  // CV Chat: someone who scrolled up to read stays on that message (app-feed-anchor.js, _setupReadingPlace)
+  if (this._readingAway?.()) { this._restoreReadingPlace?.(); return; }
   if (force || this._coupledToBottom) {
     el.scrollTop = el.scrollHeight;
   }
@@ -994,6 +996,8 @@ _scrollToBottom(force) {
 // the newest messages aren't loaded, so re-fetch from the present; otherwise a
 // plain scroll reaches the true bottom instantly.
 _jumpToLatest() {
+  // CV Chat: the reader asked for the end
+  this._leaveReadingPlace?.();
   document.getElementById('jump-to-bottom')?.classList.remove('visible');
   if (this._noMoreFuture === false) {
     this._reloadChannelFromPresent();
