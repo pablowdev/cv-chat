@@ -93,6 +93,9 @@ _applyServerBranding() {
 
 _applyFaviconBranding(iconUrl) {
   let link = document.querySelector('link[rel="icon"]');
+  // CV Chat: con el icono propio de la pestaña (el redondo y sin fondo, tools/puente/instalable.js) no se pone el del
+  // servidor (cuadrado, con fondo). Hasta el 4/12/2026 lo volvia a poner cv-app.js mirando el <head>
+  if (link && (link.getAttribute('href') || '').indexOf('/puente/icono-') === 0) return;
   if (!link) {
     link = document.createElement('link');
     link.rel = 'icon';

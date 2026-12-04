@@ -1,21 +1,8 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// El icono de la pestaña: el redondo y sin fondo (instalable.js). Haven lo cambia
-// por la imagen original del servidor (cuadrada, con fondo) cuando carga; aca se
-// vuelve a poner el redondo cada vez que lo cambia.
-cvTemprano('icono-pestana', function () {
-  const first = document.querySelector('link[rel~="icon"]');
-  const ICON = first && first.getAttribute('href');
-  if (!ICON || ICON.indexOf('/puente/icono-') !== 0) return; // sin icono propio del servidor: el de Haven
-  const fix = () => {
-    for (const l of document.querySelectorAll('link[rel~="icon"]')) {
-      if ((l.getAttribute('href') || '').indexOf('/puente/icono-') !== 0) { l.removeAttribute('type'); l.setAttribute('href', ICON); }
-    }
-  };
-  new MutationObserver(fix).observe(document.head, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
-  fix();
-});
+// (El icono de la pestaña, el redondo y sin fondo de instalable.js: desde el 4/12/2026 Haven no lo cambia por el del
+// servidor, _applyFaviconBranding en app-branding.js)
 
 // Actualizar sola: cada minuto (y al volver a la app o al reconectarse) se fija si hay una version
 // nueva. Si cambio solo el tema, lo cambia en el momento, sin recargar. Si cambio el programa,
