@@ -7316,39 +7316,52 @@ document.addEventListener('pointerdown', (ev) => {
   })();
 })();
 
-// La columna de la izquierda en la PC, siempre en el mismo orden: mensajes directos, separador, el logo del servidor,
-// Marketplace, Juegos y Foro. Desde Haven 4.31 el logo se pone justo antes del primer separador de la columna
-// (_placeHomeServer, cada vez que Haven la redibuja), y ese es el nuestro: segun que cargaba primero, Marketplace y
-// Juegos quedaban arriba del logo (1/12/2026). Cada vez que algo cambia en la columna, se vuelve a este orden.
+// La columna de la izquierda, siempre en el mismo orden: mensajes directos, separador, el logo del servidor (el chat),
+// Foro, Juegos y Marketplace (el dueño, 3/12/2026; antes Marketplace, Juegos y Foro), y despues los atajos. Desde Haven
+// 4.31 el logo se pone justo antes del primer separador de la columna (_placeHomeServer, cada vez que Haven la
+// redibuja), y ese es el nuestro: segun que cargaba primero, Marketplace y Juegos quedaban arriba del logo (1/12/2026).
+// Cada vez que algo cambia en la columna (la de la PC o la del celular), se vuelve a este orden.
+const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn'];
 (function () {
   'use strict';
-  function ordenar() {
-    const bar = document.getElementById('server-bar'), home = document.getElementById('home-server');
-    if (!bar || !home || home.parentNode !== bar) return;
-    const hijo = (cls) => [...bar.children].find((x) => x.classList.contains(cls));
-    const dm = hijo('puente-pc-dm'), sep = hijo('puente-pc-sep');
-    if (sep && home.previousElementSibling !== sep) bar.insertBefore(sep, home);
-    if (dm && sep && sep.previousElementSibling !== dm) bar.insertBefore(dm, sep);
-    let antes = home;
-    for (const cls of ['puente-mk-btn', 'puente-jg-btn', 'puente-fo-btn']) {
-      const b = hijo(cls);
+  const ponerDespues = (caja, desde) => {
+    let antes = desde;
+    for (const cls of PUENTE_ORDEN_COLUMNA) {
+      const b = [...caja.children].find((x) => x.classList.contains(cls));
       if (!b) continue;
       if (antes.nextElementSibling !== b) antes.after(b);
       antes = b;
     }
+  };
+  function ordenar() {
+    const bar = document.getElementById('server-bar'), home = document.getElementById('home-server');
+    if (bar && home && home.parentNode === bar) {
+      const hijo = (cls) => [...bar.children].find((x) => x.classList.contains(cls));
+      const dm = hijo('puente-pc-dm'), sep = hijo('puente-pc-sep');
+      if (sep && home.previousElementSibling !== sep) bar.insertBefore(sep, home);
+      if (dm && sep && sep.previousElementSibling !== dm) bar.insertBefore(dm, sep);
+      ponerDespues(bar, home);
+    }
+    const rail = document.getElementById('puente-rail');
+    const srv = rail && [...rail.children].find((x) => x.classList.contains('puente-rail-server'));
+    if (srv) ponerDespues(rail, srv);
   }
-  let t = 0;
-  (function wait() {
-    const bar = document.getElementById('server-bar');
-    if (!bar) { if (++t < 120) setTimeout(wait, 500); return; }
-    let pendiente = false;
-    new MutationObserver(() => {
-      if (pendiente) return;
-      pendiente = true;
-      queueMicrotask(() => { pendiente = false; try { ordenar(); } catch (err) { console.warn('[puente] columna:', err); } });
-    }).observe(bar, { childList: true });
-    ordenar();
-  })();
+  let pendiente = false;
+  const obs = new MutationObserver(() => {
+    if (pendiente) return;
+    pendiente = true;
+    queueMicrotask(() => { pendiente = false; try { ordenar(); } catch (err) { console.warn('[puente] columna:', err); } });
+  });
+  // La de la PC (#server-bar, de Haven) y la del celular (#puente-rail, la arma aviso.js mas tarde): cada una cuando aparece
+  for (const id of ['server-bar', 'puente-rail']) {
+    let t = 0;
+    (function wait() {
+      const caja = document.getElementById(id);
+      if (!caja) { if (++t < 120) setTimeout(wait, 500); return; }
+      obs.observe(caja, { childList: true });
+      try { ordenar(); } catch (err) { console.warn('[puente] columna:', err); }
+    })();
+  }
 })();
 
 // Celular: los mensajes directos como en la app de Discord. Arriba "Mensajes"
@@ -17972,8 +17985,10 @@ var puenteSinUbicacion = (function () {
   }
   function pintar() {
     if (!cargado) return;
-    pintarEn(document.getElementById('server-bar'), ['.puente-fo-btn', '.puente-jg-btn', '.puente-mk-btn', '#home-server'], 'server-icon', 'server-separator');
-    pintarEn(document.getElementById('puente-rail'), ['.puente-fo-btn', '.puente-jg-btn', '.puente-mk-btn', '.puente-rail-server'], 'puente-rail-btn', 'puente-rail-sep');
+    // (despues del ultimo icono fijo de la columna: PUENTE_ORDEN_COLUMNA, de atras para adelante)
+    const fijos = [...PUENTE_ORDEN_COLUMNA].reverse().map((c) => '.' + c);
+    pintarEn(document.getElementById('server-bar'), [...fijos, '#home-server'], 'server-icon', 'server-separator');
+    pintarEn(document.getElementById('puente-rail'), [...fijos, '.puente-rail-server'], 'puente-rail-btn', 'puente-rail-sep');
   }
   // si alguna columna se vuelve a armar (o los iconos fijos llegan despues), se vuelven a poner
   function revisar() {
@@ -17981,8 +17996,9 @@ var puenteSinUbicacion = (function () {
     for (const id of ['server-bar', 'puente-rail']) {
       const b = document.getElementById(id);
       if (!b) continue;
-      const mas = b.querySelector('.puente-at-mas'), fijo = b.querySelector('.puente-fo-btn');
-      if (!mas || (fijo && !(fijo.compareDocumentPosition(mas) & Node.DOCUMENT_POSITION_FOLLOWING))) { pintar(); return; }
+      const mas = b.querySelector('.puente-at-mas');
+      const fijos = PUENTE_ORDEN_COLUMNA.map((c) => b.querySelector('.' + c)).filter(Boolean);
+      if (!mas || fijos.some((f) => !(f.compareDocumentPosition(mas) & Node.DOCUMENT_POSITION_FOLLOWING))) { pintar(); return; }
       // (los canales llegan despues que los atajos: cuando aparecen, se pintan los que faltaban)
       if (b.querySelectorAll('.puente-at-x-item:not(.puente-at-mas)').length !== atajos.filter((a) => datosDe(a)).length) { pintar(); return; }
     }
