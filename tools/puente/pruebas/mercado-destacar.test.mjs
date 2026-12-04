@@ -16,7 +16,7 @@ mercado.setup({ db, io: null, log() {}, warn() {} });
 const DIA = 864e5, ahora = Date.now();
 const publicar = (u, titulo, precio, hace) => db.prepare(`INSERT INTO puente_mercado (user_id, tipo, titulo, descripcion, precio, moneda, zona, fotos, creado, renovado)
   VALUES (?, 'producto', ?, '', ?, 'ARS', 'CABA', '[]', ?, ?)`).run(u, titulo, precio, ahora - hace, ahora - hace).lastInsertRowid;
-const vieja = publicar(1, 'Bici vieja', 100, 5 * DIA), nueva = publicar(2, 'Mesa nueva', 50, DIA), vencida = publicar(1, 'Silla', 10, 40 * DIA);
+const vieja = publicar(1, 'Bici vieja', 100, 5 * DIA), nueva = publicar(2, 'Mesa nueva', 50, DIA), vencida = publicar(1, 'Silla', 10, 100 * DIA); // (mas de 90 dias sin renovar: vencida)
 async function pedir(uid, metodo, ruta, cuerpo) {
   let salida = null;
   const h = { sessionUser: () => ({ id: uid, username: 'u' + uid }), readJson: async () => cuerpo, json: (res, code, body) => { salida = { code, body }; return true; } };
