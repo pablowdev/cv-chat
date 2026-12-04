@@ -16124,11 +16124,18 @@ var puenteSinUbicacion = (function () {
     + '#server-bar .puente-fo-btn:hover,#server-bar .puente-fo-btn.active{background:#5865f2;color:#fff;border-radius:16px}'
     + '#puente-rail .puente-fo-btn{color:#dbdee1}#puente-rail .puente-fo-btn.active{background:#5865f2;color:#fff}'
     // Con su icono propio: redondo y sin fondo, como el Marketplace y los Juegos
-    + '.puente-fo-btn.con-icono,#server-bar .puente-fo-btn.con-icono,.puente-pc-dm.con-icono,#server-bar .puente-pc-dm.con-icono,.puente-rail-dm.con-icono{background:transparent!important;border-radius:50%!important;padding:0}';
+    + '.puente-fo-btn.con-icono,#server-bar .puente-fo-btn.con-icono,.puente-pc-dm.con-icono,#server-bar .puente-pc-dm.con-icono,.puente-rail-dm.con-icono{background:transparent!important;border-radius:50%!important;padding:0}'
+    // Celular: sin la ✕ (se sale abriendo el menu de la izquierda, deslizando desde el borde: barra.js avisa "menu"), y
+    // con el menu abierto el foro queda abajo de el (4/12)
+    + '@media (max-width:768px){#puente-foro-app .jg-head .jg-icono{display:none}#puente-foro-app .jg-head .jg-titulo{padding-left:.5rem}}'
+    + '#puente-foro-app.bajo-menu{z-index:99990!important}';
   document.head.appendChild(st);
 
   let page = null;
   const abierto = () => !!(page && !page.hidden);
+  // El menu de la izquierda del celular (app-mobile.js): esta abierto, y abrirlo (arriba del foro: .bajo-menu)
+  const menuAbierto = () => !!(byId('app-body') && byId('app-body').classList.contains('mobile-sidebar-open'));
+  function abrirMenu() { if (!menuAbierto()) { const b = byId('mobile-menu-btn'); if (b) b.click(); } }
   // El foro de CV Chat, si esta persona tiene foros (cv-foro.js)
   const nativo = () => !!(window.app && typeof window.app._foroHay === 'function' && window.app._foroHay());
   function cerrar() {
@@ -16176,6 +16183,9 @@ var puenteSinUbicacion = (function () {
       const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
       page.append(head, marco);
       document.body.appendChild(page);
+      // (con el menu de la izquierda abierto, el foro queda abajo de el)
+      const cuerpo = byId('app-body');
+      if (cuerpo) new MutationObserver(() => { if (page) page.classList.toggle('bajo-menu', menuAbierto()); }).observe(cuerpo, { attributes: true, attributeFilter: ['class'] });
     } else if (dir) page.querySelector('iframe').src = dir;
     if (dir) titular(dir.startsWith(FORO) ? 'Foro' : 'Círculo Vicioso', dir);
     const bar = byId('server-bar');
@@ -16226,7 +16236,12 @@ var puenteSinUbicacion = (function () {
       b.innerHTML = ICONO;
       // el icono propio del foro (/puente/icono-foro.webp, no va al repositorio); si no esta, el dibujo
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-foro.webp?v=1'; }
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (abierto()) cerrar(); else abrir(); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // (desde el menu del celular abierto arriba del foro: se vuelve al foro, no se cierra)
+        if (menuAbierto()) { try { window.app._closeMobilePanels(); } catch { /* sigue */ } if (!abierto()) abrir(); return; }
+        if (abierto()) cerrar(); else abrir();
+      });
       return b;
     };
     const after = (a, b, c) => document.querySelector(a) || document.querySelector(b) || document.querySelector(c);
@@ -16244,14 +16259,21 @@ var puenteSinUbicacion = (function () {
     document.addEventListener('click', (e) => {
       if (abierto() && e.target instanceof Element && e.target.closest('.puente-pc-dm, #home-server, #puente-rail .puente-rail-dm, #puente-rail .puente-rail-server, .puente-mk-btn, .puente-jg-btn')) cerrar();
     }, true);
-    const a = window.app;
-    if (a && typeof a.switchChannel === 'function') { const sw = a.switchChannel; a.switchChannel = function () { cerrar(); return sw.apply(this, arguments); }; }
+    // (cuando la app ya esta: si los botones aparecian antes, no se enganchaba y el foro quedaba abierto encima del
+    // canal elegido; se noto el 4/12 al elegir un canal desde el menu del celular, abierto arriba del foro)
+    (function alCambiar(n) {
+      const a = window.app;
+      if (!a || typeof a.switchChannel !== 'function') { if (n < 120) setTimeout(() => alCambiar(n + 1), 500); return; }
+      const sw = a.switchChannel; a.switchChannel = function () { cerrar(); return sw.apply(this, arguments); };
+    })(0);
     // El foro (o la web) pide abrir los mensajes directos (su "Mensajes"), el Marketplace (el de aca) o el
     // chat, y dice que pagina se esta viendo
     window.addEventListener('message', (e) => {
       if (!nuestro(e.origin) || !e.data || !page || e.source !== page.querySelector('iframe')?.contentWindow) return;
       if (e.data.cv === 'donde') { titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
       if (e.data.cv === 'chat') { alChat(String(e.data.url || '')); return; }
+      // (deslizar desde el borde izquierdo, en el celular: el menu de la izquierda, arriba del foro)
+      if (e.data.cv === 'menu') { if (mobile()) abrirMenu(); return; }
       if (e.data.cv === 'marketplace') {
         cerrar();
         try { if (window.puenteMercado) { window.puenteMercado.abrir(); return; } } catch { /* sigue */ }

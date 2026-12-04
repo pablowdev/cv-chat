@@ -394,6 +394,23 @@
       };
       donde();
       addEventListener('popstate', donde);
+      // Celular: deslizar desde el borde izquierdo abre el menu de CV Chat, como en el chat (desde ahi se sale del foro;
+      // lo pidio el dueño el 4/12, en lugar de la ✕). No desde algo que se corre de costado ni con el editor grande abierto
+      // (sin el "ir atras" del navegador al deslizar de costado: se iba el chat entero, no solo esta pagina)
+      try { document.documentElement.style.overscrollBehaviorX = 'none'; document.body.style.overscrollBehaviorX = 'none'; } catch { /* sigue */ }
+      let x0 = null, y0 = 0;
+      const corrido = (n) => { for (; n && n !== document.body; n = n.parentElement) if (n.scrollLeft > 0) return true; return false; };
+      addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        x0 = e.touches.length === 1 && t.clientX < 40 && !corrido(e.target) && !document.documentElement.classList.contains('ed-abierto') ? t.clientX : null;
+        y0 = t.clientY;
+      }, { passive: true });
+      addEventListener('touchend', (e) => {
+        if (x0 === null) return;
+        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+        x0 = null;
+        if (dx >= 60 && Math.abs(dy) < Math.abs(dx)) { try { window.parent.postMessage({ cv: 'menu' }, CHAT); } catch { /* nada */ } }
+      }, { passive: true });
       document.addEventListener('click', (e) => {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
