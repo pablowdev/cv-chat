@@ -20,7 +20,9 @@
     return e;
   };
   const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  // Adentro de CV Chat (el boton Foro de la app): sin la barra de la pagina (la de arriba es la de la app)
   const enChat = window.name === 'cv-foro' && window.top !== window;
+  if (enChat) document.documentElement.classList.add('en-chat');
   const entrarUrl = () => C.chat + '/?volver=' + encodeURIComponent(location.href.split('#')[0]);
   const ICO = {
     foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',

@@ -16392,9 +16392,10 @@ var puenteSinUbicacion = (function () {
   })();
 })();
 // El foro adentro de CV Chat: un boton debajo del Marketplace y los Juegos (en la columna de la izquierda)
-// lo abre aca mismo, como esas dos paginas. Desde diciembre de 2026 el foro es de CV Chat (los foros de
-// haven/public/js/modules/cv-foro.js): cuando hay foros, el boton y las direcciones del foro (las del foro viejo
-// tambien) van ahi, y en esta ventana queda la web. El foro se ve sin la barra de la web (barra.js lo reconoce por
+// lo abre aca mismo, como esas dos paginas. Desde el 3/12/2026 es la web del foro de CV Chat (src/foroWeb.js: el
+// feed, los temas como articulo, publicar y responder), la misma que en el navegador; el foro de la app (los foros
+// de haven/public/js/modules/cv-foro.js) queda para moderar ("Moderar", los administradores). Las direcciones del
+// foro (las del foro viejo tambien) y los enlaces a temas en los mensajes van aca. El foro se ve sin la barra de la web (barra.js lo reconoce por
 // el nombre "cv-foro"); "Mensajes" del foro abre los mensajes directos de aca. En la misma ventana se ven
 // la wiki, Full Fat Search y el resto de la web (los enlaces del foro, de la web y de los mensajes), y lo
 // que en esas paginas lleva al chat se abre aca sin recargar: un canal o un mensaje, o #circulo-vicioso.
@@ -16412,6 +16413,7 @@ var puenteSinUbicacion = (function () {
   const st = el('style');
   st.textContent = '#puente-foro-app{display:flex;flex-direction:column;overflow:hidden}#puente-foro-app[hidden]{display:none}'
     + '#puente-foro-app .jg-head a{color:#b5bac1;font-size:.875rem;text-decoration:none;padding:0 .5rem}#puente-foro-app .jg-head a:hover{color:#fff}'
+    + '#puente-foro-app .jg-head .jg-moderar{margin-left:auto;padding:.25rem .75rem;border:1px solid #3f3e44;border-radius:999px;background:transparent;color:#dbdee1;font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer}#puente-foro-app .jg-head .jg-moderar:hover{background:#2e2d32;color:#fff}'
     + '#puente-foro-app iframe{flex:1 1 auto;width:100%;border:0;background:#1a191e}'
     + '#server-bar .puente-fo-btn:hover,#server-bar .puente-fo-btn.active{background:#5865f2;color:#fff;border-radius:16px}'
     + '#puente-rail .puente-fo-btn{color:#dbdee1}#puente-rail .puente-fo-btn.active{background:#5865f2;color:#fff}'
@@ -16428,12 +16430,13 @@ var puenteSinUbicacion = (function () {
     const enForo = !!(window.app && window.app._foroSeccion);
     document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', enForo));
   }
-  // ruta: del foro ("/node/123") o una direccion entera del foro o de la web
-  function abrir(ruta) {
-    // Lo del foro (el boton, una ruta o una direccion del foro): al foro de CV Chat
+  // ruta: del foro ("/node/123") o una direccion entera del foro o de la web. Desde el 3/12 a la noche el foro se ve
+  // aca como en el navegador: la web del foro (el feed, los temas como articulo, publicar y responder; src/foroWeb.js).
+  // El foro de la app (cv-foro.js) queda para moderar: "Moderar" arriba, solo para los administradores (moderar=true)
+  function abrir(ruta, moderar) {
     let delForo = !ruta || (typeof ruta === 'string' && ruta.startsWith('/'));
     if (ruta && /^https:\/\//.test(ruta)) { try { delForo = new URL(ruta).origin === FORO; } catch { delForo = false; } }
-    if (delForo && nativo()) {
+    if (delForo && moderar === true && nativo()) {
       if (abierto()) cerrar();
       try { if (window.puenteJuegos && window.puenteJuegos.abierto()) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }
       try { if (window.puenteMercado && window.puenteMercado.abierto()) { let n = 0; while (window.puenteMercado.abierto() && n++ < 20) window.puenteMercado.atras(); } } catch { /* sigue */ }
@@ -16455,7 +16458,14 @@ var puenteSinUbicacion = (function () {
       x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
       x.addEventListener('click', cerrar);
       const afuera = el('a', null, 'Abrir en el navegador ↗'); afuera.href = FORO + '/'; afuera.target = '_blank'; afuera.rel = 'noopener';
-      head.append(x, el('div', 'jg-titulo', 'Foro'), afuera);
+      head.append(x, el('div', 'jg-titulo', 'Foro'));
+      // Los administradores: el foro de la app, para mover, fijar, cerrar o borrar temas
+      if (window.app && window.app.user && window.app.user.isAdmin) {
+        const mod = el('button', 'jg-moderar', 'Moderar'); mod.type = 'button'; mod.title = 'El foro de la app, para mover, fijar, cerrar o borrar temas';
+        mod.addEventListener('click', () => abrir(null, true));
+        head.append(mod);
+      }
+      head.append(afuera);
       const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.src = dir || FORO + '/';
       page.append(head, marco);
       document.body.appendChild(page);
@@ -16497,7 +16507,7 @@ var puenteSinUbicacion = (function () {
       b.innerHTML = ICONO;
       // el icono propio del foro (/puente/icono-foro.webp, no va al repositorio); si no esta, el dibujo
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-foro.webp?v=1'; }
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (nativo()) abrir(); else if (abierto()) cerrar(); else abrir(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (abierto()) cerrar(); else abrir(); });
       return b;
     };
     const after = (a, b, c) => document.querySelector(a) || document.querySelector(b) || document.querySelector(c);
@@ -16545,7 +16555,8 @@ var puenteSinUbicacion = (function () {
       const a = e.target.closest('a[href]');
       if (!a || !a.closest('#messages, #thread-panel, #search-panel, #pinned-panel, .message-content')) return;
       let u; try { u = new URL(a.href); } catch { return; }
-      if (!deLaWeb(u)) return;
+      // (tambien un tema o una categoria del foro: el foro de aca)
+      if (!deLaWeb(u) && u.origin !== FORO) return;
       e.preventDefault(); e.stopPropagation();
       abrir(u.href);
     }, true);
@@ -16553,7 +16564,7 @@ var puenteSinUbicacion = (function () {
     const q = new URLSearchParams(location.search);
     if (q.has('foro')) {
       const r = q.get('foro');
-      const ir = (n) => { if (nativo() || n > 20) abrir(r && r.startsWith('/') ? r : '/'); else setTimeout(() => ir(n + 1), 500); };
+      const ir = (n) => { if (document.getElementById('server-bar') || n > 20) abrir(r && r.startsWith('/') ? r : '/'); else setTimeout(() => ir(n + 1), 500); };
       setTimeout(() => ir(0), 1500);
     }
   })();

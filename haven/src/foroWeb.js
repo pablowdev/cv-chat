@@ -973,8 +973,9 @@ function puenteRouter() {
   r.get('/foro-puente', (req, res) => {
     const s = req.cvforo;
     res.removeHeader('X-Frame-Options');
+    // (el foro, solo o adentro de CV Chat: el navegador pide que todos los de arriba esten en la lista)
     res.set({
-      'Content-Security-Policy': `default-src 'none'; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors ${s.foro}; base-uri 'none'; form-action 'none'`,
+      'Content-Security-Policy': `default-src 'none'; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors ${s.foro} ${s.chat}; base-uri 'none'; form-action 'none'`,
       'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
     });
     res.type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Foro · CV Chat</title>
