@@ -773,10 +773,10 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
-  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat), propias
+  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, y foro.jpg, la del foro), propias
   // de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
   const tapa = req.method === 'GET' && /^\/puente\/tapas\/([a-z0-9-]{2,24})\.jpg$/.exec(p);
-  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
+  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || tapa[1] === 'foro' || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
     const file = path.join(STATIC, 'tapas', tapa[1] + '.jpg');
     const quien = lectorDe(req);
     if (!fs.existsSync(file)) { if (quien) warn(`tarjeta: ${quien} pidio ${p} y no esta`); return send(res, 404, 'text/plain; charset=utf-8', 'Sin imagen'); }

@@ -119,7 +119,48 @@ const ARCHIVO = /^\[file:([^\]\n]+)\]\((\/uploads\/[^\s|)]+)\|([^)\n]*)\)$/;
 const VIDEO = /\.(?:mp4|webm|mov|m4v|ogv)$/i;
 const AUDIO = /\.(?:mp3|ogg|oga|wav|flac|aac|m4a|opus|weba)$/i;
 
-// Lo de adentro de una linea: codigo, enlaces, negritas, cursivas, subrayado, tachado y spoilers (todo escapado)
+// Los emojis con nombre, :nombre:, como en el chat (el dueño, 4/12/2026: "no está mostrando los emojis en los posts del
+// foro"): los propios del club (custom_emojis, en /uploads, que el foro tambien sirve), los de imagen que trae el chat
+// (banderas y sistemas, en /emoji del chat: la lista de src/builtinEmojis.js) y dos smilies del foro viejo que el club no
+// tiene como emoji (:cv: y :gordofuma:, sus mismas imagenes en /uploads/foro-viejo). Los del club se leen cada minuto
+const { BUILTIN_EMOJI_NAMES } = require('./builtinEmojis');
+const SISTEMAS = { os_windows: 'windows', os_mac: 'mac', os_ios: 'ios', os_android: 'android', os_linux: 'linux' };
+const DEL_FORO_VIEJO = { cv: '/uploads/foro-viejo/cv.png', gordofuma: '/uploads/foro-viejo/gordofuma.png' };
+let emojisLeidos = { en: 0, mapa: new Map() };
+function emojisDelClub() {
+  if (Date.now() - emojisLeidos.en < 60e3) return emojisLeidos.mapa;
+  const mapa = new Map();
+  try {
+    for (const e of getDb().prepare('SELECT name, filename FROM custom_emojis').all()) {
+      if (e.name && e.filename) mapa.set(String(e.name).toLowerCase(), '/uploads/' + e.filename);
+    }
+  } catch { /* sin la tabla: los del chat y los del foro viejo igual */ }
+  emojisLeidos = { en: Date.now(), mapa };
+  return mapa;
+}
+function urlEmoji(nombre, s) {
+  const n = nombre.toLowerCase();
+  const propio = emojisDelClub().get(n);
+  if (propio) return propio;
+  if (BUILTIN_EMOJI_NAMES.has(n)) {
+    if (n.startsWith('flag_')) return `${s.chat}/emoji/flags/${n.slice(5)}.svg`;
+    if (SISTEMAS[n]) return `${s.chat}/emoji/platforms/${SISTEMAS[n]}.svg`;
+    if (n === 'us_betsy_ross') return `${s.chat}/emoji/us-betsy-ross.svg`;
+    if (n === 'gadsden') return `${s.chat}/emoji/us-gadsden.svg`;
+  }
+  return DEL_FORO_VIEJO[n] || null;
+}
+// (solo en el texto, nunca adentro de una etiqueta: un enlace con :algo: en la direccion queda igual)
+function conEmojis(html, s) {
+  if (!html || !html.includes(':')) return html;
+  return html.replace(/(<[^>]*>)|:([a-zA-Z0-9_-]{1,30}):/g, (m, etiqueta, nombre) => {
+    if (etiqueta) return etiqueta;
+    const url = urlEmoji(nombre, s);
+    return url ? `<img class="emoji" src="${esc(url)}" alt=":${esc(nombre)}:" title=":${esc(nombre)}:" loading="lazy" decoding="async">` : m;
+  });
+}
+
+// Lo de adentro de una linea: codigo, enlaces, negritas, cursivas, subrayado, tachado, spoilers y emojis (todo escapado)
 function enLinea(texto, s) {
   const guardado = [];
   const guardar = (html) => `\u0001${guardado.push(html) - 1}\u0001`;
@@ -128,14 +169,14 @@ function enLinea(texto, s) {
   t = t.replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g, (m, txt, u) => {
     const dir = u.replace(/&amp;/g, '&');
     const abs = dir.startsWith('/') ? s.chat + dir : dir;
-    return guardar(`<a href="${esc(abs)}" rel="nofollow ugc noopener" target="_blank">${marcas(txt)}</a>`);
+    return guardar(`<a href="${esc(abs)}" rel="nofollow ugc noopener" target="_blank">${conEmojis(marcas(txt), s)}</a>`);
   });
   t = t.replace(/(^|[\s(])(https?:\/\/[^\s<\u0001]+[^\s<\u0001.,;:!?)\]'"])/g, (m, pre, u) => {
     const dir = u.replace(/&amp;/g, '&');
     const corto = dir.length > 70 ? dir.slice(0, 67) + '…' : dir;
     return pre + guardar(`<a href="${esc(dir)}" rel="nofollow ugc noopener" target="_blank">${esc(corto)}</a>`);
   });
-  t = marcas(t);
+  t = conEmojis(marcas(t), s);
   for (let v = 0; v < 4 && t.includes('\u0001'); v++) t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => guardado[Number(i)] || '');
   return t;
 }
@@ -637,7 +678,7 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas }) {
   const url = s.foro + dir;
   return `<article class="post" data-tema="${t.id}">
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
-  <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${esc(texto)}</p>` : ''}</a>
+  <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
   ${portadas && portadas.get(t.id) ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img src="${esc(portadas.get(t.id))}" alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
   <footer class="acciones">
@@ -694,8 +735,19 @@ function politica(s) {
 
 // articulo (un tema): { publicado, modificado, autor, seccion }, para que al compartirlo se vea como un articulo;
 // tarjeta: la imagen es la tarjeta del tema (1200x630). datos: lo que necesita foroWeb.cliente.js
+// La tarjeta del foro (la imagen al compartir el inicio, una categoria o la pagina de alguien; el dueño, 4/12/2026: "la
+// card del foro dice cv chat. deberia ser algo mas del foro"): tools/puente/web/tapas/foro.jpg, propia del servidor como
+// las de los juegos y la del chat. Lleva su version (tamaño y fecha) para que WhatsApp y X pidan la nueva si cambia.
+// Si no esta, la del chat
+function tarjetaDelForo(s) {
+  try {
+    const st = fs.statSync(path.join(DIR_PUENTE, 'web', 'tapas', 'foro.jpg'));
+    return `${s.chat}/puente/tapas/foro.jpg?v=${st.size.toString(36)}${Math.round(st.mtimeMs).toString(36)}`;
+  } catch { return null; }
+}
 function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase }) {
   const tituloCompleto = titulo ? `${titulo} · Foro de Círculo Vicioso` : 'Foro de Círculo Vicioso';
+  if (!tarjeta && !imagen) tarjeta = tarjetaDelForo(s);
   const img = tarjeta || imagen || `${s.chat}/puente/tapas/chat.jpg`;
   const tituloCorto = titulo || 'Foro de Círculo Vicioso';
   const metasArticulo = articulo ? [
