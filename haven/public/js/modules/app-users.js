@@ -820,11 +820,11 @@ _setProfileBannerImage(el, url, animate) {
 },
 
 // CV Chat: _showProfilePopup pasa por aca: lo que hacen las partes de CV Chat antes (momento '_showProfilePopup' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_showProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_showProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _showProfilePopupHaven.
 _showProfilePopup(...a) {
-  if (this._cvAvisar && this._cvAvisar('_showProfilePopup', ...a) === false) return undefined;
-  const r = this._showProfilePopupHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_showProfilePopup', ...a) !== false) r = this._showProfilePopupHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_showProfilePopup:listo', r, ...a);
   return r;
 },
@@ -1074,11 +1074,11 @@ _bindProfilePopupOutsideClose(popup) {
 
 // Convert a hover preview into the full click card in place (no re-fetch)
 // CV Chat: _promoteHoverPopup pasa por aca: lo que hacen las partes de CV Chat antes (momento '_promoteHoverPopup' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_promoteHoverPopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_promoteHoverPopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _promoteHoverPopupHaven.
 _promoteHoverPopup(...a) {
-  if (this._cvAvisar && this._cvAvisar('_promoteHoverPopup', ...a) === false) return undefined;
-  const r = this._promoteHoverPopupHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_promoteHoverPopup', ...a) !== false) r = this._promoteHoverPopupHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_promoteHoverPopup:listo', r, ...a);
   return r;
 },
@@ -1099,11 +1099,11 @@ _promoteHoverPopupHaven(popup) {
 },
 
 // CV Chat: _positionProfilePopup pasa por aca: lo que hacen las partes de CV Chat antes (momento '_positionProfilePopup' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_positionProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_positionProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _positionProfilePopupHaven.
 _positionProfilePopup(...a) {
-  if (this._cvAvisar && this._cvAvisar('_positionProfilePopup', ...a) === false) return undefined;
-  const r = this._positionProfilePopupHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_positionProfilePopup', ...a) !== false) r = this._positionProfilePopupHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_positionProfilePopup:listo', r, ...a);
   return r;
 },
@@ -1142,11 +1142,11 @@ _positionProfilePopupHaven(popup) {
 },
 
 // CV Chat: _closeProfilePopup pasa por aca: lo que hacen las partes de CV Chat antes (momento '_closeProfilePopup' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_closeProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_closeProfilePopup:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _closeProfilePopupHaven.
 _closeProfilePopup(...a) {
-  if (this._cvAvisar && this._cvAvisar('_closeProfilePopup', ...a) === false) return undefined;
-  const r = this._closeProfilePopupHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_closeProfilePopup', ...a) !== false) r = this._closeProfilePopupHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_closeProfilePopup:listo', r, ...a);
   return r;
 },

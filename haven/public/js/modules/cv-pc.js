@@ -264,6 +264,10 @@ cvTemprano('panel-emojis-pc', function () {
       left = Math.min(fromRow.left, innerWidth - pw - 8);
       top = fromRow.bottom + 6;
       if (top + ph > innerHeight - 8) top = fromRow.top - ph - 6;
+    } else if (!msgEl) {
+      // Para escribir, pero el cuadro no se ve (un canal donde no se escribe): no hay donde ponerlo
+      pop.remove();
+      return;
     } else {
       const ar = visible(msgEl.querySelector('.puente-tb-row [data-action="react"]')) || visible(msgEl.querySelector('.msg-toolbar')) ||
         msgEl.getBoundingClientRect();
@@ -316,35 +320,31 @@ cvTemprano('panel-emojis-pc', function () {
       });
       row.appendChild(b);
     }, { passive: true });
-    const orig = app._showReactionPicker;
-    app._showReactionPicker = function (msgEl, msgId, ...rest) {
-      // Dentro de la ventanita flotante de mensajes directos queda el de Haven
-      if (!msgEl || msgEl.closest('.dm-pip-panel, .thread-panel.pip')) return orig.call(this, msgEl, msgId, ...rest);
-      try { open(this, { msgEl, msgId }); } catch (err) {
+    // (momentos de cv-base.js: el panel de Discord toma el de Haven; queda el de Haven en la ventanita flotante de
+    // mensajes directos, si el de Haven ya estaba abierto, o si algo falla)
+    cvAl('_showReactionPicker', function (msgEl, msgId) {
+      if (!msgEl || msgEl.closest('.dm-pip-panel, .thread-panel.pip')) return;
+      try { open(this, { msgEl, msgId }); return false; } catch (err) {
         console.warn('[puente] selector de reacciones (PC):', err);
         close();
-        return orig.call(this, msgEl, msgId, ...rest); // el de Haven, si algo falla
       }
-    };
+    });
     // El boton de la carita para escribir: el mismo panel en lugar del selector de Haven
-    if (typeof app._toggleEmojiPicker === 'function') {
-      const origToggle = app._toggleEmojiPicker;
-      app._toggleEmojiPicker = function (anchor, ...rest) {
-        const havenPicker = document.getElementById('emoji-picker');
-        if (havenPicker && havenPicker.style.display === 'flex') return origToggle.call(this, anchor, ...rest); // el de Haven ya abierto: lo cierra
-        try {
-          const target = typeof this._emojiInsertTarget === 'function' ? this._emojiInsertTarget() : document.getElementById('message-input');
-          if (!target) return origToggle.call(this, anchor, ...rest);
-          let a = anchor instanceof Element ? anchor : null;
-          if (!a && target.id === 'message-input') a = document.getElementById('emoji-btn');
-          open(this, { insert: true, anchor: a, target });
-        } catch (err) {
-          console.warn('[puente] selector de emojis (PC):', err);
-          close();
-          return origToggle.call(this, anchor, ...rest);
-        }
-      };
-    }
+    cvAl('_toggleEmojiPicker', function (anchor) {
+      const havenPicker = document.getElementById('emoji-picker');
+      if (havenPicker && havenPicker.style.display === 'flex') return; // el de Haven ya abierto: lo cierra
+      try {
+        const target = typeof this._emojiInsertTarget === 'function' ? this._emojiInsertTarget() : document.getElementById('message-input');
+        if (!target) return;
+        let a = anchor instanceof Element ? anchor : null;
+        if (!a && target.id === 'message-input') a = document.getElementById('emoji-btn');
+        open(this, { insert: true, anchor: a, target });
+        return false;
+      } catch (err) {
+        console.warn('[puente] selector de emojis (PC):', err);
+        close();
+      }
+    });
   })();
 });
 

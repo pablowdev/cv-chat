@@ -209,13 +209,9 @@ cvTemprano('hoja-emojis', function () {
     const p = picker();
     if (!app || typeof app._toggleEmojiPicker !== 'function' || !p) { if (++tries < 120) setTimeout(wait, 500); return; }
     loadFrequent();
-    const orig = app._toggleEmojiPicker;
-    app._toggleEmojiPicker = function (...args) {
-      loadFrequent();
-      const r = orig.apply(this, args);
-      try { decorate(this); } catch (err) { console.warn('[puente] selector de emojis:', err); }
-      return r;
-    };
+    // (momentos de cv-base.js)
+    cvAl('_toggleEmojiPicker', () => { loadFrequent(); });
+    cvAl('_toggleEmojiPicker:listo', function () { try { decorate(this); } catch (err) { console.warn('[puente] selector de emojis:', err); } });
     // Despues de tocar un emoji, Haven vuelve a enfocar el cuadro de escribir (y
     // aparece el teclado): mientras la hoja esta abierta, se vuelve a esconder.
     // Pasar de Emoji a Stickers: Haven la cierra y la vuelve a abrir; que no se note

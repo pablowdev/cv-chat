@@ -564,12 +564,8 @@ cvTemprano('imagenes-discord', function () {
   (function esperar() {
     const app = window.app;
     if (!app || typeof app._showImageContextMenu !== 'function' || !document.getElementById('image-lightbox')) { if (++t < 120) setTimeout(esperar, 1000); return; }
-    const orig = app._showImageContextMenu;
-    app._showImageContextMenu = function (e, src) {
-      const r = orig.apply(this, arguments);
-      try { arreglarMenu(this, src); } catch (err) { console.warn('[puente] menu de imagen:', err); }
-      return r;
-    };
+    // (momento '_showImageContextMenu:listo', cv-base.js)
+    cvAl('_showImageContextMenu:listo', function (r, e, src) { try { arreglarMenu(this, src); } catch (err) { console.warn('[puente] menu de imagen:', err); } });
     barra(app);
     if (!matchMedia('(pointer: coarse)').matches) {
       document.addEventListener('mouseover', (e) => {

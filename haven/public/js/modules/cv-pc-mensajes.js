@@ -228,14 +228,12 @@ cvTemprano('menu-canal-celu', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._openChannelCtxMenu !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const abrir = app._openChannelCtxMenu;
-    app._openChannelCtxMenu = function (...a) {
-      const r = abrir.apply(this, a);
+    // (momento '_openChannelCtxMenu:listo', cv-base.js)
+    cvAl('_openChannelCtxMenu:listo', () => {
       const menu = document.getElementById('channel-ctx-menu');
       if (menu && window.innerWidth <= 768) { menu.classList.add('puente-canal-hoja'); sinIconos(menu); }
       else if (menu) menu.classList.remove('puente-canal-hoja');
-      return r;
-    };
+    });
   })();
 });
 
@@ -568,11 +566,7 @@ cvTemprano('menu-reacciones', function () {
       const msgEl = e.target instanceof Element && e.target.closest('.message, .message-compact');
       if (msgEl && msgEl.dataset.msgId) { try { decorate(app, msgEl); } catch (err) { console.warn('[puente] barrita del mensaje:', err); } }
     });
-    const show = app._showMessageContextMenu;
-    app._showMessageContextMenu = function (e, msgEl, ...rest) {
-      const r = show.call(this, e, msgEl, ...rest);
-      try { if (msgEl) restyle(this, msgEl); } catch (err) { console.warn('[puente] menu del mensaje:', err); }
-      return r;
-    };
+    // (momento '_showMessageContextMenu:listo', cv-base.js)
+    cvAl('_showMessageContextMenu:listo', function (r, e, msgEl) { try { if (msgEl) restyle(this, msgEl); } catch (err) { console.warn('[puente] menu del mensaje:', err); } });
   })();
 });

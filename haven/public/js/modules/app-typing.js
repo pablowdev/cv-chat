@@ -78,11 +78,11 @@ _typingText(names) {
 
 // Draws both lines and wakes up again when the next typer runs out.
 // CV Chat: _typingRender pasa por aca: lo que hacen las partes de CV Chat antes (momento '_typingRender' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_typingRender:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_typingRender:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _typingRenderHaven.
 _typingRender(...a) {
-  if (this._cvAvisar && this._cvAvisar('_typingRender', ...a) === false) return undefined;
-  const r = this._typingRenderHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_typingRender', ...a) !== false) r = this._typingRenderHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_typingRender:listo', r, ...a);
   return r;
 },

@@ -117,7 +117,17 @@ _aimEmojiAtComposer() {
   if (t && (t.id === 'thread-input' || t.id === 'dm-pip-input')) this._activeEditTextarea = null;
 },
 
-_toggleEmojiPicker(anchorEl) {
+// CV Chat: _toggleEmojiPicker pasa por aca: lo que hacen las partes de CV Chat antes (momento '_toggleEmojiPicker' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_toggleEmojiPicker:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _toggleEmojiPickerHaven.
+_toggleEmojiPicker(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_toggleEmojiPicker', ...a) !== false) r = this._toggleEmojiPickerHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_toggleEmojiPicker:listo', r, ...a);
+  return r;
+},
+
+_toggleEmojiPickerHaven(anchorEl) {
   const picker = document.getElementById('emoji-picker');
   if (picker.style.display === 'flex') {
     picker.style.display = 'none';
@@ -881,7 +891,17 @@ _keepPopupInView(el, msgEl) {
   el.style.bottom = 'auto';
 },
 
-_showReactionPicker(msgEl, msgId) {
+// CV Chat: _showReactionPicker pasa por aca: lo que hacen las partes de CV Chat antes (momento '_showReactionPicker' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_showReactionPicker:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _showReactionPickerHaven.
+_showReactionPicker(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_showReactionPicker', ...a) !== false) r = this._showReactionPickerHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_showReactionPicker:listo', r, ...a);
+  return r;
+},
+
+_showReactionPickerHaven(msgEl, msgId) {
   const pickerRoot = msgEl?.closest('#dm-pip-messages, #messages, #thread-messages');
   const pickerCode = pickerRoot?.id === 'dm-pip-messages' ? this._activeDMPip : this.currentChannel;
   if (this._channelAllowsReactions && !this._channelAllowsReactions(pickerCode)) {

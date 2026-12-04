@@ -306,21 +306,13 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     if (!app || typeof app._showMessageContextMenu !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
     loadQuick();
     setInterval(loadQuick, 10 * 60 * 1000);
-    const show = app._showMessageContextMenu;
-    app._showMessageContextMenu = function (e, msgEl, ...rest) {
-      const r = show.call(this, e, msgEl, ...rest);
-      try { toSheet(this, msgEl); } catch (err) { console.warn('[puente] hoja del mensaje:', err); }
-      return r;
-    };
-    const hideOrig = app._hideMessageContextMenu;
-    if (typeof hideOrig === 'function') {
-      app._hideMessageContextMenu = function (...a) {
-        const b = document.getElementById('puente-sheet-backdrop');
-        if (b) b.remove();
-        if (typeof this._hideImageContextMenu === 'function') this._hideImageContextMenu();
-        return hideOrig.apply(this, a);
-      };
-    }
+    // (momentos de cv-base.js)
+    cvAl('_showMessageContextMenu:listo', function (r, e, msgEl) { try { toSheet(this, msgEl); } catch (err) { console.warn('[puente] hoja del mensaje:', err); } });
+    cvAl('_hideMessageContextMenu', function () {
+      const b = document.getElementById('puente-sheet-backdrop');
+      if (b) b.remove();
+      if (typeof this._hideImageContextMenu === 'function') this._hideImageContextMenu();
+    });
     // Mantener apretada una imagen de un mensaje: como en Discord, el mismo menu del
     // mensaje (reacciones, responder...), con las opciones de la imagen al final
     // ("Guardar imagen", "Copiar imagen"...), en vez del menucito aparte de Haven.
@@ -329,18 +321,18 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       view: ['🔍', 'Ver imagen'], save: ['💾', 'Guardar imagen'], copy: ['📋', 'Copiar imagen'],
       open: ['🔗', 'Abrir en el navegador'], 'edit-tags': ['🏷️', 'Editar etiquetas'], hide: ['🙈', 'Ocultar imagen'],
     };
-    const showImg = app._showImageContextMenu;
-    if (typeof showImg === 'function') {
-      app._showImageContextMenu = function (e, src, opts = {}, ...rest) {
+    // (momento '_showImageContextMenu' de cv-base.js: si es la foto de un mensaje, lo toma; si no, el de Haven)
+    {
+      cvAl('_showImageContextMenu', function (e, src, opts = {}, ...rest) {
         const img = opts && opts.sourceImg;
         const msgEl = img && !opts.viewImage && img.closest('#messages .message[data-msg-id], #messages .message-compact[data-msg-id], #thread-panel [data-msg-id]');
-        if (!msgEl) return showImg.call(this, e, src, opts, ...rest);
+        if (!msgEl) return; // (el de Haven)
         this._showMessageContextMenu(e, msgEl);
         const sheet = document.getElementById('message-context-menu');
-        if (!sheet || !sheet.classList.contains('puente-sheet')) return showImg.call(this, e, src, opts, ...rest);
-        const r = showImg.call(this, e, src, opts, ...rest);
+        if (!sheet || !sheet.classList.contains('puente-sheet')) return; // (el de Haven)
+        this._showImageContextMenuHaven(e, src, opts, ...rest);
         const hidden = document.getElementById('image-context-menu');
-        if (!hidden) return r;
+        if (!hidden) return false;
         hidden.style.display = 'none';
         const group = el('div', 'puente-sheet-group puente-sheet-imagen');
         for (const b of hidden.querySelectorAll('button[data-action]')) {
@@ -358,8 +350,8 @@ cvTemprano('menu-del-mensaje-tactil', function () {
           const last = groups[groups.length - 1];
           if (last && last.querySelector('[data-action="delete"]')) sheet.insertBefore(group, last); else sheet.appendChild(group);
         }
-        return r;
-      };
+        return false;
+      });
     }
     // El boton ⋯ de cada mensaje abre la misma hoja (en vez de la barrita de iconos)
     document.addEventListener('click', (e) => {
@@ -578,13 +570,12 @@ cvTemprano('reacciones-tactil', function () {
     if (!app || typeof app._showReactionPicker !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
     loadFrequent();
     setInterval(loadFrequent, 10 * 60 * 1000);
-    const orig = app._showReactionPicker;
-    app._showReactionPicker = function (msgEl, msgId, ...rest) {
-      try { open(this, msgEl, msgId); } catch (err) {
+    // (momento '_showReactionPicker' de cv-base.js: lo toma; el de Haven, si algo falla)
+    cvAl('_showReactionPicker', function (msgEl, msgId) {
+      try { open(this, msgEl, msgId); return false; } catch (err) {
         console.warn('[puente] selector de reacciones:', err);
         close();
-        return orig.call(this, msgEl, msgId, ...rest); // el de Haven, si algo falla
       }
-    };
+    });
   })();
 });

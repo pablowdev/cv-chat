@@ -17,7 +17,17 @@ _initChannelContextMenu() {
   });
 },
 
-_openChannelCtxMenu(code, btnEl) {
+// CV Chat: _openChannelCtxMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_openChannelCtxMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_openChannelCtxMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _openChannelCtxMenuHaven.
+_openChannelCtxMenu(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_openChannelCtxMenu', ...a) !== false) r = this._openChannelCtxMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_openChannelCtxMenu:listo', r, ...a);
+  return r;
+},
+
+_openChannelCtxMenuHaven(code, btnEl) {
   // One menu at a time: a DM menu left open sat on top of this one (#5744).
   this._closeDmCtxMenu?.();
   this._ctxMenuChannel = code;
@@ -485,7 +495,17 @@ _updateChannelFunctionsPanel(ch) {
   }
 },
 
-_closeChannelCtxMenu() {
+// CV Chat: _closeChannelCtxMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_closeChannelCtxMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_closeChannelCtxMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _closeChannelCtxMenuHaven.
+_closeChannelCtxMenu(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_closeChannelCtxMenu', ...a) !== false) r = this._closeChannelCtxMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_closeChannelCtxMenu:listo', r, ...a);
+  return r;
+},
+
+_closeChannelCtxMenuHaven() {
   if (this._ctxMenuEl) this._ctxMenuEl.style.display = 'none';
   const cfnPanel = document.getElementById('channel-functions-panel');
   if (cfnPanel) cfnPanel.style.display = 'none';

@@ -293,23 +293,20 @@ cvTemprano('editar-canal-pc', function () {
     if (!app || !list || typeof app._openChannelCtxMenu !== 'function' || typeof app._closeChannelCtxMenu !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
 
     // Mientras la pagina esta abierta, el panel de Funciones sigue apuntando a este canal
-    const closeMenu = app._closeChannelCtxMenu;
-    app._closeChannelCtxMenu = function (...a) {
-      const r = closeMenu.apply(this, a);
+    // (momento '_closeChannelCtxMenu:listo', cv-base.js)
+    cvAl('_closeChannelCtxMenu:listo', function () {
       if (page) {
         this._ctxMenuChannel = page.code;
         const panel = document.getElementById('channel-functions-panel');
         if (panel && page.root.contains(panel)) panel.style.display = 'block';
       }
-      return r;
-    };
+    });
 
     // Clic derecho: el menu donde esta el mouse, con el aspecto de Discord
     let lastRight = null;
     list.addEventListener('contextmenu', (e) => { lastRight = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
-    const openMenu = app._openChannelCtxMenu;
-    app._openChannelCtxMenu = function (code, btn, ...rest) {
-      const r = openMenu.call(this, code, btn, ...rest);
+    // (momento '_openChannelCtxMenu:listo', cv-base.js)
+    cvAl('_openChannelCtxMenu:listo', function (r, code, btn) {
       const menu = document.getElementById('channel-ctx-menu');
       if (menu && pc()) {
         menu.classList.add('puente-pc-canal-menu');
@@ -324,8 +321,7 @@ cvTemprano('editar-canal-pc', function () {
           });
         }
       }
-      return r;
-    };
+    });
 
     new MutationObserver(() => addGears(app)).observe(list, { childList: true, subtree: true });
     addGears(app);

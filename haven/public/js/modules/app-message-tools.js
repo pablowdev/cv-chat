@@ -420,7 +420,17 @@ _initMoveMessages() {
    .channel-ctx-item / .channel-ctx-sep / .danger) so it inherits every
    theme (including win95) for free. Cursor-positioned and self-closing,
    modelled on _showImageContextMenu. */
-_showMessageContextMenu(e, msgEl) {
+// CV Chat: _showMessageContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_showMessageContextMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_showMessageContextMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _showMessageContextMenuHaven.
+_showMessageContextMenu(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_showMessageContextMenu', ...a) !== false) r = this._showMessageContextMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_showMessageContextMenu:listo', r, ...a);
+  return r;
+},
+
+_showMessageContextMenuHaven(e, msgEl) {
   this._hideMessageContextMenu();
   const msgId = parseInt(msgEl.dataset.msgId, 10);
   if (!msgId) return;
@@ -585,7 +595,17 @@ _showMessageContextMenu(e, msgEl) {
   }, 0);
 },
 
-_hideMessageContextMenu() {
+// CV Chat: _hideMessageContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_hideMessageContextMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_hideMessageContextMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _hideMessageContextMenuHaven.
+_hideMessageContextMenu(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_hideMessageContextMenu', ...a) !== false) r = this._hideMessageContextMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_hideMessageContextMenu:listo', r, ...a);
+  return r;
+},
+
+_hideMessageContextMenuHaven() {
   const existing = document.getElementById('message-context-menu');
   if (existing) existing.remove();
   if (this._msgCtxCloser) {

@@ -523,11 +523,11 @@ _postToShell(msg) {
 },
 
 // CV Chat: _handleMobileBack pasa por aca: lo que hacen las partes de CV Chat antes (momento '_handleMobileBack' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_handleMobileBack:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_handleMobileBack:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _handleMobileBackHaven.
 _handleMobileBack(...a) {
-  if (this._cvAvisar && this._cvAvisar('_handleMobileBack', ...a) === false) return undefined;
-  const r = this._handleMobileBackHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_handleMobileBack', ...a) !== false) r = this._handleMobileBackHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_handleMobileBack:listo', r, ...a);
   return r;
 },

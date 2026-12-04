@@ -234,11 +234,11 @@ _lightboxShow(imgEl, fallbackSrc = '') {
 },
 
 // CV Chat: _lightboxNavigate pasa por aca: lo que hacen las partes de CV Chat antes (momento '_lightboxNavigate' de cv-base.js; devolver
-// false lo toma la parte) y despues (momento '_lightboxNavigate:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// false lo toma la parte) y despues, siempre (momento '_lightboxNavigate:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
 // sigue en _lightboxNavigateHaven.
 _lightboxNavigate(...a) {
-  if (this._cvAvisar && this._cvAvisar('_lightboxNavigate', ...a) === false) return undefined;
-  const r = this._lightboxNavigateHaven(...a);
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_lightboxNavigate', ...a) !== false) r = this._lightboxNavigateHaven(...a);
   if (this._cvAvisar) this._cvAvisar('_lightboxNavigate:listo', r, ...a);
   return r;
 },
@@ -745,7 +745,17 @@ _imageTagTarget(img) {
   return { msgId, userId: el.dataset.userId, el, tags: null };
 },
 
-_showImageContextMenu(e, src, opts = {}) {
+// CV Chat: _showImageContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_showImageContextMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues, siempre (momento '_showImageContextMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _showImageContextMenuHaven.
+_showImageContextMenu(...a) {
+  let r;
+  if (!this._cvAvisar || this._cvAvisar('_showImageContextMenu', ...a) !== false) r = this._showImageContextMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_showImageContextMenu:listo', r, ...a);
+  return r;
+},
+
+_showImageContextMenuHaven(e, src, opts = {}) {
   this._hideImageContextMenu();
   const menu = document.createElement('div');
   menu.id = 'image-context-menu';
