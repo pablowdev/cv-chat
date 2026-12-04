@@ -169,6 +169,9 @@ async function reconcile() {
       if (!db.prepare('SELECT 1 FROM puente_baneos WHERE haven_user_id = ?').get(l.haven_user_id)) record(l.haven_user_id, l.discord_user_id, 'haven');
       continue;
     }
+    // Anotado y sin baneo en Haven: lo desbanearon en Haven y checkHaven lo esta desbaneando en Discord. No se vuelve
+    // a banear (antes, si Discord tardaba o daba error, o el repaso corria justo al reiniciar, lo volvia a banear)
+    if (db.prepare('SELECT 1 FROM puente_baneos WHERE haven_user_id = ?').get(l.haven_user_id)) continue;
     banInHaven(l.haven_user_id, l.discord_user_id, '');
   }
   // Desbaneados en Discord con el puente apagado

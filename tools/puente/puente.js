@@ -249,8 +249,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(method, endpoint, body, attempt = 0) {
   if (sinDiscord) return { __error: 'sin Discord' };
   // body.__reason: el motivo para el registro de auditoria de Discord
-  const headers = { Authorization: `Bot ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'HavenPuente (local, 1.0)' };
+  const headers = { Authorization: `Bot ${token}`, 'User-Agent': 'HavenPuente (local, 1.0)' };
   if (body && body.__reason) { headers['X-Audit-Log-Reason'] = encodeURIComponent(body.__reason); const { __reason, ...rest } = body; body = Object.keys(rest).length ? rest : undefined; }
+  // El Content-Type de JSON solo si va un cuerpo: sin cuerpo, Discord contesta 400 "invalid JSON" (50109) en algunas
+  // rutas, como sacar un baneo (el desbaneo de CV Chat no llegaba a Discord; 4/12/2026)
+  if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch(API + endpoint, {
     method,
     headers,
