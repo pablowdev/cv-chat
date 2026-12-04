@@ -2,6 +2,8 @@
 // la app y la de la web), en el celular y por mail (con "Dejar de recibir estos mails"). Solo temas nuevos (no las
 // respuestas), de las categorias abiertas del foro, sin los marcados NSFW; a lo sumo 3 mails por dia por persona.
 // Lo pidio el dueño el 3/12/2026. Los botones "Seguir" estan en la web del foro (src/foroWeb.js).
+// Y quien empieza a ser seguido recibe el aviso (campanita, celular y mail; 4/12/2026): una sola vez por cada persona
+// que lo sigue (seguir, dejar de seguir y volver a seguir no avisa de nuevo) y a lo sumo 3 de esos mails por dia.
 //
 //  GET  /puente/api/seguir                         a quien sigue (la cookie de la cuenta o la sesion de la app)
 //                                                  { seguidos: ['usuario', ...] }
@@ -12,6 +14,7 @@
 const crypto = require('crypto');
 
 const MAILS_POR_DIA = 3;
+const SEGUIDORES_MAILS_POR_DIA = 3;
 const MAX_SEGUIDOS = 2000;
 let db, log, warn, publicUrl = '', h = null;
 
@@ -29,6 +32,7 @@ function setup(ctx) {
       CREATE INDEX IF NOT EXISTS idx_puente_seguir_seguido ON puente_seguir(seguido);
       CREATE TABLE IF NOT EXISTS puente_seguir_bajas (user_id INTEGER PRIMARY KEY, cuando INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS puente_seguir_config (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS puente_seguir_avisados (seguidor INTEGER NOT NULL, seguido INTEGER NOT NULL, cuando INTEGER NOT NULL, PRIMARY KEY (seguidor, seguido));
     `);
   } catch (err) { warn('seguir: no arranco:', err.message); return; }
   // Cada tema nuevo del foro, cuando Haven lo manda a la sala de su categoria (sockets.js)
@@ -117,6 +121,38 @@ async function mail(uid, nombre, titulo, url, categoria) {
     `Te llega porque seguís a ${nombre} en el foro de CV Chat.`, { baja: enlaceBaja(uid) });
 }
 
+// ── Alguien empezo a seguirte: la campanita, el celular y un mail ──
+const mailsSeguidoresHoy = new Map(); // usuario:dia -> cuantos
+function nuevoSeguidor(seguidorId, seguidoId) {
+  // (una sola vez por cada par)
+  if (!db.prepare('INSERT OR IGNORE INTO puente_seguir_avisados (seguidor, seguido, cuando) VALUES (?, ?, ?)').run(seguidorId, seguidoId, Date.now()).changes) return;
+  const s = db.prepare('SELECT username, display_name FROM users WHERE id = ?').get(seguidorId);
+  if (!s) return;
+  const nombre = s.display_name || s.username;
+  const usuario = String(s.username).toLowerCase();
+  const perfil = `${foroUrl()}/u/${encodeURIComponent(usuario)}`;
+  const enApp = `${publicUrl}/app?foro=${encodeURIComponent('/u/' + usuario)}`;
+  const titulo = `${nombre} empezó a seguirte en el foro`;
+  const texto = 'Cuando publiques un tema nuevo, le va a llegar un aviso.';
+  try { require('./campana.js').registrar(seguidoId, { origen: 'foro', titulo, texto, url: perfil, clave: `seguidor-${seguidorId}` }); } catch (err) { warn('seguir: campana:', err.message); }
+  try { require('./avisos.js').avisarUsuario(seguidoId, { title: titulo, body: texto, url: enApp, tag: `foro-seguidor-${seguidorId}` }); } catch (err) { warn('seguir: aviso:', err.message); }
+  mailSeguidor(seguidoId, nombre, perfil).catch((err) => warn('seguir: mail de seguidor:', err.message));
+  log(`seguir: #${seguidorId} empezo a seguir a #${seguidoId} (avisado)`);
+}
+async function mailSeguidor(uid, nombre, perfil) {
+  if (db.prepare('SELECT 1 FROM puente_seguir_bajas WHERE user_id = ?').get(uid)) return;
+  const e = db.prepare('SELECT email FROM puente_emails WHERE haven_user_id = ? AND confirmado = 1').get(uid);
+  if (!e || !e.email) return;
+  const k = `${uid}:${diaAR()}`;
+  const n = mailsSeguidoresHoy.get(k) || 0;
+  if (n >= SEGUIDORES_MAILS_POR_DIA) return;
+  mailsSeguidoresHoy.set(k, n + 1);
+  if (mailsSeguidoresHoy.size > 20000) mailsSeguidoresHoy.clear();
+  await require('./email.js').sendMail(e.email, `${nombre} empezó a seguirte en el foro`, `${nombre} empezó a seguirte`,
+    [`${nombre} empezó a seguirte en el foro de CV Chat.`, 'Cada vez que publiques un tema nuevo, le va a llegar un aviso.'], ['Ver su perfil', perfil],
+    'Te llega porque alguien empezó a seguirte en el foro de CV Chat.', { baja: enlaceBaja(uid) });
+}
+
 // ── Seguir y dejar de seguir ──
 function quien(req) {
   try { const c = require('./cuenta.js').userFromCookie(req); if (c) return { id: c.id, username: c.username }; } catch { /* sin la cuenta unica */ }
@@ -157,11 +193,11 @@ async function handle(req, res, p, u) {
     if (req.method === 'POST' && u.searchParams.get('volver') === '1') {
       db.prepare('DELETE FROM puente_seguir_bajas WHERE user_id = ?').run(uid);
       log(`seguir: #${uid} vuelve a recibir los mails`);
-      return html(200, pagina('Listo, los vas a volver a recibir', 'Cuando alguien que seguís publique en el foro, te llega un mail.', `<form method="post" action="${accion}"><button type="submit">Dejar de recibirlos</button></form>`));
+      return html(200, pagina('Listo, los vas a volver a recibir', 'Cuando alguien que seguís publique en el foro, o alguien empiece a seguirte, te llega un mail.', `<form method="post" action="${accion}"><button type="submit">Dejar de recibirlos</button></form>`));
     }
     db.prepare('INSERT OR IGNORE INTO puente_seguir_bajas (user_id, cuando) VALUES (?, ?)').run(uid, Date.now());
     log(`seguir: #${uid} no quiere mas los mails`);
-    return html(200, pagina('Listo, no te mandamos más estos mails', 'Los avisos de quien seguís siguen llegando a la campanita y al celular. Los mails de tu cuenta (códigos para entrar, recuperar la contraseña) te siguen llegando.',
+    return html(200, pagina('Listo, no te mandamos más estos mails', 'Los avisos del foro (de quien seguís y de quien empieza a seguirte) siguen llegando a la campanita y al celular. Los mails de tu cuenta (códigos para entrar, recuperar la contraseña) te siguen llegando.',
       `<form method="post" action="${accion}&volver=1"><button type="submit">Volver a recibirlos</button></form>`));
   }
   if (p !== '/puente/api/seguir') return false;
@@ -193,11 +229,13 @@ async function handle(req, res, p, u) {
   } else {
     const n = db.prepare('SELECT COUNT(*) n FROM puente_seguir WHERE seguidor = ?').get(yo.id).n;
     if (n >= MAX_SEGUIDOS) return json(res, 400, { error: 'Ya seguís a demasiadas personas.' });
-    db.prepare('INSERT OR IGNORE INTO puente_seguir (seguidor, seguido, desde) VALUES (?, ?, ?)').run(yo.id, otro.id, Date.now());
+    const nuevo = db.prepare('INSERT OR IGNORE INTO puente_seguir (seguidor, seguido, desde) VALUES (?, ?, ?)').run(yo.id, otro.id, Date.now()).changes > 0;
+    // (a quien empieza a ser seguido, el aviso)
+    if (nuevo) setImmediate(() => { try { nuevoSeguidor(yo.id, otro.id); } catch (err) { warn('seguir: aviso de seguidor:', err.message); } });
   }
   const sigo = !!db.prepare('SELECT 1 FROM puente_seguir WHERE seguidor = ? AND seguido = ?').get(yo.id, otro.id);
   const total = db.prepare('SELECT COUNT(*) n FROM puente_seguir WHERE seguido = ?').get(otro.id).n;
   return json(res, 200, { ok: true, usuario: String(otro.username).toLowerCase(), sigo, seguidores: total });
 }
 
-module.exports = { setup, handle, _test: { temaNuevo, enlaceBaja, firmaOk } };
+module.exports = { setup, handle, _test: { temaNuevo, nuevoSeguidor, enlaceBaja, firmaOk } };
