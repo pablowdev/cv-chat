@@ -355,3 +355,129 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
   .resp-fila .como { display: none; }
   .menu-comp { position: fixed; left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; }
 }
+
+/* ── Los tamaños y la portada del editor grande (foroEditor.cliente.js) ── */
+.texto h2, .texto h3, .texto h4 { color: #fff; line-height: 1.3; font-weight: 800; }
+.texto h3 { margin: 12px 0 6px; font-size: 1.15em; }
+.texto h4 { margin: 10px 0 4px; font-size: 1.02em; }
+.texto p.chico { color: var(--apagado); font-size: .82em; line-height: 1.5; }
+.art-texto h3 { margin: 1.3em 0 .45em; font-size: 21px; }
+.art-texto h4 { margin: 1.2em 0 .4em; font-size: 19px; }
+.portada { margin: 0 0 28px; border-radius: 18px; overflow: hidden; background: #111; }
+.portada a { display: block; }
+.portada img { display: block; width: 100%; max-height: 520px; object-fit: cover; }
+.post-portada { display: block; margin: 12px 0 2px; border-radius: 16px; overflow: hidden; background: #111; border: 1px solid var(--borde); }
+.post-portada img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+
+/* ── El editor grande: una ventana flotante (como la de X, mas ancha), que se agranda a toda la pantalla ── */
+.ed-abierto, .ed-abierto body { overflow: hidden; }
+.ed-fondo { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px 16px; background: rgba(91, 112, 131, .4); }
+.ed-ventana { position: relative; display: flex; flex-direction: column; width: min(100%, 780px); max-height: 90vh; background: #1a1a1e; border: 1px solid #2e2f35; border-radius: 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); }
+.ed-ventana.ed-max { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; }
+.ed-fondo:has(.ed-max) { padding: 0; }
+.ed-cab { position: relative; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--borde); }
+.ed-estado { color: var(--apagado); font-size: 13.5px; }
+.ed-esp { flex: 1; }
+.ed-ico { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--texto-2); cursor: pointer; }
+.ed-ico svg { width: 20px; height: 20px; }
+.ed-ico:hover { background: var(--hover); color: #fff; }
+.ed-boton { padding: 7px 14px; border: 0; border-radius: 999px; background: transparent; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ed-boton:hover { background: var(--hover); }
+.ed-boton.gris { color: var(--texto-2); }
+.ed-boton.oscuro { background: rgba(0, 0, 0, .65); }
+.ed-boton.oscuro:hover { background: rgba(0, 0, 0, .85); }
+.ed-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 28px 24px; }
+.ed-max .ed-cuerpo { padding: 28px max(28px, calc((100% - 760px) / 2)) 40px; }
+.ed-seguir { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; background: #202127; border: 1px solid var(--borde); color: var(--texto-2); font-size: 14px; }
+.ed-seguir span { flex: 1; min-width: 200px; }
+/* La portada */
+.ed-portada { margin: 0 0 14px; }
+.ed-sin-portada { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed #3a3b42; border-radius: 14px; background: transparent; color: var(--texto-2); font-weight: 600; font-size: 14.5px; cursor: pointer; }
+.ed-sin-portada:hover { border-color: var(--acento); color: #fff; }
+.ed-sin-portada svg { width: 20px; height: 20px; }
+.ed-con-portada { position: relative; margin: 0; border-radius: 16px; overflow: hidden; background: #111; }
+.ed-con-portada img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+.ed-portada-botones { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+/* Titulo, quien y categoria */
+.ed-titulo { display: block; width: 100%; box-sizing: border-box; padding: 6px 0; border: 0; background: transparent; color: #fff; font: inherit; font-size: 30px; font-weight: 800; line-height: 1.25; resize: none; outline: none; overflow: hidden; }
+.ed-titulo::placeholder { color: #55575e; }
+.ed-quien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 14px; color: var(--texto-2); font-size: 14.5px; }
+.ed-quien b { color: #fff; }
+.ed-quien .chip-sel { margin-left: auto; }
+.av.chico { width: 28px; height: 28px; font-size: 13px; }
+/* Las herramientas */
+.ed-barra { position: sticky; top: -18px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 -8px 12px; padding: 6px 8px; border-radius: 12px; background: #222327; border: 1px solid var(--borde); }
+.ed-max .ed-barra { top: -28px; }
+.ed-tamano { height: 34px; padding: 0 26px 0 10px; border: 0; border-radius: 8px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z' fill='%23c4c6cc'/%3E%3C/svg%3E") no-repeat right 4px center / 18px; color: var(--texto-2); font: inherit; font-size: 14px; font-weight: 600; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.ed-tamano:hover { background-color: var(--hover); }
+.ed-tamano option { background: #26272c; color: var(--texto); }
+.ed-h { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--texto-2); font-size: 16px; cursor: pointer; }
+.ed-h svg { width: 20px; height: 20px; }
+.ed-h:hover { background: var(--hover); color: #fff; }
+.ed-h.on { background: rgba(88, 101, 242, .22); color: #fff; }
+.ed-sep { width: 1px; height: 22px; margin: 0 4px; background: #3a3b42; }
+.ed-color-muestra { position: absolute; left: 9px; right: 9px; bottom: 5px; height: 3px; border-radius: 2px; background: currentColor; }
+.ed-paleta { position: absolute; top: calc(100% + 6px); z-index: 5; display: grid; grid-template-columns: repeat(6, 28px); gap: 6px; padding: 10px; border-radius: 12px; background: #26272c; border: 1px solid #34353b; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
+.ed-c { width: 28px; height: 28px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.ed-c:hover { border-color: #fff; }
+.ed-c-sin { background: transparent; border-color: #4e5058; color: var(--texto-2); font-size: 14px; }
+/* El texto */
+.ed-texto { min-height: 240px; padding: 2px 0 30px; outline: none; font-size: 17px; line-height: 1.7; }
+.ed-max .ed-texto { min-height: 50vh; font-size: 18px; }
+.ed-texto:empty::before { content: attr(data-placeholder); color: #55575e; pointer-events: none; }
+.ed-texto p { margin: 0 0 .8em; }
+.ed-texto h1 { margin: .9em 0 .35em; color: #fff; font-size: 26px; font-weight: 800; line-height: 1.3; }
+.ed-texto h2 { margin: .9em 0 .35em; font-size: 22px; }
+.ed-texto h3 { margin: .8em 0 .3em; font-size: 19px; }
+.ed-texto h6 { margin: 0 0 .8em; color: var(--apagado); font-size: 14px; font-weight: 400; }
+.ed-texto blockquote { margin: .5em 0 .9em; }
+.ed-foto { position: relative; display: inline-block; max-width: 100%; margin: .4em 0 .9em; user-select: none; }
+.ed-foto img { display: block; max-width: 100%; max-height: 420px; border-radius: 12px; }
+.ed-foto-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .75); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+/* El pie */
+.ed-pie { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--borde); }
+.ed-msg { flex: 1; color: #f0b232; font-size: 13.5px; }
+.ed-msg.error { color: #f23f43; }
+.ed-pie .btn-pub { margin-left: 0; }
+/* Borradores */
+.ed-borradores { position: absolute; top: calc(100% - 4px); right: 52px; z-index: 6; width: min(340px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; padding: 8px; border-radius: 14px; background: #26272c; border: 1px solid #34353b; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
+.ed-b-tit { padding: 4px 8px 8px; color: #fff; font-weight: 800; }
+.ed-b-fila { display: flex; align-items: center; border-radius: 10px; }
+.ed-b-fila:hover, .ed-b-fila.actual { background: #2e2f35; }
+.ed-b-abrir { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 8px 10px; border: 0; background: transparent; color: var(--texto); text-align: left; cursor: pointer; }
+.ed-b-abrir b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-b-abrir span { color: var(--apagado); font-size: 12.5px; }
+.ed-b-borrar { width: 32px; height: 32px; margin-right: 4px; border: 0; border-radius: 50%; background: transparent; color: var(--apagado); font-size: 18px; cursor: pointer; }
+.ed-b-borrar:hover { background: #3a3b42; color: #fff; }
+.ed-b-vacio { padding: 10px; color: var(--apagado); font-size: 14px; }
+.ed-b-nuevo { width: 100%; margin-top: 6px; padding: 9px; border: 0; border-radius: 10px; background: transparent; color: var(--enlace); font-weight: 700; text-align: left; cursor: pointer; }
+.ed-b-nuevo:hover { background: #2e2f35; }
+/* En el celular ocupa toda la pantalla */
+@media (max-width: 760px) {
+  .ed-fondo { padding: 0; }
+  .ed-ventana { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; }
+  .ed-cuerpo { padding: 14px 16px 20px; }
+  .ed-barra { top: -14px; }
+  .ed-titulo { font-size: 24px; }
+  .ed-cab [aria-label^="Agrandar"], .ed-cab [aria-label^="Volver"] { display: none; }
+  .ed-pie { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── Las tarjetas de los enlaces (la vista previa que guarda el chat), en los temas y mientras se escribe ── */
+.enlace-card { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: #1b1c20; border: 1px solid var(--borde); border-left: 4px solid var(--c, #4e5058); color: inherit; text-decoration: none !important; }
+.enlace-card:hover { background: #1f2025; }
+.ec-sitio { color: var(--apagado); font-size: 12.5px; }
+.ec-titulo { color: var(--enlace); font-weight: 700; font-size: 15.5px; line-height: 1.35; }
+.ec-texto { color: var(--texto-2); font-size: 14.5px; line-height: 1.45; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.ec-autor { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.ec-autor b { color: #fff; }
+.ec-autor span { color: var(--apagado); }
+.ec-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.ec-foto { display: block; max-width: 100%; max-height: 320px; margin-top: 2px; border-radius: 10px; object-fit: cover; }
+.art-texto .enlace-card { font-size: 16px; line-height: 1.5; }
+/* Mientras se escribe: como va a quedar (sin abrirse al tocarla) */
+.comp-vistas { margin-top: 8px; }
+.comp-vistas[hidden] { display: none; }
+.comp-vistas a { pointer-events: none; }
+.comp-vistas .cita, .comp-vistas .enlace-card { margin: 6px 0; }
+.ed-vistas { margin-top: 4px; padding-top: 10px; border-top: 1px dashed #34353b; }

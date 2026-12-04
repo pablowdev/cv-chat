@@ -79,19 +79,49 @@
     return p;
   }
 
+  // La portada de un tema (el editor grande): una foto ya subida, o '' para sacarla
+  function ponerPortada(tema, url) {
+    return new Promise((ok, mal) => {
+      const t = setTimeout(() => mal(new Error('El servidor no contestó.')), 20000);
+      socket.emit('tema-portada', { tema, url: url || '' }, (r) => {
+        clearTimeout(t);
+        if (!r || r.error) mal(new Error((r && r.error) || 'No se pudo poner la portada.')); else ok(r);
+      });
+    });
+  }
+
   const ACCIONES = {
     async publicar(m) {
       const canal = String(m.canal || ''), titulo = String(m.titulo || '').trim().slice(0, 120);
       if (!/^[a-f0-9]{8}$/i.test(canal)) throw new Error('Elegí la categoría.');
       if (!titulo) throw new Error('Poné un título.');
+      const portada = typeof m.portada === 'string' ? m.portada : '';
       const cuerpo = await contenido(m.texto, m.fotos);
-      if (!cuerpo) throw new Error('Escribí algo o agregá una foto.');
+      if (!cuerpo && !portada) throw new Error('Escribí algo o agregá una foto.');
       await conectar();
       // Entrar a la categoria: asi llega la publicacion nueva (y se sabe su numero)
       socket.emit('enter-channel', { code: canal });
       const espera = esperar(30000, (d) => (d && d.channelCode === canal && d.message && Number(d.message.user_id) === Number(yo.id) && !d.message.thread_id ? { tema: d.message.id } : null));
-      socket.emit('send-message', { code: canal, title: titulo, content: cuerpo });
-      return espera;
+      // (un tema con solo la portada lleva el titulo como texto: el chat no publica mensajes vacios)
+      socket.emit('send-message', { code: canal, title: titulo, content: cuerpo || titulo });
+      const r = await espera;
+      if (portada) { try { await ponerPortada(r.tema, portada); } catch (err) { r.avisoPortada = err.message; } }
+      return r;
+    },
+    // La vista previa de un enlace (los editores del foro la piden mientras se escribe): el chat la busca y la guarda
+    // (/api/link-preview, como en la app), y la web del foro la muestra (su /vista). -> { ok }
+    async vista(m) {
+      const u = typeof m.url === 'string' ? m.url.trim() : '';
+      if (!/^https?:\/\/[^\s<>"'`]+$/i.test(u) || u.length > 2000) throw new Error('Ese enlace no sirve.');
+      const r = await fetch('/api/link-preview?url=' + encodeURIComponent(u), { headers: { Authorization: 'Bearer ' + token } });
+      if (r.status === 401) throw new Error('sin sesion');
+      return { ok: r.ok };
+    },
+    // Subir una foto (el editor grande: la portada, o una foto en el texto) -> { url }
+    async subir(m) {
+      const f = Array.isArray(m.fotos) ? m.fotos[0] : null;
+      if (!f || !(f.datos instanceof ArrayBuffer) || !f.datos.byteLength) throw new Error('No llegó la foto.');
+      return { url: await subir(f) };
     },
     async responder(m) {
       const tema = Number(m.tema);
@@ -135,7 +165,10 @@
       const espera = esperar(30000, (d) => (d && Number(d.messageId) === id ? { ok: true } : null), 'editado');
       if (titulo !== null) socket.emit('set-topic-meta', { messageId: id, title: titulo, tags: Array.isArray(m.etiquetas) ? m.etiquetas.filter((x) => typeof x === 'string').slice(0, 5) : [] });
       socket.emit('edit-message', { messageId: id, content: cuerpo, channelCode: canal });
-      return espera;
+      const r = await espera;
+      // (la portada, si se edito un tema en el editor grande)
+      if (typeof m.portada === 'string') await ponerPortada(id, m.portada);
+      return r;
     },
     async reaccion(m) {
       const id = Number(m.mensaje), emoji = typeof m.emoji === 'string' ? m.emoji : '👍';

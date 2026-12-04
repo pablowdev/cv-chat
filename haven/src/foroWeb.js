@@ -36,8 +36,10 @@ const DIR_PUENTE = process.env.CV_PUENTE || '/tools/puente';
 function delPuente(nombre) { try { return require(path.join(DIR_PUENTE, nombre)); } catch { return null; } }
 const vistas = () => delPuente('vistas.js');
 // Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva)
-const versionTarjeta = (t, respuestas) => crypto.createHash('md5')
-  .update([foro.tituloDe(t), t.edited_at || '', respuestas, foro.fotoDe(t.content) || '', t.avatar || ''].join('|')).digest('hex').slice(0, 10);
+const versionTarjeta = (t, respuestas, portada) => crypto.createHash('md5')
+  .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || ''].join('|')).digest('hex').slice(0, 10);
+// La portada que eligio quien escribio el tema ("Añadir una portada" en el editor grande), o null
+const portadaDe = (db, id) => foro.portadas(db, [id]).get(id) || null;
 
 // ── Direcciones ──────────────────────────────────────────────
 
@@ -139,6 +141,8 @@ function enLinea(texto, s) {
 function marcas(t) {
   return t
     .replace(/\|\|([^|\n]+)\|\|/g, '<span class="spoiler" tabindex="0">$1</span>')
+    // Los colores del editor: [color=#hex]...[/color] (solo un color de verdad, nada mas en el estilo)
+    .replace(/\[color=(#[0-9a-f]{3}(?:[0-9a-f]{3})?)\]((?:(?!\[\/color\]).)*?)\[\/color\]/gi, '<span style="color:$1">$2</span>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/__([^_\n]+)__/g, '<u>$1</u>')
     .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
@@ -197,10 +201,51 @@ function primeraCita(content, s) {
 const sinCitas = (content, s) => String(content || '').split('\n').filter((l) => !enlaceAMensaje(l, s)).join('\n');
 
 // Una linea que es una foto o un archivo del chat
+// ── Las tarjetas de los enlaces: la vista previa que guarda el chat (tools/puente/previas.js, puente_previas) ──
+// Un enlace solo en su renglon se ve como en la app: el sitio, el titulo, unas lineas y la foto. La foto pasa por el
+// chat (src/mediaProxy.js, con su cache), asi quien lee el foro no le avisa a otra pagina que lo esta leyendo; cada
+// direccion de foto va firmada (solo las de las tarjetas: no sirve para traer cualquier cosa).
+const ENLACE_SOLO = /^https?:\/\/[^\s<>"'`]+$/i;
+let claveFotos = null;
+function firmaFoto(u) {
+  if (!claveFotos) claveFotos = crypto.createHash('sha256').update('cvforo-fotos:' + (process.env.JWT_SECRET || process.env.SESSION_SECRET || '')).digest();
+  return crypto.createHmac('sha256', claveFotos).update(String(u)).digest('hex').slice(0, 24);
+}
+const fotoAfuera = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(u) && u.length < 2000 ? `/previa-foto?u=${encodeURIComponent(u)}&f=${firmaFoto(u)}` : null);
+function previaGuardada(url) {
+  try {
+    const r = getDb().prepare('SELECT datos FROM puente_previas WHERE url = ?').get(url);
+    const d = r ? JSON.parse(r.datos) : null;
+    return d && (d.title || d.description || d.text) ? d : null;
+  } catch { return null; } // (sin la tabla todavia)
+}
+function tarjetaEnlace(url) {
+  const d = previaGuardada(url);
+  if (!d) return null;
+  let sitio = typeof d.siteName === 'string' ? d.siteName : '';
+  if (!sitio) { try { sitio = new URL(url).hostname.replace(/^www\./, ''); } catch { /* sin sitio */ } }
+  const color = /^#[0-9a-f]{3,8}$/i.test(d.accentColor || '') ? d.accentColor : '';
+  const foto = fotoAfuera(d.image);
+  const abre = `<a class="enlace-card${d.kind === 'twitter' ? ' tw' : ''}"${color ? ` style="--c:${color}"` : ''} href="${esc(url)}" target="_blank" rel="noopener nofollow ugc">`;
+  if (d.kind === 'twitter') {
+    const av = fotoAfuera(d.avatar);
+    return `${abre}<span class="ec-sitio">${esc(sitio)}</span>
+      <span class="ec-autor">${av ? `<img class="ec-av" src="${esc(av)}" alt="" loading="lazy">` : ''}<b>${esc(d.author || '')}</b> <span>${esc(d.handle || '')}</span></span>
+      ${d.text ? `<span class="ec-texto">${esc(String(d.text).slice(0, 500))}</span>` : ''}
+      ${foto ? `<img class="ec-foto" src="${esc(foto)}" alt="" loading="lazy">` : ''}</a>`;
+  }
+  return `${abre}<span class="ec-sitio">${esc(sitio)}</span>
+    ${d.title ? `<span class="ec-titulo">${esc(String(d.title).slice(0, 200))}</span>` : ''}
+    ${d.description ? `<span class="ec-texto">${esc(String(d.description).slice(0, 300))}</span>` : ''}
+    ${foto ? `<img class="ec-foto" src="${esc(foto)}" alt="" loading="lazy">` : ''}</a>`;
+}
+
 function pieza(l, s) {
   const t = l.trim();
   const e = s ? enlaceAMensaje(t, s) : null;
   if (e) return citaHtml(e, s);
+  // (un enlace solo en su renglon, con su vista previa guardada)
+  if (ENLACE_SOLO.test(t)) { const c = tarjetaEnlace(t); if (c) return c; }
   if (IMAGEN.test(t)) {
     const spoiler = t.startsWith('spoiler-img:');
     const src = t.replace(/^spoiler-img:/, '');
@@ -264,7 +309,9 @@ function textoHtml(content, s, nivel = 0, titulos = false) {
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { cerrar(); out.push('<hr>'); continue; }
     let m;
     // Un titulo de markdown (# Algo), o una linea sola en negrita ("**¿Cuándo?**"), como subtitulo del articulo
-    if ((m = /^\s*#{1,3}\s+(.+)$/.exec(l)) && titulos && nivel === 0) { cerrar(); out.push(`<h2>${enLinea(m[1], s)}</h2>`); continue; }
+    // Los tamaños del editor (foroEditor.cliente.js): # titulo, ## subtitulo, ### encabezado, -# letra chica
+    if ((m = /^\s*(#{1,3})\s+(.+)$/.exec(l)) && titulos && nivel === 0) { cerrar(); const h = m[1].length + 1; out.push(`<h${h}>${enLinea(m[2], s)}</h${h}>`); continue; }
+    if ((m = /^\s*-#\s+(.+)$/.exec(l))) { cerrar(); out.push(`<p class="chico">${enLinea(m[1], s)}</p>`); continue; }
     if ((m = /^\s*\*\*([^*\n]{1,90})\*\*:?\s*$/.exec(l)) && titulos && nivel === 0 && !parrafo.length) { cerrar(); out.push(`<h2>${enLinea(m[1].replace(/:\s*$/, ''), s)}</h2>`); continue; }
     if ((m = /^\s*([-*•])\s+(.+)$/.exec(l)) || (m = /^\s*(\d+)[.)]\s+(.+)$/.exec(l))) {
       cerrarParrafo();
@@ -283,7 +330,7 @@ function textoHtml(content, s, nivel = 0, titulos = false) {
 
 // Unas lineas del texto, sin formato, para la descripcion de la pagina
 function resumen(content, largo = 160) {
-  const t = foro.resumenDe(content).replace(/\|\|[^|]*\|\|/g, '…');
+  const t = foro.resumenDe(content).replace(/\|\|[^|]*\|\|/g, '…').replace(/\[\/?color(?:=#[0-9a-f]{3,6})?\]/gi, '');
   return t.length > largo ? t.slice(0, largo - 1) + '…' : t;
 }
 // Todas las fotos de un mensaje (las lineas /uploads/... de una imagen), en orden
@@ -309,7 +356,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -563,7 +610,7 @@ function fotosHtml(fotos, dir) {
     `<span class="pf"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
-function postHtml(t, f, s, { votos, lecturas, caras }) {
+function postHtml(t, f, s, { votos, lecturas, caras, portadas }) {
   const tit = tituloDe(t);
   const dir = dirTema(t);
   const fotos = fotosDe(t.content);
@@ -576,7 +623,7 @@ function postHtml(t, f, s, { votos, lecturas, caras }) {
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${esc(texto)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
-  ${fotosHtml(fotos, dir)}
+  ${portadas && portadas.get(t.id) ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img src="${esc(portadas.get(t.id))}" alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
     ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
@@ -606,6 +653,7 @@ const ARCHIVOS = {
   estilo: path.join(__dirname, 'foroWeb.css'),
   cliente: path.join(__dirname, 'foroWeb.cliente.js'),
   puente: path.join(__dirname, 'foroPuente.cliente.js'),
+  editor: path.join(__dirname, 'foroEditor.cliente.js'),
 };
 const huellas = {};
 function leer(cual) {
@@ -640,7 +688,8 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
     articulo.autor ? `<meta property="article:author" content="${esc(articulo.autor)}">` : '',
     articulo.seccion ? `<meta property="article:section" content="${esc(articulo.seccion)}">` : '',
   ].filter(Boolean).join('\n') : '';
-  const config = { chat: s.chat, foro: s.foro, ...datos };
+  // (el editor grande se baja recien cuando se abre: foroEditor.cliente.js)
+  const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, ...datos };
   return `<!doctype html>
 <html lang="es" data-cv-foro="nativo">
 <head>
@@ -738,7 +787,8 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   const votos = votesFor(db, 0, ids);
   const lecturas = lecturasDe(db, ids);
   const caras = carasMg(db, ids);
-  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras })).join('\n');
+  const portadas = foro.portadas(db, ids);
+  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras, portadas })).join('\n');
   const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
   const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
   const nombreAutor = autor ? (autor.display_name || autor.username) : '';
@@ -797,7 +847,8 @@ function temaHtml(db, s, t, f, pag) {
   const encuesta = encuestaDe(db, t);
   // Las fotos quedan donde las puso quien escribio (4/12: antes la primera salia del texto y se veia arriba, de portada);
   // la primera es la imagen de la vista previa cuando se comparte
-  const portada = fotosDe(t.content)[0] || null;
+  const tapa = portadaDe(db, t.id);
+  const portada = tapa || fotosDe(t.content)[0] || null;
   const contenido = t.content;
   const reaccionesHtml = (r) => {
     const id = r.id;
@@ -848,14 +899,14 @@ function temaHtml(db, s, t, f, pag) {
     descripcion: desc,
     canonica: url + (pag > 1 ? `?pagina=${pag}` : ''),
     imagen: portada ? s.foro + portada : null,
-    tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total)}`,
+    tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa)}`,
     articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre },
     ld,
     datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code },
     clase: 'es-tema',
     cuerpo: `<main class="art">
   <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a>
-  ${pag === 1 ? `
+  ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img src="${esc(tapa)}" alt=""></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
@@ -987,6 +1038,35 @@ function router() {
   r.get('/foro.js', (req, res) => {
     res.type('application/javascript').set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300').send(leer('cliente').body);
   });
+  r.get('/editor.js', (req, res) => {
+    res.type('application/javascript').set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300').send(leer('editor').body);
+  });
+  // La foto de la tarjeta de un enlace (tarjetaEnlace), por el chat y con su firma
+  r.get('/previa-foto', async (req, res) => {
+    const u = typeof req.query.u === 'string' ? req.query.u : '';
+    const f = typeof req.query.f === 'string' ? req.query.f : '';
+    const bien = firmaFoto(u);
+    if (!u || f.length !== bien.length || !crypto.timingSafeEqual(Buffer.from(f), Buffer.from(bien))) return res.status(404).end();
+    try {
+      const mp = require('./mediaProxy');
+      const hit = mp.get(u) || await mp.fetchAndCache(u);
+      if (!hit || !hit.path) return res.status(404).end();
+      res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+      res.type(hit.type || 'application/octet-stream').sendFile(hit.path, (err) => { if (err && !res.headersSent) res.status(404).end(); });
+    } catch { if (!res.headersSent) res.status(404).end(); }
+  });
+  // Lo que se va a ver de un renglon que es solo un enlace (el editor lo muestra mientras se escribe): la cita de un
+  // mensaje del chat o la tarjeta del enlace; vacio si todavia no hay vista previa guardada (el editor la pide y vuelve)
+  r.get('/vista', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const u = typeof req.query.u === 'string' ? req.query.u.trim().slice(0, 2000) : '';
+    if (!ENLACE_SOLO.test(u)) return res.json({ html: '' });
+    try {
+      const s = req.cvforo;
+      const html = pieza(u, s) || '';
+      res.json({ html, cita: !!(s && enlaceAMensaje(u, s)) });
+    } catch (err) { console.warn('[foro web] vista:', err.message); res.json({ html: '' }); }
+  });
   r.get('/fuentes/:archivo', (req, res, next) => {
     if (!/^inter-latin(?:-ext)?-wght-normal\.woff2$/.test(req.params.archivo)) return next();
     res.set('Cache-Control', 'public, max-age=31536000, immutable').sendFile(path.join(fuentes, req.params.archivo), (err) => { if (err && !res.headersSent) res.status(404).end(); });
@@ -1042,7 +1122,7 @@ function router() {
       try { const a = JSON.parse(m.tags || '[]'); if (Array.isArray(a)) etiquetas = a.filter((x) => typeof x === 'string'); } catch { /* sin etiquetas */ }
       res.json(m.thread_id
         ? { id: m.id, tema: false, canal: f.code, uid: m.user_id, texto: m.content || '' }
-        : { id: m.id, tema: true, canal: f.code, uid: m.user_id, titulo: m.title ? String(m.title).trim() : '', tituloDerivado: tituloDe(t), etiquetas, texto: m.content || '' });
+        : { id: m.id, tema: true, canal: f.code, uid: m.user_id, titulo: m.title ? String(m.title).trim() : '', tituloDerivado: tituloDe(t), etiquetas, texto: m.content || '', portada: portadaDe(base, m.id) || '' });
     } catch (err) { console.warn('[foro web] fuente:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
   });
 
@@ -1116,9 +1196,10 @@ function router() {
       const v = vistas();
       if (!t || !f || t.nsfw || !v || typeof v.foroTemaJpg !== 'function') return porDefecto();
       const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
+      const tapa = portadaDe(base, t.id);
       const buf = await v.foroTemaJpg({
-        id: t.id, version: versionTarjeta(t, total), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
-        fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: foro.fotoDe(t.content),
+        id: t.id, version: versionTarjeta(t, total, tapa), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
+        fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: tapa || foro.fotoDe(t.content),
       });
       if (!buf) return porDefecto();
       res.type('image/jpeg').set('Cache-Control', 'public, max-age=86400').send(buf);

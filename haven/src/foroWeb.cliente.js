@@ -150,6 +150,46 @@
     : el('span', { class: clase + ' letra', style: 'background:#5865f2', 'aria-hidden': 'true' }, String(yo.nombre || '?').charAt(0).toUpperCase()));
   function crecer(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.5) + 'px'; }
 
+  // ── Las vistas previas de los enlaces, mientras se escribe ──
+  // Cada renglon que es solo un enlace se ve abajo como va a quedar publicado (la cita de un mensaje del chat o la
+  // tarjeta del enlace: /vista de esta web). Si el chat todavia no tiene la vista previa, la pagina puente se la pide
+  // (y queda guardada para el tema) y se vuelve a mirar.
+  const VISTAS_MAX = 4;
+  const ENLACE_SOLO = /^https?:\/\/[^\s<>"'`]+$/i;
+  function vistasEnlaces(caja) {
+    const memo = new Map(); // url -> html ('' = no hay)
+    let t = null, ultimo = null, vuelta = 0;
+    const traer = (u) => fetch('/vista?u=' + encodeURIComponent(u), { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ html: '' }));
+    async function pintar(urls) {
+      const mia = ++vuelta;
+      const piezas = [];
+      for (const u of urls) {
+        let html = memo.get(u);
+        if (html === undefined) {
+          const d = await traer(u);
+          html = d.html || '';
+          if (!html && !d.cita && yo && yo.conectado) {
+            try { await pedir('vista', { url: u }, 25000); html = (await traer(u)).html || ''; } catch { /* sin vista previa */ }
+          }
+          memo.set(u, html);
+        }
+        if (mia !== vuelta) return; // (ya cambio el texto)
+        if (html) piezas.push(html);
+      }
+      caja.innerHTML = piezas.join('');
+      caja.hidden = !piezas.length;
+    }
+    return (texto) => {
+      const urls = [...new Set(String(texto || '').split('\n').map((l) => l.trim()).filter((l) => ENLACE_SOLO.test(l)))].slice(0, VISTAS_MAX);
+      const clave = urls.join('\n');
+      if (clave === ultimo) return;
+      ultimo = clave;
+      clearTimeout(t);
+      if (!urls.length) { vuelta++; caja.innerHTML = ''; caja.hidden = true; return; }
+      t = setTimeout(() => pintar(urls), 450);
+    };
+  }
+
   // ── El cuadro para publicar (el feed) ──
   function compositor() {
     const caja = $('[data-compositor]');
@@ -162,7 +202,7 @@
       }
       const fotos = [];
       const titulo = el('input', { class: 'campo', type: 'text', maxlength: '120', placeholder: '¿De qué querés hablar?', 'aria-label': 'Título' });
-      const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '20000', placeholder: 'Contá más (opcional)…', 'aria-label': 'Texto', hidden: true });
+      const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '50000', placeholder: 'Contá más (opcional)…', 'aria-label': 'Texto', hidden: true });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
       const cat = el('select', { class: 'chip-sel', 'aria-label': 'Categoría' }, el('option', { value: '' }, 'Elegí la categoría'),
@@ -177,7 +217,9 @@
       titulo.addEventListener('focus', abrir);
       titulo.addEventListener('input', () => { abrir(); listo(); });
       titulo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); texto.focus(); } });
-      texto.addEventListener('input', () => crecer(texto));
+      const vistas = el('div', { class: 'comp-vistas', hidden: true });
+      const ver = vistasEnlaces(vistas);
+      texto.addEventListener('input', () => { crecer(texto); ver(texto.value); });
       texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
       cat.addEventListener('change', listo);
       cajaFotos.addEventListener('fotos', () => { abrir(); listo(); });
@@ -200,25 +242,39 @@
       });
       // (la foto lleva a su perfil del foro)
       const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()), title: 'Tu perfil del foro', 'aria-label': 'Tu perfil del foro' }, avatar(yo)) : avatar(yo);
-      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, cajaFotos,
+      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, vistas, cajaFotos,
         el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
       // "Publicar en el foro" desde un mensaje del chat: el enlace al mensaje va en el texto (se ve como una cita)
-      caja.__citar = (url) => { abrir(); if (!texto.value.includes(url)) texto.value = url + '\n\n' + texto.value; crecer(texto); titulo.focus(); };
+      caja.__citar = (url) => { abrir(); if (!texto.value.includes(url)) texto.value = url + '\n\n' + texto.value; crecer(texto); ver(texto.value); titulo.focus(); };
+    });
+  }
+  // ── El editor grande ("Crear publicación" y "Editar" un tema): foroEditor.cliente.js, que se baja recien al abrirlo ──
+  let editorCargando = null;
+  function cargarEditor() {
+    if (window.cvForoEditor) return Promise.resolve(window.cvForoEditor);
+    if (editorCargando) return editorCargando;
+    editorCargando = new Promise((ok, mal) => {
+      const sc = document.createElement('script');
+      sc.src = C.editor || '/editor.js';
+      sc.onload = () => (window.cvForoEditor ? ok(window.cvForoEditor) : mal(new Error('No se pudo abrir el editor.')));
+      sc.onerror = () => { editorCargando = null; mal(new Error('No se pudo abrir el editor. Revisá la conexión.')); };
+      document.head.appendChild(sc);
+    });
+    return editorCargando;
+  }
+  function abrirEditor(extra) {
+    conYo((y) => {
+      if (!y.conectado) { irAEntrar(); return; }
+      cerrarHoja();
+      cargarEditor()
+        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces } }, extra || {})))
+        .catch((err) => aviso(err.message));
     });
   }
   function abrirCompositor(cita) {
-    conYo((yo) => {
-      if (!yo.conectado) { irAEntrar(); return; }
-      const caja = $('[data-compositor]');
-      if (!caja) { location.href = C.foro + '/?crear=1'; return; }
-      if (matchMedia('(max-width: 760px)').matches) {
-        caja.classList.add('es-hoja');
-        if (!$('.hoja-fondo')) document.body.appendChild(el('div', { class: 'hoja-fondo', onclick: cerrarHoja }));
-      } else caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (cita && caja.__citar) caja.__citar(cita); else if (caja.__abrir) caja.__abrir();
-    });
+    abrirEditor(cita ? { cita } : null);
   }
   function cerrarHoja() {
     const caja = $('[data-compositor]');
@@ -240,14 +296,16 @@
       const fotos = [];
       let respondeA = null;
       const cita = el('div', { class: 'cita-resp', hidden: true });
-      const texto = el('textarea', { class: 'comp-texto', rows: '2', maxlength: '20000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
+      const texto = el('textarea', { class: 'comp-texto', rows: '2', maxlength: '50000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
       const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Responder');
       const msg = el('div', { class: 'comp-aviso', role: 'status' });
       let mandando = false;
       const listo = () => { boton.disabled = (!texto.value.trim() && !fotos.length) || mandando; };
-      texto.addEventListener('input', () => { crecer(texto); listo(); });
+      const vistas = el('div', { class: 'comp-vistas', hidden: true });
+      const ver = vistasEnlaces(vistas);
+      texto.addEventListener('input', () => { crecer(texto); listo(); ver(texto.value); });
       texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
       texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); boton.click(); } });
       cajaFotos.addEventListener('fotos', listo);
@@ -265,7 +323,7 @@
           msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
         }
       });
-      caja.append(avatar(yo), el('div', { class: 'resp-area' }, cita, texto, cajaFotos,
+      caja.append(avatar(yo), el('div', { class: 'resp-area' }, cita, texto, vistas, cajaFotos,
         el('div', { class: 'resp-fila' }, el('span', { class: 'como', html: 'Respondés como <b></b>' }), el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, boton), msg));
       $('.como b', caja).textContent = yo.nombre || yo.usuario || '';
       // "Responder" en una respuesta: queda marcada como respuesta a esa
@@ -383,6 +441,11 @@
       d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'No se pudo abrir para editar.');
     } catch (err) { aviso(enCastellano(err.message)); return; } finally { b.disabled = false; }
+    // Un tema se edita en el editor grande (con su portada y las herramientas); una respuesta, aca mismo
+    if (esTema && d.tema) {
+      abrirEditor({ editar: { id, canal: d.canal, titulo: d.titulo, tituloDerivado: d.tituloDerivado, etiquetas: d.etiquetas, texto: d.texto, portada: d.portada || '' } });
+      return;
+    }
     zona.__editando = true;
     // Las fotos que ya tiene, como [foto N]
     const viejas = [];
@@ -396,7 +459,7 @@
     const nuevas = [];
     const titulo = esTema ? el('input', { class: 'campo', type: 'text', maxlength: '120', 'aria-label': 'Título' }) : null;
     if (titulo) titulo.value = d.titulo || d.tituloDerivado || '';
-    const texto = el('textarea', { class: 'comp-texto', rows: '6', maxlength: '20000', 'aria-label': 'Texto' });
+    const texto = el('textarea', { class: 'comp-texto', rows: '6', maxlength: '50000', 'aria-label': 'Texto' });
     texto.value = lineas.join('\n');
     const cajaViejas = el('div', { class: 'comp-fotos' });
     const pintarViejas = () => {

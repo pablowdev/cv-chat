@@ -315,4 +315,32 @@ function unirAlForo(db, userId) {
   }
 }
 
-module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes, unirAlForo };
+// La portada de un tema: la elige quien lo escribe ("Añadir una portada" en el editor grande de la web, foroEditor.cliente.js)
+// y se ve arriba del tema, en su tarjeta del feed y en la vista previa cuando se comparte (src/foroWeb.js). Es una foto
+// subida al chat, guardada aparte del texto (foro_portadas), asi el tema se sigue viendo bien en la app.
+const PORTADA = /^\/uploads\/[\w\-./]+\.(?:jpe?g|png|gif|webp|avif)$/i;
+function portadaValida(url) {
+  if (typeof url !== 'string' || !PORTADA.test(url) || url.includes('..')) return false;
+  try {
+    const { UPLOADS_DIR } = require('./paths');
+    return require('fs').statSync(require('path').join(UPLOADS_DIR, url.slice('/uploads/'.length))).isFile();
+  } catch { return false; }
+}
+const tablaPortadas = (db) => db.exec('CREATE TABLE IF NOT EXISTS foro_portadas (message_id INTEGER PRIMARY KEY, url TEXT NOT NULL, en INTEGER)');
+function ponerPortada(db, temaId, url) {
+  tablaPortadas(db);
+  if (url) db.prepare('INSERT INTO foro_portadas (message_id, url, en) VALUES (?, ?, ?) ON CONFLICT(message_id) DO UPDATE SET url = excluded.url, en = excluded.en').run(temaId, url, Date.now());
+  else db.prepare('DELETE FROM foro_portadas WHERE message_id = ?').run(temaId);
+}
+// Map(tema -> url de su portada)
+function portadas(db, ids) {
+  const out = new Map();
+  if (!ids || !ids.length) return out;
+  try {
+    if (!tablaExiste(db, 'foro_portadas')) return out;
+    for (const r of db.prepare(`SELECT message_id, url FROM foro_portadas WHERE message_id IN (${ids.map(() => '?').join(',')})`).all(...ids)) out.set(r.message_id, r.url);
+  } catch (err) { console.warn('[foro] portadas:', err.message); }
+  return out;
+}
+
+module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes, unirAlForo, portadaValida, ponerPortada, portadas };
