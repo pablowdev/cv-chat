@@ -356,7 +356,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -559,6 +559,21 @@ function avatarHtml(avatar, autor, s, clase = 'av', extra = '') {
   const paleta = ['#5865f2', '#ee2d6f', '#3ba55d', '#e67e22', '#1abc9c', '#a78bfa'];
   const k = [...String(autor || '?')].reduce((a, c) => a + c.codePointAt(0), 0);
   return `<span class="${clase} letra"${extra} style="background:${paleta[k % paleta.length]}" aria-hidden="true">${esc(String(autor || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+}
+
+// Todos los que dieron me gusta a un tema (la ventanita que se abre al mantener apretado el 👍): las cuentas, de la mas
+// reciente a la mas vieja, y despues los del foro viejo que no tienen cuenta
+function quienesGustan(db, id, max = 500) {
+  const out = [];
+  try {
+    for (const r of db.prepare(`SELECT u.username, COALESCE(u.display_name, u.username) AS nombre, u.avatar
+      FROM forum_votes v JOIN users u ON u.id = v.user_id WHERE v.value = 1 AND v.message_id = ?
+      ORDER BY v.created_at DESC, v.rowid DESC LIMIT ?`).all(id, max)) out.push({ nombre: r.nombre, usuario: r.username, avatar: r.avatar });
+  } catch (err) { console.warn('[foro web] quienes gustan:', err.message); }
+  try {
+    for (const q of (foro.megustaViejos(db, [id], { temas: true }).get(id) || []).slice().reverse()) if (out.length < max) out.push({ nombre: q.nombre, usuario: null, avatar: null });
+  } catch (err) { console.warn('[foro web] me gusta viejos:', err.message); }
+  return out;
 }
 
 // ── Los me gusta con las caritas apiladas de quienes los dieron ──
@@ -1113,6 +1128,26 @@ function router() {
 
   // El texto tal cual de un tema o una respuesta (para editarlo desde la web: foroWeb.cliente.js). Solo de lo que se ve
   // en la web (las categorias publicas), y es lo mismo que ya muestra la pagina; quien puede cambiarlo lo decide el chat
+  // Quienes dieron me gusta a un tema (la ventanita del 👍): las filas ya armadas, con su foto y su perfil
+  r.get('/me-gusta/:id', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    try {
+      const base = db();
+      const t = id && temaDe(base, id);
+      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+      if (!t || !f || t.nsfw) return res.status(404).json({ error: 'No está.' });
+      const s = req.cvforo;
+      const lista = quienesGustan(base, id);
+      const filas = lista.map((x) => {
+        const cara = avatarHtml(x.avatar, x.nombre, s, 'av');
+        const quien = `<span class="gu-t"><b>${esc(x.nombre)}</b>${x.usuario ? `<span>@${esc(String(x.usuario).toLowerCase())}</span>` : '<span>del foro viejo</span>'}</span>`;
+        return x.usuario ? `<a class="gu-fila" href="${esc(dirUsuario(x.usuario))}">${cara}${quien}</a>` : `<div class="gu-fila">${cara}${quien}</div>`;
+      });
+      res.json({ total: lista.length, html: filas.join('') });
+    } catch (err) { console.warn('[foro web] me gusta:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+  });
+
   r.get('/fuente/:id', (req, res) => {
     res.set('Cache-Control', 'no-store');
     const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;

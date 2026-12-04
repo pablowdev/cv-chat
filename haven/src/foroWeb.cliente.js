@@ -592,7 +592,7 @@
     menu.style.left = left + 'px'; menu.style.top = top + 'px';
     const primero = $('.mc-it', menu); if (primero) primero.focus();
   }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarMenu(); cerrarHoja(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarMenu(); cerrarHoja(); if (typeof cerrarGustan === 'function') cerrarGustan(); } });
 
   // ── Los fijados: ocultarlos (se recuerda cuales) y ver los otros ──
   function fijados() {
@@ -608,10 +608,64 @@
     if (x) x.addEventListener('click', () => { f.hidden = true; try { localStorage.setItem('cvforo_fijados_ocultos', f.dataset.fijados); } catch { /* sin guardar */ } });
   }
 
+  // ── Quienes dieron me gusta: manteniendo apretado el 👍 (con el dedo o el mouse) se abre la lista ──
+  // En la PC, al lado del boton; en el celular, desde abajo. El me gusta no se marca por haberlo mantenido apretado.
+  let gustan = null, fondoGustan = null;
+  function cerrarGustan() { if (gustan) { gustan.remove(); gustan = null; } if (fondoGustan) { fondoGustan.remove(); fondoGustan = null; } }
+  async function abrirGustan(b) {
+    cerrarGustan(); cerrarMenu();
+    const id = Number(b.dataset.megusta);
+    const n = Number(b.dataset.n || 0);
+    const celu = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+    const lista = el('div', { class: 'gu-lista' }, el('div', { class: 'gu-cargando' }, 'Cargando…'));
+    gustan = el('div', { class: 'gustan' + (celu ? ' hoja' : ''), role: 'dialog', 'aria-label': 'Quienes dieron me gusta' },
+      el('div', { class: 'gu-cab' }, el('b', null, n === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(n)} personas`),
+        el('button', { type: 'button', class: 'gu-x', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrarGustan }, '×')), lista);
+    if (celu) { fondoGustan = el('div', { class: 'hoja-fondo gu-fondo', onclick: cerrarGustan }); document.body.appendChild(fondoGustan); }
+    document.body.appendChild(gustan);
+    if (!celu) {
+      const r = b.getBoundingClientRect();
+      const ancho = gustan.offsetWidth, alto = gustan.offsetHeight;
+      let left = r.left + window.scrollX, top = r.bottom + 8 + window.scrollY;
+      if (left + ancho > window.scrollX + document.documentElement.clientWidth - 8) left = window.scrollX + document.documentElement.clientWidth - ancho - 8;
+      if (r.bottom + 8 + alto > window.innerHeight) top = r.top - alto - 8 + window.scrollY;
+      gustan.style.left = Math.max(8, left) + 'px'; gustan.style.top = top + 'px';
+    }
+    try {
+      const d = await fetch('/me-gusta/' + id, { cache: 'no-store' }).then((r) => r.json());
+      if (!gustan) return;
+      lista.innerHTML = d.html || '';
+      if (!d.total) lista.append(el('div', { class: 'gu-cargando' }, 'Todavía nadie dio me gusta.'));
+      const cab = $('.gu-cab b', gustan);
+      if (cab && typeof d.total === 'number' && d.total) cab.textContent = d.total === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(d.total)} personas`;
+    } catch { if (gustan) { lista.textContent = ''; lista.append(el('div', { class: 'gu-cargando' }, 'No se pudo cargar. Probá de nuevo.')); } }
+  }
+  // Mantener apretado: medio segundo sin moverse
+  let apretado = null;
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest && e.target.closest('[data-megusta]');
+    if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    const t = setTimeout(() => { apretado = null; b.__largo = Date.now(); abrirGustan(b); }, 480);
+    apretado = { b, t, x0, y0 };
+  });
+  const soltarApretado = () => { if (apretado) { clearTimeout(apretado.t); apretado = null; } };
+  document.addEventListener('pointermove', (e) => { if (apretado && Math.hypot(e.clientX - apretado.x0, e.clientY - apretado.y0) > 10) soltarApretado(); });
+  for (const ev of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(ev, soltarApretado, true);
+  // (en el celular, mantener apretado no abre el menu del navegador sobre el boton)
+  document.addEventListener('contextmenu', (e) => { const b = e.target.closest && e.target.closest('[data-megusta]'); if (b) e.preventDefault(); });
+
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
+    if (gustan && !gustan.contains(e.target)) {
+      // (el toque que suelta un mantener apretado no cierra la lista que acaba de abrirse)
+      const lb = e.target.closest && e.target.closest('[data-megusta]');
+      if (!(lb && lb.__largo && Date.now() - lb.__largo < 1500)) cerrarGustan();
+    }
     const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir],[data-editar]');
     if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
+    // Un 👍 que se mantuvo apretado abrio la lista: no se marca el me gusta
+    if (t.__largo && Date.now() - t.__largo < 1500) { t.__largo = 0; e.preventDefault(); return; }
     if (t.matches('[data-compartir]')) { e.preventDefault(); e.stopPropagation(); compartir(t); return; }
     cerrarMenu();
     if (t.matches('[data-crear]')) { e.preventDefault(); abrirCompositor(); return; }
