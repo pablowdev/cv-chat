@@ -616,22 +616,88 @@ async function handle(req, res, p, u, h) {
 
 // ── El foro de CV Chat (foro.<dominio>) ──
 // La tarjeta de un tema, la que se ve al compartirlo: la pide la web del foro (haven/src/foroWeb.js, /tarjeta/<tema>.jpg)
-// con los datos del tema ya revisados (de un foro abierto y no NSFW): la categoria, el titulo, quien lo escribio con su
-// foto, cuando, cuantas respuestas, el principio del texto y, si tiene, su primera foto a la derecha.
+// con los datos del tema ya revisados (de un foro abierto y no NSFW). Desde el 4/12/2026 (lo eligio el dueño): la foto
+// del tema (la portada o la primera) ocupa toda la tarjeta, oscurecida abajo, con el titulo bien grande encima y la
+// marca chiquita arriba; sin foto, el titulo bien grande sobre el fondo del chat. El autor, la fecha, el principio del
+// texto y la direccion ya no van: WhatsApp, X y Telegram los muestran abajo de la imagen, y en la tarjeta no se leian.
 // d = { id, version, foro, titulo, autor, avatar, fecha, respuestas, resumen, foto }
+// DISENO_TEMA entra en la direccion de la imagen (foroWeb.js, versionTarjeta): al cambiar el diseño, cambiarlo, asi
+// WhatsApp y X piden la tarjeta nueva en vez de la que tienen guardada.
+const DISENO_TEMA = 'a2';
+// El titulo mas grande (de los tamaños dados, de mayor a menor) que entra entero en esos renglones; si ninguno, el mas
+// chico acortado con "…"
+async function tituloGrande(str, tamanos, width, renglones) {
+  str = sinEmojis(str).replace(/\s+/g, ' ').trim() || 'Tema';
+  for (const size of tamanos) {
+    const { data, info } = await sharp({ text: { text: `<span foreground="#ffffff">${esc(str)}</span>`, font: `DejaVu Sans Bold ${size}`,
+      width, rgba: true, dpi: 72, wrap: 'word', spacing: Math.round(size * 0.12) } }).png().toBuffer({ resolveWithObject: true });
+    if (info.height <= renglones * size * 1.25 + size * 0.5) return { buf: data, w: info.width, h: info.height };
+  }
+  return texto(str, { size: tamanos[tamanos.length - 1], color: '#ffffff', bold: true, width, renglones });
+}
+// La misma letra en negro y borrosa, para ponerla debajo: el titulo se lee sobre cualquier foto
+async function sombraDe(t, radio = 10) {
+  const pad = radio * 3;
+  const negro = await sharp(t.buf).ensureAlpha().linear([0, 0, 0, 1], [0, 0, 0, 0]).png().toBuffer();
+  const buf = await sharp({ create: { width: t.w + pad * 2, height: t.h + pad * 2, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: negro, left: pad, top: pad }]).blur(radio).png().toBuffer();
+  return { buf, pad };
+}
+// La marca, chica arriba a la izquierda: la insignia del club y "Foro · Círculo Vicioso" (sobre una foto, en una
+// pastilla oscura)
+async function marcaForo(sobreFoto) {
+  const capas = [];
+  const t = await texto('Foro · Círculo Vicioso', { size: 24, color: '#ffffff', bold: true, width: 600, renglones: 1 });
+  let logo = null;
+  try { if (fs.existsSync(INSIGNIA)) logo = await sharp(INSIGNIA).resize(46, 46).png().toBuffer(); } catch { /* sin la insignia: solo el texto */ }
+  const x = sobreFoto ? 42 : 40;
+  const tx = logo ? x + 58 : x + (sobreFoto ? 10 : 0);
+  if (sobreFoto && t) {
+    const ancho = tx - 34 + t.w + 20;
+    capas.push({ input: svg(ancho, 62, `<rect width="${ancho}" height="62" rx="31" fill="#000" fill-opacity="0.55"/>`), left: 34, top: 30 });
+  }
+  if (logo) capas.push({ input: logo, left: x, top: 38 });
+  if (t) capas.push({ input: t.buf, left: tx, top: 38 + Math.round((46 - t.h) / 2) });
+  return capas;
+}
 function foroTemaJpg(d) {
   if (!sharp || !d || !d.id) return Promise.resolve(null);
-  const dominio = DOMINIO() || 'circulovicioso.club';
-  return guardada(`forotema:${d.id}:${d.version || ''}`, () => tarjeta({
-    lugar: { titulo: 'Foro', sitio: 'foro.' + dominio },
-    rotulo: d.foro ? '# ' + d.foro : 'foro',
-    titulo: d.titulo || 'Tema',
-    autor: d.autor || 'Alguien',
-    autorFoto: (d.avatar && subido(d.avatar)) || null,
-    linea: [d.fecha, d.respuestas ? `${d.respuestas} ${d.respuestas === 1 ? 'respuesta' : 'respuestas'}` : ''].filter(Boolean).join(' · '),
-    cuerpo: d.resumen || '',
-    foto: (d.foto && subido(d.foto)) || null,
-  }));
+  return guardada(`forotema:${DISENO_TEMA}:${d.id}:${d.version || ''}`, async () => {
+    const archivo = (d.foto && subido(d.foto)) || null;
+    let foto = null;
+    if (archivo) {
+      try { foto = await sharp(archivo).rotate().resize(W, H, { fit: 'cover', position: 'centre' }).toBuffer(); } catch { /* foto rota: sin foto */ }
+    }
+    const barra = () => svg(84, 7, `<rect width="84" height="7" rx="3.5" fill="${ROSA}"/>`);
+    if (foto) {
+      // la foto entera, oscurecida arriba (la marca) y sobre todo abajo (el titulo). El oscuro sigue al titulo: ya esta
+      // bien oscuro donde empieza el primer renglon (con una foto toda blanca, gris oscuro) y, con un titulo corto, deja
+      // ver mas foto
+      const t = await tituloGrande(d.titulo || 'Tema', [66, 60, 54], W - 110, 3);
+      const y = H - 52 - (t ? t.h : 0);
+      const empieza = Math.max(0.2, (y - 170) / H), arriba = Math.max(empieza + 0.05, (y - 12) / H);
+      const capas = [{ input: svg(W, H, `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="${Math.min(0.2, empieza).toFixed(3)}" stop-color="#000" stop-opacity="0"/>
+        <stop offset="${empieza.toFixed(3)}" stop-color="#000" stop-opacity="0"/><stop offset="${arriba.toFixed(3)}" stop-color="#000" stop-opacity="0.64"/>
+        <stop offset="1" stop-color="#000" stop-opacity="0.92"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`), left: 0, top: 0 },
+        ...(await marcaForo(true))];
+      if (t) {
+        const s = await sombraDe(t);
+        capas.push({ input: barra(), left: 52, top: y - 26 }, { input: s.buf, left: 52 - s.pad, top: y - s.pad }, { input: t.buf, left: 52, top: y });
+      }
+      return jpg(foto, capas);
+    }
+    // sin foto: el titulo bien grande sobre el fondo del chat, con un resplandor rosa arriba a la derecha
+    const t = await tituloGrande(d.titulo || 'Tema', [76, 70, 62], W - 110, 4);
+    const capas = [...(await marcaForo(false))];
+    if (t) {
+      const y = Math.max(130, H - 60 - t.h);
+      capas.push({ input: barra(), left: 52, top: y - 26 }, { input: t.buf, left: 52, top: y });
+    }
+    return jpg(svg(W, H, `<defs><radialGradient id="r" cx="0.85" cy="0.1" r="0.9"><stop offset="0" stop-color="${ROSA}" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="${ROSA}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#121214"/>
+      <rect width="${W}" height="${H}" fill="url(#r)"/>`), capas);
+  });
 }
 
-module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg };
+module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, DISENO_TEMA };

@@ -35,9 +35,10 @@ const VERIFICACION = 'googleb5034ada7e99c577.html';
 const DIR_PUENTE = process.env.CV_PUENTE || '/tools/puente';
 function delPuente(nombre) { try { return require(path.join(DIR_PUENTE, nombre)); } catch { return null; } }
 const vistas = () => delPuente('vistas.js');
-// Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva)
+// Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva), tambien su diseño (DISENO_TEMA de vistas.js)
 const versionTarjeta = (t, respuestas, portada) => crypto.createHash('md5')
-  .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || ''].join('|')).digest('hex').slice(0, 10);
+  .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || '', (vistas() || {}).DISENO_TEMA || '']
+    .join('|')).digest('hex').slice(0, 10);
 // La portada que eligio quien escribio el tema ("Añadir una portada" en el editor grande), o null
 const portadaDe = (db, id) => foro.portadas(db, [id]).get(id) || null;
 
