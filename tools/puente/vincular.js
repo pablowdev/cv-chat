@@ -366,8 +366,9 @@ function pagina(req, html, cual) {
   if (!preparado || typeof html !== 'string') return null;
   const src = cual === 'app' ? '/puente/aviso.js' : '/puente/login.js';
   // y origen.js: de donde llego la gente (origenes.js)
-  const tag = `<script src="${src}" defer></script><script src="/puente/origen.js" defer></script>`;
-  if (html.includes('</body>') && !html.includes(src)) html = html.replace('</body>', tag + '</body>');
+  // (la app ya no carga aviso.js: lo que tenia es parte del codigo del chat desde el 4/12/2026, haven/public/js/modules/cv-*.js)
+  const tag = (cual === 'app' ? '' : `<script src="${src}" defer></script>`) + '<script src="/puente/origen.js" defer></script>';
+  if (html.includes('</body>') && !html.includes('/puente/origen.js')) html = html.replace('</body>', tag + '</body>');
   // Lo que las partes propias del chat necesitan saber del servidor (haven/public/js/modules/cv-base.js cvConfig): el
   // titulo de la pestaña, los canales de inicio y el nombre de la app. Antes iba escrito adentro de aviso.js al servirlo
   if (cual === 'app' && html.includes('</head>') && !html.includes('name="cv-config"')) {

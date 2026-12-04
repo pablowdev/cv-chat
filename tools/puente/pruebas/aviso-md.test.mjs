@@ -1,11 +1,11 @@
-// Pruebas de md() de aviso.js (el formato de las vistas previas de enlaces: descripcion y campos que vienen
+// Pruebas de md() (haven/public/js/modules/cv-imagenes.js; antes estaba en aviso.js) (el formato de las vistas previas de enlaces: descripcion y campos que vienen
 // de paginas de afuera). Lo que trae una pagina no puede convertirse en HTML activo.
 // Correr: node --test tools/puente/pruebas/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../web/aviso.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../../../haven/public/js/modules/cv-imagenes.js', import.meta.url), 'utf8');
 function sacarFuncion(nombre) {
   const ini = src.indexOf(`function ${nombre}(`);
   if (ini < 0) throw new Error(`no esta ${nombre}`);

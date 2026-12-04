@@ -596,6 +596,9 @@ async _e2eDecryptText(partner, content, senderId) {
   return r.ok ? r.plaintext : null;
 },
 _e2eEncryptBytes(partner, buf) {
+  // CV Chat: la foto o el video sin la ubicacion (cv-sin-ubicacion.js): en un mensaje directo el archivo va cifrado y el
+  // servidor no la puede sacar, como hace en los canales
+  if (this._cvSinUbicacion) buf = this._cvSinUbicacion(buf);
   return partner.group ? this._groupEncryptBytes(partner.code, buf) : this.e2e.encryptBytes(buf, partner.userId, partner.publicKeyJwk);
 },
 _e2eDecryptBytes(partner, data) {

@@ -35,9 +35,11 @@ W.cvConfig = function cvConfig() {
   return G.config;
 };
 
-W.cvAl = function cvAl(momento, fn) {
+// (opciones.primero: va adelante de los que ya estaban; para el que puede frenar el momento)
+W.cvAl = function cvAl(momento, fn, opciones) {
   if (typeof fn !== 'function') return;
-  (G.ganchos[momento] = G.ganchos[momento] || []).push(fn);
+  const lista = (G.ganchos[momento] = G.ganchos[momento] || []);
+  if (opciones && opciones.primero) lista.unshift(fn); else lista.push(fn);
 };
 
 W.cvTemprano = function cvTemprano(nombre, fn) {
@@ -65,7 +67,7 @@ export default {
 
 cvConfig() { return W.cvConfig(); },
 
-cvAl(momento, fn) { W.cvAl(momento, fn); },
+cvAl(momento, fn, opciones) { W.cvAl(momento, fn, opciones); },
 
 _cvAvisar(momento, ...datos) {
   const lista = G.ganchos[momento];

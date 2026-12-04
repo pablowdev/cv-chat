@@ -89,7 +89,7 @@ import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29
 import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95';
 import CallMethods from './modules/app-calls.js?v=4.22.24';
 import ScalingMethods from './modules/app-scaling.js?v=4.14.3';
-import GroupMethods from './modules/app-groups.js?v=4.27.52';
+import GroupMethods from './modules/app-groups.js?v=4.27.52-cv1';
 import TemplateMethods from './modules/app-templates.js?v=4.18.7';
 import MemberDefaultsMethods from './modules/app-member-defaults.js?v=4.29.67';
 import DesktopActivityMethods from './modules/app-desktop-activity.js?v=4.29.68';
@@ -131,7 +131,26 @@ import './modules/cv-menu-celu.js?v=cv1';
 import './modules/cv-perfiles.js?v=cv1';
 import './modules/cv-pc-edicion.js?v=cv1';
 import './modules/cv-varios-1.js?v=cv1';
+import './modules/cv-entrada.js?v=cv1';
+import './modules/cv-pc-mensajes.js?v=cv1';
+import './modules/cv-medallas.js?v=cv1';
+import './modules/cv-canal-celu.js?v=cv1';
+import './modules/cv-mercado.js?v=cv1';
+import './modules/cv-juegos.js?v=cv1';
+import './modules/cv-escribiendo.js?v=cv1';
+import './modules/cv-perfil-nitro.js?v=cv1';
+import './modules/cv-celu-atras.js?v=cv1';
+import './modules/cv-configuracion.js?v=cv1';
+import './modules/cv-app.js?v=cv1';
+import './modules/cv-mensajes-2.js?v=cv1';
+import './modules/cv-foro-dms.js?v=cv1';
+import './modules/cv-foro-app.js?v=cv1';
+import './modules/cv-varios-2.js?v=cv1';
+import './modules/cv-club-2.js?v=cv1';
+import './modules/cv-cotizaciones.js?v=cv1';
+import './modules/cv-final.js?v=cv1';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
+import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv4';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
@@ -748,6 +767,7 @@ Object.assign(HavenApp.prototype,
   CambioRapidoMethods,
   CvBaseMethods,
   CvVentanaMethods,
+  CvSinUbicacionMethods,
   ThreadUnreadMethods,
   ThreadDockMethods,
   NavHistoryMethods,
