@@ -739,8 +739,9 @@ function navHtml(foros, actual, { inicio = false, siguiendo = false } = {}) {
   </aside>`;
 }
 // En el celu, las categorias son una fila de chips arriba del feed
-function chipsHtml(foros, actual) {
-  return `<nav class="chips-m" aria-label="Categorías"><a class="chip${!actual ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
+// ("Todas" se ve elegida solo en el inicio: en Siguiendo o en la pagina de una persona es la forma de volver al inicio)
+function chipsHtml(foros, actual, inicio = !actual) {
+  return `<nav class="chips-m" aria-label="Categorías"><a class="chip${inicio ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
     `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
 }
 // El boton Seguir (de una persona con cuenta): foroWeb.cliente.js lo esconde si es uno mismo y pone "Siguiendo"
@@ -819,10 +820,13 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
     cuerpo: `<div class="lay">
   ${navHtml(foros, foroActual, { inicio: !foroActual && !autor && !siguiendo, siguiendo: !!siguiendo })}
   <main class="centro">
-    ${chipsHtml(foros, foroActual)}
+    ${chipsHtml(foros, foroActual, !foroActual && !autor && !siguiendo)}
     ${cabecera}
     ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
-    <nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}${!autor && !siguiendo ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>
+    ${siguiendo
+      // (en Siguiendo, las mismas pestañas del inicio: las otras vuelven al foro de todos, en ese orden)
+      ? `<nav class="pestanas" aria-label="Orden"><a href="/">Nuevos</a><a href="/?orden=activos">Activos</a><a href="/?orden=populares">Populares</a><a class="activa" href="/siguiendo" aria-current="page">Siguiendo</a></nav>`
+      : `<nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}${!autor ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>`}
     ${!autor && !siguiendo && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
     ${posts || `<p class="vacio">${vacio}</p>`}
     ${paginas(pag, paginasN, dir, extra)}
