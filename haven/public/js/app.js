@@ -65,12 +65,11 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv3';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
 import StatusMethods from './modules/app-status.js?v=4.29.2';
-import DiscordImportMethods from './modules/app-discord-import.js?v=4.27.52';
 import RoleMethods from './modules/app-roles.js?v=4.29.95';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441';
@@ -137,7 +136,7 @@ import './modules/cv-juegos.js?v=cv1768ba';
 import './modules/cv-escribiendo.js?v=cv327fd8';
 import './modules/cv-perfil-nitro.js?v=cv61962e';
 import './modules/cv-celu-atras.js?v=cv8eff18';
-import './modules/cv-configuracion.js?v=cvb804fa';
+import './modules/cv-configuracion.js?v=cv6488e3';
 import './modules/cv-app.js?v=cvf3134b';
 import './modules/cv-mensajes-2.js?v=cv94aae7';
 import './modules/cv-foro-dms.js?v=cv8261b0';
@@ -164,7 +163,7 @@ import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -495,7 +494,6 @@ class HavenApp {
     this._setupEmojiManagement();
     this._setupStickerManagement();
     this._setupWebhookManagement();
-    this._setupDiscordImport();
     this._setupServerTemplates();
     this._setupAuditLog();
     this._setupBlockedNames();
@@ -720,7 +718,6 @@ Object.assign(HavenApp.prototype,
   MembersAdminMethods,
   AutocompleteMethods,
   StatusMethods,
-  DiscordImportMethods,
   RoleMethods,
   RoleAssignMethods,
   ModerationMethods,

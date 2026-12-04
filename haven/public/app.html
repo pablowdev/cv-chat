@@ -1464,7 +1464,6 @@
           <div class="settings-nav-item settings-nav-admin" data-target="section-bots" style="display:none">🪝 <span data-i18n="settings.nav.bots">Webhooks</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-bot-accounts" style="display:none">🤖 <span data-i18n="settings.nav.bot_accounts">Bots</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-ferry" style="display:none">🛶 <span data-i18n="settings.nav.ferry">Ferry</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-import" style="display:none">📦 <span data-i18n="settings.nav.import">Import</span></div>
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_maintenance">Maintenance</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-backup" style="display:none">💾 <span data-i18n="settings.nav.backup">Backup</span></div>
@@ -3645,14 +3644,6 @@
           <p class="muted-text" id="ferry-summary" style="margin-top:8px;font-size:.78rem;" data-i18n="settings.admin.ferry_not_configured">Not configured</p>
         </div>
 
-        <!-- Discord Import (Admin only) -->
-        <div class="admin-settings" id="section-import" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">📦 <span data-i18n="settings.admin.import_title">Discord Import</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.import_hint">Import channels and messages from a Discord export file</small>
-          <div style="margin-top:8px;">
-            <button class="btn-sm btn-full btn-accent" id="open-import-btn">📦 <span data-i18n="modals.discord_import.title">Import from Discord</span></button>
-          </div>
-        </div>
 
         <!-- Backups -->
         <div class="admin-settings" id="section-backup" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
@@ -3817,157 +3808,6 @@
     </div>
   </div>
 
-  <!-- Discord Import Modal -->
-  <div class="modal-overlay" id="import-modal" style="display:none">
-    <div class="modal" style="width:560px">
-      <h3>📦 <span data-i18n="modals.discord_import.title">Import from Discord</span></h3>
-
-      <!-- Step 1: Upload or Connect -->
-      <div id="import-step-upload">
-        <div class="import-tabs">
-          <button class="import-tab active" data-tab="file">📁 <span data-i18n="modals.discord_import.file_tab">Upload File</span></button>
-          <button class="import-tab" data-tab="connect">🔗 <span data-i18n="modals.discord_import.connect_tab">Connect to Discord</span></button>
-        </div>
-
-        <!-- Tab: Upload File -->
-        <div id="import-tab-file">
-          <p class="settings-hint" style="margin-bottom:10px" data-i18n="modals.discord_import.upload_hint">
-            Upload a Discord export file to import channels and messages into Haven.
-          </p>
-          <div class="import-format-info">
-            <div class="import-format-row">
-              <strong>DiscordChatExporter</strong>
-              <span class="muted-text" data-i18n="modals.discord_import.format_dce">(JSON or ZIP; recommended, includes all users)</span>
-            </div>
-            <div class="import-format-row">
-              <strong>Discord Data Package</strong>
-              <span class="muted-text" data-i18n="modals.discord_import.format_ddp">(ZIP from Settings → Privacy; your messages only)</span>
-            </div>
-          </div>
-          <div class="import-dropzone" id="import-dropzone">
-            <input type="file" id="import-file-input" accept=".json,.zip" style="display:none">
-            <div class="import-dropzone-content">
-              <span class="import-dropzone-icon">📁</span>
-              <span><span data-i18n="modals.discord_import.drop_text">Drop file here or </span><a href="#" id="import-browse-link" data-i18n="modals.discord_import.browse_link">browse</a></span>
-              <span class="muted-text" style="font-size:0.6875rem" data-i18n="modals.discord_import.dropzone_hint">.json or .zip, up to 500 MB</span>
-            </div>
-          </div>
-          <div id="import-upload-progress" style="display:none">
-            <div class="import-progress-bar"><div class="import-progress-fill" id="import-progress-fill"></div></div>
-            <p class="muted-text" id="import-upload-status" style="margin-top:6px;text-align:center" data-i18n="modals.discord_import.uploading">Uploading...</p>
-          </div>
-        </div>
-
-        <!-- Tab: Connect to Discord -->
-        <div id="import-tab-connect" style="display:none">
-          <div id="import-connect-step-token">
-            <p class="settings-hint" style="margin-bottom:8px" data-i18n="modals.discord_import.connect_hint">
-              Pull a Discord server's history straight into Haven.
-            </p>
-            <div class="import-ferry-box">
-              <strong data-i18n="modals.discord_import.ferry_title">🛶 Use your Ferry bot (recommended)</strong>
-              <p data-i18n="modals.discord_import.ferry_desc">Your Ferry bot reads the history for you. Nothing to paste, and it's within Discord's rules. It can import every channel it can see on Discord.</p>
-              <button class="btn-sm btn-accent" id="import-ferry-connect-btn" data-i18n="modals.discord_import.ferry_btn">Use my Ferry bot</button>
-              <p class="muted-text" id="import-ferry-missing" style="display:none"><span data-i18n="modals.discord_import.ferry_missing">Ferry isn't set up on this server yet. It takes about two minutes, and you only do it once.</span> <a href="#" id="import-open-ferry" data-i18n="modals.discord_import.ferry_setup_link">Set up Ferry</a></p>
-            </div>
-            <details class="import-personal-login">
-              <summary data-i18n="modals.discord_import.personal_summary">Or use your personal Discord login (not recommended)</summary>
-            <div class="import-token-risk">
-              <strong data-i18n="modals.discord_import.risk_title">⚠️ Read this first</strong>
-              <p data-i18n="modals.discord_import.risk_rules">This uses your personal Discord login token. Discord's rules don't allow apps to use a personal account this way, so Discord could lock or ban the account you use.</p>
-              <p data-i18n="modals.discord_import.risk_takeover">Anyone who gets your token can take over your Discord account. Only paste it into a Haven server you run yourself, and never because someone asked you to.</p>
-              <p data-i18n="modals.discord_import.risk_safer">Your Ferry bot, above, does the same import within Discord's rules.</p>
-              <label class="import-token-risk-ack">
-                <input type="checkbox" id="import-token-risk-ack">
-                <span data-i18n="modals.discord_import.risk_ack">I understand the risks, and this is my own Haven server</span>
-              </label>
-            </div>
-            <div id="import-connect-gated" style="display:none">
-            <details class="import-token-help">
-              <summary data-i18n="modals.discord_import.token_help_summary">How do I get my Discord token?</summary>
-              <div class="import-token-steps">
-                <ol>
-                  <li data-i18n-html="modals.discord_import.token_step_1">Open <a href="https://discord.com/app" target="_blank" rel="noopener">discord.com/app</a> in Chrome/Edge (or use the desktop app)</li>
-                  <li data-i18n-html="modals.discord_import.token_step_2">Press <kbd>F12</kbd> to open DevTools</li>
-                  <li data-i18n-html="modals.discord_import.token_step_3">Click the <strong>Application</strong> tab (click <code>&gt;&gt;</code> in the toolbar if you don't see it)</li>
-                  <li data-i18n-html="modals.discord_import.token_step_4">In the left sidebar, expand <strong>Local Storage</strong> → click <strong>https://discord.com</strong></li>
-                  <li data-i18n-html="modals.discord_import.token_step_5">Find the <code>token</code> key and copy the value (without the quotes)</li>
-                </ol>
-                <p style="margin-top:8px" data-i18n-html="modals.discord_import.desktop_app_hint"><strong>Desktop app:</strong> If F12 doesn't open DevTools, close Discord fully, then edit:</p>
-                <code class="import-token-snippet">%appdata%\discord\settings.json</code>
-                <p style="margin-top:4px" data-i18n="modals.discord_import.add_line_hint">Add this line anywhere inside the { }:</p>
-                <code class="import-token-snippet">"DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING": true</code>
-                <p style="margin-top:4px" data-i18n="modals.discord_import.restart_hint">Restart Discord, then follow the steps above.</p>
-                <p class="muted-text" style="margin-top:8px">⚠️ <span data-i18n="modals.discord_import.token_warning">Your token is like a password. Haven uses it only for this import and never stores it.</span></p>
-              </div>
-            </details>
-            <div style="display:flex;gap:8px;margin-top:10px">
-              <input type="password" id="import-discord-token" class="import-token-input" data-i18n-placeholder="modals.discord_import.token_placeholder" placeholder="Paste your Discord token here">
-              <button class="btn-sm btn-accent" id="import-connect-btn" data-i18n="modals.discord_import.connect_btn">Connect</button>
-            </div>
-            </div>
-            </details>
-            <p class="muted-text" id="import-connect-status" style="margin-top:6px;display:none"></p>
-          </div>
-
-          <div id="import-connect-step-servers" style="display:none">
-            <div class="import-info-bar" style="margin-bottom:8px">
-              <span><span data-i18n="modals.discord_import.connected_as">Connected as</span> <strong id="import-discord-username"></strong></span>
-              <a href="#" id="import-connect-disconnect" data-i18n="modals.discord_import.disconnect" style="font-size:0.6875rem;margin-left:auto">Disconnect</a>
-            </div>
-            <p class="settings-hint" style="margin-bottom:6px" data-i18n="modals.discord_import.pick_server">Pick a server to import from:</p>
-            <div id="import-server-list" class="import-server-grid"></div>
-          </div>
-
-          <div id="import-connect-step-channels" style="display:none">
-            <div class="import-info-bar" style="margin-bottom:8px">
-              <span id="import-connect-guild-name" style="font-weight:600"></span>
-              <a href="#" id="import-connect-back-servers" data-i18n="modals.discord_import.back_to_servers" style="font-size:0.6875rem;margin-left:auto">← Back to servers</a>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-              <p class="settings-hint" style="margin:0;flex:1" data-i18n="modals.discord_import.select_channels">Select channels to fetch:</p>
-              <a href="#" id="import-connect-toggle-all" data-i18n="modals.discord_import.deselect_all" style="font-size:0.6875rem;white-space:nowrap">Deselect All</a>
-            </div>
-            <div class="import-channel-list" id="import-connect-channel-list"></div>
-            <div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">
-              <button class="btn-sm btn-accent" id="import-fetch-btn">📥 <span data-i18n="modals.discord_import.fetch_btn">Fetch Messages</span></button>
-            </div>
-            <p class="muted-text" id="import-fetch-status" style="margin-top:6px;display:none"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 2: Preview & Select -->
-      <div id="import-step-preview" style="display:none">
-        <div class="import-info-bar">
-          <span class="import-format-badge" id="import-format-badge"></span>
-          <span id="import-server-name" style="font-weight:600"></span>
-          <span class="muted-text" id="import-total-msgs"></span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin:8px 0 6px">
-          <p class="settings-hint" style="margin:0;flex:1" data-i18n="modals.discord_import.preview_select_hint">Select channels to import. You can rename them before importing.</p>
-          <a href="#" id="import-toggle-all" data-i18n="modals.discord_import.deselect_all" style="font-size:0.6875rem;white-space:nowrap">Deselect All</a>
-        </div>
-        <div class="import-channel-list" id="import-channel-list"></div>
-        <label style="display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer"><input type="checkbox" id="import-copy-files" checked> <span data-i18n="modals.discord_import.copy_files">Copy pictures and files into Haven</span></label>
-        <p class="settings-hint" style="margin:2px 0 0" data-i18n="modals.discord_import.copy_files_hint">Discord's links to them stop working after about a day. This uses disk space on this server, and anything over the upload size limit stays a link.</p>
-        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
-          <button class="btn-sm" id="import-back-btn" data-i18n="modals.common.back">← Back</button>
-          <button class="btn-sm btn-accent" id="import-execute-btn">📦 <span data-i18n="modals.discord_import.import_selected_btn">Import Selected</span></button>
-        </div>
-      </div>
-
-      <!-- Step 3: Done -->
-      <div id="import-step-done" style="display:none;text-align:center;padding:20px 0">
-        <div style="font-size:3rem;margin-bottom:12px">✅</div>
-        <p id="import-done-msg" style="font-size:0.875rem" data-i18n="modals.discord_import.import_complete">Import complete!</p>
-      </div>
-
-      <div class="modal-actions" style="margin-top:12px">
-        <button class="btn-sm" id="close-import-btn" data-i18n="modals.common.close">Close</button>
-      </div>
-    </div>
-  </div>
 
 
   <!-- Permissions matrix -->

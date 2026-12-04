@@ -9,7 +9,6 @@ const messageQuotes = require('./messageQuotes');
 const botComponents = require('./botComponents');
 const botAccounts = require('./botAccounts');
 const modCases = require('./modCases');
-const { migrateImportedAuthors } = require('./importAuthors');
 const forumUnread = require('./forumUnread');
 const { migrateForumVotes } = require('./forumVotes');
 const { migrateForumBlog } = require('./forumBlog');
@@ -1744,7 +1743,9 @@ function initDatabase() {
   botComponents.ensureTable(db);
   botAccounts.ensureTable(db);
   modCases.ensureTable(db);
-  migrateImportedAuthors(db);
+  // (CV Chat: aca Haven sacaba el dueño de los mensajes importados de Discord una vez, src/importAuthors.js, que no existe
+  // mas desde el 4/12/2026: los mensajes de Discord de CV Chat tienen dueño a proposito, y una base restaurada sin la
+  // marca import_authors_cleared los habria dejado sin dueño)
   forumUnread.ensureTable(db);
   // Profile badges (#5632); needs forum_votes, made above.
   migrateBadges(db);

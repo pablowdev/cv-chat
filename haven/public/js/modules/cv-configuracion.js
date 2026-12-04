@@ -31,7 +31,7 @@ cvTemprano('configuracion', function () {
     // La frase de cifrado de Haven: el cifrado de los privados ya es automatico (cifrado.js) y casi
     // nadie entendia para que era. Si alguien ya tenia una, Haven se la sigue pidiendo en su ventana
     'section-e2e-passphrase',
-    'section-ferry', 'section-import', 'section-guests', 'section-whitelist', 'section-template',
+    'section-ferry', 'section-guests', 'section-whitelist', 'section-template',
     'section-large-server', 'section-sounds-admin', 'section-bots', 'section-tags-admin',
     // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
     // probado), la voz (apagada en todos los canales), sus insignias (CV Chat tiene sus medallas), sus codigos

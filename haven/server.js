@@ -160,10 +160,6 @@ const app = express();
 // CV Chat: lo de CV Chat va antes que todo lo de Haven en cada pedido (/puente/*, el manifiesto y los iconos de la
 // app...: src/cvchat.js). Antes era un enganche en http.Server.prototype.emit.
 app.use(require('./src/cvchat').http);
-// CV Chat: el importador de Discord busca los mensajes sin mandar nada hasta terminar, y el servidor corta las
-// conexiones a los 2 minutos sin actividad: las tandas grandes fallaban con "Unexpected end of JSON input". Para
-// /api/import/discord/*, 30 minutos.
-app.use('/api/import/discord/', (req, res, next) => { req.socket.setTimeout(30 * 60 * 1000); next(); });
 const BOT_AUDIO_DIR = path.join(UPLOADS_DIR, 'bot-audio');
 fs.mkdirSync(BOT_AUDIO_DIR, { recursive: true });
 let botAudioManager = null;
@@ -2960,30 +2956,9 @@ app.get('/api/bot-commands', (req, res) => {
   res.json({ commands });
 });
 
-// ═══════════════════════════════════════════════════════════
-// DISCORD IMPORT: upload, preview, execute
-// ═══════════════════════════════════════════════════════════
+// CV Chat: sin el importador de Discord de Haven (/api/import/discord/*, desde el 4/12/2026): CV Chat tiene el suyo
+// (tools/sincronizar-discord.js y el puente) y el de Haven no se usaba.
 const os = require('os');
-
-// Multer instance for import uploads (ZIP/JSON up to 500 MB)
-const importUpload = multer({
-  storage: multer.diskStorage({
-    destination: os.tmpdir(),
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      cb(null, `haven-import-${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`);
-    }
-  }),
-  limits: { fileSize: 500 * 1024 * 1024, fields: 20, fieldSize: 16 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (ext === '.json' || ext === '.zip') cb(null, true);
-    else cb(new Error('Only .json and .zip files are accepted'));
-  }
-});
-
-// ── Discord import: src/routes/import.js ──
-require('./src/routes/import')({ uploadDiskGuard, app, verifyAdminFromDb, uploadLimiter, importUpload });
 
 // ── Server templates: src/routes/serverTemplate.js ──
 // (CV Chat: sin la carpeta de temas de Haven; las plantillas ya no llevan temas)

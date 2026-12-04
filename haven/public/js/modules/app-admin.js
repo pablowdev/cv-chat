@@ -769,7 +769,6 @@ _syncSettingsNav() {
     'section-bot-accounts': ['manage_bots'],
     'section-ferry':        [],
     'section-custom-tos':   [],
-    'section-import':       ['manage_server'],
     'section-modmode':      ['manage_server'],
     'section-emojis':       ['manage_emojis'],
     'section-stickers':     ['manage_stickers'],

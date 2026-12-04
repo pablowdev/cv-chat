@@ -10,7 +10,7 @@
 // shows a masked hint. The rest go to admins only, here and in every live
 // update below, and the audit log records that they changed, not the value.
 // import_authors_cleared and fcm_hide_default_applied are markers the server
-// keeps for itself (src/importAuthors.js, src/database.js).
+// keeps for itself (src/database.js; the first one is from Haven's Discord importer, gone in CV Chat since 4/12/2026).
 const NEVER_SENT_SETTINGS = new Set(['ferry_bot_token', 'import_authors_cleared', 'fcm_hide_default_applied']);
 const ADMIN_ONLY_SETTINGS = new Set([
   'giphy_api_key', 'klipy_api_key', 'tenor_api_key', 'server_code', 'registration_token',
