@@ -657,8 +657,10 @@ app.use((req, res, next) => {
 // Disable Express version disclosure
 app.disable('x-powered-by');
 
-// CV Chat: la web publica del foro (foro.<dominio>, que Caddy pasa a /cvforo/...): src/foroWeb.js
+// CV Chat: la web publica del foro (foro.<dominio>, que Caddy pasa a /cvforo/...): src/foroWeb.js; y en el dominio del
+// chat, la pagina puente que el foro abre escondida para publicar y responder con la cuenta (/foro-puente)
 app.use('/cvforo', require('./src/foroWeb').router());
+app.use(require('./src/foroWeb').puenteRouter());
 
 // ── Body Parsing with size limits ────────────────────────
 // Global limit bumped to 128kb so legit large-but-bounded payloads like the

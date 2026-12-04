@@ -286,4 +286,33 @@ function nombresDurmientes(db) {
   return mapa;
 }
 
-module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes };
+// ── El foro es de todos ──
+// Cada cuenta (no los invitados) entra sola, una vez, a las categorias abiertas del foro (canales foro publicos y sin
+// rol), tambien a las que se agreguen despues; si sale de alguna, no se la vuelve a meter (foro_unidos). Lo llama la
+// lista de canales de cada persona (src/socketHandlers/channelList.js), asi vale para todas las formas de crear una
+// cuenta (las nuevas entraban solo a los canales de Discord y no podian escribir en el foro).
+let unidosLista = false;
+function unirAlForo(db, userId) {
+  try {
+    if (!unidosLista) {
+      db.exec('CREATE TABLE IF NOT EXISTS foro_unidos (user_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, PRIMARY KEY (user_id, channel_id))');
+      unidosLista = true;
+    }
+    const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(userId);
+    if (!u || u.is_guest) return 0;
+    const faltan = db.prepare(`SELECT c.id, c.role_gate FROM channels c WHERE c.is_forum = 1 AND c.is_dm = 0 AND COALESCE(c.is_private, 0) = 0
+      AND NOT EXISTS (SELECT 1 FROM foro_unidos f WHERE f.user_id = ? AND f.channel_id = c.id)`).all(userId)
+      .filter((c) => { try { const g = c.role_gate ? JSON.parse(c.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; } });
+    if (!faltan.length) return 0;
+    const unir = db.prepare('INSERT OR IGNORE INTO channel_members (channel_id, user_id) VALUES (?, ?)');
+    const anotar = db.prepare('INSERT OR IGNORE INTO foro_unidos (user_id, channel_id) VALUES (?, ?)');
+    let n = 0;
+    db.transaction(() => { for (const c of faltan) { n += unir.run(c.id, userId).changes; anotar.run(userId, c.id); } })();
+    return n;
+  } catch (err) {
+    console.warn('[foro] unir a las categorias:', err.message);
+    return 0;
+  }
+}
+
+module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes, unirAlForo };

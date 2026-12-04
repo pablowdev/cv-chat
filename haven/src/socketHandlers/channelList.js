@@ -6,6 +6,7 @@
 
 const { groupHistoryFloor, groupHistoryFloorAsync } = require('../groupHistory');
 const forumUnread = require('../forumUnread');
+const foro = require('../foro');
 const { unreadMentionsQuery } = require('../mentionFilter');
 const automod = require('../automod');
 const createPermissions = require('./permissions');
@@ -53,6 +54,8 @@ function joinDefaultChannels(db, userId) {
 
 module.exports = function createChannelLists({ db, userHasPermission, roleGateAllows, getUserEffectiveLevel = createPermissions(db).getUserEffectiveLevel }) {
   function getChannelRows(userId, isAdmin) {
+    // CV Chat: cada cuenta entra sola (una vez) a las categorias abiertas del foro (src/foro.js)
+    foro.unirAlForo(db, userId);
     // Holders of 'view_all_channels' (e.g. a server-wide Mod role) get the
     // same visibility treatment as the admin: every non-DM channel, with
     // membership filled in on the fly, so channels created after the role
@@ -307,6 +310,8 @@ module.exports = function createChannelLists({ db, userHasPermission, roleGateAl
   }
 
   async function getChannelRowsAsync(userId, isAdmin, driver, asyncPermissions) {
+    // CV Chat: cada cuenta entra sola (una vez) a las categorias abiertas del foro (src/foro.js)
+    foro.unirAlForo(db, userId);
     // Holders of 'view_all_channels' (e.g. a server-wide Mod role) get the
     // same visibility treatment as the admin: every non-DM channel, with
     // membership filled in on the fly, so channels created after the role

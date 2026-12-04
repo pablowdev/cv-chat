@@ -1,13 +1,21 @@
 'use strict';
 
-// CV Chat: la web publica del foro (foro.<dominio>), para leer sin cuenta y para los buscadores: la portada (los foros
-// y los temas con actividad reciente), cada foro (sus temas, de a 30) y cada tema (sus respuestas, de a 40), con el
-// aspecto del chat. Para escribir, "Responder en CV Chat" abre el tema en la app. Tambien el mapa del sitio, robots.txt,
-// el archivo de Google Search Console, y las direcciones del foro viejo (vBulletin: /node/123, /forum/.../123-titulo,
-// ?p=456) y de la compra-venta vieja (tejemanejes, ahora en el Marketplace), que llevan a lo de aca con un 301.
+// CV Chat: la web del foro (foro.<dominio>). Un feed como el de Reddit y X: todos los temas juntos, los mas nuevos
+// arriba, con las categorias (cada una es uno de los canales foro) para filtrar, las fotos grandes y las pestañas
+// Nuevos / Activos / Populares; cada tema se lee como un articulo (portada, titulo grande, quien lo escribio, cuanto
+// lleva leerlo) con sus respuestas abajo. Arriba, la misma barra de la pagina (barra.js del chat).
+//
+// Las paginas se arman aca y son iguales para todos (se guardan un minuto: los buscadores piden mucho lo mismo). Lo de
+// cada persona lo pone foroWeb.cliente.js en el navegador: el cuadro para publicar y el de responder, los me gusta. Para
+// escribir usa una pagina del chat escondida (/foro-puente, foroPuente.cliente.js) que habla con el servidor por la
+// misma conexion que la app: pasa por todos los controles de siempre (permisos, demora de las cuentas nuevas, filtros).
+//
+// Tambien: el mapa del sitio, robots.txt, el archivo de Google Search Console, la tarjeta de cada tema al compartirlo
+// (vistas.js del puente), cuantas veces se leyo cada tema, y las direcciones del foro viejo (vBulletin: /node/123,
+// /forum/.../123-titulo, ?p=456) y de la compra-venta vieja (tejemanejes, ahora en el Marketplace) con un 301.
 //
 // Solo los foros abiertos (ni privados ni con rol), sin los temas marcados NSFW. Caddy pasa todo foro.<dominio> a
-// /cvforo/... (deploy/Caddyfile); por otro dominio no se sirve nada de esto.
+// /cvforo/... (deploy/Caddyfile); por otro dominio no se sirve nada de esto, salvo la pagina puente en el del chat.
 
 const fs = require('fs');
 const path = require('path');
@@ -18,14 +26,15 @@ const foro = require('./foro');
 const { votesFor } = require('./forumVotes');
 const { utcStamp } = require('./socketHandlers/helpers');
 
-const TEMAS_POR_PAGINA = 30;
+const TEMAS_POR_PAGINA = 20;
 const RESPUESTAS_POR_PAGINA = 40;
 const VERIFICACION = 'googleb5034ada7e99c577.html';
 
 // La tarjeta de un tema (la imagen que se ve al compartirlo) la dibuja vistas.js del puente, como todas las vistas
-// previas de CV Chat (el mismo modulo que ya cargo src/cvchat.js)
+// previas de CV Chat (el mismo modulo que ya cargo src/cvchat.js); la llave de la conexion, llave.js
 const DIR_PUENTE = process.env.CV_PUENTE || '/tools/puente';
-function vistas() { try { return require(path.join(DIR_PUENTE, 'vistas.js')); } catch { return null; } }
+function delPuente(nombre) { try { return require(path.join(DIR_PUENTE, nombre)); } catch { return null; } }
+const vistas = () => delPuente('vistas.js');
 // Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva)
 const versionTarjeta = (t, respuestas) => crypto.createHash('md5')
   .update([foro.tituloDe(t), t.edited_at || '', respuestas, foro.fotoDe(t.content) || '', t.avatar || ''].join('|')).digest('hex').slice(0, 10);
@@ -38,7 +47,20 @@ function sitios() {
   if (!/^https?:\/\//.test(chat)) chat = 'https://chat.circulovicioso.club';
   const u = new URL(chat);
   const dominio = u.hostname.replace(/^chat\./, '');
-  return { chat, dominio, foroHost: 'foro.' + dominio, foro: `${u.protocol}//foro.${dominio}`, marketplace: `${u.protocol}//marketplace.${dominio}` };
+  return {
+    chat, chatHost: u.hostname, dominio, foroHost: 'foro.' + dominio, foro: `${u.protocol}//foro.${dominio}`,
+    web: `${u.protocol}//${dominio}`, marketplace: `${u.protocol}//marketplace.${dominio}`,
+  };
+}
+
+// Adonde se puede volver (salir de la cuenta): solo a las paginas propias
+function volverSeguro(v, s) {
+  try {
+    const u = new URL(String(v || ''));
+    const propios = [s.web, `https://www.${s.dominio}`, s.foro, s.chat, s.marketplace].map((x) => new URL(x).origin);
+    if (u.protocol === 'https:' && propios.includes(u.origin)) return u.href;
+  } catch { /* no es una direccion */ }
+  return s.foro + '/';
 }
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,16 +76,32 @@ function slug(s) {
 const delChat = (p, s) => (!p ? null : /^https?:\/\//i.test(p) ? p : p.startsWith('/uploads/') ? p : p.startsWith('/') ? s.chat + p : null);
 
 const fechaDe = (v) => { if (!v) return null; const d = new Date(String(v).endsWith('Z') ? v : utcStamp(v)); return isNaN(d) ? null : d; };
-const FECHA = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'long', year: 'numeric' });
-const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const ZONA = 'America/Argentina/Buenos_Aires';
+const FECHA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: 'numeric', month: 'long', year: 'numeric' });
+const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const PARTES = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, day: 'numeric', month: 'numeric', year: 'numeric' });
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fecha = (v) => { const d = fechaDe(v); return d ? FECHA.format(d) : ''; };
 const fechaHora = (v) => { const d = fechaDe(v); return d ? FECHA_HORA.format(d) : ''; };
 const iso = (v) => { const d = fechaDe(v); return d ? d.toISOString() : ''; };
 const num = (n) => Number(n || 0).toLocaleString('es-AR');
+// Hace cuanto, corto: "recién", "15 min", "3 h", "4 d", "26 oct", "12 ene 2023"
+function hace(v) {
+  const d = fechaDe(v);
+  if (!d) return '';
+  const s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return 'recién';
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} d`;
+  const p = Object.fromEntries(PARTES.formatToParts(d).map((x) => [x.type, x.value]));
+  const hoy = Object.fromEntries(PARTES.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return `${p.day} ${MESES[Number(p.month) - 1]}${p.year !== hoy.year ? ' ' + p.year : ''}`;
+}
 
 // ── El texto de un mensaje (el formato del chat) ─────────────
 
-const IMAGEN = /^\/uploads\/[\w\-./]+\.(?:jpe?g|png|gif|webp|avif|svg)$/i;
+const IMAGEN = /^(?:spoiler-img:)?\/uploads\/[\w\-./]+\.(?:jpe?g|png|gif|webp|avif|svg)$/i;
 const ARCHIVO = /^\[file:([^\]\n]+)\]\((\/uploads\/[^\s|)]+)\|([^)\n]*)\)$/;
 const VIDEO = /\.(?:mp4|webm|mov|m4v|ogv)$/i;
 const AUDIO = /\.(?:mp3|ogg|oga|wav|flac|aac|m4a|opus|weba)$/i;
@@ -99,9 +137,13 @@ function marcas(t) {
 }
 
 // Una linea que es una foto o un archivo del chat
-function pieza(l, s) {
+function pieza(l) {
   const t = l.trim();
-  if (IMAGEN.test(t)) return `<figure class="foto"><a href="${esc(t)}" target="_blank" rel="noopener"><img src="${esc(t)}" alt="" loading="lazy" decoding="async"></a></figure>`;
+  if (IMAGEN.test(t)) {
+    const spoiler = t.startsWith('spoiler-img:');
+    const src = t.replace(/^spoiler-img:/, '');
+    return `<figure class="foto${spoiler ? ' con-spoiler' : ''}"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></a></figure>`;
+  }
   const m = ARCHIVO.exec(t);
   if (!m) return null;
   const nombre = m[1], dir = m[2], tam = m[3];
@@ -119,7 +161,8 @@ function tabla(filas, s) {
   return `<div class="tabla"><table>${cab ? `<thead><tr>${cab.map((c) => `<th>${enLinea(c, s)}</th>`).join('')}</tr></thead>` : ''}<tbody>${cuerpo.map((f) => `<tr>${f.map((c) => `<td>${enLinea(c, s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-function textoHtml(content, s, nivel = 0) {
+// titulos: en el articulo, una linea "# Algo" o sola en negrita es un subtitulo
+function textoHtml(content, s, nivel = 0, titulos = false) {
   const lineas = String(content || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').split('\n');
   const out = [];
   let parrafo = [];
@@ -152,10 +195,13 @@ function textoHtml(content, s, nivel = 0) {
       out.push(tabla(filas, s));
       continue;
     }
-    const p = pieza(l, s);
+    const p = pieza(l);
     if (p) { cerrar(); out.push(p); continue; }
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { cerrar(); out.push('<hr>'); continue; }
     let m;
+    // Un titulo de markdown (# Algo), o una linea sola en negrita ("**¿Cuándo?**"), como subtitulo del articulo
+    if ((m = /^\s*#{1,3}\s+(.+)$/.exec(l)) && titulos && nivel === 0) { cerrar(); out.push(`<h2>${enLinea(m[1], s)}</h2>`); continue; }
+    if ((m = /^\s*\*\*([^*\n]{1,90})\*\*:?\s*$/.exec(l)) && titulos && nivel === 0 && !parrafo.length) { cerrar(); out.push(`<h2>${enLinea(m[1].replace(/:\s*$/, ''), s)}</h2>`); continue; }
     if ((m = /^\s*([-*•])\s+(.+)$/.exec(l)) || (m = /^\s*(\d+)[.)]\s+(.+)$/.exec(l))) {
       cerrarParrafo();
       const tag = /\d/.test(m[1]) ? 'ol' : 'ul';
@@ -176,11 +222,30 @@ function resumen(content, largo = 160) {
   const t = foro.resumenDe(content).replace(/\|\|[^|]*\|\|/g, '…');
   return t.length > largo ? t.slice(0, largo - 1) + '…' : t;
 }
+// Todas las fotos de un mensaje (las lineas /uploads/... de una imagen), en orden
+function fotosDe(content) {
+  const out = [];
+  for (const l of String(content || '').split('\n')) {
+    const t = l.trim();
+    if (IMAGEN.test(t) && !t.startsWith('spoiler-img:')) out.push(t);
+  }
+  return out;
+}
+// Cuantos minutos lleva leerlo (200 palabras por minuto)
+function minutosDeLectura(content) {
+  const palabras = String(content || '').split('\n').filter((l) => !IMAGEN.test(l.trim())).join(' ').split(/\s+/).filter((w) => /\w/.test(w)).length;
+  return Math.max(1, Math.round(palabras / 200));
+}
 
 // ── Los datos ─────────────────────────────────────────────
 
-// Los foros abiertos, en el orden de la lista, con su direccion (la del foro viejo si vino de ahi). Un minuto guardados.
+// Los colores de las categorias, en el orden de la lista (los de la maqueta aprobada)
+const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5', '#ed4245', '#f47b67', '#57d38c', '#e67e22', '#1abc9c'];
+
+// Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
+// su color. Un minuto guardados.
 let forosCache = null;
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -188,13 +253,13 @@ function forosPublicos(db) {
     .filter((c) => { try { const g = c.role_gate ? JSON.parse(c.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; } });
   let viejas = new Map();
   try { viejas = new Map(db.prepare('SELECT channel_id, urlident FROM foro_viejo_foros WHERE channel_id IS NOT NULL').all().map((r) => [r.channel_id, r.urlident])); } catch { /* sin el foro viejo */ }
-  const usados = new Set(['tema', 'node', 'forum', 'member', 'sitemap-xml', 'robots-txt', 'estilo-css', 'fuentes', 'buscar', 'cvforo', 'tarjeta']);
-  const lista = filas.map((c) => {
-    let base = slug(viejas.get(c.id) || c.name);
+  const usados = new Set(RESERVADAS);
+  const lista = filas.map((c, i) => {
+    const base = slug(viejas.get(c.id) || c.name);
     let k = 2, sl = base;
     while (usados.has(sl)) sl = `${base}-${k++}`;
     usados.add(sl);
-    return { id: c.id, code: c.code, nombre: c.name, descripcion: c.topic || '', slug: sl };
+    return { id: c.id, code: c.code, nombre: c.name, descripcion: c.topic || '', slug: sl, color: PALETA[i % PALETA.length] };
   });
   forosCache = { en: Date.now(), lista };
   return lista;
@@ -202,27 +267,72 @@ function forosPublicos(db) {
 
 const AUTOR = "COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, 'Alguien')";
 const FOTO = 'COALESCE(m.persona_avatar, m.webhook_avatar, u.avatar)';
+// El usuario (para el @ y su pagina): solo si lo escribio esa cuenta (no un personaje ni alguien del foro viejo)
+const USUARIO = 'CASE WHEN m.persona_username IS NULL AND m.webhook_username IS NULL THEN u.username END';
+const RESPUESTAS = '(SELECT COUNT(*) FROM messages t WHERE t.thread_id = m.id)';
+const VOTOS = '(SELECT COUNT(*) FROM forum_votes v WHERE v.message_id = m.id AND v.value = 1)';
 
-function temasDe(db, foroId, pagina) {
-  const total = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE channel_id = ? AND thread_id IS NULL AND COALESCE(nsfw, 0) = 0').get(foroId).n;
+// Los temas para el feed: de esos foros (o de esa persona), en ese orden, de a TEMAS_POR_PAGINA
+const ORDENES = {
+  nuevos: 'created_at DESC, id DESC',
+  activos: 'actividad DESC, id DESC',
+  populares: 'puntaje DESC, actividad DESC, id DESC',
+};
+function temasFeed(db, foros, { orden = 'nuevos', pagina = 1, autorId = null } = {}) {
+  const ids = foros.map((f) => f.id);
+  if (!ids.length) return { total: 0, filas: [] };
+  const ph = ids.map(() => '?').join(',');
+  const deQuien = autorId ? ' AND m.user_id = ? AND m.persona_username IS NULL AND m.webhook_username IS NULL' : '';
+  const args = autorId ? [...ids, autorId] : ids;
+  // Populares: lo mas comentado y con mas me gusta de los ultimos cuatro meses (si hay poco, de siempre)
+  let ventana = '';
+  if (orden === 'populares') {
+    const recientes = db.prepare(`SELECT COUNT(*) AS n FROM messages m WHERE m.channel_id IN (${ph}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0${deQuien}
+      AND ${foro.ACTIVIDAD} >= datetime('now', '-120 days')`).get(...args).n;
+    if (recientes >= 10) ventana = " WHERE actividad >= datetime('now', '-120 days')";
+  }
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM (SELECT ${foro.ACTIVIDAD} AS actividad FROM messages m
+    WHERE m.channel_id IN (${ph}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0${deQuien})${ventana}`).get(...args).n;
   const filas = db.prepare(`SELECT * FROM (
-      SELECT m.id, m.title, m.content, m.created_at, m.tags, m.closed, ${AUTOR} AS autor, ${FOTO} AS avatar,
-             (SELECT COUNT(*) FROM messages t WHERE t.thread_id = m.id) AS respuestas, ${foro.ACTIVIDAD} AS actividad
+      SELECT m.id, m.channel_id, m.title, m.content, m.created_at, m.closed, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar,
+             ${USUARIO} AS usuario, ${RESPUESTAS} AS respuestas, ${foro.ACTIVIDAD} AS actividad
+             ${orden === 'populares' ? `, ${RESPUESTAS} + 2 * ${VOTOS} AS puntaje` : ''}
       FROM messages m LEFT JOIN users u ON u.id = m.user_id
-      WHERE m.channel_id = ? AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0)
-    ORDER BY actividad DESC, id DESC LIMIT ? OFFSET ?`).all(foroId, TEMAS_POR_PAGINA, (pagina - 1) * TEMAS_POR_PAGINA);
+      WHERE m.channel_id IN (${ph}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0${deQuien})${ventana}
+    ORDER BY ${ORDENES[orden] || ORDENES.nuevos} LIMIT ? OFFSET ?`).all(...args, TEMAS_POR_PAGINA, (pagina - 1) * TEMAS_POR_PAGINA);
   return { total, filas };
+}
+
+// Los mas comentados de esos foros (el bloque de la derecha)
+function masComentados(db, foros, cuantos = 5) {
+  const ids = foros.map((f) => f.id);
+  if (!ids.length) return [];
+  return db.prepare(`SELECT * FROM (SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM messages m
+      WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0)
+    ORDER BY respuestas DESC, id DESC LIMIT ?`).all(...ids, cuantos);
+}
+
+// Los temas fijados de esos foros (la linea de arriba del feed), el ultimo primero
+function fijados(db, foros) {
+  const ids = foros.map((f) => f.id);
+  if (!ids.length) return [];
+  try {
+    return db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM pinned_messages p
+      JOIN messages m ON m.id = p.message_id
+      WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0
+      ORDER BY p.pinned_at DESC, p.id DESC LIMIT 10`).all(...ids);
+  } catch { return []; }
 }
 
 function temaDe(db, id) {
   return db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, m.created_at, m.edited_at, m.tags, m.closed, m.nsfw, m.poll_data, m.user_id,
-      ${AUTOR} AS autor, ${FOTO} AS avatar, ${foro.ACTIVIDAD} AS actividad
+      ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario, ${foro.ACTIVIDAD} AS actividad
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.thread_id IS NULL`).get(id);
 }
 
 function respuestasDe(db, temaId, pagina) {
   const total = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(temaId).n;
-  const filas = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar
+  const filas = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at, m.id LIMIT ? OFFSET ?`)
     .all(temaId, RESPUESTAS_POR_PAGINA, (pagina - 1) * RESPUESTAS_POR_PAGINA);
   return { total, filas };
@@ -252,17 +362,144 @@ function encuestaDe(db, tema) {
   return { pregunta: p.question || '', opciones: p.options.map((o, i) => ({ texto: typeof o === 'string' ? o : (o && o.text) || '', votos: votos[i] })), total: votos.reduce((a, b) => a + b, 0) };
 }
 
-const etiquetasDe = (raw) => { try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
 const tituloDe = (t) => foro.tituloDe(t) || 'Tema';
-const dirTema = (t, s) => `${s.foro}/tema/${t.id}-${slug(tituloDe(t))}`;
+const dirTema = (t) => `/tema/${t.id}-${slug(tituloDe(t))}`;
+
+// ── Cuantas veces se leyo cada tema ─────────────────────────
+// Una por persona (su direccion) cada seis horas; sin contar a los buscadores ni a los que arman vistas previas.
+const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|twitter|embedly|quora|pinterest|vkshare|skype|slack|headless|curl|wget|python|go-http|java\/|libwww|httpclient|axios|node-fetch|lighthouse/i;
+let tablaLecturas = false;
+function lecturasLista(db) {
+  if (tablaLecturas) return true;
+  try {
+    db.exec('CREATE TABLE IF NOT EXISTS foro_lecturas (message_id INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, ultima INTEGER)');
+    tablaLecturas = true;
+  } catch (err) { console.warn('[foro web] lecturas:', err.message); }
+  return tablaLecturas;
+}
+const vistosHace = new Map();
+function contarLectura(db, req, temaId) {
+  if (req.method !== 'GET' || ROBOT.test(String(req.headers['user-agent'] || '')) || !lecturasLista(db)) return;
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  const clave = crypto.createHash('sha1').update(ip + '|' + temaId).digest('base64');
+  const ahora = Date.now();
+  if (vistosHace.has(clave) && ahora - vistosHace.get(clave) < 6 * 3600e3) return;
+  vistosHace.set(clave, ahora);
+  if (vistosHace.size > 50000) for (const [k, t] of vistosHace) { if (ahora - t > 6 * 3600e3 || vistosHace.size > 40000) vistosHace.delete(k); else break; }
+  try {
+    db.prepare('INSERT INTO foro_lecturas (message_id, n, ultima) VALUES (?, 1, ?) ON CONFLICT(message_id) DO UPDATE SET n = n + 1, ultima = excluded.ultima').run(temaId, ahora);
+  } catch (err) { console.warn('[foro web] lectura:', err.message); }
+}
+function lecturasDe(db, ids) {
+  const out = new Map();
+  if (!ids.length || !lecturasLista(db)) return out;
+  try { for (const r of db.prepare(`SELECT message_id, n FROM foro_lecturas WHERE message_id IN (${ids.map(() => '?').join(',')})`).all(...ids)) out.set(r.message_id, r.n); } catch { /* sin la tabla */ }
+  return out;
+}
+
+// ── Los dibujos ───────────────────────────────────────────
+
+// Iconos de trazo, como los de X
+const I = {
+  com: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  mg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v10H4V10zm3 10h7.2a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 18.6 9H14l.8-3.8A1.6 1.6 0 0 0 13.2 3h-.2L9 9.3V20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  ojo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  comp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  casa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>',
+  yo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4 3.6-7 8-7s8 3 8 7v.5H4z" fill="currentColor"/></svg>',
+  mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
+};
+
+function avatarHtml(avatar, autor, s, clase = 'av') {
+  const src = delChat(avatar, s);
+  if (src) return `<img class="${clase}" src="${esc(src)}" alt="" loading="lazy" width="40" height="40">`;
+  const paleta = ['#5865f2', '#ee2d6f', '#3ba55d', '#e67e22', '#1abc9c', '#a78bfa'];
+  const k = [...String(autor || '?')].reduce((a, c) => a + c.codePointAt(0), 0);
+  return `<span class="${clase} letra" style="background:${paleta[k % paleta.length]}" aria-hidden="true">${esc(String(autor || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+}
+const dirUsuario = (usuario) => `/u/${encodeURIComponent(String(usuario).toLowerCase())}`;
+// El nombre (y su foto) llevan a sus publicaciones, si es una cuenta
+const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">${html}</a>` : html);
+const categoria = (f, etiqueta = 'a') => (f ? `<${etiqueta} class="cat" style="--c:${f.color}"${etiqueta === 'a' ? ` href="/${esc(f.slug)}"` : ''}>${esc(f.nombre)}</${etiqueta}>` : '');
+
+// Las fotos de una publicacion en el feed: una grande, o de a dos, tres o cuatro, con "+N" si hay mas
+function fotosHtml(fotos, dir) {
+  if (!fotos.length) return '';
+  const n = fotos.length;
+  const muestra = fotos.slice(0, 4);
+  const resto = n - muestra.length;
+  return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos">${muestra.map((f, i) =>
+    `<span class="pf"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
+}
+
+function postHtml(t, f, s, { votos, lecturas }) {
+  const tit = tituloDe(t);
+  const dir = dirTema(t);
+  const fotos = fotosDe(t.content);
+  const texto = resumen(t.content, 280);
+  const mg = (votos.get(t.id) || {}).likes || 0;
+  const lec = lecturas.get(t.id) || 0;
+  const url = s.foro + dir;
+  return `<article class="post" data-tema="${t.id}">
+  <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
+  <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${esc(texto)}</p>` : ''}</a>
+  ${fotosHtml(fotos, dir)}
+  <footer class="acciones">
+    <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
+    <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mg}" title="Me gusta">${I.mg}<span>${num(mg)}</span></button>
+    ${lec ? `<span class="acc lect" title="Lecturas">${I.ojo}<span>${num(lec)}</span></span>` : ''}
+    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
+  </footer>
+</article>`;
+}
+
+function paginas(actual, total, dir, extra = '') {
+  if (total <= 1) return '';
+  const enlace = (n, txt, rel) => `<a href="${esc(dir)}${n > 1 || extra ? `?${[extra, n > 1 ? `pagina=${n}` : ''].filter(Boolean).join('&')}` : ''}"${rel ? ` rel="${rel}"` : ''}>${txt}</a>`;
+  const partes = [];
+  if (actual > 1) partes.push(enlace(actual - 1, '‹ Anterior', 'prev'));
+  const desde = Math.max(1, actual - 2), hasta = Math.min(total, actual + 2);
+  if (desde > 1) partes.push(enlace(1, '1'), desde > 2 ? '<span>…</span>' : '');
+  for (let n = desde; n <= hasta; n++) partes.push(n === actual ? `<span class="actual">${n}</span>` : enlace(n, String(n)));
+  if (hasta < total) partes.push(hasta < total - 1 ? '<span>…</span>' : '', enlace(total, String(total)));
+  if (actual < total) partes.push(enlace(actual + 1, 'Siguiente ›', 'next'));
+  return `<nav class="paginas" aria-label="Páginas">${partes.join('')}</nav>`;
+}
 
 // ── Las paginas ───────────────────────────────────────────
 
-const VERSION_ESTILO = String(Date.now() % 1e8);
+// Cambian al cambiar el estilo o lo del navegador (los archivos van con esa huella en ?v=)
+const ARCHIVOS = {
+  estilo: path.join(__dirname, 'foroWeb.css'),
+  cliente: path.join(__dirname, 'foroWeb.cliente.js'),
+  puente: path.join(__dirname, 'foroPuente.cliente.js'),
+};
+const huellas = {};
+function leer(cual) {
+  const st = fs.statSync(ARCHIVOS[cual]);
+  const k = `${st.size}:${st.mtimeMs}`;
+  if (!huellas[cual] || huellas[cual].k !== k) {
+    const body = fs.readFileSync(ARCHIVOS[cual], 'utf8');
+    huellas[cual] = { k, body, v: crypto.createHash('md5').update(body).digest('hex').slice(0, 10) };
+  }
+  return huellas[cual];
+}
 
-// articulo (un tema): { publicado, modificado, autor, seccion, etiquetas }, para que al compartirlo se vea como un
-// articulo; tarjeta: la imagen es la tarjeta del tema (1200x630)
-function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld, alChat, sinIndice, articulo }) {
+// La politica de la pagina: la barra (barra.js y barra.css del chat), la ventanita de mensajes y la pagina puente (el
+// chat), y que la pueda mostrar CV Chat adentro (el boton del foro)
+function politica(s) {
+  return [
+    "default-src 'self'", `script-src 'self' ${s.chat}`, `style-src 'self' 'unsafe-inline' ${s.chat}`, "img-src 'self' data: blob: https:",
+    `connect-src 'self' ${s.chat}`, `frame-src ${s.chat} https://www.youtube.com https://www.youtube-nocookie.com`, `font-src 'self' ${s.chat} data:`,
+    "media-src 'self' blob: https:", "object-src 'none'", "base-uri 'self'", `form-action 'self' ${s.chat}`, `frame-ancestors 'self' ${s.chat}`,
+  ].join('; ');
+}
+
+// articulo (un tema): { publicado, modificado, autor, seccion }, para que al compartirlo se vea como un articulo;
+// tarjeta: la imagen es la tarjeta del tema (1200x630). datos: lo que necesita foroWeb.cliente.js
+function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase }) {
   const tituloCompleto = titulo ? `${titulo} · Foro de Círculo Vicioso` : 'Foro de Círculo Vicioso';
   const img = tarjeta || imagen || `${s.chat}/puente/tapas/chat.jpg`;
   const tituloCorto = titulo || 'Foro de Círculo Vicioso';
@@ -271,10 +508,10 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
     articulo.modificado ? `<meta property="article:modified_time" content="${esc(articulo.modificado)}">` : '',
     articulo.autor ? `<meta property="article:author" content="${esc(articulo.autor)}">` : '',
     articulo.seccion ? `<meta property="article:section" content="${esc(articulo.seccion)}">` : '',
-    ...(articulo.etiquetas || []).map((e) => `<meta property="article:tag" content="${esc(e)}">`),
   ].filter(Boolean).join('\n') : '';
+  const config = { chat: s.chat, foro: s.foro, ...datos };
   return `<!doctype html>
-<html lang="es">
+<html lang="es" data-cv-foro="nativo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -298,112 +535,103 @@ ${descripcion ? `<meta name="twitter:description" content="${esc(descripcion)}">
 <meta name="twitter:image" content="${esc(img)}">
 <meta name="theme-color" content="#1a1a1e">
 <link rel="icon" href="${esc(s.chat)}/puente/icono-192.png" type="image/png">
-<link rel="stylesheet" href="/estilo.css?v=${VERSION_ESTILO}">
+<link rel="stylesheet" href="${esc(s.chat)}/puente/barra.css">
+<link rel="stylesheet" href="/estilo.css?v=${leer('estilo').v}">
+<script src="${esc(s.chat)}/puente/barra.js" defer></script>
+<script src="/foro.js?v=${leer('cliente').v}" defer></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
-<body>
-<header class="barra">
-  <a class="marca" href="/"><img src="${esc(s.chat)}/puente/icono-192.png" alt="" width="32" height="32"><span>Foro</span><span class="sub">Círculo Vicioso</span></a>
-  <a class="entrar" href="${esc(alChat || s.chat + '/app?foro')}">Entrar a CV Chat</a>
-</header>
-<main class="pagina">
+<body class="${esc(clase || '')}" data-foro="${esc(JSON.stringify(config))}">
 ${cuerpo}
-</main>
-<footer class="pie">
-  <a href="/">Foro</a><span>·</span><a href="https://${esc(s.dominio)}/">Círculo Vicioso</a><span>·</span><a href="${esc(s.chat)}/app">CV Chat</a><span>·</span><a href="https://${esc(s.dominio)}/legal">Privacidad</a>
-</footer>
 </body>
 </html>`;
 }
 
-function avatarHtml(avatar, autor, s, clase = 'av') {
-  const src = delChat(avatar, s);
-  if (src) return `<img class="${clase}" src="${esc(src)}" alt="" loading="lazy" width="40" height="40">`;
-  return `<span class="${clase} av-letra" aria-hidden="true">${esc(String(autor || '?').charAt(0).toUpperCase())}</span>`;
+// La columna de la izquierda: Inicio, Mis publicaciones (con la sesion) y las categorias
+function navHtml(foros, actual, { inicio = false } = {}) {
+  return `<aside class="nav" aria-label="Secciones">
+    <a class="item${inicio ? ' activo' : ''}" href="/">${I.casa}<span>Inicio</span></a>
+    <a class="item solo-sesion" href="/" data-mias hidden>${I.yo}<span>Mis publicaciones</span></a>
+    <h3>Categorías</h3>
+    ${foros.map((f) => `<a class="cat-item${actual && actual.id === f.id ? ' activo' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><span class="dot"></span><span>${esc(f.nombre)}</span></a>`).join('')}
+    <button class="crear" type="button" data-crear>Crear publicación</button>
+  </aside>`;
+}
+// En el celu, las categorias son una fila de chips arriba del feed
+function chipsHtml(foros, actual) {
+  return `<nav class="chips-m" aria-label="Categorías"><a class="chip${!actual ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
+    `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
+}
+function derechaHtml(db, foros, porId, s) {
+  const top = masComentados(db, foros);
+  return `<aside class="der">
+    ${top.length ? `<div class="bloque"><h3>Los más comentados</h3>${top.map((t) => {
+      const f = porId.get(t.channel_id);
+      return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t">${esc(tituloDe(t))}</div><div class="trend-n">${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
+    }).join('')}</div>` : ''}
+    <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
+  </aside>`;
+}
+function fijadoHtml(lista, porId) {
+  if (!lista.length) return '';
+  const [p, ...otros] = lista;
+  const linea = (t) => `<a class="fij-txt" href="${esc(dirTema(t))}"><b>${esc(tituloDe(t))}</b><span class="n">· ${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</span></a>`;
+  return `<div class="fijado" data-fijados="${lista.map((t) => t.id).join(',')}">
+    <span class="pin" aria-hidden="true">📌</span>${linea(p)}
+    ${otros.length ? `<button class="mas1" type="button" data-fijados-mas aria-expanded="false" title="Ver los otros fijados">+${otros.length}</button>` : ''}
+    <button class="x" type="button" data-fijados-cerrar title="Ocultar" aria-label="Ocultar los fijados">✕</button>
+    ${otros.length ? `<div class="fij-otros" hidden>${otros.map((t) => `<div class="fij-otro"><span class="pin" aria-hidden="true">📌</span>${linea(t)}</div>`).join('')}</div>` : ''}
+  </div>`;
 }
 
-function paginas(actual, total, dir) {
-  if (total <= 1) return '';
-  const enlace = (n, txt, rel) => `<a href="${esc(dir)}${n > 1 ? `?pagina=${n}` : ''}"${rel ? ` rel="${rel}"` : ''}>${txt}</a>`;
-  const partes = [];
-  if (actual > 1) partes.push(enlace(actual - 1, '‹ Anterior', 'prev'));
-  const desde = Math.max(1, actual - 2), hasta = Math.min(total, actual + 2);
-  if (desde > 1) partes.push(enlace(1, '1'), desde > 2 ? '<span>…</span>' : '');
-  for (let n = desde; n <= hasta; n++) partes.push(n === actual ? `<span class="actual">${n}</span>` : enlace(n, String(n)));
-  if (hasta < total) partes.push(hasta < total - 1 ? '<span>…</span>' : '', enlace(total, String(total)));
-  if (actual < total) partes.push(enlace(actual + 1, 'Siguiente ›', 'next'));
-  return `<nav class="paginas" aria-label="Páginas">${partes.join('')}</nav>`;
-}
-
-function portadaHtml(db, s) {
+// El feed: todos los foros, uno (una categoria) o lo de una persona
+function feedHtml(db, s, { foroActual = null, autor = null, orden = 'nuevos', pagina: pag = 1 }) {
   const foros = forosPublicos(db);
-  const datos = foro.portada(db, foros.map((f) => ({ id: f.id, code: f.code, name: f.nombre, topic: f.descripcion })), { recientes: 15 });
-  const porCodigo = new Map(foros.map((f) => [f.code, f]));
-  const filasForos = datos.foros.map((d) => {
-    const f = porCodigo.get(d.code);
-    const ult = d.ultimo;
-    return `<a class="foro" href="/${esc(f.slug)}">
-      <span class="foro-icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6L7 21.4V18H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 4.5v1.8h10V8.5H7Zm0 3.6v1.8h7v-1.8H7Z"/></svg></span>
-      <span class="foro-texto">
-        <span class="foro-nombre">${esc(f.nombre)}</span>
-        ${f.descripcion ? `<span class="foro-desc">${esc(f.descripcion)}</span>` : ''}
-        ${ult ? `<span class="foro-ultimo">${esc(ult.titulo)} · ${esc(ult.autor)} · ${esc(fecha(ult.fecha))}</span>` : ''}
-      </span>
-      <span class="foro-nums"><span><b>${num(d.temas)}</b> temas</span><span><b>${num(d.respuestas)}</b> respuestas</span></span>
-    </a>`;
-  }).join('');
-  const recientes = datos.recientes.filter((r) => !r.nsfw && porCodigo.has(r.code)).map((r) => `<a class="tema" href="${esc(`/tema/${r.id}-${slug(r.titulo)}`)}">
-      ${avatarHtml(r.avatar, r.autor, s)}
-      <span class="tema-texto">
-        <span class="tema-titulo">${esc(r.titulo)}</span>
-        <span class="tema-meta"><span class="tema-foro"># ${esc(porCodigo.get(r.code).nombre)}</span> · ${esc(r.autor)} · 💬 ${num(r.respuestas)} · ${esc(fecha(r.actividad))}</span>
-      </span>
-      ${r.foto ? `<img class="miniatura" src="${esc(r.foto)}" alt="" loading="lazy">` : ''}
-    </a>`).join('');
-  return pagina(s, {
-    titulo: null,
-    descripcion: 'El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
-    canonica: s.foro + '/',
-    cuerpo: `<h1 class="titulo">Foro</h1>
-<p class="bajada">Los temas del club, para leer con calma. Para escribir, entrá a CV Chat.</p>
-<section><h2 class="seccion">Foros</h2><div class="lista">${filasForos || '<p class="vacio">Todavía no hay foros.</p>'}</div></section>
-${recientes ? `<section><h2 class="seccion">Temas con actividad reciente</h2><div class="lista">${recientes}</div></section>` : ''}`,
-    ld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', url: s.foro + '/' },
-  });
-}
-
-function foroHtml(db, s, f, pag) {
-  const { total, filas } = temasDe(db, f.id, pag);
+  const porId = new Map(foros.map((f) => [f.id, f]));
+  const de = foroActual ? [foroActual] : foros;
+  const { total, filas } = temasFeed(db, de, { orden, pagina: pag, autorId: autor ? autor.id : null });
   const paginasN = Math.max(1, Math.ceil(total / TEMAS_POR_PAGINA));
   if (pag > paginasN) return null;
-  const votos = votesFor(db, 0, filas.map((t) => t.id));
-  const temas = filas.map((t) => {
-    const tit = tituloDe(t);
-    const foto = foro.fotoDe(t.content);
-    const etiquetas = etiquetasDe(t.tags);
-    const mg = (votos.get(t.id) || {}).likes || 0;
-    return `<a class="tema" href="${esc(`/tema/${t.id}-${slug(tit)}`)}">
-      ${avatarHtml(t.avatar, t.autor, s)}
-      <span class="tema-texto">
-        ${etiquetas.length ? `<span class="etiquetas">${etiquetas.map((e) => `<span class="etiqueta">${esc(e)}</span>`).join('')}</span>` : ''}
-        <span class="tema-titulo">${t.closed ? '🔒 ' : ''}${esc(tit)}</span>
-        <span class="tema-resumen">${esc(resumen(t.content, 180))}</span>
-        <span class="tema-meta">${esc(t.autor)} · 💬 ${num(t.respuestas)}${mg ? ` · 👍 ${num(mg)}` : ''} · ${esc(fecha(t.actividad))}</span>
-      </span>
-      ${foto ? `<img class="miniatura" src="${esc(foto)}" alt="" loading="lazy">` : ''}
-    </a>`;
-  }).join('');
-  const dir = `/${f.slug}`;
+  const ids = filas.map((t) => t.id);
+  const votos = votesFor(db, 0, ids);
+  const lecturas = lecturasDe(db, ids);
+  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas })).join('\n');
+  const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : '/';
+  const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
+  const nombreAutor = autor ? (autor.display_name || autor.username) : '';
+  const cabecera = foroActual
+    ? `<header class="feed-cab"><h1><span class="dot" style="--c:${foroActual.color}"></span>${esc(foroActual.nombre)}</h1>${foroActual.descripcion ? `<p>${esc(foroActual.descripcion)}</p>` : ''}</header>`
+    : autor ? `<header class="feed-cab persona-cab">${avatarHtml(autor.avatar, nombreAutor, s, 'av grande')}<div><h1>${esc(nombreAutor)}</h1><p>@${esc(String(autor.username).toLowerCase())} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'}</p></div></header>`
+      : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
+  const vacio = autor ? 'Todavía no publicó nada en el foro.' : 'Todavía no hay temas acá. ¡Escribí el primero!';
+  const titulo = foroActual ? foroActual.nombre : autor ? `Publicaciones de ${nombreAutor}` : null;
+  const extra = orden !== 'nuevos' ? `orden=${orden}` : '';
   return pagina(s, {
-    titulo: f.nombre + (pag > 1 ? ` (página ${pag})` : ''),
-    descripcion: f.descripcion || `Los temas de ${f.nombre} en el foro de Círculo Vicioso.`,
-    canonica: s.foro + dir + (pag > 1 ? `?pagina=${pag}` : ''),
-    alChat: `${s.chat}/app?foro`,
-    cuerpo: `<nav class="migas"><a href="/">Foro</a> › <span>${esc(f.nombre)}</span></nav>
-<h1 class="titulo"># ${esc(f.nombre)}</h1>
-${f.descripcion ? `<p class="bajada">${esc(f.descripcion)}</p>` : ''}
-<div class="lista">${temas || '<p class="vacio">Todavía no hay temas.</p>'}</div>
-${paginas(pag, paginasN, dir)}`,
+    titulo: titulo ? titulo + (pag > 1 ? ` (página ${pag})` : '') : (pag > 1 ? `Página ${pag}` : null),
+    descripcion: foroActual ? (foroActual.descripcion || `Los temas de ${foroActual.nombre} en el foro de Círculo Vicioso.`)
+      : autor ? `Lo que publicó ${nombreAutor} en el foro de Círculo Vicioso.`
+        : 'El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
+    canonica: s.foro + dir + (extra || pag > 1 ? `?${[extra, pag > 1 ? `pagina=${pag}` : ''].filter(Boolean).join('&')}` : ''),
+    ld: !foroActual && !autor ? { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', url: s.foro + '/' } : null,
+    datos: {
+      vista: 'feed', categoria: foroActual ? foroActual.code : null, autor: autor ? String(autor.username).toLowerCase() : null,
+      foros: foros.map((f) => ({ code: f.code, nombre: f.nombre, slug: f.slug, color: f.color })),
+    },
+    clase: 'es-feed',
+    cuerpo: `<div class="lay">
+  ${navHtml(foros, foroActual, { inicio: !foroActual && !autor })}
+  <main class="centro">
+    ${chipsHtml(foros, foroActual)}
+    ${cabecera}
+    ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
+    <nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}</nav>
+    ${!autor && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
+    ${posts || `<p class="vacio">${vacio}</p>`}
+    ${paginas(pag, paginasN, dir, extra)}
+  </main>
+  ${derechaHtml(db, foros, porId, s)}
+</div>
+${autor ? '' : `<button class="fab" type="button" data-crear aria-label="Crear publicación">${I.mas}</button>`}`,
   });
 }
 
@@ -412,61 +640,92 @@ function temaHtml(db, s, t, f, pag) {
   const paginasN = Math.max(1, Math.ceil(total / RESPUESTAS_POR_PAGINA));
   if (pag > paginasN) return null;
   const tit = tituloDe(t);
-  const dir = `/tema/${t.id}-${slug(tit)}`;
+  const dir = dirTema(t);
+  const url = s.foro + dir;
   const mgTema = ((votesFor(db, 0, [t.id]).get(t.id)) || {}).likes || 0;
+  const lecturas = lecturasDe(db, [t.id]).get(t.id) || 0;
   const reacciones = reaccionesDe(db, filas.map((r) => r.id));
   const encuesta = encuestaDe(db, t);
-  const etiquetas = etiquetasDe(t.tags);
+  // La primera foto va de portada (y sale del texto, para no verla dos veces)
+  const portada = fotosDe(t.content)[0] || null;
+  let contenido = t.content;
+  if (portada) { const ls = String(contenido).split('\n'); const i = ls.findIndex((l) => l.trim() === portada); if (i >= 0) { ls.splice(i, 1); contenido = ls.join('\n'); } }
   const reaccionesHtml = (id) => {
     const m = reacciones.get(id);
-    if (!m || !m.size) return '';
-    return `<div class="reacciones">${[...m.entries()].map(([e, n]) => `<span class="reaccion">${esc(e)} <b>${num(n)}</b></span>`).join('')}</div>`;
+    const mg = m ? m.get('👍') || 0 : 0;
+    const otras = m ? [...m.entries()].filter(([e]) => e !== '👍') : [];
+    return `<div class="resp-mini">
+      <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="Me gusta">${I.mg}<span>${num(mg)}</span></button>
+      ${otras.map(([e, n]) => `<span class="reaccion">${esc(e)} <b>${num(n)}</b></span>`).join('')}
+      <button class="acc chico" type="button" data-citar="${id}" data-autor="${esc(rAutor(id))}">Responder</button>
+    </div>`;
   };
-  const mensaje = (m, extra = '') => `<article class="mensaje" id="r${m.id}">
-    ${avatarHtml(m.avatar, m.autor, s)}
-    <div class="mensaje-cuerpo">
-      <div class="mensaje-cab"><span class="autor">${esc(m.autor)}</span><a class="cuando" href="#r${m.id}"><time datetime="${esc(iso(m.created_at))}">${esc(fechaHora(m.created_at))}</time></a>${m.edited_at ? '<span class="editado">(editado)</span>' : ''}</div>
-      <div class="texto">${textoHtml(m.content, s)}</div>
-      ${extra}
+  const autores = new Map(filas.map((r) => [r.id, r.autor]));
+  function rAutor(id) { return autores.get(id) || ''; }
+  const respuesta = (r) => `<article class="resp" id="r${r.id}" data-msg="${r.id}">
+    ${quienEnlace(r, avatarHtml(r.avatar, r.autor, s))}
+    <div class="resp-c">
+      <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? '<span class="h">(editado)</span>' : ''}</div>
+      <div class="resp-t texto">${textoHtml(r.content, s)}</div>
+      ${reaccionesHtml(r.id)}
     </div>
   </article>`;
   const encuestaHtml = encuesta ? `<div class="encuesta"><div class="encuesta-pregunta">${esc(encuesta.pregunta)}</div>${encuesta.opciones.map((o) => {
     const pct = encuesta.total ? Math.round((o.votos / encuesta.total) * 100) : 0;
     return `<div class="opcion"><span class="barra-opcion" style="width:${pct}%"></span><span class="opcion-texto">${esc(o.texto)}</span><span class="opcion-votos">${num(o.votos)} (${pct}%)</span></div>`;
   }).join('')}<div class="encuesta-total">${num(encuesta.total)} votos</div></div>` : '';
-  const primero = pag === 1 ? mensaje(t, `${encuestaHtml}${mgTema ? `<div class="reacciones"><span class="reaccion">👍 <b>${num(mgTema)}</b></span></div>` : ''}`) : '';
-  const alChat = `${s.chat}/app?foro=${encodeURIComponent('/tema/' + t.id)}`;
   const desc = resumen(t.content, 160) || tit;
   const ld = {
-    '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: tit, url: s.foro + dir,
+    '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: tit, url,
     datePublished: iso(t.created_at), dateModified: iso(t.actividad), author: { '@type': 'Person', name: t.autor },
     text: resumen(t.content, 500), commentCount: total, isPartOf: { '@type': 'WebPage', name: f.nombre, url: `${s.foro}/${f.slug}` },
     interactionStatistic: [{ '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: mgTema },
       { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: total }],
   };
-  const foto = foro.fotoDe(t.content);
-  if (foto) ld.image = s.foro + foto;
+  if (portada) ld.image = s.foro + portada;
+  const acciones = (clase) => `<div class="${clase}">
+    <a class="acc" href="#respuestas" title="Respuestas">${I.com}<span>${num(total)}</span></a>
+    <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mgTema}" title="Me gusta">${I.mg}<span>${num(mgTema)}</span></button>
+    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
+  </div>`;
+  const nombreUsuario = t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">@${esc(String(t.usuario).toLowerCase())}</a> · ` : '';
   return pagina(s, {
     titulo: tit + (pag > 1 ? ` (página ${pag})` : ''),
     descripcion: desc,
-    canonica: s.foro + dir + (pag > 1 ? `?pagina=${pag}` : ''),
-    imagen: foto ? s.foro + foto : null,
+    canonica: url + (pag > 1 ? `?pagina=${pag}` : ''),
+    imagen: portada ? s.foro + portada : null,
     tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total)}`,
-    articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre, etiquetas },
-    alChat,
+    articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre },
     ld,
-    cuerpo: `<nav class="migas"><a href="/">Foro</a> › <a href="/${esc(f.slug)}">${esc(f.nombre)}</a></nav>
-<h1 class="titulo">${t.closed ? '🔒 ' : ''}${esc(tit)}</h1>
-${etiquetas.length ? `<div class="etiquetas">${etiquetas.map((e) => `<span class="etiqueta">${esc(e)}</span>`).join('')}</div>` : ''}
-<p class="bajada">${num(total)} ${total === 1 ? 'respuesta' : 'respuestas'} · desde el ${esc(fecha(t.created_at))}</p>
-${paginas(pag, paginasN, dir)}
-<div class="hilo">
-${primero}
-${pag === 1 && filas.length ? '<div class="separador"><span>Respuestas</span></div>' : ''}
-${filas.map((r) => mensaje(r, reaccionesHtml(r.id))).join('\n')}
-</div>
-${paginas(pag, paginasN, dir)}
-<p class="responder"><a class="boton" href="${esc(alChat)}">Responder en CV Chat</a></p>`,
+    datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code },
+    clase: 'es-tema',
+    cuerpo: `<main class="art">
+  <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a>
+  ${pag === 1 ? `${portada ? `<figure class="portada"><a href="${esc(portada)}" target="_blank" rel="noopener"><img src="${esc(portada)}" alt=""></a></figure>` : ''}
+  <div class="art-cat">${categoria(f)}</div>
+  <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
+  <div class="byline">
+    <div class="by1">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'by-av'))}${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}</div>
+    <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}</div>
+  </div>
+  ${acciones('barra-acc')}
+  <div class="art-texto texto">${textoHtml(contenido, s, 0, true)}</div>
+  ${encuestaHtml}
+  ${acciones('fin-art')}` : `<h1 class="art-titulo chico"><a href="${esc(dir)}">${esc(tit)}</a></h1>`}
+  <section class="respuestas" id="respuestas">
+    <h2>${num(total)} ${total === 1 ? 'respuesta' : 'respuestas'}</h2>
+    <div class="responder" id="responder" data-responder></div>
+    ${paginas(pag, paginasN, dir)}
+    ${filas.map(respuesta).join('\n')}
+    ${paginas(pag, paginasN, dir)}
+    <span id="final"></span>
+  </section>
+</main>
+<nav class="barra-celu" aria-label="Acciones">
+  <a class="acc" href="#respuestas">${I.com}<span>${num(total)}</span></a>
+  <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mgTema}">${I.mg}<span>${num(mgTema)}</span></button>
+  <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}">${I.comp}<span>Compartir</span></button>
+</nav>`,
   });
 }
 
@@ -474,7 +733,8 @@ function noEsta(s) {
   return pagina(s, {
     titulo: 'No está',
     sinIndice: true,
-    cuerpo: `<h1 class="titulo">Eso no está</h1><p class="bajada">Puede que se haya borrado o que la dirección esté mal.</p><p><a class="boton" href="/">Ir al foro</a></p>`,
+    datos: { vista: 'nada' },
+    cuerpo: `<main class="art nada"><h1 class="art-titulo">Eso no está</h1><p class="bajada">Puede que se haya borrado o que la dirección esté mal.</p><p><a class="btn-pub" href="/">Ir al foro</a></p></main>`,
   });
 }
 
@@ -486,7 +746,7 @@ function mapaDelSitio(db, s) {
     urls.push(`<url><loc>${esc(`${s.foro}/${f.slug}`)}</loc>${ult ? `<lastmod>${esc(iso(ult))}</lastmod>` : ''}</url>`);
     for (const t of db.prepare(`SELECT m.id, m.title, m.content, ${foro.ACTIVIDAD} AS actividad FROM messages m
         WHERE m.channel_id = ? AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0`).all(f.id)) {
-      urls.push(`<url><loc>${esc(dirTema(t, s))}</loc><lastmod>${esc(iso(t.actividad))}</lastmod></url>`);
+      urls.push(`<url><loc>${esc(s.foro + dirTema(t))}</loc><lastmod>${esc(iso(t.actividad))}</lastmod></url>`);
     }
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
@@ -532,7 +792,7 @@ function destinoViejo(db, s, req) {
           const antes = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ? AND (created_at < (SELECT created_at FROM messages WHERE id = ?) OR (created_at = (SELECT created_at FROM messages WHERE id = ?) AND id < ?))').get(d.tema, d.respuesta, d.respuesta, d.respuesta).n;
           pag = Math.floor(antes / RESPUESTAS_POR_PAGINA) + 1;
         }
-        return `/tema/${t.id}-${slug(tituloDe(t))}${pag > 1 ? `?pagina=${pag}` : ''}${d.respuesta ? `#r${d.respuesta}` : ''}`;
+        return `${dirTema(t)}${pag > 1 ? `?pagina=${pag}` : ''}${d.respuesta ? `#r${d.respuesta}` : ''}`;
       }
     }
     if (f) return `/${f.slug}`;
@@ -556,7 +816,6 @@ function guardada(clave, fn) {
 
 function router() {
   const r = express.Router();
-  const estilo = fs.readFileSync(path.join(__dirname, 'foroWeb.css'), 'utf8');
   const fuentes = path.join(__dirname, '..', 'themes');
 
   // Solo en foro.<dominio> (por otro, sigue lo de Haven)
@@ -569,7 +828,10 @@ function router() {
   });
 
   r.get('/estilo.css', (req, res) => {
-    res.type('text/css').set('Cache-Control', 'public, max-age=86400').send(estilo);
+    res.type('text/css').set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300').send(leer('estilo').body);
+  });
+  r.get('/foro.js', (req, res) => {
+    res.type('application/javascript').set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300').send(leer('cliente').body);
   });
   r.get('/fuentes/:archivo', (req, res, next) => {
     if (!/^inter-latin(?:-ext)?-wght-normal\.woff2$/.test(req.params.archivo)) return next();
@@ -580,10 +842,19 @@ function router() {
   });
   r.get('/' + VERIFICACION, (req, res) => res.type('text/html').send('google-site-verification: ' + VERIFICACION));
   r.get('/favicon.ico', (req, res) => res.redirect(301, `${req.cvforo.chat}/puente/icono-192.png`));
+  // Al salir de la cuenta, el chat todavia pasaba por la salida del foro viejo (cvchat.php?salir=1&volver=...): vuelve
+  r.get('/cvchat.php', (req, res) => res.redirect(302, req.query.salir ? volverSeguro(req.query.volver, req.cvforo) : '/'));
 
   const db = () => getDb();
-  const enviar = (res, html, estado = 200) => res.status(estado).type('html').set('Cache-Control', estado === 200 ? 'public, max-age=60' : 'no-store').send(html);
+  // Las paginas: la politica propia (la de Haven no deja la barra ni la ventanita) y, recien publicado, sin guardar
+  const enviar = (req, res, html, estado = 200) => {
+    res.removeHeader('X-Frame-Options');
+    res.set('Content-Security-Policy', politica(req.cvforo));
+    res.status(estado).type('html').set('Cache-Control', estado === 200 && !req.query.nuevo ? 'public, max-age=60' : 'no-store').send(html);
+  };
   const numeroPagina = (req) => { const n = parseInt(String(req.query.pagina || '1'), 10); return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : 1; };
+  const ordenDe = (req) => (['activos', 'populares'].includes(req.query.orden) ? req.query.orden : 'nuevos');
+  const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(clave, fn));
 
   r.get('/sitemap.xml', (req, res) => {
     try {
@@ -594,25 +865,49 @@ function router() {
 
   r.get('/', (req, res) => {
     if (req.query.p) { const d = destinoViejo(db(), req.cvforo, req); if (d) return res.redirect(301, d); }
-    try { enviar(res, guardada('portada', () => portadaHtml(db(), req.cvforo))); } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
+    try {
+      const orden = ordenDe(req), pag = numeroPagina(req);
+      const html = fresco(req, `feed:${orden}:${pag}`, () => feedHtml(db(), req.cvforo, { orden, pagina: pag }));
+      if (!html) return enviar(req, res, noEsta(req.cvforo), 404);
+      enviar(req, res, html);
+    } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
   });
 
   r.get('/tema/:cual', (req, res) => {
     const m = /^(\d+)(?:-(.*))?$/.exec(req.params.cual);
     const s = req.cvforo;
-    if (!m) return enviar(res, noEsta(s), 404);
+    if (!m) return enviar(req, res, noEsta(s), 404);
     try {
       const base = db();
       const t = temaDe(base, Number(m[1]));
       const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
-      if (!t || !f || t.nsfw) return enviar(res, noEsta(s), 404);
+      if (!t || !f || t.nsfw) return enviar(req, res, noEsta(s), 404);
       const sl = slug(tituloDe(t));
       const pag = numeroPagina(req);
-      if (m[2] !== sl) return res.redirect(301, `/tema/${t.id}-${sl}${pag > 1 ? `?pagina=${pag}` : ''}`);
-      const html = guardada(`tema:${t.id}:${pag}`, () => temaHtml(base, s, t, f, pag));
-      if (!html) return enviar(res, noEsta(s), 404);
-      enviar(res, html);
+      if (m[2] !== sl) {
+        const q = [pag > 1 ? `pagina=${pag}` : '', req.query.nuevo ? 'nuevo=1' : ''].filter(Boolean).join('&');
+        return res.redirect(301, `/tema/${t.id}-${sl}${q ? '?' + q : ''}`);
+      }
+      contarLectura(base, req, t.id);
+      const html = fresco(req, `tema:${t.id}:${pag}`, () => temaHtml(base, s, t, f, pag));
+      if (!html) return enviar(req, res, noEsta(s), 404);
+      enviar(req, res, html);
     } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
+  });
+
+  // Lo que publico una persona (por su usuario)
+  r.get('/u/:usuario', (req, res) => {
+    const s = req.cvforo;
+    try {
+      const base = db();
+      const u = /^[\w.-]{1,40}$/.test(req.params.usuario)
+        ? base.prepare('SELECT id, username, display_name, avatar FROM users WHERE LOWER(username) = LOWER(?)').get(req.params.usuario) : null;
+      if (!u) return enviar(req, res, noEsta(s), 404);
+      const orden = ordenDe(req), pag = numeroPagina(req);
+      const html = fresco(req, `u:${u.id}:${orden}:${pag}`, () => feedHtml(base, s, { autor: u, orden, pagina: pag }));
+      if (!html) return enviar(req, res, noEsta(s), 404);
+      enviar(req, res, html);
+    } catch (err) { console.warn('[foro web] persona:', err.message); res.status(500).end(); }
   });
 
   // La tarjeta de un tema (og:image): la dibuja vistas.js; si algo falla, la del chat
@@ -645,21 +940,56 @@ function router() {
     } catch (err) { console.warn('[foro web] direccion vieja:', err.message); res.redirect(302, '/'); }
   });
 
+  // Una categoria (un foro): el feed solo con lo suyo
   r.get('/:foro', (req, res) => {
     const s = req.cvforo;
     try {
       const base = db();
       const f = forosPublicos(base).find((x) => x.slug === req.params.foro);
-      if (!f) return enviar(res, noEsta(s), 404);
-      const pag = numeroPagina(req);
-      const html = guardada(`foro:${f.id}:${pag}`, () => foroHtml(base, s, f, pag));
-      if (!html) return enviar(res, noEsta(s), 404);
-      enviar(res, html);
+      if (!f) return enviar(req, res, noEsta(s), 404);
+      const orden = ordenDe(req), pag = numeroPagina(req);
+      const html = fresco(req, `foro:${f.id}:${orden}:${pag}`, () => feedHtml(base, s, { foroActual: f, orden, pagina: pag }));
+      if (!html) return enviar(req, res, noEsta(s), 404);
+      enviar(req, res, html);
     } catch (err) { console.warn('[foro web] foro:', err.message); res.status(500).end(); }
   });
 
-  r.use((req, res) => enviar(res, noEsta(req.cvforo), 404));
+  r.use((req, res) => enviar(req, res, noEsta(req.cvforo), 404));
   return r;
 }
 
-module.exports = { router, textoHtml, slug, destinoViejo, sitios };
+// ── La pagina puente (en el dominio del chat) ──────────────────
+// Una pagina chiquita del chat que el foro abre escondida para publicar, responder y dar me gusta con la cuenta de CV
+// Chat: entra con la cookie de la cuenta (/puente/api/cuenta/token, solo desde el chat) y habla con el servidor por la
+// misma conexion que la app (con la llave de CV Chat, llave.js). Solo la puede mostrar el foro.
+function puenteRouter() {
+  const r = express.Router();
+  r.use((req, res, next) => {
+    const s = sitios();
+    if (req.hostname === s.foroHost) return next('router');
+    req.cvforo = s;
+    next();
+  });
+  r.get('/foro-puente', (req, res) => {
+    const s = req.cvforo;
+    res.removeHeader('X-Frame-Options');
+    res.set({
+      'Content-Security-Policy': `default-src 'none'; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors ${s.foro}; base-uri 'none'; form-action 'none'`,
+      'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
+    });
+    res.type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Foro · CV Chat</title>
+<script src="/foro-puente.js?v=${leer('puente').v}"></script>
+<script src="/socket.io/socket.io.js"></script>
+</head><body></body></html>`);
+  });
+  r.get('/foro-puente.js', (req, res) => {
+    const s = req.cvforo;
+    const llave = delPuente('llave.js');
+    const conLlave = (llave && typeof llave.script === 'function' ? llave.script() : '') || '';
+    res.type('application/javascript').set('Cache-Control', 'no-store')
+      .send(`${conLlave}\nwindow.__cvForo=${JSON.stringify(s.foro)};\n${leer('puente').body}`);
+  });
+  return r;
+}
+
+module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios };

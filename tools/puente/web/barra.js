@@ -14,6 +14,9 @@
   const CHAT = new URL(me.src).origin;
   const host = location.hostname.replace(/^www\./, '');
   const enForo = host.startsWith('foro.');
+  // El foro propio de CV Chat (src/foroWeb.js, desde el 3/12): sin nada del vBulletin (su barra, sus cuentas, entrar y
+  // salir por cvchat.php); la barra es la misma de la web y cuenta quien es (evento cv-yo) para publicar y responder
+  const foroNativo = enForo && document.documentElement.getAttribute('data-cv-foro') === 'nativo';
   // el Marketplace tiene su propio dominio (marketplace.<dominio>)
   const enMk = host.startsWith('marketplace.');
   const DOM = enForo ? host.slice('foro.'.length) : enMk ? host.slice('marketplace.'.length) : host;
@@ -165,12 +168,8 @@
     const menu = el('div', 'cv-barra__menu'); menu.hidden = true;
     const item = (t, href) => { const a = el('a', null, t); a.href = href; menu.appendChild(a); return a; };
     item('Mi cuenta', WEB + '/cuenta');
-    // Lo del foro, igual en la web y en el foro (con la cuenta del foro unida)
-    if (yo.foro) {
-      item('Mi perfil del foro', FORO + '/member/' + encodeURIComponent(yo.foro));
-      item('Ajustes del foro', FORO + '/settings/account');
-      if (yo.admin) item('Panel del foro', FORO + '/admincp/');
-    }
+    // Lo suyo en el foro (el foro propio: ya no hay perfil ni ajustes del vBulletin)
+    if (yo.usuario) item('Mis publicaciones en el foro', FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()));
     item('Salir', salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
     b.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
     document.addEventListener('click', () => { menu.hidden = true; });
@@ -304,7 +303,16 @@
     if (!bar) { bar = el('div', 'cv-barra'); bar.id = 'cv-barra'; document.body.insertBefore(bar, document.body.firstChild); }
     bar.textContent = '';
     const inner = el('div', 'cv-barra__in');
-    inner.appendChild(links(yo));
+    // En el celular los enlaces van en un menu (☰, con el nombre de la seccion en la que se esta)
+    const nav = links(yo);
+    const hamb = el('button', 'cv-barra__hamb'); hamb.type = 'button'; hamb.setAttribute('aria-label', 'Menú'); hamb.setAttribute('aria-expanded', 'false');
+    hamb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const actual = LINKS.find(l => l[2]);
+    if (actual) hamb.appendChild(el('span', 'cv-barra__hamb-txt', actual[0]));
+    hamb.addEventListener('click', (e) => { e.stopPropagation(); const ab = nav.classList.toggle('is-abierto'); hamb.setAttribute('aria-expanded', String(ab)); });
+    document.addEventListener('click', () => { nav.classList.remove('is-abierto'); hamb.setAttribute('aria-expanded', 'false'); });
+    inner.appendChild(hamb);
+    inner.appendChild(nav);
     inner.appendChild(usuario(yo));
     bar.appendChild(inner);
   }
@@ -364,11 +372,17 @@
   function start() {
     // En el foro, la barra del foro queda escondida (barra.css): esta va en su lugar. Adentro de CV Chat,
     // ninguna de las dos (arriba ya esta la de CV Chat)
-    if (enForo) document.documentElement.classList.add(enChat ? 'cv-foro-en-chat' : 'cv-en-foro');
+    if (enForo && !foroNativo) document.documentElement.classList.add(enChat ? 'cv-foro-en-chat' : 'cv-en-foro');
     if (!enChat) webBar(null);
     fetch(CHAT + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' })
       .then(r => r.json()).catch(() => null)
-      .then(yo => { if (!enChat) webBar(yo); if (enForo) foroBar(yo); });
+      .then(yo => {
+        if (!enChat) webBar(yo);
+        if (enForo && !foroNativo) foroBar(yo);
+        // Quien es, para la pagina (el foro: publicar y responder)
+        window.__cvYo = yo || { conectado: false };
+        try { document.dispatchEvent(new CustomEvent('cv-yo', { detail: window.__cvYo })); } catch { /* nada */ }
+      });
     // Adentro de CV Chat: la web y el foro se abren ahi mismo, en la misma ventana (la web se deja mostrar
     // adentro de CV Chat y de ninguna otra pagina: Caddyfile). El Marketplace abre el de CV Chat, y lo que
     // lleva al chat lo abre CV Chat sin recargarse (un canal o un mensaje; si no, #circulo-vicioso)

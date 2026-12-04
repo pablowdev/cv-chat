@@ -1,0 +1,391 @@
+// CV Chat: lo de cada persona en la web del foro (src/foroWeb.js arma las paginas, iguales para todos). Con la sesion de
+// la cuenta (la misma barra de arriba, barra.js, dice quien es): el cuadro para publicar, el de responder, los me gusta y
+// "Mis publicaciones". Para escribir abre escondida la pagina puente del chat (/foro-puente, foroPuente.cliente.js), que
+// publica por la misma conexion que la app. Sin sesion, "Entrar" lleva al chat y vuelve aca.
+// Tambien: el menu de compartir, los fijados (ocultarlos, ver los otros) y el cuadro de publicar en el celu (el +).
+(function () {
+  'use strict';
+  let C = {};
+  try { C = JSON.parse(document.body.getAttribute('data-foro') || '{}'); } catch { C = {}; }
+  if (!C.chat) return;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const el = (tag, attrs, ...hijos) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const h of hijos) if (h != null) e.append(h);
+    return e;
+  };
+  const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  const enChat = window.name === 'cv-foro' && window.top !== window;
+  const entrarUrl = () => C.chat + '/?volver=' + encodeURIComponent(location.href.split('#')[0]);
+  const ICO = {
+    foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.6-.1a14 14 0 0 1-1.5-.5 11.4 11.4 0 0 1-4.4-3.9 5 5 0 0 1-1-2.7 2.9 2.9 0 0 1 .9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6a8.4 8.4 0 0 0 1.6 2 7.6 7.6 0 0 0 2.3 1.4c.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>',
+    tg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2 1.8 11.7c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>',
+    fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.6L17 8z"/></svg>',
+  };
+
+  // ── Avisos cortos y errores en castellano ──
+  function aviso(txt) {
+    const a = el('div', { class: 'aviso-flota', role: 'status' }, txt);
+    document.body.appendChild(a);
+    setTimeout(() => a.remove(), 2600);
+  }
+  const ERRORES = [
+    [/slow down|too fast/i, 'Despacio: estás mandando muy rápido. Esperá unos segundos y probá de nuevo.'],
+    [/read-only/i, 'Esta categoría es de solo lectura.'],
+    [/not a member/i, 'No podés escribir en esta categoría.'],
+    [/topic is closed/i, 'Este tema está cerrado: no se puede responder.'],
+    [/too long|max \d+ characters/i, 'El texto es demasiado largo.'],
+    [/too large/i, 'La foto es demasiado grande.'],
+    [/muted|timed? ?out|timeout/i, 'Ahora no podés escribir: estás silenciado por un rato.'],
+    [/permission/i, 'Tu cuenta no tiene permiso para eso.'],
+    [/role/i, 'Esta categoría es solo para algunos roles.'],
+    [/new accounts?|account is too new|wait/i, 'Las cuentas nuevas tienen que esperar un poco antes de publicar.'],
+    [/sin sesion/i, 'Se cerró tu sesión: entrá de nuevo.'],
+  ];
+  const enCastellano = (m) => { const t = String(m || ''); for (const [re, es] of ERRORES) if (re.test(t)) return es; return t || 'No se pudo. Probá de nuevo.'; };
+
+  // ── Quien es (lo cuenta barra.js; si no llega, se pregunta) ──
+  let yo = null;
+  const alYo = [];
+  function conYo(fn) { if (yo) fn(yo); else alYo.push(fn); }
+  function tengoYo(d) {
+    if (yo) return;
+    yo = d && typeof d === 'object' ? d : { conectado: false };
+    for (const fn of alYo.splice(0)) { try { fn(yo); } catch (err) { console.warn('[foro]', err); } }
+  }
+  document.addEventListener('cv-yo', (e) => tengoYo(e.detail));
+  if (window.__cvYo) tengoYo(window.__cvYo);
+  setTimeout(() => {
+    if (yo) return;
+    fetch(C.chat + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null).then((d) => tengoYo(d || { conectado: false }));
+  }, 4000);
+
+  // ── La pagina puente (para escribir) ──
+  let puente = null;
+  function abrirPuente() {
+    if (puente) return puente.listo;
+    const frame = el('iframe', { title: 'CV Chat', 'aria-hidden': 'true', tabindex: '-1', src: C.chat + '/foro-puente' });
+    frame.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+    puente = { frame, pend: new Map(), n: 0 };
+    puente.listo = new Promise((ok, mal) => {
+      puente.ok = ok; puente.mal = mal;
+      setTimeout(() => mal(new Error('El chat no contestó. Revisá la conexión y probá de nuevo.')), 30000);
+    });
+    puente.listo.catch(() => { const p = puente; puente = null; setTimeout(() => p.frame.remove(), 0); });
+    document.body.appendChild(frame);
+    return puente.listo;
+  }
+  window.addEventListener('message', (e) => {
+    if (e.origin !== C.chat || !puente || e.source !== puente.frame.contentWindow) return;
+    const d = e.data;
+    if (!d || !d.cvForo) return;
+    if (d.tipo === 'listo') {
+      if (d.sesion) puente.ok(d); else { const err = new Error('sin sesion'); err.sinSesion = true; puente.mal(err); }
+      return;
+    }
+    if (d.tipo === 'caido') { for (const p of puente.pend.values()) p.mal(new Error(d.error || 'Se cortó la conexión con el chat.')); puente.pend.clear(); return; }
+    const p = d.id && puente.pend.get(d.id);
+    if (!p) return;
+    puente.pend.delete(d.id);
+    if (d.error) p.mal(new Error(d.error)); else p.ok(d);
+  });
+  // Las fotos van leidas (bytes, no el archivo elegido): un archivo del disco no se puede leer desde la pagina del chat
+  // (otro proceso del navegador) y la subida fallaba ("Failed to fetch")
+  const leidas = (lista) => Promise.all((lista || []).map(async (f) => ({ nombre: f.name || 'foto', tipo: f.type || 'image/jpeg', datos: await f.arrayBuffer() })));
+  async function pedir(tipo, datos, ms = 90000) {
+    await abrirPuente();
+    if (datos && Array.isArray(datos.fotos)) datos = Object.assign({}, datos, { fotos: await leidas(datos.fotos) });
+    const pasar = datos && Array.isArray(datos.fotos) ? datos.fotos.map((f) => f.datos) : [];
+    return new Promise((ok, mal) => {
+      const id = ++puente.n;
+      puente.pend.set(id, { ok, mal });
+      puente.frame.contentWindow.postMessage(Object.assign({ cvForo: 1, id, tipo }, datos), C.chat, pasar);
+      setTimeout(() => { if (puente && puente.pend.has(id)) { puente.pend.delete(id); mal(new Error('Tardó demasiado. Fijate si se publicó antes de probar de nuevo.')); } }, ms);
+    });
+  }
+  const sinSesion = (err) => err && (err.sinSesion || /sin sesion/i.test(err.message));
+  function irAEntrar() { if (enChat) { aviso('Volvé a entrar a CV Chat.'); return; } location.href = entrarUrl(); }
+
+  // ── Fotos para publicar o responder ──
+  const MAX_FOTOS = 10;
+  function selectorFotos(caja, lista) {
+    const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', multiple: true, hidden: true });
+    input.addEventListener('change', () => {
+      for (const f of Array.from(input.files || [])) {
+        if (lista.length >= MAX_FOTOS) { aviso(`Hasta ${MAX_FOTOS} fotos por vez.`); break; }
+        if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) { aviso('Solo fotos (JPG, PNG, GIF o WEBP).'); continue; }
+        lista.push(f);
+      }
+      input.value = '';
+      pintar();
+    });
+    function pintar() {
+      caja.textContent = '';
+      lista.forEach((f, i) => {
+        const url = URL.createObjectURL(f);
+        const img = el('img', { src: url, alt: '' });
+        img.onload = () => URL.revokeObjectURL(url);
+        caja.append(el('div', { class: 'comp-foto' }, img, el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar la foto', onclick: () => { lista.splice(i, 1); pintar(); } }, '×')));
+      });
+      caja.dispatchEvent(new Event('fotos'));
+    }
+    // Tambien pegar una foto (Ctrl+V) en el texto
+    return { input, abrir: () => input.click(), pintar, agregar(files) { for (const f of files) if (lista.length < MAX_FOTOS && /^image\//.test(f.type)) lista.push(f); pintar(); } };
+  }
+  const avatar = (yo, clase = 'av') => (yo.avatar ? el('img', { class: clase, src: yo.avatar, alt: '' })
+    : el('span', { class: clase + ' letra', style: 'background:#5865f2', 'aria-hidden': 'true' }, String(yo.nombre || '?').charAt(0).toUpperCase()));
+  function crecer(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.5) + 'px'; }
+
+  // ── El cuadro para publicar (el feed) ──
+  function compositor() {
+    const caja = $('[data-compositor]');
+    if (!caja) return;
+    conYo((yo) => {
+      caja.textContent = '';
+      if (!yo.conectado) {
+        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, 'Entrá con tu cuenta de CV Chat para publicar y responder.'), el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')));
+        return;
+      }
+      const fotos = [];
+      const titulo = el('input', { class: 'campo', type: 'text', maxlength: '120', placeholder: '¿De qué querés hablar?', 'aria-label': 'Título' });
+      const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '20000', placeholder: 'Contá más (opcional)…', 'aria-label': 'Texto', hidden: true });
+      const cajaFotos = el('div', { class: 'comp-fotos' });
+      const sel = selectorFotos(cajaFotos, fotos);
+      const cat = el('select', { class: 'chip-sel', 'aria-label': 'Categoría' }, el('option', { value: '' }, 'Elegí la categoría'),
+        ...(C.foros || []).map((f) => el('option', { value: f.code }, f.nombre)));
+      if (C.categoria) cat.value = C.categoria;
+      const publicar = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Publicar');
+      const cancelar = el('button', { class: 'btn-gris', type: 'button', hidden: true }, 'Cancelar');
+      const msg = el('div', { class: 'comp-aviso', role: 'status' });
+      const abrir = () => { texto.hidden = false; cancelar.hidden = !caja.classList.contains('es-hoja'); };
+      const listo = () => { publicar.disabled = !titulo.value.trim() || !cat.value || publicando; };
+      let publicando = false;
+      titulo.addEventListener('focus', abrir);
+      titulo.addEventListener('input', () => { abrir(); listo(); });
+      titulo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); texto.focus(); } });
+      texto.addEventListener('input', () => crecer(texto));
+      texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
+      cat.addEventListener('change', listo);
+      cajaFotos.addEventListener('fotos', () => { abrir(); listo(); });
+      cancelar.addEventListener('click', cerrarHoja);
+      publicar.addEventListener('click', async () => {
+        if (publicar.disabled) return;
+        publicando = true; listo();
+        msg.className = 'comp-aviso'; msg.textContent = fotos.length ? 'Subiendo las fotos…' : 'Publicando…';
+        // La pagina puente se abre recien ahora: lo primero que se escribe tarda un poco mas
+        abrirPuente().catch(() => {});
+        try {
+          const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice() });
+          msg.textContent = '¡Listo! Abriendo tu publicación…';
+          location.href = C.foro + '/tema/' + r.tema + '?nuevo=1';
+        } catch (err) {
+          publicando = false; listo();
+          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
+          msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+        }
+      });
+      caja.append(avatar(yo), el('div', { class: 'comp-der' }, titulo, texto, cajaFotos,
+        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, publicar), msg));
+      // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
+      caja.__abrir = () => { abrir(); titulo.focus(); };
+    });
+  }
+  function abrirCompositor() {
+    conYo((yo) => {
+      if (!yo.conectado) { irAEntrar(); return; }
+      const caja = $('[data-compositor]');
+      if (!caja) { location.href = C.foro + '/?crear=1'; return; }
+      if (matchMedia('(max-width: 760px)').matches) {
+        caja.classList.add('es-hoja');
+        if (!$('.hoja-fondo')) document.body.appendChild(el('div', { class: 'hoja-fondo', onclick: cerrarHoja }));
+      } else caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (caja.__abrir) caja.__abrir();
+    });
+  }
+  function cerrarHoja() {
+    const caja = $('[data-compositor]');
+    if (caja) caja.classList.remove('es-hoja');
+    const f = $('.hoja-fondo'); if (f) f.remove();
+  }
+
+  // ── El cuadro para responder (un tema) ──
+  function responder() {
+    const caja = $('[data-responder]');
+    if (!caja) return;
+    conYo((yo) => {
+      caja.textContent = '';
+      if (!yo.conectado) {
+        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, 'Entrá con tu cuenta de CV Chat para responder.'), el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')));
+        return;
+      }
+      if (C.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, '🔒 Este tema está cerrado: no se puede responder.'))); return; }
+      const fotos = [];
+      let respondeA = null;
+      const cita = el('div', { class: 'cita-resp', hidden: true });
+      const texto = el('textarea', { class: 'comp-texto', rows: '2', maxlength: '20000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
+      const cajaFotos = el('div', { class: 'comp-fotos' });
+      const sel = selectorFotos(cajaFotos, fotos);
+      const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Responder');
+      const msg = el('div', { class: 'comp-aviso', role: 'status' });
+      let mandando = false;
+      const listo = () => { boton.disabled = (!texto.value.trim() && !fotos.length) || mandando; };
+      texto.addEventListener('input', () => { crecer(texto); listo(); });
+      texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
+      texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); boton.click(); } });
+      cajaFotos.addEventListener('fotos', listo);
+      boton.addEventListener('click', async () => {
+        if (boton.disabled) return;
+        mandando = true; listo();
+        msg.className = 'comp-aviso'; msg.textContent = fotos.length ? 'Subiendo las fotos…' : 'Mandando…';
+        try {
+          await pedir('responder', { tema: C.tema, texto: texto.value, fotos: fotos.slice(), respondeA });
+          const pag = Math.max(1, Math.ceil((Number(C.respuestas || 0) + 1) / Number(C.porPagina || 40)));
+          location.href = C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final';
+        } catch (err) {
+          mandando = false; listo();
+          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
+          msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+        }
+      });
+      caja.append(avatar(yo), el('div', { class: 'resp-area' }, cita, texto, cajaFotos,
+        el('div', { class: 'resp-fila' }, el('span', { class: 'como', html: 'Respondés como <b></b>' }), el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, boton), msg));
+      $('.como b', caja).textContent = yo.nombre || yo.usuario || '';
+      // "Responder" en una respuesta: queda marcada como respuesta a esa
+      caja.__citar = (id, autor) => {
+        respondeA = id;
+        cita.hidden = false; cita.textContent = '';
+        cita.append(document.createTextNode('Respondiendo a '), el('b', null, autor || 'esa respuesta'), el('button', { type: 'button', title: 'No responder a esa', 'aria-label': 'No responder a esa', onclick: () => { respondeA = null; cita.hidden = true; } }, '✕'));
+        caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        texto.focus();
+      };
+    });
+  }
+
+  // ── Me gusta (temas) y 👍 (respuestas) ──
+  const mios = new Set();
+  function pintarMg(sel, n, mio) {
+    for (const b of $$(sel)) { b.dataset.n = String(n); b.classList.toggle('mio', !!mio); const s = $('span', b); if (s) s.textContent = num(n); }
+  }
+  async function meGusta(b) {
+    const id = Number(b.dataset.megusta);
+    const sel = `[data-megusta="${id}"]`;
+    const antes = Number(b.dataset.n || 0), eraMio = mios.has('t' + id);
+    const valor = eraMio ? 0 : 1;
+    pintarMg(sel, Math.max(0, antes + (valor ? 1 : -1)), !!valor);
+    valor ? mios.add('t' + id) : mios.delete('t' + id);
+    try {
+      const r = await pedir('megusta', { tema: id, valor }, 30000);
+      if (typeof r.likes === 'number') pintarMg(sel, r.likes, r.mine === 1);
+      r.mine === 1 ? mios.add('t' + id) : mios.delete('t' + id);
+    } catch (err) {
+      pintarMg(sel, antes, eraMio); eraMio ? mios.add('t' + id) : mios.delete('t' + id);
+      if (sinSesion(err)) return irAEntrar();
+      aviso(enCastellano(err.message));
+    }
+  }
+  async function reaccion(b) {
+    const id = Number(b.dataset.reaccion);
+    const antes = Number(b.dataset.n || 0), eraMio = mios.has('r' + id);
+    pintarMg(`[data-reaccion="${id}"]`, Math.max(0, antes + (eraMio ? -1 : 1)), !eraMio);
+    eraMio ? mios.delete('r' + id) : mios.add('r' + id);
+    try { await pedir('reaccion', { mensaje: id, emoji: '👍', quitar: eraMio }, 30000); } catch (err) {
+      pintarMg(`[data-reaccion="${id}"]`, antes, eraMio); eraMio ? mios.add('r' + id) : mios.delete('r' + id);
+      if (sinSesion(err)) return irAEntrar();
+      aviso(enCastellano(err.message));
+    }
+  }
+
+  // ── Compartir ──
+  let menu = null;
+  function cerrarMenu() { if (menu) { menu.remove(); menu = null; } }
+  function compartir(b) {
+    const url = b.dataset.compartir, titulo = b.dataset.titulo || document.title;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: titulo, url }).catch(() => {}); return; }
+    if (menu) { const era = menu.__de === b; cerrarMenu(); if (era) return; }
+    const ir = (u) => { window.open(u, '_blank', 'noopener,width=640,height=560'); cerrarMenu(); };
+    const it = (fondo, icono, txt, fn) => el('button', { class: 'mc-it', type: 'button', onclick: fn }, el('span', { class: 'mc-ic', style: 'background:' + fondo, html: icono }), txt);
+    const t = encodeURIComponent(titulo), u = encodeURIComponent(url);
+    menu = el('div', { class: 'menu-comp', role: 'menu' },
+      it('#2f3136', ICO.link, 'Copiar enlace', () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => aviso('Enlace copiado')).catch(() => { prompt('Copiá el enlace:', url); }); cerrarMenu(); }),
+      it('#000', ICO.x, 'Compartir en X', () => ir('https://x.com/intent/post?text=' + t + '&url=' + u)),
+      it('#25d366', ICO.wa, 'WhatsApp', () => ir('https://wa.me/?text=' + encodeURIComponent(titulo + ' ' + url))),
+      it('#229ed9', ICO.tg, 'Telegram', () => ir('https://t.me/share/url?url=' + u + '&text=' + t)),
+      it('#1877f2', ICO.fb, 'Facebook', () => ir('https://www.facebook.com/sharer/sharer.php?u=' + u)));
+    menu.__de = b;
+    document.body.appendChild(menu);
+    const r = b.getBoundingClientRect();
+    const ancho = menu.offsetWidth, alto = menu.offsetHeight;
+    let left = r.right - ancho + window.scrollX, top = r.bottom + 8 + window.scrollY;
+    if (left < 8) left = 8;
+    if (r.bottom + 8 + alto > window.innerHeight) top = r.top - alto - 8 + window.scrollY;
+    menu.style.left = left + 'px'; menu.style.top = top + 'px';
+    const primero = $('.mc-it', menu); if (primero) primero.focus();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarMenu(); cerrarHoja(); } });
+
+  // ── Los fijados: ocultarlos (se recuerda cuales) y ver los otros ──
+  function fijados() {
+    const f = $('[data-fijados]');
+    if (!f) return;
+    let ocultos = '';
+    try { ocultos = localStorage.getItem('cvforo_fijados_ocultos') || ''; } catch { /* sin guardar */ }
+    if (ocultos && ocultos === f.dataset.fijados) f.hidden = true;
+    const otros = $('.fij-otros', f), mas = $('[data-fijados-mas]', f);
+    if (mas && otros) mas.addEventListener('click', (e) => { e.stopPropagation(); otros.hidden = !otros.hidden; mas.setAttribute('aria-expanded', String(!otros.hidden)); });
+    document.addEventListener('click', (e) => { if (otros && !otros.hidden && !f.contains(e.target)) { otros.hidden = true; if (mas) mas.setAttribute('aria-expanded', 'false'); } });
+    const x = $('[data-fijados-cerrar]', f);
+    if (x) x.addEventListener('click', () => { f.hidden = true; try { localStorage.setItem('cvforo_fijados_ocultos', f.dataset.fijados); } catch { /* sin guardar */ } });
+  }
+
+  // ── Todo junto ──
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar]');
+    if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
+    if (t.matches('[data-compartir]')) { e.preventDefault(); e.stopPropagation(); compartir(t); return; }
+    cerrarMenu();
+    if (t.matches('[data-crear]')) { e.preventDefault(); abrirCompositor(); return; }
+    e.preventDefault();
+    conYo((yo) => {
+      if (!yo.conectado) { irAEntrar(); return; }
+      if (t.matches('[data-megusta]')) meGusta(t);
+      else if (t.matches('[data-reaccion]')) reaccion(t);
+      else if (t.matches('[data-citar]')) { const c = $('[data-responder]'); if (c && c.__citar) c.__citar(Number(t.dataset.citar), t.dataset.autor); }
+    });
+  });
+
+  conYo((yo) => {
+    // "Mis publicaciones"
+    const mias = $('[data-mias]');
+    if (mias && yo.conectado && yo.usuario) {
+      mias.href = '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase());
+      mias.hidden = false;
+      if (C.autor && C.autor === String(yo.usuario).toLowerCase()) { mias.classList.add('activo'); const ini = $('.nav .item'); if (ini && ini !== mias) ini.classList.remove('activo'); }
+    }
+    // Con la sesion, la pagina puente se va abriendo de a poco (asi publicar y los me gusta andan al toque)
+    if (yo.conectado && (C.vista === 'feed' || C.vista === 'tema')) {
+      const ya = () => abrirPuente().catch(() => {});
+      setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(ya, { timeout: 5000 }) : ya()), 2500);
+    }
+  });
+  compositor();
+  responder();
+  fijados();
+  // Recien publicado: la direccion queda limpia (sin ?nuevo=1) y, si vino de "Crear publicación" de otra pagina, el cuadro
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('nuevo') || u.searchParams.has('crear')) {
+      const crear = u.searchParams.has('crear');
+      u.searchParams.delete('nuevo'); u.searchParams.delete('crear');
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+      if (crear) abrirCompositor();
+    }
+  } catch { /* nada */ }
+})();

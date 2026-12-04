@@ -197,3 +197,16 @@ html:is(.cv-en-foro, .cv-foro-en-chat) select { background-color: #1e1e22 !impor
 .cv-barra__monedas-ir { display: block; padding: 10px 14px; border-top: 1px solid #3a3c3b; color: #f0c35a !important; font-size: 13px; font-weight: 700; text-decoration: none !important; }
 .cv-barra__monedas-ir:hover { background: #333534; }
 @media (max-width: 560px) { .cv-barra__monedas-panel { position: fixed; left: 8px; right: 8px; top: 44px; width: auto; } }
+/* En el celular, los enlaces en un menu (☰ y el nombre de la seccion): no entraban y habia que deslizarlos */
+.cv-barra__hamb { display: none; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: #c9c7c6; cursor: pointer; font: 700 14px/1 Helvetica, Arial, Verdana, sans-serif; }
+.cv-barra__hamb:hover { color: #fff; }
+@media (max-width: 640px) {
+  .cv-barra__hamb { display: inline-flex; }
+  .cv-barra .cv-barra__links { display: none; position: absolute; left: 0; top: 44px; z-index: 1001; flex-direction: column; align-items: stretch; gap: 0; min-width: 230px; padding: 6px 0; overflow: visible;
+    background: #2b2d2c; border: 1px solid #3a3c3b; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); -webkit-mask-image: none; mask-image: none; }
+  .cv-barra .cv-barra__links.is-abierto { display: flex; }
+  .cv-barra .cv-barra__links .cv-barra__link { display: block; margin: 0; padding: 0 18px; font-size: 15px; line-height: 42px; }
+  .cv-barra .cv-barra__links .cv-barra__link.cv-barra__marca { display: block; font-size: 11px; color: #7d7b7a !important; }
+  .cv-barra .cv-barra__links .cv-barra__link.is-actual { box-shadow: inset 3px 0 0 #ee2d6f; }
+  .cv-barra .cv-barra__links .cv-barra__link:hover { background: #3a3c3b; }
+}
