@@ -452,6 +452,9 @@ router.post('/guest-login', authLimiter, async (req, res) => {
  * Every step is best-effort; none of it is worth failing a signup over.
  */
 function provisionNewUser(db, userId, username, io, { welcome = true } = {}) {
+  // CV Chat: la cuenta nueva entra desde ya a todos los canales abiertos (las categorias del foro, #bienvenida y #monedas
+  // de la Guia...): src/foro.js unirAlForo. Antes recien entraba al abrir el chat por primera vez
+  try { require('./foro').unirAlForo(db, userId); } catch (err) { console.warn('[provision] canales abiertos:', err.message); }
   // Auto-assign roles flagged as auto_assign to new users
   try {
     const autoRoles = db.prepare("SELECT id FROM roles WHERE auto_assign = 1 AND scope = 'server'").all();

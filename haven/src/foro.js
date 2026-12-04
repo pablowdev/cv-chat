@@ -286,11 +286,14 @@ function nombresDurmientes(db) {
   return mapa;
 }
 
-// ── El foro es de todos ──
-// Cada cuenta (no los invitados) entra sola, una vez, a las categorias abiertas del foro (canales foro publicos y sin
-// rol), tambien a las que se agreguen despues; si sale de alguna, no se la vuelve a meter (foro_unidos). Lo llama la
-// lista de canales de cada persona (src/socketHandlers/channelList.js), asi vale para todas las formas de crear una
-// cuenta (las nuevas entraban solo a los canales de Discord y no podian escribir en el foro).
+// ── El chat y el foro son de todos ──
+// Cada cuenta (no los invitados ni los bots) entra sola, una vez, a todos los canales abiertos (publicos, sin rol y con
+// el canal de arriba abierto): las categorias del foro y los canales propios publicos (#bienvenida y #monedas, que se
+// ven en la Guia, y el de SERVER STATS), tambien a los que se agreguen despues; si sale de alguno, no se la vuelve a
+// meter (foro_unidos). Lo llama la lista de canales de cada persona (src/socketHandlers/channelList.js) y el alta de una
+// cuenta (src/auth.js provisionNewUser), asi vale para todas las formas de crear una cuenta. Los canales que vienen de
+// Discord son privados y los da tools/puente/accesos.js. (Hasta el 4/12/2026 eran solo las categorias del foro:
+// #monedas la veian 3 personas y #bienvenida 131)
 let unidosLista = false;
 function unirAlForo(db, userId) {
   try {
@@ -298,9 +301,12 @@ function unirAlForo(db, userId) {
       db.exec('CREATE TABLE IF NOT EXISTS foro_unidos (user_id INTEGER NOT NULL, channel_id INTEGER NOT NULL, PRIMARY KEY (user_id, channel_id))');
       unidosLista = true;
     }
-    const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(userId);
-    if (!u || u.is_guest) return 0;
-    const faltan = db.prepare(`SELECT c.id, c.role_gate FROM channels c WHERE c.is_forum = 1 AND c.is_dm = 0 AND COALESCE(c.is_private, 0) = 0
+    const u = db.prepare('SELECT is_guest, is_bot FROM users WHERE id = ?').get(userId);
+    if (!u || u.is_guest || u.is_bot) return 0;
+    const faltan = db.prepare(`SELECT c.id, c.role_gate FROM channels c WHERE c.is_dm = 0 AND COALESCE(c.is_private, 0) = 0
+      AND (c.code_visibility IS NULL OR c.code_visibility != 'private')
+      AND (c.parent_channel_id IS NULL OR c.parent_channel_id IN (SELECT p.id FROM channels p WHERE COALESCE(p.is_private, 0) = 0
+        AND (p.code_visibility IS NULL OR p.code_visibility != 'private')))
       AND NOT EXISTS (SELECT 1 FROM foro_unidos f WHERE f.user_id = ? AND f.channel_id = c.id)`).all(userId)
       .filter((c) => { try { const g = c.role_gate ? JSON.parse(c.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; } });
     if (!faltan.length) return 0;

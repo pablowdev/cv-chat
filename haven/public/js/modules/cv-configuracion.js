@@ -207,7 +207,7 @@ cvTemprano('configuracion', function () {
     const box = refs.links;
     const token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
     const pedir = (u) => fetch(u, { headers: { Authorization: 'Bearer ' + token } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [st, fo, em, cf] = await Promise.all([pedir('/puente/api/estado'), pedir('/puente/api/foro/estado'), window.puenteEmail ? pedir('/puente/api/email/estado') : null, pedir('/puente/api/foro/cuenta')]);
+    const [st, em, cf] = await Promise.all([pedir('/puente/api/estado'), window.puenteEmail ? pedir('/puente/api/email/estado') : null, pedir('/puente/api/foro/cuenta')]);
     box.textContent = '';
     const caja = el('div', 'settings-section pas-cuentas');
     caja.appendChild(el('h5', 'settings-section-title', '🔗 Tus cuentas'));
@@ -223,17 +223,8 @@ cvTemprano('configuracion', function () {
     // La pagina: la misma cuenta que el chat
     const web = 'https://' + location.hostname.replace(/^chat\./, '');
     row(st && st.avatar, '🌐', 'Página y chat', '@' + (yo.username || '') + ' · la misma cuenta', true, 'Ver', () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
-    // El foro de CV Chat (desde diciembre de 2026): la cuenta del foro viejo unida a esta, o sumarla con un codigo que
-    // llega al mail del foro (clave.js)
-    if (cf && cf.disponible) {
-      if (cf.unida) row(cf.avatar, '💬', 'Foro', (cf.nombre || cf.usuario) + ' · lo tuyo del foro viejo (' + (cf.mensajes || 0) + ' mensajes) está en esta cuenta', true, 'Ver', () => { window.puenteForo && window.puenteForo.abrir(); });
-      else row(null, '💬', 'Foro', '¿Tenías cuenta en el foro viejo? Sumá lo que escribiste', false, 'Sumar', () => sumarForo(fillLinks));
-    } else if (fo && fo.disponible) {
-      // (el foro viejo: si no esta unida, la cuenta del foro se crea sola la primera vez que entra)
-      const ff = fo.foro && fo.foro.avatar && /^https:\/\//.test(fo.foro.avatar) ? fo.foro.avatar : null;
-      row(ff, '💬', 'Foro', fo.vinculado ? (fo.foro && fo.foro.usuario) + ' · la misma cuenta' : 'Sin unir · se crea sola al entrar al foro', !!fo.vinculado,
-        fo.vinculado ? 'Ver' : 'Unir', () => { location.href = '/puente/vincular'; });
-    }
+    // (El foro ya no sale como una cuenta: es parte de esta misma desde diciembre de 2026, el dueño el 4/12/2026. Lo que
+    // alguien escribio en el foro viejo con otro mail se suma en la linea de abajo)
     if (st && st.disponible) {
       row(st.vinculado && st.discord && st.discord.avatar, '🎮', 'Discord', st.vinculado ? '@' + (st.discord && st.discord.usuario) : 'Sin vincular · para recuperar tu historial', !!st.vinculado,
         st.vinculado ? 'Administrar' : 'Vincular', () => { location.href = '/puente/vincular'; });
@@ -245,6 +236,15 @@ cvTemprano('configuracion', function () {
     // La app de Android esta en prueba: "Mandar mi opinión" (opiniones.js)
     if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', 'App de Android (en prueba)', 'Contanos qué anda mal o qué mejorar', true, 'Opinar', () => window.puenteOpinion.abrir());
     box.appendChild(caja);
+    // Lo que alguien escribio en el foro viejo con otro mail (con el mismo, se sumo solo): sumarlo con un codigo que
+    // llega a ese mail (clave.js). No es una cuenta aparte: es traer esos mensajes a esta
+    if (cf && cf.disponible && !cf.unida) {
+      const f = el('div', 'pas-fila');
+      const t = el('div', 'pas-fila-texto');
+      t.append(el('b', null, '📜 ¿Escribías en el foro viejo?'), el('span', null, 'Si usabas otro mail, sumá lo que escribiste a esta cuenta.'));
+      const b = el('button', 'pas-boton', 'Sumar'); b.type = 'button'; b.addEventListener('click', () => sumarForo(fillLinks));
+      f.append(t, b); box.appendChild(f);
+    }
   }
 
   // Sumar la cuenta del foro viejo: el mail o el usuario del foro, el codigo que llega a ese mail, y listo
