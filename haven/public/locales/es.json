@@ -964,6 +964,8 @@
     "pinned_count": "Mensajes fijados",
     "uploading": "Subiendo...",
     "cancel_reply": "Cancelar respuesta",
+    "reply_ping_on": "Le llega una notificación al celular (si las tiene activadas). Tocá para no avisarle.",
+    "reply_ping_off": "Lo ve en CV Chat, pero no le llega notificación al celular. Tocá para avisarle.",
     "message_placeholder_commands": "Escribe un mensaje... (/ para comandos)",
     "gif_search_placeholder": "Buscar en GIPHY...",
     "powered_by_giphy": "Desarrollado por GIPHY",
