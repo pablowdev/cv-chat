@@ -274,6 +274,9 @@ function sheetDrag(sheet, opts) {
   const FILE_LINE = /^\[file:([^\]\n]+)\]\(\/uploads\/[^\s|)]+\|[^)\n]*\)$/;
   const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv|mkv|avi)$/i;
   function cleanReply(el) {
+    // La barra "Respondiendo a <strong>Nombre</strong>: ..." con el tema muestra solo el nombre (el resto
+    // queda oculto): se deja como viene, asi el nombre sigue en negrita
+    if (el.classList.contains('reply-bar-text') && el.querySelector(':scope > strong') && themeOn()) return;
     const raw = el.dataset.puenteRaw || el.textContent;
     if (!/\/uploads\/|\[file:|tenor\.com|giphy\.com|\.(jpe?g|png|gif|webp)\b/i.test(raw)) return;
     el.dataset.puenteRaw = raw;

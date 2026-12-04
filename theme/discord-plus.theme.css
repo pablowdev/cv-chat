@@ -3969,3 +3969,201 @@ html body #thread-panel:not(:has(#thread-image-queue-bar > *)) #thread-input:pla
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5'/%3E%3Cpath d='M12 19l-7-7 7-7'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 }
+
+/* ══ Responder, sugerencias y editar como en Discord (3/12) ═══════════════════════════════════════════
+   Haven trae estas piezas con su estilo: la barra de responder con la linea azul, la campanita y el texto del
+   mensaje; las listas de sugerencias de @ # : y / con la fila marcada en azul fuerte; la edicion con el borde
+   azul y los botones Guardar/Cancelar; las fotos por mandar en una franja aparte con el borde azul. Ahora: la
+   barra pegada arriba del cuadro de escribir ("Respondiendo a Nombre", el aviso como "@ SÍ / @ NO" y la ✕),
+   las listas del ancho del cuadro con titulo y la fila marcada en gris, la edicion en un cuadro oscuro con
+   "escape para cancelar • enter para guardar" abajo, y las fotos por mandar adentro del cuadro. */
+
+/* -- Barra de responder (canal, hilo y ventanita de mensajes directos) y la de "Editando mensaje" del celu -- */
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar, #puente-editando) {
+  align-items: center; justify-content: flex-start; gap: 0.25rem; min-height: 2.125rem; box-sizing: border-box;
+  padding: 0.125rem 0.375rem 0.125rem 1rem; background: #121214; border: 0; color: #b5bac1;
+  font-size: 0.875rem; line-height: 1.125rem;
+}
+html body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text, #puente-editando .reply-bar-text) {
+  order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #b5bac1;
+}
+/* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto (si el nombre no vino en negrita, se ve todo) */
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong) { font-size: 0 !important; }
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong)::before { content: 'Respondiendo a '; font-size: 0.875rem; }
+html[lang^="en"] body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong)::before { content: 'Replying to '; }
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong) > strong { font-size: 0.875rem; }
+html body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text) > strong { font-weight: 600; color: #fbfbfb; }
+/* La campanita de Haven (si a quien respondes le llega la notificacion) como el "@ SÍ / @ NO" de Discord */
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn {
+  order: 2; display: inline-flex; align-items: baseline; gap: 0.25rem; width: auto; height: auto; margin: 0; padding: 0.3125rem 0.375rem;
+  border: 0; border-radius: 0.25rem; background: transparent !important; color: #00a8fc; font-size: 0; font-weight: 700; cursor: pointer;
+}
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn > svg { display: none; }
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::before { content: '@'; font-size: 1rem; line-height: 1.125rem; }
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::after { content: 'SÍ'; font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"] { color: #949ba4; }
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'NO'; }
+html[lang^="en"] body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::after { content: 'ON'; }
+html[lang^="en"] body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'OFF'; }
+html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn:hover { filter: brightness(1.2); }
+/* La ✕ como el circulo con la cruz de Discord, separada del "@" por una rayita */
+html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x) {
+  order: 3; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 1.75rem; height: 1.75rem; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent !important; color: #b5bac1; font-size: 0 !important; cursor: pointer;
+}
+html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn) { margin-left: 0.5rem; }
+html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn)::before {
+  content: ''; position: absolute; left: -0.3125rem; top: 0.375rem; bottom: 0.375rem; width: 1px; background: #3f3e44; pointer-events: none;
+}
+html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x)::after {
+  content: ''; width: 1.125rem; height: 1.125rem; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x):hover { color: #dbdee1; }
+html body #puente-editando .reply-bar-text { color: #dbdee1; font-weight: 600; }
+/* PC: la barra va pegada arriba del cuadro de escribir, del mismo ancho, y el cuadro pierde sus puntas de arriba */
+@media (min-width: 769px) {
+  html body :is(#reply-bar, #puente-editando) { margin: 0 1rem; border-radius: 0.5rem 0.5rem 0 0; }
+  html body:has(#reply-bar:not([style*="none"])) #message-input-area::before,
+  html body:has(#image-queue-bar > *) #message-input-area::before { border-top-left-radius: 0; border-top-right-radius: 0; }
+  html body #thread-panel #thread-reply-bar { margin: 0 0.75rem; border-radius: 0.5rem 0.5rem 0 0; }
+  html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area { padding-top: 0 !important; }
+  html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area::before { top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+}
+/* Celu: una tira redondeada arriba de la fila de escribir */
+@media (max-width: 768px) {
+  html body :is(#reply-bar, #puente-editando, #thread-reply-bar) {
+    margin: 0.375rem 0.75rem 0; padding: 0.125rem 0.25rem 0.125rem 0.875rem; min-height: 2.25rem; border-radius: 0.75rem;
+    background: #252429; font-size: 0.8125rem;
+  }
+  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before,
+  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.8125rem; }
+}
+
+/* -- Listas de sugerencias de @miembros, #canales, :emojis:, /comandos (y las de personas y ferry) -- */
+html body :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
+  padding: 0 0.5rem 0.5rem; background: #1e1e22; border: 1px solid #29292d; border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); color: #dbdee1;
+}
+html body :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown):not(:is(#mention-dropdown, #channel-dropdown, #emoji-dropdown, #slash-dropdown)) { padding-top: 0.5rem; }
+/* Del ancho del cuadro de escribir, justo arriba (y arriba de la barra de responder, si esta) */
+html body #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
+  left: 1rem; right: 1rem; width: auto; min-width: 0; max-width: none; margin-bottom: 0.5rem;
+}
+html body:has(#reply-bar:not([style*="none"])) #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 2.625rem; }
+html body #thread-panel .thread-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
+  position: absolute; z-index: 1001; left: 0.75rem; right: 0.75rem; width: auto; min-width: 0; max-width: none; margin-bottom: 0.25rem;
+}
+html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 2.375rem; }
+@media (max-width: 768px) { html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 2.875rem; } }
+html body .dm-pip-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { left: 0.375rem; right: 0.375rem; width: auto; min-width: 0; max-width: none; }
+html body .editing :is(.message-content, .thread-msg-content) > :is(.mention-dropdown, .emoji-dropdown) { left: 0; right: 0; width: auto; min-width: 0; max-width: 40rem; margin-bottom: 0.375rem; }
+@media (max-width: 768px) {
+  html body #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { left: 0.5rem; right: 0.5rem; margin-bottom: 0.375rem; }
+  html body:has(#reply-bar:not([style*="none"])) #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 3rem; }
+}
+/* Titulo arriba, como en Discord */
+html body :is(#mention-dropdown, #channel-dropdown, #emoji-dropdown, #slash-dropdown)::before {
+  display: block; position: sticky; top: 0; z-index: 1; margin: 0 -0.5rem; padding: 0.75rem 1rem 0.5rem; background: #1e1e22;
+  color: #b5bac1; font-size: 0.75rem; font-weight: 700; line-height: 1rem; letter-spacing: 0.02em; text-transform: uppercase;
+}
+html body #mention-dropdown::before { content: 'Miembros'; }
+html body #channel-dropdown::before { content: 'Canales'; }
+html body #emoji-dropdown::before { content: 'Emojis'; }
+html body #slash-dropdown::before { content: 'Comandos'; }
+html[lang^="en"] body #mention-dropdown::before { content: 'Members'; }
+html[lang^="en"] body #channel-dropdown::before { content: 'Channels'; }
+html[lang^="en"] body #emoji-dropdown::before { content: 'Emoji'; }
+html[lang^="en"] body #slash-dropdown::before { content: 'Commands'; }
+/* Filas: la marcada (con las flechas o el mouse) en gris, no en azul */
+html body :is(.mention-item, .emoji-ac-item, .slash-item) {
+  display: flex; align-items: center; gap: 0.625rem; min-height: 2.25rem; box-sizing: border-box; padding: 0.375rem 0.5rem;
+  border: 0; border-radius: 0.25rem; background: transparent; color: #dbdee1; font-size: 0.9375rem; transition: none;
+}
+html body :is(.mention-item, .emoji-ac-item, .slash-item):is(:hover, .active) { background: #35343a; color: #fbfbfb; }
+@media (pointer: coarse) { html body :is(.mention-item, .emoji-ac-item, .slash-item) { min-height: 2.75rem; } }
+html body .mention-item strong { font-weight: 600; }
+html body .mention-item-handle { margin-left: auto; padding-left: 0.75rem; opacity: 1; color: #949ba4; font-size: 0.8125rem; }
+html body .emoji-ac-preview { width: 1.5rem; }
+html body .emoji-ac-preview img { width: 1.5rem !important; height: 1.5rem !important; object-fit: contain; display: block; }
+html body .emoji-ac-preview-char { font-size: 1.375rem; line-height: 1.5rem; }
+html body .emoji-ac-name { opacity: 1; font-size: 0.9375rem; }
+html body .emoji-ac-section { margin: 0.25rem -0.5rem 0; padding: 0.75rem 1rem 0.5rem; border-top: 1px solid #29292d; color: #b5bac1; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+html body .slash-cmd, html body :is(.slash-item:hover, .slash-item.active) .slash-cmd { color: #fbfbfb; font-weight: 600; min-width: 0; }
+html body .slash-args, html body :is(.slash-item:hover, .slash-item.active) .slash-args { color: #949ba4; font-style: normal; font-size: 0.8125rem; }
+html body .slash-desc { color: #949ba4; font-size: 0.8125rem; }
+
+/* -- Editar un mensaje en la PC: cuadro oscuro sin borde, el boton de emojis adentro a la derecha, y abajo
+      "escape para cancelar • enter para guardar" (los botones de Haven quedan como esos dos enlaces) -- */
+html body .editing:is(.message, .message-compact, [data-msg-id]) :is(.message-content, .thread-msg-content) { position: relative; padding-top: 0.25rem; }
+html body .edit-textarea {
+  display: block; box-sizing: border-box; padding: 0.6875rem 3rem 0.6875rem 1rem; background: #252429; border: 0 !important; border-radius: 0.5rem;
+  box-shadow: none !important; outline: none; color: #dbdee1; font-size: inherit; line-height: 1.375rem; max-height: 50vh;
+}
+html body .edit-textarea:focus { border: 0 !important; box-shadow: none !important; outline: none; }
+html body .pip-input-resizer.edit-resizer { height: 0.5rem; margin: 0; }
+html body .pip-input-resizer.edit-resizer::before { opacity: 0; background: #4e5058; }
+html body .pip-input-resizer.edit-resizer:hover::before { opacity: 1; background: #80848e; }
+html body .edit-actions {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; margin: 0.125rem 0 0; padding: 0; color: #dbdee1; font-size: 0.75rem; line-height: 1rem;
+}
+html body .edit-actions .edit-cancel-btn { order: 1; }
+html body .edit-actions::after { content: '•'; order: 2; }
+html body .edit-actions .edit-save-btn { order: 3; }
+html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn) {
+  padding: 0; margin: 0; border: 0; border-radius: 0; background: none !important; color: #00a8fc !important;
+  font: inherit; font-size: 0.75rem; font-weight: 400; text-transform: lowercase; cursor: pointer;
+}
+html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn):hover { text-decoration: underline; }
+@media (pointer: fine) {
+  html:is([lang^="es"], [lang^="en"]) body .edit-actions::before { content: 'escape para'; order: 0; }
+  html:is([lang^="es"], [lang^="en"]) body .edit-actions::after { content: '• enter para'; }
+  html[lang^="en"] body .edit-actions::before { content: 'escape to'; }
+  html[lang^="en"] body .edit-actions::after { content: '• enter to'; }
+}
+html body .edit-actions .edit-emoji-btn {
+  position: absolute; top: 0.25rem; right: 0.25rem; z-index: 1; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.5rem; height: 2.75rem; padding: 0; margin: 0; border: 0; border-radius: 0.25rem; background: transparent !important; color: #b5bac1; font-size: 0 !important; cursor: pointer;
+}
+html body .edit-actions .edit-emoji-btn::before {
+  content: ''; width: 1.375rem; height: 1.375rem; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 14s1.5 2 4 2 4-2 4-2'/%3E%3Ccircle cx='9' cy='10' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='15' cy='10' r='1.2' fill='black' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 14s1.5 2 4 2 4-2 4-2'/%3E%3Ccircle cx='9' cy='10' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='15' cy='10' r='1.2' fill='black' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html body .edit-actions .edit-emoji-btn:hover { color: #dbdee1; }
+
+/* -- Fotos y archivos por mandar: adentro del cuadro de escribir (PC) o arriba de la fila (celu), como tarjetas
+      grises; sin el borde azul de Haven (el de "elegida para etiquetas" solo si esa barra esta a la vista) -- */
+html body .image-queue-bar { gap: 0.75rem; padding: 0.75rem 0.75rem 0.625rem; background: transparent; border: 0; }
+html body .image-queue-thumb {
+  width: 4.5rem; height: 4.5rem; border: 0; border-radius: 0.375rem; background: #1e1e22; transition: none;
+}
+html body #image-queue-bar .image-queue-thumb { width: 7.5rem; height: 7.5rem; }
+html body .image-queue-thumb:hover, html body .image-queue-thumb.is-spoiler { border: 0; }
+html body .file-queue-chip { height: 2.75rem; padding: 0 2.25rem 0 0.75rem; border: 0; border-radius: 0.375rem; background: #1e1e22; color: #dbdee1; }
+html body .file-queue-chip:hover { border: 0; background: #232228; }
+html body:not(:has(#tag-queue-bar:not([style*="none"]))) :is(.image-queue-thumb, .file-queue-chip).is-active { outline: 0; }
+html body .image-queue-remove {
+  top: 0.25rem; right: 0.25rem; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; background: rgba(30, 30, 34, 0.92); color: #dbdee1; font-size: 1.125rem;
+}
+html body .image-queue-remove:hover { background: #f23f43; color: #fff; }
+html body .file-queue-chip .image-queue-remove { top: 50%; right: 0.5rem; }
+html body .image-queue-spoiler { left: 0.25rem; bottom: 0.25rem; width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; background: rgba(30, 30, 34, 0.92); }
+html body .image-queue-spoiler:hover { background: #35343a; }
+html body .image-queue-clear-all { align-self: center; padding: 0.375rem 0.75rem; border: 0; border-radius: 0.25rem; background: #35343a; color: #dbdee1; font-size: 0.8125rem; }
+html body .image-queue-clear-all:hover { background: #3f3e44; }
+@media (pointer: coarse) { html body .image-queue-remove { opacity: 1; } }
+@media (min-width: 769px) {
+  html body #image-queue-bar { margin: 0 1rem; background: #252429; border-bottom: 1px solid #2e2d33; border-radius: 0.5rem 0.5rem 0 0; }
+  html body:has(#reply-bar:not([style*="none"])) #image-queue-bar { border-radius: 0; }
+  html body #thread-panel #thread-image-queue-bar { margin: 0 0.75rem; background: #252429; border-bottom: 1px solid #2e2d33; border-radius: 0.5rem 0.5rem 0 0; }
+  html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) #thread-image-queue-bar { border-radius: 0; }
+  html body #thread-panel:has(#thread-image-queue-bar > *) .thread-input-area { padding-top: 0 !important; }
+  html body #thread-panel:has(#thread-image-queue-bar > *) .thread-input-area::before { top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+}
+@media (max-width: 768px) {
+  html body .image-queue-bar { padding: 0.5rem 0.75rem 0; }
+  html body #image-queue-bar .image-queue-thumb { width: 5.5rem; height: 5.5rem; border-radius: 0.5rem; }
+}
