@@ -34,6 +34,9 @@
 //    sigue publicado (si un moderador lo borra antes, no cobra). No paga el foro de archivo (tejemanejes). Entra en el
 //    tope suave del dia. Un tema o respuesta valido cuenta como dia activo (enseguida), y lo que recibis en el foro
 //    (respuestas y me gusta de otros) suma al podio de la semana.
+//    El foro nuevo (el de CV Chat, desde el 4/12/2026; el dueño: "conectá las monedas del foro nuevo") paga lo mismo,
+//    leido de sus canales: ver "El foro nuevo" mas abajo. Y los articulos utiles que aprueba un administrador, de 300 a
+//    1000 (foro-articulos.js).
 // Un mensaje vale si tiene 8 letras o 2 palabras (o un link o una imagen), no repite uno de los ultimos 5 de esa
 // persona y no llega a menos de 3 segundos del anterior. Los mensajes directos no cuentan.
 //
@@ -273,9 +276,10 @@ function liquidarSemana(lunes) {
   }
   const delForo = new Map();
   try {
-    for (const r of db.prepare("SELECT tipo, autor, receptor FROM puente_monedas_foro WHERE pagado >= 0 AND archivo = 0 AND t >= ? AND t < ? AND autor != receptor AND (tipo = 'like' OR es_tema = 0)").all(ini, fin)) {
-      const h = havenDeForo(r.receptor); if (!h) continue;
-      if (!delForo.has(h)) delForo.set(h, new Set()); delForo.get(h).add(r.tipo + ':' + r.autor);
+    for (const r of db.prepare("SELECT tipo, autor, receptor, haven FROM puente_monedas_foro WHERE pagado >= 0 AND archivo = 0 AND t >= ? AND t < ? AND autor != receptor AND (tipo = 'like' OR es_tema = 0)").all(ini, fin)) {
+      // (en lo del foro nuevo, haven = 1, el receptor ya es la cuenta de CV Chat)
+      const h = r.haven ? (esCuenta(r.receptor) ? Number(r.receptor) : null) : havenDeForo(r.receptor); if (!h) continue;
+      if (!delForo.has(h)) delForo.set(h, new Set()); delForo.get(h).add(r.tipo + ':' + (r.haven ? 'h' : '') + r.autor);
     }
   } catch (err) { warn('monedas fuentes: podio del foro:', err.message); }
   const gente = new Set([...dias.keys(), ...reac.keys(), ...resp.keys(), ...delForo.keys()]), puntaje = [];
@@ -408,6 +412,11 @@ async function liquidarCS16(lunes) {
 const havenDeForo = (fid) => { const r = db.prepare('SELECT haven_user_id u FROM puente_foro WHERE foro_user_id = ?').get(Number(fid)); return r ? r.u : null; };
 const temaValido = (p) => !p.archivo && p.es_tema && (p.largo >= REG.foro.temaLargo || p.foto);
 const respValida = (p) => !p.archivo && !p.es_tema && p.largo >= REG.foro.respLargo;
+// cuantos temas o respuestas se le pagaron por el dia en que los publico (no el dia del pago, que es despues)
+const foroPagados = (u, tipo, dia) => Number(leer(`foro-cuenta:${tipo}:${u}:${dia}`, 0));
+const foroSumado = (u, tipo, dia) => poner(`foro-cuenta:${tipo}:${u}:${dia}`, foroPagados(u, tipo, dia) + 1);
+// cuantos pagos hay con las claves que empiezan asi (los topes por tema o por semana)
+const clavesCon = (prefijo) => db.prepare('SELECT COUNT(*) n FROM puente_monedas_mov WHERE clave >= ? AND clave < ?').get(prefijo, prefijo + '￿').n;
 let lectorForo = null;
 function foroLector() { if (!lectorForo) lectorForo = require('./foro-lector.js'); return lectorForo; }
 
@@ -438,8 +447,8 @@ async function liquidarForo(ahora) {
     })();
     if (!d.mas) break;
   }
-  // 2. lo que ya tiene 24 h: si sigue publicado, se paga
-  const listos = db.prepare('SELECT * FROM puente_monedas_foro WHERE pagado = 0 AND t <= ? ORDER BY t LIMIT 400').all(ahora - RF.espera);
+  // 2. lo que ya tiene 24 h: si sigue publicado, se paga (lo del foro nuevo, haven = 1, lo paga liquidarForoNuevo)
+  const listos = db.prepare('SELECT * FROM puente_monedas_foro WHERE haven = 0 AND pagado = 0 AND t <= ? ORDER BY t LIMIT 400').all(ahora - RF.espera);
   if (listos.length) {
     const vivos = new Set();
     const nodos = [...new Set(listos.map((r) => r.nodo))];
@@ -449,10 +458,7 @@ async function liquidarForo(ahora) {
       for (const x of d.existen) vivos.add(Number(x));
     }
     const marcar = db.prepare('UPDATE puente_monedas_foro SET pagado = ? WHERE id = ?');
-    // cuantos temas o respuestas se le pagaron por el dia en que los publico (no el dia del pago, que es despues)
-    const pagados = (u, tipo, dia) => Number(leer(`foro-cuenta:${tipo}:${u}:${dia}`, 0));
-    const sumado = (u, tipo, dia) => poner(`foro-cuenta:${tipo}:${u}:${dia}`, pagados(u, tipo, dia) + 1);
-    const claves = (prefijo) => db.prepare("SELECT COUNT(*) n FROM puente_monedas_mov WHERE clave >= ? AND clave < ?").get(prefijo, prefijo + '￿').n;
+    const pagados = foroPagados, sumado = foroSumado, claves = clavesCon;
     for (const r of listos) {
       if (!vivos.has(r.nodo) || r.archivo) { marcar.run(-1, r.id); continue; }
       const dia = diaAR(r.t);
@@ -490,6 +496,92 @@ function liquidarPasoForo() {
   }
 }
 
+// ── El foro nuevo (el de CV Chat: sus temas y respuestas son mensajes de los canales is_forum) ──
+// Las mismas reglas que el foro viejo. Cada tema o respuesta nuevo, y cada "me gusta" a un tema (forum_votes), se anota
+// en puente_monedas_foro (haven = 1: autor y receptor son cuentas de CV Chat) y se paga a las 24 h si sigue publicado
+// (el largo y la foto se miran ahi, con lo que quedo despues de editar). Lo que ya paga el chat no se paga de nuevo:
+// los temas y respuestas cuentan como mensajes (dia activo, dias charlando) y los 👍 a las respuestas son reacciones
+// (las de la semana); por eso aca los me gusta son solo los de los temas. Lo que se paso del foro viejo (con sus
+// fechas) no paga: cuenta desde la primera vez que corre. Los temas largos entran a la lista de articulos para que un
+// administrador los apruebe (foro-articulos.js).
+const IMAGEN_FORO = /^\s*(?:spoiler-img:)?\/uploads\/[\w\-./]+\.(?:jpe?g|png|gif|webp|avif)\s*$/i;
+const tablaHay = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+function liquidarForoNuevo(ahora) {
+  const RF = REG.foro, A = require('./foro-articulos.js');
+  const foros = db.prepare('SELECT id FROM channels WHERE is_forum = 1').all().map((r) => Number(r.id));
+  if (!foros.length) return;
+  const enForo = `channel_id IN (${foros.join(',')})`;
+  // 1. desde donde (la primera vez: desde el ultimo mensaje que hay; lo de antes no se paga)
+  if (leer('foroh_msg', null) == null) {
+    const r = db.prepare('SELECT MAX(id) m FROM messages').get(), desde = Number((r && r.m) || 0);
+    poner('foroh_msg', desde); poner('foroh_desde', desde); poner('foroh_inicio', ahora);
+    log(`monedas fuentes: el foro nuevo paga desde el mensaje ${desde}`);
+    return;
+  }
+  const inicio = Number(leer('foroh_inicio', ahora));
+  const anotar = db.prepare(`INSERT OR IGNORE INTO puente_monedas_foro (id, tipo, nodo, tema, autor, receptor, es_tema, largo, foto, archivo, alta, t, haven)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 1)`);
+  const altaDe = (u) => { const r = db.prepare('SELECT created_at FROM users WHERE id = ?').get(Number(u)); return (r && r.created_at && msDeTexto(r.created_at)) || 0; };
+  const autorDe = db.prepare('SELECT user_id FROM messages WHERE id = ?');
+  const portada = tablaHay('foro_portadas') ? db.prepare('SELECT 1 FROM foro_portadas WHERE message_id = ?') : null;
+  const conFoto = (m) => String(m.content || '').split('\n').some((l) => IMAGEN_FORO.test(l)) || !!(!m.thread_id && portada && portada.get(m.id));
+  // los temas y respuestas nuevos (hasta el ultimo mensaje de ahora: lo que llegue despues tiene un numero mas alto)
+  const tope = Number((db.prepare('SELECT MAX(id) m FROM messages').get() || {}).m || 0);
+  const nuevos = db.prepare(`SELECT id, user_id, content, thread_id, created_at FROM messages WHERE id > ? AND id <= ? AND ${enForo}
+    AND created_at >= ? AND imported_from IS NULL AND is_webhook = 0 AND type = 'user' AND user_id IS NOT NULL ORDER BY id LIMIT 2000`)
+    .all(Number(leer('foroh_msg', 0)), tope, textoUTC(inicio - DIA));
+  db.transaction(() => {
+    for (const m of nuevos) {
+      const tema = Number(m.thread_id || m.id), esTema = !m.thread_id;
+      const receptor = esTema ? m.user_id : (autorDe.get(tema) || {}).user_id;
+      anotar.run('h:' + m.id, 'post', m.id, tema, m.user_id, receptor || 0, esTema ? 1 : 0, A.letras(m.content), conFoto(m) ? 1 : 0,
+        altaDe(m.user_id), msDeTexto(m.created_at) || ahora);
+    }
+    poner('foroh_msg', nuevos.length === 2000 ? nuevos[nuevos.length - 1].id : tope);
+  })();
+  // los me gusta a los temas (de los ultimos 3 dias; el mismo me gusta, sacado y vuelto a poner, se anota una vez)
+  if (tablaHay('forum_votes')) {
+    for (const v of db.prepare(`SELECT v.message_id, v.user_id, v.created_at, m.user_id receptor FROM forum_votes v JOIN messages m ON m.id = v.message_id
+        WHERE v.value = 1 AND v.created_at >= ? AND m.${enForo} AND m.thread_id IS NULL`).all(textoUTC(Math.max(inicio, ahora - 3 * DIA)))) {
+      anotar.run(`hv:${v.message_id}:${v.user_id}`, 'like', v.message_id, v.message_id, v.user_id, v.receptor || 0, 0, 0, 0, altaDe(v.user_id), msDeTexto(v.created_at) || ahora);
+    }
+  }
+  // 2. lo que ya tiene 24 h: si sigue publicado (y el me gusta sigue puesto), se paga
+  const listos = db.prepare('SELECT * FROM puente_monedas_foro WHERE haven = 1 AND pagado = 0 AND t <= ? ORDER BY t LIMIT 400').all(ahora - RF.espera);
+  const marcar = db.prepare('UPDATE puente_monedas_foro SET pagado = ? WHERE id = ?');
+  const msg = db.prepare(`SELECT id, user_id, content, thread_id FROM messages WHERE id = ? AND ${enForo}`);
+  const voto = tablaHay('forum_votes') ? db.prepare('SELECT 1 FROM forum_votes WHERE message_id = ? AND user_id = ? AND value = 1') : null;
+  for (const r of listos) {
+    const dia = diaAR(r.t), m = msg.get(r.nodo);
+    if (!m || (r.tipo === 'like' && !(voto && voto.get(r.nodo, r.autor)))) { marcar.run(-1, r.id); continue; }
+    if (r.tipo === 'post') {
+      const u = Number(r.autor), p = { es_tema: !!r.es_tema, largo: A.letras(m.content), foto: conFoto(m), archivo: false };
+      if (temaValido(p) && foroPagados(u, 'foro-tema', dia) < RF.temaDia) { foroSumado(u, 'foro-tema', dia); pagarConTope(u, dia, RF.tema, 'foro-tema', 'foro', 'foro-tema:h' + r.nodo, 'Tema nuevo en el foro'); }
+      if (respValida(p) && foroPagados(u, 'foro-respuesta', dia) < RF.respDia) { foroSumado(u, 'foro-respuesta', dia); pagarConTope(u, dia, RF.resp, 'foro-respuesta', 'foro', 'foro-respuesta:h' + r.nodo, 'Respuesta en el foro'); }
+      // a quien abrio el tema: una persona distinta (con cuenta de 7 dias o mas) que le respondio
+      const abrio = r.es_tema ? 0 : Number((autorDe.get(r.tema) || {}).user_id || 0);
+      if (abrio && abrio !== u && p.largo > 0 && r.t - r.alta >= RF.edad && clavesCon(`foro-respondido:h${r.tema}:`) < RF.respondidoTope) {
+        pagarConTope(abrio, dia, RF.respondido, 'foro-respondido', 'foro', `foro-respondido:h${r.tema}:${u}`, 'Te respondieron en el foro');
+      }
+    } else if (r.tipo === 'like') {
+      const h = Number(m.user_id || 0), lunes = lunesDe(r.t);
+      if (h && h !== Number(r.autor) && r.t - r.alta >= RF.edad && clavesCon(`foro-megusta:${h}:${lunes}:`) < RF.megustaTope) {
+        pagarConTope(h, dia, RF.megusta, 'foro-megusta', 'foro', `foro-megusta:${h}:${lunes}:h${r.autor}`, 'Le gustó a alguien lo que escribiste en el foro');
+      }
+    }
+    marcar.run(1, r.id);
+  }
+  // 3. temas fijados por un moderador (no por quien lo escribio), desde que paga
+  if (tablaHay('pinned_messages')) {
+    for (const x of db.prepare(`SELECT p.message_id, m.user_id FROM pinned_messages p JOIN messages m ON m.id = p.message_id
+        WHERE p.${enForo} AND m.thread_id IS NULL AND m.user_id IS NOT NULL AND m.user_id != p.pinned_by AND p.pinned_at >= ?`).all(textoUTC(inicio))) {
+      pagar(x.user_id, RF.destacado, 'foro-destacado', 'foro', 'foro-destacado:h' + x.message_id, 'Tu tema quedó destacado en el foro');
+    }
+  }
+  // 4. los temas largos, a la lista de articulos para aprobar
+  try { A.candidatos(ahora, Number(leer('foroh_desde', 0))); } catch (err) { warn('monedas fuentes: articulos:', err.message); }
+}
+
 // ── El ciclo ──
 let corriendo = false;
 async function ciclo(ahora = Date.now()) {
@@ -504,6 +596,7 @@ async function ciclo(ahora = Date.now()) {
     paso('marketplace', () => require('./monedas-mercado.js').liquidar(ahora, (u, dia) => db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(u, dia)));
     // el foro va aparte (si el lector no contesta, sigue lo demas) y antes de cerrar los dias
     try { await liquidarForo(ahora); } catch (err) { warn('monedas fuentes: foro:', err.message); }
+    paso('foro nuevo', () => liquidarForoNuevo(ahora));
     // los dias que ya terminaron (desde el primero sin liquidar)
     let dia = leer('dia', diaAR(ahora));
     while (dia < diaAR(ahora)) { const d = dia; paso('dia ' + d, () => liquidarDia(d)); dia = sumarDias(dia, 1); poner('dia', dia); }
@@ -538,10 +631,13 @@ function setup(ctx) {
       receptor INTEGER NOT NULL, es_tema INTEGER NOT NULL, largo INTEGER NOT NULL, foto INTEGER NOT NULL, archivo INTEGER NOT NULL, alta INTEGER NOT NULL,
       t INTEGER NOT NULL, pagado INTEGER NOT NULL DEFAULT 0);
     CREATE INDEX IF NOT EXISTS puente_monedas_foro_pend ON puente_monedas_foro (pagado, t);`);
+  // lo del foro nuevo (haven = 1: autor y receptor son cuentas de CV Chat, no del foro viejo)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('puente_monedas_foro') WHERE name = 'haven'").get()) db.exec('ALTER TABLE puente_monedas_foro ADD COLUMN haven INTEGER NOT NULL DEFAULT 0');
   require('./monedas-mercado.js').setup(ctx);
+  require('./foro-articulos.js').setup(ctx);
   if (process.env.MONEDAS_FUENTES === '0' || ctx.sinReloj) return;
   setTimeout(() => ciclo(), 60e3).unref?.();
   setInterval(() => ciclo(), 10 * 60e3).unref?.();
 }
 
-module.exports = { setup, ciclo, REG, curveballPendiente, resolverCurveball, _pagoSuave: pagoSuave, _repartirCS16: repartirCS16, _liquidarForo: liquidarForo, _liquidarPasoForo: liquidarPasoForo };
+module.exports = { setup, ciclo, REG, curveballPendiente, resolverCurveball, _pagoSuave: pagoSuave, _repartirCS16: repartirCS16, _liquidarForo: liquidarForo, _liquidarPasoForo: liquidarPasoForo, _liquidarForoNuevo: liquidarForoNuevo };

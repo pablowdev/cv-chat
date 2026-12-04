@@ -38,7 +38,7 @@
     'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Conversión del hotel', 'conversion-capa2': 'Conversión de Capa 2',
     'correccion': 'Corrección', 'hotel-compra': 'CV Hotel: compra', 'hotel-pintura': 'CV Hotel: pintura', 'hotel-regalia': 'CV Hotel: regalía',
     'hotel-aprobacion': 'CV Hotel: mueble aprobado', 'capa2-armeria': 'Capa 2: armería', 'capa2-encontrada': 'Capa 2: plata encontrada',
-    'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro',
+    'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'foro-articulo': 'Artículo premiado en el foro',
     'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace',
     'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)',
     'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo'
@@ -67,12 +67,12 @@
   })();
   function guardar() { try { sessionStorage.setItem(CLAVE, JSON.stringify(vista)); } catch (e) { /* sin almacenamiento */ } }
 
-  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen']];
+  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen'], ['articulos', 'Artículos']];
   function esTab(k) { return TABS.some(function (x) { return x[0] === k; }); }
   if (!esTab(vista.tab)) vista.tab = 'resumen';
 
   // ── Los datos: el resumen (siempre: tiene lo pendiente de las pestañas) y el de la parte que se mira ──
-  var datos = { res: null, mov: null, sal: null, ori: null };
+  var datos = { res: null, mov: null, sal: null, ori: null, art: null };
   var cuando = 0, intento = 0, fallo = '', cargando = false, nMov = 0, nOri = 0;
   function pedir(ruta) {
     return fetch(ruta, { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' })
@@ -90,16 +90,18 @@
     if (k === 'movimientos') { var s = ++nMov; return pedir(rutaMov()).then(function (d) { if (s === nMov) datos.mov = d; }); }
     if (k === 'saldos') return pedir(API + '/saldos').then(function (d) { datos.sal = d; });
     if (k === 'origen') { var s2 = ++nOri; return pedir(API + '/origen?periodo=' + encodeURIComponent(vista.ori.periodo)).then(function (d) { if (s2 === nOri) datos.ori = d; }); }
+    if (k === 'articulos') return pedir(ART).then(function (d) { datos.art = d; });
     return Promise.resolve();
   }
-  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : !!datos.ori; }
+  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : k === 'articulos' ? !!datos.art : !!datos.ori; }
   function mensajeDe(e) { return e === 403 ? 'Solo para administradores.' : e === 401 ? 'Se cerró tu sesión: volvé a entrar.' : 'No se pudo actualizar.'; }
   // aMano: lo pidio quien mira (el boton Actualizar): se pinta aunque este en un campo
   function cargar(aMano) {
     if (cargando) return;
     cargando = true; intento = Date.now();
     if (aMano) raiz.classList.add('c2-cargando');
-    Promise.all([pedir(API).then(function (d) { datos.res = d; cuando = Date.now(); }), traerParte(vista.tab)])
+    Promise.all([pedir(API).then(function (d) { datos.res = d; cuando = Date.now(); }), traerParte(vista.tab),
+      vista.tab === 'articulos' ? null : traerParte('articulos').catch(function () { /* (sin el numero en la pestaña) */ })])
       .then(function () { fallo = ''; }, function (e) { fallo = mensajeDe(e); })
       .then(function () {
         cargando = false; raiz.classList.remove('c2-cargando');
@@ -152,6 +154,9 @@
     repintarLista = null;
     raiz.appendChild(cabecera());
     raiz.appendChild(pestanas());
+    // (la pestaña que se ve, a la vista en la barra: en el celular no entran todas; solo se corre la barra, de costado)
+    var nav = raiz.querySelector('.ec-tabs'), act = nav && nav.querySelector('.ec-tab.activa');
+    if (act && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, act.offsetLeft + act.offsetWidth / 2 - nav.clientWidth / 2);
     var cuerpo = el('div', 'ec-cuerpo');
     cuerpo.appendChild(PARTES[vista.tab]());
     raiz.appendChild(cuerpo);
@@ -180,6 +185,12 @@
         var n = datos.res.descuadres, bd = el('span', 'ec-badge rojo', n > 99 ? '99+' : String(n));
         bd.title = plural(n, 'saldo no cierra', 'saldos no cierran') + ' con sus movimientos';
         b.appendChild(bd);
+      }
+      // los articulos del foro que esperan que alguien los apruebe
+      if (k === 'articulos' && datos.art && datos.art.pendientes) {
+        var na = datos.art.pendientes, ba = el('span', 'ec-badge azul', na > 99 ? '99+' : String(na));
+        ba.title = plural(na, 'artículo para aprobar', 'artículos para aprobar');
+        b.appendChild(ba);
       }
       nav.appendChild(b);
     });
@@ -566,7 +577,98 @@
     return frag;
   }
 
-  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen };
+
+  // ═════════ Artículos del foro (foro-articulos.js): los temas largos para aprobar y con cuánto se pagan ═════════
+  // Nada se paga solo: se elige el monto, se confirma y se paga enseguida (una vez por tema). Lo pagado no se quita.
+  var ART = '/puente/api/admin/foro-articulos';
+  var confirmando = null; // { id, monto }: el pago que se está por confirmar (sobrevive a la actualización sola)
+  function postArt(cuerpo) {
+    return fetch(ART, { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { return r.ok ? x : Promise.reject((x && x.error) || 'No se pudo.'); }); });
+  }
+  function decidirArt(b, cuerpo) {
+    b.disabled = true;
+    postArt(cuerpo).then(function (x) { confirmando = null; datos.art = x; pintar(true); },
+      function (e) { b.disabled = false; b.textContent = String(e).slice(0, 90); });
+  }
+  function filaArt(a) {
+    var d = datos.art, f = el('div', 'ec-fila ea-fila'); f.setAttribute('data-k', 'a' + a.id);
+    var izq = el('div', 'ec-fila-izq'), l1 = el('div', 'ec-l1');
+    var t = el('a', 'ea-titulo', a.titulo); t.href = a.url; t.target = '_blank'; t.rel = 'noopener'; t.title = 'Abrir el tema';
+    l1.appendChild(t);
+    if (a.origen === 'admin') l1.appendChild(el('span', 'ec-chip', 'Agregado a mano'));
+    if (!a.existe) l1.appendChild(el('span', 'ec-chip rojo', 'Ya no está'));
+    var p = [a.autor ? a.autor.nombre + (a.autor.usuario && a.autor.usuario !== a.autor.nombre ? ' (@' + a.autor.usuario + ')' : '') : 'sin cuenta'];
+    // (los de otro año, con el año: hay temas del foro viejo)
+    if (a.creado) p.push(new Date(a.creado).getFullYear() === new Date().getFullYear() ? fechaHora(a.creado) : new Date(a.creado).toLocaleDateString('es-AR'));
+    if (a.minutos) p.push(a.minutos + ' min de lectura');
+    p.push(plural(a.letras, 'letra', 'letras'), plural(a.respuestas, 'respuesta', 'respuestas'));
+    izq.append(l1, el('div', 'ec-l2', p.join(' · ')));
+    if (a.estado !== 'pendiente') {
+      izq.appendChild(el('div', 'ec-l2 ea-estado' + (a.estado === 'aprobado' ? ' si' : ''), (a.estado === 'aprobado' ? 'Pagado: ' + num(a.monto) + ' monedas' : 'No se paga') +
+        (a.resueltoPor ? ' · ' + a.resueltoPor : '') + (a.resueltoEn ? ' · ' + fechaHora(a.resueltoEn) : '')));
+    }
+    var der = el('div', 'ec-fila-der ea-acciones');
+    if (a.estado === 'pendiente') {
+      var sinPago = !a.existe || !a.autor || !a.autor.cuenta;
+      if (confirmando && confirmando.id === a.id && !sinPago) {
+        der.appendChild(el('span', 'ea-pregunta', '¿Pagar ' + num(confirmando.monto) + ' monedas a ' + a.autor.nombre + '?'));
+        var fila = el('div', 'ea-botones');
+        fila.append(boton('Sí, pagar', 'c2-btn ea-si', function (e) { decidirArt(e.currentTarget, { accion: 'aprobar', id: a.id, monto: confirmando.monto }); }),
+          boton('Cancelar', 'ec-mini', function () { confirmando = null; pintar(true); }));
+        der.appendChild(fila);
+      } else {
+        var montos = el('div', 'ea-botones');
+        d.montos.forEach(function (m) {
+          var b = boton(num(m), 'ec-mini ea-monto', function () { confirmando = { id: a.id, monto: m }; pintar(true); }, 'Aprobar con ' + num(m) + ' monedas');
+          b.disabled = sinPago; montos.appendChild(b);
+        });
+        montos.appendChild(boton('No', 'ec-mini', function (e) { decidirArt(e.currentTarget, { accion: 'no', id: a.id }); }, 'No se paga'));
+        der.appendChild(montos);
+        if (sinPago) der.appendChild(el('span', 'ec-l2 ea-msj', !a.existe ? 'El tema ya no está.' : 'Sin cuenta en CV Chat: no se le puede pagar.'));
+      }
+    } else if (a.estado === 'no') {
+      der.appendChild(boton('Reconsiderar', 'ec-mini', function (e) { decidirArt(e.currentTarget, { accion: 'reconsiderar', id: a.id }); }, 'Volver a la lista para aprobar'));
+    }
+    f.append(izq, der);
+    return f;
+  }
+  function parteArticulos() {
+    var d = datos.art, frag = document.createDocumentFragment();
+    var s = seccion('Artículos del foro', d ? (d.pendientes ? plural(d.pendientes, 'para aprobar', 'para aprobar') : 'Nada para aprobar') : '');
+    frag.appendChild(s);
+    if (!d) { s.appendChild(el('p', 'c2-sin', 'Cargando…')); return frag; }
+    s.appendChild(el('p', 'ea-nota', 'Los temas del foro con ' + num(d.largo) + ' letras o más entran solos a esta lista, y podés sumar cualquier otro con su link. ' +
+      'Nada se paga solo: elegís cuánto (' + d.montos.map(num).join(', ') + ' monedas) o decís que no. Se paga enseguida a quien lo escribió, una vez por tema, ' +
+      'y le llega un aviso. Lo pagado no se quita.' + (d.mes && d.mes.n ? ' Este mes: ' + plural(d.mes.n, 'artículo premiado', 'artículos premiados') + ', ' + num(d.mes.monedas) + ' monedas.' : '')));
+    var herr = el('div', 'ec-herr'), campo = el('input', 'c2-buscar ea-link'), msj = el('span', 'ec-l2 ea-msj');
+    campo.type = 'text'; campo.placeholder = 'Link de un tema del foro'; campo.autocomplete = 'off'; campo.spellcheck = false;
+    campo.setAttribute('aria-label', 'Link de un tema del foro para sumar a la lista');
+    var agregar = boton('Agregar a la lista', 'c2-btn', function () {
+      var v = campo.value.trim(); if (!v) { campo.focus(); return; }
+      agregar.disabled = true; msj.textContent = '';
+      postArt({ accion: 'agregar', tema: v }).then(function (x) {
+        campo.value = ''; campo.blur(); datos.art = x; pintar(true);
+        var m = raiz.querySelector('.ea-msj'); if (m) m.textContent = x.ya ? 'Ese tema ya estaba en la lista.' : 'Listo: está en la lista.';
+      }, function (e) { agregar.disabled = false; msj.textContent = String(e); });
+    });
+    campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') agregar.click(); });
+    herr.append(campo, agregar, msj);
+    s.appendChild(herr);
+    var pend = d.articulos.filter(function (a) { return a.estado === 'pendiente'; }), res = d.articulos.filter(function (a) { return a.estado !== 'pendiente'; });
+    var lista = el('div', 'ec-filas ec-principal');
+    if (!pend.length) lista.appendChild(el('p', 'c2-sin', 'No hay artículos esperando.'));
+    pend.forEach(function (a) { lista.appendChild(filaArt(a)); });
+    s.appendChild(lista);
+    if (res.length) {
+      var s2 = seccion('Resueltos', 'los últimos 60 días'), l2 = el('div', 'ec-filas');
+      res.forEach(function (a) { l2.appendChild(filaArt(a)); });
+      s2.appendChild(l2); frag.appendChild(s2);
+    }
+    return frag;
+  }
+
+  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen, articulos: parteArticulos };
 
   cargar(false);
   // cada 30 segundos, si se esta mirando (la pestaña a la vista); al volver a la pestaña, enseguida

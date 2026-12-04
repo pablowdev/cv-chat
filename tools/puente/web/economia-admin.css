@@ -97,3 +97,26 @@ details.ec-plegable[open] > summary { margin-bottom: 10px; }
   .ec-tabs { gap: 2px; }
   .ec-tab { padding: 0 8px; }
 }
+/* Artículos del foro (para aprobar) */
+.ec-badge.azul { background: #5865f2; color: #fff; }
+.ea-fila { cursor: default; }
+.ea-fila:hover { background: #232327; }
+.ea-titulo { color: var(--texto); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.ea-titulo:hover { text-decoration: underline; }
+.ea-titulo:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.ea-estado { margin-top: 2px; }
+.ea-estado.si { color: #57d38c; }
+.ea-acciones { gap: 6px; }
+.ea-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.ea-monto { font-variant-numeric: tabular-nums; }
+.ea-monto:disabled { opacity: 0.4; cursor: default; }
+.ea-pregunta { font-size: 0.8125rem; font-weight: 600; }
+.ea-si { min-height: 28px; }
+.ea-nota { margin: 0 0 12px; color: var(--apagado); font-size: 0.8125rem; line-height: 1.45; }
+.ea-link { flex: 1 1 260px; min-width: 0; }
+.ea-msj { white-space: normal; }
+@media (max-width: 560px) {
+  .ea-fila { grid-template-columns: minmax(0, 1fr); }
+  .ea-acciones { align-items: flex-start; text-align: left; }
+  .ea-botones { justify-content: flex-start; }
+}
