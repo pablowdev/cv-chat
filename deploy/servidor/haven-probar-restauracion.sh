@@ -42,11 +42,16 @@ age -d -i "$CLAVE" "$R/bajado/$CFG" | tar --zstd -xf - -C "$H"
 age -d -i "$CLAVE" "$R/bajado/$DB" | zstd -q -d -o "$H/haven-data/haven.db"
 chown "$(stat -c %u:%g "$H/haven-data")" "$H/haven-data/haven.db"
 for x in docker-compose.yml Caddyfile .env tools/puente/puente.js haven-data/.env caddy-data \
-         tema/discord-plus.theme.css tema/inter-latin-wght-normal.woff2 tema/inter-latin-ext-wght-normal.woff2 \
          bacity-datos bacity.env apps-firma; do
   [ -e "$H/$x" ] || falla "el respaldo no tiene $x"
 done
-echo "estan todos: docker-compose.yml, Caddyfile, .env, herramientas y puente, tema, certificados, Capa 2 y firma de Android"
+echo "estan todos: docker-compose.yml, Caddyfile, .env, herramientas y puente, certificados, Capa 2 y firma de Android"
+# (hasta el 4/12/2026 el aspecto era un tema montado desde tema/: los respaldos de antes lo traen y su compose lo monta)
+if grep -q "tema/discord-plus.theme.css" "$H/docker-compose.yml"; then
+  for x in tema/discord-plus.theme.css tema/inter-latin-wght-normal.woff2 tema/inter-latin-ext-wght-normal.woff2; do
+    [ -e "$H/$x" ] || falla "el respaldo no tiene $x"
+  done
+fi
 ( cd "$H/haven-data" && du -sh haven.db uploads )
 if [ -s "$R/bajado/$FDB" ]; then
   fin=$(age -d -i "$CLAVE" "$R/bajado/$FDB" | zstd -q -d -c | tail -n 1)
@@ -103,11 +108,14 @@ set --
 NOPT=$(awk '/^  [A-Za-z0-9_-]+:[ \t]*$/ { s = ($1 == "haven:") } /^[^ \t#]/ { s = 0 } s && /^ *- NODE_OPTIONS=/ { sub(/^ *- NODE_OPTIONS=/, ""); print; exit }' "$H/docker-compose.yml")
 if [ -n "$NOPT" ]; then set -- -e "NODE_OPTIONS=$NOPT"; fi
 if [ -n "$NOPT" ] && [ -f "$H/patches/import-timeout.js" ]; then set -- "$@" -v "$H/patches/import-timeout.js:/patches/import-timeout.js:ro"; fi
+# El tema montado, solo si el compose restaurado lo monta (respaldos de antes del 4/12/2026)
+if grep -q "tema/discord-plus.theme.css" "$H/docker-compose.yml"; then
+  set -- "$@" -v "$H/tema/discord-plus.theme.css:/app/themes/discord-plus.theme.css:ro" \
+    -v "$H/tema/inter-latin-wght-normal.woff2:/app/themes/inter-latin-wght-normal.woff2:ro" \
+    -v "$H/tema/inter-latin-ext-wght-normal.woff2:/app/themes/inter-latin-ext-wght-normal.woff2:ro"
+fi
 docker run -d --name $C --network $RED --env-file "$H/.env" -e PUENTE_PRUEBA=1 -e PORT=3000 -e HOST=0.0.0.0 -e FORCE_HTTP=true \
   "$@" -v "$H/haven-data:/data" -v "$H/tools:/tools" \
-  -v "$H/tema/discord-plus.theme.css:/app/themes/discord-plus.theme.css:ro" \
-  -v "$H/tema/inter-latin-wght-normal.woff2:/app/themes/inter-latin-wght-normal.woff2:ro" \
-  -v "$H/tema/inter-latin-ext-wght-normal.woff2:/app/themes/inter-latin-ext-wght-normal.woff2:ro" \
   "$IMG" >/dev/null
 i=0
 until [ "$(docker inspect -f '{{.State.Health.Status}}' $C 2>/dev/null)" = healthy ]; do
@@ -152,7 +160,10 @@ const ver = async (p, h, bien) => {
 (async () => {
   await ver("/api/health", null, (r) => r.status === 200);
   await ver("/app", null, (r, t) => r.status === 200 && /<html/i.test(t));
-  await ver("/themes/discord-plus.theme.css", null, (r, t) => r.status === 200 && t.length > 10000);
+  // El aspecto del chat: css/cv-chat.css (desde el 4/12/2026); en una imagen de antes, el tema montado
+  { const a = await fetch(B + "/css/cv-chat.css"); const t = a.status === 200 ? await a.text() : "";
+    if (t.length > 10000) console.log("ok   /css/cv-chat.css -> 200 (" + t.length + " bytes)");
+    else await ver("/themes/discord-plus.theme.css", null, (r, t2) => r.status === 200 && t2.length > 10000); }
   await ver("/puente/salud-respaldo", null, (r, t) => r.status === 200 && /respaldo/.test(t));
   const db = require("/app/node_modules/better-sqlite3")("/data/haven.db", { readonly: true });
   const u = db.prepare("SELECT id, username, display_name, password_version v FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1").get();

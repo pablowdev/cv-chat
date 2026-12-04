@@ -18,10 +18,8 @@ services:
       # arranca directamente (haven/src/cvchat.js), y las herramientas (tools/*.js, como el script de hilos y privados
       # que corre haven-hilos.timer)
       - ./tools:/tools
-      # Tema Discord+ (solo aspecto) y su fuente Inter, servidos desde /themes
-      - ./tema/discord-plus.theme.css:/app/themes/discord-plus.theme.css:ro
-      - ./tema/inter-latin-wght-normal.woff2:/app/themes/inter-latin-wght-normal.woff2:ro
-      - ./tema/inter-latin-ext-wght-normal.woff2:/app/themes/inter-latin-ext-wght-normal.woff2:ro
+      # (El aspecto del chat ya no es un tema montado aca: es haven/public/css/cv-chat.css, adentro de la imagen, desde
+      # el 4/12/2026)
     env_file: .env
     environment:
       - PORT=3000

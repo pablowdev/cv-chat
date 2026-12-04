@@ -817,22 +817,25 @@ _formatTimestampToken(seconds, style = 'f') {
   const date = new Date(seconds * 1000);
   if (Number.isNaN(date.getTime())) return null;
   const locale = this._timeLocale();
+  // CV Chat: las fechas largas como en Discord (D, f, F y el titulo), en castellano y con el mes en palabras: "7 de
+  // junio de 2026"; la corta (d), dd/mm/aaaa como todas las fechas del chat
+  const largo = (o) => new Intl.DateTimeFormat('es-AR', this._dtOpts(o)).format(date);
   let text;
   try {
     switch (style) {
       case 't': text = this._fmtTime(date, { timeStyle: 'short' }, locale); break;
       case 'T': text = this._fmtTime(date, { timeStyle: 'medium' }, locale); break;
       case 'd': text = this._fmtDate(date, { dateStyle: 'short' }, locale); break;
-      case 'D': text = this._fmtDate(date, { dateStyle: 'long' }, locale); break;
-      case 'F': text = this._fmtDateTime(date, { dateStyle: 'full', timeStyle: 'short' }, locale); break;
+      case 'D': text = largo({ dateStyle: 'long' }); break;
+      case 'F': text = largo({ dateStyle: 'full', timeStyle: 'short' }); break;
       case 'R': text = this._relativeTimestamp(date.getTime(), locale); break;
-      default:  text = this._fmtDateTime(date, { dateStyle: 'long', timeStyle: 'short' }, locale); break;
+      default:  text = largo({ dateStyle: 'long', timeStyle: 'short' }); break;
     }
   } catch { return null; }
   // The hover title always spells the instant out in full, so a relative or
   // time-only token can still be pinned down without asking the sender.
   let title = text;
-  try { title = this._fmtDateTime(date, { dateStyle: 'full', timeStyle: 'long' }, locale); } catch { /* keep the visible text */ }
+  try { title = largo({ dateStyle: 'full', timeStyle: 'long' }); } catch { /* keep the visible text */ }
   if (style === 'R') this._startTimestampTicker();
   return `<time class="chat-timestamp" datetime="${this._escapeHtml(date.toISOString())}" data-ts="${Math.trunc(seconds)}" data-tstyle="${this._escapeHtml(style)}" title="${this._escapeHtml(title)}">${this._escapeHtml(text)}</time>`;
 },
