@@ -245,7 +245,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -278,12 +278,13 @@ const ORDENES = {
   activos: 'actividad DESC, id DESC',
   populares: 'puntaje DESC, actividad DESC, id DESC',
 };
-function temasFeed(db, foros, { orden = 'nuevos', pagina = 1, autorId = null } = {}) {
+// autores: los de una persona (su pagina) o de las que sigue alguien ("Siguiendo")
+function temasFeed(db, foros, { orden = 'nuevos', pagina = 1, autores = null } = {}) {
   const ids = foros.map((f) => f.id);
-  if (!ids.length) return { total: 0, filas: [] };
+  if (!ids.length || (autores && !autores.length)) return { total: 0, filas: [] };
   const ph = ids.map(() => '?').join(',');
-  const deQuien = autorId ? ' AND m.user_id = ? AND m.persona_username IS NULL AND m.webhook_username IS NULL' : '';
-  const args = autorId ? [...ids, autorId] : ids;
+  const deQuien = autores ? ` AND m.user_id IN (${autores.map(() => '?').join(',')}) AND m.persona_username IS NULL AND m.webhook_username IS NULL` : '';
+  const args = autores ? [...ids, ...autores] : ids;
   // Populares: lo mas comentado y con mas me gusta de los ultimos cuatro meses (si hay poco, de siempre)
   let ventana = '';
   if (orden === 'populares') {
@@ -310,6 +311,32 @@ function masComentados(db, foros, cuantos = 5) {
   return db.prepare(`SELECT * FROM (SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM messages m
       WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0)
     ORDER BY respuestas DESC, id DESC LIMIT ?`).all(...ids, cuantos);
+}
+
+// Para seguir: quienes mas temas escribieron en el ultimo año (con cuenta), para el bloque de la derecha
+function paraSeguir(db, foros, cuantos = 6) {
+  const ids = foros.map((f) => f.id);
+  if (!ids.length) return [];
+  try {
+    return db.prepare(`SELECT u.id, u.username, COALESCE(u.display_name, u.username) AS nombre, u.avatar, COUNT(*) AS temas FROM messages m
+        JOIN users u ON u.id = m.user_id
+      WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0
+        AND m.persona_username IS NULL AND m.webhook_username IS NULL AND IFNULL(u.is_guest, 0) = 0
+        AND m.created_at >= datetime('now', '-365 days')
+      GROUP BY u.id ORDER BY temas DESC, MAX(m.id) DESC LIMIT ?`).all(...ids, cuantos);
+  } catch { return []; }
+}
+// A quienes sigue esta persona (seguir.js del puente)
+function seguidosDe(db, userId) {
+  try { return db.prepare('SELECT seguido FROM puente_seguir WHERE seguidor = ? LIMIT 2000').all(userId).map((r) => r.seguido); } catch { return []; }
+}
+// Cuantos siguen a esta persona
+function seguidoresDe(db, userId) {
+  try { return db.prepare('SELECT COUNT(*) AS n FROM puente_seguir WHERE seguido = ?').get(userId).n; } catch { return 0; }
+}
+// Quien es, por la cookie de la cuenta (cuenta.js del puente, la misma de la barra)
+function quienEs(req) {
+  try { const c = delPuente('cuenta.js'); return c && typeof c.userFromCookie === 'function' ? c.userFromCookie(req) : null; } catch { return null; }
 }
 
 // Los temas fijados de esos foros (la linea de arriba del feed), el ultimo primero
@@ -407,6 +434,7 @@ const I = {
   comp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   casa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>',
   yo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4 3.6-7 8-7s8 3 8 7v.5H4z" fill="currentColor"/></svg>',
+  gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 1a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM2 20c0-3.6 3.1-6 7-6s7 2.4 7 6v1H2zm15.4-6.2c2.7.3 4.6 2.2 4.6 4.7V21h-4v-1c0-2.4-.9-4.6-2.4-6.1z" fill="currentColor"/></svg>',
   mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
@@ -548,9 +576,10 @@ ${cuerpo}
 }
 
 // La columna de la izquierda: Inicio, Mis publicaciones (con la sesion) y las categorias
-function navHtml(foros, actual, { inicio = false } = {}) {
+function navHtml(foros, actual, { inicio = false, siguiendo = false } = {}) {
   return `<aside class="nav" aria-label="Secciones">
     <a class="item${inicio ? ' activo' : ''}" href="/">${I.casa}<span>Inicio</span></a>
+    <a class="item solo-sesion${siguiendo ? ' activo' : ''}" href="/siguiendo" data-siguiendo${siguiendo ? '' : ' hidden'}>${I.gente}<span>Siguiendo</span></a>
     <a class="item solo-sesion" href="/" data-mias hidden>${I.yo}<span>Mis publicaciones</span></a>
     <h3>Categorías</h3>
     ${foros.map((f) => `<a class="cat-item${actual && actual.id === f.id ? ' activo' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><span class="dot"></span><span>${esc(f.nombre)}</span></a>`).join('')}
@@ -562,13 +591,21 @@ function chipsHtml(foros, actual) {
   return `<nav class="chips-m" aria-label="Categorías"><a class="chip${!actual ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
     `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
 }
+// El boton Seguir (de una persona con cuenta): foroWeb.cliente.js lo esconde si es uno mismo y pone "Siguiendo"
+const botonSeguir = (usuario, clase = '') => (usuario ? `<button class="btn-seguir${clase ? ' ' + clase : ''}" type="button" data-seguir="${esc(String(usuario).toLowerCase())}">Seguir</button>` : '');
 function derechaHtml(db, foros, porId, s) {
   const top = masComentados(db, foros);
+  const gente = paraSeguir(db, foros);
   return `<aside class="der">
     ${top.length ? `<div class="bloque"><h3>Los más comentados</h3>${top.map((t) => {
       const f = porId.get(t.channel_id);
       return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t">${esc(tituloDe(t))}</div><div class="trend-n">${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
     }).join('')}</div>` : ''}
+    ${gente.length ? `<div class="bloque" data-para-seguir><h3>Para seguir</h3>${gente.map((g) => `<div class="persona" data-persona="${esc(String(g.username).toLowerCase())}">
+      <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s)}</a>
+      <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${esc(g.nombre)}</b><span>${num(g.temas)} ${g.temas === 1 ? 'tema' : 'temas'}</span></a>
+      ${botonSeguir(g.username)}
+    </div>`).join('')}</div>` : ''}
     <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
   </aside>`;
 }
@@ -584,27 +621,33 @@ function fijadoHtml(lista, porId) {
   </div>`;
 }
 
-// El feed: todos los foros, uno (una categoria) o lo de una persona
-function feedHtml(db, s, { foroActual = null, autor = null, orden = 'nuevos', pagina: pag = 1 }) {
+// El feed: todos los foros, uno (una categoria), lo de una persona o lo de las personas que sigue alguien
+// (siguiendo: { autores }, la pagina "Siguiendo", que no se guarda: es de cada uno)
+function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, orden = 'nuevos', pagina: pag = 1 }) {
   const foros = forosPublicos(db);
   const porId = new Map(foros.map((f) => [f.id, f]));
   const de = foroActual ? [foroActual] : foros;
-  const { total, filas } = temasFeed(db, de, { orden, pagina: pag, autorId: autor ? autor.id : null });
+  const autores = autor ? [autor.id] : siguiendo ? siguiendo.autores : null;
+  const { total, filas } = temasFeed(db, de, { orden, pagina: pag, autores });
   const paginasN = Math.max(1, Math.ceil(total / TEMAS_POR_PAGINA));
   if (pag > paginasN) return null;
   const ids = filas.map((t) => t.id);
   const votos = votesFor(db, 0, ids);
   const lecturas = lecturasDe(db, ids);
   const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas })).join('\n');
-  const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : '/';
+  const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
   const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
   const nombreAutor = autor ? (autor.display_name || autor.username) : '';
+  const seguidores = autor ? seguidoresDe(db, autor.id) : 0;
   const cabecera = foroActual
     ? `<header class="feed-cab"><h1><span class="dot" style="--c:${foroActual.color}"></span>${esc(foroActual.nombre)}</h1>${foroActual.descripcion ? `<p>${esc(foroActual.descripcion)}</p>` : ''}</header>`
-    : autor ? `<header class="feed-cab persona-cab">${avatarHtml(autor.avatar, nombreAutor, s, 'av grande')}<div><h1>${esc(nombreAutor)}</h1><p>@${esc(String(autor.username).toLowerCase())} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'}</p></div></header>`
-      : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
-  const vacio = autor ? 'Todavía no publicó nada en el foro.' : 'Todavía no hay temas acá. ¡Escribí el primero!';
-  const titulo = foroActual ? foroActual.nombre : autor ? `Publicaciones de ${nombreAutor}` : null;
+    : autor ? `<header class="feed-cab persona-cab">${avatarHtml(autor.avatar, nombreAutor, s, 'av grande')}<div class="persona-datos"><h1>${esc(nombreAutor)}</h1><p>@${esc(String(autor.username).toLowerCase())} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'} · <span data-seguidores="${esc(String(autor.username).toLowerCase())}">${num(seguidores)}</span> ${seguidores === 1 ? 'seguidor' : 'seguidores'}</p></div>${botonSeguir(autor.username)}</header>`
+      : siguiendo ? '<header class="feed-cab"><h1>Siguiendo</h1><p>Lo que publican las personas que seguís. Cuando publican algo nuevo, te avisamos en la campanita, en el celular y por mail.</p></header>'
+        : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
+  const vacio = autor ? 'Todavía no publicó nada en el foro.'
+    : siguiendo ? (siguiendo.autores.length ? 'Las personas que seguís todavía no publicaron nada.' : 'Todavía no seguís a nadie. Tocá "Seguir" en un tema o en la página de una persona.')
+      : 'Todavía no hay temas acá. ¡Escribí el primero!';
+  const titulo = foroActual ? foroActual.nombre : autor ? `Publicaciones de ${nombreAutor}` : siguiendo ? 'Siguiendo' : null;
   const extra = orden !== 'nuevos' ? `orden=${orden}` : '';
   return pagina(s, {
     titulo: titulo ? titulo + (pag > 1 ? ` (página ${pag})` : '') : (pag > 1 ? `Página ${pag}` : null),
@@ -612,20 +655,21 @@ function feedHtml(db, s, { foroActual = null, autor = null, orden = 'nuevos', pa
       : autor ? `Lo que publicó ${nombreAutor} en el foro de Círculo Vicioso.`
         : 'El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
     canonica: s.foro + dir + (extra || pag > 1 ? `?${[extra, pag > 1 ? `pagina=${pag}` : ''].filter(Boolean).join('&')}` : ''),
-    ld: !foroActual && !autor ? { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', url: s.foro + '/' } : null,
+    ld: !foroActual && !autor && !siguiendo ? { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', url: s.foro + '/' } : null,
+    sinIndice: !!siguiendo,
     datos: {
-      vista: 'feed', categoria: foroActual ? foroActual.code : null, autor: autor ? String(autor.username).toLowerCase() : null,
+      vista: 'feed', categoria: foroActual ? foroActual.code : null, autor: autor ? String(autor.username).toLowerCase() : null, siguiendo: !!siguiendo,
       foros: foros.map((f) => ({ code: f.code, nombre: f.nombre, slug: f.slug, color: f.color })),
     },
     clase: 'es-feed',
     cuerpo: `<div class="lay">
-  ${navHtml(foros, foroActual, { inicio: !foroActual && !autor })}
+  ${navHtml(foros, foroActual, { inicio: !foroActual && !autor && !siguiendo, siguiendo: !!siguiendo })}
   <main class="centro">
     ${chipsHtml(foros, foroActual)}
     ${cabecera}
     ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
-    <nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}</nav>
-    ${!autor && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
+    <nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}${!autor && !siguiendo ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>
+    ${!autor && !siguiendo && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
     ${posts || `<p class="vacio">${vacio}</p>`}
     ${paginas(pag, paginasN, dir, extra)}
   </main>
@@ -705,7 +749,7 @@ function temaHtml(db, s, t, f, pag) {
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
-    <div class="by1">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'by-av'))}${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}</div>
+    <div class="by1">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'by-av'))}${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${botonSeguir(t.usuario, 'chico')}</div>
     <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}</div>
   </div>
   ${acciones('barra-acc')}
@@ -893,6 +937,21 @@ function router() {
       if (!html) return enviar(req, res, noEsta(s), 404);
       enviar(req, res, html);
     } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
+  });
+
+  // Lo que publican las personas que sigue quien entro (por la cookie de la cuenta): es de cada uno, no se guarda
+  r.get('/siguiendo', (req, res) => {
+    const s = req.cvforo;
+    try {
+      const base = db();
+      const yo = quienEs(req);
+      const orden = ordenDe(req), pag = numeroPagina(req);
+      const html = feedHtml(base, s, { siguiendo: { autores: yo ? seguidosDe(base, yo.id) : [] }, orden, pagina: pag });
+      if (!html) return enviar(req, res, noEsta(s), 404);
+      res.removeHeader('X-Frame-Options');
+      res.set('Content-Security-Policy', politica(s));
+      res.status(200).type('html').set('Cache-Control', 'private, no-store').send(html);
+    } catch (err) { console.warn('[foro web] siguiendo:', err.message); res.status(500).end(); }
   });
 
   // Lo que publico una persona (por su usuario)

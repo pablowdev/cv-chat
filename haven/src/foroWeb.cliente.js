@@ -305,6 +305,44 @@
     }
   }
 
+  // ── Seguir a una persona (seguir.js del chat): sus temas nuevos avisan en la campanita, el celular y el mail ──
+  let seguidos = new Set();
+  function pintarSeguir(usuario, sigo) {
+    for (const b of $$(`[data-seguir="${CSS.escape(usuario)}"]`)) {
+      b.classList.toggle('sigo', !!sigo);
+      b.textContent = sigo ? 'Siguiendo' : 'Seguir';
+      b.setAttribute('aria-pressed', String(!!sigo));
+    }
+  }
+  function marcarSeguidos(yo) {
+    const mio = String(yo.usuario || '').toLowerCase();
+    for (const b of $$('[data-seguir]')) {
+      const u = b.dataset.seguir;
+      if (u === mio) { b.hidden = true; const fila = b.closest('[data-persona]'); if (fila) fila.hidden = true; continue; }
+      pintarSeguir(u, seguidos.has(u));
+      // (en "Para seguir" quedan los que todavia no sigue)
+      const fila = b.closest('[data-persona]'); if (fila && seguidos.has(u)) fila.hidden = true;
+    }
+    for (const bloque of $$('[data-para-seguir]')) if (!$$('[data-persona]', bloque).some((f) => !f.hidden)) bloque.hidden = true;
+  }
+  document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b) b.textContent = 'Dejar de seguir'; });
+  document.addEventListener('mouseout', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b && !b.contains(e.relatedTarget)) b.textContent = 'Siguiendo'; });
+  async function seguir(b) {
+    const usuario = b.dataset.seguir;
+    const quiero = !seguidos.has(usuario);
+    b.disabled = true;
+    try {
+      const r = await fetch(C.chat + '/puente/api/seguir', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario, seguir: quiero }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) { irAEntrar(); return; }
+      if (!r.ok) throw new Error(d.error || 'No se pudo.');
+      d.sigo ? seguidos.add(usuario) : seguidos.delete(usuario);
+      pintarSeguir(usuario, d.sigo);
+      for (const n of $$(`[data-seguidores="${CSS.escape(usuario)}"]`)) n.textContent = num(d.seguidores);
+      aviso(d.sigo ? 'Te vamos a avisar cuando publique algo nuevo.' : 'Ya no lo seguís.');
+    } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
+  }
+
   // ── Compartir ──
   let menu = null;
   function cerrarMenu() { if (menu) { menu.remove(); menu = null; } }
@@ -349,7 +387,7 @@
 
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar]');
+    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir]');
     if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
     if (t.matches('[data-compartir]')) { e.preventDefault(); e.stopPropagation(); compartir(t); return; }
     cerrarMenu();
@@ -357,13 +395,25 @@
     e.preventDefault();
     conYo((yo) => {
       if (!yo.conectado) { irAEntrar(); return; }
-      if (t.matches('[data-megusta]')) meGusta(t);
+      if (t.matches('[data-seguir]')) seguir(t);
+      else if (t.matches('[data-megusta]')) meGusta(t);
       else if (t.matches('[data-reaccion]')) reaccion(t);
       else if (t.matches('[data-citar]')) { const c = $('[data-responder]'); if (c && c.__citar) c.__citar(Number(t.dataset.citar), t.dataset.autor); }
     });
   });
 
   conYo((yo) => {
+    // "Siguiendo" sin la sesion: entrar
+    if (C.siguiendo && !yo.conectado) {
+      const v = $('.vacio');
+      if (v) { v.textContent = 'Entrá con tu cuenta de CV Chat para ver lo que publican las personas que seguís. '; v.append(el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')); }
+    }
+    // "Siguiendo" (en la columna y en las pestañas) y a quien sigue
+    if (yo.conectado) {
+      for (const a of $$('[data-siguiendo]')) a.hidden = false;
+      fetch(C.chat + '/puente/api/seguir', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null)
+        .then((d) => { seguidos = new Set((d && d.seguidos) || []); marcarSeguidos(yo); });
+    }
     // "Mis publicaciones"
     const mias = $('[data-mias]');
     if (mias && yo.conectado && yo.usuario) {

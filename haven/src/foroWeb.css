@@ -145,6 +145,20 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 .trend-c { color: color-mix(in srgb, var(--c) 82%, #fff); font-size: 12px; font-weight: 700; }
 .trend-t { margin: 2px 0; color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .trend-n { color: var(--apagado); font-size: 12.5px; }
+.persona { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-top: 1px solid var(--borde); }
+.persona-t { display: flex; flex-direction: column; min-width: 0; }
+.persona-t b { color: #fff; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.persona-t:hover b { text-decoration: underline; }
+.persona-t span { color: var(--apagado); font-size: 12.5px; }
+/* Seguir: blanco; "Siguiendo": con borde (y al pasar el mouse, "Dejar de seguir" en rojo) */
+.btn-seguir { flex: 0 0 auto; margin-left: auto; padding: 6px 15px; border: 1px solid #efeff1; border-radius: 999px; background: #efeff1; color: #111; font-weight: 800; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.btn-seguir:hover { background: #fff; }
+.btn-seguir.sigo { background: transparent; color: #efeff1; border-color: #4e5058; }
+.btn-seguir.sigo:hover { border-color: #f23f43; color: #f23f43; background: rgba(242, 63, 67, .08); }
+.btn-seguir.chico { margin-left: 4px; padding: 5px 13px; font-size: 12.5px; }
+.btn-seguir:disabled { opacity: .6; cursor: default; }
+.persona-cab .btn-seguir { margin-left: auto; align-self: center; }
+.persona-datos { min-width: 0; }
 .pie-der { padding: 4px 6px; color: #6f7178; font-size: 12.5px; }
 .pie-der a:hover { color: var(--texto-2); text-decoration: underline; }
 .fab { display: none; }

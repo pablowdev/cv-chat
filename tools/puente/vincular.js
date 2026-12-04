@@ -165,6 +165,8 @@ function setup(ctx) {
   wiki.setup({ db, log, warn, publicUrl, helpers: { json, send, readJson } });
   foroLector.setup({ db, log, warn, helpers: { json, sessionUser } });
   campana.setup({ db, io, log, warn, publicUrl });
+  // Seguir a una persona en el foro: sus temas nuevos avisan en la campanita, el celular y el mail (seguir.js)
+  try { require('./seguir.js').setup({ db, log, warn, publicUrl, helpers: { json, readJson, sessionUser } }); } catch (err) { warn('seguir: no arranco:', err.message); }
   dospasos.setup({ db, log, warn, email, dominio: () => cuenta.dominio(), appName });
   // Las cuentas sin contraseña conocida y entrar con un codigo por mail (despues del foro: lee puente_foro)
   clave.setup({ db, log, warn, email, appName, dominio: () => cuenta.dominio() });
@@ -1607,6 +1609,10 @@ async function handle(req, res) {
   }
   if (p.startsWith('/puente/api/invitacion/')) {
     const r = await require('./invitaciones.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
+  if (p === '/puente/api/seguir' || p === '/puente/seguir/baja') {
+    const r = await require('./seguir.js').handle(req, res, p, u);
     if (r !== false) return;
   }
   if (p.startsWith('/puente/api/cuenta/') || p === '/puente/cuenta/salir' || p === '/puente/cuenta/autorizar') {
