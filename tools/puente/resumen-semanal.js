@@ -1,7 +1,7 @@
 // "La semana en CV Chat": un mail los domingos, para la gente del club, con lo que paso en la semana. Lo arman
 // reglas fijas con datos que ya hay (sin IA), y cada persona ve solo lo de los canales que puede ver:
 //   - lo mas reaccionado de la semana en sus canales (actividad.js destacados)
-//   - los temas del foro con movimiento (foro-lector.js recientes)
+//   - los temas del foro con movimiento (haven/src/foroWeb.js recientes)
 //   - los juegos: cuantas partidas se jugaron entre gente del club y quien gano mas
 //   - lo ultimo del Marketplace (mercado.js ultimas) y cuantos se sumaron al club
 //
@@ -76,7 +76,7 @@ function destinatarios(semana) {
 async function comun() {
   const out = { foro: [], mercado: [], juegos: null, nuevos: 0 };
   const desde = Date.now() - 7 * DIA;
-  try { out.foro = (await require('./foro-lector.js').recientes(3)).slice(0, 3); } catch (err) { warn('resumen: foro:', err.message); }
+  try { out.foro = require('/app/src/foroWeb.js').recientes(db, 3); } catch (err) { warn('resumen: foro:', err.message); }
   try { out.mercado = require('./mercado.js').ultimas(3); } catch (err) { warn('resumen: mercado:', err.message); }
   try {
     const nombre = (id) => (db.prepare('SELECT COALESCE(display_name, username) n, IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(id) || {});

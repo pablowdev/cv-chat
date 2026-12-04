@@ -1452,4 +1452,16 @@ function puenteRouter() {
   return r;
 }
 
-module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios };
+// ── Para el puente ──────────────────────────────────────────
+// Los temas con movimiento mas reciente de los foros abiertos (como la pestaña Activos, sin los +18), para lo que se
+// muestra afuera del foro: la pantalla de entrar del chat (portada.js) y el mail del domingo (resumen-semanal.js).
+// Misma forma que tenian los del foro viejo: { tema, canal, autor, respuestas, url, ultimo (ms) }
+function recientes(db, cuantos = 5) {
+  const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f])), s = sitios();
+  return temasFeed(db, foros, { orden: 'activos' }).filas.slice(0, Math.min(10, Math.max(1, cuantos))).map((t) => {
+    const d = fechaDe(t.actividad);
+    return { tema: tituloDe(t), canal: (porId.get(t.channel_id) || {}).nombre || '', autor: t.autor, respuestas: t.respuestas, url: s.foro + dirTema(t), ultimo: d ? d.getTime() : null };
+  });
+}
+
+module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes };

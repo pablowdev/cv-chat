@@ -119,7 +119,8 @@ async function armar(db, io, warn) {
   // El Marketplace y el foro
   try { datos.mercado = require('./mercado.js').ultimas(6); } catch (err) { warn('portada: mercado:', err.message); }
   try {
-    datos.foro = (await require('./foro-lector.js').recientes(5)).map(t => ({ tema: t.tema, canal: t.canal, autor: t.autor, respuestas: t.respuestas, url: t.url, ultimo: t.ultimo || t.fecha }));
+    // (los del foro nuevo: haven/src/foroWeb.js; antes, del foro viejo)
+    datos.foro = require('/app/src/foroWeb.js').recientes(db, 5).map(t => ({ tema: t.tema, canal: t.canal, autor: t.autor, respuestas: t.respuestas, url: t.url, ultimo: t.ultimo }));
   } catch (err) { warn('portada: foro:', err.message); }
   return datos;
 }
