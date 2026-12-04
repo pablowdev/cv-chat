@@ -17094,7 +17094,9 @@ var puenteSinUbicacion = (function () {
       try { const p = typeof app._proxyMediaUrl === 'function' ? app._proxyMediaUrl(src) : src; if (p) new Image().src = p; } catch { /* sin imagen */ }
     }
   }
-  function poner(app, previas) {
+  // conFotos: tambien se bajan sus imagenes (no en los historiales que se piden de antemano, de canales que no se estan
+  // viendo: cv-cambio-rapido.js; ahi sus imagenes recien al entrar)
+  function poner(app, previas, conFotos = true) {
     if (!previas || typeof previas !== 'object') return;
     if (!app._linkPreviewCache) app._linkPreviewCache = new Map();
     const ahora = Date.now();
@@ -17102,7 +17104,7 @@ var puenteSinUbicacion = (function () {
     todas.forEach(([url, data], i) => {
       if (!data || typeof data !== 'object' || typeof url !== 'string') return;
       app._linkPreviewCache.set(url, { data, ts: ahora });
-      if (i >= todas.length - 8 && !(!data.title && !data.description && !data.text)) precargar(app, data); // las de los ultimos mensajes, que son los que se ven
+      if (conFotos && i >= todas.length - 8 && !(!data.title && !data.description && !data.text)) precargar(app, data); // las de los ultimos mensajes, que son los que se ven
     });
   }
   function enganchar() {
@@ -17113,7 +17115,8 @@ var puenteSinUbicacion = (function () {
     s.onevent = function (packet) {
       try {
         const d = packet && packet.data, p = d && EVENTOS.has(d[0]) && d[1];
-        if (p && p.puentePrevias) poner(app, p.puentePrevias);
+        const ajeno = !!(p && d[0] === 'message-history' && p.channelCode && app.currentChannel && p.channelCode !== app.currentChannel);
+        if (p && p.puentePrevias) poner(app, p.puentePrevias, !ajeno);
         if (p && (p.puenteEmbeds || p.puenteSinEmbed) && window.puenteEmbedsDatos) window.puenteEmbedsDatos(p.puenteEmbeds, p.puenteSinEmbed); // los de Discord (embeds.js)
       } catch (err) { console.warn('[puente] previas:', err); }
       return orig.apply(this, arguments);
