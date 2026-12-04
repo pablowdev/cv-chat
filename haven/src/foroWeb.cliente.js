@@ -298,6 +298,22 @@
   function abrirCompositor(cita) {
     abrirEditor(cita ? { cita } : null);
   }
+  // "Pasarlo al foro" (el cartel de los mensajes largos del chat, 4/12/2026): el chat que tiene a este foro en su marco
+  // pasa lo escrito por mensaje (postMessage; nada por la direccion) y el editor grande se abre con eso. Cuando ya quedo
+  // guardado como borrador, se le avisa al chat para que lo borre de su cuadro. Si el chat no contesta, el editor vacio
+  function pedirTextoAlChat() {
+    let listo = false;
+    const recibir = (e) => {
+      if (listo || e.origin !== C.chat || e.source !== window.parent || !e.data || e.data.cv !== 'texto') return;
+      listo = true; removeEventListener('message', recibir);
+      const texto = String(e.data.texto || '').slice(0, 50000);
+      if (!texto.trim()) { abrirCompositor(); return; }
+      abrirEditor({ texto, alGuardar: () => { try { window.parent.postMessage({ cv: 'texto-guardado' }, C.chat); } catch { /* sigue */ } } });
+    };
+    addEventListener('message', recibir);
+    try { window.parent.postMessage({ cv: 'quiero-texto' }, C.chat); } catch { /* abajo */ }
+    setTimeout(() => { if (!listo) { listo = true; removeEventListener('message', recibir); abrirCompositor(); } }, 4000);
+  }
   function cerrarHoja() {
     const caja = $('[data-compositor]');
     if (caja) caja.classList.remove('es-hoja');
@@ -839,9 +855,11 @@
       // (la cita: solo un enlace a un mensaje del chat o de Discord)
       let cita = u.searchParams.get('cita') || '';
       try { const c = new URL(cita); if (!((c.origin === C.chat && /^\/app/.test(c.pathname) && c.searchParams.get('message')) || /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/channels\/\d+\/\d+\/\d+$/.test(cita))) cita = ''; } catch { cita = ''; }
-      u.searchParams.delete('nuevo'); u.searchParams.delete('crear'); u.searchParams.delete('cita');
+      const conTexto = u.searchParams.get('texto') === '1' && window.parent !== window;
+      u.searchParams.delete('nuevo'); u.searchParams.delete('crear'); u.searchParams.delete('cita'); u.searchParams.delete('texto');
       history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
-      if (crear) abrirCompositor(cita || null);
+      if (crear && conTexto) pedirTextoAlChat();
+      else if (crear) abrirCompositor(cita || null);
     }
   } catch { /* nada */ }
 })();

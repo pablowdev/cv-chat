@@ -133,6 +133,74 @@ cvTemprano('foro', function () {
   }
   window.puenteForo = { abierto, abrir, cerrar, puedeCitar, citar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
 
+  // Un mensaje muy largo: un cartel arriba del cuadro sugiere escribirlo en el foro (el dueño, 4/12/2026: "quiero que
+  // cuando alguien esté escribiendo algo muy largo en cv chat, le aparezca un cartel sugiriendo escribirlo en el
+  // foro"). Desde 700 letras, en los canales comunes (no en los mensajes directos ni en el foro) y con cuenta (los
+  // invitados no publican en el foro). "Pasarlo al foro" abre el editor grande del foro con lo escrito: el foro se lo
+  // pide al chat por mensaje ('quiero-texto' / 'texto', nada por la direccion) y, cuando ya lo guardo como borrador,
+  // avisa ('texto-guardado'): recien ahi se borra del cuadro del chat. La ✕ lo esconde hasta que el cuadro quede
+  // vacio o se cambie de canal
+  const LARGO = 700, TOPE = 2000;
+  let paraElForo = null, cartelCerrado = false, tCartel = null;
+  function enCanalComun() {
+    const app = window.app;
+    if (window.name === 'cv-ventana' || !app || !app.user || app.user.isGuest) return false;
+    const ch = (app.channels || []).find(c => c && c.code === app.currentChannel);
+    return !!(ch && !ch.is_dm && !ch.is_group && !ch.is_forum);
+  }
+  function cartel() {
+    let c = byId('puente-largo');
+    if (c) return c;
+    const area = byId('message-input-area');
+    if (!area || !area.parentNode) return null;
+    c = el('div'); c.id = 'puente-largo'; c.hidden = true; c.setAttribute('role', 'status');
+    const ir = el('button', 'pl-ir', 'Pasarlo al foro'); ir.type = 'button';
+    ir.addEventListener('click', pasarAlForo);
+    const x = el('button', 'pl-x', '×'); x.type = 'button'; x.title = 'Ahora no'; x.setAttribute('aria-label', 'Cerrar el aviso');
+    x.addEventListener('click', () => { cartelCerrado = true; revisarLargo(); });
+    c.append(el('span', 'pl-texto'), ir, x);
+    area.parentNode.insertBefore(c, area);
+    return c;
+  }
+  function revisarLargo() {
+    const ta = byId('message-input');
+    const n = ta ? String(ta.value || '').trim().length : 0;
+    if (!n) cartelCerrado = false;
+    const ver = n >= LARGO && !cartelCerrado && enCanalComun();
+    const c = ver ? cartel() : byId('puente-largo');
+    if (c) {
+      if (ver) c.querySelector('.pl-texto').textContent = n >= TOPE - 100
+        ? '✍️ Un mensaje del chat llega hasta 2.000 letras. En el foro entra completo, queda como artículo con su link y da monedas.'
+        : '✍️ Está quedando largo. En el foro entra completo, queda como artículo con su link y da monedas.';
+      c.hidden = !ver;
+    }
+    // (mientras se ve, por si el cuadro se vacia sin avisar: al mandar el mensaje)
+    if (ver && !tCartel) tCartel = setInterval(revisarLargo, 1000);
+    else if (!ver && tCartel) { clearInterval(tCartel); tCartel = null; }
+  }
+  function pasarAlForo() {
+    const ta = byId('message-input');
+    const t = ta ? String(ta.value || '') : '';
+    if (!t.trim()) return;
+    paraElForo = t;
+    abrir('/?crear=1&texto=1');
+  }
+  // El foro ya lo tiene, guardado como borrador: se borra del cuadro (si no cambio mientras tanto)
+  function textoEnElForo() {
+    const ta = byId('message-input');
+    if (ta && paraElForo != null && ta.value === paraElForo) {
+      ta.value = '';
+      try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch { /* nada */ }
+    }
+    paraElForo = null;
+    revisarLargo();
+  }
+  // (en la PC se escribe en #puente-editor, que pasa lo escrito a #message-input: se mira despues)
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && (t.id === 'message-input' || t.id === 'puente-editor')) setTimeout(revisarLargo, 0);
+  }, true);
+
   function botones() {
     const mk = (cls) => {
       const b = el('button', cls + ' puente-fo-btn'); b.type = 'button'; b.title = 'Foro'; b.setAttribute('aria-label', 'Foro');
@@ -166,6 +234,8 @@ cvTemprano('foro', function () {
     // canal elegido; se noto el 4/12 al elegir un canal desde el menu del celular, abierto arriba del foro)
     // (cambiar de canal lo cierra: momento 'antes-de-cambiar', cv-base.js; antes, si la app no estaba, no se enganchaba)
     cvAl('antes-de-cambiar', () => { cerrar(); });
+    // (otro canal: el cartel de los mensajes largos se vuelve a mirar con lo que quede en el cuadro)
+    cvAl('antes-de-cambiar', () => { cartelCerrado = false; setTimeout(revisarLargo, 400); });
     // El foro (o la web) pide abrir los mensajes directos (su "Mensajes"), el Marketplace (el de aca) o el
     // chat, y dice que pagina se esta viendo
     window.addEventListener('message', (e) => {
@@ -186,6 +256,9 @@ cvTemprano('foro', function () {
         try { if (window.puenteJuegos) window.puenteJuegos.abrir(); } catch { /* sigue */ }
         return;
       }
+      // "Pasarlo al foro" (el cartel de los mensajes largos): el foro pide lo escrito y avisa cuando ya lo guardo
+      if (e.data.cv === 'quiero-texto') { if (e.origin === FORO && paraElForo != null) e.source.postMessage({ cv: 'texto', texto: paraElForo }, FORO); return; }
+      if (e.data.cv === 'texto-guardado') { if (e.origin === FORO) textoEnElForo(); return; }
       if (e.data.cv !== 'mensajes') return;
       cerrar();
       const b = document.querySelector('.puente-pc-dm, .puente-rail-dm'); if (b) b.click();

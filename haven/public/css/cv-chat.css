@@ -4451,3 +4451,29 @@ html body .image-queue-clear-all:hover { background: var(--cv-fondo-3f3e44); }
   html body .image-queue-bar { padding: 0.5rem 0.75rem 0; }
   html body #image-queue-bar .image-queue-thumb { width: 5.5rem; height: 5.5rem; border-radius: 0.5rem; }
 }
+
+/* -- El cartel de los mensajes largos (cv-foro-app.js, 4/12/2026): sugiere pasarlos al foro. Arriba del cuadro, como
+   "Respondiendo a"; en el celular, el boton abajo del texto -- */
+html body #puente-largo {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 2.125rem; box-sizing: border-box;
+  padding: 0.25rem 0.375rem 0.25rem 1rem; background: var(--cv-fondo-121214); color: var(--cv-texto-b5bac1);
+  font-size: 0.875rem; line-height: 1.125rem;
+}
+html body #puente-largo[hidden] { display: none; }
+html body #puente-largo .pl-texto { flex: 1 1 auto; min-width: 0; }
+html body #puente-largo .pl-ir {
+  flex: none; padding: 0.3125rem 0.75rem; border: 0; border-radius: 0.25rem; background: var(--cv-fondo-5865f2);
+  color: var(--cv-texto-fbfbfb); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+html body #puente-largo .pl-ir:hover { background: var(--cv-fondo-4752c4); }
+html body #puente-largo .pl-x {
+  flex: none; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 0.25rem; background: transparent;
+  color: var(--cv-texto-b5bac1); font-size: 1.25rem; line-height: 1; cursor: pointer;
+}
+html body #puente-largo .pl-x:hover { color: var(--cv-texto-fbfbfb); }
+@media (max-width: 768px) {
+  html body #puente-largo { flex-wrap: wrap; row-gap: 0.25rem; padding: 0.375rem 0.25rem 0.375rem 0.75rem; font-size: 0.8125rem; }
+  html body #puente-largo .pl-texto { order: 1; flex-basis: calc(100% - 2.5rem); }
+  html body #puente-largo .pl-x { order: 2; }
+  html body #puente-largo .pl-ir { order: 3; margin-left: auto; margin-right: 0.25rem; }
+}

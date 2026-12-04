@@ -318,6 +318,8 @@
     } else {
       if (C.categoria) cat.value = C.categoria;
       if (op.cita) texto.innerHTML = `<p>${esc(op.cita)}</p><p><br></p>`;
+      // (lo que se estaba escribiendo en el chat: "Pasarlo al foro")
+      else if (op.texto) texto.innerHTML = aHtml(op.texto);
     }
     // (siempre en parrafos: si queda vacio, uno vacio para seguir escribiendo)
     const sinParrafo = () => !texto.firstChild || (texto.childNodes.length === 1 && texto.firstChild.nodeName === 'BR');
@@ -563,6 +565,7 @@
       borrador = { id: (borrador && borrador.id) || 'b' + Date.now().toString(36), titulo: titulo.value.trim(), texto: aTexto(texto), categoria: cat.value, portada, en: Date.now() };
       const ok = guardarBorradores(yo, [borrador, ...lista]);
       estado.textContent = ok ? 'Borrador · Guardado' : 'Borrador · No se pudo guardar en este navegador';
+      return ok;
     }
     function cargar(b) {
       guardar();
@@ -704,7 +707,9 @@
     crecerTitulo();
     abierto = { ventana, enfocar: () => (resp || titulo.value ? texto : titulo).focus() };
     // (si no se esta editando y quedo un borrador sin terminar, se ofrece seguirlo)
-    if (!editando && !op.cita && !resp) {
+    // (con lo que vino del chat queda guardado como borrador enseguida, y recien ahi el chat lo borra de su cuadro)
+    if (op.texto && !editando && !resp && guardar() && typeof op.alGuardar === 'function') { try { op.alGuardar(); } catch { /* sigue */ } }
+    if (!editando && !op.cita && !op.texto && !resp) {
       const ult = leerBorradores(yo)[0];
       if (ult && Date.now() - ult.en < 7 * 86400e3) {
         const ofrecer = el('div', { class: 'ed-seguir' }, el('span', null, `Tenés un borrador: "${ult.titulo || 'Sin título'}" (${haceRato(ult.en)}).`),
