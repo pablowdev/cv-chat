@@ -79,7 +79,7 @@ cvTemprano('hoja-emojis', function () {
       t.className = 'emoji-tab puente-emoji-tab-frequent';
       t.title = 'Usados frecuentemente';
       t.textContent = '🕒';
-      t.addEventListener('click', (e) => { e.stopPropagation(); grid.scrollTo({ top: 0, behavior: 'smooth' }); });
+      t.addEventListener('click', (e) => { e.stopPropagation(); grid.scrollTo({ top: 0, behavior: cvDesplazamiento() }); });
       tabs.insertBefore(t, tabs.firstChild);
     }
   }

@@ -108,7 +108,17 @@ _searchToggle() {
 },
 
 // User-initiated close (the only real close).
-_searchClose() {
+// CV Chat: _searchClose pasa por aca: lo que hacen las partes de CV Chat antes (momento '_searchClose' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_searchClose:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _searchCloseHaven.
+_searchClose(...a) {
+  if (this._cvAvisar && this._cvAvisar('_searchClose', ...a) === false) return undefined;
+  const r = this._searchCloseHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_searchClose:listo', r, ...a);
+  return r;
+},
+
+_searchCloseHaven() {
   const key = this._searchContextKey();
   this._searchClearContext(key);
   document.getElementById('search-panel').style.display = 'none';
@@ -575,7 +585,17 @@ _sfpAppend(token) {
   this._searchRun(input.value.trim());
 },
 
-_searchRenderPanel() {
+// CV Chat: _searchRenderPanel pasa por aca: lo que hacen las partes de CV Chat antes (momento '_searchRenderPanel' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_searchRenderPanel:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _searchRenderPanelHaven.
+_searchRenderPanel(...a) {
+  if (this._cvAvisar && this._cvAvisar('_searchRenderPanel', ...a) === false) return undefined;
+  const r = this._searchRenderPanelHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_searchRenderPanel:listo', r, ...a);
+  return r;
+},
+
+_searchRenderPanelHaven() {
   const panel = document.getElementById('search-panel');
   const list  = document.getElementById('search-panel-list');
   const count = document.getElementById('search-panel-count');

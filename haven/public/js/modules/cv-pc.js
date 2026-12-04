@@ -576,7 +576,7 @@ cvTemprano('buscador-pc', function () {
     // Al cerrar la busqueda desde el panel, tambien se van las fichas
     if (typeof app._searchClose === 'function') {
       const origClose = app._searchClose;
-      app._searchClose = function (...a) { const r = origClose.apply(this, a); chips = []; drawChips(); return r; };
+            cvAl('_searchClose:listo', () => { chips = []; drawChips(); }); // (momento de cv-base.js)
     }
     box.append(lupa, x);
     // Con resultados, la columna de la derecha se ensancha (como el panel de Discord)

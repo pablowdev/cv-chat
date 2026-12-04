@@ -150,3 +150,23 @@ document.addEventListener('pointerdown', (ev) => {
 // La columna de la izquierda, siempre en el mismo orden: Foro, Juegos y Marketplace (la usan la parte del orden de la
 // columna y la de los atajos; estaba suelta en aviso.js)
 window.PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn'];
+
+// Preguntar con las ventanas de la app (con el aspecto de CV Chat), nunca con las del navegador: confirmar (si o no),
+// preguntar un texto (null si se cancela) y, cuando no se pudo copiar un enlace solo, mostrarlo para copiarlo a mano
+window.cvConfirmar = function cvConfirmar(mensaje, opciones) {
+  const a = window.app;
+  return a && typeof a._confirm === 'function' ? a._confirm(mensaje, opciones || {}) : Promise.resolve(false);
+};
+window.cvPreguntar = function cvPreguntar(titulo, mensaje, porDefecto) {
+  const a = window.app;
+  return a && typeof a._showPromptModal === 'function' ? a._showPromptModal(titulo, mensaje || '', porDefecto || '') : Promise.resolve(null);
+};
+window.cvCopiarAMano = function cvCopiarAMano(url) {
+  const a = window.app;
+  if (a && typeof a._showPromptModal === 'function') a._showPromptModal('Copiá el enlace', '', url);
+};
+// Desplazarse suave, salvo que se haya pedido menos movimiento (Accesibilidad: app._scrollBehavior)
+window.cvDesplazamiento = function cvDesplazamiento() {
+  const a = window.app;
+  return a && typeof a._scrollBehavior === 'function' ? a._scrollBehavior() : 'auto';
+};

@@ -233,7 +233,17 @@ _lightboxShow(imgEl, fallbackSrc = '') {
   lbImg.src = imgEl ? (this._lazyRealSrc(imgEl) || imgEl.src) : fallbackSrc;
 },
 
-_lightboxNavigate(dir) {
+// CV Chat: _lightboxNavigate pasa por aca: lo que hacen las partes de CV Chat antes (momento '_lightboxNavigate' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_lightboxNavigate:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _lightboxNavigateHaven.
+_lightboxNavigate(...a) {
+  if (this._cvAvisar && this._cvAvisar('_lightboxNavigate', ...a) === false) return undefined;
+  const r = this._lightboxNavigateHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_lightboxNavigate:listo', r, ...a);
+  return r;
+},
+
+_lightboxNavigateHaven(dir) {
   const imgs = this._getLightboxImages();
   if (imgs.length < 2 || !(this._lightboxIndex >= 0)) return;
   const newIdx = this._lightboxIndex + dir;

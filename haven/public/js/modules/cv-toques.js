@@ -555,7 +555,7 @@ cvTemprano('reacciones-tactil', function () {
       b.addEventListener('click', () => {
         if (search.value) { search.value = ''; render(''); }
         const target = document.getElementById('puente-react-' + s.id);
-        if (target) body.scrollTo({ top: target.offsetTop - body.offsetTop, behavior: 'smooth' });
+        if (target) body.scrollTo({ top: target.offsetTop - body.offsetTop, behavior: cvDesplazamiento() });
       });
       tabs.appendChild(b);
     }

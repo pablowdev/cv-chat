@@ -129,7 +129,7 @@ cvTemprano('configuracion', function () {
     const grupo = (id) => { const i = document.getElementById(id); return i && i.closest('.settings-group'); };
     // Un grupo de Seguridad: su titulo y todo lo que sigue hasta el proximo titulo
     const bloque = (clave) => {
-      const t = document.querySelector('.settings-group-label span[data-i18n="' + clave + '"]');
+      const t = document.querySelector('.settings-group-label span[data-i18n=' + JSON.stringify(clave) + ']');
       const lbl = t && t.closest('.settings-group-label');
       if (!lbl) return;
       fuera(lbl);

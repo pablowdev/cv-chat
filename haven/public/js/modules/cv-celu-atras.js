@@ -118,13 +118,9 @@ cvTemprano('atras-celu', function () {
     const app = window.app;
     if (!app || !body() || typeof app.switchChannel !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
     // App nativa de Haven: su atras pasa por aca (sin historial)
-    if (typeof app._handleMobileBack === 'function') {
-      const native = app._handleMobileBack;
-      app._handleMobileBack = function (...a) {
-        if (step(this)) return;
-        return native.apply(this, a); // nada que hacer: que la app se cierre
-      };
-    }
+    // (si hay algo que cerrar, se cierra y Haven no hace nada; si no, Haven: que la app se cierre. Momento
+    // '_handleMobileBack', cv-base.js)
+    cvAl('_handleMobileBack', function () { if (step(this)) return false; });
     // Armar cada vez que cambia algo (se abre o cierra un panel, una hoja, una ventana)
     let pending = false;
     const later = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; arm(); }); };

@@ -74,22 +74,11 @@ cvTemprano('perfil-tactil', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._showProfilePopup !== 'function' || typeof app._closeProfilePopup !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const show = app._showProfilePopup;
-    app._showProfilePopup = function (...a) {
-      const r = show.apply(this, a);
-      try { toSheet(this); } catch (err) { console.warn('[puente] perfil:', err); }
-      return r;
-    };
-    const close = app._closeProfilePopup;
-    app._closeProfilePopup = function (...a) { removeBackdrop(); return close.apply(this, a); };
+    // (momentos de cv-base.js)
+    cvAl('_showProfilePopup:listo', function () { try { toSheet(this); } catch (err) { console.warn('[puente] perfil:', err); } });
+    cvAl('_closeProfilePopup', () => { removeBackdrop(); });
     // Haven reacomoda el perfil cuando cambia el tamano de la ventana: en la hoja no
-    const pos = app._positionProfilePopup;
-    if (typeof pos === 'function') {
-      app._positionProfilePopup = function (popup, ...a) {
-        if (popup && popup.classList && popup.classList.contains('puente-profile-sheet')) return;
-        return pos.call(this, popup, ...a);
-      };
-    }
+    cvAl('_positionProfilePopup', (popup) => { if (popup && popup.classList && popup.classList.contains('puente-profile-sheet')) return false; });
   })();
 });
 
@@ -103,11 +92,8 @@ cvTemprano('placeholder', function () {
     const app = window.app;
     if (!app || typeof app.switchChannel !== 'function' || typeof app._showToast !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
 
-    const toast = app._showToast;
-    app._showToast = function (message, ...rest) {
-      if (typeof message === 'string' && /^(Abriendo DM con|Opening DM with)\b/i.test(message)) return;
-      return toast.call(this, message, ...rest);
-    };
+    // (sin "Abriendo DM con…": momento '_showToast' de cv-base.js)
+    cvAl('_showToast', (message) => (typeof message === 'string' && /^(Abriendo DM con|Opening DM with)\b/i.test(message) ? false : undefined));
 
     const placeholder = () => {
       const input = document.getElementById('message-input');
@@ -190,14 +176,9 @@ cvTemprano('menu-usuario-tactil', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._placeUserContextMenu !== 'function' || typeof app._hideUserContextMenu !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const place = app._placeUserContextMenu;
-    app._placeUserContextMenu = function (menu, e, ...rest) {
-      const r = place.call(this, menu, e, ...rest);
-      try { toSheet(this, menu); } catch (err) { console.warn('[puente] menu de usuario:', err); }
-      return r;
-    };
-    const hide = app._hideUserContextMenu;
-    app._hideUserContextMenu = function (...a) { removeBackdrop(); return hide.apply(this, a); };
+    // (momentos de cv-base.js)
+    cvAl('_placeUserContextMenu:listo', function (r, menu) { try { toSheet(this, menu); } catch (err) { console.warn('[puente] menu de usuario:', err); } });
+    cvAl('_hideUserContextMenu', () => { removeBackdrop(); });
   })();
 });
 
@@ -375,12 +356,11 @@ cvTemprano('perfil-pc', function () {
   }
 
   function openMenu(app, popup, btn, profile) {
-    const keep = app._closeProfilePopup;
-    app._closeProfilePopup = function () {}; // el menu de Haven cierra la tarjeta al abrirse: aca no
+    app._cvMantenerTarjeta = true; // el menu de Haven cierra la tarjeta al abrirse: aca no (momento '_closeProfilePopup')
     try {
       const pr = popup.getBoundingClientRect(), br = btn.getBoundingClientRect();
       app._showUserContextMenu({ clientX: pr.right + 8, clientY: br.top, target: btn, preventDefault() {}, stopPropagation() {} }, profile.id, profile.username);
-    } finally { app._closeProfilePopup = keep; }
+    } finally { app._cvMantenerTarjeta = false; }
     const menu = document.getElementById('user-context-menu');
     if (!menu) return;
     menu.classList.add('puente-pc-menu');
@@ -454,18 +434,15 @@ cvTemprano('perfil-pc', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._showProfilePopup !== 'function' || typeof app._showUserContextMenu !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const show = app._showProfilePopup;
-    app._showProfilePopup = function (profile, ...rest) {
-      const r = show.call(this, profile, ...rest);
+    // (momentos de cv-base.js; mientras se abre el menu de la tarjeta, no se cierra: va primero)
+    cvAl('_closeProfilePopup', function () { if (this._cvMantenerTarjeta) return false; }, { primero: true });
+    cvAl('_showProfilePopup:listo', function (r, profile) {
       try { if (pc() && profile) decorate(this, document.getElementById('profile-popup'), profile); } catch (err) { console.warn('[puente] tarjeta:', err); }
       try { if (pc()) keepInView(document.getElementById('profile-popup')); } catch { /* queda donde la puso Haven */ }
-      return r;
-    };
+    });
     // Una tarjeta de vista previa (pasando el mouse) que pasa a ser la de verdad
-    const promote = app._promoteHoverPopup;
-    if (typeof promote === 'function') {
-      app._promoteHoverPopup = function (popup, ...rest) {
-        const r = promote.call(this, popup, ...rest);
+    {
+      cvAl('_promoteHoverPopup:listo', function (r, popup) {
         try {
           const id = this._openProfileUserId;
           if (pc() && popup && id != null) {
@@ -475,17 +452,14 @@ cvTemprano('perfil-pc', function () {
             keepInView(popup);
           }
         } catch (err) { console.warn('[puente] tarjeta:', err); }
-        return r;
-      };
+      });
     }
     // El menu de opciones con el aspecto de Discord (tambien con clic derecho)
-    const place = app._placeUserContextMenu;
-    app._placeUserContextMenu = function (menu, e, ...rest) {
+    cvAl('_placeUserContextMenu', (menu) => {
       if (pc() && menu) {
         menu.classList.add('puente-pc-menu');
         for (const b of menu.querySelectorAll('button')) dropIcon(b);
       }
-      return place.call(this, menu, e, ...rest);
-    };
+    });
   })();
 });

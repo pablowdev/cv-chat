@@ -142,19 +142,12 @@ cvTemprano('descripcion-celu', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._updateTopicBar !== 'function' || typeof app.switchChannel !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const upd = app._updateTopicBar;
-    app._updateTopicBar = function (...args) {
-      const r = upd.apply(this, args);
-      try { refresh(this); } catch (err) { console.warn('[puente] descripcion:', err); }
-      return r;
-    };
+    // (momentos de cv-base.js: '_updateTopicBar:listo' y 'bienvenida-mostrada')
+    cvAl('_updateTopicBar:listo', function () { try { refresh(this); } catch (err) { console.warn('[puente] descripcion:', err); } });
     // (al cambiar de canal: antes se cierra la hoja y despues se pone la descripcion del nuevo. Momentos de cv-base.js)
     cvAl('antes-de-cambiar', () => { closeSheet(); });
     cvAl('cambio', (code, anterior, promesa) => { Promise.resolve(promesa).finally(() => { try { refresh(app); } catch { /* queda como estaba */ } }); });
-    if (typeof app._showWelcome === 'function') {
-      const wel = app._showWelcome;
-      app._showWelcome = function (...args) { const r = wel.apply(this, args); try { refresh(this); } catch { /* idem */ } return r; };
-    }
+    cvAl('bienvenida-mostrada', function () { try { refresh(this); } catch { /* idem */ } });
     // Cuando alguien cambia la descripcion, Haven actualiza la lista de canales
     if (app.socket) app.socket.on('channel-topic-changed', () => setTimeout(() => refresh(app), 0));
     refresh(app);

@@ -905,8 +905,8 @@ cvTemprano('miembros', function () {
       return;
     }
     const aviso = (t) => { if (window.app && window.app._showToast) window.app._showToast(t, 'error'); };
-    const hacer = (body, pregunta) => {
-      if (pregunta && !confirm(pregunta)) return;
+    const hacer = async (body, pregunta) => {
+      if (pregunta && !(await cvConfirmar(pregunta))) return;
       mudanzaApi(body).then(d => { cargarMudanza(d); if (body.accion === 'ejecutar') setTimeout(() => cargarMudanza(), 4000); }).catch(e => aviso(e.message));
     };
     cuerpo.textContent = '';
@@ -1261,7 +1261,7 @@ cvTemprano('miembros', function () {
     }
     function abrirLista() {
       ver.hidden = true; elegir.hidden = false; tp.hidden = false; pintarLista();
-      cl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      cl.scrollIntoView({ behavior: cvDesplazamiento(), block: 'start' });
     }
     ver.addEventListener('click', abrirLista);
     cl.append(ver, elegir, tp);

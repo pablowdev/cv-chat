@@ -522,7 +522,17 @@ _postToShell(msg) {
   try { window.parent.postMessage(msg, target); } catch (err) { console.warn('[Shell] postMessage failed', err); }
 },
 
-_handleMobileBack() {
+// CV Chat: _handleMobileBack pasa por aca: lo que hacen las partes de CV Chat antes (momento '_handleMobileBack' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_handleMobileBack:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _handleMobileBackHaven.
+_handleMobileBack(...a) {
+  if (this._cvAvisar && this._cvAvisar('_handleMobileBack', ...a) === false) return undefined;
+  const r = this._handleMobileBackHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_handleMobileBack:listo', r, ...a);
+  return r;
+},
+
+_handleMobileBackHaven() {
   // Priority order: close the most "on-top" UI element first
 
   // 1. Any open modal overlays

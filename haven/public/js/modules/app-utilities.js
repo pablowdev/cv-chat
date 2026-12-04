@@ -3,6 +3,71 @@
 // reader's time zone, scrolling, toasts and warnings, media tokens and
 // sessions, and the prompt and confirm windows.
 
+// CV Chat: fechas siempre dd/mm/aaaa (31/10/2026), como se escriben aca; la hora sigue la preferencia de 12/24 h.
+// Haven las armaba segun el idioma del navegador ("Oct 31, 2026", "5/15/2024 11:02 PM"). Y cada fecha y hora de cada
+// mensaje armaba un formateador nuevo (lo mas lento al abrir un canal en un celular lento): se guardan y se reusan.
+// Antes de usarlos se comprueba que den exactamente lo mismo que el navegador; si no, se usa el camino de siempre.
+// (Era aviso.js, que ademas le cambiaba toLocaleString() y toLocaleDateString() a todas las fechas: ahora las pocas
+// llamadas de Haven sin nada pasan por _fmtDateTime.)
+const CV_FECHA = { day: '2-digit', month: '2-digit', year: 'numeric' };
+// Solo la fecha: sin año si se pidio dia y mes nada mas (los cumpleaños: "31/10")
+function cvSoloFecha(o) {
+  const r = { ...CV_FECHA };
+  if (o && o.month && o.day && o.year === undefined && !o.dateStyle) delete r.year;
+  if (o && o.weekday) r.weekday = o.weekday;
+  if (o && o.timeZone) r.timeZone = o.timeZone;
+  return r;
+}
+function cvFechaHora(o) {
+  const r = cvSoloFecha(o);
+  r.hour = '2-digit'; r.minute = '2-digit';
+  if (o && (o.second || o.timeStyle === 'medium' || o.timeStyle === 'long')) r.second = '2-digit';
+  for (const k of ['hour12', 'hourCycle']) if (o && o[k] !== undefined) r[k] = o[k];
+  return r;
+}
+const cvComoFecha = (v) => (v instanceof Date ? v : new Date(v));
+// El camino de siempre (el navegador) y el rapido (formateadores guardados, con las opciones completadas como lo hace
+// el navegador)
+const CV_LENTO = {
+  fecha: (d, l, o) => d.toLocaleDateString(l, o),
+  hora: (d, l, o) => d.toLocaleTimeString(l, o),
+  todo: (d, l, o) => d.toLocaleString(l, o),
+};
+const CV_CLAVES_FECHA = ['weekday', 'year', 'month', 'day', 'dateStyle'];
+const CV_CLAVES_HORA = ['dayPeriod', 'hour', 'minute', 'second', 'fractionalSecondDigits', 'timeStyle'];
+function cvCompletar(tipo, o) {
+  const r = { ...(o || {}) };
+  if (r.dateStyle || r.timeStyle) return r;
+  const tiene = (ks) => ks.some((k) => r[k] !== undefined);
+  const f = tiene(CV_CLAVES_FECHA), h = tiene(CV_CLAVES_HORA);
+  if (tipo === 'fecha' && !f) Object.assign(r, { year: 'numeric', month: 'numeric', day: 'numeric' });
+  if (tipo === 'hora' && !h) Object.assign(r, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  if (tipo === 'todo' && !f && !h) Object.assign(r, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  return r;
+}
+const cvGuardados = new Map();
+function cvRapido(tipo, d, l, o) {
+  const k = tipo + '|' + (l || '') + '|' + JSON.stringify(o || {});
+  let x = cvGuardados.get(k);
+  if (!x) { if (cvGuardados.size > 300) cvGuardados.clear(); x = new Intl.DateTimeFormat(l, cvCompletar(tipo, o)); cvGuardados.set(k, x); }
+  return x.format(d);
+}
+let cvRapidoOk = null; // (se comprueba la primera vez, con las opciones que usa la app)
+function cvFormatear(app, tipo, d, l, o) {
+  if (isNaN(d)) return CV_LENTO[tipo](d, l, o);
+  if (cvRapidoOk === null) {
+    cvRapidoOk = true;
+    try {
+      const fechas = [new Date(), new Date('2024-02-29T03:04:05Z'), new Date('2026-12-31T23:59:59Z')];
+      const opciones = [{}, { hour: '2-digit', minute: '2-digit' }, app._dtOpts({ hour: '2-digit', minute: '2-digit' }), app._dtOpts(cvSoloFecha({})), app._dtOpts(cvFechaHora({})), { weekday: 'long', day: 'numeric', month: 'long' }, { month: 'short', day: 'numeric' }, { hour: 'numeric' }];
+      for (const t of ['fecha', 'hora', 'todo']) for (const loc of [undefined, 'es-AR']) for (const op of opciones) for (const f of fechas) {
+        if (CV_LENTO[t](f, loc, op) !== cvRapido(t, f, loc, op)) throw new Error(t + ' ' + JSON.stringify(op));
+      }
+    } catch (err) { cvRapidoOk = false; console.warn('[CV Chat] fechas rapidas: quedan como el navegador', err.message); }
+  }
+  return cvRapidoOk ? cvRapido(tipo, d, l, o) : CV_LENTO[tipo](d, l, o);
+}
+
 export default {
 
 // ── Utilities ─────────────────────────────────────────
@@ -666,17 +731,16 @@ _dtOpts(opts) {
  *  an unset preference falls back to exactly what the browser did before.
  *  `locale` defaults to the browser default (what every call site used before);
  *  the <t:> token formatter passes _timeLocale() to keep its own behaviour. */
+// CV Chat: dd/mm/aaaa en es-AR (la fecha y la fecha con hora); la hora sola, en el idioma que pida quien llama (ver
+// arriba, cvFormatear)
 _fmtTime(value, opts = { hour: '2-digit', minute: '2-digit' }, locale) {
-  const d = (value instanceof Date) ? value : new Date(value);
-  return d.toLocaleTimeString(locale, this._dtOpts(opts));
+  return cvFormatear(this, 'hora', cvComoFecha(value), locale, this._dtOpts(opts));
 },
-_fmtDate(value, opts = {}, locale) {
-  const d = (value instanceof Date) ? value : new Date(value);
-  return d.toLocaleDateString(locale, this._dtOpts(opts));
+_fmtDate(value, opts = {}) {
+  return cvFormatear(this, 'fecha', cvComoFecha(value), 'es-AR', this._dtOpts(cvSoloFecha(opts)));
 },
-_fmtDateTime(value, opts = {}, locale) {
-  const d = (value instanceof Date) ? value : new Date(value);
-  return d.toLocaleString(locale, this._dtOpts(opts));
+_fmtDateTime(value, opts = {}) {
+  return cvFormatear(this, 'todo', cvComoFecha(value), 'es-AR', this._dtOpts(cvFechaHora(opts)));
 },
 
 // ── Wall-clock <-> instant in the reader's confirmed zone ───────────────
@@ -1039,6 +1103,8 @@ _debouncedScrollToBottom() {
 },
 
 _showToast(message, type = 'info', action = null, duration = 4000) {
+  // CV Chat: los que CV Chat no muestra (momento '_showToast', cv-base.js: devolver false lo calla)
+  if (this._cvAvisar && this._cvAvisar('_showToast', message, type) === false) return;
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
@@ -1070,7 +1136,14 @@ _showToast(message, type = 'info', action = null, duration = 4000) {
  *  Whether to show it at all is decided server-side (no recovery codes yet AND
  *  not previously dismissed); see get-recovery-notice-state. This only guards
  *  against showing twice within a single session (e.g. socket reconnects). */
+// CV Chat: el cartel de los "Codigos de recuperacion de cuenta" no sale (le aparecia al entrar a quien nunca los
+// genero, hablaba de "claves de cifrado E2E" y tapaba la bienvenida; aca la cuenta se recupera por email o con Discord,
+// y los codigos siguen en Configuracion para quien los quiera). Era aviso.js. El de Haven queda en _showRecoveryNoticeHaven.
 _showRecoveryNotice() {
+  this._recoveryNoticeShown = true;
+},
+
+_showRecoveryNoticeHaven() {
   if (this._recoveryNoticeShown) return;
   this._recoveryNoticeShown = true;
 

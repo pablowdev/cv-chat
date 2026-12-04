@@ -37,11 +37,7 @@ cvTemprano('buscar-gifs', function () {
     const app = window.app;
     if (!app || typeof app._setGifFooter !== 'function' || !document.getElementById('gif-search-input')) { if (++tries < 120) setTimeout(wait, 500); return; }
     setPlaceholder('Buscar GIFs...');
-    const orig = app._setGifFooter;
-    app._setGifFooter = function (provider) {
-      const r = orig.apply(this, arguments);
-      try { if (LABELS[provider]) setPlaceholder('Buscar en ' + LABELS[provider] + '...'); } catch { /* queda el texto anterior */ }
-      return r;
-    };
+    // (momento '_setGifFooter:listo', cv-base.js)
+    cvAl('_setGifFooter:listo', (r, provider) => { try { if (LABELS[provider]) setPlaceholder('Buscar en ' + LABELS[provider] + '...'); } catch { /* queda el texto anterior */ } });
   })();
 });

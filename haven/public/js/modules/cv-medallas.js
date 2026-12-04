@@ -209,9 +209,8 @@ cvTemprano('medallas', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._showProfilePopup !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const show = app._showProfilePopup;
-    app._showProfilePopup = function (profile, ...rest) {
-      const r = show.call(this, profile, ...rest);
+    // (despues de que Haven arma la tarjeta: momento '_showProfilePopup:listo', cv-base.js)
+    cvAl('_showProfilePopup:listo', function (r, profile) {
       try {
         const popup = document.getElementById('profile-popup');
         if (popup && profile && profile.id != null && profile.username !== 'discord-historial') {
@@ -221,7 +220,6 @@ cvTemprano('medallas', function () {
           load(profile.id).then(data => paint(popup, profile, data, isSelf, st)).catch(() => paint(popup, profile, null, isSelf, st));
         }
       } catch (err) { console.warn('[puente] medallas:', err); }
-      return r;
-    };
+    });
   })();
 });

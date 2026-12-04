@@ -555,7 +555,7 @@ _updateTimezonePreview() {
   if (fmt === '12') opts.hour12 = true;
   else if (fmt === '24') opts.hour12 = false;
   try { el.textContent = new Date().toLocaleString(this._timeLocale?.(), opts); }
-  catch { el.textContent = new Date().toLocaleString(); }
+  catch { el.textContent = this._fmtDateTime(new Date()); } // (CV Chat: dd/mm/aaaa)
 },
 
 /** Handle one of the three buttons. */

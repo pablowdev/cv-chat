@@ -47,7 +47,7 @@ _nextModWarning() {
   this._modWarningShown = w ? w.id : null;
   if (!w) return;
   const esc = (s) => this._escapeHtml(String(s ?? ''));
-  const when = w.createdAt ? new Date(w.createdAt.endsWith('Z') ? w.createdAt : w.createdAt.replace(' ', 'T') + 'Z').toLocaleString() : '';
+  const when = w.createdAt ? this._fmtDateTime(new Date(w.createdAt.endsWith('Z') ? w.createdAt : w.createdAt.replace(' ', 'T') + 'Z')) : ''; // (CV Chat: dd/mm/aaaa)
   const { overlay, close } = this._modOverlay(`
     <h3 style="margin-top:0">⚠️ ${esc(t('mod_cases.warning_title'))}</h3>
     <p class="muted-text" style="margin:0 0 8px">${esc(t('mod_cases.warning_intro'))}</p>
@@ -124,7 +124,7 @@ _openModHistory(userId, name) {
       overlay.querySelector('.mod-case-note').hidden = !res.canAdd;
       if (!res.cases.length) { listEl.innerHTML = `<p class="muted-text">${esc(t(self ? 'mod_cases.none_self' : 'mod_cases.none'))}</p>`; return; }
       listEl.innerHTML = res.cases.map(c => {
-        const when = new Date(c.createdAt.endsWith('Z') ? c.createdAt : c.createdAt.replace(' ', 'T') + 'Z').toLocaleString();
+        const when = this._fmtDateTime(new Date(c.createdAt.endsWith('Z') ? c.createdAt : c.createdAt.replace(' ', 'T') + 'Z')); // (CV Chat: dd/mm/aaaa)
         const meta = [
           t(`mod_cases.type_${c.type}`),
           c.severity ? t('mod_cases.points_short', { points: c.severity }) : '',

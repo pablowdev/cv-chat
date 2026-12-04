@@ -128,8 +128,8 @@ cvTemprano('enlace-del-canal', function () {
     const url = location.origin + '/app?channel=' + encodeURIComponent(ch.code);
     if (navigator.share && mobile()) { navigator.share({ title: '#' + ch.name, url }).catch(() => {}); return; }
     const listo = () => toast('Enlace de #' + ch.name + ' copiado: pegalo donde quieras', 'success');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => prompt('Copiá el enlace:', url));
-    else prompt('Copiá el enlace:', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
+    else cvCopiarAMano(url);
   }
   function poner() {
     const cab = document.querySelector('header.channel-header');
@@ -363,7 +363,7 @@ cvTemprano('borradores', function () {
       const ir = document.createElement('button');
       ir.type = 'button'; ir.className = 'puente-franja-ir';
       ir.textContent = n + (n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') + desde(fecha(msgs[0].dataset.time));
-      ir.addEventListener('click', () => { if (divisor && divisor.isConnected) divisor.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      ir.addEventListener('click', () => { if (divisor && divisor.isConnected) divisor.scrollIntoView({ block: 'start', behavior: cvDesplazamiento() }); });
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'puente-franja-x'; x.setAttribute('aria-label', 'Cerrar');
       x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"/></svg>';

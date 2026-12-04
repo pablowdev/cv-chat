@@ -116,11 +116,7 @@ cvTemprano('resultados-busqueda-pc', function () {
   (function wait() {
     const app = window.app;
     if (!app || typeof app._searchRenderPanel !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const orig = app._searchRenderPanel;
-    app._searchRenderPanel = function (...args) {
-      const r = orig.apply(this, args);
-      try { decorate(this); } catch (err) { console.warn('[puente] resultados de la busqueda:', err); }
-      return r;
-    };
+    // (despues de que Haven dibuja los resultados: momento '_searchRenderPanel:listo', cv-base.js)
+    cvAl('_searchRenderPanel:listo', function () { try { decorate(this); } catch (err) { console.warn('[puente] resultados de la busqueda:', err); } });
   })();
 });

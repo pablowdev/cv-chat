@@ -302,7 +302,17 @@ _setupDmDragDrop() {
   dmList.addEventListener('dragend', cleanUp);
 },
 
-_updateBadge(code) {
+// CV Chat: _updateBadge pasa por aca: lo que hacen las partes de CV Chat antes (momento '_updateBadge' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_updateBadge:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _updateBadgeHaven.
+_updateBadge(...a) {
+  if (this._cvAvisar && this._cvAvisar('_updateBadge', ...a) === false) return undefined;
+  const r = this._updateBadgeHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_updateBadge:listo', r, ...a);
+  return r;
+},
+
+_updateBadgeHaven(code) {
   const el = document.querySelector(`.channel-item[data-code="${code}"]`);
   if (el) {
     let badge = el.querySelector('.channel-badge:not(.channel-badge-bubble)');

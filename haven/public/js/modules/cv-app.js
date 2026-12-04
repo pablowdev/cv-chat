@@ -193,13 +193,10 @@ cvTemprano('visor-borde', function () {
       const i = app._lightboxIndex + dir;
       return !(app._lightboxIndex >= 0) || i < 0 || i >= imgs.length;
     };
-    const navegar = app._lightboxNavigate;
-    app._lightboxNavigate = function (dir) {
-      const antes = this._lightboxIndex;
-      const r = navegar.apply(this, arguments);
-      if (this._lightboxIndex === antes) { try { this._izApply(true); } catch { /* sigue */ } }
-      return r;
-    };
+    // (si no habia otra foto para ese lado, la foto vuelve a su lugar: momentos '_lightboxNavigate', cv-base.js)
+    let antesNav = null;
+    cvAl('_lightboxNavigate', function () { antesNav = this._lightboxIndex; });
+    cvAl('_lightboxNavigate:listo', function () { if (this._lightboxIndex === antesNav) { try { this._izApply(true); } catch { /* sigue */ } } });
     // Despues del de Haven (se agrega mas tarde): solo cambia cuanto se corre en el borde
     lb.addEventListener('pointermove', (e) => {
       const g = app._iz && app._iz.gesture;

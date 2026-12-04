@@ -218,7 +218,17 @@ _showUserContextMenu(e, targetUserId, targetNameOverride) {
   this._placeUserContextMenu(menu, e);
 },
 
-_placeUserContextMenu(menu, e) {
+// CV Chat: _placeUserContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_placeUserContextMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_placeUserContextMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _placeUserContextMenuHaven.
+_placeUserContextMenu(...a) {
+  if (this._cvAvisar && this._cvAvisar('_placeUserContextMenu', ...a) === false) return undefined;
+  const r = this._placeUserContextMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_placeUserContextMenu:listo', r, ...a);
+  return r;
+},
+
+_placeUserContextMenuHaven(menu, e) {
   menu.style.left = e.clientX + 'px';
   menu.style.top = e.clientY + 'px';
   document.body.appendChild(menu);
@@ -242,7 +252,17 @@ _placeUserContextMenu(menu, e) {
   }, 0);
 },
 
-_hideUserContextMenu() {
+// CV Chat: _hideUserContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_hideUserContextMenu' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_hideUserContextMenu:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _hideUserContextMenuHaven.
+_hideUserContextMenu(...a) {
+  if (this._cvAvisar && this._cvAvisar('_hideUserContextMenu', ...a) === false) return undefined;
+  const r = this._hideUserContextMenuHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_hideUserContextMenu:listo', r, ...a);
+  return r;
+},
+
+_hideUserContextMenuHaven() {
   const existing = document.getElementById('user-context-menu');
   if (existing) existing.remove();
 },

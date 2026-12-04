@@ -243,8 +243,8 @@ cvTemprano('proponer-emojis', function () {
       const err = el('div', 'puente-prop-error');
       const aprobar = el('button', 'puente-prop-btn puente-prop-azul', 'Aprobar'); aprobar.type = 'button';
       const rechazar = el('button', 'puente-prop-btn puente-prop-rojo', 'Rechazar'); rechazar.type = 'button';
-      aprobar.addEventListener('click', () => {
-        if (!p.lista && !confirm('Todavía no llegó a ' + votosMin + ' 👍 (o tiene más 👎). ¿La aprobás igual?')) return;
+      aprobar.addEventListener('click', async () => {
+        if (!p.lista && !(await cvConfirmar('Todavía no llegó a ' + votosMin + ' 👍 (o tiene más 👎). ¿La aprobás igual?'))) return;
         aprobar.disabled = rechazar.disabled = true; err.textContent = '';
         api('/puente/api/propuestas/aprobar', { id: p.id }).then(() => { toast('Aprobada: ' + p.nombre, 'success'); recargar(); })
           .catch(e => { err.textContent = e.message; aprobar.disabled = rechazar.disabled = false; });

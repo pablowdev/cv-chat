@@ -215,7 +215,7 @@ cvTemprano('solicitudes', function () {
       return true;
     } catch { return false; }
   }
-  function alerta(t) { try { (window.app && window.app._showToast) ? window.app._showToast(t, 'error') : alert(t); } catch { /* nada */ } }
+  function alerta(t) { try { (window.app && window.app._showToast) ? window.app._showToast(t, 'error') : console.warn(t); } catch { /* nada */ } }
 
   const recibida = (code) => datos.recibidas.find(s => s.code === code) || null;
   const pendientes = () => datos.recibidas.filter(s => s.estado === 'pendiente' && !s.vencida);
@@ -371,7 +371,7 @@ cvTemprano('solicitudes', function () {
       btn = el('button', 'profile-popup-action-btn puente-bloquear-btn'); btn.type = 'button';
       btn.addEventListener('click', async () => {
         const ya = bloqueado(btn.dataset.uid);
-        if (!ya && !confirm('¿Bloquear a esta persona? No te va a poder mandar mensajes privados. Lo podés deshacer cuando quieras.')) return;
+        if (!ya && !(await cvConfirmar('¿Bloquear a esta persona? No te va a poder mandar mensajes privados. Lo podés deshacer cuando quieras.', { danger: true, confirmLabel: 'Bloquear' }))) return;
         btn.disabled = true;
         await bloquear(btn.dataset.uid, !ya);
         btn.disabled = false;

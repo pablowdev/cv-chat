@@ -521,10 +521,8 @@ cvTemprano('club', function () {
     let pend = false;
     new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pintar(); }); } }).observe(list, { childList: true });
     // Los numeritos de sin leer cambian sin redibujar la lista
-    if (typeof app._updateBadge === 'function') {
-      const orig = app._updateBadge;
-      app._updateBadge = function (...a) { const r = orig.apply(this, a); try { if (fila) fila.classList.toggle('puente-guia-nuevo', guia().some(g => (this.unreadCounts && this.unreadCounts[g.code]) > 0)); } catch { /* sigue */ } return r; };
-    }
+    // (momento '_updateBadge:listo', cv-base.js)
+    cvAl('_updateBadge:listo', function () { try { if (fila) fila.classList.toggle('puente-guia-nuevo', guia().some(g => (this.unreadCounts && this.unreadCounts[g.code]) > 0)); } catch { /* sigue */ } });
     app.socket.on('reactions-updated', (d) => { if (d && d.messageId) reaccionesDe(d.messageId, d.reactions); });
     pintar();
     traerDatos();

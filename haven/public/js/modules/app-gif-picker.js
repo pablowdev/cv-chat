@@ -237,7 +237,17 @@ _switchGifTab(tab) {
 
 // The proxy reports which provider served the batch, so keep the picker
 // footer honest ("Powered by Tenor" / "KLIPY" / "GIPHY").
-_setGifFooter(provider) {
+// CV Chat: _setGifFooter pasa por aca: lo que hacen las partes de CV Chat antes (momento '_setGifFooter' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_setGifFooter:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _setGifFooterHaven.
+_setGifFooter(...a) {
+  if (this._cvAvisar && this._cvAvisar('_setGifFooter', ...a) === false) return undefined;
+  const r = this._setGifFooterHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_setGifFooter:listo', r, ...a);
+  return r;
+},
+
+_setGifFooterHaven(provider) {
   if (!provider) return;
   const label = provider === 'tenor' ? 'Tenor' : provider === 'klipy' ? 'KLIPY' : 'GIPHY';
   const footer = document.querySelector('.gif-picker-footer');

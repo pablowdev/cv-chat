@@ -420,7 +420,7 @@ cvTemprano('imagenes-discord', function () {
     const url = absoluta(src);
     if (url) {
       const b = el('button'); b.type = 'button'; b.dataset.action = 'puente-copiar-enlace';
-      b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast('Enlace copiado', 'success'), () => prompt('Copiá el enlace:', url)); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast('Enlace copiado', 'success'), () => cvCopiarAMano(url)); });
       by.set('puente-copiar-enlace', b);
     }
     const abrirB = by.get('open');

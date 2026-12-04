@@ -364,7 +364,17 @@ _updateDmCleanupNotice(channel) {
   }
 },
 
-_updateTopicBar(topic) {
+// CV Chat: _updateTopicBar pasa por aca: lo que hacen las partes de CV Chat antes (momento '_updateTopicBar' de cv-base.js; devolver
+// false lo toma la parte) y despues (momento '_updateTopicBar:listo'), en vez de reemplazar la funcion por encima. Lo de Haven
+// sigue en _updateTopicBarHaven.
+_updateTopicBar(...a) {
+  if (this._cvAvisar && this._cvAvisar('_updateTopicBar', ...a) === false) return undefined;
+  const r = this._updateTopicBarHaven(...a);
+  if (this._cvAvisar) this._cvAvisar('_updateTopicBar:listo', r, ...a);
+  return r;
+},
+
+_updateTopicBarHaven(topic) {
   let bar = document.getElementById('channel-topic-bar');
   if (!bar) {
     bar = document.createElement('div');

@@ -276,8 +276,8 @@ cvTemprano('juegos', function () {
   }
   function copiarEnlace(url) {
     const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('Copiá el enlace:', url));
-    else prompt('Copiá el enlace:', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
+    else cvCopiarAMano(url);
   }
   // Clic derecho en la tapa de un juego (o mantenerla apretada con el dedo): su menu, para copiar el enlace sin abrirlo
   let tapaSinClic = 0, menuTapa = null;

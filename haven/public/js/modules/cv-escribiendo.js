@@ -65,20 +65,9 @@ cvTemprano('escribiendo', function () {
   let tries = 0;
   (function wait() {
     const app = window.app;
-    if (!app || !app.socket || (typeof app._typingRender !== 'function' && typeof app._showTyping !== 'function')) { if (++tries < 120) setTimeout(wait, 500); return; }
-    if (typeof app._typingRender === 'function') {
-      const dibujar = app._typingRender;
-      app._typingRender = function () {
-        const r = dibujar.apply(this, arguments);
-        try { render(); } catch (err) { console.warn('[puente] escribiendo:', err); }
-        return r;
-      };
-    } else {
-      const orig = app._showTyping;
-      app._showTyping = function (username) {
-        try { add(this, username, 5000); } catch (err) { console.warn('[puente] escribiendo:', err); return orig.apply(this, arguments); }
-      };
-    }
+    if (!app || !app.socket) { if (++tries < 120) setTimeout(wait, 500); return; }
+    // (despues de que Haven dibuja quien escribe: momento '_typingRender:listo', cv-base.js)
+    cvAl('_typingRender:listo', () => { try { render(); } catch (err) { console.warn('[puente] escribiendo:', err); } });
     app.socket.on('puente-escribiendo', (d) => { if (d && d.channelCode === app.currentChannel) add(app, d.username, d.ms || 10000); });
     app.socket.on('new-message', (d) => { if (d && d.message && d.channelCode === app.currentChannel) remove(d.message.username); });
     // (al cambiar de canal se vacia: momento 'antes-de-cambiar', cv-base.js)

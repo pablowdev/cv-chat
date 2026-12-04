@@ -266,7 +266,7 @@ cvTemprano('mercado', function () {
         const ir = (k) => {
           destino = Math.max(0, Math.min(it.fotos.length - 1, k));
           const x = destino * strip.clientWidth;
-          strip.scrollTo({ left: x, behavior: 'smooth' });
+          strip.scrollTo({ left: x, behavior: cvDesplazamiento() });
           pintar(true);
           // (si el deslizamiento se corto, la pone directo)
           clearTimeout(llegar);
@@ -362,7 +362,7 @@ cvTemprano('mercado', function () {
       if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn('Renovar 90 días', '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast('Publicación renovada', 'success'); show('item', it.id); });
     }
     if (it.mia || d.admin) btn('Borrar', 'mk-peligro', async () => {
-      if (!confirm('¿Borrar esta publicación? No se puede deshacer.')) return;
+      if (!(await cvConfirmar('¿Borrar esta publicación? No se puede deshacer.', { danger: true, confirmLabel: 'Borrar' }))) return;
       const r = await api('borrar', { id: it.id });
       if (r.error) return toast(r.error, 'error');
       toast('Publicación borrada', 'success'); back();
@@ -374,7 +374,7 @@ cvTemprano('mercado', function () {
     });
     if (!it.mia) btn(it.denunciada ? 'Denunciada' : 'Denunciar', 'mk-suave', async (e) => {
       if (it.denunciada) return;
-      const motivo = prompt('¿Qué tiene de malo esta publicación? (lo ven solo los administradores)');
+      const motivo = await cvPreguntar('Denunciar', '¿Qué tiene de malo esta publicación? (lo ven solo los administradores)');
       if (motivo === null) return;
       const r = await api('denunciar', { id: it.id, motivo });
       if (r.error) return toast(r.error, 'error');
@@ -394,15 +394,15 @@ cvTemprano('mercado', function () {
   function compartir(url, title) {
     if (navigator.share && mobile()) { navigator.share({ title, url }).catch(() => {}); return; }
     const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('Copiá el enlace:', url));
-    else prompt('Copiá el enlace:', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
+    else cvCopiarAMano(url);
   }
   function share(it) {
     const url = webMk(it.id), text = `${it.titulo} · ${money(it.precio, it.moneda)}`;
     if (navigator.share && mobile()) { navigator.share({ title: it.titulo, text, url }).catch(() => {}); return; }
     const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('Copiá el enlace:', url));
-    else prompt('Copiá el enlace:', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
+    else cvCopiarAMano(url);
   }
 
   // Mensaje directo con quien vende, con la publicacion ya escrita (sin mandar)
@@ -584,7 +584,7 @@ cvTemprano('mercado', function () {
           const tx = el('div', 'mk-vtexto'); tx.append(el('div', 'mk-vnombre', p.nombre), el('div', 'mk-vrep', '@' + p.usuario));
           r.append(avatar(p), tx);
           r.addEventListener('click', async () => {
-            if (!confirm(`¿Se lo vendiste a ${p.nombre}?`)) return;
+            if (!(await cvConfirmar(`¿Se lo vendiste a ${p.nombre}?`))) return;
             const res = await api('vendido', { id: it.id, comprador: p.id });
             if (res.error) return toast(res.error, 'error');
             toast(`Listo. Le avisamos a ${p.nombre} para que confirme.`, 'success');

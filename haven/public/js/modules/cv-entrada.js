@@ -411,8 +411,8 @@ cvTemprano('invitados', function () {
     const url = location.origin + '/app?juegos=' + encodeURIComponent(j.enlace.param);
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: j.nombre + ' · ' + CV_APP, text: '¿Jugamos ' + j.nombre + '?', url }).catch(() => {}); return; }
     const listo = () => toast('Enlace de ' + j.nombre + ' copiado: mandáselo y armá una mesa');
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => prompt('Copiá el enlace:', url));
-    else prompt('Copiá el enlace:', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
+    else cvCopiarAMano(url);
   }
   function pintarAmigo(js) {
     const T = S.amigo;

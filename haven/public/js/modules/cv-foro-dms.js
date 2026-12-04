@@ -773,7 +773,7 @@ cvTemprano('cifrado', function () {
     const cero = el('button', null, '¿Ya no tenés otro? Empezar de cero en este');
     cero.type = 'button';
     cero.addEventListener('click', async () => {
-      if (!confirm('Se crean claves nuevas en este dispositivo. Los mensajes privados cifrados de antes no se van a poder leer más. ¿Seguir?')) return;
+      if (!(await cvConfirmar('Se crean claves nuevas en este dispositivo. Los mensajes privados cifrados de antes no se van a poder leer más. ¿Seguir?', { danger: true }))) return;
       cero.disabled = true;
       try {
         const nuevo = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -859,8 +859,8 @@ cvTemprano('cifrado', function () {
     a._showE2EPasswordModal = function () { try { sinContrasena(this); } catch (err) { console.warn('[puente] cifrado:', err); } };
     const tx = (k) => { try { return typeof window.t === 'function' ? window.t(k) : null; } catch { return null; } };
     const callar = ['platform.e2e.keys_changed', 'platform.e2e.errors.bad_password', 'platform.e2e.errors.no_password'].map(tx).filter(Boolean);
-    const toast = a._showToast;
-    if (typeof toast === 'function') a._showToast = function (msg) { if (typeof msg === 'string' && callar.includes(msg)) return; return toast.apply(this, arguments); };
+    // (sin los avisos de claves cambiadas o contraseña: momento '_showToast' de cv-base.js)
+    cvAl('_showToast', (msg) => (typeof msg === 'string' && callar.includes(msg) ? false : undefined));
     // Si ya se habia abierto antes de esto
     const m = byId('e2e-password-modal');
     if (m && m.style.display === 'flex') { m.style.display = 'none'; sinContrasena(a); }
