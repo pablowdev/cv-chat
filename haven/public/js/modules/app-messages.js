@@ -466,7 +466,59 @@ _restyleMessageAuthors() {
   });
 },
 
-_renderMessages(messages, lastReadMessageId) {
+// CV Chat: drawing a channel again with the same messages leaves it as it is,
+// and when something changed (a new message, an edit, a reaction) the
+// messages that did not change are reused, with their pictures already
+// loaded, so the feed's height does not jump and nothing flickers. Haven draws
+// the channel again from scratch on coming back to the window or after
+// reconnecting, even when nothing changed. (It was a layer over Haven in
+// tools/puente/web/aviso.js.)
+_renderMessages(messages, lastReadMessageId, ...rest) {
+  const container = document.getElementById('messages');
+  let sig = null;
+  try { sig = Array.isArray(messages) ? JSON.stringify(messages) : null; } catch { sig = null; }
+  const D = this._lastDraw;
+  const newest = Array.isArray(messages) && messages.length ? messages[messages.length - 1].id : null;
+  // (the "new messages" line would not change either: the same last read, or everything read and no line on screen)
+  const sameDivider = () => (D && D.read === lastReadMessageId) ||
+    (!document.getElementById('new-messages-divider') && (!lastReadMessageId || (newest !== null && lastReadMessageId >= newest)));
+  try {
+    if (sig && D && messages !== this._lastRenderedMessages && !this._jumpTargetId && D.code === this.currentChannel &&
+        D.sig === sig && sameDivider() && container && container.firstChild && container.firstChild === D.first) {
+      this._lastRenderedMessages = messages;
+      this._lastRenderedReadId = lastReadMessageId;
+      return undefined;
+    }
+  } catch { /* when in doubt, draw */ }
+  // The same channel: the messages on screen can be reused (_reuseOrCreate)
+  if (container && D && D.code === this.currentChannel && !this._jumpTargetId) {
+    this._drawReuse = new Map();
+    for (const el of container.querySelectorAll(':scope > [data-msg-id]')) if (el.__drawnAs) this._drawReuse.set(el.dataset.msgId, el);
+  }
+  let r;
+  try { r = this._drawMessages(messages, lastReadMessageId, ...rest); } finally { this._drawReuse = null; }
+  this._lastDraw = sig && container ? { code: this.currentChannel, sig, read: lastReadMessageId, first: container.firstChild } : null;
+  return r;
+},
+
+// CV Chat: a message that comes out exactly like the one already on screen is
+// the one on screen, with what it loaded since (_renderMessages).
+_reuseOrCreate(msg, prevMsg) {
+  const el = this._createMessageEl(msg, prevMsg);
+  try {
+    if (!el || el.nodeType !== 1) return el;
+    const src = el.outerHTML;
+    const reuse = this._drawReuse;
+    if (reuse && msg && msg.id != null) {
+      const old = reuse.get(String(msg.id));
+      if (old && old.__drawnAs === src) { reuse.delete(String(msg.id)); return old; }
+    }
+    el.__drawnAs = src;
+  } catch { /* the new one */ }
+  return el;
+},
+
+_drawMessages(messages, lastReadMessageId) {
   // Cache the last batch so other handlers can re-render (e.g. mention
   // formatting after channel-members arrives on first load). (#5273)
   this._lastRenderedMessages = messages;
@@ -541,7 +593,8 @@ _renderMessages(messages, lastReadMessageId) {
       newMsgDividerInserted = true;
     }
 
-    frag.appendChild(this._createMessageEl(messages[i], prevMsg));
+    // (CV Chat: or the one already on screen, if it comes out the same)
+    frag.appendChild(this._reuseOrCreate(messages[i], prevMsg));
   }
   container.appendChild(frag);
   const jumpId = this._jumpTargetId;
@@ -932,6 +985,8 @@ _appendMessage(message, forceScroll = false) {
   const wasAtBottom = forceScroll || this._coupledToBottom;
   const nearTop = container.scrollTop < 40;
   const msgEl = this._createMessageEl(message, forumFeed ? null : prevMsg);
+  // CV Chat: noted as drawn, so drawing the channel again reuses it (_renderMessages)
+  try { if (msgEl && msgEl.nodeType === 1) msgEl.__drawnAs = msgEl.outerHTML; } catch { /* then it is drawn anew */ }
   if (forumFeed) {
     // A new topic is the newest activity, so it goes on top, under the pinned
     // block. (#144)

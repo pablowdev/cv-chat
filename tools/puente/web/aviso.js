@@ -7641,92 +7641,9 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
   })();
 })();
 
-// Sin parpadeo al volver a la ventana: si estabas al final del chat, Haven pide
-// otra vez los ultimos mensajes del canal y vuelve a dibujar todo desde cero
-// (por eso el chat "pestañea", aunque no haya cambiado nada). Si llegan
-// exactamente los mismos mensajes que ya estan en pantalla, se deja como esta.
-// Si cambio algo (un mensaje nuevo, una edicion, una reaccion), se vuelve a
-// dibujar, pero reusando los mensajes que no cambiaron (con sus imagenes ya
-// cargadas): asi la altura del chat no salta y no se ve el parpadeo. Pasa sobre
-// todo en el celular, donde al volver despues de un rato Haven se reconecta y
-// casi siempre llegaron mensajes nuevos mientras tanto.
-(function () {
-  'use strict';
-  let tries = 0;
-  (function wait() {
-    const app = window.app;
-    if (!app || typeof app._renderMessages !== 'function' || typeof app._createMessageEl !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    const orig = app._renderMessages;
-    let last = null; // { code, sig, read, first }
-    let reuse = null; // id de mensaje -> elemento que ya estaba en pantalla
-    // Cada mensaje recuerda como lo armo Haven; si al redibujar sale igual, se
-    // usa el que ya estaba
-    const create = app._createMessageEl;
-    // Un mensaje que llega en vivo se compara con el anterior que esta en pantalla,
-    // pero Haven solo lee de ese elemento el usuario y la hora: sin saber que
-    // tambien vino de Discord ni de quien, nunca los agrupa (en Discord si, y al
-    // recargar tambien). Se le completa lo que falta con los datos de ese mensaje.
-    const KEYS = ['type', 'is_webhook', 'webhook_username', 'imported_from'];
-    const pick = m => { const o = {}; for (const k of KEYS) o[k] = m[k] == null ? null : m[k]; return o; };
-    app._createMessageEl = function (msg, prev, ...more) {
-      try {
-        if (prev && prev.id == null && msg && msg.imported_from) {
-          const box = document.getElementById('messages');
-          const lastEl = box && box.lastElementChild;
-          if (lastEl && lastEl.dataset && String(lastEl.dataset.msgId) !== String(msg.id)) {
-            let info = lastEl.__puenteMsg;
-            if (!info) {
-              const id = parseInt(lastEl.dataset.msgId, 10);
-              const m = (this._lastRenderedMessages || []).find(x => x && x.id === id);
-              if (m) info = pick(m);
-            }
-            if (info) prev = Object.assign({}, prev, info);
-          }
-        }
-      } catch { /* como lo hace Haven */ }
-      const el = create.call(this, msg, prev, ...more);
-      try {
-        if (!el || el.nodeType !== 1) return el;
-        if (msg) el.__puenteMsg = pick(msg);
-        const src = el.outerHTML;
-        if (reuse && msg && msg.id != null) {
-          const old = reuse.get(String(msg.id));
-          if (old && old.__puenteSrc === src) { reuse.delete(String(msg.id)); return old; }
-        }
-        el.__puenteSrc = src;
-      } catch { /* se usa el nuevo */ }
-      return el;
-    };
-    app._renderMessages = function (messages, lastReadMessageId, ...rest) {
-      const container = document.getElementById('messages');
-      let sig = null;
-      try { sig = Array.isArray(messages) ? JSON.stringify(messages) : null; } catch { sig = null; }
-      // La marca de "mensajes nuevos" tampoco cambiaria: misma ultima lectura, o
-      // ya leiste todo y no hay marca en pantalla
-      const newest = Array.isArray(messages) && messages.length ? messages[messages.length - 1].id : null;
-      const sameDivider = () => (last && last.read === lastReadMessageId) ||
-        (!document.getElementById('new-messages-divider') && (!lastReadMessageId || (newest !== null && lastReadMessageId >= newest)));
-      try {
-        if (sig && last && messages !== this._lastRenderedMessages && !this._jumpTargetId &&
-            last.code === this.currentChannel && last.sig === sig && sameDivider() &&
-            container && container.firstChild && container.firstChild === last.first) {
-          this._lastRenderedMessages = messages;
-          this._lastRenderedReadId = lastReadMessageId;
-          return;
-        }
-      } catch { /* ante la duda, dibujar */ }
-      // Mismo canal: los mensajes que ya estan en pantalla se pueden reusar
-      if (container && last && last.code === this.currentChannel && !this._jumpTargetId) {
-        reuse = new Map();
-        for (const el of container.querySelectorAll(':scope > [data-msg-id]')) if (el.__puenteSrc) reuse.set(el.dataset.msgId, el);
-      }
-      let r;
-      try { r = orig.call(this, messages, lastReadMessageId, ...rest); } finally { reuse = null; }
-      last = sig && container ? { code: this.currentChannel, sig, read: lastReadMessageId, first: container.firstChild } : null;
-      return r;
-    };
-  })();
-})();
+// (No volver a dibujar los mensajes que no cambiaron, reusando los que ya estaban, es parte del codigo del chat desde
+// el 4/12/2026: haven/public/js/modules/app-messages.js, _renderMessages y _reuseOrCreate. Agrupar los mensajes de
+// Discord que llegan en vivo ya lo hace Haven 4.31: message-grouping.js, stampGroupSource.)
 
 // PC: el perfil de una persona como la tarjeta de Discord de escritorio. Arriba
 // a la derecha del banner un boton ⋯ que abre el menu de opciones al lado de la
