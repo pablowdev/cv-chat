@@ -472,8 +472,10 @@ function appVersion() {
   let haven = '';
   try { haven = require('/app/package.json').version || ''; } catch { /* fuera del contenedor */ }
   const v = {
-    js: huella([path.join(STATIC, 'aviso.js'), path.join(STATIC, 'instalar.js'), path.join(__dirname, 'tema-fijo.js'), path.join(__dirname, 'llave.js')]) + '-' + haven,
-    css: huella(['/app/themes/discord-plus.theme.css']),
+    // (y app.js: el programa del navegador esta en la imagen; cada imagen nueva lo trae con otra fecha y la app abierta se
+    // recarga cuando no molesta)
+    js: huella([path.join(STATIC, 'aviso.js'), path.join(STATIC, 'instalar.js'), path.join(__dirname, 'tema-fijo.js'), path.join(__dirname, 'llave.js'), '/app/public/js/app.js']) + '-' + haven,
+    css: huella(['/app/public/css/cv-chat.css']), // (el aspecto del chat, en la imagen desde el 4/12/2026)
   };
   versionCache = { t: Date.now(), v };
   return v;

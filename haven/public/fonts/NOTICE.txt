@@ -41,3 +41,13 @@ The font is licensed under the SIL Open Font License 1.1; the full license
 is in OFL-OpenDyslexic.txt.
 
 SIL Open Font License: https://scripts.sil.org/OFL
+
+Inter
+
+The inter-latin-wght-normal.woff2 and inter-latin-ext-wght-normal.woff2 files are
+the Inter variable font (latin and latin-ext subsets, as served by Google Fonts),
+included unmodified. CV Chat uses it as its text font (css/cv-chat.css).
+The font is licensed under the SIL Open Font License 1.1; the full license
+is in OFL-Inter.txt.
+
+SIL Open Font License: https://scripts.sil.org/OFL

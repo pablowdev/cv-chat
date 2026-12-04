@@ -6,11 +6,9 @@
 // el de Haven (su miniatura y su cambio a enlace de descarga si no se puede
 // reproducir siguen funcionando); solo se ocultan los controles al principio.
 cvTemprano('videos', function () {
-  // El tema ya puesto, o el que va a cargar (con el tema fijo queda guardado antes de que Haven
-  // agregue la hoja de estilos): asi los mensajes se arreglan apenas aparecen y no un rato despues,
-  // que hacia saltar apenas las reacciones y las respuestas
-  const themeOn = () => !!document.querySelector('link[href*="discord-plus.theme.css"]') ||
-    (() => { try { return /discord-plus.theme.css/.test(localStorage.getItem('haven_theme') || ''); } catch { return false; } })();
+  // (Antes dependia de que estuviera puesto el tema Discord+ de Haven; desde el 4/12/2026 ese aspecto es parte del
+  // chat, css/cv-chat.css, y esta siempre)
+  const themeOn = () => true;
 
   function enhance(video) {
     if (video.dataset.puentePlay) return;

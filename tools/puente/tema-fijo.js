@@ -167,13 +167,10 @@ function pageHead(db, html) {
   if (!on() || !defaultTheme(db)) return html;
   const marker = '<script src="/js/theme-compat.js';
   if (!html.includes(marker) || html.includes('/puente/tema-fijo.js')) return html;
-  // La letra del tema se pide de entrada: sin esto llegaba un rato despues y el texto se
-  // reacomodaba (se veia moverse apenas el chat al abrir)
-  const fonts = ['inter-latin-wght-normal.woff2', 'inter-latin-ext-wght-normal.woff2']
-    .map(f => `<link rel="preload" href="/themes/${f}" as="font" type="font/woff2" crossorigin>`).join('');
+  // (la letra se pide de entrada en app.html e index.html, con el aspecto del chat: css/cv-chat.css)
   // Los temas que trae Haven (Haven, Discord, Matrix...) no existen en CV Chat: se sacan sus botones
   html = html.replace(/[ \t]*<button class="theme-btn[^"]*" data-theme="[^"]*"[^>]*>.*?<\/button>\r?\n?/g, '');
-  return html.replace(marker, `${fonts}<script src="/puente/tema-fijo.js"></script>${HIDE_CSS}${marker}`);
+  return html.replace(marker, `<script src="/puente/tema-fijo.js"></script>${HIDE_CSS}${marker}`);
 }
 
 module.exports = { setup, script, pageHead, publish, on, preferencias };

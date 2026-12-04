@@ -28,13 +28,13 @@ cvTemprano('actualizar-sola', () => {
   const leer = () => fetch('/puente/version', { cache: 'no-store', credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { ultimaAccion = Date.now(); }, { capture: true, passive: true });
   function temaNuevo() {
-    // Primero se baja el tema nuevo y despues se le cambia la direccion a cada copia (Haven a veces
-    // lo carga dos veces), asi no parpadea y Haven sigue manejando sus propios elementos
-    const url = '/themes/discord-plus.theme.css?_=' + Date.now();
+    // El aspecto del chat (css/cv-chat.css): primero se baja el nuevo y despues se le cambia la direccion al que esta
+    // puesto, asi no parpadea
+    const url = '/css/cv-chat.css?_=' + Date.now();
     const pre = document.createElement('link');
     pre.rel = 'preload'; pre.as = 'style'; pre.href = url;
     pre.addEventListener('load', () => {
-      for (const l of document.querySelectorAll('link[rel="stylesheet"]')) if (/\/themes\/discord-plus\.theme\.css/.test(l.getAttribute('href') || '')) l.href = url;
+      for (const l of document.querySelectorAll('link[rel="stylesheet"]')) if (/\/css\/cv-chat\.css/.test(l.getAttribute('href') || '')) l.href = url;
       pre.remove();
     }, { once: true });
     pre.addEventListener('error', () => pre.remove(), { once: true });

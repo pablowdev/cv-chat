@@ -1,33 +1,26 @@
-/**
- * @name        Discord+
- * @description Colores, tipografia (Inter) y disposicion parecidos a Discord. Solo cambia el aspecto.
- * @author      CV Chat
- * @version     1.1
- * @icon        🎮
- * @haven-theme-api 1
- */
-
 /*
-  Tema de archivo: Haven lo carga sobre la base "haven", asi que los colores
-  van en :root. Todo usa rem para que el zoom de Haven lo escale. Solo hay
-  reglas de aspecto (colores, letras, espacios, bordes y el orden visual de
-  los botones): ningun elemento de Haven se quita ni cambia de funcion.
+  CV Chat: el aspecto del chat (colores, tipografia Inter y disposicion parecidos a Discord). Es parte del codigo de
+  la app: lo cargan app.html e index.html despues de style.css, y va sobre la base "haven" de Haven (los colores en
+  :root). Antes era un tema de archivo de Haven (/themes/discord-plus.theme.css, impuesto a todos con tema-fijo.js):
+  desde el 4/12/2026 ya no pasa por el sistema de temas.
 
-  La barra de escribir "a lo Discord" usa la preferencia de Haven "barra
-  compacta" (Ajustes): con ella activa queda + a la izquierda, y GIF y emoji a
-  la derecha. Sin ella, la barra se ve como siempre, con estos colores.
+  Todo usa rem para que el zoom de Haven lo escale. Solo hay reglas de aspecto (colores, letras, espacios, bordes y el
+  orden visual de los botones): ningun elemento de Haven se quita ni cambia de funcion.
 
-  Fuente: Inter (SIL Open Font License), alojada en este mismo servidor.
+  La barra de escribir "a lo Discord" usa la preferencia de Haven "barra compacta" (Ajustes): con ella activa queda +
+  a la izquierda, y GIF y emoji a la derecha. Sin ella, la barra se ve como siempre, con estos colores.
+
+  Fuente: Inter (SIL Open Font License), en public/fonts (NOTICE.txt).
 */
 
-/* block: el texto espera la letra (la pagina la pide de entrada, ver tema-fijo.js) en vez de
+/* block: el texto espera la letra (app.html e index.html la piden de entrada) en vez de
    mostrarse con otra y cambiar, que reacomodaba apenas todo el chat al abrir */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
   font-display: block;
-  src: url('/themes/inter-latin-wght-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -35,7 +28,7 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: block;
-  src: url('/themes/inter-latin-ext-wght-normal.woff2') format('woff2');
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 

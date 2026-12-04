@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Sube archivos de este repositorio (el puente y el tema) al servidor, con bloqueo, respaldo y verificacion.
+// Sube archivos de este repositorio (el puente) al servidor, con bloqueo, respaldo y verificacion.
 //
-//   node deploy/desplegar.mjs --motivo "lo que cambio" tools/puente/web/aviso.js theme/discord-plus.theme.css
+//   node deploy/desplegar.mjs --motivo "lo que cambio" tools/puente/vincular.js tools/puente/web/barra.js
 //        (solo muestra el plan)
 //   node deploy/desplegar.mjs --motivo "lo que cambio" --si tools/puente/web/aviso.js ...
 //        (sube de verdad)
 //
 // Donde va cada cosa:
 //   tools/...                      -> /opt/haven/tools/...
-//   theme/discord-plus.theme.css   -> /opt/haven/tema/discord-plus.theme.css
+//   (el aspecto del chat ya no es un tema montado: es haven/public/css/cv-chat.css y va adentro de la imagen, desde el
+//   4/12/2026)
 //
-// Los archivos se escriben encima (sin reemplazarlos): el tema y el Caddyfile estan montados como archivos sueltos y,
+// Los archivos se escriben encima (sin reemplazarlos): lo que esta montado como archivo suelto (el Caddyfile) y,
 // si se reemplazan, el contenedor sigue viendo el viejo.
 //
 // Antes de tocar nada:
@@ -64,9 +65,9 @@ if (!host) salir('Falta CV_HOST (usuario@servidor).');
 if (!/^\/opt\/[\w.-]+$/.test(raizSrv) || !/^[\w.-]+$/.test(contenedor)) salir('CV_RAIZ o CV_CONTENEDOR raros.');
 const pedidos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--motivo').map((f) => f.replace(/\\/g, '/'));
 if (!pedidos.length) salir('Decí qué archivos subir (rutas de este repositorio).');
-const destinoDe = (f) => (f === 'theme/discord-plus.theme.css' ? raizSrv + '/tema/discord-plus.theme.css' : f.startsWith('tools/') ? raizSrv + '/' + f : null);
+const destinoDe = (f) => (f.startsWith('tools/') ? raizSrv + '/' + f : null);
 for (const f of pedidos) {
-  if (!destinoDe(f)) salir(`No sé a dónde va ${f} (solo tools/... y theme/discord-plus.theme.css)${f.startsWith("haven/") ? ". Lo de haven/ va adentro de la imagen: deploy/armar-imagen.mjs" : ""}.`);
+  if (!destinoDe(f)) salir(`No sé a dónde va ${f} (solo tools/...)${f.startsWith("haven/") ? ". Lo de haven/ va adentro de la imagen: deploy/armar-imagen.mjs" : f.startsWith("theme/") ? ". El aspecto del chat ahora es haven/public/css/cv-chat.css, adentro de la imagen" : ""}.`);
   if (!/^[\w./-]+$/.test(f) || f.split('/').includes('..')) salir(`Ruta rara: ${f}`);
 }
 const sucio = git('status', '--porcelain');
