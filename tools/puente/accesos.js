@@ -361,6 +361,13 @@ function onDispatch(t, d) {
     // se fue o lo echaron: se fija si esta baneado (sin canales) o no (lo de @everyone)
     case 'GUILD_MEMBER_REMOVE': if (d.user) recomputeUser(d.user.id); break;
     case 'GUILD_BAN_ADD': if (d.user) recomputeUser(d.user.id, null); break;
+    // desbaneado (en Discord, o en CV Chat, que lo desbanea alla): vuelve a ver lo de @everyone, o lo suyo si volvio
+    // al servidor, como cualquiera que no esta baneado (antes se quedaba sin los canales de Discord). Unos segundos
+    // despues, para que Discord ya no lo de como baneado cuando recomputeUser pregunta
+    case 'GUILD_BAN_REMOVE': if (d.user) {
+      const id = d.user.id;
+      setTimeout(() => { Promise.resolve(recomputeUser(id)).catch(err => warn('accesos: desbaneo:', err.message)); }, 3000);
+    } break;
   }
 }
 
