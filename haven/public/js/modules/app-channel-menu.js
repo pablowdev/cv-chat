@@ -173,24 +173,6 @@ _bindChannelMenu() {
     this.switchChannel(code);
     setTimeout(() => this._joinVoice(), 300);
   });
-  // Leave channel
-  document.querySelector('[data-action="leave-channel"]')?.addEventListener('click', async () => {
-    const code = this._ctxMenuChannel;
-    if (!code) return;
-    this._closeChannelCtxMenu();
-    const ch = this.channels.find(c => c.code === code);
-    const name = ch ? ch.name : code;
-    if (!await this._confirm(t('confirm.leave_channel', { name }))) return;
-    this.socket.emit('leave-channel', { code }, (res) => {
-      if (res && res.error) { this._showToast(res.error, 'error'); return; }
-      this._showToast(t('toasts.left_channel', { name }), 'success');
-      // Switch to another channel if we're currently in this one
-      if (this.currentChannel === code) {
-        const remaining = this.channels.filter(c => c.code !== code && !c.is_dm);
-        if (remaining.length) this.switchChannel(remaining[0].code);
-      }
-    });
-  });
   // Hide channel (admin declutter, local only, channel stays accessible) (#5409)
   document.querySelector('[data-action="hide-channel"]')?.addEventListener('click', () => {
     const code = this._ctxMenuChannel;

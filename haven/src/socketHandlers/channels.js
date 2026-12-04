@@ -690,35 +690,8 @@ module.exports = function register(socket, ctx) {
     for (const s of mine) s.emit('channels-list', list);
   });
 
-  // ── Leave channel ───────────────────────────────────────
-  socket.on('leave-channel', (data, callback) => {
-    if (!data || typeof data !== 'object') return;
-    const cb = typeof callback === 'function' ? callback : () => {};
-    const code = typeof data.code === 'string' ? data.code.trim() : '';
-    if (!code || !/^[a-f0-9]{8}$/i.test(code)) return cb({ error: 'Invalid code' });
-
-    const channel = db.prepare('SELECT * FROM channels WHERE code = ?').get(code);
-    if (!channel) return cb({ error: 'Channel not found' });
-    if (socket.user.isAdmin) return cb({ error: 'Admins cannot leave channels' });
-    if (channel.is_dm) return cb({ error: 'Use Delete DM instead' });
-
-    db.prepare('DELETE FROM channel_members WHERE channel_id = ? AND user_id = ?').run(channel.id, socket.user.id);
-
-    const leftCodes = [code];
-    if (!channel.parent_channel_id) {
-      const subs = db.prepare('SELECT id, code FROM channels WHERE parent_channel_id = ?').all(channel.id);
-      const delSub = db.prepare('DELETE FROM channel_members WHERE channel_id = ? AND user_id = ?');
-      subs.forEach(s => { delSub.run(s.id, socket.user.id); leftCodes.push(s.code); });
-    }
-
-    // Every tab and device leaves, sub-channels included, not just this one.
-    const wasHere = !!channelUsers.get(code)?.has(socket.user.id);
-    ctx.liveAccess?.cutOff(socket.user.id, leftCodes, 'You left this channel');
-    if (wasHere) emitOnlineUsers(code);
-
-    socket.emit('channels-list', getEnrichedChannels(socket.user.id, socket.user.isAdmin, (room) => socket.join(room)));
-    cb({ success: true });
-  });
+  // (CV Chat: no hay "salir del canal": era de Haven y se borro entero, el dueño el 4/12/2026. Todos estan en todos
+  // los canales abiertos, src/foro.js unirAlForo; solo un admin saca a alguien de un canal, removeChannelMember)
 
   // ── Switch active channel ───────────────────────────────
   socket.on('enter-channel', (data) => {

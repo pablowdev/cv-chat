@@ -130,13 +130,13 @@ _openChannelCtxMenuHaven(code, btnEl) {
     const createSubBtn_visible = createSubBtn && createSubBtn.style.display !== 'none';
     renameOrCreateSubDivider.style.display = (renameCtxBtn_visible || createSubBtn_visible) ? '' : 'none';
   }
-  // Hide "Leave Channel" for admins (always in all channels)
-  const leaveBtn = menu.querySelector('[data-action="leave-channel"]');
-  if (leaveBtn) leaveBtn.style.display = isAdmin ? 'none' : '';
-  // (#5409) Admins can't leave channels (they need access to all of them), so
-  // give them a local-only "Hide Channel" to declutter their sidebar instead.
+  // CV Chat: nadie sale de un canal ("Salir del canal" era de Haven y se borro entero, el dueño el 4/12/2026).
+  // (#5409) Los admins tienen "Ocultar canal", solo en su dispositivo, para ordenar su lista; la raya de arriba va
+  // con el (sin el, quedaba suelta al final del menu)
   const hideBtn = menu.querySelector('[data-action="hide-channel"]');
   if (hideBtn) hideBtn.style.display = isAdmin ? '' : 'none';
+  const hideSep = menu.querySelector('hr.hide-channel-sep');
+  if (hideSep) hideSep.style.display = isAdmin ? '' : 'none';
   // Show "Organize" only for parent channels that have sub-channels
   const organizeBtn = menu.querySelector('[data-action="organize"]');
   if (organizeBtn) {

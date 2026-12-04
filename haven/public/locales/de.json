@@ -368,7 +368,6 @@
     "channel_code_copied": "Kanalcode kopiert!",
     "channel_muted": "Kanal stummgeschaltet",
     "channel_unmuted": "Kanal Stummschaltung aufgehoben",
-    "left_channel": "#{{name}} verlassen",
     "server_code_copied": "Servercode kopiert!",
     "server_added": "„{{name}}“ hinzugefügt",
     "server_updated": "„{{name}}“ aktualisiert",
@@ -3419,7 +3418,6 @@
       "unmute": "Stummschaltung aufheben",
       "join_voice": "Sprachchat beitreten",
       "disconnect_voice": "Sprachchat trennen",
-      "leave": "Kanal verlassen",
       "rename": "Kanal umbenennen",
       "create_sub": "Unterkanal erstellen",
       "organize": "Organisieren",
@@ -3517,7 +3515,6 @@
   "confirm": {
     "delete_channel": "Diesen Kanal löschen?\nAlle Nachrichten werden dauerhaft verloren gehen.",
     "delete_channel_sure": "Bist du dir ABSOLUT sicher?\nDiese Aktion kann nicht rückgängig gemacht werden!",
-    "leave_channel": "Kanal „{{name}}“ verlassen?\nDu benötigst den Kanalcode, um wieder beizutreten.",
     "promote_channel": "„{{name}}“ zum Hauptkanal befördern?",
     "delete_message": "Diese Nachricht löschen?",
     "pin_message": "Diese Nachricht anheften?",

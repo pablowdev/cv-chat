@@ -289,9 +289,10 @@ function nombresDurmientes(db) {
 // ── El chat y el foro son de todos ──
 // Cada cuenta (no los invitados ni los bots) entra sola, una vez, a todos los canales abiertos (publicos, sin rol y con
 // el canal de arriba abierto): las categorias del foro y los canales propios publicos (#bienvenida y #monedas, que se
-// ven en la Guia, y el de SERVER STATS), tambien a los que se agreguen despues; si sale de alguno, no se la vuelve a
-// meter (foro_unidos). Lo llama la lista de canales de cada persona (src/socketHandlers/channelList.js) y el alta de una
-// cuenta (src/auth.js provisionNewUser), asi vale para todas las formas de crear una cuenta. Los canales que vienen de
+// ven en la Guia, y el de SERVER STATS), tambien a los que se agreguen despues; si un admin la saca de alguno, no
+// se la vuelve a meter (foro_unidos; salir por su cuenta no se puede desde el 4/12/2026). Lo llama la lista de
+// canales de cada persona (src/socketHandlers/channelList.js) y el alta de una cuenta (src/auth.js provisionNewUser),
+// asi vale para todas las formas de crear una cuenta. Los canales que vienen de
 // Discord son privados y los da tools/puente/accesos.js. (Hasta el 4/12/2026 eran solo las categorias del foro:
 // #monedas la veian 3 personas y #bienvenida 131)
 let unidosLista = false;
