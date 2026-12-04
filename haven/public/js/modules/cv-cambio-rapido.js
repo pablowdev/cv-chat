@@ -1,16 +1,47 @@
-// CV Chat: cambiar de canal sin el momento en blanco.
+// CV Chat: cambiar de canal sin que se note la carga.
 //
 // Haven vacia la lista de mensajes al cambiar de canal y la vuelve a dibujar cuando llega el historial: en un celular,
-// entre un tercio y medio segundo despues, con la pantalla vacia en el medio. Aca se guarda lo que estaba dibujado en
-// los ultimos canales que se vieron (los mismos elementos, sin copiarlos) y, al volver a uno, se muestra eso enseguida,
-// abajo de todo, como estaba; cuando llega el historial, Haven dibuja todo de nuevo con lo que haya cambiado. Las fotos
-// que ya se veian pasan directo a lo nuevo (estan en la memoria del navegador), para que no parpadeen: quedan como ya
-// cargadas y el cargador de fotos de Haven (app-media.js, _lazyPump) no las vuelve a pedir.
+// entre un tercio y medio segundo despues, con la pantalla vacia en el medio. Aca:
 //
-// Solo los canales y los mensajes directos (un foro se dibuja como su lista de temas), los ultimos 8 y por 15 minutos.
+//  - Los ultimos canales que se vieron quedan dibujados (los mismos elementos, sin copiarlos) y al volver se ponen
+//    enseguida, abajo de todo, como estaban.
+//  - Los canales a los que es probable que se vaya tienen su historial pedido de antemano: los de actividad mas
+//    reciente al abrir la app, los que se ven en la lista al abrirla en el celular, y el que esta bajo el mouse o el
+//    dedo. Al entrar a uno de esos (aunque nunca se haya entrado) se dibuja al instante con lo pedido.
+//  - Cuando llega el historial de verdad, si es lo mismo que ya se ve, no se dibuja de nuevo (nada salta); si cambio,
+//    Haven lo dibuja y las fotos que ya se veian pasan directo (estan en la memoria del navegador), sin parpadear: quedan
+//    como ya cargadas y el cargador de fotos de Haven (app-media.js, _lazyPump) no las vuelve a pedir.
+//
+// Solo canales con mensajes (no foros, que se dibujan como lista de temas). Los mensajes directos van cifrados: de
+// esos se guarda solo lo dibujado, nunca se piden de antemano. Pedir un historial no lo marca como leido.
 
-const GUARDADOS = 8;
-const VENCE_MS = 15 * 60 * 1000;
+const GUARDADOS = 8;                 // canales dibujados que se guardan
+const VENCE_DIBUJO_MS = 15 * 60e3;   // lo dibujado de un canal, por 15 minutos
+const DATOS_MAX = 40;                // historiales pedidos de antemano que se guardan
+const FRESCO_MS = 60e3;              // un historial de hace menos de un minuto no se vuelve a pedir
+const VENCE_DATOS_MS = 20 * 60e3;    // uno de hace mas de 20 minutos ya no se usa para dibujar
+const AL_ABRIR = 8;                  // cuantos se piden al abrir la app (los de actividad mas reciente)
+const EN_LA_LISTA = 12;              // cuantos de la lista, al abrirla en el celular
+const SEPARACION_MS = 150;           // entre pedido y pedido
+const FOTOS_AL_TOCAR = 8;            // fotos de los ultimos mensajes que se traen al ir a tocar un canal
+// Al entrar con lo pedido de antemano se dibujan solo los ultimos (mas de una pantalla; dibujar 80 en un celular frena
+// el toque): los anteriores llegan como siempre al subir. Si hay sin leer, desde un poco antes del primero
+const AL_INSTANTE = 30;
+
+// Lo que se ve de una tanda de mensajes: si dos tandas dan lo mismo, se ven igual. (Las reacciones de Discord llevan
+// un numero de persona inventado que cambia en cada historial: no cuenta.) Lo leido solo importa si hay algo sin leer
+// (la linea de "mensajes nuevos").
+function firmaDe(messages, lastRead) {
+  if (!Array.isArray(messages)) return '';
+  const ultimo = messages.length ? messages[messages.length - 1].id : 0;
+  let s = (!lastRead || lastRead >= ultimo) ? 'leido' : String(lastRead);
+  for (const m of messages) {
+    let largo = 0;
+    try { largo = JSON.stringify(m).replace(/"user_id":-\d+,?/g, '').length; } catch { largo = -1; }
+    s += '|' + (m && m.id) + ':' + largo;
+  }
+  return s;
+}
 
 export default {
 
@@ -18,14 +49,150 @@ _setupCambioRapido() {
   const cambiar = this.switchChannel;
   const dibujar = this._renderMessages;
   if (typeof cambiar !== 'function' || typeof dibujar !== 'function') return;
-  const guardados = new Map(); // codigo -> { frag, en, fotos: Map<direccion, { w, h }> }
+  const dibujados = new Map(); // codigo -> { frag, en, fotos: Map<direccion, { w, h }>, firma }
+  const datos = new Map();     // codigo -> { messages, lastRead, en, firma, sucio }
+  const pidiendo = new Map();  // codigo -> cuando se pidio
+  const cola = [];
+  const precargadas = new Set(); // direcciones de fotos ya traidas (completas)
   const caja = () => document.getElementById('messages');
-  const sirve = (code) => {
-    const ch = (this.channels || []).find((c) => c && c.code === code);
-    return !!ch && !ch.is_forum;
+  const canal = (code) => (this.channels || []).find((c) => c && c.code === code);
+  const sirve = (code) => { const ch = canal(code); return !!ch && !ch.is_forum; };
+  const sePide = (code) => { const ch = canal(code); return !!ch && !ch.is_forum && !ch.is_dm && !!ch.latestMessageId; };
+  const absoluta = (u) => { try { return new URL(u, location.href).href; } catch { return u; } };
+
+  // ── Lo que se ve ahora (de lo guardado o de lo pedido): { code, firma } ──
+  this._cvVisible = null;
+
+  // ── Pedir de antemano ──
+  const fresco = (code) => { const d = datos.get(code); return !!d && !d.sucio && Date.now() - d.en < FRESCO_MS; };
+  const encolar = (code, primero) => {
+    if (!code || !sePide(code) || code === this.currentChannel || fresco(code) || pidiendo.has(code) || cola.includes(code)) return;
+    if (primero) cola.unshift(code); else cola.push(code);
+    bombear();
+  };
+  let bombeando = false;
+  const bombear = () => {
+    if (bombeando) return;
+    bombeando = true;
+    const siguiente = () => {
+      // (lo pedido hace mas de 8 segundos sin respuesta: se olvida)
+      for (const [c, t] of pidiendo) if (Date.now() - t > 8000) pidiendo.delete(c);
+      const code = cola.shift();
+      if (!code || !this.socket || !this.socket.connected) { bombeando = false; return; }
+      if (sePide(code) && code !== this.currentChannel && !fresco(code) && !pidiendo.has(code)) {
+        pidiendo.set(code, Date.now());
+        try { this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(code) : { code }); } catch { pidiendo.delete(code); }
+      }
+      setTimeout(siguiente, SEPARACION_MS);
+    };
+    siguiente();
+  };
+  const guardarDatos = (code, messages, lastRead, previas) => {
+    if (!sePide(code) || !Array.isArray(messages)) return;
+    const antes = datos.get(code);
+    if (!previas && antes) previas = antes.previas;
+    datos.delete(code);
+    // (la firma se calcula recien cuando hace falta: lo pedido de antemano casi no usa el procesador)
+    let firma = null;
+    datos.set(code, { messages, lastRead, previas: previas || null, en: Date.now(), sucio: false, get firma() { if (firma === null) firma = firmaDe(messages, lastRead); return firma; } });
+    while (datos.size > DATOS_MAX) datos.delete(datos.keys().next().value);
+  };
+  // Traer las fotos de los ultimos mensajes (solo cuando se va a tocar un canal: no gasta datos de mas)
+  const traerUna = (direccion) => {
+    const u = absoluta(direccion);
+    if (!u || precargadas.has(u)) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { precargadas.add(u); if (precargadas.size > 400) precargadas.delete(precargadas.values().next().value); };
+    img.src = u;
+  };
+  const traerFotos = (code) => {
+    const d = datos.get(code);
+    if (!d) return;
+    const re = /(?:^|\s)(\/uploads\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif))(?=\s|$)/gi;
+    for (const m of d.messages.slice(-FOTOS_AL_TOCAR)) {
+      if (!m || typeof m.content !== 'string') continue;
+      let x;
+      while ((x = re.exec(m.content))) traerUna(x[1]);
+    }
+    // Las de las tarjetas de los enlaces de los ultimos mensajes (las que el servidor ya tenia: previas.js)
+    if (d.previas && typeof d.previas === 'object') {
+      for (const p of Object.values(d.previas).slice(-FOTOS_AL_TOCAR)) {
+        for (const src of [p && p.image, p && p.avatar]) {
+          if (typeof src !== 'string' || !src) continue;
+          try { traerUna(typeof this._proxyMediaUrl === 'function' ? this._proxyMediaUrl(src) : src); } catch { /* sin foto */ }
+        }
+      }
+    }
   };
 
+  const enganchar = () => {
+    if (!this.socket || typeof this.socket.on !== 'function') { setTimeout(enganchar, 500); return; }
+    // Los historiales pedidos de antemano (Haven los ignora: no son del canal abierto)
+    this.socket.on('message-history', (d) => {
+      if (!d || !d.channelCode || !pidiendo.has(d.channelCode)) return;
+      pidiendo.delete(d.channelCode);
+      guardarDatos(d.channelCode, d.messages, d.lastReadMessageId, d.puentePrevias);
+    });
+    // Algo nuevo en un canal guardado: lo guardado sirve igual para dibujar enseguida, pero se vuelve a pedir
+    for (const ev of ['new-message', 'message-edited', 'message-deleted', 'reactions-updated', 'message-pinned', 'message-unpinned',
+      'messages-moved', 'messages-purged', 'channel-messages-cleared', 'messages-threaded', 'messages-unthreaded']) {
+      this.socket.on(ev, (d) => { const c = d && (d.channelCode || d.code); const x = c && datos.get(c); if (x) x.sucio = true; });
+    }
+  };
+  enganchar();
+
+  // Al abrir la app: los de actividad mas reciente
+  let abiertos = false;
+  const alAbrir = () => {
+    if (abiertos) return;
+    if (!this.socket || !this.socket.connected || !(this.channels || []).length) { setTimeout(alAbrir, 1000); return; }
+    abiertos = true;
+    setTimeout(() => {
+      const lista = (this.channels || []).filter((c) => sePide(c.code)).sort((a, b) => (b.latestMessageId || 0) - (a.latestMessageId || 0)).slice(0, AL_ABRIR);
+      for (const c of lista) encolar(c.code);
+    }, 2500);
+  };
+  setTimeout(alAbrir, 1500);
+  // Celular: al abrir la lista de canales, los que se ven en ella
+  const body = document.getElementById('app-body');
+  if (body) {
+    let abierta = body.classList.contains('mobile-sidebar-open');
+    new MutationObserver(() => {
+      const ahora = body.classList.contains('mobile-sidebar-open');
+      if (ahora && !abierta) {
+        // (primero los que tienen mensajes sin leer, que son los que mas se tocan; despues en el orden de la lista)
+        const sinLeer = (c) => ((this.unreadCounts && this.unreadCounts[c]) || 0) > 0;
+        const codes = [...document.querySelectorAll('#channel-list .channel-item[data-code]')].map((el) => el.dataset.code);
+        const orden = [...codes.filter(sinLeer), ...codes.filter((c) => !sinLeer(c))].slice(0, EN_LA_LISTA);
+        for (const c of orden) encolar(c);
+      }
+      abierta = ahora;
+    }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  }
+  // El canal bajo el mouse (PC) o el dedo (celular): primero en la cola, y sus fotos
+  const intencion = (e) => {
+    const it = e.target instanceof Element && e.target.closest('.channel-item[data-code]');
+    if (!it) return;
+    const code = it.dataset.code;
+    encolar(code, true);
+    if (datos.has(code)) traerFotos(code);
+  };
+  document.addEventListener('mouseover', intencion, { passive: true });
+  document.addEventListener('pointerdown', intencion, { passive: true, capture: true });
+  document.addEventListener('touchstart', intencion, { passive: true, capture: true });
+
+  // (para probar o por si algo falla: window.__cvCambioRapidoApagado = true deja todo como en Haven; y lo que hay
+  // guardado, para mirarlo desde la consola)
+  const apagado = () => { try { return !!window.__cvCambioRapidoApagado; } catch { return false; } };
+  window.__cvCambioRapido = () => ({
+    datos: [...datos.entries()].map(([c, d]) => ({ canal: (canal(c) || {}).name || c, mensajes: d.messages.length, hace: Math.round((Date.now() - d.en) / 1000), sucio: d.sucio })),
+    dibujados: [...dibujados.keys()].map((c) => (canal(c) || {}).name || c), pidiendo: [...pidiendo.keys()], cola: cola.slice(),
+  });
+
+  // ── Cambiar de canal ──
   this.switchChannel = function (code, ...resto) {
+    if (apagado()) return cambiar.call(this, code, ...resto);
     const antes = this.currentChannel;
     const box = caja();
     if (box && antes && code && antes !== code && sirve(antes) && !box.classList.contains('forum-view')
@@ -36,53 +203,124 @@ _setupCambioRapido() {
           const u = i.dataset.lazySrc || i.getAttribute('src');
           if (u && !u.startsWith('data:') && !u.startsWith('blob:')) fotos.set(u, { w: i.dataset.lazyW, h: i.dataset.lazyH });
         });
+        // Lo dibujado corresponde a la ultima tanda que dibujo Haven si tiene exactamente esos mensajes (si llegaron
+        // otros mientras se miraba, no se sabe: se dibuja de nuevo al volver)
+        const ultimos = this._lastRenderedMessages;
+        const ids = [...box.querySelectorAll('[data-msg-id]')].map((el) => Number(el.dataset.msgId)).filter(Boolean);
+        const mismos = Array.isArray(ultimos) && ultimos.length === new Set(ids).size && ultimos.every((m) => ids.includes(Number(m.id)));
+        let firma = mismos ? firmaDe(ultimos, this._lastRenderedReadId) : null;
+        let parte = null;
+        // (si se dibujaron solo los ultimos de la tanda guardada, vale la firma de la tanda entera)
+        const d = datos.get(antes);
+        if (mismos && d && Array.isArray(d.messages) && ultimos.length < d.messages.length
+            && d.messages.slice(-ultimos.length).every((m, i) => m && ultimos[i] && m.id === ultimos[i].id)) {
+          firma = d.firma;
+          parte = ultimos;
+        }
         const frag = document.createDocumentFragment();
         while (box.firstChild) frag.appendChild(box.firstChild);
-        guardados.delete(antes);
-        guardados.set(antes, { frag, en: Date.now(), fotos });
-        while (guardados.size > GUARDADOS) guardados.delete(guardados.keys().next().value);
+        dibujados.delete(antes);
+        dibujados.set(antes, { frag, en: Date.now(), fotos, firma, parte });
+        while (dibujados.size > GUARDADOS) dibujados.delete(dibujados.keys().next().value);
       } catch (err) {
         console.warn('[CV Chat] cambio rapido: no se guardo el canal', err);
       }
     }
+    this._cvVisible = null;
     const r = cambiar.call(this, code, ...resto);
-    // Haven ya vacio la lista y pidio el historial (hasta ahi es todo de una vez): lo guardado de este canal, enseguida
-    const g = guardados.get(code);
-    if (g) {
-      guardados.delete(code);
-      if (this.currentChannel === code && box && !box.firstChild && Date.now() - g.en < VENCE_MS) {
-        try {
+    // Haven ya vacio la lista y pidio el historial (hasta ahi es todo de una vez). Lo dibujado de este canal, o si no
+    // lo pedido de antemano, enseguida
+    if (this.currentChannel === code && box && !box.firstChild) {
+      const g = dibujados.get(code);
+      if (g) dibujados.delete(code);
+      const d = datos.get(code);
+      try {
+        if (g && Date.now() - g.en < VENCE_DIBUJO_MS) {
           box.appendChild(g.frag);
           this._cvFotosGuardadas = g.fotos;
           box.scrollTop = box.scrollHeight;
-        } catch (err) {
-          console.warn('[CV Chat] cambio rapido: no se mostro lo guardado', err);
+          this._cvVisible = { code, firma: g.firma, dibujados: g.parte || null };
+        } else if (d && Date.now() - d.en < VENCE_DATOS_MS && sePide(code)) {
+          this._cvDeAntemano = true;
+          // Los ultimos AL_INSTANTE (o desde un poco antes del primero sin leer, para que se vea la linea de "nuevos")
+          const ms = d.messages;
+          let desde = Math.max(0, ms.length - AL_INSTANTE);
+          if (d.lastRead) {
+            const primero = ms.findIndex((m) => m && m.id > d.lastRead);
+            if (primero >= 0) desde = Math.min(desde, Math.max(0, primero - 5));
+          }
+          const dibujados = desde > 0 ? ms.slice(desde) : ms;
+          try { dibujar.call(this, dibujados, d.lastRead); } finally { this._cvDeAntemano = false; }
+          this._cvVisible = { code, firma: d.firma, dibujados: desde > 0 ? dibujados : null };
         }
+      } catch (err) {
+        console.warn('[CV Chat] cambio rapido: no se mostro lo guardado', err);
       }
     }
     return r;
   };
 
-  this._renderMessages = function (...a) {
+  this._renderMessages = function (messages, lastReadMessageId, ...resto) {
+    if (apagado()) return dibujar.call(this, messages, lastReadMessageId, ...resto);
+    // (lo que dibuja este modulo con lo pedido de antemano: tal cual, y sus fotos ya traidas, directo)
+    if (this._cvDeAntemano) {
+      const r = dibujar.call(this, messages, lastReadMessageId, ...resto);
+      llevarFotos(null);
+      return r;
+    }
+    const code = this.currentChannel;
+    const visto = this._cvVisible;
+    // Una tanda nueva del servidor (el historial del canal abierto; no un salto a un mensaje, ni Haven dibujando otra
+    // vez la misma tanda, como cuando llegan los miembros y pinta las menciones: eso se dibuja siempre). Se guarda, y si
+    // es lo mismo que ya se ve, no se vuelve a dibujar
+    const nueva = Array.isArray(messages) && messages !== this._lastRenderedMessages && !this._jumpTargetId;
+    if (nueva) {
+      const firma = firmaDe(messages, lastReadMessageId);
+      guardarDatos(code, messages, lastReadMessageId);
+      if (visto && visto.code === code && visto.firma && visto.firma === firma && caja() && caja().firstChild) {
+        // Si se dibujaron solo los ultimos: Haven sigue desde el primero dibujado al subir (pide los anteriores)
+        if (visto.dibujados && visto.dibujados.length) {
+          this._lastRenderedMessages = visto.dibujados;
+          this._lastRenderedReadId = lastReadMessageId;
+          this._oldestMsgId = visto.dibujados[0].id;
+          this._noMoreHistory = false;
+          this._cvFotosGuardadas = null;
+          return undefined;
+        }
+        this._lastRenderedMessages = messages;
+        this._lastRenderedReadId = lastReadMessageId;
+        this._cvFotosGuardadas = null;
+        return undefined;
+      }
+      this._cvVisible = { code, firma };
+    } else if (this._jumpTargetId) {
+      this._cvVisible = null;
+    }
     const fotos = this._cvFotosGuardadas;
     this._cvFotosGuardadas = null;
-    const r = dibujar.apply(this, a);
-    if (fotos && fotos.size) {
-      try {
-        const box = caja();
-        if (box) box.querySelectorAll('img[data-lazy-src]').forEach((i) => {
-          const f = fotos.get(i.dataset.lazySrc);
-          if (!f || i.dataset.lazy) return; // (lo maneja el cargador de Haven)
-          i.dataset.lazy = 'loaded';
-          if (f.w) i.dataset.lazyW = f.w;
-          if (f.h) i.dataset.lazyH = f.h;
-          i.src = i.dataset.lazySrc;
-        });
-      } catch (err) {
-        console.warn('[CV Chat] cambio rapido: fotos', err);
-      }
-    }
+    const r = dibujar.call(this, messages, lastReadMessageId, ...resto);
+    llevarFotos(fotos);
     return r;
+  };
+
+  // Despues de dibujar: las fotos que ya se veian (o que se trajeron antes) quedan puestas y como cargadas
+  const llevarFotos = (fotos) => {
+    try {
+      const box = caja();
+      if (!box) return;
+      box.querySelectorAll('img[data-lazy-src]').forEach((i) => {
+        if (i.dataset.lazy) return; // (lo maneja el cargador de Haven)
+        const u = i.dataset.lazySrc;
+        const f = fotos && fotos.get(u);
+        if (!f && !precargadas.has(absoluta(u))) return;
+        i.dataset.lazy = 'loaded';
+        if (f && f.w) i.dataset.lazyW = f.w;
+        if (f && f.h) i.dataset.lazyH = f.h;
+        i.src = u;
+      });
+    } catch (err) {
+      console.warn('[CV Chat] cambio rapido: fotos', err);
+    }
   };
 },
 
