@@ -46,9 +46,7 @@ function firmaDe(messages, lastRead) {
 export default {
 
 _setupCambioRapido() {
-  const cambiar = this.switchChannel;
-  const dibujar = this._renderMessages;
-  if (typeof cambiar !== 'function' || typeof dibujar !== 'function') return;
+  if (typeof this.cvAl !== 'function') return;
   const dibujados = new Map(); // codigo -> { frag, en, fotos: Map<direccion, { w, h }>, firma }
   const datos = new Map();     // codigo -> { messages, lastRead, en, firma, sucio }
   const pidiendo = new Map();  // codigo -> cuando se pidio
@@ -190,11 +188,10 @@ _setupCambioRapido() {
     dibujados: [...dibujados.keys()].map((c) => (canal(c) || {}).name || c), pidiendo: [...pidiendo.keys()], cola: cola.slice(),
   });
 
-  // ── Cambiar de canal ──
-  this.switchChannel = function (code, ...resto) {
-    if (apagado()) return cambiar.call(this, code, ...resto);
-    const antes = this.currentChannel;
-    const box = caja();
+  // ── Cambiar de canal (momentos 'cambio:vaciar' y 'cambio:pedido' de _cambiarCanal, app-channels.js) ──
+  // Antes de que Haven vacie la lista: lo dibujado del canal que se deja se guarda (los mismos elementos)
+  this.cvAl('cambio:vaciar', (antes, code, box) => {
+    if (apagado()) return;
     if (box && antes && code && antes !== code && sirve(antes) && !box.classList.contains('forum-view')
         && box.querySelector('.message, .message-compact')) {
       try {
@@ -227,21 +224,23 @@ _setupCambioRapido() {
       }
     }
     this._cvVisible = null;
-    const r = cambiar.call(this, code, ...resto);
-    // Haven ya vacio la lista y pidio el historial (hasta ahi es todo de una vez). Lo dibujado de este canal, o si no
-    // lo pedido de antemano, enseguida
+  });
+  // Haven ya vacio la lista y pidio el canal: lo dibujado de este canal, o si no lo pedido de antemano, enseguida
+  this.cvAl('cambio:pedido', (code, box) => {
+    if (apagado()) return;
     if (this.currentChannel === code && box && !box.firstChild) {
       const g = dibujados.get(code);
       if (g) dibujados.delete(code);
       const d = datos.get(code);
       try {
         if (g && Date.now() - g.en < VENCE_DIBUJO_MS) {
+          // (si el que se dejo era un foro, la lista todavia tiene su aspecto; al dibujar, _drawMessages se lo saca)
+          box.classList.remove('forum-view', 'forum-gallery', 'forum-feed');
           box.appendChild(g.frag);
           this._cvFotosGuardadas = g.fotos;
           box.scrollTop = box.scrollHeight;
           this._cvVisible = { code, firma: g.firma, dibujados: g.parte || null };
         } else if (d && Date.now() - d.en < VENCE_DATOS_MS && sePide(code)) {
-          this._cvDeAntemano = true;
           // Los ultimos AL_INSTANTE (o desde un poco antes del primero sin leer, para que se vea la linea de "nuevos")
           const ms = d.messages;
           let desde = Math.max(0, ms.length - AL_INSTANTE);
@@ -250,24 +249,21 @@ _setupCambioRapido() {
             if (primero >= 0) desde = Math.min(desde, Math.max(0, primero - 5));
           }
           const dibujados = desde > 0 ? ms.slice(desde) : ms;
-          try { dibujar.call(this, dibujados, d.lastRead); } finally { this._cvDeAntemano = false; }
+          // (tal cual: sin pasar por los momentos de _renderMessages, que son para lo que llega del servidor)
+          this._renderMessagesDibujar(dibujados, d.lastRead);
           this._cvVisible = { code, firma: d.firma, dibujados: desde > 0 ? dibujados : null };
         }
       } catch (err) {
         console.warn('[CV Chat] cambio rapido: no se mostro lo guardado', err);
       }
     }
-    return r;
-  };
+  });
 
-  this._renderMessages = function (messages, lastReadMessageId, ...resto) {
-    if (apagado()) return dibujar.call(this, messages, lastReadMessageId, ...resto);
-    // (lo que dibuja este modulo con lo pedido de antemano: tal cual, y sus fotos ya traidas, directo)
-    if (this._cvDeAntemano) {
-      const r = dibujar.call(this, messages, lastReadMessageId, ...resto);
-      llevarFotos(null);
-      return r;
-    }
+  // ── Dibujar una tanda (momentos '_renderMessages' y '_renderMessages:listo', app-messages.js) ──
+  let fotosDespues; // lo que se le pasa a llevarFotos despues de dibujar (undefined: nada)
+  this.cvAl('_renderMessages', (messages, lastReadMessageId) => {
+    fotosDespues = undefined;
+    if (apagado()) return;
     const code = this.currentChannel;
     const visto = this._cvVisible;
     // Una tanda nueva del servidor (el historial del canal abierto; no un salto a un mensaje, ni Haven dibujando otra
@@ -285,23 +281,26 @@ _setupCambioRapido() {
           this._oldestMsgId = visto.dibujados[0].id;
           this._noMoreHistory = false;
           this._cvFotosGuardadas = null;
-          return undefined;
+          return false; // (no se dibuja)
         }
         this._lastRenderedMessages = messages;
         this._lastRenderedReadId = lastReadMessageId;
         this._cvFotosGuardadas = null;
-        return undefined;
+        return false; // (no se dibuja)
       }
       this._cvVisible = { code, firma };
     } else if (this._jumpTargetId) {
       this._cvVisible = null;
     }
-    const fotos = this._cvFotosGuardadas;
+    fotosDespues = this._cvFotosGuardadas || null;
     this._cvFotosGuardadas = null;
-    const r = dibujar.call(this, messages, lastReadMessageId, ...resto);
-    llevarFotos(fotos);
-    return r;
-  };
+  });
+  this.cvAl('_renderMessages:listo', () => {
+    if (fotosDespues === undefined) return;
+    const f = fotosDespues;
+    fotosDespues = undefined;
+    llevarFotos(f);
+  });
 
   // Despues de dibujar: las fotos que ya se veian (o que se trajeron antes) quedan puestas y como cargadas
   const llevarFotos = (fotos) => {

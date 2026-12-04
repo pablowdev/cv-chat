@@ -73,6 +73,8 @@ async _cambiarCanal(code) {
 
   // CV Chat: the held "new messages" line belongs to the channel being left (app-feed-anchor.js)
   this._releaseNewDivider?.();
+  // CV Chat: el canal que se deja (momento 'cambio:vaciar', abajo)
+  const cvAnterior = this.currentChannel;
   // Each channel keeps its own unsent text (app-drafts.js).
   this._draftStash(this.currentChannel);
   this.currentChannel = code;
@@ -221,6 +223,9 @@ async _cambiarCanal(code) {
   }
 
   const messagesEl = document.getElementById('messages');
+  // CV Chat: antes de vaciar la lista, lo dibujado del canal que se deja se puede guardar (momento 'cambio:vaciar' de
+  // cv-base.js: cv-cambio-rapido.js se lleva los mensajes para ponerlos enseguida al volver)
+  if (this._cvAvisar) this._cvAvisar('cambio:vaciar', cvAnterior, code, messagesEl);
   messagesEl.innerHTML = '';
   document.getElementById('message-area').style.display = 'flex';
   document.getElementById('no-channel-msg').style.display = 'none';
@@ -249,6 +254,9 @@ async _cambiarCanal(code) {
   this._historyAfter = null;
 
   this.socket.emit('enter-channel', { code });
+  // CV Chat: la lista ya esta vacia y el canal pedido: lo guardado de este canal se puede poner enseguida, sin esperar el
+  // historial (momento 'cambio:pedido' de cv-base.js; cv-cambio-rapido.js)
+  if (this._cvAvisar) this._cvAvisar('cambio:pedido', code, messagesEl);
   // E2E: fetch DM partner's public key BEFORE requesting messages.
   // Must not be allowed to reject: the channel UI is already fully swapped in
   // by this point, so a thrown key fetch would abandon every emit below it

@@ -482,7 +482,17 @@ _restyleMessageAuthors() {
 // the channel again from scratch on coming back to the window or after
 // reconnecting, even when nothing changed. (It was a layer over Haven in
 // tools/puente/web/aviso.js.)
+// CV Chat: lo que hacen las partes de CV Chat antes de dibujar una tanda (momento '_renderMessages' de cv-base.js;
+// devolver false: no se dibuja, ya se ve eso; cv-cambio-rapido.js) y despues (momento '_renderMessages:listo', si no lo
+// frenaron). Lo de dibujar sigue en _renderMessagesDibujar.
 _renderMessages(messages, lastReadMessageId, ...rest) {
+  if (this._cvAvisar && this._cvAvisar('_renderMessages', messages, lastReadMessageId, ...rest) === false) return undefined;
+  const r = this._renderMessagesDibujar(messages, lastReadMessageId, ...rest);
+  if (this._cvAvisar) this._cvAvisar('_renderMessages:listo', r, messages, lastReadMessageId, ...rest);
+  return r;
+},
+
+_renderMessagesDibujar(messages, lastReadMessageId, ...rest) {
   const container = document.getElementById('messages');
   let sig = null;
   try { sig = Array.isArray(messages) ? JSON.stringify(messages) : null; } catch { sig = null; }
