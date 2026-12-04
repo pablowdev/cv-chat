@@ -79,10 +79,12 @@ test('every Discord style renders the same instant', () => {
   };
   assert.equal(text('t'), '5:37 PM');
   assert.equal(text('T'), '5:37:00 PM');
-  assert.equal(text('d'), '6/7/26');
-  assert.equal(text('D'), 'June 7, 2026');
-  assert.equal(text('f'), 'June 7, 2026 at 5:37 PM');
-  assert.equal(text('F'), 'Sunday, June 7, 2026 at 5:37 PM');
+  // CV Chat: las fechas van como en Argentina (dd/mm/aaaa) en todo el chat, tambien las de <t:...> (_fmtDate y
+  // _fmtDateTime, app-utilities.js); la hora sola, como la pide quien lee (aca en-US).
+  assert.equal(text('d'), '07/06/2026');
+  assert.equal(text('D'), '07/06/2026');
+  assert.match(text('f'), /^07\/06\/2026,\s+0?5:37\s*p\.\s*m\.$/u);
+  assert.match(text('F'), /^07\/06\/2026,\s+0?5:37\s*p\.\s*m\.$/u);
 });
 
 test('the element carries the machine-readable instant and a full title', () => {
@@ -93,7 +95,8 @@ test('the element carries the machine-readable instant and a full title', () => 
   assert.match(html, new RegExp(`data-ts="${TS}"`));
   assert.match(html, /data-tstyle="f"/);
   // Hovering a bare time still tells you which day it is.
-  assert.match(html, /title="Sunday, June 7, 2026 at 5:37:00 PM UTC"/);
+  // (CV Chat: dd/mm/aaaa, como todas las fechas del chat)
+  assert.match(html, /title="07\/06\/2026,\s+0?5:37:00\s*p\.\s*m\."/u);
 });
 
 test('relative style counts from now in both directions', () => {
@@ -130,7 +133,8 @@ test('a token inside a message becomes a time element', () => {
 
 test('a bare token defaults to the long date and time', () => {
   const { app } = loadApp();
-  assert.match(app._formatContent(`<t:${TS}>`), />June 7, 2026 at 5:37 PM</);
+  // (CV Chat: dd/mm/aaaa, como todas las fechas del chat)
+  assert.match(app._formatContent(`<t:${TS}>`), />07\/06\/2026,\s+0?5:37\s*p\.\s*m\.</u);
 });
 
 test('a token inside a code fence stays literal', () => {
