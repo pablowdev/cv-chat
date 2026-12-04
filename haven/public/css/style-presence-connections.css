@@ -260,24 +260,6 @@
   cursor: not-allowed;
 }
 
-/* Win95 restores native checkboxes on purpose (see the appearance:auto rule
-   near the top), so a sliding switch would be out of place there. */
-[data-theme="win95"] .toggle-row > input[type="checkbox"],
-[data-theme="win95"] .checkbox-row > input[type="checkbox"],
-[data-theme="win95"] .status-activity-toggle > input[type="checkbox"] {
-  -webkit-appearance: auto !important;
-  appearance: auto !important;
-  width: 1rem !important;
-  height: 1rem !important;
-  border-radius: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-}
-[data-theme="win95"] .toggle-row > input[type="checkbox"]::after,
-[data-theme="win95"] .checkbox-row > input[type="checkbox"]::after,
-[data-theme="win95"] .status-activity-toggle > input[type="checkbox"]::after {
-  content: none !important;
-}
 
 /* Quick activity toggles. These are a convenient second home for the two
    sub-toggles in Settings > Activity, not a replacement for that section --
@@ -944,7 +926,6 @@ html.reduce-motion .pa-marquee-track { animation: none; }
 }
 
 
-
 /* Risky file highlight */
 .file-download-link.risky-file .file-name {
   color: var(--error, #e74c3c);
@@ -1037,149 +1018,6 @@ html.reduce-motion .pa-marquee-track { animation: none; }
    THEMED SLIDER EFFECTS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-/* Bloodborne / Dark Souls: health bar red glow */
-[data-theme="bloodborne"] .slider-sm,
-[data-theme="bloodborne"] .ns-slider {
-  --track-bg: #1a0c0c;
-}
-[data-theme="bloodborne"] .slider-sm::-webkit-slider-thumb,
-[data-theme="bloodborne"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(204, 0, 32, 0.6);
-}
-
-[data-theme="darksouls"] .slider-sm,
-[data-theme="darksouls"] .ns-slider {
-  --track-bg: #1a1510;
-}
-[data-theme="darksouls"] .slider-sm::-webkit-slider-thumb,
-[data-theme="darksouls"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(200, 168, 78, 0.5);
-}
-
-/* Elden Ring: golden estus glow */
-[data-theme="eldenring"] .slider-sm,
-[data-theme="eldenring"] .ns-slider {
-  --track-bg: #14141e;
-}
-[data-theme="eldenring"] .slider-sm::-webkit-slider-thumb,
-[data-theme="eldenring"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 10px rgba(212, 168, 50, 0.6);
-}
-
-/* Minecraft: blocky green bar */
-[data-theme="minecraft"] .slider-sm,
-[data-theme="minecraft"] .ns-slider {
-  --track-bg: #2e2e2e;
-  --track-h: 6px;
-  --track-r: 0;
-  --track-border: 1px solid #3a3a3a;
-  height: 0.375rem;
-  border-radius: 0;
-  border: 1px solid #3a3a3a;
-}
-[data-theme="minecraft"] .slider-sm::-webkit-slider-thumb,
-[data-theme="minecraft"] .ns-slider::-webkit-slider-thumb {
-  border-radius: 0.125rem;
-  box-shadow: 2px 2px 0 #2a5a2a;
-}
-[data-theme="minecraft"] .slider-sm::-moz-range-thumb,
-[data-theme="minecraft"] .ns-slider::-moz-range-thumb {
-  border-radius: 0.125rem;
-}
-
-/* Final Fantasy X: blue mana bar */
-[data-theme="ffx"] .slider-sm,
-[data-theme="ffx"] .ns-slider {
-  --track-bg: #101a30;
-  --track-h: 5px;
-  height: 0.3125rem;
-}
-[data-theme="ffx"] .slider-sm::-webkit-slider-thumb,
-[data-theme="ffx"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(64, 168, 224, 0.5);
-}
-
-/* Zelda: green heart / stamina bar */
-[data-theme="zelda"] .slider-sm,
-[data-theme="zelda"] .ns-slider {
-  --track-bg: #142014;
-  --track-h: 5px;
-  height: 0.3125rem;
-}
-[data-theme="zelda"] .slider-sm::-webkit-slider-thumb,
-[data-theme="zelda"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(68, 187, 68, 0.5);
-}
-
-/* Matrix: green terminal glow */
-[data-theme="matrix"] .slider-sm,
-[data-theme="matrix"] .ns-slider {
-  --track-bg: #0a0a0a;
-}
-[data-theme="matrix"] .slider-sm::-webkit-slider-thumb,
-[data-theme="matrix"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(0, 255, 65, 0.5);
-}
-
-/* Tron: neon blue trail */
-[data-theme="tron"] .slider-sm,
-[data-theme="tron"] .ns-slider {
-  --track-bg: #0c141f;
-}
-[data-theme="tron"] .slider-sm::-webkit-slider-thumb,
-[data-theme="tron"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 10px rgba(111, 236, 255, 0.6);
-}
-
-/* Cyberpunk: neon pink */
-[data-theme="cyberpunk"] .slider-sm,
-[data-theme="cyberpunk"] .ns-slider {
-  --track-bg: #0a0a12;
-}
-[data-theme="cyberpunk"] .slider-sm::-webkit-slider-thumb,
-[data-theme="cyberpunk"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(255, 45, 111, 0.5);
-}
-
-/* Halo: UNSC blue-green */
-[data-theme="halo"] .slider-sm,
-[data-theme="halo"] .ns-slider {
-  --track-bg: #0d1a0d;
-}
-[data-theme="halo"] .slider-sm::-webkit-slider-thumb,
-[data-theme="halo"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(79, 195, 247, 0.5);
-}
-
-/* Ice: frozen blue */
-[data-theme="ice"] .slider-sm,
-[data-theme="ice"] .ns-slider {
-  --track-bg: #102030;
-}
-[data-theme="ice"] .slider-sm::-webkit-slider-thumb,
-[data-theme="ice"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
-}
-
-/* LoTR: golden warmth */
-[data-theme="lotr"] .slider-sm,
-[data-theme="lotr"] .ns-slider {
-  --track-bg: #2a221a;
-}
-[data-theme="lotr"] .slider-sm::-webkit-slider-thumb,
-[data-theme="lotr"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 6px rgba(212, 168, 68, 0.5);
-}
-
-/* Dracula: purple accent */
-[data-theme="dracula"] .slider-sm,
-[data-theme="dracula"] .ns-slider {
-  --track-bg: #22232e;
-}
-[data-theme="dracula"] .slider-sm::-webkit-slider-thumb,
-[data-theme="dracula"] .ns-slider::-webkit-slider-thumb {
-  box-shadow: 0 0 8px rgba(189, 147, 249, 0.5);
-}
 
 /* ── Sub-channel styling ─────────────────────────────── */
 .sub-channel-item {
@@ -1410,12 +1248,6 @@ html.reduce-motion .pa-marquee-track { animation: none; }
   background: var(--bg-hover);
   color: var(--text-primary);
 }
-/* Win95 overrides for webhook items */
-[data-theme="win95"] .webhook-item { background: #bfbfbf; border: 2px inset #808080; border-radius: 0; }
-[data-theme="win95"] .webhook-url-text { background: #fff; border: 2px inset #808080; border-radius: 0; color: #000; }
-[data-theme="win95"] .btn-xs { background: #bfbfbf; border: 2px outset #fff; border-radius: 0; color: #000; }
-[data-theme="win95"] .btn-xs:hover { background: #dfdfdf; }
-[data-theme="win95"] .btn-xs:active { border: 2px inset #808080; }
 
 /* ── Collapsible sub-channel toggle arrow ────────────── */
 .channel-collapse-arrow {

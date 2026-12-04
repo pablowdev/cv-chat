@@ -223,14 +223,6 @@
   background: var(--bg-primary);
 }
 
-/* Win95 overrides for activities */
-[data-theme="win95"] .modal-activities { background: #bfbfbf; border: 3px outset #fff; border-radius: 0; }
-[data-theme="win95"] .activities-header { background: linear-gradient(90deg, #000080, #1084d0); padding: 0.25rem 0.5rem; border-bottom: none; }
-[data-theme="win95"] .activities-header h3 { color: #fff; font-size: 0.75rem; font-weight: 700; margin: 0; background: none; font-family: "MS Sans Serif","Microsoft Sans Serif",Tahoma,Arial,sans-serif, var(--font-emoji); }
-[data-theme="win95"] .activity-card { background: #bfbfbf; border: 3px outset #fff; border-radius: 0; }
-[data-theme="win95"] .activity-card:hover { border: 3px inset #808080; transform: none; box-shadow: none; }
-[data-theme="win95"] .game-iframe-header { background: linear-gradient(90deg, #000080, #1084d0); border-bottom: 2px solid #808080; }
-[data-theme="win95"] .game-iframe-title { color: #fff; font-family: "MS Sans Serif","Microsoft Sans Serif",Tahoma,Arial,sans-serif, var(--font-emoji); font-size: 0.75rem; }
 
 .settings-section {
   padding: 1rem 1.5rem;
@@ -432,21 +424,18 @@
 }
 /* Classic checkboxes (Settings > Toggle style) and Win95 show a plain box
    here too, like every other on/off setting. */
-:root[data-toggle-style="box"] .plugin-toggle,
-[data-theme="win95"] .plugin-toggle {
+:root[data-toggle-style="box"] .plugin-toggle {
   width: auto;
   height: auto;
 }
-:root[data-toggle-style="box"] .plugin-toggle input,
-[data-theme="win95"] .plugin-toggle input {
+:root[data-toggle-style="box"] .plugin-toggle input {
   position: static;
   opacity: 1;
   width: 1rem;
   height: 1rem;
   cursor: pointer;
 }
-:root[data-toggle-style="box"] .plugin-toggle-slider,
-[data-theme="win95"] .plugin-toggle-slider {
+:root[data-toggle-style="box"] .plugin-toggle-slider {
   display: none;
 }
 

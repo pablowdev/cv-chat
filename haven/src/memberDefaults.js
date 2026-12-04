@@ -7,45 +7,24 @@
 //
 // Stored as the server setting `member_defaults`: {"v": <number>, "s": {...}}.
 // `v` only goes up when the admin asks to apply the defaults to everyone
-// again; each member keeps a record of the last version they received.
-
-const { BUILTIN_THEMES, isThemeFilename } = require('./themeMetadata');
+// again; each member's browser keeps a record of the last version it received.
+//
+// CV Chat: sin el tema, los efectos y los diseños de los complementos de Haven, que no existen mas desde el 4/12/2026
+// (eran los unicos de la cuenta; los que quedan son todos del dispositivo y los aplica la app,
+// public/js/modules/app-member-defaults.js).
 
 const SETTING_KEY = 'member_defaults';
-// Per member, in user_preferences: {"v": <version received>, "a": {key: value}}
-// where `a` holds what the defaults wrote, so a later version can tell a
-// value the member picked from one the defaults left there.
-const RECORD_PREF = 'member_defaults_applied';
 
 const oneOf = (...values) => (v) => values.includes(v);
 const bool = (v) => typeof v === 'boolean';
 
-// Account settings live in user_preferences and follow the member to every
-// device; the server writes them. Device settings live in the browser and
-// the client writes them.
+// Device settings live in the browser and the client writes them.
 const SETTINGS = {
-  theme: {
-    scope: 'account',
-    check: (v) => typeof v === 'string' && v !== '' && v !== 'custom'
-      && (BUILTIN_THEMES.includes(v) || (v.startsWith('file:') && isThemeFilename(v.slice(5)))),
-  },
-  effects: {
-    scope: 'account',
-    check: (v) => {
-      if (v === 'auto' || v === 'none') return true;
-      if (typeof v !== 'string' || v.length > 400) return false;
-      try {
-        const list = JSON.parse(v);
-        return Array.isArray(list) && list.length <= 24 && list.every((x) => typeof x === 'string' && /^[a-z0-9_-]{1,32}$/.test(x));
-      } catch { return false; } // not JSON: not a valid effects value
-    },
-  },
-  layout: { scope: 'device', check: (v) => typeof v === 'string' && /^(?:[A-Za-z][A-Za-z0-9_-]{0,40}Layout)?$/.test(v) },
   density: { scope: 'device', check: oneOf('compact', 'cozy', 'spacious') },
   zoom: { scope: 'device', check: (v) => Number.isInteger(v) && v >= 70 && v <= 150 },
   text_size: { scope: 'device', check: (v) => Number.isInteger(v) && v >= 80 && v <= 200 },
   reaction_size: { scope: 'device', check: oneOf('small', 'normal', 'large', 'x-large') },
-  interface_icons: { scope: 'device', check: oneOf('mono', 'emoji', 'glyphs') },
+  interface_icons: { scope: 'device', check: oneOf('mono', 'emoji') },
   role_display: { scope: 'device', check: oneOf('colored-name', 'dot') },
   image_mode: { scope: 'device', check: oneOf('thumbnail', 'full') },
   embed_size: { scope: 'device', check: oneOf('off', 'small', 'medium', 'full') },
@@ -59,7 +38,6 @@ const SETTINGS = {
   hover_profile_card: { scope: 'device', check: bool },
   emote_words: { scope: 'device', check: bool },
 };
-const ACCOUNT_KEYS = Object.keys(SETTINGS).filter((k) => SETTINGS[k].scope === 'account');
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -87,7 +65,7 @@ function parseStored(text) {
 // Server templates carry the settings only. The version belongs to the
 // server they were made on, so an import starts at 0: members who never
 // received defaults get them, everyone else waits for "apply to everyone".
-// No defaults travel as '', like an unset default theme does.
+// No defaults travel as ''.
 function templateValue(text) {
   const { s } = parseStored(text);
   return Object.keys(s).length ? JSON.stringify({ v: 0, s }) : '';
@@ -126,62 +104,8 @@ function bumpDefaults(db, now = Date.now()) {
   return writeSnapshot(db, { v: Math.max(now, cur.v + 1), s: cur.s });
 }
 
-// The server's Default Theme and a shared theme are one choice (#5747).
-// When the admin changes the Default Theme, a shared theme follows it, and
-// "None" takes the theme out of the shared set. Returns the new stored
-// value, or null when nothing had to change.
-function followDefaultTheme(db, theme) {
-  const cur = readSnapshot(db);
-  if (!('theme' in cur.s) || cur.s.theme === theme) return null;
-  const s = { ...cur.s };
-  if (SETTINGS.theme.check(theme)) s.theme = theme;
-  else delete s.theme;
-  return writeSnapshot(db, { v: cur.v, s });
-}
-
-function parseRecord(text) {
-  if (typeof text !== 'string' || !text) return null;
-  try {
-    const o = JSON.parse(text);
-    if (!isObj(o)) return null;
-    const a = {};
-    if (isObj(o.a)) for (const k of ACCOUNT_KEYS) if (typeof o.a[k] === 'string') a[k] = o.a[k];
-    return { v: cleanVersion(o.v), a };
-  } catch { return null; } // corrupt record: treated as never received
-}
-
-// Gives one member the account-level defaults they have not received yet.
-// A setting is written only when the member has never saved it, or when it
-// still holds exactly what an earlier set of defaults put there. Returns the
-// settings written ({} when there was nothing to do).
-function applyAccountDefaults(db, userId) {
-  const snap = readSnapshot(db);
-  const prefs = new Map(db.prepare('SELECT key, value FROM user_preferences WHERE user_id = ?').all(userId).map((r) => [r.key, r.value]));
-  const rec = parseRecord(prefs.get(RECORD_PREF));
-  if (!Object.keys(snap.s).length || (rec && rec.v >= snap.v)) return {};
-
-  const applied = {};
-  const keep = {};
-  const write = db.prepare('INSERT OR REPLACE INTO user_preferences (user_id, key, value) VALUES (?, ?, ?)');
-  db.transaction(() => {
-    for (const key of ACCOUNT_KEYS) {
-      const mine = prefs.get(key);
-      const fromDefaults = rec && rec.a[key] !== undefined && rec.a[key] === mine;
-      if (key in snap.s && (mine === undefined || fromDefaults)) {
-        write.run(userId, key, snap.s[key]);
-        applied[key] = snap.s[key];
-      } else if (fromDefaults) {
-        // Not part of this set, still untouched: remember it for the next one.
-        keep[key] = mine;
-      }
-    }
-    write.run(userId, RECORD_PREF, JSON.stringify({ v: snap.v, a: { ...keep, ...applied } }));
-  })();
-  return applied;
-}
-
 module.exports = {
-  SETTING_KEY, RECORD_PREF, SETTINGS, ACCOUNT_KEYS,
+  SETTING_KEY, SETTINGS,
   cleanSettings, parseStored, templateValue, readSnapshot,
-  saveDefaults, clearDefaults, bumpDefaults, followDefaultTheme, applyAccountDefaults,
+  saveDefaults, clearDefaults, bumpDefaults,
 };

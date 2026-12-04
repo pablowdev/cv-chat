@@ -2,31 +2,6 @@
    VOICE UI
    ═══════════════════════════════════════════════════════════ */
 
-[data-theme="fallout"] .btn-voice { border: 1px solid rgba(20, 254, 23, 0.3); }
-[data-theme="fallout"] .btn-voice.active { background: #14fe17; color: #0a0e08; text-shadow: none; }
-
-[data-theme="crt"] .btn-voice { border: 1px solid rgba(255, 176, 0, 0.3); border-radius: 0; }
-
-[data-theme="win95"] .btn-voice { background: #bfbfbf; color: #000; border: 3px outset #fff; border-radius: 0; }
-[data-theme="win95"] .btn-voice:hover { background: #dfdfdf; }
-[data-theme="win95"] .btn-voice.active { background: #bfbfbf; color: #000; border: 3px inset #808080; }
-[data-theme="win95"] .btn-voice.btn-danger { background: #bfbfbf; color: #cc0000; border: 3px outset #fff; font-weight: 700; }
-[data-theme="win95"] .voice-panel-btn {
-  background: #bfbfbf; color: #000; border: 3px outset #fff;
-  border-radius: 0 !important; width: 32px; height: 32px;
-}
-[data-theme="win95"] .voice-panel-btn:hover { background: #dfdfdf; color: #000; }
-[data-theme="win95"] .voice-panel-btn:active,
-[data-theme="win95"] .voice-panel-btn.active,
-[data-theme="win95"] .voice-panel-btn.muted,
-[data-theme="win95"] .voice-panel-btn.sharing { border: 3px inset #808080; color: #000; background: #bfbfbf; }
-[data-theme="win95"] .voice-panel-leave { background: #bfbfbf; color: #cc0000; border: 3px outset #fff; }
-[data-theme="win95"] .voice-panel-leave:hover { background: #dfdfdf; color: #cc0000; }
-[data-theme="win95"] .voice-header-btn { background: #bfbfbf; color: #000; border: 2px outset #fff; border-radius: 0 !important; }
-[data-theme="win95"] .voice-header-btn:hover { background: #dfdfdf; color: #000; }
-[data-theme="win95"] .voice-header-btn.active { border: 2px inset #808080; background: #bfbfbf; }
-[data-theme="win95"] .voice-header-leave { background: #bfbfbf; color: #cc0000; }
-[data-theme="win95"] .voice-header-leave:hover { background: #dfdfdf; color: #cc0000; }
 
 /* ── Channel voice indicator (sidebar) ─── */
 .channel-voice-indicator {

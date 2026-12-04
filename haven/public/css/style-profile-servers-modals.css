@@ -1301,8 +1301,6 @@ img[data-lazy="loaded"] { animation: lazy-media-in 0.15s ease; }
 
 /* Clippy icon hidden by default, shown only on Win95 */
 .upload-icon-clippy { display: none; }
-[data-theme="win95"] .upload-icon-default { display: none; }
-[data-theme="win95"] .upload-icon-clippy { display: inline; font-size: 1.125rem; }
 
 .btn-upload {
   width: 2.125rem;

@@ -436,37 +436,6 @@
 }
 
 .theme-btn[data-theme="haven"]   { background: #191b28; color: #7c5cfc; }
-.theme-btn[data-theme="discord"] { background: #313338; color: #5865f2; }
-.theme-btn[data-theme="matrix"]  { background: #0a0a0a; color: #00ff41; }
-.theme-btn[data-theme="tron"]    { background: #0c141f; color: #6fecff; }
-.theme-btn[data-theme="halo"]    { background: #0d1a0d; color: #d4a020; }
-.theme-btn[data-theme="lotr"]    { background: #1a1510; color: #d4a844; }
-.theme-btn[data-theme="cyberpunk"] { background: #0a0a12; color: #ff2d6f; }
-.theme-btn[data-theme="nord"]    { background: #2e3440; color: #88c0d0; }
-.theme-btn[data-theme="dracula"] { background: #1a1b26; color: #bd93f9; }
-.theme-btn[data-theme="bloodborne"] { background: #0a0000; color: #cc0020; }
-.theme-btn[data-theme="darksouls"] { background: #0c0a08; color: #c8a84e; }
-.theme-btn[data-theme="eldenring"] { background: #08080e; color: #d4a832; }
-.theme-btn[data-theme="ice"]    { background: #0a1520; color: #00d4ff; }
-.theme-btn[data-theme="abyss"]  { background: #040810; color: #1a5aff; }
-.theme-btn[data-theme="minecraft"] { background: #1a1a1a; color: #55bb55; }
-.theme-btn[data-theme="ffx"]    { background: #080e1a; color: #40a8e0; }
-.theme-btn[data-theme="zelda"]  { background: #0a120a; color: #44bb44; }
-.theme-btn[data-theme="fallout"]{ background: #0a0e08; color: #14fe17; text-shadow: 0 0 4px rgba(20,254,23,0.6); }
-.theme-btn[data-theme="scripture"]{ background: #1a1610; color: #c8a84c; }
-.theme-btn[data-theme="chapel"] { background: #0e0c18; color: #8a5cf0; }
-.theme-btn[data-theme="gospel"] { background: #f5f0e8; color: #8b2032; }
-.theme-btn[data-theme="midnightpurple"] { background: #0d0820; color: #8a5cf6; }
-.theme-btn[data-theme="crt"]    { background: #080808; color: #ffb000; text-shadow: 0 0 4px rgba(255,176,0,0.5); }
-.theme-btn[data-theme="win95"]  { background: #c0c0c0; color: #000; border: 2px outset #fff; }
-.theme-btn[data-theme="custom"] { background: linear-gradient(135deg, #ff2d6f, #faa61a, #43b581, #7c5cfc); color: #fff; }
-.theme-btn[data-theme="rgb"] {
-  background: linear-gradient(90deg, #ff0000, #ff8800, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
-  background-size: 200% 100%;
-  animation: rgb-btn-cycle 3s linear infinite;
-  color: #fff;
-  text-shadow: 0 0 2px rgba(0,0,0,0.6);
-}
 @keyframes rgb-btn-cycle {
   0%   { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
@@ -542,21 +511,8 @@
 
 /* ─── Theme Creative Effects ─────────────────────────── */
 
-/* ── Fallout: Phosphor glow + vignette burn ────────── */
-[data-theme="fallout"] .main {
-  position: relative;
-  box-shadow: inset 0 0 120px rgba(20, 254, 23, 0.12);
-}
-[data-theme="fallout"] .main::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 10, 0, 0.55) 100%);
-}
 
 /* ── CRT: Component styling (theme-appropriate, no effects) ── */
-[data-theme="crt"] .main {
-  position: relative;
-  overflow: hidden;
-}
 @keyframes crt-flicker {
   0%   { opacity: 0.94; }
   50%  { opacity: 0.98; }
@@ -566,32 +522,6 @@
 /* ── Win95: No effects (sharp, clean, period-correct) ─ */
 
 /* ── FFX: Flowing water overlay ────────────────────── */
-[data-theme="ffx"] .sidebar { position: relative; }
-[data-theme="ffx"] .sidebar::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg,
-    transparent 0%,
-    rgba(64, 168, 224, 0.25) 15%,
-    transparent 30%,
-    rgba(64, 168, 224, 0.20) 50%,
-    transparent 65%,
-    rgba(64, 168, 224, 0.15) 80%,
-    transparent 100%
-  );
-  background-size: 100% 200%;
-  animation: ffx-water calc(5s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-[data-theme="ffx"] .main { position: relative; }
-[data-theme="ffx"] .main::after {
-  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 0.375rem;
-  pointer-events: none; z-index: -1;
-  background: linear-gradient(90deg,
-    transparent, rgba(64,168,224,0.6), rgba(100,200,255,0.8), rgba(64,168,224,0.6), transparent
-  );
-  background-size: 200% 100%;
-  animation: ffx-wave-bar calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-  filter: blur(1px);
-}
 @keyframes ffx-water {
   0%, 100% { background-position: 0% 0%; }
   50%      { background-position: 0% 100%; }
@@ -602,99 +532,17 @@
 }
 
 /* ── Ice: Icicles + frost shimmer ──────────────────── */
-[data-theme="ice"] .channel-header { position: relative; overflow: visible !important; }
-[data-theme="ice"] .channel-header::after {
-  content: '';
-  position: absolute; bottom: -12px; left: 0; right: 0; height: 0.75rem;
-  pointer-events: none; z-index: 2;
-  background:
-    linear-gradient(180deg, rgba(180,230,255,0.7), rgba(180,230,255,0.0));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  -webkit-mask-size: 200px 12px;
-  mask-size: 200px 12px;
-  -webkit-mask-repeat: repeat-x;
-  mask-repeat: repeat-x;
-  animation: ice-drip calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-[data-theme="ice"] .sidebar-header { position: relative; overflow: visible !important; }
-[data-theme="ice"] .sidebar-header::after {
-  content: '';
-  position: absolute; bottom: -10px; left: 0; right: 0; height: 0.625rem;
-  pointer-events: none; z-index: 2;
-  background:
-    linear-gradient(180deg, rgba(180,230,255,0.6), rgba(180,230,255,0.0));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  -webkit-mask-size: 200px 10px;
-  mask-size: 200px 10px;
-  -webkit-mask-repeat: repeat-x;
-  mask-repeat: repeat-x;
-}
 @keyframes ice-drip {
   0%, 100% { transform: scaleY(1); opacity: 0.7; }
   50%      { transform: scaleY(1.3); opacity: 1; }
-}
-[data-theme="ice"] .main { position: relative; }
-[data-theme="ice"] .main::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background:
-    radial-gradient(3px 3px at 10% 25%, rgba(200,235,255,0.8), transparent),
-    radial-gradient(2px 2px at 25% 60%, rgba(200,235,255,0.6), transparent),
-    radial-gradient(3px 3px at 45% 15%, rgba(200,235,255,0.7), transparent),
-    radial-gradient(2px 2px at 60% 70%, rgba(200,235,255,0.5), transparent),
-    radial-gradient(3px 3px at 75% 35%, rgba(200,235,255,0.6), transparent),
-    radial-gradient(2px 2px at 90% 80%, rgba(200,235,255,0.7), transparent),
-    radial-gradient(3px 3px at 35% 45%, rgba(200,235,255,0.5), transparent),
-    radial-gradient(2px 2px at 80% 10%, rgba(200,235,255,0.6), transparent);
-  animation: ice-shimmer calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
 }
 @keyframes ice-shimmer {
   0%, 100% { opacity: 0.4; }
   50%      { opacity: 0.9; }
 }
 
-/* ── Nord: Snowfall now handled by JS canvas ──────── */
-[data-theme="nord"] .main { position: relative; }
 
 /* ── Dark Souls: Campfire glow (muted, sporadic flicker) ── */
-[data-theme="darksouls"] .sidebar::after {
-  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 55vh;
-  pointer-events: none; z-index: -1;
-  background: linear-gradient(0deg,
-    rgba(180, 70, 10, 0.22) 0%,
-    rgba(140, 45, 5, 0.12) 25%,
-    rgba(100, 30, 0, 0.05) 50%,
-    transparent 100%
-  );
-  animation: ds-ember calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-[data-theme="darksouls"] .main { position: relative; }
-[data-theme="darksouls"] .main::before {
-  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 0.625rem;
-  pointer-events: none; z-index: -1;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(180, 60, 5, 0.25) 15%,
-    rgba(200, 110, 20, 0.4) 35%,
-    rgba(210, 140, 40, 0.5) 50%,
-    rgba(200, 110, 20, 0.4) 65%,
-    rgba(180, 60, 5, 0.25) 85%,
-    transparent 100%
-  );
-  filter: blur(5px);
-  animation: ds-fireline calc(3s * var(--fx-mult, 1)) ease-in-out infinite alternate;
-}
-[data-theme="darksouls"] .main::after {
-  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 50vh;
-  pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse 80% 70% at 50% 100%,
-    rgba(180, 70, 10, 0.10) 0%,
-    rgba(140, 45, 5, 0.05) 40%,
-    transparent 100%
-  );
-  animation: ds-ambient calc(5s * var(--fx-mult, 1)) ease-in-out infinite;
-}
 @keyframes ds-ember {
   0%       { opacity: 0.5; }
   8%       { opacity: 0.85; }
@@ -729,64 +577,24 @@
 }
 
 /* ── Bloodborne: Blood vignette pulse ──────────────── */
-[data-theme="bloodborne"] .main { position: relative; }
-[data-theme="bloodborne"] .main::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(120, 10, 10, 0.35) 100%);
-  animation: bb-vignette calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
-}
 @keyframes bb-vignette {
   0%, 100% { opacity: 0.5; }
   50%      { opacity: 1; }
 }
 
 /* ── Matrix: Digital rain shimmer ──────────────────── */
-[data-theme="matrix"] .sidebar { position: relative; overflow: hidden; }
-[data-theme="matrix"] .sidebar::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: repeating-linear-gradient(0deg,
-    transparent 0px, transparent 18px,
-    rgba(0, 255, 0, 0.15) 18px, rgba(0, 255, 0, 0.15) 20px
-  );
-  animation: matrix-rain calc(1.5s * var(--fx-mult, 1)) linear infinite;
-}
 @keyframes matrix-rain {
   0%   { transform: translateY(-20px); }
   100% { transform: translateY(0); }
 }
 
-/* ── Cyberpunk: Text-scramble effect on header ─────── */
-[data-theme="cyberpunk"] .brand-text {
-  text-shadow: 0 0 8px rgba(255,0,100,0.6);
-}
-
-/* ── Minecraft: Pixelated border style ─────────────── */
-[data-theme="minecraft"] .message-avatar,
-[data-theme="minecraft"] .message-avatar-img { image-rendering: pixelated; border-radius: 0 !important; }
-[data-theme="minecraft"] .server-icon { border-radius: 0.125rem; image-rendering: pixelated; }
-[data-theme="minecraft"] .user-item-avatar { border-radius: 0.125rem; image-rendering: pixelated; }
-[data-theme="minecraft"] .sidebar { border-right: 3px solid #3a3a2a; }
-[data-theme="minecraft"] .channel-header { border-bottom: 3px solid #3a3a2a; }
 
 /* ── LOTR: Warm candlelight glow ───────────────────── */
-[data-theme="lotr"] .sidebar { position: relative; }
-[data-theme="lotr"] .sidebar::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse at 50% 100%, rgba(220, 170, 60, 0.2), transparent 60%);
-  animation: lotr-candle calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-}
 @keyframes lotr-candle {
   0%, 100% { opacity: 0.4; }
   25%      { opacity: 1; }
   50%      { opacity: 0.6; }
   75%      { opacity: 0.9; }
-}
-
-/* ── Abyss: Deep ocean pressure vignette ───────────── */
-[data-theme="abyss"] .main { position: relative; }
-[data-theme="abyss"] .main::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 40, 0.35) 100%);
 }
 
 
@@ -820,306 +628,11 @@
    its section under the next one (4.26.0). */
 .sidebar { z-index: 1; }
 
-/* Effects for the chat column. contain: paint makes it the box its fixed
-   children (vignettes, glows, the particle canvases) fill, instead of the
-   window. */
-#fx-layers {
-  position: absolute; inset: 0; z-index: -1;
-  pointer-events: none; overflow: hidden; contain: paint;
-}
-#fx-layers > * { pointer-events: none; }
-#fx-layers.fx-layers-page { position: fixed; z-index: -1; }
+/* CV Chat: aca iban las capas de los efectos de los temas de Haven (#fx-layers en la columna del chat y #fx-overlay
+   sobre toda la ventana), que no existen mas desde el 4/12/2026. */
 
-/* The CRT screen is the one effect meant to sit over everything: scanlines
-   and the tube's vignette on top of the whole window. */
-#fx-overlay {
-  position: fixed; inset: 0; z-index: 99990;
-  pointer-events: none; overflow: hidden;
-}
-#fx-overlay > * { pointer-events: none; }
-
-/* Canvas layers (matrix rain, embers) */
-.fx-canvas {
-  position: fixed; inset: 0;
-  pointer-events: none; z-index: -1;
-  width: 100%; height: 100%;
-}
-
-/* Sidebar-injected overlay base */
-.fx-sidebar-layer {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-}
-
-/* Main-injected overlay base */
-.fx-main-layer {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-}
-
-/* ── CRT class on <html> (scanlines + font) ───────────── */
-.fx-crt {
-  --scanline: none; /* scanlines moved to dedicated .fx-crt-scanlines overlay */
-}
-
-/* ── CRT vignette overlay: parabolic CRT glass tube ──
-   Simulates a convex fishbowl CRT: bright center fading
-   to dark curved edges, phosphor glow, glass reflection,
-   and subtle screen flicker.  Darkness controlled by the
-   --crt-vignette-opacity CSS variable (slider in UI).     */
-.fx-crt-vignette {
-  position: fixed; inset: 0;
-  /* Gradient is set dynamically by JS _applyCrtVignette(); this is the
-     mid-range default so the effect is visible even before the slider fires. */
-  background:
-    radial-gradient(ellipse 68% 64% at 50% 50%,
-      rgba(0,0,0,0.07) 0%,
-      rgba(0,0,0,0.07) 20%,
-      rgba(0,0,0,0.16) 45%,
-      rgba(0,0,0,0.30) 65%,
-      rgba(0,0,0,0.42) 82%,
-      rgba(0,0,0,0.50) 100%);
-  animation: crt-flicker calc(0.08s * var(--fx-mult, 1)) infinite alternate;
-  /* Fishbowl curvature: larger radius simulates convex glass */
-  border-radius: 22px / 18px;
-  box-shadow:
-    inset 0 0 120px rgba(0,0,0,0.65),
-    inset 0 0 280px rgba(0,0,0,0.3),
-    0 0 12px 2px rgba(0,0,0,0.4);
-  z-index: 99998;
-  pointer-events: none;
-}
-/* Glass reflection glint: subtle highlight in upper-left like curved glass */
-.fx-crt-vignette::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255,255,255,0.035) 0%,
-    rgba(255,255,255,0.012) 35%,
-    transparent 55%);
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-/* ── CRT scanline overlay: fades toward screen center ── */
-.fx-crt-scanlines {
-  position: fixed; inset: 0;
-  opacity: var(--crt-scanline-opacity, 0.45);
-  /* Thin 1px dark lines every 3px, mimics phosphor gaps */
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 2px,
-    rgba(0,0,0,0.4) 2px,
-    rgba(0,0,0,0.4) 3px);
-  /* Radial mask: scanlines fade out at center, visible at edges */
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
-    rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,1) 100%);
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
-    rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,1) 100%);
-  border-radius: 1.375rem / 1.125rem;
-  z-index: 99998;
-  pointer-events: none;
-}
-
-/* ── Matrix sidebar bars overlay ──────────────────────── */
-.fx-matrix-bars {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-  background: repeating-linear-gradient(0deg,
-    transparent 0px, transparent 18px,
-    rgba(0,255,0,0.15) 18px, rgba(0,255,0,0.15) 20px);
-  animation: matrix-rain calc(1.5s * var(--fx-mult, 1)) linear infinite;
-}
-
-/* ── Fallout vignette overlay ─────────────────────────── */
-.fx-fallout-vignette {
-  position: fixed; inset: 0;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,10,0,0.55) 100%);
-}
-
-/* ── FFX water (sidebar) overlay ──────────────────────── */
-.fx-ffx-water {
-  position: absolute; inset: 0; z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(180deg,
-    transparent 0%, rgba(64,168,224,0.25) 15%, transparent 30%,
-    rgba(64,168,224,0.20) 50%, transparent 65%,
-    rgba(64,168,224,0.15) 80%, transparent 100%);
-  background-size: 100% 200%;
-  animation: ffx-water calc(5s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── FFX wave bar overlay ─────────────────────────────── */
-.fx-ffx-wave {
-  position: fixed; bottom: 0; left: 0; right: 0; height: 0.375rem;
-  background: linear-gradient(90deg,
-    transparent, rgba(64,168,224,0.6), rgba(100,200,255,0.8),
-    rgba(64,168,224,0.6), transparent);
-  background-size: 200% 100%;
-  animation: ffx-wave-bar calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-  filter: blur(1px);
-}
-
-/* ── Ice shimmer overlay ──────────────────────────────── */
-.fx-ice-shimmer {
-  position: fixed; inset: 0;
-  background:
-    radial-gradient(3px 3px at 10% 25%, rgba(200,235,255,0.8), transparent),
-    radial-gradient(2px 2px at 25% 60%, rgba(200,235,255,0.6), transparent),
-    radial-gradient(3px 3px at 45% 15%, rgba(200,235,255,0.7), transparent),
-    radial-gradient(2px 2px at 60% 70%, rgba(200,235,255,0.5), transparent),
-    radial-gradient(3px 3px at 75% 35%, rgba(200,235,255,0.6), transparent),
-    radial-gradient(2px 2px at 90% 80%, rgba(200,235,255,0.7), transparent),
-    radial-gradient(3px 3px at 35% 45%, rgba(200,235,255,0.5), transparent),
-    radial-gradient(2px 2px at 80% 10%, rgba(200,235,255,0.6), transparent);
-  animation: ice-shimmer calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── Ice icicles overlays ─────────────────────────────── */
-.fx-ice-icicle {
-  position: absolute; bottom: -12px; left: 0; right: 0; height: 0.75rem;
-  pointer-events: none; z-index: 2;
-  background: linear-gradient(180deg, rgba(180,230,255,0.7), rgba(180,230,255,0.0));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  -webkit-mask-size: 200px 12px; mask-size: 200px 12px;
-  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
-  animation: ice-drip calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-.fx-ice-icicle-sb {
-  position: absolute; bottom: -10px; left: 0; right: 0; height: 0.625rem;
-  pointer-events: none; z-index: 2;
-  background: linear-gradient(180deg, rgba(180,230,255,0.6), rgba(180,230,255,0.0));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpolygon points='0,0 8,0 10,10 12,0 20,0 22,7 24,0 32,0 35,12 38,0 46,0 48,8 50,0 58,0 61,11 64,0 72,0 74,6 76,0 84,0 87,12 90,0 98,0 100,9 102,0 110,0 113,11 116,0 124,0 126,7 128,0 136,0 139,12 142,0 150,0 152,8 154,0 162,0 165,10 168,0 176,0 178,6 180,0 188,0 191,12 194,0 200,0 200,0 0,0'/%3E%3C/svg%3E");
-  -webkit-mask-size: 200px 10px; mask-size: 200px 10px;
-  -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
-}
 
 /* ── Nord snowfall: now handled by JS canvas ──────────── */
-
-/* ── Dark Souls ember glow (sidebar) overlay ──────────── */
-.fx-ds-ember-glow {
-  position: absolute; bottom: 0; left: 0; right: 0; height: 100%;
-  pointer-events: none; z-index: 1;
-  background: radial-gradient(ellipse 60% 80% at 50% 100%,
-    rgba(180,70,10,0.28) 0%, rgba(140,45,5,0.15) 20%,
-    rgba(100,30,0,0.06) 45%, transparent 80%);
-  animation: ds-ember calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── Dark Souls fireline overlay ──────────────────────── */
-.fx-ds-fireline {
-  position: fixed; bottom: 0; left: 0; right: 0; height: 0.625rem;
-  background: linear-gradient(90deg,
-    transparent 0%, rgba(180,60,5,0.25) 15%, rgba(200,110,20,0.4) 35%,
-    rgba(210,140,40,0.5) 50%, rgba(200,110,20,0.4) 65%,
-    rgba(180,60,5,0.25) 85%, transparent 100%);
-  filter: blur(5px);
-  animation: ds-fireline calc(3s * var(--fx-mult, 1)) ease-in-out infinite alternate;
-}
-
-/* ── Dark Souls ambient glow overlay ──────────────────── */
-.fx-ds-ambient {
-  position: fixed; bottom: 0; left: 0; right: 0; height: 65vh;
-  background: radial-gradient(ellipse 50% 80% at 50% 100%,
-    rgba(180,70,10,0.14) 0%, rgba(140,45,5,0.07) 35%, transparent 85%);
-  animation: ds-ambient calc(5s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── Bloodborne blood vignette overlay ────────────────── */
-.fx-bb-vignette {
-  position: fixed; inset: 0;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(120,10,10,0.35) 100%);
-  animation: bb-vignette calc(4s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── Cyberpunk class on <html> (text-scramble) ────────── */
-.fx-cyberpunk .brand-text {
-  font-family: 'Courier New', monospace;
-  letter-spacing: 0.15em;
-  text-shadow:
-    0 0 8px rgba(255,0,100,0.7),
-    0 0 20px rgba(0,255,255,0.3);
-  transition: text-shadow 0.2s;
-}
-.fx-cyberpunk .brand-text.scrambling {
-  text-shadow:
-    -2px 0 #ff0066, 2px 0 #00ffff,
-    0 0 12px rgba(255,0,100,0.9),
-    0 0 30px rgba(0,255,255,0.5);
-}
-/* Scramble glow on sidebar / header text */
-.fx-cyberpunk .scrambling {
-  text-shadow:
-    -1px 0 rgba(255,0,102,0.6), 1px 0 rgba(0,255,255,0.6),
-    0 0 6px rgba(255,0,102,0.4);
-}
-.fx-cyberpunk .channel-name,
-.fx-cyberpunk .section-label,
-.fx-cyberpunk .user-item-name,
-.fx-cyberpunk #channel-header-name,
-.fx-cyberpunk #current-user {
-  transition: text-shadow 0.2s;
-}
-
-/* ── LOTR candle (sidebar) overlay ────────────────────── */
-.fx-lotr-candle {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-  background: radial-gradient(ellipse at 50% 100%, rgba(220,170,60,0.2), transparent 60%);
-  animation: lotr-candle calc(3s * var(--fx-mult, 1)) ease-in-out infinite;
-}
-
-/* ── Abyss ocean vignette overlay ─────────────────────── */
-.fx-abyss-vignette {
-  position: fixed; inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,40,0.35) 100%);
-}
-
-/* ── Scripture cross overlay ──────────────────────────── */
-.fx-scripture-cross {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-  background:
-    linear-gradient(to bottom, transparent 5%, rgba(200,168,76,0.30) 22%, rgba(200,168,76,0.50) 40%, rgba(200,168,76,0.30) 58%, transparent 80%) center / 8% 100% no-repeat,
-    linear-gradient(to right, transparent 20%, rgba(200,168,76,0.28) 35%, rgba(200,168,76,0.42) 46%, rgba(200,168,76,0.42) 54%, rgba(200,168,76,0.28) 65%, transparent 80%) center 30% / 100% 6% no-repeat,
-    radial-gradient(ellipse 35% 55% at 50% 38%, rgba(200,168,76,0.22) 0%, transparent 70%);
-  animation: scripture-cross-pulse 8s ease-in-out infinite;
-  mix-blend-mode: screen;
-  filter: brightness(var(--fx-religious-intensity, 1));
-}
-
-/* ── Chapel stained glass overlay ─────────────────────── */
-.fx-chapel-glass {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-  background:
-    linear-gradient(155deg, transparent 10%, rgba(138,92,240,0.24) 22%, rgba(102,51,204,0.36) 35%, transparent 55%) no-repeat,
-    linear-gradient(175deg, transparent 15%, rgba(200,80,140,0.22) 30%, rgba(220,100,160,0.30) 45%, transparent 65%) no-repeat,
-    linear-gradient(195deg, transparent 25%, rgba(200,168,76,0.20) 40%, rgba(220,190,100,0.28) 55%, transparent 75%) no-repeat,
-    radial-gradient(ellipse 45% 40% at 50% 25%, rgba(138,92,240,0.18) 0%, transparent 70%);
-  animation: chapel-glass-shift 12s ease-in-out infinite;
-  mix-blend-mode: screen;
-  filter: brightness(var(--fx-religious-intensity, 1));
-}
-
-/* ── Gospel radiance overlay ──────────────────────────── */
-.fx-gospel-radiance {
-  position: absolute; inset: 0;
-  pointer-events: none; z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(200,168,76,0.26) 0%, rgba(220,195,120,0.18) 15%, transparent 50%) no-repeat,
-    radial-gradient(ellipse 55% 45% at 50% 18%, rgba(139,32,50,0.18) 0%, rgba(200,168,76,0.12) 40%, transparent 70%),
-    radial-gradient(circle at 50% 8%, rgba(255,250,240,0.22) 0%, transparent 55%);
-  animation: gospel-radiance 10s ease-in-out infinite;
-  filter: brightness(var(--fx-religious-intensity, 1));
-}
-
-/* ── Ice parent helpers ───────────────────────────────── */
-.fx-ice-overflow { position: relative !important; overflow: visible !important; }
 
 
 /* ─── Custom Theme Triangle Picker ───────────────────── */
