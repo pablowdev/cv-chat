@@ -136,9 +136,61 @@ function marcas(t) {
     .replace(/(^|[^\w_])_([^_\n]+)_(?![\w_])/g, '$1<em>$2</em>');
 }
 
+// ── Un enlace a un mensaje del chat (solo, en su linea): la cita, como en el chat ──
+// Completa (quien, su foto, en que canal, cuando, el texto y la foto) si el mensaje es de un canal publico: la misma
+// regla que las vistas previas al compartir un enlace del chat en WhatsApp o X (vistas.js canalPublico). Si no (un canal
+// cerrado, un mensaje directo, uno borrado), solo "Un mensaje de CV Chat". Al tocarla, el mensaje en el chat.
+const DISCORD_MSJ = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/channels\/\d+\/\d+\/(\d+)\/?$/;
+function enlaceAMensaje(linea, s) {
+  const t = String(linea || '').trim();
+  if (!/^https:\/\/\S+$/.test(t)) return null;
+  const d = DISCORD_MSJ.exec(t);
+  if (d) return { discord: d[1], url: t };
+  let u; try { u = new URL(t); } catch { return null; }
+  if (u.origin !== s.chat || !/^\/app(?:\.html)?\/?$/.test(u.pathname)) return null;
+  const id = Number(u.searchParams.get('message')), code = u.searchParams.get('channel');
+  return Number.isInteger(id) && id > 0 ? { id, code: /^[a-f0-9]{8}$/i.test(code || '') ? code : null, url: t } : null;
+}
+function citaDatos(e) {
+  const db = getDb();
+  let m = null;
+  const SELECCION = `SELECT m.id, m.content, m.created_at, m.channel_id, c.code, c.name,
+      COALESCE(m.webhook_username, m.persona_username, u.display_name, u.username, 'Alguien') AS autor, COALESCE(m.persona_avatar, m.webhook_avatar, u.avatar) AS avatar
+    FROM messages m JOIN channels c ON c.id = m.channel_id LEFT JOIN users u ON u.id = m.user_id`;
+  if (e.discord) m = db.prepare(`${SELECCION} WHERE m.discord_message_id = ?`).get(e.discord) || db.prepare(`${SELECCION} WHERE m.discord_message_id = ?`).get('thread-' + e.discord);
+  else m = db.prepare(`${SELECCION} WHERE m.id = ?`).get(e.id);
+  if (!m || (e.code && e.code !== m.code)) return null;
+  const v = delPuente('vistas.js');
+  const publico = !!(v && typeof v.canalPublico === 'function' && v.canalPublico(m.code));
+  return { m, publico };
+}
+function citaHtml(e, s) {
+  let d = null;
+  try { d = citaDatos(e); } catch (err) { console.warn('[foro web] cita:', err.message); }
+  const dir = d ? `${s.chat}/app?channel=${d.m.code}&message=${d.m.id}` : e.url;
+  const pie = `<span class="cita-pie">${I.link}<span>Ir al mensaje en CV Chat</span></span>`;
+  if (!d || !d.publico) return `<a class="cita cita-cerrada" href="${esc(dir)}" target="_blank" rel="noopener"><span class="cita-texto">Un mensaje de CV Chat</span>${pie}</a>`;
+  const foto = fotosDe(d.m.content)[0] || null;
+  const texto = resumen(d.m.content, 300) || (foto ? '📷 Foto' : '');
+  return `<a class="cita" href="${esc(dir)}" target="_blank" rel="noopener">
+    <span class="cita-cab">${avatarHtml(d.m.avatar, d.m.autor, s, 'cita-av')}<b>${esc(d.m.autor)}</b><span>en #${esc(d.m.name)} · ${esc(hace(d.m.created_at))}</span></span>
+    ${texto ? `<span class="cita-texto">${esc(texto)}</span>` : ''}
+    ${foto ? `<img class="cita-foto" src="${esc(foto)}" alt="" loading="lazy">` : ''}
+    ${pie}
+  </a>`;
+}
+// La primera cita de un tema (para mostrarla en el feed) y el texto sin las lineas de las citas
+function primeraCita(content, s) {
+  for (const l of String(content || '').split('\n')) { const e = enlaceAMensaje(l, s); if (e) return e; }
+  return null;
+}
+const sinCitas = (content, s) => String(content || '').split('\n').filter((l) => !enlaceAMensaje(l, s)).join('\n');
+
 // Una linea que es una foto o un archivo del chat
-function pieza(l) {
+function pieza(l, s) {
   const t = l.trim();
+  const e = s ? enlaceAMensaje(t, s) : null;
+  if (e) return citaHtml(e, s);
   if (IMAGEN.test(t)) {
     const spoiler = t.startsWith('spoiler-img:');
     const src = t.replace(/^spoiler-img:/, '');
@@ -195,7 +247,7 @@ function textoHtml(content, s, nivel = 0, titulos = false) {
       out.push(tabla(filas, s));
       continue;
     }
-    const p = pieza(l);
+    const p = pieza(l, s);
     if (p) { cerrar(); out.push(p); continue; }
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { cerrar(); out.push('<hr>'); continue; }
     let m;
@@ -437,6 +489,7 @@ const I = {
   gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 1a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM2 20c0-3.6 3.1-6 7-6s7 2.4 7 6v1H2zm15.4-6.2c2.7.3 4.6 2.2 4.6 4.7V21h-4v-1c0-2.4-.9-4.6-2.4-6.1z" fill="currentColor"/></svg>',
   mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
 };
 
@@ -466,13 +519,15 @@ function postHtml(t, f, s, { votos, lecturas }) {
   const tit = tituloDe(t);
   const dir = dirTema(t);
   const fotos = fotosDe(t.content);
-  const texto = resumen(t.content, 280);
+  const cita = primeraCita(t.content, s);
+  const texto = resumen(cita ? sinCitas(t.content, s) : t.content, 280);
   const mg = (votos.get(t.id) || {}).likes || 0;
   const lec = lecturas.get(t.id) || 0;
   const url = s.foro + dir;
   return `<article class="post" data-tema="${t.id}">
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${esc(texto)}</p>` : ''}</a>
+  ${cita ? citaHtml(cita, s) : ''}
   ${fotosHtml(fotos, dir)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>

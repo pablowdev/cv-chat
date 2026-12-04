@@ -198,9 +198,11 @@
         el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
+      // "Publicar en el foro" desde un mensaje del chat: el enlace al mensaje va en el texto (se ve como una cita)
+      caja.__citar = (url) => { abrir(); if (!texto.value.includes(url)) texto.value = url + '\n\n' + texto.value; crecer(texto); titulo.focus(); };
     });
   }
-  function abrirCompositor() {
+  function abrirCompositor(cita) {
     conYo((yo) => {
       if (!yo.conectado) { irAEntrar(); return; }
       const caja = $('[data-compositor]');
@@ -209,7 +211,7 @@
         caja.classList.add('es-hoja');
         if (!$('.hoja-fondo')) document.body.appendChild(el('div', { class: 'hoja-fondo', onclick: cerrarHoja }));
       } else caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (caja.__abrir) caja.__abrir();
+      if (cita && caja.__citar) caja.__citar(cita); else if (caja.__abrir) caja.__abrir();
     });
   }
   function cerrarHoja() {
@@ -435,9 +437,12 @@
     const u = new URL(location.href);
     if (u.searchParams.has('nuevo') || u.searchParams.has('crear')) {
       const crear = u.searchParams.has('crear');
-      u.searchParams.delete('nuevo'); u.searchParams.delete('crear');
+      // (la cita: solo un enlace a un mensaje del chat o de Discord)
+      let cita = u.searchParams.get('cita') || '';
+      try { const c = new URL(cita); if (!((c.origin === C.chat && /^\/app/.test(c.pathname) && c.searchParams.get('message')) || /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/channels\/\d+\/\d+\/\d+$/.test(cita))) cita = ''; } catch { cita = ''; }
+      u.searchParams.delete('nuevo'); u.searchParams.delete('crear'); u.searchParams.delete('cita');
       history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
-      if (crear) abrirCompositor();
+      if (crear) abrirCompositor(cita || null);
     }
   } catch { /* nada */ }
 })();

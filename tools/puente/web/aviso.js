@@ -790,6 +790,15 @@ function sheetDrag(sheet, opts) {
       buttons.push(lk);
     }
 
+    // Publicar en el foro: un tema nuevo con este mensaje citado
+    if (window.puenteForo && window.puenteForo.puedeCitar && window.puenteForo.puedeCitar(app, msgEl)) {
+      const fo = el('button', 'channel-ctx-item');
+      fo.type = 'button';
+      fo.dataset.puenteAction = 'puente-foro';
+      fo.append(el('span', 'puente-sheet-icon', '📝'), el('span', '', 'Publicar en el foro'));
+      fo.addEventListener('click', (ev) => { ev.stopPropagation(); hide(app); window.puenteForo.citar(app, msgEl); });
+      buttons.push(fo);
+    }
     // Denunciar (no en los mensajes propios)
     if (window.puenteDenunciar && !window.puenteDenunciar.propio(app, msgEl)) {
       const den = el('button', 'channel-ctx-item');
@@ -10029,11 +10038,12 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
     edit: ['Editar mensaje', I.edit, 1], reply: ['Responder', I.reply, 1], quote: ['Citar', I.quote, 1], thread: ['Crear hilo', I.thread, 1],
     'puente-copiar': ['Copiar texto', I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: ['Fijar mensaje', I.pin, 2], unpin: ['Desfijar mensaje', I.pin, 2],
     'copy-link': ['Copiar enlace del mensaje', I.link, 2], 'copy-href': ['Copiar dirección del enlace', I.link, 2],
+    'puente-foro': ['Publicar en el foro', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
     archive: [null, I.shield, 3], unarchive: [null, I.shield, 3], 'edit-tags': [null, I.tag, 3], 'edit-role-menu': [null, I.tag, 3],
     'highlight-on': [null, I.megaphone, 3], 'highlight-off': [null, I.megaphone, 3],
     'puente-denunciar': ['Denunciar mensaje', I.flag, 4], delete: ['Eliminar mensaje', I.trash, 4],
   };
-  const ORDER = ['edit', 'reply', 'quote', 'thread', 'puente-copiar', 'puente-guardar', 'pin', 'unpin', 'copy-link', 'copy-href'];
+  const ORDER = ['edit', 'reply', 'quote', 'thread', 'puente-foro', 'puente-copiar', 'puente-guardar', 'pin', 'unpin', 'copy-link', 'copy-href'];
 
   let quick = null;
   function loadQuick() {
@@ -10211,6 +10221,13 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
       linkBtn.dataset.action = 'puente-enlace'; // con 'copy-link' Haven hace lo suyo (y avisa que el canal no es publico)
       linkBtn.addEventListener('click', (e) => { e.stopPropagation(); app._hideMessageContextMenu(); window.puenteEnlaces.copiar(app, msgEl); });
       by.set('copy-link', linkBtn);
+    }
+    // Publicar en el foro: un tema nuevo con este mensaje citado (en los canales; no en los mensajes directos)
+    if (window.puenteForo && window.puenteForo.puedeCitar && window.puenteForo.puedeCitar(app, msgEl)) {
+      const fb = el('button', 'channel-ctx-item');
+      fb.dataset.action = 'puente-foro';
+      fb.addEventListener('click', (e) => { e.stopPropagation(); app._hideMessageContextMenu(); window.puenteForo.citar(app, msgEl); });
+      by.set('puente-foro', fb);
     }
     // Denunciar (no en los mensajes propios)
     if (window.puenteDenunciar && !window.puenteDenunciar.propio(app, msgEl)) {
@@ -16499,7 +16516,19 @@ var puenteSinUbicacion = (function () {
     if (ch && app.currentChannel !== ch.code) app.switchChannel(ch.code);
   }
   // (abierto: esta ventana; enSeccion: el foro de CV Chat)
-  window.puenteForo = { abierto, abrir, cerrar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
+  // Publicar en el foro desde un mensaje del chat: el cuadro de publicar del foro, con el enlace al mensaje (se ve como una
+  // cita). En los canales comunes (no en los mensajes directos ni en el foro)
+  function puedeCitar(app, msgEl) {
+    if (!app || !msgEl || !msgEl.dataset || !/^[0-9]+$/.test(msgEl.dataset.msgId || '')) return false;
+    const ch = (app.channels || []).find(c => c && c.code === app.currentChannel);
+    return !!(ch && !ch.is_dm && !ch.is_group && !ch.is_forum);
+  }
+  function citar(app, msgEl) {
+    if (!puedeCitar(app, msgEl)) return;
+    const enlace = location.origin + '/app?channel=' + app.currentChannel + '&message=' + msgEl.dataset.msgId;
+    abrir('/?crear=1&cita=' + encodeURIComponent(enlace));
+  }
+  window.puenteForo = { abierto, abrir, cerrar, puedeCitar, citar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
 
   function botones() {
     const mk = (cls) => {
