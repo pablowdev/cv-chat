@@ -709,7 +709,7 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
 <html lang="es" data-cv-foro="nativo">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>${esc(tituloCompleto)}</title>
 ${descripcion ? `<meta name="description" content="${esc(descripcion)}">` : ''}
 ${canonica ? `<link rel="canonical" href="${esc(canonica)}">` : ''}

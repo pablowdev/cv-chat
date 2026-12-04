@@ -25,7 +25,8 @@
   if (enChat) document.documentElement.classList.add('en-chat');
   const entrarUrl = () => C.chat + '/?volver=' + encodeURIComponent(location.href.split('#')[0]);
   const ICO = {
-    foto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',
+    agrandar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    foto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',
     link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
     wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.6-.1a14 14 0 0 1-1.5-.5 11.4 11.4 0 0 1-4.4-3.9 5 5 0 0 1-1-2.7 2.9 2.9 0 0 1 .9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6a8.4 8.4 0 0 0 1.6 2 7.6 7.6 0 0 0 2.3 1.4c.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>',
@@ -282,7 +283,12 @@
     const f = $('.hoja-fondo'); if (f) f.remove();
   }
 
-  // ── El cuadro para responder (un tema) ──
+  // ── Responder un tema: la barra de abajo (como en X; 4/12) ──
+  // Mientras se lee el tema queda siempre abajo: un renglon con la foto, "Escribí tu respuesta…", fotos y agrandar. Al
+  // tocarla se abre con lo demas (las fotos elegidas, las vistas previas de los enlaces y "Responder"). Agrandar (⤢)
+  // pasa lo escrito al editor grande, con formato. "Responder" en una respuesta la abre respondiendo a esa. Lo escrito
+  // queda guardado en este navegador (por tema) hasta que se manda. Sin la sesion, o con el tema cerrado, el aviso de
+  // siempre arriba de las respuestas.
   function responder() {
     const caja = $('[data-responder]');
     if (!caja) return;
@@ -294,45 +300,108 @@
       }
       if (C.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, '🔒 Este tema está cerrado: no se puede responder.'))); return; }
       const fotos = [];
-      let respondeA = null;
+      let respondeA = null, autorA = '', mandando = false, enfocada = false, terminado = false;
+      const clave = 'cvforo_respuesta:' + (yo.id || 'x') + ':' + C.tema;
       const cita = el('div', { class: 'cita-resp', hidden: true });
-      const texto = el('textarea', { class: 'comp-texto', rows: '2', maxlength: '50000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
+      const texto = el('textarea', { class: 'dock-texto', rows: '1', maxlength: '50000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
-      const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Responder');
-      const msg = el('div', { class: 'comp-aviso', role: 'status' });
-      let mandando = false;
-      const listo = () => { boton.disabled = (!texto.value.trim() && !fotos.length) || mandando; };
       const vistas = el('div', { class: 'comp-vistas', hidden: true });
       const ver = vistasEnlaces(vistas);
-      texto.addEventListener('input', () => { crecer(texto); listo(); ver(texto.value); });
+      const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Responder');
+      const msg = el('div', { class: 'comp-aviso', role: 'status' });
+      // (los botones no le sacan el foco al texto: si no, la barra se cerraba antes del toque)
+      const sinFoco = (e) => e.preventDefault();
+      const bFoto = (clase) => el('button', { class: 'ico ' + clase, type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onmousedown: sinFoco, onclick: () => sel.abrir() });
+      const bGrande = el('button', { class: 'ico dock-grande', type: 'button', title: 'Abrir el editor grande (con formato)', 'aria-label': 'Abrir el editor grande', html: ICO.agrandar, onmousedown: sinFoco, onclick: () => agrandar() });
+      const dock = el('div', { class: 'dock', role: 'region', 'aria-label': 'Responder' },
+        el('div', { class: 'dock-fila' }, avatar(yo, 'av dock-av'), el('div', { class: 'dock-area' }, cita, texto, vistas, cajaFotos), bFoto('dock-foto-c'), bGrande),
+        el('div', { class: 'dock-herr' }, bFoto('dock-foto'), sel.input, el('span', { class: 'dock-esp' }), boton), msg);
+      boton.addEventListener('mousedown', sinFoco);
+      (caja.closest('main') || caja.parentNode).append(dock);
+
+      const tieneAlgo = () => !!(texto.value.trim() || fotos.length || respondeA);
+      function pintar() {
+        dock.classList.toggle('abierta', enfocada || tieneAlgo());
+        document.documentElement.classList.toggle('dock-escribiendo', enfocada);
+        boton.disabled = (!texto.value.trim() && !fotos.length) || mandando;
+      }
+      // Lo escrito, guardado (por tema) hasta que se manda
+      let tGuardar = null;
+      function guardar() {
+        clearTimeout(tGuardar); tGuardar = null;
+        if (terminado) return;
+        try {
+          if (texto.value.trim() || respondeA) localStorage.setItem(clave, JSON.stringify({ texto: texto.value, respondeA, autorA, en: Date.now() }));
+          else localStorage.removeItem(clave);
+        } catch { /* sin guardar en este navegador */ }
+      }
+      const tocar = () => { clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 600); };
+      addEventListener('pagehide', guardar);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardar(); });
+      function ponerCita(id, autor) {
+        respondeA = id; autorA = autor || '';
+        cita.hidden = false; cita.textContent = '';
+        cita.append(document.createTextNode('Respondiendo a '), el('b', null, autorA || 'esa respuesta'), el('button', { type: 'button', title: 'No responder a esa', 'aria-label': 'No responder a esa', onmousedown: sinFoco, onclick: () => { respondeA = null; autorA = ''; cita.hidden = true; tocar(); pintar(); } }, '✕'));
+      }
+      try {
+        const b = JSON.parse(localStorage.getItem(clave) || 'null');
+        if (b && Date.now() - Number(b.en || 0) < 30 * 86400e3) { texto.value = String(b.texto || ''); if (Number(b.respondeA) > 0) ponerCita(Number(b.respondeA), b.autorA); }
+      } catch { /* sin borrador */ }
+
+      texto.addEventListener('focus', () => { enfocada = true; pintar(); crecer(texto); });
+      const soltada = () => setTimeout(() => { if (!enfocada || dock.contains(document.activeElement)) return; enfocada = false; pintar(); }, 150);
+      dock.addEventListener('focusout', soltada);
+      // (y por las dudas, un toque afuera de la barra: que no quede "escribiendo" sin el foco)
+      document.addEventListener('pointerdown', (e) => { if (!dock.contains(e.target)) soltada(); }, true);
+      texto.addEventListener('input', () => { crecer(texto); pintar(); ver(texto.value); tocar(); });
       texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
-      texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); boton.click(); } });
-      cajaFotos.addEventListener('fotos', listo);
+      texto.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); boton.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); texto.blur(); }
+      });
+      cajaFotos.addEventListener('fotos', pintar);
+      pintar();
+      if (texto.value) { crecer(texto); ver(texto.value); }
+
+      // Mandar (desde la barra o desde el editor grande)
+      const irALaNueva = () => {
+        const pag = Math.max(1, Math.ceil((Number(C.respuestas || 0) + 1) / Number(C.porPagina || 40)));
+        location.href = C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final';
+      };
+      async function mandar(t, fs) {
+        await pedir('responder', { tema: C.tema, texto: t, fotos: fs, respondeA });
+        terminado = true;
+        try { localStorage.removeItem(clave); } catch { /* sin borrador */ }
+        irALaNueva();
+      }
       boton.addEventListener('click', async () => {
         if (boton.disabled) return;
-        mandando = true; listo();
+        mandando = true; pintar();
         msg.className = 'comp-aviso'; msg.textContent = fotos.length ? 'Subiendo las fotos…' : 'Mandando…';
-        try {
-          await pedir('responder', { tema: C.tema, texto: texto.value, fotos: fotos.slice(), respondeA });
-          const pag = Math.max(1, Math.ceil((Number(C.respuestas || 0) + 1) / Number(C.porPagina || 40)));
-          location.href = C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final';
-        } catch (err) {
-          mandando = false; listo();
+        try { await mandar(texto.value, fotos.slice()); } catch (err) {
+          mandando = false; pintar();
           if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
           msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
         }
       });
-      caja.append(avatar(yo), el('div', { class: 'resp-area' }, cita, texto, vistas, cajaFotos,
-        el('div', { class: 'resp-fila' }, el('span', { class: 'como', html: 'Respondés como <b></b>' }), el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, boton), msg));
-      $('.como b', caja).textContent = yo.nombre || yo.usuario || '';
-      // "Responder" en una respuesta: queda marcada como respuesta a esa
+      // Agrandar: lo escrito (y las fotos elegidas) pasan al editor grande; al cerrarlo vuelve a la barra
+      function agrandar() {
+        abrirEditor({ respuesta: {
+          titulo: C.titulo || '', autorA: respondeA ? (autorA || 'esa respuesta') : '', texto: texto.value,
+          tomarFotos: () => { const p = fotos.splice(0); sel.pintar(); pintar(); return p; },
+          guardar: (t) => { if (terminado) return; texto.value = t; tocar(); },
+          cerrar: (t) => { if (terminado) return; texto.value = t; crecer(texto); guardar(); pintar(); ver(texto.value); },
+          publicar: (t) => mandar(t, []),
+        } });
+      }
+      // "Responder" en una respuesta: la barra se abre respondiendo a esa
       caja.__citar = (id, autor) => {
-        respondeA = id;
-        cita.hidden = false; cita.textContent = '';
-        cita.append(document.createTextNode('Respondiendo a '), el('b', null, autor || 'esa respuesta'), el('button', { type: 'button', title: 'No responder a esa', 'aria-label': 'No responder a esa', onclick: () => { respondeA = null; cita.hidden = true; } }, '✕'));
-        caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        ponerCita(id, autor);
+        tocar();
         texto.focus();
+        enfocada = enfocada || document.activeElement === texto;
+        pintar();
       };
     });
   }

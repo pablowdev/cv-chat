@@ -218,6 +218,9 @@
     if (abierto) { abierto.enfocar(); return; }
     const { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente } = op.api;
     const editando = op.editar || null;
+    // Responder un tema (la barra de abajo del tema, foroWeb.cliente.js): sin portada, titulo ni categoria; lo escrito es
+    // el de la barra y, al cerrar, vuelve a ella (respuesta: { titulo, autorA, texto, tomarFotos, guardar, cerrar, publicar })
+    const resp = !editando && op.respuesta ? op.respuesta : null;
     abrirPuente().catch(() => {});
     let borrador = null; // { id, titulo, texto, categoria, portada, en }
     let portada = editando ? (editando.portada || '') : '';
@@ -225,10 +228,10 @@
 
     // ── La ventana ──
     const fondo = el('div', { class: 'ed-fondo' });
-    const ventana = el('div', { class: 'ed-ventana', role: 'dialog', 'aria-modal': 'true', 'aria-label': editando ? 'Editar el tema' : 'Crear publicación' });
+    const ventana = el('div', { class: 'ed-ventana', role: 'dialog', 'aria-modal': 'true', 'aria-label': resp ? 'Responder' : editando ? 'Editar el tema' : 'Crear publicación' });
     const bCerrar = el('button', { class: 'ed-ico', type: 'button', title: 'Cerrar (queda el borrador)', 'aria-label': 'Cerrar', html: ICO.x });
-    const estado = el('span', { class: 'ed-estado' }, editando ? 'Editando el tema' : 'Borrador');
-    const bBorradores = editando ? null : el('button', { class: 'ed-boton', type: 'button', 'aria-haspopup': 'true' }, 'Borradores');
+    const estado = el('span', { class: 'ed-estado' }, resp ? 'Tu respuesta' : editando ? 'Editando el tema' : 'Borrador');
+    const bBorradores = editando || resp ? null : el('button', { class: 'ed-boton', type: 'button', 'aria-haspopup': 'true' }, 'Borradores');
     const bMax = el('button', { class: 'ed-ico', type: 'button', title: 'Agrandar', 'aria-label': 'Agrandar a toda la pantalla', html: ICO.max });
     const cab = el('header', { class: 'ed-cab' }, bCerrar, estado, el('span', { class: 'ed-esp' }), bBorradores, bMax);
 
@@ -263,7 +266,9 @@
       ...(C.foros || []).map((f) => el('option', { value: f.code }, f.nombre)));
     cat.addEventListener('change', tocar);
     const av = yo.avatar ? el('img', { class: 'av chico', src: yo.avatar, alt: '' }) : el('span', { class: 'av chico letra', style: 'background:#5865f2', 'aria-hidden': 'true' }, String(yo.nombre || '?').charAt(0).toUpperCase());
-    const quien = el('div', { class: 'ed-quien' }, av, el('b', null, yo.nombre || yo.usuario || ''), cat);
+    const quien = el('div', { class: 'ed-quien' }, av, el('b', null, yo.nombre || yo.usuario || ''), resp ? null : cat);
+    // (respondiendo: a que tema, y a quien si fue con "Responder" en una respuesta)
+    const aQue = resp ? el('div', { class: 'ed-resp-a' }, resp.autorA ? 'Respondiendo a ' : 'Respondiendo en ', el('b', null, resp.autorA || ('«' + (resp.titulo || 'este tema') + '»'))) : null;
 
     // Las herramientas
     const tamano = el('select', { class: 'ed-tamano', 'aria-label': 'Tamaño de la letra', title: 'Tamaño de la letra' }, ...TAMANOS.map(([v, t]) => el('option', { value: v }, t)));
@@ -295,9 +300,10 @@
     const verEnlaces = typeof op.api.vistasEnlaces === 'function' ? op.api.vistasEnlaces(cajaVistas) : null;
     let tVistas = null;
     const mirarEnlaces = () => { if (!verEnlaces) return; clearTimeout(tVistas); tVistas = setTimeout(() => verEnlaces(aTexto(texto)), 600); };
-    const cuerpo = el('div', { class: 'ed-cuerpo' }, cajaPortada, titulo, quien, barra, texto, cajaVistas);
+    const cuerpo = resp ? el('div', { class: 'ed-cuerpo' }, aQue, quien, barra, texto, cajaVistas)
+      : el('div', { class: 'ed-cuerpo' }, cajaPortada, titulo, quien, barra, texto, cajaVistas);
     const msg = el('div', { class: 'ed-msg', role: 'status' });
-    const bPublicar = el('button', { class: 'btn-pub', type: 'button' }, editando ? 'Guardar' : 'Publicar');
+    const bPublicar = el('button', { class: 'btn-pub', type: 'button' }, resp ? 'Responder' : editando ? 'Guardar' : 'Publicar');
     const pie = el('footer', { class: 'ed-pie' }, msg, bPublicar);
     ventana.append(cab, cuerpo, pie);
     fondo.append(ventana);
@@ -307,6 +313,8 @@
       titulo.value = editando.titulo || editando.tituloDerivado || '';
       cat.value = editando.canal || '';
       texto.innerHTML = aHtml(editando.texto);
+    } else if (resp) {
+      if (resp.texto) texto.innerHTML = aHtml(resp.texto);
     } else {
       if (C.categoria) cat.value = C.categoria;
       if (op.cita) texto.innerHTML = `<p>${esc(op.cita)}</p><p><br></p>`;
@@ -540,6 +548,7 @@
       cambiado = true;
       mirarEnlaces();
       if (editando) return;
+      if (resp) { clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 700); return; }
       estado.textContent = 'Borrador · Guardando…';
       clearTimeout(tGuardar);
       tGuardar = setTimeout(guardar, 700);
@@ -548,6 +557,7 @@
     function guardar() {
       clearTimeout(tGuardar); tGuardar = null;
       if (editando || terminado) return;
+      if (resp) { try { resp.guardar(aTexto(texto)); } catch { /* queda en la ventana */ } return; }
       const lista = leerBorradores(yo).filter((b) => !borrador || b.id !== borrador.id);
       if (vacio()) { if (borrador) guardarBorradores(yo, lista); borrador = null; estado.textContent = 'Borrador'; return; }
       borrador = { id: (borrador && borrador.id) || 'b' + Date.now().toString(36), titulo: titulo.value.trim(), texto: aTexto(texto), categoria: cat.value, portada, en: Date.now() };
@@ -592,6 +602,24 @@
     async function publicar() {
       if (publicando) return;
       if (subiendo) { pintarMsg('Esperá que termine de subir la foto.', true); return; }
+      if (resp) {
+        const cuerpoResp = aTexto(texto);
+        if (!cuerpoResp) { pintarMsg('Escribí algo.', true); texto.focus(); return; }
+        if (cuerpoResp.length > 50000) { pintarMsg('El texto es demasiado largo (hasta 50.000 letras).', true); return; }
+        publicando = true; bPublicar.disabled = true;
+        pintarMsg('Mandando…');
+        try {
+          guardar();
+          await resp.publicar(cuerpoResp);
+          cambiado = false; terminado = true;
+          pintarMsg('¡Listo!');
+        } catch (err) {
+          publicando = false; bPublicar.disabled = false;
+          if (sinSesion(err)) { pintarMsg('Se cerró tu sesión: entrá de nuevo.', true); irAEntrar(); return; }
+          pintarMsg(enCastellano(err.message), true);
+        }
+        return;
+      }
       const t = titulo.value.trim();
       if (!t) { pintarMsg('Poné un título.', true); titulo.focus(); return; }
       if (!editando && !cat.value) { pintarMsg('Elegí la categoría.', true); cat.focus(); return; }
@@ -641,6 +669,8 @@
     function cerrar() {
       if (editando && cambiado && !window.confirm('¿Salir sin guardar los cambios?')) return;
       guardar();
+      // (respondiendo: lo escrito vuelve a la barra de abajo)
+      if (resp && !terminado) { try { resp.cerrar(aTexto(texto)); } catch { /* queda guardado */ } }
       cerrarColores(); cerrarMenuB();
       fondo.remove();
       document.documentElement.classList.remove('ed-abierto');
@@ -672,9 +702,9 @@
     document.body.appendChild(fondo);
     document.documentElement.classList.add('ed-abierto');
     crecerTitulo();
-    abierto = { ventana, enfocar: () => (titulo.value ? texto : titulo).focus() };
+    abierto = { ventana, enfocar: () => (resp || titulo.value ? texto : titulo).focus() };
     // (si no se esta editando y quedo un borrador sin terminar, se ofrece seguirlo)
-    if (!editando && !op.cita) {
+    if (!editando && !op.cita && !resp) {
       const ult = leerBorradores(yo)[0];
       if (ult && Date.now() - ult.en < 7 * 86400e3) {
         const ofrecer = el('div', { class: 'ed-seguir' }, el('span', null, `Tenés un borrador: "${ult.titulo || 'Sin título'}" (${haceRato(ult.en)}).`),
@@ -683,7 +713,22 @@
         cuerpo.prepend(ofrecer);
       }
     }
-    setTimeout(() => (editando ? texto : titulo).focus(), 30);
+    setTimeout(() => {
+      (editando || resp ? texto : titulo).focus();
+      // (respondiendo: se sigue escribiendo al final de lo que venia de la barra)
+      if (resp && resp.texto) { const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false); const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); } }
+    }, 30);
+    // (las fotos que se habian elegido en la barra: al final del texto)
+    if (resp && typeof resp.tomarFotos === 'function') {
+      const fsB = resp.tomarFotos() || [];
+      if (fsB.length) setTimeout(() => {
+        texto.focus();
+        const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false);
+        const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); }
+        guardarSeleccion();
+        insertarFotos(fsB.slice(0, 10));
+      }, 60);
+    }
   }
 
   window.cvForoEditor = { abrir, aTexto, aHtml };
