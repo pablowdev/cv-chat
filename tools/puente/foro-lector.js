@@ -112,9 +112,11 @@ async function vuelta() {
   } finally { andando = false; }
 }
 
-// ── Vista previa de un enlace al foro ──
+// ── Un enlace al foro viejo ──
 // Que es el enlace: un tema o una respuesta (/node/123, /forum/.../123-titulo, con ?p=456 o #post456 la
-// respuesta), un perfil (/member/12-nombre), o la portada o un foro (/, /forum, /forum/tech/hardware)
+// respuesta), un perfil (/member/12-nombre), o la portada o un foro (/, /forum, /forum/tech/hardware).
+// (La vista previa de los enlaces del foro, adentro del chat, ya no sale de aca: la arma Haven con la pagina
+// del foro nuevo y su tarjeta, y las direcciones viejas llevan a la nueva con un 301; ver vincular.js)
 function nodoDe(enlace) {
   try {
     const u = new URL(enlace);
@@ -128,36 +130,6 @@ function nodoDe(enlace) {
     return null;
   } catch { return null; }
 }
-const SITIO = 'Foro de Círculo Vicioso', ROSA = '#ee2d6f';
-const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-// La tarjeta: el titulo arriba (en azul, como las de los sitios) y abajo de quien es, donde y el texto.
-// Un perfil va con la foto y el nombre, como las de las redes
-async function tarjeta(d) {
-  if (d.tipo === 'tema') {
-    const t = ((await lector(`/tema?id=${d.id}`)) || {}).tema;
-    if (!t) return null;
-    const linea = `${t.es_tema ? 'Tema de' : 'Respuesta de'} ${t.autor} en ${t.canal}${t.respuestas != null ? ' · ' + plural(t.respuestas, 'respuesta', 'respuestas') : ''}`;
-    return { siteName: SITIO, accentColor: ROSA, title: t.tema, description: `${linea}${t.texto ? '\n\n' + t.texto : ''}` };
-  }
-  if (d.tipo === 'canal') {
-    const c = ((await lector(`/canal?ruta=${encodeURIComponent(d.ruta)}`)) || {}).canal;
-    if (!c) return null;
-    const u = c.ultimo;
-    const lineas = [c.portada ? 'Los temas del club, en el foro de siempre.' : c.descripcion,
-      `${plural(c.temas, 'tema', 'temas')} · ${plural(c.mensajes, 'mensaje', 'mensajes')}`,
-      u ? `Último tema: «${u.tema}», de ${u.autor}` : ''].filter(Boolean);
-    return { siteName: SITIO, accentColor: ROSA, title: c.portada ? SITIO : c.nombre, description: lineas.join('\n') };
-  }
-  if (d.tipo === 'miembro') {
-    const m = ((await lector(`/miembro?id=${d.id}`)) || {}).miembro;
-    if (!m) return null;
-    const desde = new Date(m.desde);
-    return { siteName: SITIO, accentColor: ROSA, author: m.nombre, handle: 'en el foro', avatar: m.foto || undefined,
-      description: `${plural(m.mensajes, 'mensaje', 'mensajes')} · en el foro desde ${MESES[desde.getUTCMonth()]} de ${desde.getUTCFullYear()}` };
-  }
-  return null;
-}
 // Lo que da el lector de un tema, un canal o un miembro, tal cual (vistas.js dibuja la imagen), guardado 10 minutos
 const crudos = new Map();
 async function datos(d) {
@@ -168,18 +140,6 @@ async function datos(d) {
   const data = r ? (r.tema || r.canal || r.miembro || null) : null;
   crudos.set(k, { at: Date.now(), data });
   if (crudos.size > 1000) crudos.delete(crudos.keys().next().value);
-  return data;
-}
-const cache = new Map();
-async function vistaPrevia(enlace) {
-  const d = nodoDe(enlace);
-  if (!d || !on()) return null;
-  const k = JSON.stringify(d);
-  const c = cache.get(k);
-  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
-  const data = await tarjeta(d);
-  cache.set(k, { at: Date.now(), data });
-  if (cache.size > 1000) cache.delete(cache.keys().next().value);
   return data;
 }
 
@@ -250,4 +210,4 @@ async function recientes(n = 5) {
   return recientesHechos.temas;
 }
 
-module.exports = { setup, handle, vistaPrevia, nodoDe, on, datos, recientes, lector };
+module.exports = { setup, handle, nodoDe, on, datos, recientes, lector };

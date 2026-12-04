@@ -250,8 +250,8 @@ async function vistaPrevia(req, res, url) {
   if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return true; }
   // Las ya guardadas, al instante; lo que se conteste se guarda (previas.js; lo de Haven, con vistaPreviaGuardar)
   if (req.method === 'GET' && require('./previas.js').servir(res, url, sessionUser(req))) return true;
-  // Un enlace al foro: la tarjeta con el tema (foro-lector.js)
-  if (await foroPreview(res, url)) return true;
+  // (Un enlace al foro sigue como cualquier sitio: Haven lee la pagina del foro nuevo, con su tarjeta, y una
+  // direccion del foro viejo lleva a la nueva con un 301. Antes salia del lector del foro viejo, sin imagen)
   const x = twitterAX(url);
   if (await tweetPreview(req, res, x, url)) return true;
   return x;
@@ -281,7 +281,7 @@ function twitterAX(enlace) {
 const TWEET_RE = /^https?:\/\/(?:(?:www\.|mobile\.)?(?:twitter|x)\.com)\/([A-Za-z0-9_]{1,20})\/status(?:es)?\/(\d+)/i;
 const tweetCache = new Map(); // id del tuit -> { at, data }
 const TWEET_TTL_MS = 30 * 60 * 1000;
-// (las tres, con la sesion ya revisada por Haven: vistaPrevia)
+// (las dos, con la sesion ya revisada por Haven: vistaPrevia)
 function mercadoPreview(res, url) {
   let target, own;
   try { target = new URL(url); own = publicUrl ? new URL(publicUrl).host : null; } catch { return false; }
@@ -295,20 +295,7 @@ function mercadoPreview(res, url) {
   else json(res, 404, { error: 'no esta' });
   return true;
 }
-// (lo que contestan el foro y los tuits queda guardado, como lo de Haven: previas.js)
-async function foroPreview(res, url) {
-  if (!foroLector.nodoDe(url)) return false;
-  try {
-    const data = await foroLector.vistaPrevia(url);
-    if (data) {
-      const d = { ...data, url };
-      require('./previas.js').contestada(url, d);
-      send(res, 200, 'application/json', JSON.stringify(d));
-    } else json(res, 404, { error: 'no esta' });
-  } catch { if (!res.headersSent) json(res, 502, { error: 'el foro no contesto' }); }
-  return true;
-}
-
+// (lo que contestan los tuits queda guardado, como lo de Haven: previas.js)
 // target: el enlace del tuit (el de x.com); pedida: como se pidio. true si ya se contesto; si no, sigue Haven
 async function tweetPreview(req, res, target, pedida) {
   if (req.method !== 'GET') return false;
