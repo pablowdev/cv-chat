@@ -1544,7 +1544,6 @@
 
           <div class="settings-nav-group-label" data-i18n="settings.nav.group_chat">Chat</div>
           <div class="settings-nav-item" data-target="section-chat-behavior">💬 <span data-i18n="settings.nav.chat_behavior">Chat Behavior</span></div>
-          <div class="settings-nav-item" data-target="section-whats-new">🆕 <span data-i18n="settings.nav.whats_new">What's New</span></div>
           <div class="settings-nav-item" data-target="section-soundboard-mode">🎛️ <span data-i18n="settings.nav.soundboard">Soundboard</span></div>
           <div class="settings-nav-item" data-target="section-call-settings">🎧 <span data-i18n="settings.nav.call_settings">Voice &amp; Video</span></div>
           <div class="settings-nav-item" data-target="section-sounds">🔔 <span data-i18n="settings.nav.sounds">Sounds</span></div>
@@ -1578,7 +1577,6 @@
           <div class="settings-nav-item settings-nav-admin" data-target="section-custom-tos" style="display:none">⚖️ <span data-i18n="settings.nav.tos">Terms of Service</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-connectivity" style="display:none">📡 <span data-i18n="settings.nav.connectivity">Voice &amp; Connectivity</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-large-server" style="display:none">🏟️ <span data-i18n="settings.nav.large_server">Large Server Setup</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-tunnel" style="display:none">🧭 <span data-i18n="settings.nav.tunnel">Tunnel</span></div>
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_people">People &amp; Access</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-members" style="display:none">👥 <span data-i18n="settings.nav.members">Members</span></div>
@@ -2126,23 +2124,6 @@
           </label>
           <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.official_mode_hint">Every message you send where you can post as your role goes out official, until you turn this off. The megaphone then sends just the next message plain. Saved to your account, so it follows you to every device.</small>
         </div>
-      </div>
-
-      <!-- What's new after an update (app-whats-new.js) -->
-      <div class="settings-section" id="section-whats-new" style="border-top: 1px solid var(--border-light); padding-top: 16px; margin-top: 8px;">
-        <h5 class="settings-section-title">🆕 <span data-i18n="settings.whats_new.title">What's New</span></h5>
-        <div class="whats-new-version" id="whats-new-version"></div>
-        <label class="select-row">
-          <span data-i18n="settings.whats_new.show_label">Show what's new after</span>
-          <select id="whats-new-select" style="max-width:180px">
-            <option value="all" data-i18n="settings.whats_new.all">Every update</option>
-            <option value="minor" data-i18n="settings.whats_new.minor">New features</option>
-            <option value="major" data-i18n="settings.whats_new.major">Big updates only</option>
-            <option value="off" data-i18n="settings.whats_new.off">Never</option>
-          </select>
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.whats_new.hint">A version number has three parts: a big update changes the first, new features the second, and fixes the third. When an underlined part changes, you get a popup with the release notes. Saved on this device.</small>
-        <button type="button" class="btn-sm" id="whats-new-show-btn" data-i18n="settings.whats_new.show_now">See what's new in this version</button>
       </div>
 
       <!-- Soundboard Sidebar Setting -->
@@ -3239,22 +3220,6 @@
                 <button type="button" class="btn-sm" data-large-server-open="section-connectivity" data-i18n="settings.admin.large_server.open">Open</button>
               </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Tunnel settings (Admin only) -->
-        <div class="admin-settings" id="section-tunnel" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🧭 <span data-i18n="settings.admin.tunnel_title">Tunnel</span></h5>
-          <label class="select-row">
-            <span data-i18n="settings.admin.tunnel_provider">Provider</span>
-            <select id="tunnel-provider-select">
-              <option value="localtunnel">LocalTunnel</option>
-              <option value="cloudflared">Cloudflared</option>
-            </select>
-          </label>
-          <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
-            <button class="btn-sm btn-accent" id="tunnel-toggle-btn" data-i18n="settings.admin.tunnel_start_btn">Start Tunnel</button>
-            <span id="tunnel-status-display" class="muted-text" data-i18n="settings.admin.tunnel_inactive" style="font-size:0.6875rem;">Inactive</span>
           </div>
         </div>
 

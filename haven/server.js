@@ -150,7 +150,6 @@ const {
   inspectAudioFile,
   MAX_AUDIO_BYTES
 } = require('./src/botAudio');
-const { startTunnel, stopTunnel, getTunnelStatus, registerProcessCleanup } = require('./src/tunnel');
 const { startDdns, getDdnsStatus, triggerDdnsNow } = require('./src/ddns');
 const { initFcm, setFcmAdminEnabled, setFcmHideContent } = require('./src/fcm');
 const threadNotify = require('./src/threadNotify');
@@ -1149,8 +1148,8 @@ require('./src/routes/profile')({ uploadDiskGuard, app, recordUploadOwnership, r
 // The status bar used to show window.location.origin, which for the person
 // running the server is "localhost:3000", useless to share and pointless to
 // hide or copy. Resolve the address someone else could actually connect on:
-// an active tunnel wins, otherwise the same PUBLIC_URL / X-Forwarded-Host /
-// Host resolution the OAuth callbacks already rely on.
+// the same PUBLIC_URL / X-Forwarded-Host / Host resolution the OAuth callbacks
+// already rely on.
 //
 // Auth-gated on purpose. This is not in /api/public-config because that is
 // unauthenticated, and an anonymous caller reaching the box on its LAN
@@ -1160,10 +1159,6 @@ app.get('/api/connection-address', (req, res) => {
   const user = req.postgresUser || (token ? verifyToken(token) : null);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   try {
-    const tunnel = getTunnelStatus();
-    if (tunnel && tunnel.active && tunnel.url) {
-      return res.json({ url: tunnel.url, source: 'tunnel' });
-    }
     const resolved = baseUrl(req);
     // Loopback means we could not work out anything shareable. Say so rather
     // than handing back localhost, so the client can hide the widget instead
@@ -1178,33 +1173,11 @@ app.get('/api/connection-address', (req, res) => {
   }
 });
 
-// ── Tunnel API (Admin only) ──────────────────────────────
-app.get('/api/tunnel/status', (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const user = token ? verifyToken(token) : null;
-  if (!user || !verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-  res.json(getTunnelStatus());
-});
+// (CV Chat: aca iba el tunel de Haven, /api/tunnel/status y /api/tunnel/sync, para mostrar un servidor casero en
+// internet; CV Chat esta detras de Caddy. Se saco en la unificacion, 4/12/2026.)
 
-app.post('/api/tunnel/sync', express.json(), async (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const user = token ? verifyToken(token) : null;
-  if (!user || !verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-  try {
-    // Use values from the request body directly (DB may not have saved yet)
-    const enabled = req.body.enabled === true;
-    const provider = req.body.provider || 'localtunnel';
-    if (!enabled) await stopTunnel();
-    else await startTunnel(PORT, provider, useSSL);
-    res.json(getTunnelStatus());
-  } catch (err) {
-    res.status(500).json({ error: err?.message || 'Tunnel sync failed' });
-  }
-});
-
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// (CV Chat: aca estaba el app.get('/') de Haven, que mandaba index.html tal cual; nunca se alcanzaba porque el de CV
+// Chat, mas arriba, va antes de los archivos de public/. Se saco en la limpieza de la unificacion, 4/12/2026.)
 
 // CV Chat: la version de los archivos del navegador lleva una huella de lo que hay en public/js y public/css. Si cambia
 // algo, cambian las direcciones (?v=) y nadie se queda con lo viejo: se guardan un dia (setHeaders, mas arriba). La
@@ -1674,8 +1647,8 @@ app.get('/api/gif/trending', gifLimiter, (req, res) => {
 // ── Link previews and the media proxy: src/routes/link-preview.js ──
 require('./src/routes/link-preview')({ app });
 
-// ── Release notes for the "What's new" popup: src/routes/changelog.js ──
-require('./src/routes/changelog')({ app, verifyToken });
+// (CV Chat: aca iban las notas de version de Haven para la ventana de "Novedades", que CV Chat no usa: se saco en la
+// unificacion, 4/12/2026)
 
 // ── Games list endpoint: discover available games ──
 app.get('/api/games', (req, res) => {
@@ -3508,7 +3481,6 @@ require('./src/cvchat').arrancar({ db, io });
 
 }
 
-registerProcessCleanup();
 // Close the Discord socket deliberately on shutdown. Without this a container
 // restart leaves Discord holding a session it will keep feeding for a minute.
 for (const sig of ['SIGINT', 'SIGTERM']) {
@@ -3743,7 +3715,6 @@ ${row('Admin:', process.env.ADMIN_USERNAME || 'admin')}
   if (lanIps.length > 1) {
     console.log(`  Also reachable on: ${lanIps.slice(1).map(ip => `${protocol}://${ip}:${PORT}`).join(', ')}`);
   }
-  // Tunnel is now started manually via the admin panel button (no auto-start)
   // Dynamic DNS auto-updater (kicks in only if DDNS_PROVIDER is set in .env)
   try { if (!postgresPreview) startDdns(); } catch (err) { console.warn('[ddns] failed to start:', err && err.message); }
 }

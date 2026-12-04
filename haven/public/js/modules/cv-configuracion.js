@@ -30,21 +30,18 @@ cvTemprano('configuracion', function () {
     // La frase de cifrado de Haven: el cifrado de los privados ya es automatico (cifrado.js) y casi
     // nadie entendia para que era. Si alguien ya tenia una, Haven se la sigue pidiendo en su ventana
     'section-e2e-passphrase',
-    'section-ferry', 'section-import', 'section-tunnel', 'section-guests', 'section-whitelist', 'section-template', 'section-extension-updates',
+    'section-ferry', 'section-import', 'section-guests', 'section-whitelist', 'section-template', 'section-extension-updates',
     'section-large-server', 'section-sounds-admin', 'section-bots', 'section-tags-admin',
     // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
     // probado), la voz (apagada en todos los canales), sus insignias (CV Chat tiene sus medallas), sus codigos
     // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor
     // de diseño (choca con el de CV Chat)
     'section-update', 'section-connectivity', 'section-badges', 'section-invite', 'section-cleanup', 'section-modmode',
-    // Nuevas en Haven 4.31 que CV Chat no usa: sus novedades (la ventana viene apagada, ver abajo), las llamadas
-    // (la voz esta apagada), los tipos de canal y las cuentas de bots
-    'section-whats-new', 'section-call-settings', 'section-channel-types', 'section-bot-accounts'];
+    // Nuevas en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada), los tipos de canal y las cuentas de
+    // bots. (Sus "Novedades" ya no estan: se sacaron del chat el 4/12/2026)
+    'section-call-settings', 'section-channel-types', 'section-bot-accounts'];
   const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
   let built = false, current = null, refs = {};
-  // Haven 4.31 avisa sus novedades (su lista de cambios, en ingles) en una ventana la primera vez que se entra despues de
-  // actualizarlo: en CV Chat no, como antes. Quien ya eligio otra cosa, la mantiene.
-  try { if (localStorage.getItem('haven_whats_new') == null) localStorage.setItem('haven_whats_new', 'off'); } catch { /* sin almacenamiento: Haven tampoco la muestra */ }
   // Haven 4.31 arma sus propias paginas en Configuracion (app-settings-pages.js): esconde las secciones que no son de
   // su pagina (sp-off), achica los textos de ayuda a un boton ⓘ (sp-tip) y cambia margenes (sp-body). Aca las paginas
   // son las de CV Chat, asi que eso se deshace (1/12/2026: no se veian la contraseña, los dos pasos, los avisos...).

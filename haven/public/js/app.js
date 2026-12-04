@@ -4,14 +4,13 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv2';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv3';
-import UIBindMethods   from './modules/app-ui.js?v=4.29.83';
+import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
-import WhatsNewMethods from './modules/app-whats-new.js?v=4.27.25';
 import ComposerListMethods from './modules/app-composer-lists.js?v=4.22.22';
 import ChannelMenuMethods from './modules/app-channel-menu.js?v=4.29.66';
 import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99';
@@ -20,7 +19,7 @@ import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cva1cdcf';
 import PeopleMethods from './modules/app-people.js?v=4.29.76.95936595';
 import SettingsMethods from './modules/app-settings.js?v=4.29.95';
-import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52';
+import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8';
 import ExtensionUpdateMethods from './modules/app-extension-updates.js?v=4.17.18';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106';
@@ -39,7 +38,7 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc7b4d5';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730';
 import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
@@ -68,7 +67,7 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv3';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
@@ -140,7 +139,7 @@ import './modules/cv-juegos.js?v=cv1768ba';
 import './modules/cv-escribiendo.js?v=cv327fd8';
 import './modules/cv-perfil-nitro.js?v=cv61962e';
 import './modules/cv-celu-atras.js?v=cv8eff18';
-import './modules/cv-configuracion.js?v=cv59a695';
+import './modules/cv-configuracion.js?v=cv2ea41e';
 import './modules/cv-app.js?v=cvf3134b';
 import './modules/cv-mensajes-2.js?v=cv94aae7';
 import './modules/cv-foro-dms.js?v=cv8261b0';
@@ -167,7 +166,7 @@ import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -719,7 +718,6 @@ Object.assign(HavenApp.prototype,
   MusicFileMethods,
   ScheduleFileMethods,
   DraftMethods,
-  WhatsNewMethods,
   MusicKeyMethods,
   UtilityMethods,
   MessageContentMethods,

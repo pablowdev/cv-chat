@@ -546,13 +546,6 @@ _applyServerSettings() {
     }
     this._renderAdminThemeList();
 
-    // Tunnel settings (live state, not part of Save/Cancel flow)
-    const tunnelProvider = document.getElementById('tunnel-provider-select');
-    if (tunnelProvider && this.serverSettings.tunnel_provider) {
-      tunnelProvider.value = this.serverSettings.tunnel_provider;
-    }
-    this._refreshTunnelStatus();
-
     if (typeof this._renderPermThresholds === 'function') this._renderPermThresholds();
   }
 
@@ -778,7 +771,6 @@ _syncSettingsNav() {
     'section-tags-admin':   ['manage_tags'],
     'section-connectivity': [],
     'section-large-server': [],   // admin only: the relay opens ports on the host
-    'section-tunnel':       ['manage_server'],
     'section-bots':         ['manage_server', 'manage_webhooks'],
     'section-bot-accounts': ['manage_bots'],
     'section-ferry':        [],

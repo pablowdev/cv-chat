@@ -548,30 +548,6 @@ _bindAdminControls() {
     this.socket.emit('get-automod-log', { limit: 100 });
   }
 
-  // ── Tunnel settings (immediate, not part of Save flow) ──
-  const tunnelToggleBtn = document.getElementById('tunnel-toggle-btn');
-  if (tunnelToggleBtn) {
-    tunnelToggleBtn.addEventListener('click', () => {
-      // Determine desired state from button text
-      const wantStart = tunnelToggleBtn.textContent.trim().startsWith('Start');
-      this.socket.emit('update-server-setting', {
-        key: 'tunnel_enabled',
-        value: wantStart ? 'true' : 'false'
-      });
-      this._syncTunnelState(wantStart);
-    });
-  }
-
-  const tunnelProvEl = document.getElementById('tunnel-provider-select');
-  if (tunnelProvEl) {
-    tunnelProvEl.addEventListener('change', () => {
-      this.socket.emit('update-server-setting', {
-        key: 'tunnel_provider',
-        value: tunnelProvEl.value
-      });
-    });
-  }
-
   // ── Server invite code (immediate, not part of Save flow) ──
   document.getElementById('generate-server-code-btn')?.addEventListener('click', () => {
     this.socket.emit('generate-server-code');
