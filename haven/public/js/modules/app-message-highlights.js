@@ -173,7 +173,8 @@ _watchOfficialTextMix() {
     requestAnimationFrame(update);
   };
   update();
-  new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  // (CV Chat: y el tema de CV Chat, data-cv-tema, cv-temas.js)
+  new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-cv-tema', 'class'] });
   new MutationObserver(queue).observe(document.head, { childList: true });
   document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'LINK') queue(); }, true);
 },

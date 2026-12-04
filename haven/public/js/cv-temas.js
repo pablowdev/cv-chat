@@ -12,13 +12,15 @@
 // romper la disposicion de nada: los temas de Haven cambiaban reglas de todo tipo y desarmaban la app.
 // El tema "oscuro" es el aspecto de siempre (css/cv-chat.css) y no necesita bloque.
 //
-// Para agregar un tema: su entrada en TEMAS (id, nombre, esquema claro u oscuro) y su bloque en css/cv-temas.css.
+// Para agregar un tema: su entrada en TEMAS (id, nombre, esquema claro u oscuro y la muestra: tres colores, el fondo,
+// la superficie y el acento, que se ven en Configuracion -> Tema) y su bloque en css/cv-temas.css. Con dos temas o mas
+// aparece la pantalla "Tema" en Configuracion (cv-configuracion.js).
 //
 // Este archivo va en el <head> de app.html e index.html: pone el tema elegido antes de pintar, sin parpadeo. Lo elegido
 // se guarda en el navegador y en la cuenta (la preferencia cv_tema), asi sigue en todos los dispositivos.
 (function () {
   var TEMAS = [
-    { id: 'oscuro', nombre: 'Oscuro', esquema: 'dark' },
+    { id: 'oscuro', nombre: 'Oscuro', esquema: 'dark', muestra: ['#121214', '#1e1e22', '#5865f2'] },
   ];
   var CLAVE = 'cv_tema';
   var raiz = document.documentElement;
@@ -45,7 +47,7 @@
   var actual = aplicar(leer());
 
   window.cvTemas = {
-    lista: function () { return TEMAS.map(function (t) { return { id: t.id, nombre: t.nombre, esquema: t.esquema }; }); },
+    lista: function () { return TEMAS.map(function (t) { return { id: t.id, nombre: t.nombre, esquema: t.esquema, muestra: (t.muestra || []).slice() }; }); },
     actual: function () { return actual.id; },
     // Elegir un tema (desde Configuracion): se ve enseguida y se guarda aca y en la cuenta
     poner: function (id) {

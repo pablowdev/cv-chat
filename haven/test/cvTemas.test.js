@@ -71,6 +71,8 @@ test('cada tema de la lista tiene su bloque, y cada bloque su tema', () => {
   }
   for (const id of conBloque) assert.ok(ids.includes(id) && id !== 'oscuro', `bloque sin tema en la lista: ${id}`);
   for (const t of listaDeTemas()) assert.ok(t.esquema === 'dark' || t.esquema === 'light', `${t.id}: esquema ${t.esquema}`);
+  // la muestra que se ve en Configuracion -> Tema: tres colores (fondo, superficie y acento)
+  for (const t of listaDeTemas()) assert.ok(Array.isArray(t.muestra) && t.muestra.length === 3 && t.muestra.every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${t.id}: muestra`);
 });
 
 test('el tema se pone antes de pintar, en las dos paginas', () => {
@@ -119,4 +121,18 @@ test('el servidor guarda el tema de cada uno y no los de Haven', () => {
   const permitidas = users.slice(users.indexOf('allowedKeys'), users.indexOf(']', users.indexOf('allowedKeys'))).replace(/\/\/[^\n]*/g, '');
   assert.doesNotMatch(permitidas, /'theme'|'effects'/);
   assert.match(leer('public/js/modules/app-socket-events.js'), /if \(prefs\.cv_tema && window\.cvTemas\) window\.cvTemas\.desdeServidor\(prefs\.cv_tema\);/);
+});
+
+test('los colores del aspecto son variables definidas, y un tema solo cambia variables que existen', () => {
+  const css = sinComentarios(leer('public/css/cv-chat.css'));
+  const raiz = /:root\s*\{([^}]*--cv-[^}]*)\}/.exec(css);
+  assert.ok(raiz, 'cv-chat.css tiene el bloque :root con las variables --cv-');
+  const definidas = new Set([...raiz[1].matchAll(/(--cv-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  assert.ok(definidas.size > 100, 'las variables de los colores');
+  // cada var(--cv-...) del aspecto tiene su valor (si no, ese color se perderia sin aviso)
+  for (const m of css.matchAll(/var\((--cv-[a-z0-9-]+)\)/g)) assert.ok(definidas.has(m[1]), `cv-chat.css usa ${m[1]} sin definirla`);
+  // un tema no inventa variables --cv- que nadie usa (un error de tipeo no cambiaria nada)
+  for (const { selector, cuerpo } of bloques()) {
+    for (const m of cuerpo.matchAll(/(--cv-[a-z0-9-]+)\s*:/g)) assert.ok(definidas.has(m[1]), `${selector}: ${m[1]} no existe en cv-chat.css`);
+  }
 });

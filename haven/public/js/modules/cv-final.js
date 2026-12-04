@@ -345,6 +345,8 @@ cvTemprano('solicitudes', function () {
     let sec = document.querySelector('#settings-modal #puente-bloqueados');
     if (!sec) {
       sec = el('div', 'settings-section'); sec.id = 'puente-bloqueados';
+      // (solo en Mi cuenta, como "Eliminar la cuenta": si se arma con otra categoria abierta, queda oculta como ella)
+      sec.classList.toggle('pas-oculto', borrar.classList.contains('pas-oculto'));
       borrar.parentNode.insertBefore(sec, borrar);
     }
     const firma = JSON.stringify(datos.bloqueados);

@@ -11,7 +11,8 @@ cvTemprano('configuracion', function () {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const mobile = () => matchMedia('(max-width: 768px)').matches;
   const USER = [
-    { id: 'cuenta', icon: '👤', name: 'Mi cuenta', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'section-delete-account'] },
+    // (puente-bloqueados: las personas bloqueadas, cv-final.js; hasta el 4/12/2026 se veia en todas las categorias)
+    { id: 'cuenta', icon: '👤', name: 'Mi cuenta', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'puente-bloqueados', 'section-delete-account'] },
     { id: 'perfil', icon: '✨', name: 'Perfil', extra: 'perfil', ids: [] },
     { id: 'notif', icon: '🔔', name: 'Notificaciones', ids: ['section-push', 'section-sounds'] },
     { id: 'idioma', icon: '🌐', name: 'Idioma y hora', ids: ['section-language'] },
@@ -60,7 +61,14 @@ cvTemprano('configuracion', function () {
   }
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
   const esInv = () => !!(window.app && window.app.user && window.app.user.isGuest);
-  const misCats = () => (esInv() ? USER.filter(c => c.id === 'idioma' || c.id === 'acces') : USER);
+  // El tema de CV Chat (js/cv-temas.js): su pantalla aparece cuando hay mas de uno para elegir
+  const TEMA = { id: 'tema', icon: '🎨', name: 'Tema', extra: 'temas', ids: [] };
+  const hayTemas = () => { try { return !!(window.cvTemas && window.cvTemas.lista().length > 1); } catch (e) { return false; } };
+  const misCats = () => {
+    const cats = esInv() ? USER.filter(c => c.id === 'idioma' || c.id === 'acces') : USER.slice();
+    if (hayTemas()) cats.splice(esInv() ? cats.length : cats.findIndex(c => c.id === 'perfil') + 1, 0, TEMA);
+    return cats;
+  };
 
   const navItemFor = id => document.querySelector(`#settings-nav .settings-nav-item[data-target="${id}"]`);
   // Haven esconde algunas secciones segun los permisos (su item del menu queda oculto)
@@ -80,6 +88,7 @@ cvTemprano('configuracion', function () {
     if (body) body.scrollTop = 0;
     refs.content.scrollTop = 0;
     if (cat.extra === 'vinculos') { fillLinks(); textosCuenta(); }
+    if (cat.extra === 'temas') llenarTemas();
     const partes = [...refs.modal.querySelectorAll('.admin-settings')];
     partes.forEach(x => x.classList.remove('pas-primera'));
     const primera = partes.find(x => x.offsetParent !== null);
@@ -347,7 +356,8 @@ cvTemprano('configuracion', function () {
     if (!wrap) return;
     wrap.classList.add('pas-cuerpo');
     wrap.insertBefore(nav, wrap.firstChild);
-    content.append(head, links, perfil);
+    const temas = el('div', 'pas-extra pas-temas'); temas.dataset.cat = 'tema';
+    content.append(head, links, perfil, temas);
     // Los cuerpos de Haven van dentro del contenido
     wrap.insertBefore(content, nav.nextSibling);
     if (bodyUser) content.appendChild(bodyUser);
@@ -363,8 +373,27 @@ cvTemprano('configuracion', function () {
     // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo
     const zona = document.getElementById('totp-enable-area');
     if (zona && tf) new MutationObserver(() => tf.classList.toggle('pas-2fa-apagada', zona.style.display !== 'none')).observe(zona, { attributes: true, attributeFilter: ['style'] });
-    refs = { modal: box, nav, content, title, links, extras: [links, perfil] };
+    refs = { modal: box, nav, content, title, links, temas, extras: [links, perfil, temas] };
   }
+
+  // Los temas para elegir: la muestra de sus colores y el nombre; el elegido, marcado. Se ve enseguida (cv-temas.js)
+  function llenarTemas() {
+    const caja = refs.temas;
+    if (!caja || !window.cvTemas) return;
+    const actual = window.cvTemas.actual();
+    caja.textContent = '';
+    for (const t of window.cvTemas.lista()) {
+      const b = el('button', 'pas-tema' + (t.id === actual ? ' activo' : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', t.id === actual ? 'true' : 'false');
+      const m = el('span', 'pas-tema-muestra');
+      for (const c of t.muestra || []) { const s = el('span'); s.style.background = c; m.appendChild(s); }
+      b.append(m, el('span', 'pas-tema-nombre', t.nombre));
+      b.addEventListener('click', () => { if (window.cvTemas.poner(t.id)) llenarTemas(); });
+      caja.appendChild(b);
+    }
+  }
+  // (si cambia desde otro lado, por ejemplo desde otro dispositivo, la pantalla abierta se pone al dia)
+  document.addEventListener('cv:tema', () => { if (refs.temas && !refs.temas.hidden) llenarTemas(); });
 
   function opened() {
     const modal = document.getElementById('settings-modal');
@@ -413,6 +442,13 @@ cvTemprano('configuracion', function () {
     #settings-modal .pas-fila-texto span { color: #949ba4; font-size: .875rem; }
     #settings-modal .pas-boton { flex: 0 0 auto; min-height: 2.25rem; padding: 0 1rem; border: 0; border-radius: .5rem; background: #5865f2; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     #settings-modal .pas-boton:hover { background: #4752c4; }
+    #settings-modal .pas-temas:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; }
+    #settings-modal .pas-tema { display: flex; flex-direction: column; gap: .5rem; padding: .625rem; border: 2px solid transparent; border-radius: .75rem; background: #202024; color: #dbdee1; font: inherit; text-align: left; cursor: pointer; }
+    #settings-modal .pas-tema:hover { background: #26252b; }
+    #settings-modal .pas-tema.activo { border-color: #5865f2; }
+    #settings-modal .pas-tema-muestra { display: flex; height: 3.5rem; border-radius: .5rem; overflow: hidden; }
+    #settings-modal .pas-tema-muestra span { flex: 1 1 0; }
+    #settings-modal .pas-tema-nombre { font-weight: 600; font-size: .9375rem; }
     /* Todas las categorias: cada opcion en una fila (nombre a la izquierda, el control a la derecha) y su
        explicacion debajo, a la izquierda; textos de 14-15 px */
     #settings-modal .pas-contenido .toggle-row, #settings-modal .pas-contenido .select-row, #settings-modal .pas-contenido .volume-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.5rem; margin: .375rem 0 0 !important; padding: 0 !important; font-size: .9375rem !important; color: #f2f3f5; }

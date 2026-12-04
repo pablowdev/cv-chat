@@ -5,14 +5,21 @@
 
     :root[data-cv-tema="claro"] {
       color-scheme: light;
-      --bg-primary: #ffffff;
-      --text-primary: #060607;
+      --cv-fondo-121214: #ffffff;
+      --cv-texto-dbdee1: #2e3338;
       ...
     }
 
   Adentro van solamente variables de color (--algo) y color-scheme: nada de reglas para elementos, tamaños, bordes ni
   posiciones. Asi un tema no puede desarmar la app (lo comprueba test/cvTemas.test.js). El selector :root[...] pesa mas
   que el :root de la base, asi que el tema gana sin importar el orden.
+
+  Las variables: los colores del aspecto estan en css/cv-chat.css como --cv-<papel>-<color> (la lista completa, con su
+  valor de siempre, esta al principio de ese archivo). Los papeles: fondo, texto, sobre-acento (texto blanco sobre un
+  color de acento), borde, sombra, acento, barra (de desplazamiento) y color. Un tema claro cambia sobre todo los fondos
+  (a claros) y los textos (a oscuros). Tambien puede cambiar las de la base (--bg-primary, --text-primary, --accent...).
+  Todavia tienen colores fijos (para un tema claro hay que pasarlos a variables primero): los estilos que arman algunas
+  partes desde js/modules/cv-*.js y algunos de la base de Haven (css/style-*.css).
 
   "oscuro" es el aspecto de siempre (css/cv-chat.css sobre la base de Haven) y no tiene bloque.
 */

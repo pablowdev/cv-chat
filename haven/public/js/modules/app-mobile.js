@@ -511,7 +511,8 @@ _activateMobileBridge() {
   const themeObs = new MutationObserver(() => {
     setTimeout(() => this._reportThemeColor(), 100);
   });
-  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  // (CV Chat: y el tema de CV Chat, data-cv-tema, cv-temas.js)
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-cv-tema'] });
 },
 
 _postToShell(msg) {
