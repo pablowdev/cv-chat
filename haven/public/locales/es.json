@@ -4913,6 +4913,10 @@
     "topics": "temas",
     "topic_one": "tema",
     "reply_word": "respuestas",
-    "reply_word_one": "respuesta"
+    "reply_word_one": "respuesta",
+    "share": "Compartir",
+    "copy_link": "Copiar enlace",
+    "link_copied": "Enlace copiado",
+    "share_on": "Compartir en {{red}}"
   }
 }

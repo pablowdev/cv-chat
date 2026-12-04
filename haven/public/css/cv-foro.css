@@ -98,3 +98,16 @@ body.cv-foro-seccion #channel-list .puente-club-arriba { display: none !importan
 }
 /* (el titulo del tema, con el mismo margen que los mensajes) */
 #thread-panel.cv-foro-tema .thread-forum-bar { margin-top: 0.25rem; padding: 0 1rem 0.75rem; }
+/* Compartir un tema (cv-foro.js): el boton al lado de quien lo escribio y su menu (en la PC; en el celular, el del telefono) */
+#thread-messages .cv-foro-tema-inicio .cv-foro-compartir-btn { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border: 1px solid var(--border, #3f4147); border-radius: 999px; background: transparent; color: var(--text-secondary, #b5bac1); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+#thread-messages .cv-foro-tema-inicio .cv-foro-compartir-btn:hover { color: var(--text-primary, #fff); background: rgba(255, 255, 255, 0.06); }
+.cv-foro-compartir { position: fixed; z-index: 100001; min-width: 13rem; padding: 0.375rem; background: #26272c; border: 1px solid #34353b; border-radius: 0.75rem; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
+.cv-foro-compartir button { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 0.5rem; background: none; color: var(--text-primary, #e4e5e9); font: inherit; font-size: 0.875rem; font-weight: 600; text-align: left; cursor: pointer; }
+.cv-foro-compartir button:hover, .cv-foro-compartir button:focus-visible { background: rgba(255, 255, 255, 0.07); outline: none; }
+.cv-foro-compartir .cvfc-ic { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; color: #fff; font-size: 0.875rem; font-weight: 800; }
+.cv-foro-compartir .cvfc-copiar { background: #3a3b41; }
+.cv-foro-compartir .cvfc-x { background: #000; border: 1px solid #3a3b41; }
+.cv-foro-compartir .cvfc-wa { background: #25d366; }
+.cv-foro-compartir .cvfc-tg { background: #229ed9; }
+.cv-foro-compartir .cvfc-fb { background: #1877f2; font-family: Arial, sans-serif; }
+@media (max-width: 480px) { #thread-messages .cv-foro-tema-inicio .cv-foro-compartir-btn span { display: none; } }

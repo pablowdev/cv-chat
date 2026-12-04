@@ -2503,6 +2503,8 @@ function setupSocketHandlers(io, db, opts = {}) {
     const BROWSE_EVENTS = new Set([
       'enter-channel', 'get-messages', 'mark-read', 'get-channel-members',
       'request-voice-users', 'get-voice-counts', 'get-channels',
+      // CV Chat: leer el foro (la portada y adonde lleva una direccion: socketHandlers/foro.js) es como abrir un canal
+      'foro-portada', 'foro-donde',
     ]);
 
     // Read-only key lookups, limited by the 'keys' bucket so a group DM full

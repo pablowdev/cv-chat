@@ -614,4 +614,24 @@ async function handle(req, res, p, u, h) {
   return res.end(buf);
 }
 
-module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos };
+// ── El foro de CV Chat (foro.<dominio>) ──
+// La tarjeta de un tema, la que se ve al compartirlo: la pide la web del foro (haven/src/foroWeb.js, /tarjeta/<tema>.jpg)
+// con los datos del tema ya revisados (de un foro abierto y no NSFW): la categoria, el titulo, quien lo escribio con su
+// foto, cuando, cuantas respuestas, el principio del texto y, si tiene, su primera foto a la derecha.
+// d = { id, version, foro, titulo, autor, avatar, fecha, respuestas, resumen, foto }
+function foroTemaJpg(d) {
+  if (!sharp || !d || !d.id) return Promise.resolve(null);
+  const dominio = DOMINIO() || 'circulovicioso.club';
+  return guardada(`forotema:${d.id}:${d.version || ''}`, () => tarjeta({
+    lugar: { titulo: 'Foro', sitio: 'foro.' + dominio },
+    rotulo: d.foro ? '# ' + d.foro : 'foro',
+    titulo: d.titulo || 'Tema',
+    autor: d.autor || 'Alguien',
+    autorFoto: (d.avatar && subido(d.avatar)) || null,
+    linea: [d.fecha, d.respuestas ? `${d.respuestas} ${d.respuestas === 1 ? 'respuesta' : 'respuestas'}` : ''].filter(Boolean).join(' · '),
+    cuerpo: d.resumen || '',
+    foto: (d.foto && subido(d.foto)) || null,
+  }));
+}
+
+module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg };

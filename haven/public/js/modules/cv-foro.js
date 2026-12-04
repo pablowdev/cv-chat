@@ -15,6 +15,10 @@
 const ICONO_FORO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>';
 const ICONO_CANAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6L7 21.4V18H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 4.5v1.8h10V8.5H7Zm0 3.6v1.8h7v-1.8H7Z"/></svg>';
 const ICONO_CASA = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.5 11h2.8v9.3h5.2v-6h3v6h5.2V11h2.8L12 3.2Z"/></svg>';
+const ICONO_COMPARTIR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICONO_ENLACE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICONO_WHATSAPP = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.6 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5Zm0 17.1a7.7 7.7 0 0 1-3.9-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.7 7.7 0 1 1 12 19.6Zm4.2-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.3 6.3 0 0 1-3.1-2.7c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .2-1.2c-.1-.1-.2-.2-.4-.3Z"/></svg>';
+const ICONO_TELEGRAM = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21.4 4.2 18.3 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.5 12.9l-4.6-1.4c-1-.3-1-1 .2-1.5L20 3c.8-.3 1.6.2 1.4 1.2Z"/></svg>';
 
 export default {
 
@@ -101,7 +105,12 @@ _foroTemaFila(topic, body) {
   fila.dataset.username = topic.username || '';
   const nombreHtml = rol && this._roleNameHtml ? this._roleNameHtml(rol, nombre) : this._escapeHtml(nombre);
   const cuando = this._formatTime ? this._formatTime(topic.created_at) : '';
-  fila.innerHTML = `<div class="thread-msg-row">${av}<div class="thread-msg-body"><div class="thread-msg-header"><span class="thread-msg-author" style="color:${colorNombre}">${nombreHtml}</span><span class="thread-msg-time"${this._timeAttr ? this._timeAttr(topic.created_at) : ''}>${this._escapeHtml(cuando)}</span></div></div></div>`;
+  // Compartir: solo los temas que se ven en la web del foro (foro abierto, no NSFW)
+  const compartir = this._foroEsPublico(this.currentChannel) && !topic.nsfw
+    ? `<button type="button" class="cv-foro-compartir-btn" title="${this._escapeHtml(t('cv_foro.share'))}">${ICONO_COMPARTIR}<span>${this._escapeHtml(t('cv_foro.share'))}</span></button>` : '';
+  fila.innerHTML = `<div class="thread-msg-row">${av}<div class="thread-msg-body"><div class="thread-msg-header"><span class="thread-msg-author" style="color:${colorNombre}">${nombreHtml}</span><span class="thread-msg-time"${this._timeAttr ? this._timeAttr(topic.created_at) : ''}>${this._escapeHtml(cuando)}</span>${compartir}</div></div></div>`;
+  const bc = fila.querySelector('.cv-foro-compartir-btn');
+  if (bc) bc.addEventListener('click', (e) => { e.stopPropagation(); this._foroCompartir(topic, bc); });
   body.classList.add('thread-msg-content');
   // La encuesta del tema (en el chat va con el mensaje; en el tema, aca)
   if (topic.poll && this._renderPollWidget) {
@@ -115,6 +124,70 @@ _foroTemaFila(topic, body) {
 // Al terminar de dibujarse la lista de temas de un foro (_renderForum): para abrir un tema que se pidio
 _foroListaDibujada(code) {
   this._foroCargado = code;
+},
+
+// ── Compartir un tema ──────────────────────────────────────
+
+// Un foro que se ve en la web del foro (src/foroWeb.js: abierto y sin roles)
+_foroEsPublico(code) {
+  const ch = (this.channels || []).find(c => c && c.code === code);
+  if (!ch || !ch.is_forum || ch.is_dm || ch.is_private) return false;
+  try { const g = ch.role_gate ? (typeof ch.role_gate === 'string' ? JSON.parse(ch.role_gate) : ch.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; }
+},
+
+// La direccion del tema en la web del foro, la que se comparte (la tarjeta de la vista previa la arma esa pagina).
+// El nombre va como lo arma src/foroWeb.js (slug); si no coincide, la web lleva a la buena
+_foroDireccionTema(topic) {
+  const host = /^chat\./.test(location.hostname) ? 'foro.' + location.hostname.slice(5) : 'foro.circulovicioso.club';
+  const linea = String(topic.content || '').split('\n').map(l => l.trim()).find(l => l && !/^\/uploads\//.test(l)) || '';
+  const titulo = (topic.title && String(topic.title).trim()) || linea;
+  const slug = String(titulo).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' y ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '') || 'tema';
+  return { url: `https://${host}/tema/${topic.id}-${slug}`, titulo: titulo || t('cv_foro.title') };
+},
+
+// En el celular, el menu de compartir del telefono; en la PC (o si no hay), el de aca: copiar el enlace, X, WhatsApp,
+// Telegram y Facebook
+async _foroCompartir(topic, boton) {
+  const { url, titulo } = this._foroDireccionTema(topic);
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: titulo, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  document.getElementById('cv-foro-compartir')?.remove();
+  const abrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch { /* bloqueado */ } };
+  const enc = encodeURIComponent;
+  const opciones = [
+    ['cvfc-copiar', ICONO_ENLACE, t('cv_foro.copy_link'), () => {
+      const ok = () => this._showToast?.(t('cv_foro.link_copied'), 'success');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => this._showToast?.(url, 'info'));
+      else this._showToast?.(url, 'info');
+    }],
+    ['cvfc-x', '𝕏', t('cv_foro.share_on', { red: 'X' }), () => abrir(`https://x.com/intent/post?text=${enc(titulo)}&url=${enc(url)}`)],
+    ['cvfc-wa', ICONO_WHATSAPP, 'WhatsApp', () => abrir(`https://wa.me/?text=${enc(titulo + ' ' + url)}`)],
+    ['cvfc-tg', ICONO_TELEGRAM, 'Telegram', () => abrir(`https://t.me/share/url?url=${enc(url)}&text=${enc(titulo)}`)],
+    ['cvfc-fb', 'f', 'Facebook', () => abrir(`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`)],
+  ];
+  const m = document.createElement('div');
+  m.id = 'cv-foro-compartir';
+  m.className = 'cv-foro-compartir';
+  m.setAttribute('role', 'menu');
+  for (const [clase, icono, texto, accion] of opciones) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = `<span class="cvfc-ic ${clase}">${icono}</span><span>${this._escapeHtml(texto)}</span>`;
+    b.addEventListener('click', (e) => { e.stopPropagation(); cerrar(); accion(); });
+    m.appendChild(b);
+  }
+  document.body.appendChild(m);
+  const r = boton.getBoundingClientRect();
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+  m.style.top = (r.bottom + 6 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  const fuera = (e) => { if (!m.contains(e.target)) cerrar(); };
+  const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+  function cerrar() { m.remove(); document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla, true); }
+  setTimeout(() => { document.addEventListener('pointerdown', fuera, true); document.addEventListener('keydown', tecla, true); }, 0);
 },
 
 // Abre el foro: la portada o, con una ruta, lo que diga. La ruta puede ser del foro viejo ("/node/123",

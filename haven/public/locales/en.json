@@ -5312,6 +5312,10 @@
     "topics": "topics",
     "topic_one": "topic",
     "reply_word": "replies",
-    "reply_word_one": "reply"
+    "reply_word_one": "reply",
+    "share": "Share",
+    "copy_link": "Copy link",
+    "link_copied": "Link copied",
+    "share_on": "Share on {{red}}"
   }
 }

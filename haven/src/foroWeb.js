@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const { getDb } = require('./database');
 const foro = require('./foro');
@@ -20,6 +21,14 @@ const { utcStamp } = require('./socketHandlers/helpers');
 const TEMAS_POR_PAGINA = 30;
 const RESPUESTAS_POR_PAGINA = 40;
 const VERIFICACION = 'googleb5034ada7e99c577.html';
+
+// La tarjeta de un tema (la imagen que se ve al compartirlo) la dibuja vistas.js del puente, como todas las vistas
+// previas de CV Chat (el mismo modulo que ya cargo src/cvchat.js)
+const DIR_PUENTE = process.env.CV_PUENTE || '/tools/puente';
+function vistas() { try { return require(path.join(DIR_PUENTE, 'vistas.js')); } catch { return null; } }
+// Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva)
+const versionTarjeta = (t, respuestas) => crypto.createHash('md5')
+  .update([foro.tituloDe(t), t.edited_at || '', respuestas, foro.fotoDe(t.content) || '', t.avatar || ''].join('|')).digest('hex').slice(0, 10);
 
 // ── Direcciones ──────────────────────────────────────────────
 
@@ -179,7 +188,7 @@ function forosPublicos(db) {
     .filter((c) => { try { const g = c.role_gate ? JSON.parse(c.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; } });
   let viejas = new Map();
   try { viejas = new Map(db.prepare('SELECT channel_id, urlident FROM foro_viejo_foros WHERE channel_id IS NOT NULL').all().map((r) => [r.channel_id, r.urlident])); } catch { /* sin el foro viejo */ }
-  const usados = new Set(['tema', 'node', 'forum', 'member', 'sitemap-xml', 'robots-txt', 'estilo-css', 'fuentes', 'buscar', 'cvforo']);
+  const usados = new Set(['tema', 'node', 'forum', 'member', 'sitemap-xml', 'robots-txt', 'estilo-css', 'fuentes', 'buscar', 'cvforo', 'tarjeta']);
   const lista = filas.map((c) => {
     let base = slug(viejas.get(c.id) || c.name);
     let k = 2, sl = base;
@@ -251,9 +260,19 @@ const dirTema = (t, s) => `${s.foro}/tema/${t.id}-${slug(tituloDe(t))}`;
 
 const VERSION_ESTILO = String(Date.now() % 1e8);
 
-function pagina(s, { titulo, descripcion, canonica, imagen, cuerpo, ld, alChat, sinIndice }) {
+// articulo (un tema): { publicado, modificado, autor, seccion, etiquetas }, para que al compartirlo se vea como un
+// articulo; tarjeta: la imagen es la tarjeta del tema (1200x630)
+function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld, alChat, sinIndice, articulo }) {
   const tituloCompleto = titulo ? `${titulo} · Foro de Círculo Vicioso` : 'Foro de Círculo Vicioso';
-  const img = imagen || `${s.chat}/puente/tapas/chat.jpg`;
+  const img = tarjeta || imagen || `${s.chat}/puente/tapas/chat.jpg`;
+  const tituloCorto = titulo || 'Foro de Círculo Vicioso';
+  const metasArticulo = articulo ? [
+    articulo.publicado ? `<meta property="article:published_time" content="${esc(articulo.publicado)}">` : '',
+    articulo.modificado ? `<meta property="article:modified_time" content="${esc(articulo.modificado)}">` : '',
+    articulo.autor ? `<meta property="article:author" content="${esc(articulo.autor)}">` : '',
+    articulo.seccion ? `<meta property="article:section" content="${esc(articulo.seccion)}">` : '',
+    ...(articulo.etiquetas || []).map((e) => `<meta property="article:tag" content="${esc(e)}">`),
+  ].filter(Boolean).join('\n') : '';
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -263,12 +282,20 @@ function pagina(s, { titulo, descripcion, canonica, imagen, cuerpo, ld, alChat, 
 ${descripcion ? `<meta name="description" content="${esc(descripcion)}">` : ''}
 ${canonica ? `<link rel="canonical" href="${esc(canonica)}">` : ''}
 ${sinIndice ? '<meta name="robots" content="noindex">' : ''}
-<meta property="og:site_name" content="Círculo Vicioso">
-<meta property="og:title" content="${esc(titulo || 'Foro de Círculo Vicioso')}">
+<meta property="og:site_name" content="Foro de Círculo Vicioso">
+<meta property="og:locale" content="es_AR">
+<meta property="og:type" content="${articulo ? 'article' : 'website'}">
+<meta property="og:title" content="${esc(tituloCorto)}">
 ${descripcion ? `<meta property="og:description" content="${esc(descripcion)}">` : ''}
 ${canonica ? `<meta property="og:url" content="${esc(canonica)}">` : ''}
 <meta property="og:image" content="${esc(img)}">
+${tarjeta ? '<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
+<meta property="og:image:alt" content="${esc(tituloCorto)}">
+${metasArticulo}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(tituloCorto)}">
+${descripcion ? `<meta name="twitter:description" content="${esc(descripcion)}">` : ''}
+<meta name="twitter:image" content="${esc(img)}">
 <meta name="theme-color" content="#1a1a1e">
 <link rel="icon" href="${esc(s.chat)}/puente/icono-192.png" type="image/png">
 <link rel="stylesheet" href="/estilo.css?v=${VERSION_ESTILO}">
@@ -418,11 +445,14 @@ function temaHtml(db, s, t, f, pag) {
       { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: total }],
   };
   const foto = foro.fotoDe(t.content);
+  if (foto) ld.image = s.foro + foto;
   return pagina(s, {
     titulo: tit + (pag > 1 ? ` (página ${pag})` : ''),
     descripcion: desc,
     canonica: s.foro + dir + (pag > 1 ? `?pagina=${pag}` : ''),
     imagen: foto ? s.foro + foto : null,
+    tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total)}`,
+    articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre, etiquetas },
     alChat,
     ld,
     cuerpo: `<nav class="migas"><a href="/">Foro</a> › <a href="/${esc(f.slug)}">${esc(f.nombre)}</a></nav>
@@ -583,6 +613,28 @@ function router() {
       if (!html) return enviar(res, noEsta(s), 404);
       enviar(res, html);
     } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
+  });
+
+  // La tarjeta de un tema (og:image): la dibuja vistas.js; si algo falla, la del chat
+  r.get('/tarjeta/:cual', async (req, res) => {
+    const s = req.cvforo;
+    const porDefecto = () => res.redirect(302, `${s.chat}/puente/tapas/chat.jpg`);
+    const m = /^(\d+)\.jpg$/.exec(req.params.cual);
+    if (!m) return porDefecto();
+    try {
+      const base = db();
+      const t = temaDe(base, Number(m[1]));
+      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+      const v = vistas();
+      if (!t || !f || t.nsfw || !v || typeof v.foroTemaJpg !== 'function') return porDefecto();
+      const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
+      const buf = await v.foroTemaJpg({
+        id: t.id, version: versionTarjeta(t, total), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
+        fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: foro.fotoDe(t.content),
+      });
+      if (!buf) return porDefecto();
+      res.type('image/jpeg').set('Cache-Control', 'public, max-age=86400').send(buf);
+    } catch (err) { console.warn('[foro web] tarjeta:', err.message); porDefecto(); }
   });
 
   // El foro viejo: /node/123, /forum/..., ?p=456; y lo que no se paso (perfiles, blogs, grupos, privados)
