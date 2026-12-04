@@ -15,7 +15,7 @@ const forumUnread = require('../forumUnread');
 const threadNotify = require('../threadNotify');
 const protectedMessages = require('../protectedMessages');
 const mediaGroup = require('../mediaGroup');
-const { sizeCeiling, sizeRefusal, isGroupEnvelope, editNeedsOriginalImage } = require('../messageLimits');
+const { sizeCeiling, sizeRefusal, isGroupEnvelope, editNeedsOriginalImage, FORO_MAX_CHARS, maxCharsFor } = require('../messageLimits');
 const { REPLY_CONTEXT_SELECT, insertMessage, getActiveMute, muteNotice, updateMessageContent } = require('../db/messagePosting');
 const { addReaction, removeReaction, reactionsForMessages, reactionsByMessage } = require('../db/messageReactions');
 const { threadParent, threadMessages, threadMessagesPage, threadReplyContexts, insertThreadReply, threadSummaries,
@@ -1245,7 +1245,8 @@ module.exports = function register(socket, ctx) {
     const _maxCharsRow = db.prepare("SELECT value FROM server_settings WHERE key = 'max_message_chars'").get();
     const _maxChars = parseInt(_maxCharsRow?.value) || 2000;
     // Nothing could be this long; the exact check waits for the channel.
-    if (content.length > sizeCeiling(_maxChars)) {
+    // CV Chat: with room for a forum article (maxCharsFor, ../messageLimits.js); the exact check waits for the channel
+    if (content.length > sizeCeiling(Math.max(_maxChars, FORO_MAX_CHARS))) {
       return socket.emit('error-msg', `Message too long (max ${_maxChars} characters)`);
     }
 
@@ -1259,7 +1260,7 @@ module.exports = function register(socket, ctx) {
     if (!channel) return socket.emit('error-msg', 'Channel not found. Try switching channels and back');
     if (channel.is_group && !isGroupEnvelope(content)) return socket.emit('error-msg', 'Group messages must be end-to-end encrypted. Update Haven to send here.');
     // A top-level message in a forum is a topic, written in New Post.
-    const _sizeWhy = sizeRefusal(content, channel, { maxChars: _maxChars, maxAttachments: maxAttachmentsSetting(), forumTopic: !!channel.is_forum });
+    const _sizeWhy = sizeRefusal(content, channel, { maxChars: maxCharsFor(channel, _maxChars), maxAttachments: maxAttachmentsSetting(), forumTopic: !!channel.is_forum });
     if (_sizeWhy) return socket.emit('error-msg', _sizeWhy);
 
     // A moderation mute covers the server's channels, not private messages:
@@ -2147,7 +2148,8 @@ module.exports = function register(socket, ctx) {
     if (!data || typeof data !== 'object') return;
     const _editMaxRow = db.prepare("SELECT value FROM server_settings WHERE key = 'max_message_chars'").get();
     const _editMax = parseInt(_editMaxRow?.value) || 2000;
-    if (!isInt(data.messageId) || !isString(data.content, 1, sizeCeiling(_editMax))) return;
+    // CV Chat: with room for a forum article (maxCharsFor); the exact check waits for the channel
+    if (!isInt(data.messageId) || !isString(data.content, 1, sizeCeiling(Math.max(_editMax, FORO_MAX_CHARS)))) return;
 
     // Accept an explicit channelCode from the client (e.g. DM PiP, where
     // socket.currentChannel is a different server channel). Fall back to
@@ -2168,7 +2170,7 @@ module.exports = function register(socket, ctx) {
     if (!msg) return;
     // The same size rules as sending: the typed text, with room for the
     // upload lines of pictures sent together (#5799).
-    const editSizeWhy = sizeRefusal(data.content, channel, { maxChars: _editMax, maxAttachments: maxAttachmentsSetting(), forumTopic: !!channel.is_forum && !msg.thread_id });
+    const editSizeWhy = sizeRefusal(data.content, channel, { maxChars: maxCharsFor(channel, _editMax), maxAttachments: maxAttachmentsSetting(), forumTopic: !!channel.is_forum && !msg.thread_id });
     if (editSizeWhy) return socket.emit('error-msg', editSizeWhy);
 
     if (msg.user_id !== socket.user.id) {
@@ -3079,7 +3081,8 @@ module.exports = function register(socket, ctx) {
     const tMax = parseInt(tMaxRow?.value) || 2000;
     // Pictures sent together are one reply too (#5799), held to the same
     // count and typed length as in the channel.
-    const tSizeWhy = mediaGroup.refusal(content, { maxChars: tMax, maxAttachments: maxAttachmentsSetting() });
+    // CV Chat: a reply in the forum may be as long as a forum article (maxCharsFor)
+    const tSizeWhy = mediaGroup.refusal(content, { maxChars: maxCharsFor({ is_forum: parent.is_forum }, tMax), maxAttachments: maxAttachmentsSetting() });
     if (tSizeWhy) return socket.emit('error-msg', tSizeWhy);
 
     const tMute = muteNotice(getActiveMute(db, socket.user.id));

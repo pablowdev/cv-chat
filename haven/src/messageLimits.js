@@ -36,10 +36,17 @@ function sizeRefusal(content, channel, { maxChars, maxAttachments, forumTopic = 
   return mediaGroup.refusal(content, { maxChars, maxAttachments, forumTopic });
 }
 
+// CV Chat: the forum is read as articles, so its topics and replies may run much longer than a chat message
+// (the old forum's posts reach about 40,000 characters). The server setting still holds everywhere else.
+const FORO_MAX_CHARS = 50000;
+function maxCharsFor(channel, maxChars) {
+  return channel && channel.is_forum ? Math.max(maxChars, FORO_MAX_CHARS) : maxChars;
+}
+
 // Older image messages keep their original_name alongside the upload path.
 // An edit cannot turn a text message into one of those image messages.
 function editNeedsOriginalImage(content) {
   return /^\/uploads\/[\w\-]+\.(jpg|jpeg|png|gif|webp)$/i.test(content);
 }
 
-module.exports = { sizeCeiling, sizeRefusal, looksEncrypted, isGroupEnvelope, editNeedsOriginalImage };
+module.exports = { sizeCeiling, sizeRefusal, looksEncrypted, isGroupEnvelope, editNeedsOriginalImage, FORO_MAX_CHARS, maxCharsFor };
