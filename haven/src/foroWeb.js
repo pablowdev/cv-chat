@@ -98,6 +98,16 @@ function hace(v) {
   const hoy = Object.fromEntries(PARTES.formatToParts(new Date()).map((x) => [x.type, x.value]));
   return `${p.day} ${MESES[Number(p.month) - 1]}${p.year !== hoy.year ? ' ' + p.year : ''}`;
 }
+// La ultima edicion: "editado el 4 de diciembre a las 01:23" (con el año si no es este)
+const DIA_MES = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: 'numeric', month: 'long' });
+const HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false });
+function editado(v) {
+  const d = fechaDe(v);
+  if (!d) return '';
+  const p = Object.fromEntries(PARTES.formatToParts(d).map((x) => [x.type, x.value]));
+  const hoy = Object.fromEntries(PARTES.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return `editado el ${p.year !== hoy.year ? FECHA.format(d) : DIA_MES.format(d)} a las ${HORA.format(d)}`;
+}
 
 // ── El texto de un mensaje (el formato del chat) ─────────────
 
@@ -224,6 +234,8 @@ function textoHtml(content, s, nivel = 0, titulos = false) {
   const cerrar = () => { cerrarParrafo(); cerrarLista(); };
   for (let i = 0; i < lineas.length; i++) {
     const l = lineas[i];
+    // (lo que quedo del foro viejo como enlace a una imagen vacia de relleno, "core/image/gif;base64,...": no lleva a nada)
+    if (/^\s*https?:\/\/[^\s/]+\/core\/image\/gif;base64,\S*\s*$/i.test(l)) continue;
     if (/^```/.test(l.trim())) {
       cerrar();
       const codigo = [];
@@ -297,7 +309,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -491,15 +503,51 @@ const I = {
   flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
+  lapiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
-function avatarHtml(avatar, autor, s, clase = 'av') {
+function avatarHtml(avatar, autor, s, clase = 'av', extra = '') {
   const src = delChat(avatar, s);
-  if (src) return `<img class="${clase}" src="${esc(src)}" alt="" loading="lazy" width="40" height="40">`;
+  if (src) return `<img class="${clase}"${extra} src="${esc(src)}" alt="" loading="lazy" width="40" height="40">`;
   const paleta = ['#5865f2', '#ee2d6f', '#3ba55d', '#e67e22', '#1abc9c', '#a78bfa'];
   const k = [...String(autor || '?')].reduce((a, c) => a + c.codePointAt(0), 0);
-  return `<span class="${clase} letra" style="background:${paleta[k % paleta.length]}" aria-hidden="true">${esc(String(autor || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+  return `<span class="${clase} letra"${extra} style="background:${paleta[k % paleta.length]}" aria-hidden="true">${esc(String(autor || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 }
+
+// ── Los me gusta con las caritas apiladas de quienes los dieron ──
+// Map(tema -> [{ nombre, avatar, usuario }]): las cuentas, de la mas reciente a la mas vieja, y despues los del foro
+// viejo que no tienen cuenta (sin foto: la inicial)
+function carasMg(db, ids) {
+  const out = new Map();
+  if (!ids.length) return out;
+  const poner = (id, x) => { if (!out.has(id)) out.set(id, []); const l = out.get(id); if (l.length < 12) l.push(x); };
+  try {
+    for (const r of db.prepare(`SELECT v.message_id, u.username, COALESCE(u.display_name, u.username) AS nombre, u.avatar
+      FROM forum_votes v JOIN users u ON u.id = v.user_id WHERE v.value = 1 AND v.message_id IN (${ids.map(() => '?').join(',')})
+      ORDER BY v.created_at DESC, v.rowid DESC`).all(...ids)) poner(r.message_id, { nombre: r.nombre, avatar: r.avatar, usuario: r.username });
+  } catch (err) { console.warn('[foro web] caras de los me gusta:', err.message); }
+  try {
+    for (const [id, lista] of foro.megustaViejos(db, ids, { temas: true })) for (const q of lista.slice().reverse()) poner(id, { nombre: q.nombre, avatar: null, usuario: null });
+  } catch (err) { console.warn('[foro web] me gusta viejos:', err.message); }
+  return out;
+}
+const MAX_CARAS = 3;
+function carasHtml(lista, s) {
+  const l = (lista || []).slice(0, MAX_CARAS);
+  return `<span class="caras"${l.length ? '' : ' hidden'} aria-hidden="true">${l.map((x) => avatarHtml(x.avatar, x.nombre, s, 'cara',
+    x.usuario ? ` data-u="${esc(String(x.usuario).toLowerCase())}"` : '')).join('')}</span>`;
+}
+// El cartelito al pasar el mouse: "Les gusta a Ana, Beto y 3 más"
+function tituloMg(lista, n) {
+  const nombres = (lista || []).slice(0, 3).map((x) => x.nombre);
+  if (!n || !nombres.length) return 'Me gusta';
+  const resto = Math.max(0, n - nombres.length);
+  const quienes = resto > 0 ? `${nombres.join(', ')} y ${num(resto)} más`
+    : nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
+  return `${n === 1 ? 'Le gusta' : 'Les gusta'} a ${quienes}`;
+}
+// El boton de me gusta de un tema (en el feed y en el tema)
+const botonMg = (id, n, lista, s) => `<button class="acc mg" type="button" data-megusta="${id}" data-n="${n}" title="${esc(tituloMg(lista, n))}">${I.mg}<span class="n">${num(n)}</span>${carasHtml(lista, s)}</button>`;
 const dirUsuario = (usuario) => `/u/${encodeURIComponent(String(usuario).toLowerCase())}`;
 // El nombre (y su foto) llevan a sus publicaciones, si es una cuenta
 const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">${html}</a>` : html);
@@ -515,7 +563,7 @@ function fotosHtml(fotos, dir) {
     `<span class="pf"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
-function postHtml(t, f, s, { votos, lecturas }) {
+function postHtml(t, f, s, { votos, lecturas, caras }) {
   const tit = tituloDe(t);
   const dir = dirTema(t);
   const fotos = fotosDe(t.content);
@@ -531,7 +579,7 @@ function postHtml(t, f, s, { votos, lecturas }) {
   ${fotosHtml(fotos, dir)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
-    <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mg}" title="Me gusta">${I.mg}<span>${num(mg)}</span></button>
+    ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
     ${lec ? `<span class="acc lect" title="Lecturas">${I.ojo}<span>${num(lec)}</span></span>` : ''}
     <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
   </footer>
@@ -689,7 +737,8 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   const ids = filas.map((t) => t.id);
   const votos = votesFor(db, 0, ids);
   const lecturas = lecturasDe(db, ids);
-  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas })).join('\n');
+  const caras = carasMg(db, ids);
+  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras })).join('\n');
   const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
   const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
   const nombreAutor = autor ? (autor.display_name || autor.username) : '';
@@ -742,31 +791,36 @@ function temaHtml(db, s, t, f, pag) {
   const dir = dirTema(t);
   const url = s.foro + dir;
   const mgTema = ((votesFor(db, 0, [t.id]).get(t.id)) || {}).likes || 0;
+  const carasTema = carasMg(db, [t.id]).get(t.id) || [];
   const lecturas = lecturasDe(db, [t.id]).get(t.id) || 0;
   const reacciones = reaccionesDe(db, filas.map((r) => r.id));
   const encuesta = encuestaDe(db, t);
-  // La primera foto va de portada (y sale del texto, para no verla dos veces)
+  // Las fotos quedan donde las puso quien escribio (4/12: antes la primera salia del texto y se veia arriba, de portada);
+  // la primera es la imagen de la vista previa cuando se comparte
   const portada = fotosDe(t.content)[0] || null;
-  let contenido = t.content;
-  if (portada) { const ls = String(contenido).split('\n'); const i = ls.findIndex((l) => l.trim() === portada); if (i >= 0) { ls.splice(i, 1); contenido = ls.join('\n'); } }
-  const reaccionesHtml = (id) => {
+  const contenido = t.content;
+  const reaccionesHtml = (r) => {
+    const id = r.id;
     const m = reacciones.get(id);
     const mg = m ? m.get('👍') || 0 : 0;
     const otras = m ? [...m.entries()].filter(([e]) => e !== '👍') : [];
     return `<div class="resp-mini">
-      <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="Me gusta">${I.mg}<span>${num(mg)}</span></button>
+      <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="Me gusta">${I.mg}<span class="n">${num(mg)}</span></button>
       ${otras.map(([e, n]) => `<span class="reaccion">${esc(e)} <b>${num(n)}</b></span>`).join('')}
       <button class="acc chico" type="button" data-citar="${id}" data-autor="${esc(rAutor(id))}">Responder</button>
+      ${r.user_id ? `<button class="acc chico editar" type="button" data-editar="${id}" data-uid="${r.user_id}" hidden>Editar</button>` : ''}
     </div>`;
   };
+  // "editado el 4 de diciembre a las 01:23" (la ultima vez)
+  const editadoHtml = (v, antes = '') => (v ? `<span class="editado" title="Última edición: ${esc(fechaHora(v))}">${antes}${esc(editado(v))}</span>` : '');
   const autores = new Map(filas.map((r) => [r.id, r.autor]));
   function rAutor(id) { return autores.get(id) || ''; }
   const respuesta = (r) => `<article class="resp" id="r${r.id}" data-msg="${r.id}">
     ${quienEnlace(r, avatarHtml(r.avatar, r.autor, s))}
     <div class="resp-c">
-      <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? '<span class="h">(editado)</span>' : ''}</div>
+      <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? `<span class="h">· ${editadoHtml(r.edited_at)}</span>` : ''}</div>
       <div class="resp-t texto">${textoHtml(r.content, s)}</div>
-      ${reaccionesHtml(r.id)}
+      ${reaccionesHtml(r)}
     </div>
   </article>`;
   const encuestaHtml = encuesta ? `<div class="encuesta"><div class="encuesta-pregunta">${esc(encuesta.pregunta)}</div>${encuesta.opciones.map((o) => {
@@ -784,7 +838,8 @@ function temaHtml(db, s, t, f, pag) {
   if (portada) ld.image = s.foro + portada;
   const acciones = (clase) => `<div class="${clase}">
     <a class="acc" href="#respuestas" title="Respuestas">${I.com}<span>${num(total)}</span></a>
-    <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mgTema}" title="Me gusta">${I.mg}<span>${num(mgTema)}</span></button>
+    ${botonMg(t.id, mgTema, carasTema, s)}
+    ${clase === 'barra-acc' && t.user_id ? `<button class="acc editar" type="button" data-editar="${t.id}" data-uid="${t.user_id}" data-tema="1" hidden>${I.lapiz}<span>Editar</span></button>` : ''}
     <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
   </div>`;
   const nombreUsuario = t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">@${esc(String(t.usuario).toLowerCase())}</a> · ` : '';
@@ -800,12 +855,12 @@ function temaHtml(db, s, t, f, pag) {
     clase: 'es-tema',
     cuerpo: `<main class="art">
   <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a>
-  ${pag === 1 ? `${portada ? `<figure class="portada"><a href="${esc(portada)}" target="_blank" rel="noopener"><img src="${esc(portada)}" alt=""></a></figure>` : ''}
+  ${pag === 1 ? `
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
     <div class="by1">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'by-av'))}${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${botonSeguir(t.usuario, 'chico')}</div>
-    <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}</div>
+    <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}${t.edited_at ? ` · ${editadoHtml(t.edited_at)}` : ''}</div>
   </div>
   ${acciones('barra-acc')}
   <div class="art-texto texto">${textoHtml(contenido, s, 0, true)}</div>
@@ -822,7 +877,7 @@ function temaHtml(db, s, t, f, pag) {
 </main>
 <nav class="barra-celu" aria-label="Acciones">
   <a class="acc" href="#respuestas">${I.com}<span>${num(total)}</span></a>
-  <button class="acc mg" type="button" data-megusta="${t.id}" data-n="${mgTema}">${I.mg}<span>${num(mgTema)}</span></button>
+  ${botonMg(t.id, mgTema, carasTema, s)}
   <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}">${I.comp}<span>Compartir</span></button>
 </nav>`,
   });
@@ -972,6 +1027,25 @@ function router() {
     } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
   });
 
+  // El texto tal cual de un tema o una respuesta (para editarlo desde la web: foroWeb.cliente.js). Solo de lo que se ve
+  // en la web (las categorias publicas), y es lo mismo que ya muestra la pagina; quien puede cambiarlo lo decide el chat
+  r.get('/fuente/:id', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;
+    try {
+      const base = db();
+      const m = id && base.prepare('SELECT id, channel_id, thread_id, user_id, title, tags, content FROM messages WHERE id = ?').get(id);
+      const t = m && (m.thread_id ? temaDe(base, m.thread_id) : temaDe(base, m.id));
+      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+      if (!m || !t || !f || t.nsfw || m.channel_id !== t.channel_id) return res.status(404).json({ error: 'No está.' });
+      let etiquetas = [];
+      try { const a = JSON.parse(m.tags || '[]'); if (Array.isArray(a)) etiquetas = a.filter((x) => typeof x === 'string'); } catch { /* sin etiquetas */ }
+      res.json(m.thread_id
+        ? { id: m.id, tema: false, canal: f.code, uid: m.user_id, texto: m.content || '' }
+        : { id: m.id, tema: true, canal: f.code, uid: m.user_id, titulo: m.title ? String(m.title).trim() : '', tituloDerivado: tituloDe(t), etiquetas, texto: m.content || '' });
+    } catch (err) { console.warn('[foro web] fuente:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+  });
+
   r.get('/tema/:cual', (req, res) => {
     const m = /^(\d+)(?:-(.*))?$/.exec(req.params.cual);
     const s = req.cvforo;
@@ -984,7 +1058,12 @@ function router() {
       const sl = slug(tituloDe(t));
       const pag = numeroPagina(req);
       if (m[2] !== sl) {
-        const q = [pag > 1 ? `pagina=${pag}` : '', req.query.nuevo ? 'nuevo=1' : ''].filter(Boolean).join('&');
+        // (recien publicado o editado: el mismo ?nuevo, sin guardar la redireccion; si se cambia el titulo, el nombre de
+        // la direccion cambia, y una redireccion guardada para siempre podia dar vueltas si despues se volvia al titulo de antes)
+        const nuevo = req.query.nuevo ? String(req.query.nuevo).replace(/[^0-9a-z]/gi, '').slice(0, 20) || '1' : '';
+        const q = [pag > 1 ? `pagina=${pag}` : '', nuevo ? `nuevo=${nuevo}` : ''].filter(Boolean).join('&');
+        if (nuevo) { res.set('Cache-Control', 'no-store'); return res.redirect(302, `/tema/${t.id}-${sl}?${q}`); }
+        res.set('Cache-Control', 'public, max-age=3600');
         return res.redirect(301, `/tema/${t.id}-${sl}${q ? '?' + q : ''}`);
       }
       contarLectura(base, req, t.id);

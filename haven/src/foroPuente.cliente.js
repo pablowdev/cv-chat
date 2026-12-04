@@ -35,11 +35,12 @@
       // Lo que el servidor rechaza llega como 'error-msg'
       socket.on('error-msg', (m) => { for (const f of escuchas.error.slice()) f(m); });
       socket.on('new-message', (d) => { for (const f of escuchas.nuevo.slice()) f(d); });
+      socket.on('message-edited', (d) => { for (const f of escuchas.editado.slice()) f(d); });
       setTimeout(() => { if (primera) { primera = false; conectado = null; mal(new Error('El chat tardó demasiado en contestar.')); } }, 20000);
     });
     return conectado;
   }
-  const escuchas = { error: [], nuevo: [] };
+  const escuchas = { error: [], nuevo: [], editado: [] };
   function escuchar(tipo, fn) { escuchas[tipo].push(fn); return () => { const i = escuchas[tipo].indexOf(fn); if (i >= 0) escuchas[tipo].splice(i, 1); }; }
 
   // Las fotos, como las sube la app (/api/upload con la sesion). Llegan leidas: { nombre, tipo, datos (bytes) }
@@ -64,13 +65,13 @@
 
   // Manda algo y espera la respuesta del servidor: lo que confirma (alNuevo, o .listo()) o un 'error-msg' (con ese
   // mensaje). Devuelve la promesa, con .listo(valor) para darla por buena
-  function esperar(ms, alNuevo) {
+  function esperar(ms, alNuevo, tipo = 'nuevo') {
     let listo = () => {};
     const p = new Promise((ok, mal) => {
       let hecho = false;
       const fin = (f, v) => { if (hecho) return; hecho = true; sacarE(); sacarN(); clearTimeout(t); f(v); };
       const sacarE = escuchar('error', (m) => fin(mal, new Error(String(m || 'El servidor no lo aceptó.'))));
-      const sacarN = alNuevo ? escuchar('nuevo', (d) => { const r = alNuevo(d); if (r) fin(ok, r); }) : () => {};
+      const sacarN = alNuevo ? escuchar(tipo, (d) => { const r = alNuevo(d); if (r) fin(ok, r); }) : () => {};
       const t = setTimeout(() => fin(mal, new Error('El servidor no contestó.')), ms);
       listo = (v) => fin(ok, v);
     });
@@ -118,6 +119,23 @@
           else ok({ likes: r.likes, mine: r.mine });
         });
       });
+    },
+    // Cambiar un tema o una respuesta propia: el texto (con las fotos que quedan, en su lugar, y las nuevas al final) y,
+    // en un tema, el titulo (con sus mismas etiquetas). El servidor confirma con 'message-edited' o dice que no
+    async editar(m) {
+      const id = Number(m.mensaje), canal = String(m.canal || '');
+      if (!Number.isInteger(id) || id <= 0 || !/^[a-f0-9]{8}$/i.test(canal)) throw new Error('Ese mensaje ya no está.');
+      const titulo = typeof m.titulo === 'string' ? m.titulo.trim().replace(/\s+/g, ' ').slice(0, 120) : null;
+      if (titulo !== null && !titulo) throw new Error('Poné un título.');
+      const cuerpo = await contenido(m.texto, m.fotos);
+      if (!cuerpo) throw new Error('Escribí algo o dejá una foto.');
+      await conectar();
+      // Entrar a la categoria: asi llega la confirmacion
+      socket.emit('enter-channel', { code: canal });
+      const espera = esperar(30000, (d) => (d && Number(d.messageId) === id ? { ok: true } : null), 'editado');
+      if (titulo !== null) socket.emit('set-topic-meta', { messageId: id, title: titulo, tags: Array.isArray(m.etiquetas) ? m.etiquetas.filter((x) => typeof x === 'string').slice(0, 5) : [] });
+      socket.emit('edit-message', { messageId: id, content: cuerpo, channelCode: canal });
+      return espera;
     },
     async reaccion(m) {
       const id = Number(m.mensaje), emoji = typeof m.emoji === 'string' ? m.emoji : '👍';

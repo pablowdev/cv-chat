@@ -94,10 +94,65 @@ _feedAtEnd() {
   return sc.scrollHeight - sc.scrollTop - sc.clientHeight <= FEED_STICK_PX;
 },
 
+// CV Chat: the message being read. The first one that starts inside the box:
+// the one at the top, cut by the edge, can barely be seen, and when something
+// in it grew (a picture finishing, a preview, a video) it pushed down exactly
+// what was being read. If none starts inside (one very tall message fills the
+// box), the one that shows. The picture loader notes the same one
+// (app-media.js, _lazyRecordAnchor), so their corrections never add up.
+_feedReadingEl(sc) {
+  const top = sc.getBoundingClientRect().top, bottom = top + sc.clientHeight;
+  let first = null;
+  for (const el of sc.querySelectorAll(':scope > [data-msg-id]')) {
+    const r = el.getBoundingClientRect();
+    if (r.height <= 0 || r.bottom <= top + 1) continue;
+    if (!first) first = el;
+    if (r.top >= top - 1) return r.top < bottom ? el : first;
+  }
+  return first;
+},
+
+// CV Chat: the "new messages" line stays where opening the channel put it.
+// _renderMessages brings the line into view, but when the new messages fit
+// on the screen the feed is also "at the bottom", and every picture or
+// preview that finished loading under it stuck the feed to the bottom again,
+// until the line was gone above the top. While the line is held, nothing
+// couples the feed to the bottom (the scroll listener, the feed anchor, a new
+// message), and the anchor and the picture loader keep the line still. It is
+// let go when the reader scrolls, touches, clicks or types, when the line is
+// gone (another channel, a new drawing), or after 12 seconds.
+_pinNewDivider(el) {
+  const sc = document.getElementById('messages');
+  if (!el || !sc || !sc.contains(el) || sc.clientHeight <= 0) return;
+  this._newDivider = { el, top: el.getBoundingClientRect().top, st: sc.scrollTop, until: Date.now() + 12000 };
+  this._lazyRecordAnchor?.(sc);
+},
+
+// The held line, or null (letting it go when its time is up or it is gone).
+_newDividerPinned() {
+  const p = this._newDivider;
+  if (!p) return null;
+  const sc = document.getElementById('messages');
+  if (!sc || !p.el.isConnected || !sc.contains(p.el) || Date.now() > p.until) { this._releaseNewDivider(); return null; }
+  return p.el;
+},
+
+_releaseNewDivider() {
+  if (!this._newDivider) return;
+  this._newDivider = null;
+  // Coupled again only if the feed really is at its end now.
+  const sc = document.getElementById('messages');
+  if (sc) this._coupledToBottom = this._noMoreFuture !== false && sc.scrollHeight - sc.clientHeight - sc.scrollTop < 200;
+},
+
 _setupFeedAnchor() {
   const sc = document.getElementById('messages');
   if (!sc || this._feedAnchor || typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return;
   this._feedAnchor = this._watchFeedBox(sc, true);
+  // CV Chat: the reader moving, touching, clicking or typing lets the "new messages" line go.
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    window.addEventListener(ev, () => this._releaseNewDivider(), { capture: true, passive: true });
+  }
   // A thread, a forum topic and the DM window are read the same way. The
   // browser's own scroll anchoring is on there, so they only need help
   // staying at the bottom.
@@ -110,19 +165,12 @@ _setupFeedAnchor() {
 _watchFeedBox(sc, main) {
   const A = { el: null, top: 0, st: sc.scrollTop, heights: new WeakMap(), ro: null, mo: null };
 
-  // The first message whose bottom is below the top edge of the box.
+  // CV Chat: the message being read (_feedReadingEl), not the first one cut by the top edge.
   const record = () => {
     A.st = sc.scrollTop;
     if (!main) return;
-    const edge = sc.getBoundingClientRect().top + 1;
-    A.el = null;
-    for (const el of sc.querySelectorAll(':scope > [data-msg-id]')) {
-      const r = el.getBoundingClientRect();
-      if (r.height <= 0 || r.bottom <= edge) continue;
-      A.el = el;
-      A.top = r.top;
-      return;
-    }
+    A.el = this._feedReadingEl(sc);
+    A.top = A.el ? A.el.getBoundingClientRect().top : 0;
   };
 
   const stick = () => {
@@ -151,6 +199,19 @@ _watchFeedBox(sc, main) {
     // Loading older history moves the scroll itself and realigns its own
     // anchor; leave that to it.
     if (this._suppressCoupleCheck) return;
+    // CV Chat: the "new messages" line, held still (_pinNewDivider). A move
+    // made on purpose since it was noted (the line brought into view again)
+    // stands; anything that grew above it is made up for.
+    const line = this._newDividerPinned();
+    if (line) {
+      const p = this._newDivider;
+      if (Math.abs(sc.scrollTop - p.st) >= 1) { p.top = line.getBoundingClientRect().top; p.st = A.st = sc.scrollTop; return; }
+      const drift = line.getBoundingClientRect().top - p.top;
+      if (Math.abs(drift) >= 1) sc.scrollTop += drift;
+      p.st = A.st = sc.scrollTop;
+      p.top = line.getBoundingClientRect().top;
+      return;
+    }
     const live = this._noMoreFuture !== false && !this._isForumFeed?.();
     if (this._feedShouldStick({ live, coupled: this._coupledToBottom, gapBefore, startsAtEnd: true })) {
       // At the bottom is coupled, even when no scroll event said so.
@@ -214,6 +275,9 @@ _watchFeedBox(sc, main) {
   A.mo.observe(sc, { childList: true });
 
   sc.addEventListener('scroll', () => {
+    // CV Chat: the held "new messages" line is noted again where it is now
+    const line = main && this._newDividerPinned();
+    if (line) { this._newDivider.top = line.getBoundingClientRect().top; this._newDivider.st = sc.scrollTop; }
     if (main && this._suppressCoupleCheck) { A.st = sc.scrollTop; return; }
     record();
   }, { passive: true });

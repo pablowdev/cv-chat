@@ -60,6 +60,8 @@ async switchChannel(code) {
 
   // Voice persists across channel switches, no auto-disconnect
 
+  // CV Chat: the held "new messages" line belongs to the channel being left (app-feed-anchor.js)
+  this._releaseNewDivider?.();
   // Each channel keeps its own unsent text (app-drafts.js).
   this._draftStash(this.currentChannel);
   this.currentChannel = code;

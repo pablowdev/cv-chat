@@ -184,9 +184,6 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 .volver { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--apagado); font-weight: 700; font-size: 14.5px; }
 .volver:hover { color: #fff; }
 .volver svg { width: 18px; height: 18px; }
-.portada { margin: 0 0 28px; border-radius: 18px; overflow: hidden; background: #111; }
-.portada a { display: block; }
-.portada img { display: block; width: 100%; max-height: 520px; object-fit: cover; }
 .art-cat { display: flex; justify-content: center; }
 .art-cat .cat { margin: 0; }
 .art-titulo { margin: 14px 0 20px; text-align: center; color: #fff; font-size: 42px; line-height: 1.14; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; }
@@ -283,6 +280,39 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 
 /* El cuadro para publicar abierto en el celu (con el +) */
 .hoja-fondo { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .6); }
+
+/* La foto del cuadro para publicar lleva al perfil del foro */
+.av-enlace { flex: 0 0 auto; display: block; width: 40px; height: 40px; border-radius: 50%; }
+.av-enlace:hover .av, .av-enlace:focus-visible .av { box-shadow: 0 0 0 2px var(--acento); }
+
+/* Los me gusta, con las caritas apiladas de quienes los dieron (la mas reciente arriba) */
+.caras { display: inline-flex; align-items: center; margin-left: 1px; }
+.cara { position: relative; flex: 0 0 auto; width: 20px; height: 20px; margin-left: -7px; border: 2px solid var(--fondo-cara, var(--tarjeta)); border-radius: 50%; object-fit: cover; background: var(--tarjeta-2); box-sizing: content-box; }
+.cara:first-child { margin-left: 0; z-index: 3; }
+.cara:nth-child(2) { z-index: 2; }
+.cara.letra { font-size: 10px; }
+.acc:hover .cara { border-color: var(--hover); }
+.barra-acc, .fin-art, .barra-celu { --fondo-cara: var(--fondo); }
+
+/* "editado el ..." */
+.editado { color: var(--apagado); }
+
+/* Editar un tema o una respuesta propia */
+.editor { margin: 4px 0 22px; padding: 14px 16px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; }
+.resp .editor { margin: 6px 0 4px; padding: 10px 12px; }
+.editor .campo { font-size: 18px; }
+.editor .comp-texto { min-height: 140px; }
+.resp .editor .comp-texto { min-height: 80px; }
+.editor .fila .btn-gris { margin-left: auto; }
+.editor .fila .btn-pub { margin-left: 0; }
+.ed-ayuda { margin-top: 6px; color: var(--apagado); font-size: 13px; }
+.comp-foto .ef-n { position: absolute; left: 4px; bottom: 4px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .72); color: #fff; font-size: 11.5px; font-weight: 700; }
+
+/* El enlace para copiar a mano (si el navegador no deja copiar) */
+.enlace-mano { position: fixed; left: 50%; top: 50%; z-index: 70; display: flex; flex-direction: column; gap: 10px; width: min(92vw, 460px); padding: 16px; transform: translate(-50%, -50%); background: #26272c; border: 1px solid #34353b; border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); }
+.enlace-mano .em-tit { color: #fff; font-weight: 800; }
+.enlace-mano input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #3a3b42; border-radius: 10px; background: #1b1c20; color: var(--texto); font: inherit; font-size: 14px; }
+.enlace-mano .btn-gris { align-self: flex-end; }
 
 /* ── Celular ─────────────────────────────────────────── */
 @media (max-width: 1100px) {

@@ -6,7 +6,7 @@
 //
 //  - Publicar: tipo (producto o servicio), titulo, descripcion, hasta 6 fotos,
 //    precio en pesos, dolares o USDT (o "a convenir"), nuevo/usado y zona.
-//    Solo cuentas con el email confirmado (y los admins). Duran 30 dias y se
+//    Solo cuentas con el email confirmado (y los admins). Duran 90 dias y se
 //    renuevan con un toque.
 //  - Reputacion atada a una venta de verdad: quien vende marca "Vendido a
 //    @alguien", esa persona confirma que compro, y recien ahi los dos pueden
@@ -19,7 +19,7 @@
 //
 // La compra/venta del foro ("tejemanejes") quedo de archivo en el foro: el Marketplace es el unico lugar.
 // Los avisos que se habian traido de ahi (origen 'foro', foro-mercado.js) salen como los vencidos.
-// A los 30 dias sin renovar, una publicacion vence: sigue a la vista pero aparte, abajo (ver=vencidas), y
+// A los 90 dias sin renovar (DURA), una publicacion vence: sigue a la vista pero aparte, abajo (ver=vencidas), y
 // quien la publico la republica con un toque. Tres dias antes se le avisa (recordar). Cada publicacion nueva se avisa en #que-paso (MERCADO_CANAL, o el canal del foro).
 // La pagina del Marketplace en la web (marketplace.circulovicioso.club) usa /web/lista y /web/item: la ve cualquiera, sin
 // cuenta tambien (con la del sitio, cuenta.js, ademas "Mis publicaciones"); publicar o escribirle, en la app.
@@ -53,7 +53,7 @@ const crypto = require('crypto');
 const DIR = '/data/uploads/puente-mercado';
 const URL_DIR = '/uploads/puente-mercado/';
 const DAY = 864e5;
-const DURA = 30 * DAY;
+const DURA = 90 * DAY; // (hasta el 4/12/2026 eran 30)
 const MAX_FOTOS = 6;
 const MAX_BYTES = 12 * 1024 * 1024;
 const MAX_ACTIVAS = 20, MAX_POR_DIA = 15;
@@ -233,22 +233,23 @@ function removeFiles(names) {
 }
 
 // Tres dias antes de que venza una publicacion, se le avisa a quien la publico (notificacion, campanita
-// y mail si lo tiene confirmado), una sola vez por cada vez que se publica o renueva (avisado_vence)
+// y mail si lo tiene confirmado), una sola vez por cada vencimiento (avisado_vence: cuando vence, la fecha que se aviso;
+// antes guardaba cuando se renovo, y con los 90 dias esas vuelven a tener su aviso antes de la fecha nueva)
 const AVISO_ANTES = 3 * DAY;
 function recordar() {
   try {
     const t = now();
     const rows = db.prepare(`SELECT m.* FROM puente_mercado m JOIN users u ON u.id = m.user_id
-      WHERE m.estado = 'activa' AND m.oculta = 0 AND m.renovado + ? BETWEEN ? AND ? AND (m.avisado_vence IS NULL OR m.avisado_vence != m.renovado)
-        AND u.username != 'discord-historial'`).all(DURA, t, t + AVISO_ANTES);
+      WHERE m.estado = 'activa' AND m.oculta = 0 AND m.renovado + ? BETWEEN ? AND ? AND (m.avisado_vence IS NULL OR m.avisado_vence != m.renovado + ?)
+        AND u.username != 'discord-historial'`).all(DURA, t, t + AVISO_ANTES, DURA);
     for (const r of rows) {
-      db.prepare('UPDATE puente_mercado SET avisado_vence = ? WHERE id = ?').run(r.renovado, r.id);
+      db.prepare('UPDATE puente_mercado SET avisado_vence = ? WHERE id = ?').run(vence(r), r.id);
       const dias = Math.max(1, Math.round((vence(r) - t) / DAY));
       const cuando = dias === 1 ? 'mañana' : `en ${dias} días`;
       const fecha = new Date(vence(r)).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' });
       const url = appLink(r.id);
       const titulo = `Tu publicación "${r.titulo}" vence ${cuando}`;
-      const texto = 'Renovala con un toque y sigue en el Marketplace 30 días más.';
+      const texto = `Renovala con un toque y sigue en el Marketplace ${Math.round(DURA / DAY)} días más.`;
       try { require('./avisos.js').avisarUsuario(r.user_id, { title: titulo, body: texto, url, tag: 'puente-mercado-vence-' + r.id }); } catch (err) { warn('mercado: aviso de vencimiento:', err.message); }
       try { require('./campana.js').registrar(r.user_id, { origen: 'chat', titulo, texto, url, clave: `mercado-vence-${r.id}-${r.renovado}` }); } catch (err) { warn('mercado: campanita:', err.message); }
       try {
@@ -256,7 +257,7 @@ function recordar() {
         if (em.email && em.confirmado) {
           email.sendMail(em.email, titulo, 'Tu publicación está por vencer',
             [`"${r.titulo}" vence ${cuando}, el ${fecha}. Después sigue a la vista pero como vencida, más abajo y apagada.`,
-              'Si todavía lo tenés, renovala con un toque desde el Marketplace y sigue 30 días más, sin volver a escribir nada. Si ya lo vendiste, marcalo como vendido.'],
+              `Si todavía lo tenés, renovala con un toque desde el Marketplace y sigue ${Math.round(DURA / DAY)} días más, sin volver a escribir nada. Si ya lo vendiste, marcalo como vendido.`],
             ['Renovar mi publicación', url], 'Te llega este aviso porque publicaste algo en el Marketplace de CV Chat.')
             .catch(err => warn('mercado: mail de vencimiento:', err.message));
         }

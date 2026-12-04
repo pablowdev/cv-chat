@@ -568,6 +568,8 @@ _renderMessages(messages, lastReadMessageId) {
       if (divider) divider.scrollIntoView({ block: 'start' });
     };
     scrollToDivider();
+    // CV Chat: and it stays there while pictures and previews finish loading (app-feed-anchor.js)
+    this._pinNewDivider?.(document.getElementById('new-messages-divider'));
     requestAnimationFrame(scrollToDivider);
     setTimeout(scrollToDivider, 300);
     // Show jump-to-bottom button since we're not at the bottom
@@ -924,7 +926,8 @@ _appendMessage(message, forceScroll = false) {
   const forumFeed = this._isForumFeed();
   // A feed showing its newest message follows the new one, even when no
   // scroll event coupled it (a jump to a message already on screen).
-  if (!forceScroll && !this._coupledToBottom && this._feedAtEnd?.()) this._coupledToBottom = true;
+  // CV Chat: not while the "new messages" line is held (app-feed-anchor.js)
+  if (!forceScroll && !this._coupledToBottom && this._feedAtEnd?.() && !this._newDividerPinned?.()) this._coupledToBottom = true;
   const wasAtBottom = forceScroll || this._coupledToBottom;
   const nearTop = container.scrollTop < 40;
   const msgEl = this._createMessageEl(message, forumFeed ? null : prevMsg);

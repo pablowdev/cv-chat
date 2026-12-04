@@ -1845,93 +1845,8 @@ function leido(sc) {
   return first;
 }
 
-// Anclaje del chat (scroll anchoring): lo que se esta leyendo no se mueve solo. Haven le apaga al
-// chat el del navegador (se peleaba con su manera de cargar los mensajes viejos) y trae uno propio
-// (app-feed-anchor.js) que mira cada mensaje y corrige cuando alguno cambia de alto. Este es el
-// mismo, con una diferencia: se queda quieto el mensaje que se esta leyendo (leido(), arriba), no
-// el que esta cortado por el borde de arriba. Quien esta leyendo lo ultimo sigue pegado abajo.
-// Se apaga el de Haven y queda este, con sus mismas reglas (pegado abajo, la edicion que se
-// agranda, los mensajes viejos que carga Haven).
-(function () {
-  'use strict';
-  let tries = 0;
-  (function wait() {
-    const app = window.app, sc = document.getElementById('messages');
-    const listo = app && sc && app._feedAnchor && app._feedAnchor.ro && typeof app._feedShouldStick === 'function' && typeof app._feedGapBefore === 'function';
-    if (!listo || typeof ResizeObserver !== 'function') { if (++tries < 120) setTimeout(wait, 500); return; }
-    try { app._feedAnchor.ro.disconnect(); app._feedAnchor.mo.disconnect(); } catch { return; }
-    // El que acomoda cuando termina de cargar una imagen (app-media.js) tiene su propia nota del
-    // mensaje de arriba: que sea la misma, asi las dos correcciones no se suman
-    if (typeof app._lazyRecordAnchor === 'function') {
-      const lazy = app._lazyRecordAnchor;
-      app._lazyRecordAnchor = function (box) {
-        const L = this._lazyMedia;
-        if (box !== sc || !L || !L.anchors) return lazy.call(this, box);
-        const el = leido(sc);
-        if (el) L.anchors.set(sc, { el, top: el.getBoundingClientRect().top }); else L.anchors.delete(sc);
-      };
-      try { app._lazyRecordAnchor(sc); } catch { /* sigue */ }
-    }
-    const heights = new WeakMap();
-    let anc = null, ancTop = 0, st = sc.scrollTop;
-    const record = () => {
-      st = sc.scrollTop;
-      anc = leido(sc);
-      ancTop = anc ? anc.getBoundingClientRect().top : 0;
-    };
-    const stick = () => { sc.scrollTop = sc.scrollHeight; st = sc.scrollTop; };
-    const hold = (grew) => {
-      // Un mensaje que se edita y se agranda a mano crece para abajo (como en Haven)
-      const pin = app._feedPinnedEdit;
-      if (pin && pin.el && pin.el.isConnected && sc.contains(pin.el)) {
-        const d = pin.el.getBoundingClientRect().top - pin.top;
-        if (Math.abs(d) >= 1) sc.scrollTop += d;
-        st = sc.scrollTop;
-        return;
-      }
-      if (app._suppressCoupleCheck) return; // Haven esta cargando mensajes viejos y acomoda solo
-      const gapBefore = app._feedGapBefore(sc, grew, st);
-      const live = app._noMoreFuture !== false && !(app._isForumFeed && app._isForumFeed());
-      if (app._feedShouldStick({ live, coupled: app._coupledToBottom, gapBefore, startsAtEnd: true })) {
-        app._coupledToBottom = true;
-        stick();
-        return;
-      }
-      if (!anc || !anc.isConnected || !sc.contains(anc)) { record(); return; }
-      const drift = anc.getBoundingClientRect().top - ancTop;
-      st = sc.scrollTop;
-      if (Math.abs(drift) < 1) return;
-      sc.scrollTop += drift;
-      st = sc.scrollTop;
-      ancTop = anc.getBoundingClientRect().top;
-    };
-    // Corre despues de acomodar la pagina y antes de dibujarla: no se llega a ver el salto
-    const ro = new ResizeObserver((entries) => {
-      if (sc.clientHeight <= 0) { for (const e of entries) heights.delete(e.target); return; }
-      let grew = 0, changed = false;
-      for (const e of entries) {
-        const h = e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].blockSize : e.contentRect.height;
-        const before = heights.get(e.target);
-        heights.set(e.target, h);
-        if (before !== undefined && Math.abs(before - h) >= 0.5) { changed = true; grew += h - before; }
-      }
-      if (changed) hold(grew);
-    });
-    const watch = (n) => { if (n.nodeType === 1 && n.dataset && n.dataset.msgId) ro.observe(n); };
-    [...sc.children].forEach(watch);
-    new MutationObserver((muts) => {
-      for (const m of muts) {
-        m.removedNodes.forEach((n) => { if (n.nodeType === 1) ro.unobserve(n); });
-        m.addedNodes.forEach(watch);
-      }
-      st = sc.scrollTop;
-    }).observe(sc, { childList: true });
-    sc.addEventListener('scroll', () => { if (app._suppressCoupleCheck) { st = sc.scrollTop; return; } record(); }, { passive: true });
-    addEventListener('resize', record);
-    record();
-    app._puenteAnclaje = true; // (lo usa el de abajo)
-  })();
-})();
+// (El anclaje del chat, que tenia aca su propia version, es parte del codigo del chat desde el 4/12/2026:
+// haven/public/js/modules/app-feed-anchor.js, con el mensaje que se esta leyendo y la linea de "Mensajes nuevos" quieta.)
 
 // Subir a leer sin que el chat te devuelva a un mensaje. Al cargar mensajes viejos (al llegar arriba de
 // todo), Haven se anota el mensaje que se veia y, durante 15 segundos, cada vez que algo cambia adentro de
@@ -1946,7 +1861,7 @@ function leido(sc) {
   let tries = 0;
   (function wait() {
     const app = window.app;
-    if (!app || typeof app._prependMessages !== 'function' || !app._puenteAnclaje) { if (++tries < 120) setTimeout(wait, 500); return; }
+    if (!app || typeof app._prependMessages !== 'function' || !app._feedAnchor) { if (++tries < 120) setTimeout(wait, 500); return; }
     const orig = app._prependMessages;
     app._prependMessages = function (...a) {
       const MO = window.MutationObserver, add = EventTarget.prototype.addEventListener;
@@ -11210,11 +11125,11 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
     b.appendChild(fx);
     b.appendChild(el('div', 'mk-pend-lugar'));
     const grid = el('div', 'mk-grilla'); b.appendChild(grid);
-    // Abajo, aparte: las que no se renovaron en 30 dias (y los avisos viejos del foro), apagadas
+    // Abajo, aparte: las que no se renovaron en 90 dias (y los avisos viejos del foro), apagadas (los 90: DURA en mercado.js)
     const sinActivas = el('div', 'mk-estado', ''); b.appendChild(sinActivas);
     const vsec = el('div', 'mk-vencidas'); vsec.hidden = true;
     const vgrid = el('div', 'mk-grilla');
-    vsec.append(el('div', 'mk-vtitulo', 'Ya vencidas'), el('div', 'mk-nota', 'No se renovaron en 30 días: puede que ya no estén disponibles.'), vgrid);
+    vsec.append(el('div', 'mk-vtitulo', 'Ya vencidas'), el('div', 'mk-nota', 'No se renovaron en 90 días: puede que ya no estén disponibles.'), vgrid);
     b.appendChild(vsec);
     const status = el('div', 'mk-estado', 'Cargando…'); b.appendChild(status);
 
@@ -11356,7 +11271,7 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
     if (it.vencida && it.estado === 'activa') {
       info.appendChild(el('div', 'mk-aviso gris', it.mia ? '⏳ Venció: ya no aparece entre las activas. Republicala con un toque y vuelve arriba de todo, como nueva.'
         : sinCuenta ? `⏳ Publicado en el foro en ${new Date(it.creado).getFullYear()}: ya no está disponible.`
-          : '⏳ Vencida: no se renovó en 30 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.'));
+          : '⏳ Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.'));
     }
     if (it.oculta) info.appendChild(el('div', 'mk-aviso rojo', '🙈 Oculta por un administrador: no la ve nadie más.'));
     if (it.venta && it.mia && it.venta.estado === 'pendiente' && it.venta.comprador) info.appendChild(el('div', 'mk-aviso', `Esperando que ${it.venta.comprador.nombre} confirme la compra.`));
@@ -11402,7 +11317,7 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
         if (r.error) return toast(r.error, 'error');
         toast('¡Listo! Tu publicación sale primero hasta el ' + new Date(r.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }), 'success'); show('item', it.id);
       });
-      if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn('Renovar 30 días', '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast('Publicación renovada', 'success'); show('item', it.id); });
+      if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn('Renovar 90 días', '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast('Publicación renovada', 'success'); show('item', it.id); });
     }
     if (it.mia || d.admin) btn('Borrar', 'mk-peligro', async () => {
       if (!confirm('¿Borrar esta publicación? No se puede deshacer.')) return;
@@ -11577,7 +11492,7 @@ const PUENTE_ORDEN_COLUMNA = ['puente-fo-btn', 'puente-jg-btn', 'puente-mk-btn']
     const zona = el('input'); zona.type = 'text'; zona.maxLength = 60; zona.placeholder = 'Barrio o ciudad (opcional)'; zona.value = ed && ed.zona ? ed.zona : '';
     field('Zona', zona);
     const err = el('div', 'mk-error'); f.appendChild(err);
-    f.appendChild(el('div', 'mk-nota', 'No se puede publicar nada ilegal. Las publicaciones duran 30 días y se renuevan con un toque. CV Chat no participa de la venta ni cobra comisión.'));
+    f.appendChild(el('div', 'mk-nota', 'No se puede publicar nada ilegal. Las publicaciones duran 90 días y se renuevan con un toque. CV Chat no participa de la venta ni cobra comisión.'));
     const send = el('button', 'mk-btn mk-primario mk-enviar'); send.type = 'button'; send.textContent = ed ? 'Guardar cambios' : 'Publicar';
     f.appendChild(send);
     for (const x of [titulo, desc, precio, zona]) x.addEventListener('input', () => { err.textContent = ''; });
@@ -16483,7 +16398,8 @@ var puenteSinUbicacion = (function () {
         head.append(mod);
       }
       head.append(afuera);
-      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.src = dir || FORO + '/';
+      // (copiar un enlace y el menu de compartir del celular, desde adentro del marco: los tiene que permitir la app)
+      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
       page.append(head, marco);
       document.body.appendChild(page);
     } else if (dir) page.querySelector('iframe').src = dir;
@@ -17339,9 +17255,12 @@ var puenteSinUbicacion = (function () {
     (function esperar(n) {
       const lista = document.getElementById('messages');
       if (!lista) { if (n < 240) setTimeout(() => esperar(n + 1), 500); return; }
+      // (una linea que ya se mostro no la vuelve a poner: la que vuelve con lo guardado de un canal que ya se vio,
+      // cv-cambio-rapido.js, es de mensajes que ya se leyeron)
+      const vistas = new WeakSet();
       new MutationObserver(() => {
         const div = document.getElementById('new-messages-divider');
-        if (div && div !== divisor) setTimeout(() => { if (div.isConnected) poner(div); }, 50);
+        if (div && div !== divisor) { if (!vistas.has(div)) { vistas.add(div); setTimeout(() => { if (div.isConnected) poner(div); }, 50); } }
         else if (!div && franja) sacar();
       }).observe(lista, { childList: true });
       // Se va sola cuando bajas hasta el ultimo mensaje (despues de haberte movido: si entra todo en pantalla, queda)

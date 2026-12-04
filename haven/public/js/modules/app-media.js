@@ -1149,6 +1149,13 @@ _lazyRecordAnchor(sc) {
   if (!L || !sc) return;
   const r = sc.getBoundingClientRect();
   if (r.height <= 0 || r.width <= 0) return;
+  // CV Chat: in the main feed, the same one the feed anchor keeps still (app-feed-anchor.js): the held
+  // "new messages" line, or the message being read. Two different notes made the two corrections fight.
+  if (sc.id === 'messages' && this._feedReadingEl) {
+    const el = this._newDividerPinned?.() || this._feedReadingEl(sc);
+    if (el) L.anchors.set(sc, { el, top: el.getBoundingClientRect().top }); else L.anchors.delete(sc);
+    return;
+  }
   const edge = r.top + 1;
   let cands = sc.querySelectorAll('[data-msg-id]');
   if (!cands.length) cands = sc.children;

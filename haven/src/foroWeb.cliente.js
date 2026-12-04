@@ -51,6 +51,10 @@
     [/role/i, 'Esta categoría es solo para algunos roles.'],
     [/new accounts?|account is too new|wait/i, 'Las cuentas nuevas tienen que esperar un poco antes de publicar.'],
     [/sin sesion/i, 'Se cerró tu sesión: entrá de nuevo.'],
+    [/only edit your own/i, 'Solo podés editar lo que escribiste vos.'],
+    [/protected/i, 'Este mensaje está protegido: no se puede cambiar.'],
+    [/text message into an image/i, 'Si queda una sola foto, agregale algo de texto.'],
+    [/not a forum topic/i, 'Ese tema ya no está.'],
   ];
   const enCastellano = (m) => { const t = String(m || ''); for (const [re, es] of ERRORES) if (re.test(t)) return es; return t || 'No se pudo. Probá de nuevo.'; };
 
@@ -194,7 +198,9 @@
           msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
         }
       });
-      caja.append(avatar(yo), el('div', { class: 'comp-der' }, titulo, texto, cajaFotos,
+      // (la foto lleva a su perfil del foro)
+      const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()), title: 'Tu perfil del foro', 'aria-label': 'Tu perfil del foro' }, avatar(yo)) : avatar(yo);
+      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, cajaFotos,
         el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
@@ -276,7 +282,18 @@
   // ── Me gusta (temas) y 👍 (respuestas) ──
   const mios = new Set();
   function pintarMg(sel, n, mio) {
-    for (const b of $$(sel)) { b.dataset.n = String(n); b.classList.toggle('mio', !!mio); const s = $('span', b); if (s) s.textContent = num(n); }
+    for (const b of $$(sel)) {
+      b.dataset.n = String(n); b.classList.toggle('mio', !!mio);
+      const s = $('.n', b) || $('span', b); if (s) s.textContent = num(n);
+      // la carita propia, primera en la pila (o fuera, si lo saco)
+      const c = $('.caras', b);
+      if (!c || !yo || !yo.usuario) continue;
+      const u = String(yo.usuario).toLowerCase();
+      const ya = $$('[data-u]', c).find((x) => x.dataset.u === u);
+      if (mio && !ya) { const cara = avatar(yo, 'cara'); cara.dataset.u = u; c.prepend(cara); while (c.children.length > 3) c.lastElementChild.remove(); }
+      else if (!mio && ya) ya.remove();
+      c.hidden = !c.children.length;
+    }
   }
   async function meGusta(b) {
     const id = Number(b.dataset.megusta);
@@ -345,18 +362,159 @@
     } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
   }
 
+  // ── Editar lo propio (el tema o una respuesta) ──
+  // El texto tal cual (la web lo da en /fuente/ID); las fotos que ya tiene quedan como [foto 1], [foto 2]... en su lugar
+  // del texto, y abajo se ven, con una × para sacarlas. Las nuevas van al final. Lo cambia el chat (edit-message y, el
+  // titulo, set-topic-meta: foroPuente.cliente.js), con sus mismos controles, y la pagina dice "editado el ..."
+  const FOTO_LINEA = /^\s*((?:spoiler-img:)?\/uploads\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif))\s*$/i;
+  function mostrarEditar(yo) {
+    if (!yo || !yo.conectado || !yo.id) return;
+    for (const b of $$('[data-editar]')) if (Number(b.dataset.uid) === Number(yo.id)) b.hidden = false;
+  }
+  async function editar(b) {
+    const id = Number(b.dataset.editar), esTema = b.dataset.tema === '1';
+    const resp = esTema ? null : b.closest('.resp');
+    const zona = esTema ? $('.art-texto') : resp && $('.resp-t', resp);
+    if (!zona || zona.__editando) return;
+    b.disabled = true;
+    let d;
+    try {
+      const r = await fetch('/fuente/' + id, { cache: 'no-store' });
+      d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo abrir para editar.');
+    } catch (err) { aviso(enCastellano(err.message)); return; } finally { b.disabled = false; }
+    zona.__editando = true;
+    // Las fotos que ya tiene, como [foto N]
+    const viejas = [];
+    const lineas = String(d.texto || '').replace(/\r\n?/g, '\n').split('\n').map((l) => {
+      const m = FOTO_LINEA.exec(l);
+      if (!m) return l;
+      viejas.push(m[1]);
+      return `[foto ${viejas.length}]`;
+    });
+    const quitadas = new Set();
+    const nuevas = [];
+    const titulo = esTema ? el('input', { class: 'campo', type: 'text', maxlength: '120', 'aria-label': 'Título' }) : null;
+    if (titulo) titulo.value = d.titulo || d.tituloDerivado || '';
+    const texto = el('textarea', { class: 'comp-texto', rows: '6', maxlength: '20000', 'aria-label': 'Texto' });
+    texto.value = lineas.join('\n');
+    const cajaViejas = el('div', { class: 'comp-fotos' });
+    const pintarViejas = () => {
+      cajaViejas.textContent = '';
+      viejas.forEach((u, i) => {
+        if (quitadas.has(i + 1)) return;
+        cajaViejas.append(el('div', { class: 'comp-foto' }, el('img', { src: u.replace(/^spoiler-img:/, ''), alt: '' }), el('span', { class: 'ef-n' }, 'foto ' + (i + 1)),
+          el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar la foto ' + (i + 1), onclick: () => {
+            quitadas.add(i + 1);
+            texto.value = texto.value.split('\n').filter((l) => l.trim() !== `[foto ${i + 1}]`).join('\n').replace(new RegExp('\\[foto ' + (i + 1) + '\\]', 'g'), '');
+            pintarViejas();
+          } }, '×')));
+      });
+    };
+    pintarViejas();
+    const cajaNuevas = el('div', { class: 'comp-fotos' });
+    const sel = selectorFotos(cajaNuevas, nuevas);
+    texto.addEventListener('input', () => crecer(texto));
+    texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
+    const msg = el('div', { class: 'comp-aviso', role: 'status' });
+    const guardar = el('button', { class: 'btn-pub', type: 'button' }, 'Guardar');
+    const cancelar = el('button', { class: 'btn-gris', type: 'button' }, 'Cancelar');
+    const ayuda = viejas.length ? el('div', { class: 'ed-ayuda' }, 'Las fotos van donde dice [foto 1], [foto 2]…: podés moverlas en el texto. Para sacar una, tocá su ×.') : null;
+    const editor = el('div', { class: 'editor' + (esTema ? ' ed-tema' : '') }, titulo, texto, ayuda, cajaViejas, cajaNuevas,
+      el('div', { class: 'fila' }, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, guardar), msg);
+    zona.hidden = true;
+    zona.after(editor);
+    const cerrar = () => { editor.remove(); zona.hidden = false; zona.__editando = false; };
+    cancelar.addEventListener('click', cerrar);
+    let guardando = false;
+    guardar.addEventListener('click', async () => {
+      if (guardando) return;
+      // Cada [foto N] vuelve a ser su foto (en su propio renglon); las que se sacaron, fuera
+      const salida = [];
+      for (const l of texto.value.replace(/\r\n?/g, '\n').split('\n')) {
+        const sola = /^\s*\[foto (\d+)\]\s*$/.exec(l);
+        if (sola) { const n = Number(sola[1]); if (viejas[n - 1] && !quitadas.has(n)) salida.push(viejas[n - 1]); continue; }
+        const sueltas = [];
+        const resto = l.replace(/\[foto (\d+)\]/g, (x, n) => { n = Number(n); if (viejas[n - 1] && !quitadas.has(n)) sueltas.push(viejas[n - 1]); return ''; });
+        if (resto.trim() || !sueltas.length) salida.push(resto);
+        salida.push(...sueltas);
+      }
+      const cuerpo = salida.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!cuerpo && !nuevas.length) { msg.className = 'comp-aviso error'; msg.textContent = 'Escribí algo o dejá una foto.'; return; }
+      const datos = { mensaje: id, canal: d.canal, texto: cuerpo, fotos: nuevas.slice() };
+      if (esTema) {
+        const t = titulo.value.trim();
+        if (!t) { msg.className = 'comp-aviso error'; msg.textContent = 'Poné un título.'; titulo.focus(); return; }
+        // (un tema sin titulo propio lo toma de su primer renglon: si no se cambio, queda asi)
+        if (d.titulo || t !== d.tituloDerivado) { datos.titulo = t; datos.etiquetas = d.etiquetas || []; }
+      }
+      guardando = true; guardar.disabled = true;
+      msg.className = 'comp-aviso'; msg.textContent = nuevas.length ? 'Subiendo las fotos…' : 'Guardando…';
+      try {
+        await pedir('editar', datos);
+        msg.textContent = '¡Listo!';
+        // La pagina de nuevo (sin la copia de un minuto), en el mismo lugar
+        const u = new URL(location.href);
+        u.searchParams.set('nuevo', String(Date.now()));
+        u.hash = esTema ? '' : 'r' + id;
+        location.replace(u.toString());
+      } catch (err) {
+        guardando = false; guardar.disabled = false;
+        if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
+        msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+      }
+    });
+    (titulo || texto).focus();
+    crecer(texto);
+    editor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   // ── Compartir ──
   let menu = null;
   function cerrarMenu() { if (menu) { menu.remove(); menu = null; } }
+  // Copiar: el portapapeles del navegador; adentro de la app (el foro va en un marco) puede no estar permitido, y ahi
+  // se copia a la vieja usanza (un texto elegido y "copiar"). Si nada anda, el enlace queda a la vista para copiarlo a mano
+  async function copiar(txt) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); return true; } } catch { /* sigue */ }
+    try {
+      const ta = el('textarea', { readonly: true, 'aria-hidden': 'true', style: 'position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0' });
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) return true;
+    } catch { /* sigue */ }
+    return false;
+  }
+  function enlaceAMano(url) {
+    const vieja = $('.enlace-mano'); if (vieja) vieja.remove();
+    const campo = el('input', { type: 'text', readonly: true, value: url, 'aria-label': 'Enlace' });
+    const caja = el('div', { class: 'enlace-mano', role: 'dialog', 'aria-label': 'Copiá el enlace' },
+      el('div', { class: 'em-tit' }, 'Copiá el enlace'), campo,
+      el('button', { class: 'btn-gris', type: 'button', onclick: () => caja.remove() }, 'Listo'));
+    document.body.appendChild(caja);
+    campo.focus(); campo.select();
+  }
+  async function copiarEnlace(url) {
+    if (await copiar(url)) aviso('Enlace copiado'); else enlaceAMano(url);
+  }
   function compartir(b) {
     const url = b.dataset.compartir, titulo = b.dataset.titulo || document.title;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: titulo, url }).catch(() => {}); return; }
+    // En el celular, el menu de compartir del telefono; si no se puede (o no esta permitido), el de aca
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: titulo, url }).catch((err) => { if (!err || err.name !== 'AbortError') abrirMenu(b, url, titulo); });
+      return;
+    }
+    abrirMenu(b, url, titulo);
+  }
+  function abrirMenu(b, url, titulo) {
     if (menu) { const era = menu.__de === b; cerrarMenu(); if (era) return; }
     const ir = (u) => { window.open(u, '_blank', 'noopener,width=640,height=560'); cerrarMenu(); };
     const it = (fondo, icono, txt, fn) => el('button', { class: 'mc-it', type: 'button', onclick: fn }, el('span', { class: 'mc-ic', style: 'background:' + fondo, html: icono }), txt);
     const t = encodeURIComponent(titulo), u = encodeURIComponent(url);
     menu = el('div', { class: 'menu-comp', role: 'menu' },
-      it('#2f3136', ICO.link, 'Copiar enlace', () => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => aviso('Enlace copiado')).catch(() => { prompt('Copiá el enlace:', url); }); cerrarMenu(); }),
+      it('#2f3136', ICO.link, 'Copiar enlace', () => { cerrarMenu(); copiarEnlace(url); }),
       it('#000', ICO.x, 'Compartir en X', () => ir('https://x.com/intent/post?text=' + t + '&url=' + u)),
       it('#25d366', ICO.wa, 'WhatsApp', () => ir('https://wa.me/?text=' + encodeURIComponent(titulo + ' ' + url))),
       it('#229ed9', ICO.tg, 'Telegram', () => ir('https://t.me/share/url?url=' + u + '&text=' + t)),
@@ -389,7 +547,7 @@
 
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir]');
+    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir],[data-editar]');
     if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
     if (t.matches('[data-compartir]')) { e.preventDefault(); e.stopPropagation(); compartir(t); return; }
     cerrarMenu();
@@ -398,6 +556,7 @@
     conYo((yo) => {
       if (!yo.conectado) { irAEntrar(); return; }
       if (t.matches('[data-seguir]')) seguir(t);
+      else if (t.matches('[data-editar]')) editar(t);
       else if (t.matches('[data-megusta]')) meGusta(t);
       else if (t.matches('[data-reaccion]')) reaccion(t);
       else if (t.matches('[data-citar]')) { const c = $('[data-responder]'); if (c && c.__citar) c.__citar(Number(t.dataset.citar), t.dataset.autor); }
@@ -410,6 +569,8 @@
       const v = $('.vacio');
       if (v) { v.textContent = 'Entrá con tu cuenta de CV Chat para ver lo que publican las personas que seguís. '; v.append(el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')); }
     }
+    // "Editar" en lo propio
+    mostrarEditar(yo);
     // "Siguiendo" (en la columna y en las pestañas) y a quien sigue
     if (yo.conectado) {
       for (const a of $$('[data-siguiendo]')) a.hidden = false;
