@@ -181,7 +181,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   try {
     if (veCs16(db, user.id)) {
       const c = await enCs16(db);
-      if (c) cs16Ahora = { juego: 'cs16', nombre: nombreDeJuego('cs16', 'Counter-Strike 1.6'), enlace: '/app?juegos=' + paramDeJuego('cs16'), ...c };
+      if (c) cs16Ahora = { juego: 'cs16', nombre: nombreDeJuego('cs16', 'Cstrike'), enlace: '/app?juegos=' + paramDeJuego('cs16'), ...c };
     }
   } catch (err) { warn('club: cs16:', err.message); }
   return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora });

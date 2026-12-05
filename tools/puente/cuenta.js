@@ -160,7 +160,7 @@ const absolute = p => (!p ? null : /^https?:\/\//.test(p) ? p : `${publicUrl}${p
 const APPS = {
   hotel: { nombre: 'CV Hotel', sub: 'hotel' },
   capa2: { nombre: 'Capa 2', sub: 'capa2' },
-  cs16: { nombre: 'Counter-Strike 1.6', sub: 'cs' },
+  cs16: { nombre: 'Cstrike', sub: 'cs' },
   hanzi: { nombre: 'Hanzi Quest', sub: 'hanzi' },
 };
 const origenApp = (a) => `https://${APPS[a].sub}.${dominio}`;
