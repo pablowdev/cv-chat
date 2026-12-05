@@ -569,3 +569,104 @@ a.gu-fila:hover { background: #2e2f35; }
 
 /* Los emojis con nombre (:nombre:, como en el chat; 4/12/2026): del alto de la letra, en el renglon */
 img.emoji { display: inline-block; width: auto; height: 1.375em; max-width: none; margin: 0 .05em; vertical-align: -0.3em; border-radius: 0; object-fit: contain; }
+
+/* ── El buscador (foroWeb.js buscadorHtml; foroWeb.cliente.js engancharBuscador). En la PC arriba de la columna de la
+   derecha (como en X); en pantallas medianas, arriba de la de la izquierda; en el celu, la lupa abre la busqueda ── */
+.buscador { position: relative; }
+.bus-campo { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border: 1px solid #2f3036; border-radius: 999px; background: var(--tarjeta-2); color: var(--apagado); cursor: text; }
+.bus-campo:focus-within { border-color: var(--acento); background: var(--fondo); color: #8f98ff; box-shadow: 0 0 0 1px var(--acento); }
+.bus-campo svg { width: 19px; height: 19px; }
+.bus-campo input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--texto); font: inherit; font-size: 15px; outline: none; }
+.bus-campo input::placeholder { color: var(--apagado); }
+.bus-campo input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #5d5f66 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7 7 17' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 10px; cursor: pointer; }
+.der > .buscador { margin-bottom: 16px; }
+.der:focus-within { z-index: 45; }
+.en-chat .der > .buscador { margin-bottom: 14px; }
+.nav > .buscador { display: none; margin: 0 0 12px; }
+.buscador.grande .bus-campo { height: 52px; padding: 0 18px; }
+.buscador.grande .bus-campo input { font-size: 16.5px; }
+/* las sugerencias */
+.bus-sug { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; min-width: 300px; max-height: min(72vh, 600px); overflow-y: auto; padding: 6px 0; background: #222327; border: 1px solid #34353b; border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.der .bus-sug { left: auto; width: 360px; }
+.bus-g { padding: 10px 16px 4px; color: var(--apagado); font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.bus-i { display: flex; align-items: center; gap: 12px; padding: 9px 16px; color: var(--texto-2); }
+.bus-i:hover, .bus-i.activo { background: var(--hover); }
+.bus-i .t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bus-i b { color: #dcdde1; font-size: 14.5px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.bus-i b mark { background: none; color: #fff; font-weight: 800; padding: 0; }
+.bus-i small { color: var(--apagado); font-size: 12.5px; }
+.bus-i small.x { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 1px; line-height: 1.4; }
+.bus-i small mark { background: none; color: #dcdde1; font-weight: 700; padding: 0; }
+.bus-i .dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.bus-i .av { width: 34px; height: 34px; font-size: 14px; }
+.bus-i .lupa { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(88, 101, 242, .16); color: #8f98ff; }
+.bus-i .lupa svg { width: 17px; height: 17px; }
+.bus-todo { margin-top: 4px; border-top: 1px solid var(--borde); padding-top: 11px; }
+.bus-todo b { color: #fff; }
+.bus-nada { padding: 12px 16px 8px; color: var(--apagado); font-size: 14px; }
+/* lo encontrado, marcado */
+mark { background: rgba(240, 178, 50, .26); color: #fff; border-radius: 3px; padding: 0 1px; }
+/* la pagina de resultados */
+.busca-cab { margin: 0 0 2px; }
+.pestanas .cuenta { margin-left: 7px; padding: 1px 8px; border-radius: 999px; background: var(--tarjeta-2); color: var(--texto-2); font-size: 12.5px; font-weight: 700; }
+.pestanas a.activa .cuenta { background: var(--acento); color: #fff; }
+.busca-filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: -2px 0 12px; }
+.busca-filtros .chip-sel { max-width: 260px; padding-top: 7px; padding-bottom: 7px; }
+.orden-b { display: inline-flex; padding: 3px; border: 1px solid var(--borde); border-radius: 999px; background: var(--tarjeta); }
+.orden-b a { padding: 5px 13px; border-radius: 999px; color: var(--apagado); font-size: 13.5px; font-weight: 700; }
+.orden-b a:hover { color: var(--texto-2); }
+.orden-b a.activa { background: var(--tarjeta-2); color: #fff; }
+.busca-n { margin: 0 0 12px; color: var(--apagado); font-size: 14px; }
+.res { margin-bottom: 12px; padding: 14px 18px 12px; background: var(--tarjeta); border: 1px solid #28292e; border-radius: 18px; }
+.res-cab { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.res-cab .av { width: 28px; height: 28px; font-size: 12px; }
+.res-cab .quien { font-size: 14px; }
+.res-cab .quien b { font-size: 14.5px; }
+.res-cab .h { color: var(--apagado); }
+.res-en { margin: 8px 0 0; color: var(--apagado); font-size: 14.5px; line-height: 1.35; }
+.res-tema { color: #fff; font-weight: 800; overflow-wrap: anywhere; }
+.res-tema:hover { text-decoration: underline; }
+.res-t { display: block; margin: 9px 0 4px; color: #fff; font-size: 18.5px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.res-t:hover { text-decoration: underline; }
+.res-x { display: block; margin: 4px 0 0; color: var(--texto-2); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.res-resp .res-x { margin-top: 9px; padding-left: 12px; border-left: 3px solid #3a3b42; }
+.res-pie { display: flex; gap: 16px; margin-top: 9px; color: var(--apagado); font-size: 13px; font-weight: 600; }
+.res-pie span { display: inline-flex; align-items: center; gap: 6px; }
+.res-pie svg { width: 16px; height: 16px; }
+.res-persona { padding: 12px 18px; }
+.res-persona .persona { border-top: 0; padding: 0; gap: 14px; }
+.res-persona .av.grande { width: 52px; height: 52px; font-size: 21px; }
+.res-persona .persona-t b { font-size: 16px; }
+.bus-art { display: none; }
+
+@media (max-width: 1100px) {
+  .nav > .buscador { display: block; }
+  .nav .bus-sug { right: auto; width: 360px; }
+  /* (la columna tiene su propio scroll, que cortaba las sugerencias: mientras se busca, sin cortar y por encima) */
+  .nav:focus-within { overflow: visible; z-index: 45; }
+}
+@media (max-width: 760px) {
+  .chips-m .chip-bus { padding: 7px 11px; color: var(--texto); }
+  .chip-bus svg { width: 17px; height: 17px; }
+  .bus-art { display: inline-flex; float: right; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px -6px 0 0; border-radius: 50%; color: var(--texto-2); }
+  .bus-art svg { width: 21px; height: 21px; }
+  /* la busqueda en toda la pantalla */
+  .con-bus-cel body { overflow: hidden; }
+  .bus-cel { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--fondo); }
+  .bus-cel-cab { display: flex; align-items: center; gap: 6px; padding: 10px 12px 10px 6px; border-bottom: 1px solid var(--borde); }
+  .bus-volver { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--texto); cursor: pointer; }
+  .bus-volver svg { width: 22px; height: 22px; }
+  .bus-cel .buscador { flex: 1; position: static; }
+  .bus-cel .bus-campo { height: 44px; }
+  .bus-cel .bus-sug { position: fixed; top: 65px; left: 0; right: 0; bottom: 0; width: auto; min-width: 0; max-height: none; padding: 4px 0 20px; border: 0; border-radius: 0; box-shadow: none; background: var(--fondo); }
+  .bus-cel .bus-i { padding: 11px 16px; }
+  /* los resultados */
+  .busca-cab { padding: 12px 12px 0; }
+  .busca-filtros, .busca-n { margin-left: 12px; margin-right: 12px; }
+  .busca-filtros { margin-top: 10px; }
+  .es-buscar .pestanas { margin-top: 12px; }
+  .pestanas .cuenta { margin-left: 5px; padding: 1px 6px; }
+  .res { margin: 0; padding: 14px 14px 12px; border: 0; border-bottom: 1px solid var(--borde); border-radius: 0; background: transparent; }
+  .res-t { font-size: 17.5px; }
+  .res .cat { display: none; }
+}

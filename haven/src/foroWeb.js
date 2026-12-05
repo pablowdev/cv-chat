@@ -25,6 +25,7 @@ const { getDb } = require('./database');
 const foro = require('./foro');
 const { votesFor } = require('./forumVotes');
 const { utcStamp } = require('./socketHandlers/helpers');
+const buscador = require('./foroBuscar');
 
 const TEMAS_POR_PAGINA = 20;
 const RESPUESTAS_POR_PAGINA = 40;
@@ -592,6 +593,7 @@ const I = {
   flecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
+  lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   lapiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
@@ -795,9 +797,20 @@ ${cuerpo}
 </html>`;
 }
 
+// El buscador (la caja; foroWeb.cliente.js le pone las sugerencias mientras se escribe). En la PC va arriba de la
+// columna de la derecha, como en X; en pantallas medianas (sin esa columna), arriba de la de la izquierda; en el celu,
+// la lupa de la fila de categorias (o de arriba de un tema) lo abre en toda la pantalla
+function buscadorHtml(q = '', clase = '') {
+  return `<form class="buscador${clase ? ' ' + clase : ''}" action="/buscar" method="get" role="search" data-buscador>
+    <label class="bus-campo">${I.lupa}<input type="search" name="q" value="${esc(q)}" placeholder="Buscar en el foro" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="Buscar en el foro"></label>
+    <div class="bus-sug" hidden></div>
+  </form>`;
+}
+
 // La columna de la izquierda: Inicio, Mis publicaciones (con la sesion) y las categorias
-function navHtml(foros, actual, { inicio = false, siguiendo = false } = {}) {
+function navHtml(foros, actual, { inicio = false, siguiendo = false, buscando = false } = {}) {
   return `<aside class="nav" aria-label="Secciones">
+    ${buscando ? '' : buscadorHtml('', 'en-nav')}
     <a class="item${inicio ? ' activo' : ''}" href="/">${I.casa}<span>Inicio</span></a>
     <a class="item solo-sesion${siguiendo ? ' activo' : ''}" href="/siguiendo" data-siguiendo${siguiendo ? '' : ' hidden'}>${I.gente}<span>Siguiendo</span></a>
     <a class="item solo-sesion" href="/" data-mias hidden>${I.yo}<span>Mis publicaciones</span></a>
@@ -809,15 +822,16 @@ function navHtml(foros, actual, { inicio = false, siguiendo = false } = {}) {
 // En el celu, las categorias son una fila de chips arriba del feed
 // ("Todas" se ve elegida solo en el inicio: en Siguiendo o en la pagina de una persona es la forma de volver al inicio)
 function chipsHtml(foros, actual, inicio = !actual) {
-  return `<nav class="chips-m" aria-label="Categorías"><a class="chip${inicio ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
+  return `<nav class="chips-m" aria-label="Categorías"><a class="chip chip-bus" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a><a class="chip${inicio ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
     `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
 }
 // El boton Seguir (de una persona con cuenta): foroWeb.cliente.js lo esconde si es uno mismo y pone "Siguiendo"
 const botonSeguir = (usuario, clase = '') => (usuario ? `<button class="btn-seguir${clase ? ' ' + clase : ''}" type="button" data-seguir="${esc(String(usuario).toLowerCase())}">Seguir</button>` : '');
-function derechaHtml(db, foros, porId, s) {
+function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
   const top = masComentados(db, foros);
   const gente = paraSeguir(db, foros);
   return `<aside class="der">
+    ${buscando ? '' : buscadorHtml('', 'en-der')}
     ${top.length ? `<div class="bloque"><h3>Los más comentados</h3>${top.map((t) => {
       const f = porId.get(t.channel_id);
       return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t">${esc(tituloDe(t))}</div><div class="trend-n">${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
@@ -905,6 +919,153 @@ ${autor ? '' : `<button class="fab" type="button" data-crear aria-label="Crear p
   });
 }
 
+// ── La busqueda (/buscar; lo que se encuentra lo da foroBuscar.js) ──
+const RESULTADOS_POR_PAGINA = 20;
+const TIPOS_BUSCA = ['temas', 'respuestas', 'personas'];
+// Los temas o las respuestas de esos ids, con quien los escribio (como en el feed)
+function filasPorIds(db, ids) {
+  if (!ids.length) return new Map();
+  return new Map(db.prepare(`SELECT m.id, m.thread_id, m.channel_id, m.title, m.content, m.created_at, m.closed, m.user_id,
+      ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario, ${RESPUESTAS} AS respuestas
+    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((r) => [r.id, r]));
+}
+// La direccion de una respuesta: la pagina del tema donde esta y su marca (#r<id>)
+function dirRespuesta(db, t, id) {
+  const antes = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ? AND (created_at < (SELECT created_at FROM messages WHERE id = ?) OR (created_at = (SELECT created_at FROM messages WHERE id = ?) AND id < ?))').get(t.id, id, id, id).n;
+  const pag = Math.floor(antes / RESPUESTAS_POR_PAGINA) + 1;
+  return `${dirTema(t)}${pag > 1 ? `?pagina=${pag}` : ''}#r${id}`;
+}
+const cuantosDe = (n, tipo) => `${num(n)} ${({ temas: ['tema', 'temas'], respuestas: ['respuesta', 'respuestas'], personas: ['persona', 'personas'] })[tipo][n === 1 ? 0 : 1]}`;
+
+// La pagina de lo encontrado: la caja grande, las pestañas Temas, Respuestas y Personas (con cuantos hay), la
+// categoria y el orden; de a RESULTADOS_POR_PAGINA (foroWeb.cliente.js trae las siguientes al bajar, como en el feed)
+function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevancia', pagina: pag = 1 }) {
+  const foros = forosPublicos(db);
+  const porId = new Map(foros.map((f) => [f.id, f]));
+  const f = cat ? foros.find((x) => x.slug === cat) || null : null;
+  const canales = (f ? [f] : foros).map((x) => x.id);
+  const enc = q ? buscador.encontrar(q, canales, orden) : { ws: [], temas: [], respuestas: [] };
+  const ws = enc.ws;
+  const gente = ws.length ? buscador.personas(db, canales, ws) : [];
+  const totales = { temas: enc.temas.length, respuestas: enc.respuestas.length, personas: gente.length };
+  const lista = tipo === 'personas' ? gente : enc[tipo];
+  const paginasN = Math.max(1, Math.ceil(lista.length / RESULTADOS_POR_PAGINA));
+  if (pag > paginasN) return null;
+  const parte = lista.slice((pag - 1) * RESULTADOS_POR_PAGINA, pag * RESULTADOS_POR_PAGINA);
+  const params = (o = {}) => {
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    const t = o.tipo || tipo, c = o.cat !== undefined ? o.cat : (f ? f.slug : ''), or = o.orden || orden;
+    if (t !== 'temas') p.set('tipo', t);
+    if (c) p.set('cat', c);
+    if (or !== 'relevancia') p.set('orden', or);
+    return p.toString();
+  };
+  const dirCon = (o) => '/buscar' + (params(o) ? '?' + params(o) : '');
+
+  let items = '';
+  if (tipo === 'temas' && parte.length) {
+    const filas = filasPorIds(db, parte.map((x) => x.d.id));
+    const votos = votesFor(db, 0, parte.map((x) => x.d.id));
+    items = parte.map(({ d }) => {
+      const t = filas.get(d.id);
+      if (!t) return '';
+      const fo = porId.get(d.canal);
+      const frag = buscador.fragmento(d, ws);
+      return `<article class="res" data-res="t${d.id}">
+  <div class="res-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'av'))}<span class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}<span class="h">· <time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></span></span>${categoria(fo)}</div>
+  <a class="res-t" href="${esc(dirTema(t))}">${buscador.tituloMarcado(d, ws) || esc(tituloDe(t))}</a>
+  ${frag ? `<a class="res-x" href="${esc(dirTema(t))}">${conEmojis(frag, s)}</a>` : ''}
+  <div class="res-pie"><span title="Respuestas">${I.com}${num(t.respuestas)}</span><span title="Me gusta">${I.mg}${num((votos.get(d.id) || {}).likes || 0)}</span></div>
+</article>`;
+    }).join('\n');
+  } else if (tipo === 'respuestas' && parte.length) {
+    const filas = filasPorIds(db, parte.map((x) => x.d.id));
+    const temas = filasPorIds(db, [...new Set(parte.map((x) => x.d.tema))]);
+    items = parte.map(({ d }) => {
+      const r = filas.get(d.id), t = temas.get(d.tema);
+      if (!r || !t) return '';
+      const fo = porId.get(d.canal);
+      return `<article class="res res-resp" data-res="r${d.id}">
+  <div class="res-cab">${quienEnlace(r, avatarHtml(r.avatar, r.autor, s, 'av'))}<span class="quien">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}<span class="h">respondió · <time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></span></span>${categoria(fo)}</div>
+  <div class="res-en">en <a class="res-tema" href="${esc(dirTema(t))}">${esc(tituloDe(t))}</a></div>
+  <a class="res-x" href="${esc(dirRespuesta(db, t, d.id))}">${conEmojis(buscador.fragmento(d, ws), s)}</a>
+</article>`;
+    }).join('\n');
+  } else if (tipo === 'personas' && parte.length) {
+    items = parte.map((g) => {
+      const u = String(g.username).toLowerCase();
+      return `<article class="res res-persona" data-res="u${g.id}"><div class="persona" data-persona="${esc(u)}">
+  <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s, 'av grande')}</a>
+  <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${buscador.marcar(g.nombre, buscador.normal(g.nombre), ws)}</b><span>@${esc(u)} · ${cuantosDe(g.temas, 'temas')} · ${num(g.mensajes)} ${g.mensajes === 1 ? 'mensaje' : 'mensajes'}</span></a>
+  ${botonSeguir(g.username)}
+</div></article>`;
+    }).join('\n');
+  }
+
+  const pestana = (t, txt) => `<a class="${tipo === t ? 'activa' : ''}" href="${esc(dirCon({ tipo: t }))}"${tipo === t ? ' aria-current="page"' : ''}>${txt}<span class="cuenta">${num(totales[t])}</span></a>`;
+  const filtros = q && ws.length && tipo !== 'personas' ? `<form class="busca-filtros" action="/buscar" method="get" data-filtros>
+    <input type="hidden" name="q" value="${esc(q)}">${tipo !== 'temas' ? `<input type="hidden" name="tipo" value="${esc(tipo)}">` : ''}${orden !== 'relevancia' ? `<input type="hidden" name="orden" value="${esc(orden)}">` : ''}
+    <select class="chip-sel" name="cat" aria-label="Categoría"><option value="">Todas las categorías</option>${foros.map((x) => `<option value="${esc(x.slug)}"${f && x.id === f.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+    <noscript><button class="btn-pub" type="submit">Filtrar</button></noscript>
+    <span class="orden-b" role="group" aria-label="Orden"><a class="${orden === 'relevancia' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'relevancia' }))}">Más relevantes</a><a class="${orden === 'nuevos' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'nuevos' }))}">Más nuevos</a></span>
+  </form>` : '';
+  const en = f ? ` en ${esc(f.nombre)}` : '';
+  let vacio = '';
+  if (!q) vacio = '<p class="vacio">Escribí qué querés buscar: busca en los títulos y los textos de los temas, en las respuestas y en las personas del foro.</p>';
+  else if (!ws.length) vacio = '<p class="vacio">Escribí al menos una palabra de dos letras.</p>';
+  else if (!items) {
+    const otro = TIPOS_BUSCA.find((x) => x !== tipo && totales[x]);
+    vacio = `<p class="vacio">No hay ${({ temas: 'temas', respuestas: 'respuestas', personas: 'personas' })[tipo]} con «${esc(q)}»${en}.${otro ? ` Hay ${cuantosDe(totales[otro], otro)}: <a class="lnk" href="${esc(dirCon({ tipo: otro }))}">ver</a>.` : ''}${f ? ` <a class="lnk" href="${esc(dirCon({ cat: '' }))}">Buscar en todas las categorías</a>.` : ''}</p>`;
+  }
+  return pagina(s, {
+    titulo: q ? `Buscar: ${q}` + (pag > 1 ? ` (página ${pag})` : '') : 'Buscar',
+    descripcion: 'Buscar en el foro de Círculo Vicioso.',
+    sinIndice: true,
+    datos: { vista: 'buscar', q, foros: foros.map((x) => ({ code: x.code, nombre: x.nombre, slug: x.slug, color: x.color })) },
+    clase: 'es-buscar',
+    cuerpo: `<div class="lay">
+  ${navHtml(foros, f, { buscando: true })}
+  <main class="centro">
+    <header class="busca-cab"><h1 class="oculto">Buscar en el foro</h1>${buscadorHtml(q, 'grande')}</header>
+    ${q && ws.length ? `<nav class="pestanas" aria-label="Qué buscar">${pestana('temas', 'Temas')}${pestana('respuestas', 'Respuestas')}${pestana('personas', 'Personas')}</nav>` : ''}
+    ${filtros}
+    ${items ? `<p class="busca-n">${cuantosDe(lista.length, tipo)} con «${esc(q)}»${en}</p>` : ''}
+    ${items || vacio}
+    ${paginas(pag, paginasN, '/buscar', params())}
+  </main>
+  ${derechaHtml(db, foros, porId, s, { buscando: true })}
+</div>
+<button class="fab" type="button" data-crear aria-label="Crear publicación">${I.mas}</button>`,
+  });
+}
+
+// Lo que se sugiere mientras se escribe: los temas (con lo buscado en el titulo primero), las personas y las
+// categorias; el HTML ya armado y escapado (los titulos con lo encontrado marcado)
+function sugerenciasDe(db, s, foros, q) {
+  const ws = buscador.palabras(q);
+  if (!ws.length) return { q, temas: [], personas: [], categorias: [], total: 0 };
+  const porId = new Map(foros.map((f) => [f.id, f]));
+  const canales = foros.map((f) => f.id);
+  const enc = buscador.encontrar(q, canales);
+  // (primero los que lo tienen en el titulo; si son pocos, hasta 3 con lo buscado en el texto, con un pedacito de ahi)
+  const conTitulo = enc.temas.filter(({ d }) => buscador.enTitulo(d, ws));
+  const enTexto = conTitulo.length >= 6 ? [] : enc.temas.filter(({ d }) => !buscador.enTitulo(d, ws)).slice(0, Math.min(3, 6 - conTitulo.length));
+  const temas = [...conTitulo.slice(0, 6), ...enTexto].map(({ d }) => {
+    const f = porId.get(d.canal);
+    return {
+      html: buscador.tituloMarcado(d, ws) || esc(d.titulo || 'Tema'), url: `/tema/${d.id}-${slug(d.titulo || 'Tema')}`, cat: f ? f.nombre : '', color: f ? f.color : '',
+      x: buscador.enTitulo(d, ws) ? '' : buscador.fragmento(d, ws, 90),
+    };
+  });
+  const personas = buscador.personas(db, canales, ws).slice(0, 3).map((g) => ({
+    html: buscador.marcar(g.nombre, buscador.normal(g.nombre), ws), usuario: String(g.username).toLowerCase(), url: dirUsuario(g.username), av: avatarHtml(g.avatar, g.nombre, s, 'av'),
+  }));
+  const categorias = foros.filter((f) => { const n = buscador.normal(f.nombre); return ws.every((w) => n.includes(w)); })
+    .slice(0, 3).map((f) => ({ nombre: f.nombre, url: '/' + f.slug, color: f.color }));
+  return { q, temas, personas, categorias, total: enc.temas.length + enc.respuestas.length };
+}
+
 // El indice del articulo: los titulos del texto (los h2, h3 y h4 de textoHtml) con un id para ir a cada uno
 function conIndice(html) {
   const indice = [];
@@ -946,6 +1107,7 @@ function derechaTemaHtml(db, s, t, f, foros, indice) {
   const mas = temasFeed(db, [f], { orden: 'activos' }).filas.filter((x) => x.id !== t.id).slice(0, 5);
   if (mas.length) bloques.push(`<div class="bloque"><h3>Más en ${esc(f.nombre)}</h3>${mas.map(temaCorto).join('')}</div>`);
   return `<aside class="der der-tema">
+    ${buscadorHtml('', 'en-der')}
     ${bloques.join('\n    ')}
     <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
   </aside>`;
@@ -1027,7 +1189,7 @@ function temaHtml(db, s, t, f, pag) {
     cuerpo: `<div class="lay-tema">
 ${navHtml(foros, f)}
 <main class="art">
-  <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a>
+  <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a>
   ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img src="${esc(tapa)}" alt=""></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
@@ -1231,6 +1393,47 @@ function router() {
       if (!html) return enviar(req, res, noEsta(req.cvforo), 404);
       enviar(req, res, html);
     } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
+  });
+
+  // La busqueda (foroBuscar.js): la pagina de lo encontrado y las sugerencias mientras se escribe. Con un limite por
+  // direccion (que nadie la use de mas); el indice se pone al dia antes de buscar
+  const pedidosBusca = new Map();
+  const demasiadas = (req, max) => {
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+    const ahora = Date.now();
+    const l = (pedidosBusca.get(ip) || []).filter((t) => ahora - t < 60000);
+    l.push(ahora);
+    if (pedidosBusca.size > 5000) pedidosBusca.clear();
+    pedidosBusca.set(ip, l);
+    return l.length > max;
+  };
+  const textoBuscado = (req) => (typeof req.query.q === 'string' ? req.query.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
+  r.get('/buscar/sugerencias', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (demasiadas(req, 120)) return res.status(429).json({ error: 'Muchas búsquedas seguidas. Esperá un momento.' });
+    try {
+      const base = db();
+      const foros = forosPublicos(base);
+      await buscador.alDia(base, foros);
+      res.json(sugerenciasDe(base, req.cvforo, foros, textoBuscado(req)));
+    } catch (err) { console.warn('[foro web] sugerencias:', err.message); res.status(500).json({ error: 'No se pudo buscar.' }); }
+  });
+  r.get('/buscar', async (req, res) => {
+    const s = req.cvforo;
+    if (demasiadas(req, 60)) {
+      res.set('Retry-After', '30');
+      return enviar(req, res, pagina(s, { titulo: 'Buscar', sinIndice: true, cuerpo: '<p class="vacio">Muchas búsquedas seguidas. Esperá un momento y probá de nuevo.</p>' }), 429);
+    }
+    const tipo = TIPOS_BUSCA.includes(req.query.tipo) ? req.query.tipo : 'temas';
+    const orden = req.query.orden === 'nuevos' ? 'nuevos' : 'relevancia';
+    const cat = typeof req.query.cat === 'string' ? req.query.cat.slice(0, 80) : '';
+    try {
+      const base = db();
+      await buscador.alDia(base, forosPublicos(base));
+      const html = buscarHtml(base, s, { q: textoBuscado(req), tipo, cat, orden, pagina: numeroPagina(req) });
+      if (!html) return enviar(req, res, noEsta(s), 404);
+      enviar(req, res, html);
+    } catch (err) { console.warn('[foro web] buscar:', err.message); res.status(500).end(); }
   });
 
   // El texto tal cual de un tema o una respuesta (para editarlo desde la web: foroWeb.cliente.js). Solo de lo que se ve

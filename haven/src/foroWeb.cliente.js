@@ -855,19 +855,21 @@
   function sinPaginas() {
     const centro = $('.centro');
     const nav = centro && $(':scope > .paginas', centro);
-    if (!nav || C.vista !== 'feed') return;
+    if (!nav || (C.vista !== 'feed' && C.vista !== 'buscar')) return;
     let sig = $('a[rel="next"]', nav);
     const fin = !sig;
     nav.hidden = true;
-    const ITEMS = ':scope > article.post';
-    const clave = (x) => x.getAttribute('data-tema');
+    // (en la busqueda, los resultados: temas, respuestas o personas)
+    const busca = C.vista === 'buscar';
+    const ITEMS = busca ? ':scope > article.res' : ':scope > article.post';
+    const clave = (x) => x.getAttribute(busca ? 'data-res' : 'data-tema');
     const vistos = new Set($$(ITEMS, centro).map(clave).filter(Boolean));
     const estado = el('div', { class: 'mas-feed', 'aria-live': 'polite' });
     nav.before(estado);
     let cargando = false, extra = 0;
     const alFinal = () => {
       estado.textContent = '';
-      estado.append(el('span', {}, 'No hay más publicaciones'), ' · ',
+      estado.append(el('span', {}, busca ? 'No hay más resultados' : 'No hay más publicaciones'), ' · ',
         el('button', { type: 'button', class: 'lnk', onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, 'Volver arriba'));
     };
     if (fin) { alFinal(); return; }
@@ -888,14 +890,14 @@
         for (const x of nuevos) estado.before(x);
         sig = c2 ? $(':scope > .paginas a[rel="next"]', c2) : null;
         extra++;
-        if (nuevos.length) conYo((yo) => { if (yo.conectado) marcarMios(nuevos); });
+        if (nuevos.length) conYo((yo) => { if (yo.conectado) { marcarMios(nuevos); if (busca && seguidos) marcarSeguidos(yo); } });
         if (!sig) alFinal(); else estado.textContent = '';
         cargando = false;
         return true;
       } catch {
         cargando = false;
         estado.textContent = '';
-        estado.append(el('span', {}, 'No se pudieron cargar más publicaciones. '), el('button', { type: 'button', class: 'lnk', onclick: () => cargar().then((ok) => { if (ok && cerca()) cargar(); }) }, 'Reintentar'));
+        estado.append(el('span', {}, busca ? 'No se pudieron cargar más resultados. ' : 'No se pudieron cargar más publicaciones. '), el('button', { type: 'button', class: 'lnk', onclick: () => cargar().then((ok) => { if (ok && cerca()) cargar(); }) }, 'Reintentar'));
         return false;
       }
     }
@@ -923,11 +925,118 @@
     }
   }
 
+  // ── El buscador (foroWeb.js buscadorHtml; lo que encuentra, foroBuscar.js) ──
+  // Mientras se escribe, las sugerencias (/buscar/sugerencias): temas, personas y categorias, con lo buscado marcado;
+  // con las flechas y Enter se elige una, y Enter solo (o "Buscar «...»") lleva a la pagina de resultados. En el celu,
+  // la lupa abre la busqueda en toda la pantalla (y "atras" la cierra)
+  const LUPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const escTxt = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function engancharBuscador(form) {
+    const input = $('input[name="q"]', form), caja = $('.bus-sug', form);
+    if (!input || !caja || form.__bus) return;
+    form.__bus = true;
+    let reloj = 0, pedido = 0, activo = -1;
+    const items = () => $$('.bus-i', caja);
+    const cerrar = () => { caja.hidden = true; activo = -1; for (const x of items()) x.classList.remove('activo'); };
+    const mover = (n) => {
+      const l = items();
+      if (!l.length) return;
+      activo = activo < 0 ? (n > 0 ? 0 : l.length - 1) : (activo + n + l.length) % l.length;
+      l.forEach((x, i) => x.classList.toggle('activo', i === activo));
+      l[activo].scrollIntoView({ block: 'nearest' });
+    };
+    function pintar(d, q) {
+      caja.textContent = '';
+      const grupo = (txt) => caja.append(el('div', { class: 'bus-g' }, txt));
+      if (d.temas.length) {
+        grupo('Temas');
+        for (const t of d.temas) caja.append(el('a', { class: 'bus-i', href: t.url }, el('span', { class: 'dot', style: '--c:' + t.color }), el('span', { class: 't' }, el('b', { html: t.html }), t.x ? el('small', { class: 'x', html: t.x }) : el('small', {}, t.cat))));
+      }
+      if (d.personas.length) {
+        grupo('Personas');
+        for (const p of d.personas) caja.append(el('a', { class: 'bus-i', href: p.url, html: p.av + '<span class="t"><b>' + p.html + '</b><small>@' + escTxt(p.usuario) + '</small></span>' }));
+      }
+      if (d.categorias.length) {
+        grupo('Categorías');
+        for (const c of d.categorias) caja.append(el('a', { class: 'bus-i', href: c.url }, el('span', { class: 'dot', style: '--c:' + c.color }), el('span', { class: 't' }, el('b', {}, c.nombre))));
+      }
+      if (!d.temas.length && !d.personas.length && !d.categorias.length) caja.append(el('div', { class: 'bus-nada' }, d.total ? 'Ningún título con eso: está en algunas respuestas.' : 'No hay nada con eso en el foro.'));
+      caja.append(el('a', { class: 'bus-i bus-todo', href: '/buscar?q=' + encodeURIComponent(q) }, el('span', { class: 'lupa', html: LUPA }), el('span', { class: 't' }, el('b', {}, 'Buscar «' + q + '»'), d.total ? el('small', {}, num(d.total) + (d.total === 1 ? ' resultado' : ' resultados') + ' en temas y respuestas') : null)));
+      activo = -1;
+      caja.hidden = false;
+    }
+    async function pedir(q) {
+      const n = ++pedido;
+      try {
+        const r = await fetch('/buscar/sugerencias?q=' + encodeURIComponent(q), { credentials: 'same-origin' });
+        const d = await r.json().catch(() => null);
+        if (n !== pedido || input.value.trim() !== q) return;
+        if (!r.ok || !d) { cerrar(); return; }
+        pintar(d, q);
+      } catch { /* sin conexion: sin sugerencias */ }
+    }
+    input.addEventListener('input', () => {
+      clearTimeout(reloj);
+      const q = input.value.trim();
+      if (q.length < 2) { pedido++; cerrar(); return; }
+      reloj = setTimeout(() => pedir(q), 150);
+    });
+    input.addEventListener('focus', () => { if (caja.childElementCount && input.value.trim().length >= 2) caja.hidden = false; });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && !caja.hidden) { e.preventDefault(); mover(1); }
+      else if (e.key === 'ArrowUp' && !caja.hidden) { e.preventDefault(); mover(-1); }
+      else if (e.key === 'Escape') { if (!caja.hidden) { e.stopPropagation(); cerrar(); } else if (form.closest('.bus-cel')) cerrarBusquedaCel(); else input.blur(); }
+      else if (e.key === 'Enter' && activo >= 0 && !caja.hidden) { const a = items()[activo]; if (a) { e.preventDefault(); location.href = a.href; } }
+    });
+    document.addEventListener('pointerdown', (e) => { if (!form.contains(e.target)) cerrar(); });
+    form.addEventListener('submit', (e) => { if (input.value.trim().length < 2) { e.preventDefault(); input.focus(); } });
+  }
+  let busCel = null;
+  function abrirBusquedaCel() {
+    if (!busCel) {
+      busCel = el('div', { class: 'bus-cel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Buscar en el foro' });
+      const volver = el('button', { type: 'button', class: 'bus-volver', 'aria-label': 'Volver', html: FLECHA });
+      const form = el('form', { class: 'buscador grande', action: '/buscar', method: 'get', role: 'search', 'data-buscador': '' });
+      form.innerHTML = '<label class="bus-campo">' + LUPA + '<input type="search" name="q" placeholder="Buscar en el foro" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="Buscar en el foro"></label><div class="bus-sug" hidden></div>';
+      busCel.append(el('div', { class: 'bus-cel-cab' }, volver, form));
+      document.body.append(busCel);
+      engancharBuscador(form);
+      volver.addEventListener('click', cerrarBusquedaCel);
+    }
+    busCel.hidden = false;
+    document.documentElement.classList.add('con-bus-cel');
+    try { history.pushState({ cvBusca: 1 }, ''); } catch { /* sin historial */ }
+    // (en el mismo toque, asi se abre el teclado)
+    $('input', busCel).focus();
+  }
+  function cerrarBusquedaCel() {
+    if (!busCel || busCel.hidden) return;
+    if (history.state && history.state.cvBusca) { history.back(); return; }
+    busCel.hidden = true;
+    document.documentElement.classList.remove('con-bus-cel');
+  }
+  addEventListener('popstate', () => { if (busCel && !busCel.hidden) { busCel.hidden = true; document.documentElement.classList.remove('con-bus-cel'); } });
+  function buscadores() {
+    for (const f of $$('[data-buscador]')) engancharBuscador(f);
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('[data-buscar-cel]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      abrirBusquedaCel();
+    });
+    // La categoria de los resultados: al elegirla, ya busca
+    for (const f of $$('[data-filtros]')) { const sel = $('select', f); if (sel) sel.addEventListener('change', () => f.submit()); }
+    // Sin nada buscado todavia: la caja lista para escribir
+    if (C.vista === 'buscar' && !C.q) { const i = $('.busca-cab input[name="q"]'); if (i) i.focus(); }
+  }
+
   compositor();
   responder();
   fijados();
   indice();
   sinPaginas();
+  buscadores();
   // Recien publicado: la direccion queda limpia (sin ?nuevo=1) y, si vino de "Crear publicación" de otra pagina, el cuadro
   try {
     const u = new URL(location.href);
