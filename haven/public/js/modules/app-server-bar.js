@@ -694,7 +694,12 @@ _placeHomeServer(list, home, selfIndex, selfUrl) {
   const separator = bar && bar.querySelector('.server-separator');
   if (!home || !bar || !separator) return;
   if (selfIndex < 0) {
-    if (home.parentNode !== bar || home.nextElementSibling !== separator) bar.insertBefore(home, separator);
+    // CV Chat: la columna va en su propio orden (orden-columna, cv-menu-celu.js: mensajes, su separador y despues el
+    // logo). Si el logo ya esta justo despues de ese separador, se queda: antes cada redibujo lo ponia antes del
+    // separador, orden-columna lo volvia, y el logo y la rayita se movian cada 30 s (el dueño, 5/12/2026)
+    const cvSep = bar.querySelector(':scope > .puente-pc-sep');
+    const enSuLugar = !!cvSep && home.parentNode === bar && home.previousElementSibling === cvSep;
+    if (!enSuLugar && (home.parentNode !== bar || home.nextElementSibling !== separator)) bar.insertBefore(home, separator);
     separator.hidden = false;
     home.removeAttribute('data-url');
     home.removeAttribute('draggable');
