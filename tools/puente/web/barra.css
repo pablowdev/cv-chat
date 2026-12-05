@@ -234,6 +234,8 @@ html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-b
   background: var(--cvb-panel); border-top: 1px solid var(--cvb-borde); transform: translateY(100%); transition: transform .2s ease-out; color: var(--cvb-texto); }
 .cvb-hoja.es-abierta .cvb-hoja-caja { transform: none; }
 .cvb-hoja-asa { width: 40px; height: 5px; margin: 2px auto 10px; border-radius: 3px; background: #3a3b41; }
+/* (la hoja se baja con el dedo, barra.js: arrastrable; la lista no arrastra la pagina de atras) */
+.cvb-hoja-caja { overscroll-behavior: contain; }
 .cvb-hoja-quien { display: flex; align-items: center; gap: 12px; padding: 6px 8px 12px; }
 .cvb-hoja-it { display: flex; align-items: center; gap: 14px; padding: 10px 8px; border-radius: 14px; color: var(--cvb-texto) !important; text-decoration: none !important; }
 .cvb-hoja-it:active, .cvb-hoja-it:hover, .cvb-hoja-it.es-actual { background: var(--cvb-panel-2); }

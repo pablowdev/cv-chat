@@ -587,11 +587,47 @@
     }
     hoja.appendChild(caja);
     hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarMas(); });
+    arrastrable(hoja, caja);
     document.body.appendChild(hoja);
     marcar(); // (en "Más" tambien se ve en que seccion se esta)
     requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
   }
   function cerrarMas() { if (hoja) { const h = hoja; hoja = null; h.classList.remove('es-abierta'); setTimeout(() => h.remove(), 200); } }
+  // Bajar la hoja con el dedo, como las demas hojas del chat (el dueño, 5/12/2026: "no anda bien la manija"): desde la
+  // manija y la parte de arriba siempre, y desde la lista cuando ya esta arriba de todo. Sigue al dedo; al soltar se
+  // cierra si se bajo bastante (un tercio) o rapido, y si no vuelve a su lugar
+  function arrastrable(h, caja) {
+    let y0 = null, x0 = 0, t0 = 0, dy = 0, activo = false, desdeArriba = false;
+    caja.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; activo = false;
+      const t = e.target instanceof Element ? e.target : null;
+      desdeArriba = y0 - caja.getBoundingClientRect().top < 64 || !!(t && t.closest('.cvb-hoja-asa, .cvb-hoja-quien'));
+    }, { passive: true });
+    caja.addEventListener('touchmove', (e) => {
+      if (y0 === null) return;
+      const y = e.touches[0].clientY, d = y - y0;
+      if (!activo) {
+        if (Math.abs(d) < 8) return;
+        // (de costado, para arriba, o la lista todavia puede subir: no es para la hoja)
+        if (Math.abs(e.touches[0].clientX - x0) > Math.abs(d) || d < 0 || (!desdeArriba && caja.scrollTop > 0)) { y0 = null; return; }
+        activo = true; y0 = y; t0 = Date.now(); caja.style.transition = 'none';
+      }
+      dy = Math.max(0, y - y0);
+      caja.style.transform = 'translateY(' + dy + 'px)';
+      h.style.background = 'rgba(0, 0, 0, ' + (0.55 * Math.max(0, 1 - dy / Math.max(1, caja.offsetHeight))).toFixed(3) + ')';
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const soltar = () => {
+      const era = activo, rapido = dy / Math.max(1, Date.now() - t0);
+      y0 = null; activo = false;
+      if (!era) return;
+      caja.style.transition = ''; caja.style.transform = ''; h.style.background = '';
+      if (dy > caja.offsetHeight / 3 || (rapido > 0.5 && dy > 24)) cerrarMas();
+    };
+    caja.addEventListener('touchend', soltar, { passive: true });
+    caja.addEventListener('touchcancel', soltar, { passive: true });
+  }
 
   // En el chat (compu): las monedas y la campanita del chat pasan a la barra (sus paneles son los del chat). En el
   // celular quedan donde estaban (arriba de la lista de canales): ahi no hay barra de arriba
