@@ -98,6 +98,7 @@ public class Lanzador extends ComponentActivity {
     private OnBackPressedCallback atras;
 
     private ValueCallback<Uri[]> archivos;
+    private WebChromeClient.FileChooserParams parametros; // (el pedido de archivos, mientras se pide el permiso de la camara)
     private Uri foto;
     private PermissionRequest pedidoWeb;
     private List<String> recursosWeb;
@@ -106,7 +107,7 @@ public class Lanzador extends ComponentActivity {
 
     private ActivityResultLauncher<Intent> elegir;
     private ActivityResultLauncher<String[]> permisosPagina;
-    private ActivityResultLauncher<String> permisoAvisos, permisoEscribir;
+    private ActivityResultLauncher<String> permisoAvisos, permisoEscribir, permisoCamara;
 
     // ── Arranque ──────────────────────────────────────────
 
@@ -177,6 +178,9 @@ public class Lanzador extends ComponentActivity {
             Consumer<Boolean> f = alPermisoEscribir;
             alPermisoEscribir = null;
             if (f != null) f.accept(ok);
+        });
+        permisoCamara = registerForActivityResult(new ActivityResultContracts.RequestPermission(), (ok) -> {
+            abrirSelector(ok);
         });
     }
 
@@ -652,6 +656,34 @@ public class Lanzador extends ComponentActivity {
     boolean elegirArchivos(ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
         if (archivos != null) archivos.onReceiveValue(null);
         archivos = cb;
+        parametros = p;
+        // La camara necesita su permiso (con el permiso declarado, Android no deja abrirla sin el): se pide en el momento,
+        // como hacia Chrome en la app de antes. Sin el permiso quedan la galeria y los archivos (1.1.1: antes la camara
+        // solo aparecia si ya se habia dado el permiso en una llamada)
+        if (esImagen(p) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            try {
+                permisoCamara.launch(Manifest.permission.CAMERA);
+                return true;
+            } catch (Exception e) {
+                // sigue sin la camara
+            }
+        }
+        return abrirSelector(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+    }
+
+    private static boolean esImagen(WebChromeClient.FileChooserParams p) {
+        String[] tipos = p.getAcceptTypes();
+        if (tipos == null || tipos.length == 0) return true;
+        for (String t : tipos) if (t == null || t.isEmpty() || t.startsWith("image/") || t.equals("*/*")) return true;
+        return false;
+    }
+
+    // conCamara: si se puede usar la camara. Con capture (el boton "Camara" del chat, cv-mas.js) la abre directo, como
+    // Chrome; si no, el selector de Android con la camara entre las opciones
+    private boolean abrirSelector(boolean conCamara) {
+        WebChromeClient.FileChooserParams p = parametros;
+        parametros = null;
+        if (archivos == null || p == null) return false;
         Intent elegirIntent;
         try {
             elegirIntent = p.createIntent();
@@ -659,35 +691,48 @@ public class Lanzador extends ComponentActivity {
             elegirIntent = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         }
         if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) elegirIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        boolean imagen = false;
-        String[] tipos = p.getAcceptTypes();
-        if (tipos == null || tipos.length == 0) imagen = true;
-        else for (String t : tipos) if (t == null || t.isEmpty() || t.startsWith("image/") || t.equals("*/*")) imagen = true;
-        Intent menu = Intent.createChooser(elegirIntent, getString(R.string.elegir_archivo));
         foto = null;
-        // Con la camara (si ya tiene el permiso: con el permiso declarado, Android no deja abrirla sin el)
-        if (imagen && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            try {
-                File dir = new File(getCacheDir(), "fotos");
-                if (!dir.exists()) dir.mkdirs();
-                File f = new File(dir, "foto-" + System.currentTimeMillis() + ".jpg");
-                foto = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
-                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, foto)
-                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                if (cam.resolveActivity(getPackageManager()) != null) menu.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
-                else foto = null;
-            } catch (Exception e) {
-                foto = null;
-            }
+        boolean imagen = esImagen(p);
+        Intent cam = conCamara && imagen ? intentCamara() : null;
+        Intent lanzar;
+        if (cam != null && p.isCaptureEnabled()) {
+            lanzar = cam;
+        } else {
+            lanzar = Intent.createChooser(elegirIntent, getString(R.string.elegir_archivo));
+            if (cam != null) lanzar.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
+            else if (imagen && p.isCaptureEnabled()) Toast.makeText(this, R.string.sin_permiso_camara, Toast.LENGTH_LONG).show();
         }
         try {
-            elegir.launch(menu);
+            elegir.launch(lanzar);
         } catch (Exception e) {
+            foto = null;
             archivos.onReceiveValue(null);
             archivos = null;
             return false;
         }
         return true;
+    }
+
+    // La camara del celular, con la foto en un archivo de la app (FileProvider). null si no hay camara
+    private Intent intentCamara() {
+        try {
+            File dir = new File(getCacheDir(), "fotos");
+            if (!dir.exists()) dir.mkdirs();
+            File f = new File(dir, "foto-" + System.currentTimeMillis() + ".jpg");
+            Uri u = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            List<ResolveInfo> apps = getPackageManager().queryIntentActivities(cam, PackageManager.MATCH_DEFAULT_ONLY);
+            if (apps.isEmpty()) return null;
+            // (si la abre el selector de Android, cada app de camara necesita el permiso para escribir la foto)
+            for (ResolveInfo ri : apps) {
+                grantUriPermission(ri.activityInfo.packageName, u, Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            foto = u;
+            return cam;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void archivosElegidos(int resultado, Intent datos) {

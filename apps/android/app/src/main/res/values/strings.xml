@@ -24,5 +24,6 @@
     <string name="descarga_fallo">No se pudo guardar el archivo</string>
     <string name="sin_app">No hay ninguna app para abrir esto</string>
     <string name="elegir_archivo">Elegir archivo</string>
+    <string name="sin_permiso_camara">Para sacar fotos, dale permiso de cámara a CV Chat en los ajustes de Android</string>
     <string name="compartir">Compartir</string>
 </resources>
