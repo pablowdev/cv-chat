@@ -210,6 +210,9 @@ cvTemprano('solicitudes', function () {
   function cerrarLista() { const c = byId('puente-solicitudes-caja'); if (c) c.remove(); }
   function abrirLista() {
     cerrarLista();
+    // En el celular la fila esta en el panel de la izquierda, que queda encima de la lista: el panel se corre solo
+    // (el dueño, 5/12/2026: "deberia correrse solo el panel de la izquierda al tocar ahi")
+    try { if (byId('app-body')?.classList.contains('mobile-sidebar-open')) window.app?._closeMobilePanels?.(); } catch { /* sigue */ }
     const fondo = el('div', 'puente-sol-fondo'); fondo.id = 'puente-solicitudes-caja';
     const caja = el('div', 'puente-sol-caja');
     fondo.appendChild(caja);

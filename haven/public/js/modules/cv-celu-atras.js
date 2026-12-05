@@ -27,6 +27,7 @@ cvTemprano('atras-celu', function () {
     [() => byId('puente-who-sheet'), () => { byId('puente-who-sheet')?.remove(); byId('puente-who-backdrop')?.remove(); }], // quien reacciono
     [() => shown(byId('image-lightbox')), (app) => app._closeLightbox ? app._closeLightbox() : (byId('image-lightbox').style.display = 'none')],
     [() => byId('puente-tema-hoja'), () => { byId('puente-tema-hoja')?.remove(); byId('puente-tema-fondo')?.remove(); }],
+    [() => byId('puente-solicitudes-caja'), () => byId('puente-solicitudes-caja').remove()], // solicitudes de mensajes (cv-final.js)
     [() => byId('puente-perfil-capa'), () => byId('puente-perfil-capa').remove()],
     [() => byId('puente-invitar-capa'), () => byId('puente-invitar-capa').remove()],
     [() => byId('puente-historia-capa'), () => byId('puente-historia-capa').remove()],
