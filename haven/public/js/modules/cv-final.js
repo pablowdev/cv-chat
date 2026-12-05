@@ -196,30 +196,82 @@ cvTemprano('solicitudes', function () {
   }
 
   // ── Señales para decidir ──
-  function senales(s) {
+  function senalesPartes(s) {
     const x = s.senales || {};
     const partes = [];
     if (x.dias != null) partes.push(x.dias < 1 ? 'Cuenta creada hoy' : x.dias === 1 ? 'Cuenta de 1 día' : x.dias < 60 ? `Cuenta de ${x.dias} días` : `Cuenta de ${Math.round(x.dias / 30)} meses`);
     if (x.discord) partes.push('Discord unido');
     if (x.foro) partes.push('Foro unido');
     partes.push(x.activo ? `Activo ${x.activo} ${x.activo === 1 ? 'día' : 'días'} en el club` : 'Todavía no participó en el club');
-    return partes.join(' · ');
+    return partes;
   }
+  const senales = (s) => senalesPartes(s).join(' · ');
 
   // ── La lista de solicitudes ──
+  // Una ventana en la PC; en el celular, una hoja que sube desde abajo, como "Más", y se baja con el dedo (el dueño eligio
+  // este diseño el 5/12/2026, con los colores de CV Chat)
+  const celu = () => matchMedia('(max-width: 768px)').matches;
   function cerrarLista() { const c = byId('puente-solicitudes-caja'); if (c) c.remove(); }
+  // (cerrarla a mano: la hoja baja y el fondo se apaga)
+  function cerrarListaSuave() {
+    const c = byId('puente-solicitudes-caja');
+    if (!c) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { c.remove(); return; }
+    c.id = ''; c.classList.add('puente-sol-saliendo');
+    const k = c.querySelector('.puente-sol-caja');
+    if (k && celu()) { k.style.transition = 'transform .18s ease-in'; k.style.transform = 'translateY(100%)'; }
+    setTimeout(() => c.remove(), 200);
+  }
+  // Bajar la hoja con el dedo, como "Más" (barra.js): desde la manija y la parte de arriba siempre, y desde la lista
+  // cuando ya esta arriba de todo. Sigue al dedo; al soltar se cierra si se bajo un tercio o rapido, y si no vuelve
+  function arrastrable(caja) {
+    let y0 = null, x0 = 0, t0 = 0, dy = 0, activo = false, desdeArriba = false;
+    caja.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || !celu()) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; activo = false;
+      const t = e.target instanceof Element ? e.target : null;
+      desdeArriba = y0 - caja.getBoundingClientRect().top < 64 || !!(t && t.closest('.puente-sol-asa, .puente-sol-cab'));
+    }, { passive: true });
+    caja.addEventListener('touchmove', (e) => {
+      if (y0 === null) return;
+      const y = e.touches[0].clientY, d = y - y0;
+      if (!activo) {
+        if (Math.abs(d) < 8) return;
+        // (de costado, para arriba, o la lista todavia puede subir: no es para la hoja)
+        if (Math.abs(e.touches[0].clientX - x0) > Math.abs(d) || d < 0 || (!desdeArriba && caja.scrollTop > 0)) { y0 = null; return; }
+        activo = true; y0 = y; t0 = Date.now(); caja.style.transition = 'none'; caja.style.animation = 'none';
+      }
+      dy = Math.max(0, y - y0);
+      caja.style.transform = 'translateY(' + dy + 'px)';
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    const soltar = () => {
+      const era = activo, rapido = dy / Math.max(1, Date.now() - t0);
+      y0 = null; activo = false;
+      if (!era) return;
+      caja.style.transition = '';
+      if (dy > caja.offsetHeight / 3 || (rapido > 0.5 && dy > 24)) cerrarListaSuave(); else caja.style.transform = '';
+    };
+    caja.addEventListener('touchend', soltar, { passive: true });
+    caja.addEventListener('touchcancel', soltar, { passive: true });
+  }
   function abrirLista() {
+    const yaEstaba = !!byId('puente-solicitudes-caja');
     cerrarLista();
-    // En el celular la fila esta en el panel de la izquierda, que queda encima de la lista: el panel se corre solo
+    // En el celular la fila esta en el panel de la izquierda: el panel se corre solo
     // (el dueño, 5/12/2026: "deberia correrse solo el panel de la izquierda al tocar ahi")
     try { if (byId('app-body')?.classList.contains('mobile-sidebar-open')) window.app?._closeMobilePanels?.(); } catch { /* sigue */ }
-    const fondo = el('div', 'puente-sol-fondo'); fondo.id = 'puente-solicitudes-caja';
+    // (si ya estaba abierta y se vuelve a armar, sin volver a subir)
+    const fondo = el('div', 'puente-sol-fondo' + (yaEstaba ? ' puente-sol-quieta' : '')); fondo.id = 'puente-solicitudes-caja';
     const caja = el('div', 'puente-sol-caja');
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-label', 'Solicitudes de mensajes');
     fondo.appendChild(caja);
-    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarLista(); });
+    fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarListaSuave(); });
+    caja.appendChild(el('div', 'puente-sol-asa'));
     const cab = el('div', 'puente-sol-cab');
+    cab.appendChild(el('span', 'puente-sol-cab-ico', '📨'));
     cab.appendChild(el('div', 'puente-sol-titulo', 'Solicitudes de mensajes'));
-    const x = el('button', 'puente-sol-x', '×'); x.type = 'button'; x.title = 'Cerrar'; x.addEventListener('click', cerrarLista);
+    const x = el('button', 'puente-sol-x', '×'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrarListaSuave);
     cab.appendChild(x);
     caja.appendChild(cab);
     caja.appendChild(el('div', 'puente-sol-nota', 'Gente con la que todavía no hablaste. No te avisan ni suenan hasta que las aceptes, y quien escribe no sabe si las viste.'));
@@ -243,6 +295,7 @@ cvTemprano('solicitudes', function () {
       caja.appendChild(el('div', 'puente-sol-pie', 'Las que rechazaste o tienen más de 30 días no se muestran.'));
     }
     document.body.appendChild(fondo);
+    arrastrable(caja);
   }
 
   // ── En la lista de la izquierda ──
@@ -263,11 +316,12 @@ cvTemprano('solicitudes', function () {
       fila.addEventListener('click', abrirLista);
       fila.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirLista(); } });
     }
-    const texto = `📨 Solicitudes de mensajes`;
+    // (como la fila de "CV Foro": el nombre, cuantas hay y el punto rosa)
     if (fila.dataset.n !== String(n)) {
+      const cuantas = n === 1 ? '1 nueva' : `${n} nuevas`;
       fila.textContent = '';
-      fila.appendChild(el('span', 'puente-sol-fila-txt', texto));
-      fila.appendChild(el('span', 'puente-sol-fila-n', String(n)));
+      fila.append(el('span', 'puente-sol-fila-ico', '📨'), el('span', 'puente-sol-fila-txt', 'Solicitudes'), el('span', 'puente-sol-fila-sub', cuantas), el('span', 'puente-sol-fila-punto'));
+      fila.setAttribute('aria-label', `Solicitudes de mensajes: ${cuantas}`);
       fila.dataset.n = String(n);
     }
     if (list.firstElementChild !== fila) list.insertBefore(fila, list.firstChild);
@@ -293,14 +347,18 @@ cvTemprano('solicitudes', function () {
       if (s) {
         const nombre = (s.de && s.de.nombre) || 'Alguien';
         caja.appendChild(el('div', 'puente-sol-aviso-titulo', s.estado === 'rechazada' ? `Rechazaste la solicitud de ${nombre}` : `${nombre} quiere mandarte un mensaje`));
-        caja.appendChild(el('div', 'puente-sol-aviso-txt', senales(s)));
+        // (una tarjeta como las del club: los datos de la cuenta en etiquetas, Aceptar en rosa como "Entrar", Bloquear
+        // en rojo a la derecha y "Mostrar los mensajes" abajo, como enlace)
+        const chips = el('div', 'puente-sol-chips');
+        for (const p of senalesPartes(s)) chips.appendChild(el('span', 'puente-sol-chip', p));
+        caja.appendChild(chips);
         caja.appendChild(el('div', 'puente-sol-aviso-txt', 'No sabe si lo viste. Los links y las fotos se activan cuando aceptes; contestarle también acepta.'));
         const bts = el('div', 'puente-sol-aviso-bts');
         const b = (t, cls, fn) => { const x = el('button', 'puente-sol-btn ' + cls, t); x.type = 'button'; x.addEventListener('click', () => { x.disabled = true; fn(); }); bts.appendChild(x); };
-        if (!vistas.has(code)) b('Mostrar los mensajes', '', () => { vistas.add(code); pintarConversacion(); });
         b('Aceptar', 'puente-sol-si', () => responder(code, 'aceptar'));
         if (s.estado !== 'rechazada') b('Rechazar', '', () => responder(code, 'rechazar'));
         if (s.de && !bloqueado(s.de.id)) b('Bloquear', 'puente-sol-no', () => responder(code, 'bloquear'));
+        if (!vistas.has(code)) b('Mostrar los mensajes', 'puente-sol-ver', () => { vistas.add(code); pintarConversacion(); });
         caja.appendChild(bts);
       } else if (e) {
         caja.classList.add('puente-sol-aviso-chico');
@@ -377,32 +435,61 @@ cvTemprano('solicitudes', function () {
 
   const st = el('style');
   st.textContent = '#dm-list .dm-item.puente-dm-solicitud{display:none!important}'
-    + '.puente-sol-fila-lista{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px .5rem 6px;padding:.5rem .625rem;border-radius:.375rem;background:#232428;color:#dbdee1;font-size:.875rem;font-weight:600;cursor:pointer}'
-    + '.puente-sol-fila-lista:hover{background:#2e3035}'
-    + '.puente-sol-fila-n{background:#da373c;color:#fff;border-radius:10px;padding:0 7px;font-size:.75rem;line-height:1.25rem;min-width:1.25rem;text-align:center}'
-    + '.puente-sol-fondo{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}'
-    + '.puente-sol-caja{background:#1e1f22;color:#dbdee1;border-radius:10px;width:min(440px,100%);max-height:85vh;overflow:auto;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.5)}'
-    + '.puente-sol-cab{display:flex;align-items:center;justify-content:space-between}'
-    + '.puente-sol-titulo{font-size:1.05rem;font-weight:700}'
-    + '.puente-sol-x{background:none;border:0;color:#b5bac1;font-size:1.5rem;cursor:pointer;min-width:2.5rem;min-height:2.5rem}'
-    + '.puente-sol-nota,.puente-sol-pie{color:#949ba4;font-size:.8125rem;margin:6px 0 12px}'
-    + '.puente-sol-pie{margin:12px 0 0}'
-    + '.puente-sol-vacio{color:#949ba4;padding:16px 0;text-align:center}'
-    + '.puente-sol-fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2b2d31}'
-    + '.puente-sol-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#5865f2;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden}'
-    + '.puente-sol-av img{width:100%;height:100%;object-fit:cover}'
-    + '.puente-sol-txt{flex:1 1 auto;min-width:0}'
-    + '.puente-sol-nombre{font-weight:600}'
-    + '.puente-sol-senales,.puente-sol-cuantos{color:#949ba4;font-size:.8125rem}'
-    + '.puente-sol-btn{background:#2b2d31;color:#dbdee1;border:1px solid #3f4147;border-radius:4px;padding:6px 12px;font-size:.8125rem;cursor:pointer;min-height:2.25rem}'
-    + '.puente-sol-btn:hover{background:#35373c}.puente-sol-btn:disabled{opacity:.6}'
-    + '.puente-sol-btn.puente-sol-si{background:#248046;border-color:#248046;color:#fff}'
-    + '.puente-sol-btn.puente-sol-no{color:#f23f43}'
-    + '.puente-sol-aviso{margin:12px 16px;padding:12px 14px;border-radius:8px;background:#232428;border:1px solid #3f4147;color:#dbdee1}'
-    + '.puente-sol-aviso.puente-sol-aviso-chico{padding:8px 12px;border-left:3px solid #5865f2}'
-    + '.puente-sol-aviso-titulo{font-weight:700;margin-bottom:4px}'
-    + '.puente-sol-aviso-txt{color:#b5bac1;font-size:.8125rem;margin-top:2px}'
-    + '.puente-sol-aviso-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}'
+    // Con los colores de CV Chat (variables de css/cv-chat.css, asi siguen al tema elegido). El diseño lo eligio el dueño
+    // el 5/12/2026: la fila como "CV Foro", la lista como una hoja que sube desde abajo (en la PC, una ventana) y adentro
+    // de la conversacion una tarjeta como las del club
+    + 'html body .puente-sol-fila-lista{display:flex;align-items:center;gap:.625rem;margin:.5rem .5rem .375rem;padding:.625rem .75rem;background:var(--cv-fondo-232228);border-radius:.5rem;color:var(--cv-texto-fbfbfb);font-size:1rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+    + 'html body .puente-sol-fila-lista:hover{background:var(--cv-fondo-2b2a31)}'
+    + 'html body .puente-sol-fila-ico{font-size:1.125rem;line-height:1}'
+    + 'html body .puente-sol-fila-txt{flex:none;white-space:nowrap}'
+    + 'html body .puente-sol-fila-sub{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--cv-texto-dbdee1);font-size:.75rem;font-weight:400}'
+    + 'html body .puente-sol-fila-punto{flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--cv-fondo-ee2d6f)}'
+    + 'html body .puente-sol-fondo{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:var(--cv-fondo-000000-60);animation:puente-hoja-entra .14s ease-out;-webkit-tap-highlight-color:transparent}'
+    + 'html body .puente-sol-fondo.puente-sol-quieta{animation:none}'
+    + 'html body .puente-sol-fondo.puente-sol-saliendo{opacity:0;transition:opacity .18s ease-in;pointer-events:none}'
+    + 'html body .puente-sol-caja{display:flex;flex-direction:column;box-sizing:border-box;width:min(30rem,calc(100vw - 2rem));max-height:85vh;overflow:hidden auto;overscroll-behavior:contain;background:var(--cv-fondo-1a1a1e);border-radius:.75rem;color:var(--cv-texto-dbdee1);box-shadow:0 8px 32px var(--cv-sombra-000000-50)}'
+    + 'html body .puente-sol-asa{display:none}'
+    + 'html body .puente-sol-cab{display:flex;align-items:center;gap:.5rem;padding:.875rem 1rem;border-bottom:1px solid var(--cv-borde-2b2b30)}'
+    + 'html body .puente-sol-cab-ico{font-size:1.125rem;line-height:1}'
+    + 'html body .puente-sol-titulo{flex:1 1 auto;font-size:1.0625rem;font-weight:700;color:var(--cv-texto-f2f3f5)}'
+    + 'html body .puente-sol-x{flex:none;width:2rem;height:2rem;padding:0;border:0;border-radius:50%;background:transparent;color:var(--cv-texto-b5bac1);font:inherit;font-size:1.25rem;line-height:1;cursor:pointer}'
+    + 'html body .puente-sol-x:hover{background:var(--cv-fondo-2b2a31);color:var(--cv-texto-f2f3f5)}'
+    + 'html body .puente-sol-nota{margin:0;padding:.875rem 1rem .5rem;color:var(--cv-texto-949ba4);font-size:.8125rem;line-height:1.45}'
+    + 'html body .puente-sol-fila{display:flex;align-items:center;gap:.75rem;margin:.25rem .5rem;padding:.625rem .5rem;border-radius:.625rem}'
+    + 'html body .puente-sol-fila:hover{background:var(--cv-fondo-232228)}'
+    + 'html body .puente-sol-av{flex:0 0 2.75rem;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--cv-fondo-36353b);color:var(--cv-texto-f2f3f5);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden}'
+    + 'html body .puente-sol-av img{width:100%;height:100%;object-fit:cover}'
+    + 'html body .puente-sol-txt{flex:1 1 auto;min-width:0}'
+    + 'html body .puente-sol-nombre{font-size:.9375rem;font-weight:700;color:var(--cv-texto-f2f3f5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + 'html body .puente-sol-senales{margin-top:.125rem;color:var(--cv-texto-949ba4);font-size:.75rem;line-height:1.35}'
+    + 'html body .puente-sol-cuantos{margin-top:.125rem;color:var(--cv-texto-ee2d6f);font-size:.75rem;font-weight:600}'
+    + 'html body .puente-sol-pie{margin:0;padding:.5rem 1rem 1rem;color:var(--cv-texto-80848e);font-size:.75rem}'
+    + 'html body .puente-sol-vacio{padding:2rem 1rem;text-align:center;color:var(--cv-texto-949ba4)}'
+    + 'html body .puente-sol-btn{flex:none;min-height:0;padding:.5rem 1rem;border:0;border-radius:.375rem;background:var(--cv-fondo-36353b);color:var(--cv-texto-dbdee1);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}'
+    + 'html body .puente-sol-btn:hover{background:var(--cv-fondo-3a3940)}'
+    + 'html body .puente-sol-btn:disabled{opacity:.6;cursor:default}'
+    + 'html body .puente-sol-btn.puente-sol-si,html body .puente-sol-fila .puente-sol-btn{background:var(--cv-fondo-ee2d6f);color:var(--cv-sobre-acento-ffffff);font-weight:700}'
+    + 'html body .puente-sol-btn.puente-sol-si:hover,html body .puente-sol-fila .puente-sol-btn:hover{background:var(--cv-fondo-d4245f)}'
+    + 'html body .puente-sol-fila .puente-sol-btn{padding:.4375rem .875rem;font-size:.8125rem}'
+    + 'html body .puente-sol-btn.puente-sol-no{margin-left:auto;padding-left:.5rem;padding-right:.5rem;background:transparent;color:var(--cv-texto-f23f43)}'
+    + 'html body .puente-sol-btn.puente-sol-ver{flex:1 0 100%;padding:.375rem 0;background:transparent;color:var(--cv-texto-00a8fc);text-align:left}'
+    + 'html body .puente-sol-aviso{margin:.75rem 1rem;padding:1rem;border:1px solid var(--cv-borde-2f2e35);border-radius:.75rem;background:var(--cv-fondo-232328);color:var(--cv-texto-dbdee1)}'
+    + 'html body .puente-sol-aviso-titulo{margin-bottom:.5rem;font-size:1rem;font-weight:800;color:var(--cv-texto-f2f3f5)}'
+    + 'html body .puente-sol-chips{display:flex;flex-wrap:wrap;gap:.375rem}'
+    + 'html body .puente-sol-chip{padding:.1875rem .5rem;border-radius:1rem;background:var(--cv-fondo-2b2a31);color:var(--cv-texto-b5bac1);font-size:.75rem;white-space:nowrap}'
+    + 'html body .puente-sol-aviso-txt{margin-top:.375rem;color:var(--cv-texto-949ba4);font-size:.8125rem;line-height:1.45}'
+    + 'html body .puente-sol-aviso-bts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.875rem}'
+    + 'html body .puente-sol-aviso.puente-sol-aviso-chico{padding:.625rem .875rem;border:0;border-left:3px solid var(--cv-borde-ee2d6f);border-radius:.5rem;background:var(--cv-fondo-232228)}'
+    + 'html body .puente-sol-aviso.puente-sol-aviso-chico .puente-sol-aviso-txt{margin:0;color:var(--cv-texto-b5bac1)}'
+    + '@keyframes puente-sol-sube{from{transform:translateY(100%)}to{transform:none}}'
+    + '@media (max-width:768px){'
+    + 'html body .puente-sol-fondo{align-items:flex-end}'
+    + 'html body .puente-sol-caja{width:100%;max-height:85vh;max-height:85dvh;border-radius:1.375rem 1.375rem 0 0;padding-bottom:calc(.5rem + env(safe-area-inset-bottom,0px));box-shadow:none;animation:puente-sol-sube .2s ease-out}'
+    + 'html body .puente-sol-quieta .puente-sol-caja{animation:none}'
+    + 'html body .puente-sol-asa{display:block;flex:none;width:2.5rem;height:.3125rem;margin:.5rem auto 0;border-radius:3px;background:var(--cv-fondo-3a3a40)}'
+    + 'html body .puente-sol-cab{padding-top:.5rem;border-bottom:0}'
+    + '}'
+    + '@media (prefers-reduced-motion:reduce){html body .puente-sol-fondo,html body .puente-sol-caja{animation:none!important;transition:none!important}}'
     + '#messages.puente-sol-tapada [data-msg-id] .message-content,#messages.puente-sol-tapada [data-msg-id] .message-attachments{filter:blur(7px);user-select:none;pointer-events:none}'
     + '#messages.puente-sol-activa [data-msg-id] .message-content a{pointer-events:none;color:inherit;text-decoration:none}'
     + '#messages.puente-sol-activa [data-msg-id] .message-content img:not(.emoji):not(.custom-emoji),#messages.puente-sol-activa [data-msg-id] video,#messages.puente-sol-activa [data-msg-id] .link-preview,#messages.puente-sol-activa [data-msg-id] .message-image{display:none!important}'

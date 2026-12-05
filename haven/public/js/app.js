@@ -144,7 +144,7 @@ import './modules/cv-foro-app.js?v=cv1fd6bc';
 import './modules/cv-varios-2.js?v=cv93f215';
 import './modules/cv-club-2.js?v=cv511453';
 import './modules/cv-cotizaciones.js?v=cv1';
-import './modules/cv-final.js?v=cv7f8bc4';
+import './modules/cv-final.js?v=cvafe315';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
