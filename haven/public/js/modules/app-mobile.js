@@ -45,6 +45,13 @@ _setupMobile() {
   let touchStartX = 0;
   let touchStartY = 0;
   const SWIPE_THRESHOLD = 60;
+  // CV Chat: con una hoja abierta (emojis, GIFs y pegatinas, cv-hojas.js; una ventana; el "Mas" de la barra de CV) el
+  // deslizamiento desde el borde no abre los paneles: quedaban encimados (el dueño, 5/12/2026). Primero se cierra la
+  // hoja, tocando afuera o con atras
+  const visible = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+  const hojaAbierta = () => visible(document.getElementById('emoji-picker')) || visible(document.getElementById('gif-picker'))
+    || !!document.getElementById('puente-emoji-backdrop') || !!document.getElementById('puente-gif-backdrop')
+    || !!document.querySelector('.cvb-hoja') || [...document.querySelectorAll('.modal-overlay')].some(visible);
 
   document.addEventListener('touchstart', (e) => {
     touchStartX = e.touches[0].clientX;
@@ -58,12 +65,14 @@ _setupMobile() {
     if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return;
 
     if (dx > 0 && touchStartX < 40) {
-      // Swipe right from left edge → open left sidebar
+      // Swipe right from left edge → open left sidebar (CV Chat: not over an open sheet)
+      if (hojaAbierta()) return;
       appBody.classList.add('mobile-sidebar-open');
       appBody.classList.remove('mobile-right-open');
       overlay.classList.add('active');
     } else if (dx < 0 && touchStartX > window.innerWidth - 40) {
-      // Swipe left from right edge → open right sidebar
+      // Swipe left from right edge → open right sidebar (CV Chat: not over an open sheet)
+      if (hojaAbierta()) return;
       appBody.classList.add('mobile-right-open');
       appBody.classList.remove('mobile-sidebar-open');
       overlay.classList.add('active');
