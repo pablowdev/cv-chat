@@ -487,6 +487,20 @@ cvTemprano('atajos', function () {
     if (a.tipo === 'canal') { const c = canal(a.code); return c ? { nombre: '#' + c.name, letras: '#' + String(c.name || '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) } : null; }
     const p = PARTES[a.tipo]; return p ? { nombre: p.nombre, ico: p.ico } : null;
   }
+  // Como se ve un atajo (si cambia, se rehace; si no, se deja como esta)
+  const caraDe = (d) => JSON.stringify([d.nombre || '', d.img || '', d.ico || '', d.letras || '', d.fondo || '']);
+  // El numerito de gente adentro (juegos) y el titulo, cambiando solo lo que hace falta
+  function ponerGente(n, a, d) {
+    const g = a.tipo === 'juego' ? gente[a.id] | 0 : 0;
+    let c = n.querySelector('.puente-at-n');
+    const titulo = g > 0 ? d.nombre + ' · ' + g + (g === 1 ? ' persona adentro' : ' personas adentro') : d.nombre;
+    if (g > 0) {
+      const txt = g > 99 ? '99+' : String(g);
+      if (!c) { c = el('span', 'puente-at-n'); n.append(c); }
+      if (c.textContent !== txt) c.textContent = txt;
+    } else if (c) c.remove();
+    if (n.title !== titulo) n.title = titulo;
+  }
   function pintarDentro(n, d) {
     if (d.img) {
       const im = el('img'); im.alt = ''; im.draggable = false;
@@ -612,9 +626,9 @@ cvTemprano('atajos', function () {
     const n = el(cls === 'server-icon' ? 'div' : 'button', cls + ' puente-at puente-at-x-item');
     if (n.tagName === 'BUTTON') n.type = 'button';
     n.title = d.nombre; n.setAttribute('aria-label', d.nombre); n.setAttribute('role', 'button'); n.tabIndex = 0;
+    n.dataset.clave = claveDe(a); n.dataset.cara = caraDe(d);
     pintarDentro(n, d);
-    const g = a.tipo === 'juego' ? gente[a.id] | 0 : 0;
-    if (g > 0) { const c = el('span', 'puente-at-n', g > 99 ? '99+' : String(g)); n.append(c); n.title = d.nombre + ' · ' + g + (g === 1 ? ' persona adentro' : ' personas adentro'); }
+    ponerGente(n, a, d);
     n.addEventListener('click', (e) => { e.stopPropagation(); if (n.dataset.largo) { delete n.dataset.largo; return; } abrir(a); });
     n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(a); } });
     n.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); menu(a, e.clientX, e.clientY); });
@@ -640,11 +654,21 @@ cvTemprano('atajos', function () {
     return n;
   }
 
-  // Pinta los atajos en las dos columnas, despues del ultimo icono fijo
+  // Pinta los atajos en las dos columnas, despues del ultimo icono fijo. Si ya estan (los mismos, en orden y en su
+  // lugar), solo cambian los numeritos de gente: rehacerlos cada 30 s (cargar) hacia parpadear la columna en Chrome, y
+  // ademas Haven y el orden de la columna movian el logo del club (el dueño, 5/12/2026)
   function pintarEn(barra, despuesDe, cls, sepCls) {
     if (!barra) return;
-    for (const v of barra.querySelectorAll('.puente-at-x-item, .puente-at-sep')) v.remove();
     const ancla = despuesDe.map((s) => barra.querySelector(s)).find(Boolean);
+    const quiero = atajos.map((a) => [a, datosDe(a)]).filter((p) => p[1]);
+    const hay = [...barra.querySelectorAll('.puente-at-x-item:not(.puente-at-mas)')];
+    const fila = [barra.querySelector('.puente-at-sep'), ...hay, barra.querySelector('.puente-at-mas')];
+    const enSuLugar = !!ancla && fila.every(Boolean) && barra.querySelectorAll('.puente-at-sep').length === 1
+      && barra.querySelectorAll('.puente-at-mas').length === 1 && ancla.nextElementSibling === fila[0]
+      && fila.every((n, i) => i === fila.length - 1 || n.nextElementSibling === fila[i + 1])
+      && hay.length === quiero.length && hay.every((n, i) => n.dataset.clave === claveDe(quiero[i][0]) && n.dataset.cara === caraDe(quiero[i][1]));
+    if (enSuLugar) { hay.forEach((n, i) => ponerGente(n, quiero[i][0], quiero[i][1])); return; }
+    for (const v of barra.querySelectorAll('.puente-at-x-item, .puente-at-sep')) v.remove();
     if (!ancla) return;
     const sep = el('div', sepCls + ' puente-at-sep');
     const lista = [sep];
