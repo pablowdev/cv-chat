@@ -74,30 +74,38 @@ cvTemprano('club', function () {
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
     tarjeta.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) return; abrirHoy(); });
     tarjeta.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirHoy(); });
-    // Lo nuevo en CV Foro (la unificacion: el foro en el chat): los temas con movimiento; tocar uno lo abre aca mismo
-    foroNuevo = el('div', 'puente-foro-nuevo'); foroNuevo.hidden = true;
-    arriba.append(fila, tarjeta, foroNuevo);
+    // CV Foro, en una linea como la Guia (el dueño, 5/12/2026: la tarjeta con los temas cargaba mucho el menu): cuantos
+    // temas tienen movimiento desde la ultima vez que se abrio el foro en este dispositivo (cv-foro-app.js lo anota) o,
+    // si no hay, el ultimo tema. Tocarla abre el foro aca mismo
+    foroFila = el('button', 'puente-guia-fila puente-foro-fila');
+    foroFila.type = 'button'; foroFila.hidden = true;
+    foroFila.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
+    foroFila.addEventListener('click', () => { if (window.puenteForo) window.puenteForo.abrir(); });
+    arriba.append(fila, tarjeta, foroFila);
     pedirForo();
     setInterval(() => { if (document.visibilityState === 'visible') pedirForo(); }, 120e3);
+    document.addEventListener('cv-foro-visto', pintarForo);
   }
-  let foroNuevo = null;
+  let foroFila = null, foroTemas = null;
   function pedirForo() {
     fetch('/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-      if (!foroNuevo || !d || !Array.isArray(d.foro) || !d.foro.length) return;
-      foroNuevo.textContent = '';
-      const cab = el('div', 'pfn-cab');
-      const ver = el('button', 'pfn-ver', 'Ver todo ›'); ver.type = 'button';
-      ver.addEventListener('click', (e) => { e.stopPropagation(); if (window.puenteForo) window.puenteForo.abrir(); });
-      cab.append(el('span', 'pfn-t', 'Lo nuevo en CV Foro'), ver);
-      foroNuevo.append(cab);
-      for (const t of d.foro.slice(0, 3)) {
-        const a = el('a', 'pfn-tema'); a.href = t.url;
-        a.append(el('b', '', t.tema), el('span', '', [t.canal, t.respuestas ? num(t.respuestas) + (t.respuestas === 1 ? ' respuesta' : ' respuestas') : 'nuevo'].filter(Boolean).join(' · ')));
-        a.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); if (window.puenteForo) window.puenteForo.abrir(t.url); });
-        foroNuevo.append(a);
-      }
-      foroNuevo.hidden = false;
+      if (!foroFila || !d || !Array.isArray(d.foro) || !d.foro.length) return;
+      foroTemas = d.foro;
+      pintarForo();
     }).catch(() => {});
+  }
+  function pintarForo() {
+    if (!foroFila || !foroTemas) return;
+    // (la primera vez en este dispositivo: lo de los ultimos 3 dias)
+    let desde = 0; try { desde = Number(localStorage.getItem('cv_foro_visto')) || 0; } catch { /* sin almacenamiento */ }
+    if (!desde) desde = Date.now() - 3 * 864e5;
+    const nuevos = foroTemas.filter((t) => Number(t.ultimo) > desde).length;
+    foroFila.querySelector('.puente-guia-sub').textContent = nuevos
+      ? (nuevos >= foroTemas.length ? nuevos + '+ nuevos' : nuevos + (nuevos === 1 ? ' nuevo' : ' nuevos'))
+      : (foroTemas[0].tema || '');
+    foroFila.classList.toggle('puente-guia-nuevo', nuevos > 0);
+    foroFila.title = foroTemas[0].tema ? 'Lo último en CV Foro: ' + foroTemas[0].tema : 'CV Foro';
+    foroFila.hidden = false;
   }
 
   function foto(p, cls) {

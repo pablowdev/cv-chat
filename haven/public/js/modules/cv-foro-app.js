@@ -52,6 +52,8 @@ cvTemprano('foro', function () {
   function abrir(ruta, moderar) {
     let delForo = !ruta || (typeof ruta === 'string' && ruta.startsWith('/'));
     if (ruta && /^https:\/\//.test(ruta)) { try { delForo = new URL(ruta).origin === FORO; } catch { delForo = false; } }
+    // (lo nuevo del foro en el menu, cv-club.js: desde ahora cuenta como visto en este dispositivo)
+    if (delForo) { try { localStorage.setItem('cv_foro_visto', String(Date.now())); document.dispatchEvent(new CustomEvent('cv-foro-visto')); } catch { /* sin almacenamiento */ } }
     if (delForo && moderar === true && nativo()) {
       if (abierto()) cerrar();
       try { if (window.puenteJuegos && window.puenteJuegos.abierto()) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }

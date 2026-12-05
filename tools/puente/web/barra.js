@@ -146,7 +146,18 @@
     });
   }
   // Las marcas de la seccion de ahora (cambia adentro del chat)
+  // En el celular, adentro del chat: si se esta en una conversacion (no en el foro, los juegos o el Marketplace de adentro)
+  // y si el menu de la izquierda esta abierto. Con eso barra.css esconde la barra de abajo en la conversacion y la muestra
+  // con el menu (html.cvb-en-charla, cvb-panel-abierto)
+  function charla() {
+    if (!enApp) return;
+    const h = document.documentElement, cuerpo = document.getElementById('app-body');
+    const en = appActual() === 'chat', abierto = !!(cuerpo && cuerpo.classList.contains('mobile-sidebar-open'));
+    if (h.classList.contains('cvb-en-charla') !== en) h.classList.toggle('cvb-en-charla', en);
+    if (h.classList.contains('cvb-panel-abierto') !== abierto) h.classList.toggle('cvb-panel-abierto', abierto);
+  }
   function marcar() {
+    charla();
     const act = actualDe();
     document.querySelectorAll('[data-cvb-sec]').forEach((a) => {
       const si = a.getAttribute('data-cvb-sec') === act || (act && a.getAttribute('data-cvb-sec') === 'mas' && !SECCIONES.some((s) => s.abajo && s.id === act) && act !== 'chat' && act !== 'inicio');
@@ -677,6 +688,10 @@
         try { document.dispatchEvent(new CustomEvent('cv-yo', { detail: window.__cvYo })); } catch { /* nada */ }
       });
     if (enApp) {
+      // (abrir y cerrar el menu de la izquierda: la barra de abajo sube y baja con el en ese momento, barra.css)
+      const cuerpo = document.getElementById('app-body');
+      if (cuerpo) new MutationObserver(charla).observe(cuerpo, { attributes: true, attributeFilter: ['class'] });
+      charla();
       // (lo que se ve adentro del chat cambia sin que la barra se entere: se mira seguido, es barato)
       setInterval(() => {
         marcar(); traerDelChat();

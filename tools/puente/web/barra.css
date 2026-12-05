@@ -201,6 +201,14 @@ html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-b
   html.cvb-app .sidebar, html.cvb-app .right-sidebar { bottom: var(--cvb-abajo) !important; }
   html.cvb-con-abajo.cvb-jugando { --cvb-abajo: 0px; }
   html.cvb-jugando .cvb-abajo { display: none; }
+  /* En una conversacion del chat (html.cvb-en-charla, barra.js) no va la barra: abajo queda el cuadro de escribir, como en
+     Discord. Aparece al abrir el menu de la izquierda (html.cvb-panel-abierto), subiendo con el, y baja al cerrarlo; la
+     conversacion de atras no se mueve (no cambia de alto). El menu termina arriba de la barra */
+  html.cvb-con-abajo.cvb-en-charla { --cvb-abajo: 0px; }
+  html.cvb-en-charla .cvb-abajo { height: calc(58px + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); visibility: hidden;
+    transition: transform .22s ease, visibility 0s linear .22s; }
+  html.cvb-en-charla.cvb-panel-abierto .cvb-abajo { transform: none; visibility: visible; transition: transform .22s ease; }
+  html.cvb-app.cvb-en-charla .sidebar { bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important; }
 
   .cvb-abajo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100000; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--cvb-abajo);
     padding: 0 4px env(safe-area-inset-bottom, 0px); background: rgba(17, 18, 20, .97); border-top: 1px solid var(--cvb-borde);
