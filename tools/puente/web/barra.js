@@ -123,9 +123,23 @@
     }
     setTimeout(marcar, 60);
   }
-  // Un enlace de la barra: en el chat se abre ahi mismo; en la web, es un enlace comun
+  // Adelantarse a un enlace de la barra (al pasar el mouse o apoyar el dedo): la conexion con ese sitio y, si ese sitio
+  // deja traerla desde otro (la web, el Marketplace, los juegos y el podcast; el chat y el foro solo desde el suyo), la
+  // pagina misma. Una sola vez cada una; nada con "ahorro de datos" o 2G
+  const traidas = new Set();
+  const SE_TRAEN = [WEB, MK, JUEGOS, PODCAST];
+  const conexionLenta = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))); };
+  const poner = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+  function traer(href) {
+    if (!href || conexionLenta()) return;
+    let u; try { u = new URL(href, location.href); } catch { return; }
+    if (u.href.split('#')[0] === location.href.split('#')[0]) return;
+    if (u.origin !== location.origin && !traidas.has(u.origin)) { traidas.add(u.origin); poner('preconnect', u.origin); }
+    if ((u.origin === location.origin || SE_TRAEN.includes(u.origin)) && !traidas.has(u.href)) { traidas.add(u.href); poner('prefetch', u.href); }
+  }
+  // Un enlace de la barra: en el chat se abre ahi mismo; en la web, es un enlace comun (y se trae de antemano)
   function seccionClic(a, id) {
-    if (!enApp) return;
+    if (!enApp) { for (const ev of ['pointerenter', 'touchstart', 'focus']) a.addEventListener(ev, () => traer(a.href), { passive: true, once: true }); return; }
     a.addEventListener('click', (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault(); irEnApp(id);
@@ -479,7 +493,7 @@
     const inner = el('div', 'cvb-in');
     // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)
     const marca = el('a', 'cvb-marca'); marca.href = WEB + '/'; marca.title = 'Círculo Vicioso · Inicio'; marca.setAttribute('aria-label', 'Círculo Vicioso, inicio');
-    const esc = el('img', 'cvb-escudo'); esc.src = CHAT + '/puente/icono-192.png'; esc.alt = ''; esc.width = 34; esc.height = 34;
+    const esc = el('img', 'cvb-escudo'); esc.src = CHAT + '/puente/icono-96.png'; esc.alt = ''; esc.width = 34; esc.height = 34;
     marca.append(esc, el('span', 'cvb-titulo'));
     seccionClic(marca, 'inicio');
     inner.appendChild(marca);

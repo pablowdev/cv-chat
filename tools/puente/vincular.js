@@ -392,13 +392,13 @@ function pagina(req, html, cual) {
   // mensajes. Si algo falla, se va sola a los 8 s.
   if (html.includes('id="no-channel-msg"') && !html.includes('puente-carga') && !/[?&]ventana=1(&|$)/.test(req.url)) {
     const size = 'min(62vmin,520px)';
-    html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png" as="image">' +
+    html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png?w=640" as="image">' +
       '<style id="puente-carga">' +
       'html::before,html::after{content:"";position:fixed;opacity:1;visibility:visible;' +
       'transition:opacity .3s ease,visibility 0s linear .3s}' +
       'html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}' +
       'html::after{left:50%;top:50%;width:' + size + ';height:' + size + ';margin:calc(' + size + ' / -2) 0 0 calc(' + size + ' / -2);' +
-      'z-index:2147483646;background:url(/puente/logo-carga.png) center/contain no-repeat;' +
+      'z-index:2147483646;background:url(/puente/logo-carga.png?w=640) center/contain no-repeat;' +
       'animation:puente-carga-gira 2.4s linear infinite,puente-carga-fin .3s ease 8s forwards}' +
       'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none}' +
       '@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
@@ -708,7 +708,14 @@ async function handle(req, res) {
       const R = registro();
       const pj = R.lista().filter((j) => j.enlace && R.tapaDe(j) && R.abierto(j)).sort((a, b) => (a.pagina || 1e6) - (b.pagina || 1e6) || a.orden - b.orden);
       // (puente-sala-vivo: lo que pasa ahora en ese juego, lo pone juegos.js)
-      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : ' solo'}" data-juego="${e(j.id)}" href="__CHAT__/app?juegos=${e(j.enlace.param)}"><span class="puente-sala-tapa"><img src="${e(j.enlace.imagen)}" alt="${e(j.nombre)}" width="1200" height="630">${j.invitados ? '' : '<span class="puente-sala-solo">Solo usuarios</span>'}</span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">Jugar</span></a>`).join('\n');
+      // Las tapas achicadas al tamaño en que se ven (la velocidad, miniaturas.js: ?w=320 y 640; la original para
+      // pantallas grandes de alta definicion)
+      const tapaImg = (u) => {
+        if (!/^\/puente\/tapas\/[a-z0-9-]{2,24}\.jpg(?:\?v=[\w.-]+)?$/.test(u)) return `src="${e(u)}"`;
+        const q = u.includes('?') ? '&' : '?';
+        return `src="${e(u + q + 'w=640')}" srcset="${e(u + q + 'w=320')} 320w, ${e(u + q + 'w=640')} 640w, ${e(u)} 1200w" sizes="(max-width: 599px) calc(50vw - 17px), (max-width: 1088px) calc(50vw - 28px), 516px" decoding="async"`;
+      };
+      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : ' solo'}" data-juego="${e(j.id)}" href="__CHAT__/app?juegos=${e(j.enlace.param)}"><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(j.nombre)}" width="1200" height="630">${j.invitados ? '' : '<span class="puente-sala-solo">Solo usuarios</span>'}</span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">Jugar</span></a>`).join('\n');
       // (la descripcion dice "sin registrarte": ahi van solo los que se juegan como invitado)
       const nombres = e(yNombres(pj.filter((j) => j.invitados).map((j) => j.nombre)));
       body = body.toString('utf8').replace('__JUEGOS_LISTA__', () => lista).replace(/__JUEGOS_NOMBRES__/g, () => nombres).replace(/__CHAT__/g, chat).replace(/__ORIGEN__/g, chat.replace(/^(https?:\/\/)chat\./, '$1juegos.'));
@@ -748,6 +755,9 @@ async function handle(req, res) {
   if (p === '/puente/logo-carga.png' && req.method === 'GET') {
     const file = path.join(STATIC, 'logo-carga.png');
     if (!fs.existsSync(file)) { res.writeHead(302, { Location: '/puente/icono-512.png' }); return res.end(); }
+    // (?w=<ancho>: achicado en WebP para la pantalla de entrar y la de carga, miniaturas.js; si no se puede, el original)
+    const w = Number(u.searchParams.get('w')) || 0;
+    if (w && await require('./miniaturas.js').serveWeb(req, res, 'logo-carga.png', w, 'public, max-age=604800')) return;
     return send(res, 200, 'image/png', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
@@ -779,6 +789,10 @@ async function handle(req, res) {
     const quien = lectorDe(req);
     if (!fs.existsSync(file)) { if (quien) warn(`tarjeta: ${quien} pidio ${p} y no esta`); return send(res, 404, 'text/plain; charset=utf-8', 'Sin imagen'); }
     if (quien) log(`tarjeta: ${quien} bajo la imagen ${p} (${req.method}${req.headers.range ? ', ' + req.headers.range : ''})`);
+    // (?w=<ancho>: achicada en WebP para las paginas del club, miniaturas.js; las vistas previas de los enlaces piden
+    // la original, sin ?w)
+    const w = !quien && Number(u.searchParams.get('w')) || 0;
+    if (w && await require('./miniaturas.js').serveWeb(req, res, 'tapas/' + tapa[1] + '.jpg', w, 'public, max-age=86400')) return;
     return send(res, 200, 'image/jpeg', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=86400' });
   }
 
@@ -1787,7 +1801,7 @@ function resultPage(title, text, en) {
   return `<!doctype html><html lang="${en ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(appName())}</title><link rel="stylesheet" href="/puente/login.css"></head>
 <body class="auth-page"><div class="auth-container"><div class="auth-card"><div class="auth-header">
-<img class="puente-login-logo" src="/puente/logo-carga.png" alt=""><h1>${esc(title)}</h1><p class="puente-login-sub">${esc(text)}</p></div>
+<img class="puente-login-logo" src="/puente/logo-carga.png?w=320" alt=""><h1>${esc(title)}</h1><p class="puente-login-sub">${esc(text)}</p></div>
 <a class="btn-primary puente-boton" href="/app">${en ? 'Go to' : 'Ir a'} ${esc(appName())}</a></div></div></body></html>`;
 }
 

@@ -8,8 +8,26 @@
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   var num = function (n) { return Number(n || 0).toLocaleString('es-AR'); };
   var plural = function (n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); };
+  // La foto achicada al tamaño en que se ve (la velocidad: tools/puente/miniaturas.js, en el chat): las subidas al chat
+  // (no los GIF) por /puente/mini/<ancho>/..., las tapas de los juegos con ?w=<ancho>; las demas tal cual. Si la
+  // achicada no carga, va la original
+  var SUBIDA = /^\/uploads\/((?!deleted-attachments\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp))$/i;
+  function mini(u, ancho) {
+    var s = String(u || '');
+    if (s.indexOf(CHAT + '/') !== 0) return u;
+    s = s.slice(CHAT.length);
+    var m = SUBIDA.exec(s);
+    if (m) return CHAT + '/puente/mini/' + ancho + '/' + m[1];
+    if (/^\/puente\/tapas\/[a-z0-9-]{2,24}\.jpg(?:\?v=[\w.-]+)?$/.test(s)) return CHAT + s + (s.indexOf('?') >= 0 ? '&' : '?') + 'w=' + ancho;
+    return u;
+  }
+  function fotoCon(img, u, ancho) {
+    var chica = mini(u, ancho);
+    if (chica !== u) img.onerror = function () { img.onerror = null; img.src = u; };
+    img.src = chica;
+  }
   function cara(nombre, foto, cls) {
-    if (foto) { var i = el('img', cls || 'pt-av'); i.src = foto; i.alt = ''; i.loading = 'lazy'; i.title = nombre || ''; return i; }
+    if (foto) { var i = el('img', cls || 'pt-av'); i.alt = ''; i.loading = 'lazy'; i.title = nombre || ''; fotoCon(i, foto, 160); return i; }
     var s = el('span', (cls || 'pt-av') + ' pt-letra', String(nombre || '?').trim().charAt(0).toUpperCase()); s.title = nombre || ''; return s;
   }
   function pintar(d) {
@@ -61,7 +79,7 @@
       var g = el('div', 'pt-tapas');
       d.juegos.slice(0, 6).forEach(function (j) {
         var a = el('a', 'pt-tapa'); a.href = CHAT + '/app?juegos=' + encodeURIComponent(j.param); a.title = j.nombre;
-        var im = el('img'); im.src = j.tapa; im.alt = j.nombre; im.loading = 'lazy'; a.appendChild(im);
+        var im = el('img'); im.alt = j.nombre; im.loading = 'lazy'; fotoCon(im, j.tapa, 320); a.appendChild(im);
         var p = d.porJuego && d.porJuego[j.id]; var n = p ? (p.jugando || 0) + (p.esperando || 0) : 0;
         if (n) a.appendChild(el('span', 'pt-tapa-vivo', String(n)));
         g.appendChild(a);
@@ -84,7 +102,7 @@
       var gm = el('div', 'pt-mk');
       d.mercado.slice(0, 4).forEach(function (x) {
         var a = el('a', 'pt-mk-it'); a.href = x.url;
-        var im = el('img'); im.src = x.foto; im.alt = ''; im.loading = 'lazy'; a.appendChild(im);
+        var im = el('img'); im.alt = ''; im.loading = 'lazy'; fotoCon(im, x.foto, 320); a.appendChild(im);
         a.appendChild(el('b', null, x.precio)); a.appendChild(el('span', null, x.titulo));
         gm.appendChild(a);
       });

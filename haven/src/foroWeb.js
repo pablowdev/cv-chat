@@ -78,6 +78,16 @@ function slug(s) {
 // Una foto o un archivo: los del chat (/uploads/...) los sirve el mismo foro.<dominio> (Caddy se los pasa al chat: asi
 // tambien se ven los videos, que el chat no deja mostrar desde otro dominio); otra ruta del chat, entera
 const delChat = (p, s) => (!p ? null : /^https?:\/\//i.test(p) ? p : p.startsWith('/uploads/') ? p : p.startsWith('/') ? s.chat + p : null);
+// Las fotos subidas al chat, achicadas al ancho en que se ven (la velocidad, 5/12/2026): /mini/<ancho>/<ruta en /uploads>,
+// que hace tools/puente/miniaturas.js (las mismas del chat: se hacen una vez y quedan guardadas). Las de afuera, los GIF y
+// lo que no sea foto van tal cual; si no conviene achicarla, el puente da la original
+const SUBIDA = /^\/uploads\/((?!deleted-attachments\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp))$/i;
+const miniDe = (src, ancho) => { const m = SUBIDA.exec(String(src || '')); return m ? `/mini/${ancho}/${m[1]}` : null; };
+// El src de una foto: achicada a 960 (lo mas ancho que se ve, tambien en pantallas de alta definicion) o a 640 (las de a
+// dos o mas en el feed). Una sola medida y no varias (srcset): asi una foto que ya es chica se ve igual que siempre
+function fotoAchicada(src, ancho = 960) {
+  return `src="${esc(miniDe(src, ancho) || src)}"`;
+}
 
 const fechaDe = (v) => { if (!v) return null; const d = new Date(String(v).endsWith('Z') ? v : utcStamp(v)); return isNaN(d) ? null : d; };
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -232,7 +242,7 @@ function citaHtml(e, s) {
   return `<a class="cita" href="${esc(dir)}" target="_blank" rel="noopener">
     <span class="cita-cab">${avatarHtml(d.m.avatar, d.m.autor, s, 'cita-av')}<b>${esc(d.m.autor)}</b><span>en #${esc(d.m.name)} · ${esc(hace(d.m.created_at))}</span></span>
     ${texto ? `<span class="cita-texto">${esc(texto)}</span>` : ''}
-    ${foto ? `<img class="cita-foto" src="${esc(foto)}" alt="" loading="lazy">` : ''}
+    ${foto ? `<img class="cita-foto" src="${esc(miniDe(foto, 960) || foto)}" alt="" loading="lazy">` : ''}
     ${pie}
   </a>`;
 }
@@ -292,7 +302,7 @@ function pieza(l, s) {
   if (IMAGEN.test(t)) {
     const spoiler = t.startsWith('spoiler-img:');
     const src = t.replace(/^spoiler-img:/, '');
-    return `<figure class="foto${spoiler ? ' con-spoiler' : ''}"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></a></figure>`;
+    return `<figure class="foto${spoiler ? ' con-spoiler' : ''}"><a href="${esc(src)}" target="_blank" rel="noopener"><img ${fotoAchicada(src)} alt="" loading="lazy" decoding="async"></a></figure>`;
   }
   const m = ARCHIVO.exec(t);
   if (!m) return null;
@@ -627,7 +637,7 @@ const I = {
 
 function avatarHtml(avatar, autor, s, clase = 'av', extra = '') {
   const src = delChat(avatar, s);
-  if (src) return `<img class="${clase}"${extra} src="${esc(src)}" alt="" loading="lazy" width="40" height="40">`;
+  if (src) return `<img class="${clase}"${extra} src="${esc(miniDe(src, /perfil-av/.test(clase) ? 320 : 160) || src)}" alt="" loading="lazy" width="40" height="40">`;
   const paleta = ['#5865f2', '#ee2d6f', '#3ba55d', '#e67e22', '#1abc9c', '#a78bfa'];
   const k = [...String(autor || '?')].reduce((a, c) => a + c.codePointAt(0), 0);
   return `<span class="${clase} letra"${extra} style="background:${paleta[k % paleta.length]}" aria-hidden="true">${esc(String(autor || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
@@ -694,7 +704,7 @@ function fotosHtml(fotos, dir) {
   const muestra = fotos.slice(0, 4);
   const resto = n - muestra.length;
   return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos">${muestra.map((f, i) =>
-    `<span class="pf"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
+    `<span class="pf"><img ${fotoAchicada(f, n > 1 ? 640 : 960)} alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
 function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
@@ -710,7 +720,7 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
-  ${portadas && portadas.get(t.id) ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img src="${esc(portadas.get(t.id))}" alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
+  ${portadas && portadas.get(t.id) ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portadas.get(t.id))} alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
     ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
@@ -813,6 +823,7 @@ ${descripcion ? `<meta name="twitter:description" content="${esc(descripcion)}">
 <meta name="twitter:image" content="${esc(img)}">
 <meta name="theme-color" content="#1a1a1e">
 <link rel="icon" href="${esc(s.chat)}/puente/icono-192.png" type="image/png">
+<link rel="preload" href="${esc(s.chat)}/puente/letras/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${esc(s.chat)}/puente/barra.css">
 <link rel="stylesheet" href="/estilo.css?v=${leer('estilo').v}">
 <script src="${esc(s.chat)}/puente/barra.js" defer></script>
@@ -879,7 +890,7 @@ function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
 function perfilHtml(db, s, autor, nombre, total, seguidores) {
   const usuario = String(autor.username).toLowerCase();
   const tapa = portadaDePerfil(db, autor.id);
-  const fondo = tapa && tapa.foto ? ` style="background-image:url('${esc(tapa.foto)}')"` : tapa && tapa.colores ? ` style="background:linear-gradient(135deg,${tapa.colores[0]},${tapa.colores[1]})"` : '';
+  const fondo = tapa && tapa.foto ? ` style="background-image:url('${esc(miniDe(tapa.foto, 960) || tapa.foto)}')"` : tapa && tapa.colores ? ` style="background:linear-gradient(135deg,${tapa.colores[0]},${tapa.colores[1]})"` : '';
   const ventas = ventasDe(db, autor.id);
   return `<header class="feed-cab perfil" data-perfil="${esc(usuario)}" data-perfil-id="${autor.id}">
     <div class="perfil-tapa${tapa ? '' : ' sin-tapa'}"${fondo}></div>
@@ -890,7 +901,7 @@ function perfilHtml(db, s, autor, nombre, total, seguidores) {
         <div class="perfil-botones"><a class="btn-gris perfil-dm" href="${esc(s.chat)}/app?dm=${autor.id}" data-perfil-dm hidden>Mandar mensaje</a>${botonSeguir(autor.username)}</div>
       </div>
       <div class="perfil-extra" data-perfil-extra hidden></div>
-      ${ventas.length ? `<div class="perfil-mk"><h2>En CV Marketplace</h2><div class="perfil-mk-grilla">${ventas.map((v) => `<a class="perfil-mk-it" href="${esc(s.marketplace)}/?id=${v.id}">${v.foto ? `<img src="${esc(v.foto)}" alt="" loading="lazy">` : '<span class="perfil-mk-sin"></span>'}<b>${esc(v.precio)}</b><span>${esc(v.titulo)}</span></a>`).join('')}</div></div>` : ''}
+      ${ventas.length ? `<div class="perfil-mk"><h2>En CV Marketplace</h2><div class="perfil-mk-grilla">${ventas.map((v) => `<a class="perfil-mk-it" href="${esc(s.marketplace)}/?id=${v.id}">${v.foto ? `<img src="${esc(miniDe(v.foto, 320) || v.foto)}" alt="" loading="lazy">` : '<span class="perfil-mk-sin"></span>'}<b>${esc(v.precio)}</b><span>${esc(v.titulo)}</span></a>`).join('')}</div></div>` : ''}
     </div>
   </header>`;
 }
@@ -1243,7 +1254,7 @@ function temaHtml(db, s, t, f, pag) {
 ${navHtml(foros, f)}
 <main class="art">
   <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a>
-  ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img src="${esc(tapa)}" alt=""></a></figure>` : ''}
+  ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img ${fotoAchicada(tapa)} alt="" fetchpriority="high"></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
@@ -1411,6 +1422,13 @@ function router() {
   r.get('/fuentes/:archivo', (req, res, next) => {
     if (!/^inter-latin(?:-ext)?-wght-normal\.woff2$/.test(req.params.archivo)) return next();
     res.set('Cache-Control', 'public, max-age=31536000, immutable').sendFile(path.join(fuentes, req.params.archivo), (err) => { if (err && !res.headersSent) res.status(404).end(); });
+  });
+  // Las fotos achicadas (la velocidad): /mini/<ancho>/<ruta en /uploads>, las mismas que el chat da en /puente/mini
+  // (tools/puente/miniaturas.js: si no conviene achicarla, la original)
+  r.get(/^\/mini\/\d{3}\/.+$/, (req, res) => {
+    const m = delPuente('miniaturas.js');
+    if (!m || typeof m.serve !== 'function') return res.status(404).end();
+    Promise.resolve(m.serve(req, res, '/puente' + req.path)).catch((err) => { console.warn('[foro web] mini:', err.message); if (!res.headersSent) res.status(404).end(); });
   });
   r.get('/robots.txt', (req, res) => {
     res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(`User-agent: *\nAllow: /\n\nSitemap: ${req.cvforo.foro}/sitemap.xml\n`);

@@ -402,7 +402,11 @@ function paginaWeb(t, q) {
   const v = vistaPortada();
   cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
     itemListElement: l.items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${sitio}/?id=${c.id}`, name: c.titulo })) }));
-  const tarjetas = l.items.map(c => `<li class="mk-card"><a href="/?id=${c.id}"><div class="mk-card__foto">${c.foto ? `<img src="${escHtml(base + c.foto)}" alt="" loading="lazy">` : `<span>${c.tipo === 'servicio' ? 'servicio' : 'sin foto'}</span>`}</div>`
+  // (la foto achicada, miniaturas.js: 320 y 640, el navegador elige; igual que en marketplace.js de la pagina)
+  const fotoTarjeta = (f) => { const m = /^\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i.exec(f); if (!m) return `src="${escHtml(base + f)}"`;
+    const a = `${base}/puente/mini/320/${m[1]}`, b = `${base}/puente/mini/640/${m[1]}`;
+    return `src="${escHtml(b)}" srcset="${escHtml(a)} 320w, ${escHtml(b)} 640w" sizes="(max-width: 480px) 92vw, 260px"`; };
+  const tarjetas = l.items.map(c => `<li class="mk-card"><a href="/?id=${c.id}"><div class="mk-card__foto">${c.foto ? `<img ${fotoTarjeta(c.foto)} alt="" loading="lazy">` : `<span>${c.tipo === 'servicio' ? 'servicio' : 'sin foto'}</span>`}</div>`
     + `<div class="mk-card__datos"><p class="mk-card__precio">${escHtml(c.precio == null ? 'A convenir' : precioTexto(c))}</p><p class="mk-card__titulo">${escHtml(c.titulo)}</p><p class="chico">${escHtml(c.zona || '')}</p></div></a></li>`).join('');
   t = t.replace('<div class="mk" id="mk" hidden>', '<div class="mk" id="mk">')
     .replace('<p class="chico" id="cargando">Cargando…</p>', '<p class="chico" id="cargando" hidden>Cargando…</p>')

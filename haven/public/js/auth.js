@@ -127,7 +127,10 @@
     if (d.server_name && d.server_name.toLowerCase() !== 'haven') {
       document.title = `Haven: ${d.server_name}`;
     }
-    if (d.server_icon) {
+    // CV Chat: con el icono propio de la pestaña (/puente/icono-..., instalable.js) no se pone el del servidor (pesa
+    // mucho y login.js lo volvia a cambiar), como en la app (app-branding.js)
+    const iconoCv = document.querySelector('link[rel="icon"]');
+    if (d.server_icon && !(iconoCv && (iconoCv.getAttribute('href') || '').indexOf('/puente/icono-') === 0)) {
       let link = document.querySelector('link[rel="icon"]');
       if (!link) {
         link = document.createElement('link');

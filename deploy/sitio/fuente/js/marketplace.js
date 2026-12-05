@@ -6,6 +6,13 @@
   var CHAT = 'https://chat.circulovicioso.club';
   var $ = function (id) { return document.getElementById(id); };
   var PRECIO = { ARS: '$', USD: 'US$', USDT: 'USDT ' };
+  // La foto achicada (la velocidad: tools/puente/miniaturas.js, en el chat): las del Marketplace por /puente/mini/<ancho>/...;
+  // si no carga, la original
+  var FOTO_MK = /^(?:https:\/\/chat\.circulovicioso\.club)?\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i;
+  function mini(u, ancho) { var m = FOTO_MK.exec(String(u || '')); return m ? CHAT + '/puente/mini/' + ancho + '/' + m[1] : u; }
+  function fotoCon(img, u, ancho) { var chica = mini(u, ancho); if (chica !== u) img.onerror = function () { img.onerror = null; img.removeAttribute('srcset'); img.src = u; }; img.src = chica; }
+  // La de una tarjeta: 320 y 640, el navegador elige (igual que la lista que arma el chat, mercado.js)
+  function fotoTarjeta(img, u) { var b = mini(u, 640); if (b !== u) { img.srcset = mini(u, 320) + ' 320w, ' + b + ' 640w'; img.sizes = '(max-width: 480px) 92vw, 260px'; } fotoCon(img, u, 640); }
   var desde = 0, fase = 'activas';
   var galeria = [], fotoActual = 0;
   // Las fotos de la publicacion estan una al lado de la otra en una tira que se desliza con el dedo (y se
@@ -71,7 +78,7 @@
     var a = el('a'); a.href = '/?id=' + it.id;
     a.addEventListener('click', function (ev) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); history.pushState(null, '', a.href); ver(); });
     var f = el('div', 'mk-card__foto');
-    if (it.foto) { var i = el('img'); i.src = it.foto; i.alt = ''; i.loading = 'lazy'; f.appendChild(i); }
+    if (it.foto) { var i = el('img'); i.alt = ''; i.loading = 'lazy'; fotoTarjeta(i, it.foto); f.appendChild(i); }
     else f.appendChild(el('span', '', it.tipo === 'servicio' ? 'servicio' : 'sin foto'));
     if (it.vencida && it.estado === 'activa') f.appendChild(el('span', 'mk-card__sello', 'vencida'));
     a.appendChild(f);
@@ -141,7 +148,7 @@
       fotos.slice(1).forEach(function (src) { var i = el('img'); i.src = src; i.alt = ''; i.draggable = false; pista.appendChild(i); });
       if (fotos.length > 1) fotos.forEach(function (src, n) {
         var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto ' + (n + 1));
-        var i = el('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; b.appendChild(i);
+        var i = el('img'); i.alt = ''; i.loading = 'lazy'; fotoCon(i, src, 160); b.appendChild(i);
         b.addEventListener('click', function () { verFoto(n); });
         minis.appendChild(b);
       });
@@ -150,7 +157,7 @@
       var v = $('mk-i-vendedor'); v.textContent = '';
       if (it.vendedor) {
         var av = el('div', 'mk-item__avatar');
-        if (it.vendedor.avatar) { var im = el('img'); im.src = it.vendedor.avatar; im.alt = ''; av.appendChild(im); } else av.textContent = (it.vendedor.nombre || '?').charAt(0).toUpperCase();
+        if (it.vendedor.avatar) { var im = el('img'); im.alt = ''; fotoCon(im, it.vendedor.avatar, 160); av.appendChild(im); } else av.textContent = (it.vendedor.nombre || '?').charAt(0).toUpperCase();
         v.appendChild(av);
         var info = el('div');
         // (su nombre lleva a su perfil: la pagina de cada persona, en el foro)

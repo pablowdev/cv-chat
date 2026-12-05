@@ -378,6 +378,23 @@
   const web = 'https://' + location.hostname.replace(/^chat\./, '');
   const mercado = 'https://marketplace.' + location.hostname.replace(/^chat\./, '') + '/'; // (su propio dominio)
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  // La foto achicada al tamaño en que se ve (la velocidad, tools/puente/miniaturas.js): las subidas al chat (no los
+  // GIF) por /puente/mini/<ancho>/..., las tapas de los juegos con ?w=<ancho>; lo demas tal cual
+  const SUBIDA = /^\/uploads\/((?!deleted-attachments\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp))$/i;
+  const mini = (u, ancho) => {
+    let s = String(u || '');
+    if (s.startsWith(location.origin + '/')) s = s.slice(location.origin.length);
+    const m = SUBIDA.exec(s);
+    if (m) return '/puente/mini/' + ancho + '/' + m[1];
+    if (/^\/puente\/tapas\/[a-z0-9-]{2,24}\.jpg(?:\?v=[\w.-]+)?$/.test(s)) return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'w=' + ancho;
+    return u;
+  };
+  // Pone la foto achicada en una imagen; si no carga, la original (y si tampoco, siNo)
+  const fotoCon = (img, u, ancho, siNo) => {
+    const chica = mini(u, ancho);
+    img.onerror = chica === u ? (siNo || null) : () => { img.onerror = siNo || null; img.src = u; };
+    img.src = chica;
+  };
 
   // El modo invitado: el formulario de Haven con nuestro texto arriba (cual, el juego elegido)
   function jugar(tipo, cual) {
@@ -502,7 +519,7 @@
     const velo = mk('div', 'puente-velo');
     const c = mk('div', 'puente-solo'); c.id = 'puente-solo';
     c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-labelledby', 'puente-solo-t');
-    const i = mk('img', 'puente-jugar-tapa'); i.src = SOLO_TAPAS[j] || '/puente/tapas/' + j + '.jpg'; i.alt = ''; i.onerror = () => i.remove();
+    const i = mk('img', 'puente-jugar-tapa'); i.alt = ''; fotoCon(i, SOLO_TAPAS[j] || '/puente/tapas/' + j + '.jpg', 640, () => i.remove());
     const t = mk('h2', 'puente-solo-t', SOLO[j] + ' es solo para usuarios'); t.id = 'puente-solo-t';
     const s = mk('p', 'puente-solo-s', 'Para entrar necesitás tu cuenta de CV Chat. Es gratis, y con la misma entrás también al chat del club, al foro, al Marketplace y a todos los juegos.');
     const crear = mk('button', 'puente-solo-btn primario', 'Crear mi cuenta gratis'); crear.type = 'button';
@@ -545,7 +562,7 @@
       const p = document.getElementById('puente-jugar-aviso');
       if (!p) { if (++n < 40) setTimeout(tapa, 150); return; }
       if (p.querySelector('.puente-jugar-tapa')) return;
-      const i = mk('img', 'puente-jugar-tapa'); i.src = TAPAS[j] || '/puente/tapas/' + j + '.jpg'; i.alt = ''; i.onerror = () => i.remove();
+      const i = mk('img', 'puente-jugar-tapa'); i.alt = ''; fotoCon(i, TAPAS[j] || '/puente/tapas/' + j + '.jpg', 640, () => i.remove());
       p.insertBefore(i, p.firstChild);
     })();
   }
@@ -641,7 +658,7 @@
       for (const m of d.chat.mensajes) {
         const li = mk('li', 'puente-chat-msg');
         const av = mk('span', 'puente-chat-av');
-        if (m.foto) { const i = mk('img'); i.src = m.foto; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.onerror = () => { i.remove(); av.textContent = (m.autor || '?').charAt(0).toUpperCase(); }; av.appendChild(i); }
+        if (m.foto) { const i = mk('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; fotoCon(i, m.foto, 160, () => { i.remove(); av.textContent = (m.autor || '?').charAt(0).toUpperCase(); }); av.appendChild(i); }
         else av.textContent = (m.autor || '?').charAt(0).toUpperCase();
         const cuerpo = mk('div', 'puente-chat-cuerpo');
         const cab = mk('div', 'puente-chat-cab'); cab.append(mk('b', '', m.autor), mk('span', '', m.hora || ''));
@@ -656,7 +673,7 @@
           });
           cuerpo.appendChild(tx);
         }
-        if (m.imagen) { const i = mk('img', 'puente-chat-img'); i.src = m.imagen; i.alt = ''; i.loading = 'lazy'; cuerpo.appendChild(i); }
+        if (m.imagen) { const i = mk('img', 'puente-chat-img'); i.alt = ''; i.loading = 'lazy'; fotoCon(i, m.imagen, 640); cuerpo.appendChild(i); }
         li.append(av, cuerpo);
         ul.appendChild(li);
       }
@@ -691,7 +708,7 @@
       const g = mk('div', 'puente-tienda');
       for (const it of d.mercado) {
         const a = mk('a', 'puente-tienda-item'); a.href = it.url;
-        const f = mk('span', 'puente-tienda-foto'); const i = mk('img'); i.src = it.foto; i.alt = ''; i.loading = 'lazy'; f.appendChild(i);
+        const f = mk('span', 'puente-tienda-foto'); const i = mk('img'); i.alt = ''; i.loading = 'lazy'; fotoCon(i, it.foto, 320); f.appendChild(i);
         a.append(f, mk('b', '', it.precio), mk('span', 'puente-tienda-titulo', it.titulo));
         g.appendChild(a);
       }

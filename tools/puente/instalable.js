@@ -208,7 +208,8 @@ function handle(db, req, res) {
     res.end(req.method === 'HEAD' ? undefined : png);
     return true;
   }
-  const m = p.match(/^\/puente\/icono-(maskable-)?(192|512)\.png$/);
+  // (96: el escudo de la barra de CV, que se ve de 34 px; la velocidad, 5/12/2026)
+  const m = p.match(/^\/puente\/icono-(maskable-)?(96|192|512)\.png$/);
   if (m) {
     const png = icon(db, Number(m[2]), !!m[1]);
     if (!png) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Sin icono'); return true; }
