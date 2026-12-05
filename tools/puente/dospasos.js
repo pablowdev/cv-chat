@@ -17,6 +17,7 @@
 // Una cuenta nueva (registrarse) deja recordado el dispositivo donde se creo.
 
 const crypto = require('crypto');
+const revisores = require('./revisores.js');
 const DISP_DIAS = 30;
 const DISP_MS = DISP_DIAS * 24 * 60 * 60 * 1000;
 const CODIGO_MS = 10 * 60 * 1000;
@@ -235,6 +236,12 @@ async function sesionNueva(req, res, como, cuerpo) {
   const id = cuerpo.user.id;
   if (como === 'entrar' && !tieneTotp(id)) {
     if (confiable(req, id)) return cuerpo;
+    // (las cuentas de revision de las tiendas, revisores.js: sin el codigo por mail; el dispositivo queda recordado)
+    if (revisores.esRevisor(db, id)) {
+      log(`dos pasos: cuenta de revision Haven #${id}, sin codigo`);
+      res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], recordar(req, id)));
+      return cuerpo;
+    }
     return pedir(req, id, cuerpo);
   }
   res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], recordar(req, id)));

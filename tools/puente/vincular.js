@@ -39,6 +39,7 @@ const temaFijo = require('./tema-fijo.js');
 const llave = require('./llave.js');
 const email = require('./email.js');
 const dospasos = require('./dospasos.js');
+const revisores = require('./revisores.js');
 const clave = require('./clave.js');
 const nombres = require('./nombres.js');
 const foro = require('./foro.js');
@@ -1279,7 +1280,8 @@ async function handle(req, res) {
       const linked = !!db.prepare('SELECT 1 FROM puente_vinculos WHERE haven_user_id = ?').get(user.id);
       // Con PUENTE_EMAIL_OBLIGATORIO=1, quien no tiene email (salvo los invitados) no puede cerrar el cartel sin poner uno
       const guest = (db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id) || {}).is_guest;
-      const obligatorio = process.env.PUENTE_EMAIL_OBLIGATORIO === '1' && !guest;
+      // (las cuentas de revision de las tiendas, revisores.js: sin el cartel, los revisores no pueden recibir el codigo)
+      const obligatorio = process.env.PUENTE_EMAIL_OBLIGATORIO === '1' && !guest && !revisores.esRevisor(db, user.id);
       // Y desde el 30/11/2026 tiene que estar confirmado: sin eso, el cartel no se cierra (PUENTE_EMAIL_CONFIRMAR=0 lo apaga)
       const confirmar = obligatorio && process.env.PUENTE_EMAIL_CONFIRMAR !== '0';
       return json(res, 200, { ...email.status(user.id), discord: !!(clientId && clientSecret), vinculado: linked, obligatorio, confirmar, invitado: !!guest });
