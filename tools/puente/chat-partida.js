@@ -110,10 +110,17 @@ function quieto(g, uid, jugada, plazo = QUIETO_MS) {
   return null;
 }
 const plazoTexto = (ms) => ms % (24 * 3600e3) === 0 ? (ms === 24 * 3600e3 ? '24 horas' : ms / (24 * 3600e3) + ' días') : Math.round(ms / 3600e3) + ' horas';
+// El aviso tambien en los celulares con la app de Android (avisos-app.js; sin Firebase en el servidor, nada)
+function enLaApp(db, uid, datos) {
+  try { if (db && uid > 0) require('./avisos-app.js').aUsuario(db, uid, datos); } catch { /* sin la app */ }
+}
+
 // o: { uid, titulo, url, tag, rival, db, webpush }
 function avisoQuieto(o) {
+  const datos = { title: o.titulo, body: `Te quedan ${plazoTexto(AVISO_ANTES)} para jugar contra ${o.rival}: si no, perdés la partida.`, url: o.url, tag: o.tag, __puente: 1 };
+  enLaApp(o.db, o.uid, datos);
   if (!o.webpush) return;
-  const payload = JSON.stringify({ title: o.titulo, body: `Te quedan ${plazoTexto(AVISO_ANTES)} para jugar contra ${o.rival}: si no, perdés la partida.`, url: o.url, tag: o.tag, __puente: 1 });
+  const payload = JSON.stringify(datos);
   for (const sub of o.db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?').all(o.uid)) {
     o.webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 6 * 3600, urgency: 'high' }).catch(() => {});
   }
@@ -146,6 +153,7 @@ function zumbar(o) {
   for (const [, s] of o.io.sockets.sockets) {
     if (s.user && s.user.id === o.para) { try { s.emit('juego:zumbido', { juego: o.juego, id: g.id, de: o.de, titulo: o.titulo }); } catch { /* sesion cerrada */ } if (s.hasFocus !== false) delante = true; }
   }
+  if (!delante) enLaApp(o.db, o.para, { title: o.titulo, body: `${o.de} te mandó un zumbido: te toca jugar`, url: o.url, tag: o.juego + '-zumbido-' + g.id, __puente: 1 });
   if (o.webpush && !delante) {
     const payload = JSON.stringify({ title: o.titulo, body: `${o.de} te mandó un zumbido: te toca jugar`, url: o.url, tag: o.juego + '-zumbido-' + g.id, __puente: 1 });
     for (const sub of o.db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?').all(o.para)) {

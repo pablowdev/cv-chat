@@ -8,7 +8,8 @@
 //  - esta en el canal cuando hay un @everyone o @here.
 // Con las mismas reglas que Haven: no a quien tiene la app abierta y enfocada,
 // ni a quien silencio el canal, ni a quien escribio. Usa las suscripciones y
-// las claves de Haven (web-push ya viene configurado por Haven).
+// las claves de Haven (web-push ya viene configurado por Haven). La app de Android (desde la 1.1.0) recibe los mismos
+// avisos por Firebase (avisos-app.js).
 
 let db, io, log, warn, webpush = null;
 
@@ -16,6 +17,7 @@ function setup(ctx) {
   ({ db, io, log, warn } = ctx);
   try { webpush = require('/app/node_modules/web-push'); } catch { warn('avisos: sin web-push, no hay notificaciones de Discord'); }
   brand();
+  try { require('./avisos-app.js').setup({ db, warn }); } catch (err) { warn('avisos: app de Android:', err.message); }
   // La app de la PC (aviso.js) dice cual es su suscripcion: mientras esta conectada (aunque este
   // escondida junto al reloj) ya avisa ella, con su sonido y un cartel de Windows sin sonido, como
   // Discord. Si ademas llegaba la notificacion del servidor, sonaba dos veces lo mismo.
@@ -71,11 +73,17 @@ function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 // canal o sin saber de quien es la suscripcion) se manda, como hacia Haven.
 function wanted(sub, p) {
   if (!p.channelCode || !sub || !sub.endpoint) return true;
-  const ch = db.prepare('SELECT id, is_dm, is_group FROM channels WHERE code = ?').get(p.channelCode);
-  if (!ch || ch.is_dm || ch.is_group) return true;
   const ps = db.prepare('SELECT user_id FROM push_subscriptions WHERE endpoint = ?').get(sub.endpoint);
   if (!ps) return true;
-  const me = db.prepare('SELECT username, display_name FROM users WHERE id = ?').get(ps.user_id);
+  return quiere(ps.user_id, p);
+}
+
+// Lo mismo por persona (tambien para la app de Android: avisos-app.js)
+function quiere(userId, p) {
+  if (!p || !p.channelCode) return true;
+  const ch = db.prepare('SELECT id, is_dm, is_group FROM channels WHERE code = ?').get(p.channelCode);
+  if (!ch || ch.is_dm || ch.is_group) return true;
+  const me = db.prepare('SELECT username, display_name FROM users WHERE id = ?').get(userId);
   if (!me) return true;
   // El mensaje entero (Haven corta el texto a 120): el ultimo del canal que empiece igual
   const body = String(p.body || '');
@@ -89,7 +97,7 @@ function wanted(sub, p) {
   }
   if (m.reply_to) {
     const r = db.prepare('SELECT user_id FROM messages WHERE id = ?').get(m.reply_to);
-    if (r && r.user_id === ps.user_id) return true;
+    if (r && r.user_id === userId) return true;
   }
   return false;
 }
@@ -135,14 +143,16 @@ function onInbound(d) {
     const member = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?');
 
     const body = strip(d.content);
-    const payload = JSON.stringify({
+    const datos = {
       title: `${d.author || 'Alguien'} en #${d.channel.name}`,
       body: body.length > 120 ? body.slice(0, 117) + '...' : body || 'Te mencionó',
       channelCode: d.channel.code, tag: `haven-${d.channel.code}`, url: '/app', __puente: 1,
-    });
+    };
+    const payload = JSON.stringify(datos);
     let sent = 0;
     for (const uid of want) {
       if (active.has(uid) || muted.has(uid) || !member.get(d.channel.id, uid)) continue;
+      app(uid, datos);
       for (const sub of db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?').all(uid)) {
         sent++;
         webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 })
@@ -165,8 +175,11 @@ function avisarUsuario(userId, { title, body, url, tag }) {
     for (const [, s] of io.sockets.sockets) {
       if (s.user && s.user.id === userId) { s.emit('puente-aviso', { title, body, url }); if (s.hasFocus !== false) enfocada = true; }
     }
-    if (enfocada || !webpush) return;
-    const payload = JSON.stringify({ title, body: body && body.length > 140 ? body.slice(0, 137) + '...' : (body || ''), tag: tag || 'puente-foro', url: url || '/app', __puente: 1 });
+    if (enfocada) return;
+    const datos = { title, body: body && body.length > 140 ? body.slice(0, 137) + '...' : (body || ''), tag: tag || 'puente-foro', url: url || '/app', __puente: 1 };
+    app(userId, datos);
+    if (!webpush) return;
+    const payload = JSON.stringify(datos);
     for (const sub of db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?').all(userId)) {
       webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 })
         .catch(err => { if (err && (err.statusCode === 404 || err.statusCode === 410)) { try { db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(sub.endpoint); } catch { /* */ } } });
@@ -174,4 +187,9 @@ function avisarUsuario(userId, { title, body, url, tag }) {
   } catch (err) { warn('avisos: avisar:', err.message); }
 }
 
-module.exports = { setup, onInbound, avisarUsuario };
+// El mismo aviso en los celulares con la app de Android (avisos-app.js; sin Firebase en el servidor, nada)
+function app(userId, datos) {
+  try { require('./avisos-app.js').aUsuario(db, userId, datos); } catch (err) { warn('avisos: app de Android:', err.message); }
+}
+
+module.exports = { setup, onInbound, avisarUsuario, quiere };

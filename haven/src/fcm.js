@@ -26,6 +26,8 @@ let projectId = '';
 // has to read the database. Default on so nothing breaks before it's loaded.
 let adminEnabled = true;
 let hideContent = false;
+// CV Chat: el que arma los avisos antes de mandarlos (setFcmPreparar; tools/puente/avisos-app.js)
+let preparar = null;
 const SEALED_TITLE = 'Haven';
 const SEALED_BODY = 'New message';
 const SEAL_PAD_BYTES = 512;
@@ -62,8 +64,10 @@ function initFcm(dataDir) {
   }
 
   if (!serviceAccount) {
-    // Fall back to relay mode, using the Haven Global Relay by default.
-    relayUrl = process.env.FCM_RELAY_URL || DEFAULT_RELAY;
+    // CV Chat: sin la cuenta de servicio de Firebase no hay avisos por Firebase. Haven caia solo en el "Haven Global
+    // Relay" (un servidor de afuera, del autor de Haven): los tokens de los celulares y los avisos no salen del club.
+    // Un relay propio sigue siendo posible, a mano (FCM_RELAY_URL).
+    relayUrl = process.env.FCM_RELAY_URL || '';
     relayKey = process.env.FCM_PUSH_KEY || DEFAULT_KEY;
     if (relayUrl && relayKey) {
       via = relayUrl === DEFAULT_RELAY ? 'Haven Global Relay' : `Custom Relay ${relayUrl}`;
@@ -71,7 +75,10 @@ function initFcm(dataDir) {
     }
   }
 
-  if (!via) return { mode: 'disabled' };
+  if (!via) {
+    console.log('🔕 FCM off: no Firebase service account (put it in the data folder as fcm-service-account.json)');
+    return { mode: 'disabled' };
+  }
 
   // The log reflects the effective state, not just the configuration: FCM can
   // be wired up here yet still switched off by the admin under Settings >
@@ -230,6 +237,29 @@ async function sendViaRelay(tokens, title, body, dataPayload, sealed) {
 async function sendFcm(devices, title, body, data = {}) {
   if (!devices || devices.length === 0) return { success: 0, failure: 0, failedTokens: [] };
 
+  // CV Chat: el puente filtra y arma los avisos antes de que salgan (tools/puente/avisos-app.js), como hace con los de
+  // web-push (avisos.js): a quien le corresponde cada uno, "Fulano en #canal", la imagen del club. Si falla, sale como
+  // venia (como web-push).
+  if (preparar) {
+    let r;
+    try {
+      r = await preparar(devices.map(d => typeof d === 'string' ? { token: d } : d), { ...data, title, body });
+    } catch (err) {
+      console.error('FCM prepare error:', err.message);
+      r = undefined;
+    }
+    // (null: no le corresponde a nadie)
+    if (r === null) return { success: 0, failure: 0, failedTokens: [] };
+    if (r && Array.isArray(r.devices) && r.payload) {
+      if (!r.devices.length) return { success: 0, failure: 0, failedTokens: [] };
+      devices = r.devices;
+      const { title: t, body: b, ...rest } = r.payload;
+      title = t == null ? title : String(t);
+      body = b == null ? body : String(b);
+      data = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined && v !== null));
+    }
+  }
+
   // Convert all data values to strings (FCM requirement)
   const dataPayload = Object.fromEntries(
     Object.entries(data).map(([k, v]) => [k, String(v)])
@@ -307,6 +337,11 @@ function setFcmHideContent(hide) {
   hideContent = hide === true;
 }
 
+// CV Chat: fn(devices, payload) → { devices, payload } (lo que sale), null (nada) o undefined (sale como venia)
+function setFcmPreparar(fn) {
+  preparar = typeof fn === 'function' ? fn : null;
+}
+
 /**
  * Get the push relay key (for the relay endpoint authentication).
  * Returns null if no service account is loaded (relay mode disabled on this server).
@@ -348,4 +383,4 @@ function saveFcmToken(db, userId, token, scope, pushKey) {
   return true;
 }
 
-module.exports = { initFcm, sendFcm, isFcmEnabled, setFcmAdminEnabled, setFcmHideContent, getRelayKey, saveFcmToken, cleanPushKey, FCM_TOKENS_PER_USER, FCM_TOKEN_MAX_LENGTH };
+module.exports = { initFcm, sendFcm, isFcmEnabled, setFcmAdminEnabled, setFcmHideContent, setFcmPreparar, getRelayKey, saveFcmToken, cleanPushKey, FCM_TOKENS_PER_USER, FCM_TOKEN_MAX_LENGTH };
