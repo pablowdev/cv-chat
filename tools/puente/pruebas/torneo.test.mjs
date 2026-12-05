@@ -60,6 +60,15 @@ test('borrarse devuelve los 20; anotarse de nuevo cobra de nuevo', () => {
   for (const u of [2, 3, 4, 5]) assert.deepEqual(torneo.anotar(u, t), { ok: true });
   const e = torneo.estado(1, t);
   assert.equal(e.anotados, 5); assert.equal(e.pozo, 100); assert.equal(e.fase, 'inscripcion'); assert.equal(e.yo, true); assert.equal(e.nombre, 'Truco');
+  // La lista de anotados para la tarjeta: el nombre, la foto y quien soy yo
+  db.prepare("UPDATE users SET avatar = '/uploads/beto.png' WHERE id = 2").run();
+  const l = torneo.estado(1, t).lista;
+  assert.deepEqual(l.map((p) => p.nombre).sort(), ['ana', 'beto', 'caro', 'dani', 'eze']);
+  assert.deepEqual(l.find((p) => p.nombre === 'beto'), { nombre: 'beto', foto: '/uploads/beto.png', yo: false });
+  assert.deepEqual(l.find((p) => p.nombre === 'caro'), { nombre: 'caro', foto: null, yo: false });
+  assert.deepEqual(l.filter((p) => p.yo).map((p) => p.nombre), ['ana']);
+  assert.equal(torneo.estado(6, t).lista.some((p) => p.yo), false, 'quien no se anoto no es "yo" en la lista');
+  db.prepare('UPDATE users SET avatar = NULL WHERE id = 2').run();
 });
 
 test('desde las 21 del sabado ya no se anota ni se borra', () => {

@@ -68,6 +68,11 @@ function fila(sabado) {
 const anotados = (sabado) => db.prepare('SELECT user_id u, clave FROM puente_torneo_anotados WHERE sabado = ? ORDER BY t').all(sabado);
 const nombreDe = (u) => { const r = db.prepare('SELECT COALESCE(display_name, username) n FROM users WHERE id = ?').get(Number(u)); return r ? String(r.n) : '#' + u; };
 const esCuenta = (u) => { const r = db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(Number(u)); return !!r && !r.g; };
+// Quien esta anotado, para la tarjeta del torneo: las caras y los nombres (el dueño eligio mostrarlos el 5/12/2026)
+const personaDe = (u, uid) => {
+  const r = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?').get(Number(u));
+  return r ? { nombre: String(r.n), foto: r.avatar || null, yo: Number(u) === Number(uid) } : null;
+};
 
 // La tabla del torneo de ese sabado (en vivo o la final)
 function tabla(sabado) {
@@ -151,6 +156,7 @@ function estado(uid, ahora = Date.now()) {
   try { const r = JSON.parse(f.resultado || 'null'); podio = r && r.podio ? r.podio.map((x) => ({ nombre: x.nombre, ganadas: x.ganadas, premio: x.premio })) : null; } catch { /* sin resultado */ }
   return { sabado: s, fecha: fecha(s), juego: f.juego, nombre: J.nombre, icono: J.icono, empieza: h.empieza, termina: h.termina, fase,
     precio: PRECIO, premios: PREMIOS, porPareja: POR_PAREJA, pozo: anot.length * PRECIO, anotados: anot.length,
+    lista: anot.map((a) => personaDe(a.u, uid)).filter(Boolean),
     yo: anot.some((a) => Number(a.u) === Number(uid)),
     tabla: tabla(s).slice(0, 10).map((x) => ({ nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, yo: x.u === Number(uid) })),
     podio, proximo: JUEGOS[juegoDe(sumarDias(s, 7))].nombre };

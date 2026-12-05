@@ -3758,6 +3758,21 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 .puente-jg .jg-torneo-ok { font-weight: 700; color: var(--cv-texto-57f287); }
 .puente-jg .jg-torneo-tabla { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.5; color: var(--cv-texto-dbdee1); }
 .puente-jg .jg-torneo-tabla li.yo { font-weight: 700; color: var(--cv-texto-f2f3f5); }
+/* Quienes estan anotados (cv-juegos.js): las caras y los nombres en una linea; tocandola, la lista (5/12/2026) */
+.puente-jg .jg-torneo-caras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; margin-top: 0.5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.puente-jg .jg-torneo-fotos { display: flex; }
+.puente-jg .jg-torneo-cara { flex: none; width: 1.75rem; height: 1.75rem; margin-left: -0.5rem; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px solid var(--cv-fondo-242429); background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); font-size: 0.75rem; font-weight: 700; box-sizing: border-box; }
+.puente-jg .jg-torneo-cara:first-child { margin-left: 0; }
+.puente-jg .jg-torneo-cara img { width: 100%; height: 100%; object-fit: cover; }
+.puente-jg .jg-torneo-nombres { font-size: 0.875rem; color: var(--cv-texto-b5bac1); }
+.puente-jg .jg-torneo-nombres b { font-weight: 600; color: var(--cv-texto-f2f3f5); }
+.puente-jg .jg-torneo-ver { font-size: 0.8125rem; font-weight: 600; color: var(--cv-texto-00a8fc); }
+.puente-jg .jg-torneo-caras:hover .jg-torneo-ver { text-decoration: underline; }
+.puente-jg .jg-anotados-lista { display: flex; flex-direction: column; gap: 0.125rem; max-height: 50vh; margin-top: 0.75rem; overflow-y: auto; }
+.puente-jg .jg-anotados-fila { display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.25rem; border-radius: 0.5rem; }
+.puente-jg .jg-anotados-fila .jg-torneo-cara { width: 2rem; height: 2rem; margin-left: 0; border: 0; }
+.puente-jg .jg-anotados-n { font-size: 0.9375rem; color: var(--cv-texto-f2f3f5); }
+.puente-jg .jg-anotados-fila.yo .jg-anotados-n { font-weight: 700; color: var(--cv-texto-57f287); }
 /* La Copa Mudanza, arriba de la biblioteca */
 .puente-jg .jg-copa { margin-top: 1rem; padding: 1rem 1.125rem; border-radius: 1rem; background: linear-gradient(135deg, var(--cv-fondo-3a2a06), var(--cv-fondo-1f1c14) 60%); border: 1px solid var(--cv-borde-6b5212); }
 .puente-jg .jg-copa-t { font-size: 1.125rem; font-weight: 800; color: var(--cv-texto-f8d36a); }

@@ -822,6 +822,48 @@ cvTemprano('juegos', function () {
       .then((r) => r.json().catch(() => null).then((d) => (r.ok && d ? d : { error: (d && d.error) || 'No se pudo. Probá de nuevo.' })));
     const mon = (n) => '🪙 ' + Number(n || 0).toLocaleString('es-AR');
     const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
+    // Quienes estan anotados (el dueño eligio esta forma el 5/12/2026): las caras y los nombres en una linea y, tocandola,
+    // la lista completa
+    const cara = (p) => {
+      const c = el('span', 'jg-torneo-cara'); c.title = p.nombre;
+      const letra = () => { c.textContent = String(p.nombre || '?').charAt(0).toUpperCase(); };
+      if (p.foto) { const i = el('img'); i.src = p.foto; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.remove(); letra(); }; c.appendChild(i); } else letra();
+      return c;
+    };
+    const verAnotados = (l) => {
+      const fondo = el('div', 'jg-aviso-fondo');
+      const box = el('div', 'jg-aviso jg-anotados'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+      box.appendChild(el('div', 'jg-aviso-t', `Anotados al torneo (${l.length})`));
+      const lista = el('div', 'jg-anotados-lista');
+      for (const p of l) { const f = el('div', 'jg-anotados-fila' + (p.yo ? ' yo' : '')); f.append(cara(p), el('span', 'jg-anotados-n', p.nombre + (p.yo ? ' (vos)' : ''))); lista.appendChild(f); }
+      box.appendChild(lista);
+      const acc = el('div', 'jg-aviso-acc'); const listo = el('button', 'jg-btn', 'Cerrar'); listo.type = 'button'; acc.appendChild(listo); box.appendChild(acc);
+      fondo.appendChild(box);
+      const fin = () => { document.removeEventListener('keydown', kd, true); fondo.remove(); };
+      const kd = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
+      document.addEventListener('keydown', kd, true);
+      listo.addEventListener('click', fin);
+      fondo.addEventListener('click', (e) => { if (e.target === fondo) fin(); });
+      (page || document.body).appendChild(fondo);
+      listo.focus();
+    };
+    const anotadosFila = (t) => {
+      const l = Array.isArray(t.lista) ? t.lista : [];
+      if (!l.length) return null;
+      const fila = el('button', 'jg-torneo-caras'); fila.type = 'button'; fila.title = 'Ver quiénes están anotados';
+      const fotos = el('span', 'jg-torneo-fotos');
+      for (const p of l.slice(0, 8)) fotos.appendChild(cara(p));
+      // "Banpan, MEGA MONO y CAPITAN CORMI", "Vos, Banpan y 3 más"
+      const otros = l.filter((p) => !p.yo), partes = [];
+      if (l.some((p) => p.yo)) partes.push(document.createTextNode('Vos'));
+      for (const p of otros.slice(0, 3)) partes.push(el('b', '', p.nombre));
+      if (otros.length > 3) partes.push(document.createTextNode(`${otros.length - 3} más`));
+      const txt = el('span', 'jg-torneo-nombres');
+      partes.forEach((n, i) => { if (i > 0) txt.append(i === partes.length - 1 ? ' y ' : ', '); txt.append(n); });
+      fila.append(fotos, txt, el('span', 'jg-torneo-ver', 'Ver anotados'));
+      fila.addEventListener('click', () => verAnotados(l));
+      return fila;
+    };
     const pintar = (t) => {
       box.textContent = '';
       if (!t || t.error) return;
@@ -832,6 +874,7 @@ cvTemprano('juegos', function () {
       if (t.fase === 'inscripcion') {
         linea('jg-torneo-t', `Torneo del sábado ${t.fecha}: ${t.nombre}`);
         linea('jg-torneo-s', `De 21 a 23 · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`);
+        const af = anotadosFila(t); if (af) tx.appendChild(af);
         linea('jg-torneo-s', `Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`);
         const acc = el('div', 'jg-torneo-acc');
         if (t.yo) {
@@ -847,6 +890,7 @@ cvTemprano('juegos', function () {
       } else if (t.fase === 'jugando') {
         linea('jg-torneo-t', `Torneo de ${t.nombre}: se está jugando hasta las 23`);
         linea('jg-torneo-s', t.yo ? `Jugá contra otros anotados: armá una mesa de ${t.nombre} o sumate a una.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.`);
+        const af = anotadosFila(t); if (af) tx.appendChild(af);
         if (t.tabla.length) {
           const ol = el('ol', 'jg-torneo-tabla');
           for (const x of t.tabla.slice(0, 5)) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.nombre} · ${plural(x.ganadas, 'ganada')}, ${plural(x.perdidas, 'perdida')}`));
