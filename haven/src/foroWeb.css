@@ -148,6 +148,13 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 .paginas a, .paginas span { padding: 6px 12px; border-radius: 999px; background: var(--tarjeta); color: var(--texto-2); font-size: 14px; font-weight: 600; }
 .paginas a:hover { background: var(--tarjeta-2); color: #fff; }
 .paginas .actual { background: var(--acento); color: #fff; }
+/* El final del feed sin paginas (foroWeb.cliente.js sinPaginas): cargando, que no hay mas o reintentar */
+.mas-feed { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 64px; padding: 14px 10px 26px; color: var(--apagado); font-size: 14px; text-align: center; }
+.lnk { padding: 0; border: 0; background: none; color: var(--enlace); font: inherit; font-weight: 600; cursor: pointer; }
+.lnk:hover { text-decoration: underline; }
+.girando { width: 18px; height: 18px; border: 2px solid #3a3b42; border-top-color: var(--acento); border-radius: 50%; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation-duration: 2.4s; } }
 .vacio { padding: 30px 10px; color: var(--apagado); text-align: center; }
 
 /* La columna de la derecha */

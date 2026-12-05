@@ -447,10 +447,12 @@
   const mios = new Set();
   const tocados = new Set(); // los que se tocaron antes de saber cuales eran propios (eso gana)
   // Al abrir la pagina (y al volver a ella con "atras"): los propios se ven apretados, con los numeros, las caritas y el
-  // cartelito al dia (la pagina puede ser de hace un minuto; /mios de esta web)
-  function marcarMios() {
-    const temas = [...new Set($$('[data-megusta]').map((b) => b.dataset.megusta))];
-    const resps = [...new Set($$('[data-reaccion]').map((b) => b.dataset.reaccion))];
+  // cartelito al dia (la pagina puede ser de hace un minuto; /mios de esta web). raices: solo lo de ahi adentro (las
+  // publicaciones que se acaban de agregar al final del feed)
+  function marcarMios(raices) {
+    const en = (sel) => (raices ? raices.flatMap((r) => $$(sel, r)) : $$(sel));
+    const temas = [...new Set(en('[data-megusta]').map((b) => b.dataset.megusta))];
+    const resps = [...new Set(en('[data-reaccion]').map((b) => b.dataset.reaccion))];
     if (!temas.length && !resps.length) return;
     fetch('/mios?temas=' + temas.join(',') + '&respuestas=' + resps.join(','), { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
@@ -843,10 +845,89 @@
       setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(ya, { timeout: 5000 }) : ya()), 2500);
     }
   });
+
+  // ── El feed sin paginas (el dueño, 4/12/2026: "quisiera que sea un scroll infinito hasta que realmente se acaben los
+  // posts para ver") ──
+  // Al acercarse al final se trae la pagina siguiente (la misma direccion ?pagina=N que siguen los buscadores) y se
+  // agregan sus publicaciones, hasta la ultima. Los numeros de pagina siguen en la pagina, escondidos (para los
+  // buscadores y sin JavaScript). Al volver con "atras" desde un tema se vuelven a traer las que se habian cargado y se
+  // vuelve a la misma altura (si el navegador no guardo la pagina entera)
+  function sinPaginas() {
+    const centro = $('.centro');
+    const nav = centro && $(':scope > .paginas', centro);
+    if (!nav || C.vista !== 'feed') return;
+    let sig = $('a[rel="next"]', nav);
+    const fin = !sig;
+    nav.hidden = true;
+    const ITEMS = ':scope > article.post';
+    const clave = (x) => x.getAttribute('data-tema');
+    const vistos = new Set($$(ITEMS, centro).map(clave).filter(Boolean));
+    const estado = el('div', { class: 'mas-feed', 'aria-live': 'polite' });
+    nav.before(estado);
+    let cargando = false, extra = 0;
+    const alFinal = () => {
+      estado.textContent = '';
+      estado.append(el('span', {}, 'No hay más publicaciones'), ' · ',
+        el('button', { type: 'button', class: 'lnk', onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, 'Volver arriba'));
+    };
+    if (fin) { alFinal(); return; }
+    const cerca = () => estado.getBoundingClientRect().top < innerHeight + 1500;
+    async function cargar() {
+      if (cargando || !sig) return false;
+      cargando = true;
+      estado.textContent = '';
+      estado.append(el('span', { class: 'girando', 'aria-hidden': 'true' }), el('span', {}, 'Cargando más…'));
+      try {
+        const corte = new AbortController();
+        const reloj = setTimeout(() => corte.abort(), 20000);
+        const r = await fetch(sig.href, { credentials: 'same-origin', signal: corte.signal }).finally(() => clearTimeout(reloj));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const c2 = doc.querySelector('.centro');
+        const nuevos = c2 ? $$(ITEMS, c2).filter((x) => { const k = clave(x); if (!k || vistos.has(k)) return false; vistos.add(k); return true; }) : [];
+        for (const x of nuevos) estado.before(x);
+        sig = c2 ? $(':scope > .paginas a[rel="next"]', c2) : null;
+        extra++;
+        if (nuevos.length) conYo((yo) => { if (yo.conectado) marcarMios(nuevos); });
+        if (!sig) alFinal(); else estado.textContent = '';
+        cargando = false;
+        return true;
+      } catch {
+        cargando = false;
+        estado.textContent = '';
+        estado.append(el('span', {}, 'No se pudieron cargar más publicaciones. '), el('button', { type: 'button', class: 'lnk', onclick: () => cargar().then((ok) => { if (ok && cerca()) cargar(); }) }, 'Reintentar'));
+        return false;
+      }
+    }
+    // (un poco antes de llegar: cuando faltan unos 1500 px; si lo que llego no alcanza a llenar la pantalla, otra mas)
+    const io = new IntersectionObserver((es) => {
+      if (es.some((x) => x.isIntersecting)) cargar().then((ok) => { if (ok && sig && cerca()) io.unobserve(estado), io.observe(estado); });
+    }, { rootMargin: '0px 0px 1500px 0px' });
+    io.observe(estado);
+    // Volver con "atras": las mismas paginas y la misma altura
+    const k = 'cvforo-feed:' + location.pathname + location.search;
+    try { history.scrollRestoration = 'manual'; } catch { /* sin eso */ }
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(k, JSON.stringify({ extra, y: Math.round(scrollY) })); } catch { /* sin guardar */ } });
+    let como = '';
+    try { como = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch { /* sin eso */ }
+    let antes = null;
+    try { antes = como === 'back_forward' ? JSON.parse(sessionStorage.getItem(k) || 'null') : null; } catch { antes = null; }
+    if (antes && antes.y > 0) {
+      // (si mientras tanto la persona ya se movio, no se la lleva a ningun lado)
+      let movio = false;
+      for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, () => { movio = true; }, { once: true, passive: true });
+      (async () => {
+        for (let i = 0; i < Math.min(30, antes.extra || 0) && sig; i++) if (!(await cargar())) break;
+        if (!movio) scrollTo(0, antes.y);
+      })();
+    }
+  }
+
   compositor();
   responder();
   fijados();
   indice();
+  sinPaginas();
   // Recien publicado: la direccion queda limpia (sin ?nuevo=1) y, si vino de "Crear publicación" de otra pagina, el cuadro
   try {
     const u = new URL(location.href);
