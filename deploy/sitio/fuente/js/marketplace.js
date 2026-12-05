@@ -153,7 +153,15 @@
         if (it.vendedor.avatar) { var im = el('img'); im.src = it.vendedor.avatar; im.alt = ''; av.appendChild(im); } else av.textContent = (it.vendedor.nombre || '?').charAt(0).toUpperCase();
         v.appendChild(av);
         var info = el('div');
-        info.appendChild(el('p', 'mk-item__nombre', it.vendedor.nombre + (it.vendedor.usuario ? ' (@' + it.vendedor.usuario + ')' : '')));
+        // (su nombre lleva a su perfil: la pagina de cada persona, en el foro)
+        var nom = el('p', 'mk-item__nombre');
+        if (it.vendedor.usuario) {
+          var lk = el('a', null, it.vendedor.nombre + ' (@' + it.vendedor.usuario + ')');
+          lk.href = CHAT.replace('://chat.', '://foro.') + '/u/' + encodeURIComponent(String(it.vendedor.usuario).toLowerCase());
+          lk.title = 'Ver su perfil';
+          nom.appendChild(lk);
+        } else nom.textContent = it.vendedor.nombre;
+        info.appendChild(nom);
         var r = it.vendedor.reputacion;
         info.appendChild(el('p', 'chico', !r ? '' : r.porcentaje == null ? 'Sin opiniones todavía' : r.porcentaje + '% positivas · ' + r.positivas + ' 👍 · ' + r.negativas + ' 👎' + (r.ventas ? ' · ' + r.ventas + (r.ventas === 1 ? ' venta' : ' ventas') : '')));
         v.appendChild(info);

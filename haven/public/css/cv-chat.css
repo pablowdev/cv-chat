@@ -3924,6 +3924,9 @@ html body .puente-guia-fila.puente-guia-nuevo .puente-guia-nombre { color: var(-
 html body .puente-guia-fila.puente-guia-nuevo .puente-guia-punto { display: block; }
 html body .puente-club-tarjeta { margin-top: 0.5rem; padding: 0.625rem 0.75rem; background: var(--cv-fondo-232228); border-radius: 0.625rem; cursor: pointer; }
 html body .puente-club-tarjeta:hover { background: var(--cv-fondo-26252b); }
+/* "Perfil completo" en la tarjeta de perfil (cv-medallas.js): la pagina de esa persona, el perfil unico */
+html body .puente-perfil-completo { display: block; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff) !important; font-size: 0.875rem; font-weight: 700; text-align: center; text-decoration: none !important; }
+html body .puente-perfil-completo:hover { background: var(--cv-fondo-4752c4); }
 /* Lo nuevo en CV Foro (cv-club.js, la unificacion: el foro en el chat): los temas con movimiento; tocar uno lo abre aca */
 html body .puente-foro-nuevo { margin-top: 0.5rem; padding: 0.625rem 0.5rem 0.375rem; background: var(--cv-fondo-232228); border-radius: 0.625rem; }
 html body .puente-foro-nuevo[hidden] { display: none; }

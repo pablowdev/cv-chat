@@ -494,6 +494,34 @@ function quienEs(req) {
 }
 
 // Los temas fijados de esos foros (la linea de arriba del feed), el ultimo primero
+// El perfil unico (la pagina de cada persona): su portada (el banner del chat o los dos colores de su tarjeta) y lo que
+// tiene publicado en CV Marketplace (lo que ve cualquiera en el Marketplace)
+const HEX = /^#[0-9a-f]{6}$/i;
+function portadaDePerfil(db, uid) {
+  try {
+    const r = db.prepare('SELECT banner, tema1, tema2 FROM puente_perfil WHERE haven_user_id = ?').get(uid);
+    if (!r) return null;
+    if (r.banner && /^\/uploads\/puente-banners\/[\w.-]+$/.test(r.banner)) return { foto: r.banner };
+    if (HEX.test(r.tema1 || '') && HEX.test(r.tema2 || '')) return { colores: [r.tema1, r.tema2] };
+  } catch { /* sin la tabla */ }
+  return null;
+}
+function ventasDe(db, uid) {
+  try {
+    const DURA = 90 * 24 * 3600e3;
+    return db.prepare(`SELECT id, titulo, precio, moneda, fotos FROM puente_mercado WHERE user_id = ? AND estado = 'activa' AND renovado >= ? AND COALESCE(oculta, 0) = 0
+      ORDER BY renovado DESC LIMIT 4`).all(uid, Date.now() - DURA).map((r) => {
+      let f = null; try { f = (JSON.parse(r.fotos || '[]') || [])[0] || null; } catch { /* sin fotos */ }
+      const precio = r.precio == null ? 'A convenir' : (String(r.moneda || 'ARS').toUpperCase() === 'USD' ? 'US$ ' : '$ ') + Number(r.precio).toLocaleString('es-AR');
+      return { id: r.id, titulo: r.titulo, precio, foto: f ? '/uploads/puente-mercado/' + f : null };
+    });
+  } catch { return []; }
+}
+// Cuales de estos temas estan fijados (para los botones de moderar)
+function fijadosDe(db, ids) {
+  if (!ids.length) return new Set();
+  try { return new Set(db.prepare(`SELECT message_id FROM pinned_messages WHERE message_id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((r) => r.message_id)); } catch { return new Set(); }
+}
 function fijados(db, foros) {
   const ids = foros.map((f) => f.id);
   if (!ids.length) return [];
@@ -669,7 +697,7 @@ function fotosHtml(fotos, dir) {
     `<span class="pf"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
-function postHtml(t, f, s, { votos, lecturas, caras, portadas }) {
+function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   const tit = tituloDe(t);
   const dir = dirTema(t);
   const fotos = fotosDe(t.content);
@@ -678,7 +706,7 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas }) {
   const mg = (votos.get(t.id) || {}).likes || 0;
   const lec = lecturas.get(t.id) || 0;
   const url = s.foro + dir;
-  return `<article class="post" data-tema="${t.id}">
+  return `<article class="post" data-tema="${t.id}"${f ? ` data-canal="${esc(f.code)}"` : ''}${fijos && fijos.has(t.id) ? ' data-fijado="1"' : ''}${t.closed ? ' data-cerrado="1"' : ''}>
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
@@ -846,6 +874,26 @@ function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
     <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
   </aside>`;
 }
+// La cabecera del perfil unico (la pagina de cada persona): la portada, la foto, el nombre, sus numeros, Seguir y (con la
+// sesion, foroWeb.cliente.js) "Mandar mensaje", sus medallas y sus partidas; y lo que vende en CV Marketplace
+function perfilHtml(db, s, autor, nombre, total, seguidores) {
+  const usuario = String(autor.username).toLowerCase();
+  const tapa = portadaDePerfil(db, autor.id);
+  const fondo = tapa && tapa.foto ? ` style="background-image:url('${esc(tapa.foto)}')"` : tapa && tapa.colores ? ` style="background:linear-gradient(135deg,${tapa.colores[0]},${tapa.colores[1]})"` : '';
+  const ventas = ventasDe(db, autor.id);
+  return `<header class="feed-cab perfil" data-perfil="${esc(usuario)}" data-perfil-id="${autor.id}">
+    <div class="perfil-tapa${tapa ? '' : ' sin-tapa'}"${fondo}></div>
+    <div class="perfil-cuerpo">
+      ${avatarHtml(autor.avatar, nombre, s, 'av perfil-av')}
+      <div class="perfil-fila">
+        <div class="persona-datos"><h1>${esc(nombre)}</h1><p>@${esc(usuario)} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'} · <span data-seguidores="${esc(usuario)}">${num(seguidores)}</span> ${seguidores === 1 ? 'seguidor' : 'seguidores'}</p></div>
+        <div class="perfil-botones"><a class="btn-gris perfil-dm" href="${esc(s.chat)}/app?dm=${autor.id}" data-perfil-dm hidden>Mandar mensaje</a>${botonSeguir(autor.username)}</div>
+      </div>
+      <div class="perfil-extra" data-perfil-extra hidden></div>
+      ${ventas.length ? `<div class="perfil-mk"><h2>En CV Marketplace</h2><div class="perfil-mk-grilla">${ventas.map((v) => `<a class="perfil-mk-it" href="${esc(s.marketplace)}/?id=${v.id}">${v.foto ? `<img src="${esc(v.foto)}" alt="" loading="lazy">` : '<span class="perfil-mk-sin"></span>'}<b>${esc(v.precio)}</b><span>${esc(v.titulo)}</span></a>`).join('')}</div></div>` : ''}
+    </div>
+  </header>`;
+}
 function fijadoHtml(lista, porId) {
   if (!lista.length) return '';
   const [p, ...otros] = lista;
@@ -873,14 +921,15 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   const lecturas = lecturasDe(db, ids);
   const caras = carasMg(db, ids);
   const portadas = foro.portadas(db, ids);
-  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras, portadas })).join('\n');
+  const fijos = fijadosDe(db, ids);
+  const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras, portadas, fijos })).join('\n');
   const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
   const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
   const nombreAutor = autor ? (autor.display_name || autor.username) : '';
   const seguidores = autor ? seguidoresDe(db, autor.id) : 0;
   const cabecera = foroActual
     ? `<header class="feed-cab"><h1><span class="dot" style="--c:${foroActual.color}"></span>${esc(foroActual.nombre)}</h1>${foroActual.descripcion ? `<p>${esc(foroActual.descripcion)}</p>` : ''}</header>`
-    : autor ? `<header class="feed-cab persona-cab">${avatarHtml(autor.avatar, nombreAutor, s, 'av grande')}<div class="persona-datos"><h1>${esc(nombreAutor)}</h1><p>@${esc(String(autor.username).toLowerCase())} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'} · <span data-seguidores="${esc(String(autor.username).toLowerCase())}">${num(seguidores)}</span> ${seguidores === 1 ? 'seguidor' : 'seguidores'}</p></div>${botonSeguir(autor.username)}</header>`
+    : autor ? perfilHtml(db, s, autor, nombreAutor, total, seguidores)
       : siguiendo ? '<header class="feed-cab"><h1>Siguiendo</h1><p>Lo que publican las personas que seguís. Cuando publican algo nuevo, te avisamos en la campanita, en el celular y por mail.</p></header>'
         : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
   const vacio = autor ? 'Todavía no publicó nada en el foro.'
@@ -1187,7 +1236,8 @@ function temaHtml(db, s, t, f, pag) {
     tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa)}`,
     articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre },
     ld,
-    datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code },
+    datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code,
+      fijado: fijadosDe(db, [t.id]).has(t.id), foros: foros.map((x) => ({ code: x.code, nombre: x.nombre })) },
     clase: 'es-tema',
     cuerpo: `<div class="lay-tema">
 ${navHtml(foros, f)}

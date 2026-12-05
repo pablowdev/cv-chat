@@ -186,6 +186,21 @@ cvTemprano('medallas', function () {
     }
     if (st) st.then(d => paintStats(popup, profile, d));
     loadJuegos(profile.id).then(d => paintJuegos(popup, profile, d));
+    // El perfil unico: su pagina (la del foro, con sus publicaciones, lo que vende, sus medallas y sus partidas), aca mismo
+    if (profile.username && !profile.isGuest && !popup.querySelector('.puente-perfil-completo')) {
+      const FORO = 'https://foro.' + location.hostname.replace(/^chat\./, '');
+      const pc = document.createElement('a');
+      pc.className = 'puente-perfil-completo';
+      pc.href = FORO + '/u/' + encodeURIComponent(String(profile.username).toLowerCase());
+      pc.textContent = 'Perfil completo';
+      pc.addEventListener('click', (e) => {
+        if (e.button || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        try { window.app._closeProfilePopup(); } catch { /* sigue */ }
+        if (window.puenteForo) window.puenteForo.abrir(pc.href); else location.href = pc.href;
+      });
+      (popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', pc);
+    }
     if (isSelf) {
       const a = document.createElement('a');
       a.className = 'puente-historia-btn';

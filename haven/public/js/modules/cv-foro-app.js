@@ -4,7 +4,7 @@
 // El foro adentro de CV Chat: un boton debajo del Marketplace y los Juegos (en la columna de la izquierda)
 // lo abre aca mismo, como esas dos paginas. Desde el 3/12/2026 es la web del foro de CV Chat (src/foroWeb.js: el
 // feed, los temas como articulo, publicar y responder), la misma que en el navegador; el foro de la app (los foros
-// de haven/public/js/modules/cv-foro.js) queda para moderar ("Moderar", los administradores). Las direcciones del
+// de haven/public/js/modules/cv-foro.js) ya no se abre desde aca: se modera en el foro mismo. Las direcciones del
 // foro (las del foro viejo tambien) y los enlaces a temas en los mensajes van aca. El foro se ve sin la barra de la web (barra.js lo reconoce por
 // el nombre "cv-foro"); "Mensajes" del foro abre los mensajes directos de aca. En la misma ventana se ven
 // la wiki, Full Fat Search y el resto de la web (los enlaces del foro, de la web y de los mensajes), y lo
@@ -22,7 +22,7 @@ cvTemprano('foro', function () {
   const st = el('style');
   st.textContent = '#puente-foro-app{display:flex;flex-direction:column;overflow:hidden}#puente-foro-app[hidden]{display:none}'
     + '#puente-foro-app .jg-head a{color:#b5bac1;font-size:.875rem;text-decoration:none;padding:0 .5rem}#puente-foro-app .jg-head a:hover{color:#fff}'
-    + '#puente-foro-app .jg-head .jg-moderar{margin-left:auto;padding:.25rem .75rem;border:1px solid #3f3e44;border-radius:999px;background:transparent;color:#dbdee1;font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer}#puente-foro-app .jg-head .jg-moderar:hover{background:#2e2d32;color:#fff}'
+    + '#puente-foro-app .jg-head a:first-of-type{margin-left:auto}'
     + '#puente-foro-app iframe{flex:1 1 auto;width:100%;border:0;background:#1a191e}'
     + '#server-bar .puente-fo-btn:hover,#server-bar .puente-fo-btn.active{background:#5865f2;color:#fff;border-radius:16px}'
     + '#puente-rail .puente-fo-btn{color:#dbdee1}#puente-rail .puente-fo-btn.active{background:#5865f2;color:#fff}'
@@ -74,14 +74,8 @@ cvTemprano('foro', function () {
       x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
       x.addEventListener('click', cerrar);
       const afuera = el('a', null, 'Abrir en el navegador ↗'); afuera.href = FORO + '/'; afuera.target = '_blank'; afuera.rel = 'noopener';
-      head.append(x, el('div', 'jg-titulo', 'Foro'));
-      // Los administradores: el foro de la app, para mover, fijar, cerrar o borrar temas
-      if (window.app && window.app.user && window.app.user.isAdmin) {
-        const mod = el('button', 'jg-moderar', 'Moderar'); mod.type = 'button'; mod.title = 'El foro de la app, para mover, fijar, cerrar o borrar temas';
-        mod.addEventListener('click', () => abrir(null, true));
-        head.append(mod);
-      }
-      head.append(afuera);
+      // (moderar se hace en el foro mismo: "Moderar" prende los botones extra para los administradores, foroWeb.cliente.js)
+      head.append(x, el('div', 'jg-titulo', 'Foro'), afuera);
       // (copiar un enlace y el menu de compartir del celular, desde adentro del marco: los tiene que permitir la app)
       const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
       page.append(head, marco);
@@ -128,12 +122,25 @@ cvTemprano('foro', function () {
     try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) window.app._closeMobilePanels?.(); } catch { /* sigue */ }
     setTimeout(() => { if (!alCuadro(url)) { try { navigator.clipboard.writeText(url); window.app._showToast('Enlace copiado: pegalo en el canal', 'success'); } catch { /* nada */ } } }, 120);
   }
+  // "Mandar mensaje" (el perfil unico, ?dm=<id>): la conversacion con esa persona, o la nueva si no habia
+  function abrirDM(id) {
+    const app = window.app;
+    if (!app || !Number.isInteger(id) || id <= 0 || (app.user && app.user.id === id)) return false;
+    cerrar();
+    try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) app._closeMobilePanels?.(); } catch { /* sigue */ }
+    const ya = (app.channels || []).find((c) => c && c.is_dm && c.dm_target && Number(c.dm_target.id) === id);
+    if (ya) { app.switchChannel(ya.code); return true; }
+    if (!app.socket) return false;
+    app.socket.emit('start-dm', { targetUserId: id });
+    return true;
+  }
   // Lo que lleva al chat: un canal o un mensaje (los enlaces de siempre); si no, #círculo-vicioso
   function alChat(url) {
     cerrar();
     const app = window.app;
     if (!app) return;
     let u = null; try { u = new URL(url); } catch { /* el canal de siempre */ }
+    if (u && u.origin === location.origin && /^\/app/.test(u.pathname) && u.searchParams.get('dm') && abrirDM(Number(u.searchParams.get('dm')))) return;
     if (u && u.origin === location.origin && /^\/app/.test(u.pathname) && (u.searchParams.get('channel') || u.searchParams.get('message'))) {
       try { if (window.puenteEnlaces && window.puenteEnlaces.abrir(u.href)) return; } catch { /* abajo */ }
     }
@@ -300,6 +307,13 @@ cvTemprano('foro', function () {
     }, true);
     // /app?compartir=<enlace del club> (Compartir en CV Chat, desde el foro en el navegador): el enlace en el cuadro
     const q = new URLSearchParams(location.search);
+    // /app?dm=<id> ("Mandar mensaje" de un perfil, en el navegador): la conversacion, apenas estan los canales
+    if (q.has('dm')) {
+      const id = Number(q.get('dm'));
+      try { const u = new URL(location.href); u.searchParams.delete('dm'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } catch { /* queda */ }
+      const ir = (n) => { const app = window.app; if (app && app.socket && Array.isArray(app.channels) && app.channels.length) abrirDM(id); else if (n < 40) setTimeout(() => ir(n + 1), 500); };
+      setTimeout(() => ir(0), 1200);
+    }
     if (q.has('compartir')) {
       const texto = q.get('compartir');
       try { const u = new URL(location.href); u.searchParams.delete('compartir'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } catch { /* queda */ }

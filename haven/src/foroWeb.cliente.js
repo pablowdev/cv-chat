@@ -1081,6 +1081,149 @@
     setInterval(() => { if (document.visibilityState === 'visible') pedir(); }, 60e3);
   }
 
+  // ── Moderar (los administradores): "Moderar" prende los botones extra en la misma interfaz del foro ──
+  function moderar() {
+    const ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.6-7 10-4-1.4-7-5.4-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    let activo = false, vigia = null;
+    try { activo = localStorage.getItem('cvforo_moderar') === '1'; } catch { /* sin guardar */ }
+    const fila = (mensaje, canal, fijado, cerrado) => el('div', { class: 'mod-fila', 'data-mod-tema': mensaje, 'data-mod-canal': canal },
+      el('span', { class: 'mod-t' }, 'Moderar'),
+      el('button', { type: 'button', 'data-mod': fijado ? 'desfijar' : 'fijar' }, fijado ? '📌 Desfijar' : '📌 Fijar'),
+      el('button', { type: 'button', 'data-mod': cerrado ? 'abrir' : 'cerrar' }, cerrado ? '🔓 Abrir' : '🔒 Cerrar'),
+      el('button', { type: 'button', 'data-mod': 'mover' }, '📁 Mover'),
+      el('button', { type: 'button', class: 'peligro', 'data-mod': 'borrar' }, '🗑 Borrar'));
+    function armar() {
+      // El feed (tambien lo que llega bajando)
+      for (const p of $$('article.post[data-tema]')) {
+        if (p.querySelector('.mod-fila') || !p.dataset.canal) continue;
+        const pie = p.querySelector('footer.acciones');
+        const f = fila(p.dataset.tema, p.dataset.canal, !!p.dataset.fijado, !!p.dataset.cerrado);
+        if (pie) pie.insertAdjacentElement('beforebegin', f); else p.appendChild(f);
+      }
+      // Un tema: arriba, abajo de quien lo escribio; y en cada respuesta, Borrar
+      if (C.vista === 'tema' && C.tema && C.categoria && !$('.art > .mod-fila')) {
+        const ancla = $('.art .barra-acc') || $('.art .byline');
+        if (ancla) ancla.insertAdjacentElement('afterend', fila(C.tema, C.categoria, !!C.fijado, !!C.cerrado));
+      }
+      for (const r of $$('article.resp[data-msg]')) {
+        const mini = r.querySelector('.resp-mini');
+        if (!mini || mini.querySelector('.mod-borrar')) continue;
+        mini.append(el('button', { type: 'button', class: 'acc chico mod-borrar', 'data-mod-resp': r.dataset.msg }, '🗑 Borrar'));
+      }
+    }
+    function poner(si) {
+      activo = si;
+      document.documentElement.classList.toggle('moderando', si);
+      try { localStorage.setItem('cvforo_moderar', si ? '1' : '0'); } catch { /* sin guardar */ }
+      for (const b of $$('[data-moderar]')) { b.classList.toggle('activo', si); b.setAttribute('aria-pressed', String(si)); const s = b.querySelector('span'); if (s) s.textContent = si ? 'Moderando' : 'Moderar'; }
+      if (si) {
+        armar();
+        // (lo que agrega el scroll infinito o una respuesta nueva, tambien)
+        if (!vigia) { vigia = new MutationObserver(() => { if (activo) armar(); }); vigia.observe(document.body, { childList: true, subtree: true }); }
+      }
+    }
+    function empezar(yo) {
+      if (!yo || !yo.admin || $('[data-moderar]')) return;
+      const boton = (cls) => el('button', { type: 'button', class: cls, 'data-moderar': '', 'aria-pressed': 'false', title: 'Mostrar los botones para moderar el foro', html: ESCUDO + '<span>Moderar</span>' });
+      const nav = $('.nav .item[data-mias]') || $('.nav .item[data-siguiendo]') || $('.nav .item');
+      if (nav) nav.insertAdjacentElement('afterend', boton('item mod-boton'));
+      const chips = $('.chips-m');
+      if (chips) chips.append(boton('chip mod-chip'));
+      const volver = $('.art .volver');
+      if (volver) volver.insertAdjacentElement('afterend', boton('mod-pill'));
+      for (const b of $$('[data-moderar]')) b.addEventListener('click', (e) => { e.preventDefault(); poner(!activo); });
+      poner(activo);
+    }
+    // Una ventanita propia (no la del navegador), con el estilo del foro: confirmar, o elegir la categoria
+    function preguntar(titulo, texto, boton, select) {
+      return new Promise((ok) => {
+        const velo = el('div', { class: 'mod-velo' });
+        const cerrar = (v) => { velo.remove(); document.removeEventListener('keydown', tecla); ok(v); };
+        const tecla = (e) => { if (e.key === 'Escape') cerrar(null); };
+        const sel = select ? el('select', { class: 'chip-sel mod-sel' }, ...select.map((f) => el('option', { value: f.code }, f.nombre))) : null;
+        const caja = el('div', { class: 'mod-caja', role: 'dialog', 'aria-label': titulo },
+          el('b', {}, titulo), el('p', {}, texto), sel,
+          el('div', { class: 'mod-botones' },
+            el('button', { type: 'button', class: 'btn-gris', onclick: () => cerrar(null) }, 'Cancelar'),
+            el('button', { type: 'button', class: 'btn-pub' + (select ? '' : ' peligro'), onclick: () => cerrar(sel ? sel.value : true) }, boton)));
+        velo.addEventListener('click', (e) => { if (e.target === velo) cerrar(null); });
+        document.addEventListener('keydown', tecla);
+        velo.appendChild(caja);
+        document.body.appendChild(velo);
+        (sel || caja.querySelector('.btn-gris')).focus();
+      });
+    }
+    const recargar = (ruta) => { const u = new URL(ruta || location.href, location.href); u.searchParams.set('nuevo', String(Date.now())); location.replace(u.pathname + u.search + u.hash); };
+    const HECHO = { fijar: 'Tema fijado.', desfijar: 'Tema desfijado.', cerrar: 'Tema cerrado: ya no se puede responder.', abrir: 'Tema abierto de nuevo.', mover: 'Tema movido.', borrar: 'Borrado.' };
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest && e.target.closest('[data-mod], [data-mod-resp]');
+      if (!b || !activo) return;
+      e.preventDefault(); e.stopPropagation();
+      const caja = b.closest('[data-mod-tema]');
+      const resp = b.dataset.modResp ? Number(b.dataset.modResp) : 0;
+      const mensaje = resp || Number(caja && caja.dataset.modTema);
+      const canal = caja ? caja.dataset.modCanal : C.categoria;
+      const op = resp ? 'borrar' : b.dataset.mod;
+      if (!mensaje || !canal || !op) return;
+      const datos = { op, mensaje, canal };
+      if (op === 'borrar' && !(await preguntar(resp ? '¿Borrar esta respuesta?' : '¿Borrar este tema?', resp ? 'Se borra para todos, también en CV Chat.' : 'Se borra el tema para todos, también en CV Chat.', 'Borrar'))) return;
+      if (op === 'mover') {
+        const otras = (C.foros || []).filter((f) => f.code !== canal);
+        if (!otras.length) { aviso('No hay otra categoría.'); return; }
+        const destino = await preguntar('Mover el tema', 'Se mueve con todas sus respuestas.', 'Mover', otras);
+        if (!destino) return;
+        datos.destino = destino;
+      }
+      if (op === 'cerrar' || op === 'abrir') {
+        // (el titulo y las etiquetas, como estan: cerrar los vuelve a escribir)
+        const f = await fetch('/fuente/' + mensaje, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (!f || !f.tema) { aviso('No se pudo leer el tema. Probá de nuevo.'); return; }
+        datos.titulo = f.titulo || ''; datos.etiquetas = Array.isArray(f.etiquetas) ? f.etiquetas : [];
+      }
+      b.disabled = true;
+      try {
+        await pedir('moderar', datos, 30000);
+        aviso(HECHO[op] || 'Listo.');
+        if (op === 'borrar' && resp) { const r = document.getElementById('r' + resp); if (r) r.remove(); return; }
+        if (op === 'borrar' && C.vista === 'tema' && Number(C.tema) === mensaje) { const v = $('.art .volver'); recargar(v ? v.getAttribute('href') : '/'); return; }
+        if (op === 'borrar') { const p = b.closest('article.post'); if (p) p.remove(); return; }
+        setTimeout(() => recargar(), 600);
+      } catch (err) {
+        if (sinSesion(err)) { irAEntrar(); return; }
+        aviso(err.message || 'No se pudo.');
+      } finally { b.disabled = false; }
+    }, true);
+    document.addEventListener('cv-yo', (e) => empezar(e.detail));
+    if (window.__cvYo) empezar(window.__cvYo);
+  }
+
+  moderar();
+
+  // ── El perfil unico: con la sesion, sus medallas, sus partidas, desde cuando esta y "Mandar mensaje" (lo cuenta el
+  // chat: /puente/api/perfil-completo; sin sesion no se muestra, como en el chat) ──
+  function perfilCompleto(yo) {
+    const cab = $('[data-perfil]');
+    if (!cab || !yo || !yo.conectado || cab.dataset.cargado) return;
+    cab.dataset.cargado = '1';
+    fetch(C.chat + '/puente/api/perfil-completo?usuario=' + encodeURIComponent(cab.dataset.perfil), { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!d) return;
+        const dm = $('[data-perfil-dm]', cab);
+        if (dm && !d.yo) dm.hidden = false;
+        const extra = $('[data-perfil-extra]', cab);
+        if (!extra) return;
+        extra.textContent = '';
+        const bits = [];
+        if (d.desde) { const f = new Date(String(d.desde).replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(d.desde) ? '' : 'Z')); if (!isNaN(f)) bits.push('En CV Chat desde ' + f.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })); }
+        if (d.racha) bits.push('🔥 ' + d.racha + ' días seguidos escribiendo');
+        if (bits.length) extra.append(el('div', { class: 'perfil-linea' }, bits.join(' · ')));
+        if (d.medallas && d.medallas.length) extra.append(el('div', { class: 'perfil-medallas' }, ...d.medallas.map((m) => el('span', { class: 'perfil-medalla', title: m.detalle || '' }, (m.emoji || '🏅') + ' ' + m.nombre))));
+        if (d.juegos && d.juegos.juegos && d.juegos.juegos.length) extra.append(el('div', { class: 'perfil-juegos' }, ...d.juegos.juegos.slice(0, 6).map((j) => el('span', { class: 'perfil-juego' }, el('b', {}, j.nombre), ' · ' + j.partidas + (j.partidas === 1 ? ' partida' : ' partidas') + (j.ganadas ? ' · ' + j.ganadas + (j.ganadas === 1 ? ' ganada' : ' ganadas') : '')))));
+        extra.hidden = !extra.childNodes.length;
+      }).catch(() => {});
+  }
+  document.addEventListener('cv-yo', (e) => perfilCompleto(e.detail));
+  if (window.__cvYo) perfilCompleto(window.__cvYo);
   ahoraChat();
   compositor();
   responder();

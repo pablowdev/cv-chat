@@ -698,3 +698,68 @@ mark { background: rgba(240, 178, 50, .26); color: #fff; border-radius: 3px; pad
   .ahora-chat-m b { color: #fff; }
   .ahora-chat-m .ac-ir { flex: 0 0 auto; color: #7f8bf6; font-weight: 800; }
 }
+
+/* ── Moderar (los administradores, foroWeb.cliente.js): los botones extra en la misma interfaz ── */
+.mod-boton svg, .mod-chip svg, .mod-pill svg { width: 20px; height: 20px; }
+.nav .item.mod-boton { border: 0; background: none; width: 100%; text-align: left; font: inherit; font-weight: 600; font-size: 16px; color: #dbdee1; cursor: pointer; }
+.nav .item.mod-boton.activo { background: rgba(240, 71, 71, .14); color: #ff8a8d; }
+.nav .item.mod-boton.activo svg { color: #ff8a8d; }
+.chip.mod-chip { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; }
+.chip.mod-chip svg { width: 16px; height: 16px; }
+.chip.mod-chip.activo { background: rgba(240, 71, 71, .2); color: #ff8a8d; }
+.mod-pill { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 16px 12px; padding: 5px 12px; border: 1px solid #3a3b42; border-radius: 999px; background: transparent; color: var(--texto-2); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.mod-pill svg { width: 16px; height: 16px; }
+.mod-pill.activo { border-color: #6b2a33; background: rgba(240, 71, 71, .14); color: #ff8a8d; }
+.mod-fila { display: none; }
+html.moderando .mod-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 6px; padding: 8px 10px; border: 1px dashed #6b2a33; border-radius: 14px; background: rgba(240, 71, 71, .06); }
+.mod-t { margin-right: 4px; color: #ff8a8d; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.mod-fila button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border: 1px solid #3a3b42; border-radius: 999px; background: #1e1f23; color: #efeff1; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.mod-fila button:hover { background: #2a2b30; }
+.mod-fila button.peligro { border-color: #6b2a33; color: #ff8a8d; }
+.mod-fila button.peligro:hover { border-color: #da373c; background: #da373c; color: #fff; }
+.mod-fila button:disabled, .mod-borrar:disabled { opacity: .5; cursor: wait; }
+.mod-borrar { display: none !important; }
+html.moderando .mod-borrar { display: inline-flex !important; color: #ff8a8d !important; }
+.mod-velo { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.mod-caja { width: min(420px, 100%); padding: 20px; border: 1px solid var(--borde); border-radius: 18px; background: var(--tarjeta); box-shadow: 0 20px 60px rgba(0, 0, 0, .55); }
+.mod-caja b { display: block; margin-bottom: 6px; color: #fff; font-size: 18px; font-weight: 800; }
+.mod-caja p { margin: 0 0 14px; color: var(--texto-2); }
+.mod-caja .mod-sel { display: block; width: 100%; max-width: none; margin: 0 0 16px; padding: 10px 34px 10px 14px; font-size: 15px; }
+.mod-botones { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-pub.peligro { background: #da373c; }
+.btn-pub.peligro:hover { background: #a12829; }
+
+/* ── El perfil unico (la pagina de cada persona) ── */
+.feed-cab.perfil { display: block; margin: 0 0 16px; overflow: hidden; border: 1px solid var(--borde); border-radius: 18px; background: var(--tarjeta); }
+.perfil-tapa { height: 140px; background: #2a2b30 center / cover no-repeat; }
+.perfil-tapa.sin-tapa { background: radial-gradient(120% 140% at 0% 0%, rgba(238, 45, 111, .35), transparent 60%), radial-gradient(120% 140% at 100% 100%, rgba(88, 101, 242, .35), transparent 60%), #24252a; }
+.perfil-cuerpo { position: relative; padding: 0 18px 16px; }
+.perfil-av { width: 92px; height: 92px; margin-top: -46px; border: 4px solid var(--tarjeta); border-radius: 50%; object-fit: cover; font-size: 36px; background: var(--tarjeta-2); }
+.perfil-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.perfil-fila h1 { margin: 0; font-size: 24px; font-weight: 800; }
+.perfil-fila p { margin: 2px 0 0; color: var(--texto-2); }
+.perfil-botones { display: flex; align-items: center; gap: 8px; }
+.perfil-botones .btn-seguir { margin: 0; }
+.perfil-dm { border: 1px solid #3a3b42; }
+.perfil-extra { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.perfil-extra[hidden] { display: none; }
+.perfil-linea { color: var(--texto-2); font-size: 14px; }
+.perfil-medallas { display: flex; flex-wrap: wrap; gap: 6px; }
+.perfil-medalla { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #34353c; border-radius: 999px; background: #1e1f23; color: #efeff1; font-size: 13px; font-weight: 700; }
+.perfil-juegos { display: flex; flex-wrap: wrap; gap: 6px; }
+.perfil-juego { padding: 6px 12px; border-radius: 12px; background: #1e1f23; color: var(--texto-2); font-size: 13px; }
+.perfil-juego b { color: #fff; }
+.perfil-mk { margin-top: 14px; }
+.perfil-mk h2 { margin: 0 0 8px; color: var(--apagado); font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.perfil-mk-grilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.perfil-mk-it { display: flex; flex-direction: column; min-width: 0; }
+.perfil-mk-it img, .perfil-mk-sin { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #2a2b30; }
+.perfil-mk-it b { margin-top: 4px; font-size: 14px; }
+.perfil-mk-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto-2); font-size: 12.5px; }
+@media (max-width: 760px) {
+  .feed-cab.perfil { margin: 0 0 8px; border-radius: 0; border-width: 0 0 1px; }
+  .perfil-tapa { height: 110px; }
+  .perfil-av { width: 76px; height: 76px; margin-top: -38px; }
+  .perfil-mk-grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .perfil-mk-it:nth-child(4) { display: none; }
+}

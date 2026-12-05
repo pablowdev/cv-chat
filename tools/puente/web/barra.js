@@ -214,6 +214,14 @@
     x.addEventListener('click', cerrar); o.addEventListener('click', (e) => { if (e.target === o) cerrar(); });
   }
 
+  // En la pantalla de entrar: la pestaña (entrar o registrarse) y el formulario a la vista
+  function alFormulario(tab) {
+    const b = document.querySelector('.auth-tab[data-tab="' + tab + '"]'), card = document.querySelector('.auth-card');
+    if (!b || !card) return false;
+    if (!b.classList.contains('active')) b.click();
+    setTimeout(() => card.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
+    return true;
+  }
   // Quien entro: su foto, y al tocarla su menu. Sin sesion: Entrar y Crear cuenta
   const cerrables = new Set();
   const cerrarMenus = (salvo) => { for (const c of cerrables) if (c !== salvo) c(); };
@@ -230,6 +238,8 @@
     if (!yo || !yo.conectado) {
       const a = el('a', 'cvb-entrar', 'Entrar'); a.href = entrar;
       const r = el('a', 'cvb-crear', 'Crear cuenta'); r.href = registrarse;
+      // (en la pantalla de entrar misma: el formulario de ahi, con la pestaña que corresponde)
+      if (enEntrar) for (const [b, tab] of [[a, 'login'], [r, 'register']]) b.addEventListener('click', (e) => { if (alFormulario(tab)) e.preventDefault(); });
       box.append(a, r);
       return box;
     }
@@ -547,6 +557,7 @@
       const b = el('div', 'cvb-hoja-botones');
       const a = el('a', 'cvb-entrar', 'Entrar'); a.href = entrar;
       const r = el('a', 'cvb-crear', 'Crear cuenta'); r.href = registrarse;
+      if (enEntrar) for (const [x, tab] of [[a, 'login'], [r, 'register']]) x.addEventListener('click', (e) => { cerrarMas(); if (alFormulario(tab)) e.preventDefault(); });
       b.append(a, r); caja.appendChild(b);
     }
     hoja.appendChild(caja);

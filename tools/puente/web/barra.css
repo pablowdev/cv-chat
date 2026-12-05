@@ -156,8 +156,12 @@ html.cvb-app .cvb-der > #puente-campana-btn:hover { background: var(--cvb-hover)
 html.cvb-app .cvb-der > #puente-monedas-btn { height: 34px; margin: 0 4px !important; padding: 0 12px 0 7px; gap: 6px; border: 1px solid #4a4436; background: rgba(240, 178, 50, .08); color: #f0c35a; font: 800 13.5px/1 var(--cvb-letra); }
 html.cvb-app .cvb-der > #puente-monedas-btn:hover { background: rgba(240, 178, 50, .16); color: #ffd47a; }
 html.cvb-app .cvb-der > #puente-monedas-btn svg { width: 18px; height: 18px; }
-/* El foro de adentro (compu): su titulo ya esta en la barra (CV Foro marcado); los administradores lo ven, por "Moderar" */
-@media (min-width: 761px) { html.cvb-app:not(.cvb-admin) #puente-foro-app .jg-head { display: none; } }
+/* En CV Chat, la columna de la izquierda sin los botones que ya estan en la barra (CV Foro, CV Juegos y CV Marketplace; el
+   dueño, 5/12/2026: "los iconos repetidos del chat podés sacarlos"). Siguen ahi, escondidos: los atajos se ubican con ellos */
+html.cvb-app #server-bar .puente-fo-btn, html.cvb-app #server-bar .puente-jg-btn, html.cvb-app #server-bar .puente-mk-btn,
+html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-btn, html.cvb-app #puente-rail .puente-mk-btn { display: none !important; }
+/* El foro de adentro (compu): su titulo ya esta en la barra (CV Foro marcado) */
+@media (min-width: 761px) { html.cvb-app #puente-foro-app .jg-head { display: none; } }
 
 /* La barra de abajo (celular) */
 .cvb-abajo { display: none; }

@@ -36,11 +36,13 @@
       socket.on('error-msg', (m) => { for (const f of escuchas.error.slice()) f(m); });
       socket.on('new-message', (d) => { for (const f of escuchas.nuevo.slice()) f(d); });
       socket.on('message-edited', (d) => { for (const f of escuchas.editado.slice()) f(d); });
+      // (lo que confirma una moderacion: fijado, desfijado, tema cambiado o borrado)
+      for (const evento of ['message-pinned', 'message-unpinned', 'topic-updated', 'message-deleted']) socket.on(evento, (d) => { for (const f of escuchas.mod.slice()) f({ evento, datos: d }); });
       setTimeout(() => { if (primera) { primera = false; conectado = null; mal(new Error('El chat tardó demasiado en contestar.')); } }, 20000);
     });
     return conectado;
   }
-  const escuchas = { error: [], nuevo: [], editado: [] };
+  const escuchas = { error: [], nuevo: [], editado: [], mod: [] };
   function escuchar(tipo, fn) { escuchas[tipo].push(fn); return () => { const i = escuchas[tipo].indexOf(fn); if (i >= 0) escuchas[tipo].splice(i, 1); }; }
 
   // Las fotos, como las sube la app (/api/upload con la sesion). Llegan leidas: { nombre, tipo, datos (bytes) }
@@ -169,6 +171,55 @@
       // (la portada, si se edito un tema en el editor grande)
       if (typeof m.portada === 'string') await ponerPortada(id, m.portada);
       return r;
+    },
+    // Moderar (los administradores, desde el foro mismo): fijar o desfijar un tema, cerrarlo o abrirlo (con su mismo
+    // titulo y etiquetas: set-topic-meta los vuelve a escribir), moverlo a otra categoria (con sus respuestas) y borrar
+    // un tema o una respuesta. Cada una espera la confirmacion del servidor o su "no"
+    async moderar(m) {
+      const id = Number(m.mensaje), canal = String(m.canal || ''), op = String(m.op || '');
+      if (!Number.isInteger(id) || id <= 0 || !/^[a-f0-9]{8}$/i.test(canal)) throw new Error('Ese tema ya no está.');
+      await conectar();
+      // (en la categoria: asi llegan las confirmaciones, y fijar usa la categoria en la que se esta)
+      socket.emit('enter-channel', { code: canal });
+      await new Promise((r) => setTimeout(r, 400));
+      const NO = { 'Message is already pinned': 'Ya estaba fijado.', 'Message is not pinned': 'No estaba fijado.', 'Channel has reached the 50-pin limit': 'Esa categoría ya tiene 50 fijados.', 'Message not found': 'Ese mensaje ya no está.' };
+      const decir = (msg) => NO[msg] || (/permission/i.test(String(msg)) ? 'No tenés permiso para eso.' : String(msg || 'No se pudo.'));
+      const confirmado = (evento, ms = 10000) => new Promise((ok, mal) => {
+        let fin = null;
+        const listo = (fn, v) => { if (fin) return; fin = true; clearTimeout(reloj); quitar(); quitarError(); fn(v); };
+        const quitar = escuchar('mod', (d) => { if (d.evento === evento && d.datos && Number(d.datos.messageId) === id) listo(ok, { ok: true }); });
+        const quitarError = escuchar('error', (msg) => listo(mal, new Error(decir(msg))));
+        const reloj = setTimeout(() => listo(mal, new Error('El servidor no contestó.')), ms);
+      });
+      if (op === 'fijar' || op === 'desfijar') {
+        const e = confirmado(op === 'fijar' ? 'message-pinned' : 'message-unpinned');
+        socket.emit(op === 'fijar' ? 'pin-message' : 'unpin-message', { messageId: id });
+        return e;
+      }
+      if (op === 'cerrar' || op === 'abrir') {
+        if (typeof m.titulo !== 'string') throw new Error('Falta el título del tema.');
+        const etiquetas = Array.isArray(m.etiquetas) ? m.etiquetas.filter((x) => typeof x === 'string').slice(0, 5) : [];
+        const e = confirmado('topic-updated');
+        socket.emit('set-topic-meta', { messageId: id, title: m.titulo, tags: etiquetas, closed: op === 'cerrar' });
+        return e;
+      }
+      if (op === 'borrar') {
+        const e = confirmado('message-deleted');
+        socket.emit('delete-message', { messageId: id, channelCode: canal });
+        return e;
+      }
+      if (op === 'mover') {
+        const destino = String(m.destino || '');
+        if (!/^[a-f0-9]{8}$/i.test(destino) || destino === canal) throw new Error('Elegí otra categoría.');
+        return new Promise((ok, mal) => {
+          const reloj = setTimeout(() => mal(new Error('El servidor no contestó.')), 15000);
+          socket.emit('move-messages', { messageIds: [id], fromChannel: canal, toChannel: destino }, (r) => {
+            clearTimeout(reloj);
+            if (!r || r.error) mal(new Error(decir(r && r.error) || 'No se pudo mover.')); else ok({ ok: true, movidos: r.moved, respuestas: r.brought });
+          });
+        });
+      }
+      throw new Error('No sé hacer eso.');
     },
     async reaccion(m) {
       const id = Number(m.mensaje), emoji = typeof m.emoji === 'string' ? m.emoji : '👍';

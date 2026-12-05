@@ -1512,6 +1512,11 @@ async function handle(req, res) {
     const r = await require('./perfil.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  // El perfil unico: lo que la pagina de cada persona (foro /u/<usuario>) muestra con la sesion (perfil-completo.js)
+  if (p === '/puente/api/perfil-completo') {
+    const r = await require('./perfil-completo.js').handle(req, res, p, u, { db, json, warn, sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin });
+    if (r !== false) return;
+  }
   // Lo que pasa ahora (el chat en el foro y el foro en el chat: ahora.js)
   if (p === '/puente/api/ahora') {
     const r = await require('./ahora.js').handle(req, res, p, u, { db, io, json, warn, sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin, publicUrl });
