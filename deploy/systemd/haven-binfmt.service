@@ -5,14 +5,19 @@
 # (cv-chat-cs16/deploy/instalar-vps.sh), en cada arranque.
 Description=Haven: la emulacion x86 de CS 1.6 (binfmt), que se pierde en cada reinicio
 Requires=docker.service
-After=docker.service
+# Tambien se borra cuando se reinicia systemd-binfmt (lo hacen algunas actualizaciones del sistema: el 3/12/2026 a las
+# 06:34 se perdio asi y el CS ya no podia volver a arrancar, se vio el 5/12): con PartOf, ese reinicio vuelve a correr
+# esto despues
+After=docker.service systemd-binfmt.service
+PartOf=systemd-binfmt.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/bin/docker run --privileged --rm tonistiigi/binfmt --install 386,amd64
-# (Docker arranca el servidor de CS antes que esto y queda reintentando: que tome la emulacion enseguida)
-ExecStartPost=-/usr/bin/docker restart cv-chat-cs16-servidor-1
+# (Docker arranca el servidor de CS antes que esto y queda reintentando: que tome la emulacion enseguida. Si ya esta
+# andando, no se lo toca: no se echa a nadie de una partida)
+ExecStartPost=-/bin/sh -c 'test "$$(/usr/bin/docker inspect -f {{.State.Status}} cv-chat-cs16-servidor-1 2>/dev/null)" = running || /usr/bin/docker restart cv-chat-cs16-servidor-1'
 
 [Install]
 WantedBy=multi-user.target
