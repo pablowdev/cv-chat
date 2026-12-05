@@ -81,15 +81,23 @@ cvTemprano('escribiendo', function () {
 // Haven) con "Activar", que usa el mismo alta de Haven. "Ahora no" lo esconde una
 // semana. En iPhone/iPad las notificaciones solo andan con la app instalada, asi
 // que ahi solo aparece dentro de la app.
+//
+// En la app de Android (desde la 1.1.0, un WebView: window.CVApp) no hay Web Push: los avisos los muestra la app y
+// llegan por Firebase, cerrados con la clave publica de ese celular. El interruptor de Ajustes, el cartel y el
+// "anotarse solo" hacen lo mismo pidiendo el permiso de Android (CVApp.pedirPermisoAvisos) y anotando el celular en el
+// servidor ('register-fcm-token', con su clave: tools/puente/avisos-app.js), como Haven con la suscripcion web.
 cvTemprano('activa-notificaciones', function () {
   const LATER_KEY = 'puente_notif_luego';
   const LATER_MS = 7 * 24 * 3600 * 1000;
   const storage = (fn) => { try { return fn(); } catch { return null; } };
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  if (ios && !standalone) return;
-  if (!ios && !/Android|Mobile/i.test(navigator.userAgent)) return; // en la PC no hay notificaciones del sistema (puente-sin-avisos-pc)
+  const C = window.CVApp && typeof window.CVApp.info === 'function' ? window.CVApp : null; // la app de Android
+  if (!C) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (ios && !standalone) return;
+    if (!ios && !/Android|Mobile/i.test(navigator.userAgent)) return; // en la PC no hay notificaciones del sistema (puente-sin-avisos-pc)
+  }
 
   // Quien apaga las notificaciones push en Ajustes (el interruptor de Haven) no se vuelve a anotar solo
   const APAGADO_KEY = 'puente_push_apagado';
@@ -123,7 +131,92 @@ cvTemprano('activa-notificaciones', function () {
     } catch (err) { console.warn('[puente] notificaciones: no se pudo anotar este celular', err && err.message); }
   }
 
+  // ── La app de Android ──
+  const textoApp = (i, prendido) => (!i || !i.fcm || !i.clave ? 'Este celular no puede recibir notificaciones'
+    : i.permisoAvisos === 'denied' ? 'Bloqueadas en los ajustes de Android' : prendido ? 'Activadas' : 'Desactivadas');
+  // Anota este celular en el servidor (si tiene el permiso y no las apago en Ajustes)
+  async function anotarApp(app, forzar) {
+    if (!app || (!forzar && storage(() => localStorage.getItem(APAGADO_KEY)))) return false;
+    const i = await C.info().catch(() => null);
+    window.__cvAvisosApp = i ? i.permisoAvisos : null;
+    if (!i || !i.fcm || !i.clave || i.permisoAvisos !== 'granted') return false;
+    app._fcmToken = i.fcm;
+    if (!app.socket || !app.socket.connected) return false;
+    app.socket.emit('register-fcm-token', { token: i.fcm, scope: typeof app._pushScope === 'function' ? app._pushScope() : 'mentions', pushKey: i.clave });
+    return true;
+  }
+  async function activarApp(app) {
+    const st = document.getElementById('push-notif-status'), tg = document.getElementById('push-notif-enabled');
+    const antes = await C.info().catch(() => null);
+    // (bloqueadas de antes: Android ya no pregunta, hay que prenderlas en sus ajustes)
+    if (antes && antes.permisoAvisos === 'denied') {
+      if (tg) tg.checked = false;
+      if (st) st.textContent = textoApp(antes, false);
+      if (app._showToast) app._showToast('Prendé las notificaciones de CV Chat en los ajustes de Android y volvé', 'info');
+      C.abrirAjustesAvisos();
+      return false;
+    }
+    const p = await C.pedirPermisoAvisos();
+    if (p !== 'granted') {
+      if (tg) tg.checked = false;
+      if (st) st.textContent = 'Desactivadas';
+      return false;
+    }
+    storage(() => localStorage.removeItem(APAGADO_KEY));
+    const ok = await anotarApp(app, true);
+    if (tg) tg.checked = ok;
+    if (st) st.textContent = ok ? 'Activadas' : textoApp(await C.info().catch(() => null), false);
+    return ok;
+  }
+  if (C) {
+    // Ajustes → Notificaciones, en vez de lo de Web Push de Haven (momentos de cv-base.js; devolver false lo toma esta parte)
+    cvAl('_setupPushNotifications', function () {
+      const app = this;
+      const tg = document.getElementById('push-notif-enabled'), st = document.getElementById('push-notif-status');
+      const pintar = () => C.info().then((i) => {
+        window.__cvAvisosApp = i ? i.permisoAvisos : null;
+        const prendido = !!(i && i.fcm && i.clave && i.permisoAvisos === 'granted' && !storage(() => localStorage.getItem(APAGADO_KEY)));
+        if (tg) { tg.disabled = false; tg.checked = prendido; }
+        if (st) st.textContent = textoApp(i, prendido);
+      }).catch(() => {});
+      pintar();
+      if (tg) tg.addEventListener('change', () => { if (tg.checked) app._subscribePush(); else app._unsubscribePush(); });
+      // Cada vez que se abre, al reconectar y si Firebase cambia el token, se vuelve a anotar (como Haven con la web)
+      const otraVez = () => { anotarApp(app, false).then(pintar); };
+      if (app.socket) app.socket.on('connect', otraVez);
+      window.addEventListener('cvapp-token', otraVez);
+      // (al volver de los ajustes de Android, por si las prendieron ahi)
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') otraVez(); });
+      otraVez();
+      return false;
+    }, { primero: true });
+    cvAl('_subscribePush', function () { activarApp(this).catch(() => {}); return false; }, { primero: true });
+    cvAl('_unsubscribePush', function () {
+      const app = this, st = document.getElementById('push-notif-status');
+      storage(() => localStorage.setItem(APAGADO_KEY, '1'));
+      if (app._fcmToken && app.socket) app.socket.emit('unregister-fcm-token', { token: app._fcmToken });
+      if (st) st.textContent = 'Desactivadas';
+      return false;
+    }, { primero: true });
+  }
+
+  async function checkApp() {
+    const app = window.app;
+    if (!app || !app.socket) return;
+    const i = await C.info().catch(() => null);
+    window.__cvAvisosApp = i ? i.permisoAvisos : null;
+    if (!i || !i.fcm || !i.clave || i.permisoAvisos !== 'default') return; // (con permiso ya se anoto al abrir)
+    if (storage(() => localStorage.getItem(APAGADO_KEY))) return;
+    if (Number(storage(() => localStorage.getItem(LATER_KEY)) || 0) > Date.now()) return;
+    const token = storage(() => localStorage.getItem('haven_token'));
+    const st = await fetch('/puente/api/estado', { headers: { Authorization: 'Bearer ' + token } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (!st || !st.vinculado) return;
+    if (document.getElementById('puente-vincular-capa') || document.getElementById('puente-notif')) return;
+    show(app);
+  }
+
   async function check() {
+    if (C) return checkApp();
     if (Notification.permission === 'granted') {
       const app = window.app;
       if (app && app._swRegistration) await anotarSolo(app);
@@ -162,6 +255,12 @@ cvTemprano('activa-notificaciones', function () {
       // El cartel se va enseguida: el pedido de permiso puede tardar (o no volver nunca, en
       // algunas apps), y no tiene que quedar trabado en la pantalla
       box.remove();
+      if (C) {
+        const ok = await activarApp(app).catch(() => false);
+        if (ok && app._showToast) app._showToast('Listo: te vamos a avisar cuando te mencionen', 'success');
+        else if (!ok) storage(() => localStorage.setItem(LATER_KEY, String(Date.now() + LATER_MS)));
+        return;
+      }
       try { await Promise.race([app._subscribePush(), new Promise(r => setTimeout(r, 60000))]); } catch { /* Haven ya muestra el error */ }
       if (Notification.permission === 'granted' && app._showToast) app._showToast('Listo: te vamos a avisar cuando te mencionen', 'success');
       else if (Notification.permission === 'default') storage(() => localStorage.setItem(LATER_KEY, String(Date.now() + LATER_MS)));
@@ -186,7 +285,7 @@ cvTemprano('activa-notificaciones', function () {
 
   // Un rato despues de entrar (que no sea lo primero que se ve)
   setTimeout(function loop(n) {
-    if (window.app && window.app._swRegistration) { check(); return; }
+    if (window.app && (C ? window.app.socket : window.app._swRegistration)) { check(); return; }
     if ((n || 0) < 30) setTimeout(() => loop((n || 0) + 1), 2000);
   }, 20000);
 });

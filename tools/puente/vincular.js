@@ -205,11 +205,12 @@ function atender(req, res, next) {
   if (url.startsWith('/manifest.webmanifest') || url.startsWith('/puente/icono-') || url.startsWith('/icon-192.svg') || url.startsWith('/icon-512.svg') || url.startsWith('/locales/')) {
     try { if (instalable.handle(db, req, res)) return; } catch (err) { warn('error en', url, err.message); }
   }
-  // App de Android (Trusted Web Activity): sin esto se ve la barra del navegador arriba.
+  // App de Android: los enlaces del chat se abren en la app (y en la TWA de antes, sin la barra del navegador arriba), y
+  // las contraseñas guardadas del sitio sirven en la app (get_login_creds; desde la 1.1.0, la sesion es de la app).
   // PUENTE_ANDROID_PAQUETE y PUENTE_ANDROID_SHA256 (la huella del certificado con que se firma)
   if (url === '/.well-known/assetlinks.json' && process.env.PUENTE_ANDROID_PAQUETE && process.env.PUENTE_ANDROID_SHA256) {
     const huellas = String(process.env.PUENTE_ANDROID_SHA256).split(',').map(x => x.trim().toUpperCase()).filter(x => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
-    json(res, 200, [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: String(process.env.PUENTE_ANDROID_PAQUETE).replace(/[^a-zA-Z0-9_.]/g, ''), sha256_cert_fingerprints: huellas } }]);
+    json(res, 200, [{ relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], target: { namespace: 'android_app', package_name: String(process.env.PUENTE_ANDROID_PAQUETE).replace(/[^a-zA-Z0-9_.]/g, ''), sha256_cert_fingerprints: huellas } }]);
     return;
   }
   if (req.method === 'GET') {
@@ -477,9 +478,11 @@ const redirect = (res, to) => send(res, 302, 'text/plain', '', { Location: to })
 
 // ── Solo la app de CV Chat ──
 // La app de Haven abre el servidor adentro de un marco (iframe) de su propia ventana, y otras apps
-// lo abren en un WebView propio (la marca "; wv)" del navegador). Las de CV Chat no: la de Android
-// es Chrome mismo (TWA) y la de Windows es su propia ventana.
+// lo abren en un WebView propio (la marca "; wv)" del navegador). Las de CV Chat no: la de Windows es
+// su propia ventana, y la de Android era Chrome mismo (TWA) hasta la 1.0.7; desde la 1.1.0 es un
+// WebView propio, que se reconoce por su marca (APP_ANDROID_PROPIA)
 const PAGINAS_APP = new Set(['/', '/index.html', '/app', '/app.html']);
+const APP_ANDROID_PROPIA = / CVChatApp\/\d/;
 // Los navegadores de adentro de las redes (Instagram, Facebook, TikTok...) y los que estan hechos
 // sobre un WebView (DuckDuckGo) tambien llevan esa marca, pero ahi CV Chat se ve como en cualquier
 // navegador: esos siguen entrando
@@ -496,8 +499,11 @@ function appAjena(req) {
   const h = req.headers;
   // En un marco: solo adentro de las paginas propias (la ventanita de mensajes de la web y del foro, barra.js)
   if (h['sec-fetch-dest'] === 'iframe') return !['same-origin', 'same-site'].includes(h['sec-fetch-site']);
-  if (/haven/i.test(String(h['x-requested-with'] || ''))) return true; // el nombre de la app de Android que abre la pagina
+  const app = String(h['x-requested-with'] || ''); // el nombre de la app de Android que abre la pagina (si lo manda)
+  if (/haven/i.test(app)) return true;
   const ua = String(h['user-agent'] || '');
+  // La de Android de CV Chat desde la 1.1.0 es un WebView propio: se marca con "CVChatApp/" (apps/android, Lanzador)
+  if (APP_ANDROID_PROPIA.test(ua) && (!app || app === 'club.circulovicioso.chat')) return false;
   // La app de escritorio de Haven (Electron, como la de CV Chat, que se marca con "CVChat/")
   if (/ Electron\//.test(ua) && !/ CVChat\//.test(ua)) return true;
   return /; wv\)/.test(ua) && !NAVEGADOR_DE_RED.test(ua);

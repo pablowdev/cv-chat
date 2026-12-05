@@ -848,6 +848,9 @@ _setupNotifications() {
 // ── Push Notifications (Web Push API) ──────────────────
 
 async _setupPushNotifications() {
+  // CV Chat: una parte de CV Chat puede hacerlo a su manera (momento '_setupPushNotifications' de cv-base.js: en la app de
+  // Android los avisos van por la app, sin Web Push; cv-escribiendo.js)
+  if (this._cvAvisar && this._cvAvisar('_setupPushNotifications') === false) return;
   const toggle = document.getElementById('push-notif-enabled');
   const statusEl = document.getElementById('push-notif-status');
 
@@ -1296,6 +1299,8 @@ async _subscribePush() {
 },
 
 async _unsubscribePush() {
+  // CV Chat: una parte de CV Chat puede hacerlo a su manera (momento '_unsubscribePush' de cv-base.js)
+  if (this._cvAvisar && this._cvAvisar('_unsubscribePush') === false) return;
   const statusEl = document.getElementById('push-notif-status');
   try {
     if (this._pushSubscription) {

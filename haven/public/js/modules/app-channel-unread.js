@@ -685,6 +685,10 @@ _dismissChannelNotifications(channelCode) {
     try { window.havenDesktop.dismissNotification(channelCode); }
     catch (err) { console.warn('[Notifications] could not dismiss the desktop notification', err); }
   }
+  // CV Chat: y los avisos de la app de Android (los muestra la app, no el service worker)
+  if (window.CVApp && typeof window.CVApp.cerrarAvisos === 'function') {
+    try { window.CVApp.cerrarAvisos('haven-' + channelCode); } catch { /* sin la app */ }
+  }
 },
 
 /**

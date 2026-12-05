@@ -21,7 +21,8 @@
   var propio = !!refHost && (refHost === DOM || refHost.slice(-(DOM.length + 1)) === '.' + DOM);
   var etiqueta = q.get('de') || q.get('utm_source') || '';
   var invita = q.get('invita') || '';
-  var android = /^android-app:\/\/club\.circulovicioso\.chat/.test(ref);
+  // (la app de Android: la TWA de antes lo dice en el referrer; la de WebView, desde la 1.1.0, en el navegador que usa)
+  var android = /^android-app:\/\/club\.circulovicioso\.chat/.test(ref) || / CVChatApp\//.test(navigator.userAgent);
   // (la vuelta de "Entrar con Discord" o de vincularlo trae a discord.com como sitio anterior: no es
   // haber llegado desde Discord, asi que no reemplaza por donde se llego antes)
   if (/^\/puente\/(entrar|vincular)$/.test(location.pathname) && /(^|\.)discord(app)?\.com$/.test(refHost)) refHost = '';

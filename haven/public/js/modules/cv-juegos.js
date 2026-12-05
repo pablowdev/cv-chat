@@ -259,7 +259,9 @@ cvTemprano('juegos', function () {
       const acc = el('div', 'jg-aviso-acc');
       const listo = el('button', 'jg-btn', 'Listo'); listo.type = 'button';
       acc.appendChild(listo);
-      const nota = 'Notification' in window && Notification.permission !== 'granted' ? el('div', 'jg-busco-nota', 'Para que te lleguen con la app cerrada, activá las notificaciones de CV Chat.') : null;
+      // (en la app de Android los avisos los da la app: cv-escribiendo.js anota si tienen permiso)
+      const sinAvisos = window.CVApp ? window.__cvAvisosApp !== 'granted' : 'Notification' in window && Notification.permission !== 'granted';
+      const nota = sinAvisos ? el('div', 'jg-busco-nota', 'Para que te lleguen con la app cerrada, activá las notificaciones de CV Chat.') : null;
       box.append(lista);
       if (nota) box.appendChild(nota);
       box.appendChild(acc);
