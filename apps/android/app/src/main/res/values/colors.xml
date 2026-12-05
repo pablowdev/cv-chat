@@ -1,4 +1,6 @@
 <resources>
     <color name="fondo">#121214</color>
     <color name="icono_fondo">#211c20</color>
+    <!-- El color de los avisos (el icono chiquito de la barra de arriba) -->
+    <color name="acento">#5865F2</color>
 </resources>

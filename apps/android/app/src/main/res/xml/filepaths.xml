@@ -1,1 +1,4 @@
-<paths><files-path path="twa_splash/" name="twa_splash" /><cache-path path="actualizacion/" name="actualizacion" /></paths>
+<paths>
+    <!-- Las fotos que se sacan con la camara para mandarlas (Lanzador) -->
+    <cache-path path="fotos/" name="fotos" />
+</paths>

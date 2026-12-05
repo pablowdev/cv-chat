@@ -1,0 +1,12 @@
+<resources>
+    <!-- Sin barra de titulo, el fondo oscuro de CV Chat (sin flash blanco al abrir) y las barras del sistema
+         transparentes: la pagina va entre ellas (Lanzador pone el margen) y detras se ve el fondo -->
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/fondo_inicio</item>
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="android:colorAccent">@color/acento</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -1,33 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CV Chat para Android desde la 1.1.0: la pagina en un WebView propio (Lanzador) y los avisos por Firebase (Avisos) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Para instalar sus propias actualizaciones (Android pregunta antes de instalar) -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Las llamadas de voz y la camara de la pagina (se piden recien cuando la pagina las usa) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Guardar descargas en "Descargas" en Android 9 o mas viejo -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Que Play no la esconda en celulares sin camara o sin microfono -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!-- Para abrir los enlaces de afuera con la app que corresponda (Android 11 o mas nuevo) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <!-- Sin copia en la nube: la sesion (cookies) y la clave de los avisos son de este celular -->
     <application
+        android:name=".Aplicacion"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/sin_copias"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        android:theme="@style/Tema">
 
+        <!-- El sitio y la app son lo mismo (Digital Asset Links): Android ofrece las contraseñas guardadas del sitio -->
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
+        <!-- (el mismo nombre que la actividad de antes: los iconos que la gente tiene en el inicio la siguen encontrando) -->
         <activity
             android:name=".Lanzador"
             android:exported="true"
-            android:label="@string/app_name">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://chat.circulovicioso.club/app?app=android&amp;v=1.0.7" />
-            <!-- Los accesos directos al mantener apretado el icono: Juegos, Marketplace y "Opinar" (el del foro se saco en la 1.0.7: el foro esta cerrado) -->
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+            <!-- Los accesos directos al mantener apretado el icono: Juegos, Marketplace y "Opinar" -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/atajos" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/fondo" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/fondo" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/fondo" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="club.circulovicioso.chat.fileprovider" />
-            <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="default" />
-            <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="unspecified" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -48,21 +71,16 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />
         </provider>
 
-        <!-- Las notificaciones de la pagina llegan como de la app -->
+        <!-- Los avisos que manda el servidor por Firebase (cifrados para este celular) -->
         <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
-            android:exported="true"
-            android:enabled="true">
-            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notificacion" />
+            android:name=".Avisos"
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
-                <category android:name="android.intent.category.DEFAULT" />
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-
-        <!-- Android 13 o mas nuevo: pide el permiso de notificaciones cuando la pagina lo pide -->
-        <activity
-            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
-            android:exported="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notificacion" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/acento" />
     </application>
 </manifest>

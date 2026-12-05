@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El fondo de la ventana mientras carga: el color de CV Chat con el logo en el medio (como el splash de antes) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/fondo" />
+    <item android:width="120dp" android:height="120dp" android:gravity="center" android:drawable="@drawable/splash" />
+</layer-list>

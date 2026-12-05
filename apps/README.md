@@ -45,22 +45,47 @@ alternativa.
 
 ## Android (`android/`)
 
-Trusted Web Activity (androidbrowserhelper): la página a pantalla completa, con sus notificaciones.
+Desde la 1.1.0, la página en un **WebView propio** (`Lanzador.java`); hasta la 1.0.7 era una Trusted Web Activity
+(Chrome). Así la sesión es de la app (no se mezcla con Chrome), Android y Google Play cuentan el uso para CV Chat y no
+aparece nada de Chrome. Lo que Chrome daba hecho lo hace la app: los enlaces de afuera se abren afuera (los del club
+que la página abre aparte, en una ventana adentro de la app, `Ventana.java`), elegir archivos y sacar fotos, el
+micrófono y la cámara de las llamadas, las descargas (también las que arma la página), compartir (`navigator.share`),
+el botón atrás (el historial de la página, como en Chrome), el video a pantalla completa y "sin conexión".
+
+La página sabe que es la app por `?app=play&v=<versión>` (como antes) y por `window.CVApp` (`res/raw/cvapp.js`), que
+Android pone solo en las páginas de `circulovicioso.club` (`Puente.java`). Por ahí van los avisos:
+
+- **Avisos por Firebase Cloud Messaging, cerrados para cada celular.** La app crea su par de claves (como una
+  suscripción de Web Push: `p256dh` y `auth`; `Claves.java`) y la página lo anota en el servidor con su token
+  (`register-fcm-token`, `haven/public/js/modules/cv-escribiendo.js`). El servidor cierra cada aviso con esa clave
+  (`haven/src/fcm.js`, el mismo cifrado de Web Push: RFC 8291) y la app lo abre (`Sellado.java`, `Avisos.java`): Google
+  lleva el aviso sin poder leerlo. Qué avisos y a quién, igual que los de la web (`tools/puente/avisos-app.js`).
+- El proyecto de Firebase es de cada servidor y no está acá: `firebase.properties` al lado de `firma.properties`, con
+  `appId`, `apiKey`, `projectId` y `senderId` de la app Android del proyecto (sin `google-services.json`). Sin ese
+  archivo la app anda igual, sin avisos.
+- En el servidor, la cuenta de servicio de ese proyecto en la carpeta de datos de Haven como
+  `fcm-service-account.json` (solo en el servidor). Sin ella no sale ningún aviso por Firebase (ni por el relay de
+  afuera de Haven, que se sacó).
+
+Para armarla:
 
 1. Poner los íconos en `app/src/main/res/mipmap-*/ic_launcher.png` (y `ic_launcher_foreground.png`, el logo al 80% sobre 108dp para el ícono adaptable) y el de la pantalla de
    carga en `app/src/main/res/drawable/splash.png`.
 2. Crear la clave: `keytool -genkeypair -keystore cvchat.keystore -alias cvchat -keyalg RSA -validity 36500`
    y un `firma.properties` al lado de `build.gradle` (raíz) con `archivo=`, `alias=` y `clave=`.
    **Guardar la clave**: sin ella no se pueden publicar versiones nuevas que actualicen la instalada.
-3. `local.properties` con `sdk.dir=` (el SDK de Android) y `gradle assembleRelease` (Java 17).
+3. `local.properties` con `sdk.dir=` (el SDK de Android), `firebase.properties` (arriba) y `gradle bundlePlayRelease`
+   (Java 17): el AAB para Google Play queda en `app/build/outputs/bundle/playRelease/`.
 4. En el servidor, `PUENTE_ANDROID_PAQUETE` y `PUENTE_ANDROID_SHA256` (la huella SHA-256 del
-   certificado, de `keytool -list -v`): con eso `/.well-known/assetlinks.json` deja abrir la
-   página sin la barra del navegador.
+   certificado, de `keytool -list -v`): con eso `/.well-known/assetlinks.json` hace que los enlaces del chat abran la
+   app y que las contraseñas guardadas del sitio sirvan en la app.
+5. El cifrado de los avisos se prueba sin Android: `pruebas/SelladoPrueba.java` (con `javac`), contra un aviso cerrado
+   por el servidor.
 
 ## Actualizaciones
 
 - **Windows** (desde la 1.0.2): al abrir, como Discord, una ventanita con el logo busca una versión nueva en `/puente/descargas/latest.yml`; si hay, la baja mostrando el avance, la instala sin preguntar y CV Chat se vuelve a abrir solo. Sin internet o si tarda, abre igual. Con la app abierta se fija cada 6 horas y ofrece "Reiniciar y actualizar". Hay que subir `latest.yml` y `CV-Chat-Windows.exe.blockmap` junto con el `.exe`.
-- **Android** (desde la 1.0.4): al abrir se fija en `/puente/descargas.json` (la versión de `versiones.json`); si hay una más nueva que la instalada, muestra el logo con "Descargando la actualización..." y el avance, y abre el instalador de Android (que pide tocar "Actualizar"; la primera vez, además, permitir que CV Chat instale sus actualizaciones). Sin internet o si tarda más de 2,5 s, abre igual. Adentro de CV Chat sigue el aviso "Hay una versión nueva de la app" (la app abre `/app?app=android&v=<versión>`). En `AndroidManifest.xml`, el `v=` del `DEFAULT_URL` tiene que ser igual a `versionName`.
+- **Android**: desde la 1.1.0 solo la de Google Play, que se actualiza desde la tienda (el APK de la página ya no se reparte desde noviembre de 2026). Lo de abajo es de las 1.0.4 a 1.0.7: al abrir se fijaba en `/puente/descargas.json` (la versión de `versiones.json`); si hay una más nueva que la instalada, muestra el logo con "Descargando la actualización..." y el avance, y abre el instalador de Android (que pide tocar "Actualizar"; la primera vez, además, permitir que CV Chat instale sus actualizaciones). Sin internet o si tarda más de 2,5 s, abre igual. Adentro de CV Chat sigue el aviso "Hay una versión nueva de la app" (la app abre `/app?app=android&v=<versión>`). En `AndroidManifest.xml`, el `v=` del `DEFAULT_URL` tiene que ser igual a `versionName`.
 
 Para publicar una versión nueva: subir `versionCode`/`versionName` (Android) o `version`
 (Windows), armar, copiar el archivo a `tools/puente/web/descargas/` como `CV-Chat-Android.apk`

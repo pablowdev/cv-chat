@@ -35,6 +35,8 @@ apps/**/build/
 apps/**/.gradle/
 apps/android/local.properties
 apps/android/firma.properties
+# (los datos del proyecto de Firebase de los avisos de la app: de cada servidor, apps/README.md)
+apps/android/firebase.properties
 *.keystore
 *.jks
 apps/android/app/src/main/res/**/*.png
