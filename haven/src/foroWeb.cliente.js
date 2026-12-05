@@ -762,6 +762,7 @@
       el('div', { class: 'gu-cab' }, el('b', null, n === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(n)} personas`),
         el('button', { type: 'button', class: 'gu-x', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrarGustan }, '×')), lista);
     if (celu) { fondoGustan = el('div', { class: 'hoja-fondo gu-fondo', onclick: cerrarGustan }); document.body.appendChild(fondoGustan); }
+    gustan.__b = b; // (de que boton es: tocar otra vez sus caras la cierra)
     document.body.appendChild(gustan);
     if (!celu) {
       const r = b.getBoundingClientRect();
@@ -797,6 +798,11 @@
 
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
+    // Las caras y el numero del 👍 abren la lista de quienes dieron me gusta (y si ya esta abierta, la cierran); el me
+    // gusta se pone solo con la manito (el dueño, 5/12/2026: mantener apretado en la PC no se entendia)
+    const mgB = e.target.closest && e.target.closest('[data-megusta]');
+    const enCaras = !!(mgB && e.target.closest('.caras, .n'));
+    const listaDeEste = !!(enCaras && gustan && gustan.__b === mgB);
     if (gustan && !gustan.contains(e.target)) {
       // (el toque que suelta un mantener apretado no cierra la lista que acaba de abrirse)
       const lb = e.target.closest && e.target.closest('[data-megusta]');
@@ -806,6 +812,7 @@
     if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
     // Un 👍 que se mantuvo apretado abrio la lista: no se marca el me gusta
     if (t.__largo && Date.now() - t.__largo < 1500) { t.__largo = 0; e.preventDefault(); return; }
+    if (enCaras && t === mgB) { e.preventDefault(); if (!listaDeEste) abrirGustan(mgB); return; }
     if (t.matches('[data-compartir]')) { e.preventDefault(); e.stopPropagation(); compartir(t); return; }
     cerrarMenu();
     if (t.matches('[data-crear]')) { e.preventDefault(); abrirCompositor(); return; }

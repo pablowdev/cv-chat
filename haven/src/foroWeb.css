@@ -139,6 +139,8 @@ a.cat:hover { background: color-mix(in srgb, var(--c) 25%, transparent); }
 .acc svg { width: 19px; height: 19px; }
 a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2); }
 .acc.mg:hover, .acc.mg.mio { color: #5ba87a; } /* verde apagado (4/12: el rojo parecia algo negativo) */
+/* (las caras y el numero abren la lista de quienes dieron me gusta: pasar por ahi no pinta la manito de verde) */
+.acc.mg:not(.mio):has(.caras:hover, .n:hover) { color: var(--texto-2); }
 .acc.mg.mio svg path { fill: currentColor; }
 .acc.lect { cursor: default; }
 .acc.comp { margin-left: auto; }

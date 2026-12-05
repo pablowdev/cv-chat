@@ -25,6 +25,9 @@
   background: var(--cvb-fondo); border-bottom: 1px solid var(--cvb-borde); color: var(--cvb-texto);
   font: 500 14px/1.2 var(--cvb-letra); letter-spacing: normal; text-transform: none; -webkit-font-smoothing: antialiased;
 }
+/* Con algo desplegado (los resultados del buscador, el menu de la cuenta, un panel) la barra pasa arriba de las
+   secciones de pantalla completa del chat (Juegos, Foro, Marketplace: 100004); si no, se quedaban detras (5/12/2026) */
+.cvb:has(.cvb-res:not([hidden]), .cvb-menu:not([hidden]), .cvb-panel:not([hidden])) { z-index: 100006; }
 .cvb a, .cvb button { font-family: var(--cvb-letra); text-transform: none; letter-spacing: normal; }
 .cvb-in { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 14px 0 12px; }
 
