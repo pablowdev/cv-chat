@@ -763,3 +763,25 @@ html.moderando .mod-borrar { display: inline-flex !important; color: #ff8a8d !im
   .perfil-mk-grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .perfil-mk-it:nth-child(4) { display: none; }
 }
+
+/* ── Tablet (600 a 760 px: un plegable abierto, una tablet chica) ──────────────────────────────────────────────────────
+   El dueño, 5/12/2026: el diseño del celular estirado se veia muy cargado. Los temas en tarjetas, en una columna
+   centrada como en la compu (sin las columnas de los costados), y adentro del chat sin el renglon "CV Chat: N personas
+   ahora" (ya se esta en el chat; la franja de arriba del foro de adentro la saca barra.css). Va despues de lo del
+   celular: lo pisa */
+@media (min-width: 600px) and (max-width: 760px) {
+  .lay { padding: 0 16px 90px; }
+  .centro { max-width: 600px; margin: 0 auto; }
+  .chips-m { padding: 14px 0 10px; }
+  .ahora-chat-m:not([hidden]) { margin: 2px 0 10px; }
+  html.en-chat .ahora-chat-m:not([hidden]) { display: none; }
+  .feed-cab { margin: 4px 0 12px; }
+  .feed-cab.perfil { margin: 0 0 14px; border-width: 1px; border-radius: 18px; }
+  .fijado { margin: 4px 0 12px; }
+  .pestanas { padding: 0; margin: 0 0 14px; }
+  .post { margin: 0 0 14px; padding: 16px 18px 8px; background: var(--tarjeta); border: 1px solid #28292e; border-radius: 18px; }
+  .post-fotos.n1 img { max-height: 420px; }
+  .busca-cab { padding: 12px 0 0; }
+  .busca-filtros, .busca-n { margin-left: 0; margin-right: 0; }
+  .res { margin: 0 0 12px; padding: 14px 18px 12px; background: var(--tarjeta); border: 1px solid #28292e; border-radius: 18px; }
+}
