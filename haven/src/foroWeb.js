@@ -1597,6 +1597,8 @@ function router() {
   // El foro viejo: /node/123, /forum/..., ?p=456; y lo que no se paso (perfiles, blogs, grupos, privados)
   r.get(/^\/(?:node|forum|member|blog|blogs|social-groups|privatemessage|album|search|core|activity)(?:\/.*)?$/, (req, res) => {
     try {
+      // (una busqueda del foro viejo, /search?q=...: la del foro nuevo)
+      if (/^\/search(?:\/|$)/.test(req.path) && typeof req.query.q === 'string' && req.query.q.trim()) return res.redirect(301, '/buscar?q=' + encodeURIComponent(req.query.q.trim().slice(0, 120)));
       const d = destinoViejo(db(), req.cvforo, req) || '/';
       res.redirect(301, d);
     } catch (err) { console.warn('[foro web] direccion vieja:', err.message); res.redirect(302, '/'); }
@@ -1656,6 +1658,38 @@ function puenteRouter() {
 }
 
 // ── Para el puente ──────────────────────────────────────────
+// La busqueda del chat ("/foro <texto>" en el cuadro de escribir: public/js/modules/cv-foro-dms.js, por
+// /puente/api/foro/buscar de foro-lector.js; el dueño, 4/12/2026: "hacé que /foro use el buscador nuevo"): los temas
+// donde esta lo buscado, primero por lo encontrado en el tema y despues por lo de sus respuestas (cada tema una vez; si
+// fue en una respuesta, el enlace lleva a esa respuesta). Misma forma que daba el foro viejo:
+// { id, tema, canal, autor, fecha (ms), respuestas, url, texto }
+async function buscarParaChat(db, q, cuantos = 12) {
+  const foros = forosPublicos(db);
+  await buscador.alDia(db, foros);
+  const enc = buscador.encontrar(q, foros.map((f) => f.id));
+  if (!enc.ws.length) return [];
+  const porId = new Map(foros.map((f) => [f.id, f]));
+  const elegidos = [], vistos = new Set();
+  for (const { d } of [...enc.temas, ...enc.respuestas]) {
+    if (vistos.has(d.tema)) continue;
+    vistos.add(d.tema);
+    elegidos.push(d);
+    if (elegidos.length >= cuantos) break;
+  }
+  const filas = filasPorIds(db, elegidos.map((d) => d.tema));
+  const s = sitios();
+  return elegidos.map((d) => {
+    const t = filas.get(d.tema);
+    if (!t) return null;
+    const f = porId.get(t.channel_id);
+    const fe = fechaDe(t.created_at);
+    return {
+      id: d.id, tema: tituloDe(t), canal: f ? f.nombre : '', autor: t.autor, fecha: fe ? fe.getTime() : null, respuestas: t.respuestas,
+      url: s.foro + (d.esTema ? dirTema(t) : dirRespuesta(db, t, d.id)), texto: buscador.fragmentoPlano(d, enc.ws, 200),
+    };
+  }).filter(Boolean);
+}
+
 // Los temas con movimiento mas reciente de los foros abiertos (como la pestaña Activos, sin los +18), para lo que se
 // muestra afuera del foro: la pantalla de entrar del chat (portada.js) y el mail del domingo (resumen-semanal.js).
 // Misma forma que tenian los del foro viejo: { tema, canal, autor, respuestas, url, ultimo (ms) }
@@ -1667,4 +1701,4 @@ function recientes(db, cuantos = 5) {
   });
 }
 
-module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes };
+module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes, buscarParaChat };

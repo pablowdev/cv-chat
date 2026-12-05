@@ -191,11 +191,11 @@ async function handle(req, res, p, u) {
   if (p !== '/puente/api/foro/buscar' || req.method !== 'GET') return false;
   const { json, sessionUser } = h;
   if (!sessionUser(req)) return json(res, 401, { error: 'sin sesion' });
-  if (!on()) return json(res, 503, { error: 'La búsqueda en el foro no está disponible ahora.' });
   const q = String(u.searchParams.get('q') || '').trim().slice(0, 80);
   if (q.length < 2) return json(res, 200, { resultados: [] });
-  try { return json(res, 200, await lector('/buscar?q=' + encodeURIComponent(q)) || { resultados: [] }); }
-  catch (err) { warn('foro: buscar:', err.message); return json(res, 503, { error: 'El foro no contestó. Probá de nuevo.' }); }
+  // (con el buscador del foro nuevo: haven/src/foroBuscar.js, por foroWeb.js; hasta el 4/12/2026 buscaba en el viejo)
+  try { return json(res, 200, { resultados: await require('/app/src/foroWeb.js').buscarParaChat(db, q) }); }
+  catch (err) { warn('foro: buscar:', err.message); return json(res, 500, { error: 'No se pudo buscar en el foro. Probá de nuevo.' }); }
 }
 
 module.exports = { setup, handle, nodoDe, on, datos, lector };

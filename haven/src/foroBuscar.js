@@ -207,10 +207,9 @@ function marcar(orig, norm, ws) {
   }
   return out + esc(orig.slice(k));
 }
-// Un pedazo del texto alrededor de lo primero que se encontro (con … si sigue), marcado
-function fragmento(d, ws, largo = 230) {
+// El pedazo del texto alrededor de lo primero que se encontro: [desde, hasta)
+function ventana(d, ws, largo) {
   const { plano, planoN } = d;
-  if (!plano) return '';
   let pos = -1;
   for (const w of ws) { const i = primera(planoN, w); if (i !== -1 && (pos === -1 || i < pos)) pos = i; }
   let ini = 0;
@@ -220,10 +219,22 @@ function fragmento(d, ws, largo = 230) {
   }
   let fin = Math.min(plano.length, ini + largo);
   if (fin < plano.length) { const sp = plano.lastIndexOf(' ', fin); if (sp > ini + largo * 0.6) fin = sp; }
-  return (ini > 0 ? '…' : '') + marcar(plano.slice(ini, fin), planoN.slice(ini, fin), ws) + (fin < plano.length ? '…' : '');
+  return [ini, fin];
+}
+// Ese pedazo (con … si sigue), con lo encontrado marcado (HTML ya escapado)
+function fragmento(d, ws, largo = 230) {
+  if (!d.plano) return '';
+  const [ini, fin] = ventana(d, ws, largo);
+  return (ini > 0 ? '…' : '') + marcar(d.plano.slice(ini, fin), d.planoN.slice(ini, fin), ws) + (fin < d.plano.length ? '…' : '');
+}
+// Ese pedazo como texto (la busqueda del chat lo pone con textContent)
+function fragmentoPlano(d, ws, largo = 200) {
+  if (!d.plano) return '';
+  const [ini, fin] = ventana(d, ws, largo);
+  return (ini > 0 ? '…' : '') + d.plano.slice(ini, fin) + (fin < d.plano.length ? '…' : '');
 }
 const tituloMarcado = (d, ws) => marcar(d.titulo, d.tituloN, ws);
 // Si todas las palabras estan en el titulo (de un tema)
 const enTitulo = (d, ws) => d.esTema && ws.every((w) => contar(d.tituloN, w, 1) > 0);
 
-module.exports = { alDia, encontrar, personas, palabras, normal, marcar, fragmento, tituloMarcado, enTitulo, planoDe, _idx: idx };
+module.exports = { alDia, encontrar, personas, palabras, normal, marcar, fragmento, fragmentoPlano, tituloMarcado, enTitulo, planoDe, _idx: idx };
