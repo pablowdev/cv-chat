@@ -22,6 +22,10 @@ module.exports = {
   // Para los tuits y los mensajes que piden testers: solo los 3 pasos de la prueba de Google Play
   'tester.html': { fuente: 'tester.html', titulo: 'Sé tester de CV Chat para Android', actual: 'tester', canonica: '/tester', css: ['/css/paginas.css', '/css/tester.css'],
     descripcion: 'La app de CV Chat para Android está en prueba en Google Play: sumate en 3 pasos y llevate la medalla Tester de la app.' },
+  // Para compartir el torneo del sabado en X (5/12/2026): la tarjeta grande con la portada del juego
+  'torneo.html': { fuente: 'torneo.html', titulo: 'Torneo de Truco: hoy de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Truco de CV Juegos: hoy, sábado 5/12, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo.jpg?v=1' },
   'borrar-cuenta.html': { fuente: 'borrar-cuenta.html', titulo: 'Borrar tu cuenta - Círculo Vicioso Club', actual: null, canonica: '/borrar-cuenta', css: ['/css/paginas.css'],
     descripcion: 'Cómo borrar tu cuenta de CV Chat, o solo algunos datos, y qué se borra.', imagen: `${CHAT}/puente/vista/web.jpg?p=borrar-cuenta` },
   'seguridad-infantil.html': { fuente: 'seguridad-infantil.html', titulo: 'Protección infantil - Círculo Vicioso Club', actual: null, canonica: '/seguridad-infantil', css: ['/css/paginas.css'],
