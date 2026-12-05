@@ -51,10 +51,13 @@ zstd -q -T0 -10 --rm "$TMPDB" -o "$OUT/haven-db_$STAMP.db.zst"
 tar --zstd -cf "$OUT/haven-config_$STAMP.tar.zst" \
   --exclude='haven-data/haven.db*' --exclude='haven-data/backups' --exclude='haven-data/backup-en-curso.db*' \
   --exclude='haven-data/media-cache' --exclude='haven-data/tmp-restore' --exclude='haven-data/uploads/discord' \
-  docker-compose.yml Caddyfile .env patches tools haven-data caddy-data \
+  docker-compose.yml Caddyfile .env tools haven-data caddy-data \
+  $( [ -d patches ] && echo patches ) \
   $( [ -d tema ] && echo tema ) \
   $( [ -d bacity-datos ] && echo bacity-datos bacity.env ) \
   $( [ -d apps-firma ] && echo apps-firma )  # (el tema y su fuente; BACITY: las cuentas del juego y su clave; la firma de Android)
+# (patches: los parches viejos de Haven; desde el 4/12/2026 no estan, el codigo es todo propio, y por faltar esa carpeta la
+# copia del 5/12 fallo: por eso va solo si existe)
 
 if [ -f /opt/foro/.env ]; then
   FORO_PWD=$(grep '^MARIADB_ROOT_PASSWORD=' /opt/foro/.env | cut -d= -f2-)
