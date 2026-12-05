@@ -185,6 +185,9 @@ html.puente-dos body.auth-page .auth-card { width: 100% !important; max-width: n
    foro. En el celular, quien llega por primera vez ve primero el club y despues el formulario; quien ya entro
    alguna vez en este navegador (html.puente-volvio), al reves */
 .puente-actividad { display: flex; align-items: center; gap: 8px; margin: 0.75rem 0 0; color: #dbdee1; font-size: 0.875rem; font-weight: 600; }
+/* (mientras llegan los datos, login.js: el renglon y el lugar ya reservados, sin ver, para que nada salte) */
+.puente-actividad.puente-espera { visibility: hidden; }
+.puente-pasando.puente-espera { min-height: 100vh; }
 .puente-actividad-punto { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: #23a55a; box-shadow: 0 0 0 3px rgba(35, 165, 90, 0.25); }
 html.puente-dos .puente-lado { order: 1; }
 html.puente-dos .puente-pasando { order: 2; }

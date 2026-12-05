@@ -634,22 +634,43 @@
     p.appendChild(mk('h2', 'puente-panel-t', titulo));
     return p;
   }
-  function pasando(d) {
+  // Mientras llegan los datos: el renglon de la actividad y el lugar de "Lo que esta pasando" ya reservados (sin ver),
+  // asi cuando llegan nada salta de lugar (puente-espera, login.css); si no llegan, se sacan
+  function reservar() {
     const lado = document.querySelector('.puente-lado'), card = document.querySelector('.auth-card');
     if (!lado || !card || document.getElementById('puente-pasando')) return;
+    const pitch = lado.querySelector('.puente-login-pitch');
+    if (pitch && !lado.querySelector('.puente-actividad')) {
+      const a = mk('p', 'puente-actividad puente-espera');
+      a.append(mk('span', 'puente-actividad-punto'), mk('span', '', '\u00a0'));
+      pitch.insertAdjacentElement('afterend', a);
+    }
+    const sec = mk('div', 'puente-pasando puente-espera'); sec.id = 'puente-pasando';
+    sec.appendChild(mk('h2', 'puente-pasando-t', 'Lo que está pasando en el club'));
+    card.parentElement.appendChild(sec);
+  }
+  const soltar = () => document.querySelectorAll('.puente-espera').forEach((x) => x.remove());
+  function pasando(d) {
+    const lado = document.querySelector('.puente-lado'), card = document.querySelector('.auth-card');
+    const ya = document.getElementById('puente-pasando');
+    if (!lado || !card || (ya && !ya.classList.contains('puente-espera'))) return;
     // 1. La actividad, abajo de la presentacion
     const bits = [];
     if (d.conectados) bits.push(d.conectados + (d.conectados === 1 ? ' conectado ahora' : ' conectados ahora'));
     if (d.mensajesHoy) bits.push(d.mensajesHoy.toLocaleString('es-AR') + (d.mensajesHoy === 1 ? ' mensaje hoy' : ' mensajes hoy'));
     if (d.partidas) bits.push(d.partidas + (d.partidas === 1 ? ' partida en juego' : ' partidas en juego'));
     const pitch = lado.querySelector('.puente-login-pitch');
-    if (bits.length && pitch) {
+    const reservada = lado.querySelector('.puente-actividad.puente-espera');
+    if (bits.length && reservada) { reservada.lastChild.textContent = bits.join(' · '); reservada.classList.remove('puente-espera'); }
+    else if (reservada) reservada.remove();
+    else if (bits.length && pitch) {
       const a = mk('p', 'puente-actividad');
       a.append(mk('span', 'puente-actividad-punto'), mk('span', '', bits.join(' · ')));
       pitch.insertAdjacentElement('afterend', a);
     }
-    const sec = mk('div', 'puente-pasando'); sec.id = 'puente-pasando';
-    sec.appendChild(mk('h2', 'puente-pasando-t', 'Lo que está pasando en el club'));
+    // (el lugar ya reservado, o uno nuevo)
+    let sec = ya;
+    if (!sec) { sec = mk('div', 'puente-pasando'); sec.id = 'puente-pasando'; sec.appendChild(mk('h2', 'puente-pasando-t', 'Lo que está pasando en el club')); }
     const grid = mk('div', 'puente-pasando-grid');
     // 2. Un pedacito del chat
     if (d.chat && d.chat.mensajes && d.chat.mensajes.length) {
@@ -734,13 +755,15 @@
       grid.appendChild(p);
     }
     sec.appendChild(grid);
-    card.parentElement.appendChild(sec);
+    if (!sec.parentElement) card.parentElement.appendChild(sec);
+    sec.classList.remove('puente-espera');
   }
   let n = 0;
   (function poner() {
     if (!botones()) { if (++n < 40) setTimeout(poner, 150); return; }
     if (!document.documentElement.classList.contains('puente-dos')) return; // (solo en la pantalla de entrar)
-    datos().then(d => { if (d) pasando(d); });
+    reservar();
+    datos().then(d => { if (d) pasando(d); else soltar(); }).catch(soltar);
   })();
   // Llegando sin cuenta a un juego o a una mesa (afuera.js): el nombre de invitado; a los juegos en general, la pagina
   const tipo = ss.get('puente_jugar');
