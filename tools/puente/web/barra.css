@@ -1,212 +1,269 @@
-/* La barra de arriba de la web y del foro (barra.js): la misma que la del foro */
-.cv-barra, .cv-barra *, .b-top-menu__container > .cv-barra__links, .b-top-menu__container > .cv-barra__links * {
-  box-sizing: border-box; text-transform: none !important; letter-spacing: normal !important; font-family: Helvetica, Arial, Verdana, sans-serif !important;
-}
-.cv-barra {
-  position: relative; z-index: 1000; height: 28px;
-  background: linear-gradient(#222, #2b2d2c); color: #9a9999;
-  font: 400 13px/28px Helvetica, Arial, Verdana, sans-serif; letter-spacing: normal; text-transform: none;
-}
-.cv-barra__in { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 28px; padding: 0 32px; }
-.cv-barra__links { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.cv-barra__links::-webkit-scrollbar { display: none; }
-.cv-barra__link { padding: 0 8px; color: #9a9999 !important; text-decoration: none !important; white-space: nowrap; font: 400 13px/28px Helvetica, Arial, Verdana, sans-serif; }
-.cv-barra__link:hover { color: #f2f2f2 !important; }
-.cv-barra__link.is-actual { color: #f2f2f2 !important; font-weight: 700; }
-.cv-barra__user { position: relative; flex: 0 0 auto; }
-.cv-barra__entrar { color: #939190 !important; font-weight: 700; font-size: 12px; text-decoration: none !important; white-space: nowrap; }
-.cv-barra__entrar:hover { color: #f2f2f2 !important; }
-.cv-barra__yo { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px; border: 0; background: none; cursor: pointer;
-  color: #939190; font: 700 12px/28px Helvetica, Arial, Verdana, sans-serif; }
-.cv-barra__yo:hover { color: #f2f2f2; }
-.cv-barra__avatar { width: 20px; height: 20px; border-radius: 3px; object-fit: cover; flex: 0 0 auto; }
-.cv-barra__avatar--letra { display: inline-flex; align-items: center; justify-content: center; background: #ee2d6f; color: #fff; font-size: 11px; line-height: 1; }
-.cv-barra__nombre { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cv-barra__flecha { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .7; }
-.cv-barra__menu { position: absolute; right: 0; top: 28px; min-width: 170px; padding: 4px 0; background: #2b2d2c; border: 1px solid #3a3c3b;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45); z-index: 1001; }
-.cv-barra__menu[hidden] { display: none; }
-.cv-barra__menu a { display: block; padding: 0 14px; color: #c9c7c6 !important; text-decoration: none !important; font: 400 13px/30px Helvetica, Arial, Verdana, sans-serif; white-space: nowrap; }
-.cv-barra__menu a:hover { background: #3a3c3b; color: #fff !important; }
+/* La barra de CV (barra.js): la misma arriba de todo el club, con los colores y la letra de CV Chat; en el celular
+   arriba el escudo y la seccion, y abajo la barra con las secciones. La letra es la del chat, servida desde un solo
+   lugar (/puente/letras, con permiso para todas las paginas del club): se baja una vez para todas */
+@font-face { font-family: 'CV Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/puente/letras/inter-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'CV Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/puente/letras/inter-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
-/* En el foro: los accesos a la izquierda de su barra */
-.b-top-menu__container { display: flex; align-items: center; justify-content: space-between; }
-.b-top-menu__container > .cv-barra__links { flex: 1 1 auto; margin-left: -8px; }
-.b-top-menu__container > .b-top-menu--user { flex: 0 0 auto; }
-
-@media (max-width: 560px) {
-  .cv-barra__in { padding: 0 8px; gap: 6px; }
-  .cv-barra__link { padding: 0 6px; }
-  .cv-barra__nombre { max-width: 90px; }
-  .cv-barra__entrar { font-size: 11px; }
+:root {
+  --cvb-alto: 56px;
+  --cvb-abajo: 0px;
+  --cvb-fondo: #111214; --cvb-borde: #232428; --cvb-hover: #1d1e22; --cvb-panel: #1e1f23; --cvb-panel-2: #26272c;
+  --cvb-texto: #eceef1; --cvb-texto-2: #b5bac1; --cvb-apagado: #8b8e96;
+  --cvb-rosa: #ee2d6f; --cvb-azul: #5865f2; --cvb-azul-2: #4752c4;
+  --cvb-letra: 'Inter', 'CV Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 }
-/* En el celular la barra del foro no tiene lugar: ahi quedan su menu y quien entro */
-@media (max-width: 640px) {
-  .b-top-menu__container > .cv-barra__links { display: none; }
-}
-/* En la web: el nombre del club, chiquito, a la izquierda */
-.cv-barra__link.cv-barra__marca { padding-left: 0; text-transform: uppercase !important; letter-spacing: .08em !important; font-size: 11px; }
-/* En la web: el nombre del club, chiquito, a la izquierda */
-.cv-barra__link.cv-barra__marca { padding-left: 0; text-transform: uppercase !important; letter-spacing: .08em !important; font-size: 11px; }
-/* Mensajes (los de CV Chat), con las conversaciones sin leer */
-.cv-barra__user { display: flex; align-items: center; gap: 10px; }
-.cv-barra__mensajes { position: relative; display: inline-flex; align-items: center; gap: 5px; color: #939190 !important; font-weight: 700; font-size: 12px; text-decoration: none !important; }
-.cv-barra__mensajes:hover { color: #f2f2f2 !important; }
-.cv-barra__contador { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ee2d6f; color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
-@media (max-width: 560px) { .cv-barra__mensajes span { display: none; } }
-
-/* La barra de la web, mas alta: la foto, los botones y la campanita mas grandes */
-.cv-barra { height: 44px; font-size: 14px; line-height: 44px; }
-.cv-barra__in { height: 44px; }
-.cv-barra .cv-barra__link { font-size: 13px; line-height: 44px; }
-.cv-barra .cv-barra__yo { height: 44px; gap: 8px; font-size: 14px; line-height: 44px; }
-.cv-barra .cv-barra__avatar { width: 30px; height: 30px; border-radius: 4px; }
-.cv-barra .cv-barra__avatar--letra { font-size: 14px; }
-.cv-barra .cv-barra__entrar { font-size: 13px; }
-.cv-barra .cv-barra__menu { top: 44px; }
-.cv-barra .cv-barra__menu a { line-height: 36px; font-size: 14px; }
-.cv-barra .cv-barra__mensajes { font-size: 13px; gap: 6px; }
-.cv-barra .cv-barra__mensajes svg { width: 20px; height: 20px; }
-.cv-barra .cv-barra__user { gap: 14px; }
-.cv-barra .cv-barra__contador { min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; border-radius: 9px; }
-/* La campanita */
-.cv-barra__campana { position: relative; display: flex; align-items: center; }
-.cv-barra__icono { position: relative; display: inline-flex; align-items: center; padding: 6px; border: 0; background: none; color: #939190; cursor: pointer; line-height: 1; }
-.cv-barra__icono:hover { color: #f2f2f2; }
-.cv-barra__icono .cv-barra__contador { position: absolute; top: 0; right: -4px; }
-.cv-barra__avisos { position: absolute; right: -60px; top: 44px; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 520px); display: flex; flex-direction: column;
-  background: #2b2d2c; border: 1px solid #3a3c3b; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); z-index: 1001; line-height: 1.4; }
-.cv-barra__avisos[hidden] { display: none; }
-.cv-barra__avisos-cab { padding: 10px 14px; border-bottom: 1px solid #3a3c3b; color: #f2f2f2; font-weight: 700; font-size: 13px; }
-.cv-barra__avisos-lista { overflow-y: auto; }
-.cv-barra__avisos-vacio { padding: 16px 14px; color: #9a9999; font-size: 13px; }
-.cv-barra__aviso { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #333534; color: #c9c7c6 !important; text-decoration: none !important; }
-.cv-barra__aviso:hover { background: #333534; }
-.cv-barra__aviso.es-nuevo { background: rgba(238, 45, 111, .08); }
-.cv-barra__aviso-origen { flex: 0 0 auto; align-self: flex-start; padding: 1px 6px; border-radius: 3px; background: #3a3c3b; color: #c9c7c6; font-size: 10px; text-transform: uppercase !important; letter-spacing: .05em !important; }
-.cv-barra__aviso.es-nuevo .cv-barra__aviso-origen { background: #ee2d6f; color: #fff; }
-.cv-barra__aviso-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }
-.cv-barra__aviso-texto b { color: #f2f2f2; font-weight: 700; }
-.cv-barra__aviso-texto span { color: #9a9999; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.cv-barra__aviso-texto small { color: #7c7a79; font-size: 11px; }
-@media (max-width: 560px) {
-  .cv-barra .cv-barra__user { gap: 6px; }
-  .cv-barra__avisos { position: fixed; left: 8px; right: 8px; top: 44px; width: auto; }
+/* (la barra de abajo ocupa su lugar en el celular, menos mientras se escribe) */
+@media (max-width: 760px) {
+  :root { --cvb-alto: 52px; }
+  html.cvb-con-abajo { --cvb-abajo: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  html.cvb-con-abajo.cvb-escribiendo { --cvb-abajo: 0px; }
 }
 
-/* La ventanita de mensajes: baja desde la barra, con el chat adentro */
-.cv-ventana { position: fixed; right: 12px; top: 44px; z-index: 100000; width: min(420px, calc(100vw - 16px)); height: min(640px, calc(100vh - 64px));
-  display: flex; flex-direction: column; background: #2b2d2c; border: 1px solid #3a3c3b; border-top: 0; border-radius: 0 0 10px 10px; overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .55); transform: translateY(-8px); opacity: 0; visibility: hidden; pointer-events: none;
-  transition: transform .18s ease, opacity .18s ease, visibility 0s linear .18s; }
+.cvb, .cvb *, .cvb-abajo, .cvb-abajo *, .cvb-hoja, .cvb-hoja *, .cvb-capa-buscar, .cvb-capa-buscar *, .cvb-panel, .cvb-panel * { box-sizing: border-box; }
+.cvb {
+  position: sticky; top: 0; z-index: 1000; height: var(--cvb-alto);
+  background: var(--cvb-fondo); border-bottom: 1px solid var(--cvb-borde); color: var(--cvb-texto);
+  font: 500 14px/1.2 var(--cvb-letra); letter-spacing: normal; text-transform: none; -webkit-font-smoothing: antialiased;
+}
+.cvb a, .cvb button { font-family: var(--cvb-letra); text-transform: none; letter-spacing: normal; }
+.cvb-in { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 14px 0 12px; }
+
+/* El escudo (el inicio) y, en el celular, el nombre de la seccion */
+.cvb-marca { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; height: 44px; padding: 0 6px 0 2px; border-radius: 12px; color: var(--cvb-texto) !important; text-decoration: none !important; }
+.cvb-escudo { display: block; width: 34px; height: 34px; border-radius: 50%; }
+.cvb-marca:hover .cvb-escudo { box-shadow: 0 0 0 2px var(--cvb-rosa); }
+.cvb-titulo { display: none; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.cvb-titulo .cvb-cv { margin-right: 5px; color: var(--cvb-rosa); font-size: 18px; letter-spacing: -.01em; }
+
+/* Las secciones: "CV Chat", "CV Foro"... */
+.cvb-secciones { display: flex; align-items: center; gap: 2px; min-width: 0; margin-left: 6px; overflow: hidden; }
+.cvb-sec { position: relative; display: inline-flex; align-items: baseline; gap: 4px; height: 38px; padding: 10px 12px 0; border-radius: 10px;
+  color: var(--cvb-texto-2) !important; text-decoration: none !important; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
+.cvb-sec:hover { background: var(--cvb-hover); color: #fff !important; }
+.cvb-cv { font-weight: 900; font-size: 13px; letter-spacing: .02em; color: var(--cvb-apagado); }
+.cvb-sec:hover .cvb-cv { color: var(--cvb-texto-2); }
+.cvb-sec.es-actual { color: #fff !important; background: #1f2024; }
+.cvb-sec.es-actual .cvb-cv { color: var(--cvb-rosa); }
+.cvb-sec.es-actual::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -9px; height: 3px; border-radius: 3px 3px 0 0; background: var(--cvb-rosa); }
+.cvb-sec .cvb-contador { position: static; margin-left: 4px; align-self: center; }
+
+/* A la derecha: el buscador, las monedas, los mensajes, la campanita y quien entro */
+.cvb-der { display: flex; align-items: center; gap: 4px; flex: 1 0 auto; justify-content: flex-end; min-width: 0; }
+.cvb-caja { position: relative; display: flex; align-items: center; }
+.cvb-ico { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--cvb-texto-2) !important; cursor: pointer; text-decoration: none !important; }
+.cvb-ico svg { width: 22px; height: 22px; }
+.cvb-ico:hover, .cvb-ico[aria-expanded="true"] { background: var(--cvb-hover); color: #fff !important; }
+.cvb-contador { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; border: 2px solid var(--cvb-fondo);
+  background: var(--cvb-rosa); color: #fff; font: 800 10.5px/14px var(--cvb-letra); text-align: center; box-sizing: border-box; }
+.cvb-lupa { display: none; }
+
+/* El buscador de todo CV */
+.cvb-buscar { position: relative; flex: 0 1 300px; min-width: 150px; margin: 0 6px 0 10px; }
+.cvb-buscar-campo { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--cvb-borde); border-radius: 999px; background: #1a1b1e; color: var(--cvb-apagado); cursor: text; }
+.cvb-buscar-campo svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.cvb-buscar-campo:focus-within { border-color: var(--cvb-azul); background: #16171a; color: var(--cvb-texto-2); }
+.cvb-buscar input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--cvb-texto); font: 500 14.5px var(--cvb-letra); }
+.cvb-buscar input::placeholder { color: var(--cvb-apagado); }
+.cvb-buscar input::-webkit-search-cancel-button { filter: invert(.7); }
+.cvb-res { position: absolute; top: calc(100% + 8px); right: 0; width: min(440px, calc(100vw - 24px)); max-height: min(72vh, 620px); overflow-y: auto; z-index: 1002;
+  padding: 6px 0; border: 1px solid var(--cvb-borde); border-radius: 16px; background: var(--cvb-panel); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.cvb-res[hidden] { display: none; }
+.cvb-res-grupo { padding: 4px 0 6px; }
+.cvb-res-grupo + .cvb-res-grupo { border-top: 1px solid var(--cvb-borde); }
+.cvb-res-tit { display: flex; align-items: center; gap: 8px; padding: 8px 16px 4px; color: var(--cvb-apagado); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.cvb-res-tit svg { width: 15px; height: 15px; }
+.cvb-res-it { display: flex; align-items: center; gap: 12px; padding: 8px 16px; color: var(--cvb-texto) !important; text-decoration: none !important; }
+.cvb-res-it:hover { background: var(--cvb-panel-2); }
+.cvb-res-img { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: #2b2d31; }
+.cvb-res-img.es-cara { border-radius: 50%; }
+.cvb-res-img.es-letra { display: inline-flex; align-items: center; justify-content: center; background: var(--cvb-rosa); color: #fff; font-weight: 800; }
+.cvb-res-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cvb-res-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 700; }
+.cvb-res-tx small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--cvb-texto-2); font-size: 13px; line-height: 1.35; }
+.cvb-res-tx mark { background: rgba(240, 178, 50, .22); color: #fff; border-radius: 3px; }
+.cvb-res-mas { display: block; padding: 6px 16px 4px 68px; color: #7f8bf6 !important; font-size: 13.5px; font-weight: 700; text-decoration: none !important; }
+.cvb-res-mas:hover { text-decoration: underline !important; }
+.cvb-res-vacio { padding: 14px 16px; color: var(--cvb-texto-2); font-size: 14px; }
+
+/* Las monedas */
+.cvb-monedas { display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0 4px; padding: 0 12px 0 7px; border: 1px solid #4a4436; border-radius: 999px;
+  background: rgba(240, 178, 50, .08); color: #f0c35a; font: 800 13.5px/1 var(--cvb-letra); cursor: pointer; font-variant-numeric: tabular-nums; }
+.cvb-monedas:hover, .cvb-monedas[aria-expanded="true"] { background: rgba(240, 178, 50, .16); color: #ffd47a; }
+.cvb-monedas svg { flex: none; }
+.cvb-monedas--quieta { margin: 0 0 0 auto; cursor: default; }
+
+/* Quien entro, y su menu; sin sesion, Entrar y Crear cuenta */
+.cvb-yo-caja { position: relative; display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+.cvb-yo { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.cvb-yo:hover .cvb-av, .cvb-yo[aria-expanded="true"] .cvb-av { box-shadow: 0 0 0 2px var(--cvb-azul); }
+.cvb-av { display: block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2b2d31; flex: 0 0 auto; }
+.cvb-av--letra { display: inline-flex; align-items: center; justify-content: center; background: var(--cvb-rosa); color: #fff; font: 800 15px/1 var(--cvb-letra); }
+.cvb-av.grande { width: 44px; height: 44px; font-size: 18px; }
+.cvb-entrar, .cvb-crear { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 18px; border-radius: 999px;
+  font: 700 14px/1 var(--cvb-letra); text-decoration: none !important; white-space: nowrap; }
+.cvb-entrar { border: 1px solid #3a3b42; color: var(--cvb-texto) !important; }
+.cvb-entrar:hover { background: var(--cvb-hover); border-color: #4a4b52; }
+.cvb-crear { background: var(--cvb-azul); color: #fff !important; }
+.cvb-crear:hover { background: var(--cvb-azul-2); }
+.cvb-menu, .cvb-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1002; min-width: 250px; padding: 6px; border: 1px solid var(--cvb-borde); border-radius: 16px;
+  background: var(--cvb-panel); box-shadow: 0 16px 40px rgba(0, 0, 0, .55); color: var(--cvb-texto); font: 500 14px/1.4 var(--cvb-letra); }
+.cvb-menu[hidden], .cvb-panel[hidden] { display: none; }
+.cvb-menu-cab { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
+.cvb-menu-quien { display: flex; flex-direction: column; min-width: 0; }
+.cvb-menu-quien b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15.5px; font-weight: 800; color: #fff; }
+.cvb-menu-quien span { color: var(--cvb-apagado); font-size: 13px; }
+.cvb-menu hr, .cvb-hoja hr { height: 1px; margin: 6px 4px; border: 0; background: var(--cvb-borde); }
+.cvb-menu-it { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; color: var(--cvb-texto) !important; text-decoration: none !important; font-weight: 600; }
+.cvb-menu-it svg { width: 20px; height: 20px; color: var(--cvb-texto-2); }
+.cvb-menu-it:hover { background: var(--cvb-panel-2); }
+
+/* Los paneles de la campanita y las monedas */
+.cvb-panel { width: min(390px, calc(100vw - 16px)); max-height: min(72vh, 560px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.cvb-panel-cab { padding: 14px 16px 10px; color: #fff; font-weight: 800; font-size: 16px; }
+.cvb-panel-lista { overflow-y: auto; }
+.cvb-panel-vacio { padding: 14px 16px 18px; color: var(--cvb-texto-2); font-size: 14px; }
+.cvb-panel-pie { display: block; padding: 12px 16px; border-top: 1px solid var(--cvb-borde); color: #f0c35a !important; font-size: 13.5px; font-weight: 700; text-decoration: none !important; }
+.cvb-panel-pie:hover { background: var(--cvb-panel-2); }
+.cvb-aviso { display: flex; gap: 12px; padding: 10px 16px; color: var(--cvb-texto-2) !important; text-decoration: none !important; }
+.cvb-aviso:hover { background: var(--cvb-panel-2); }
+.cvb-aviso.es-nuevo { background: rgba(238, 45, 111, .08); }
+.cvb-aviso-origen { flex: 0 0 auto; align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: #2e2f35; color: var(--cvb-texto-2); font-size: 11px; font-weight: 800; }
+.cvb-aviso.es-nuevo .cvb-aviso-origen { background: var(--cvb-rosa); color: #fff; }
+.cvb-aviso-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; }
+.cvb-aviso-texto b { color: #fff; font-weight: 700; }
+.cvb-aviso-texto span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cvb-aviso-texto small { color: var(--cvb-apagado); font-size: 12px; }
+.cvb-monedas-panel { right: -40px; }
+.cvb-monedas-saldo { display: flex; flex-direction: column; gap: 4px; padding: 4px 16px 14px; border-bottom: 1px solid var(--cvb-borde); }
+.cvb-monedas-saldo b { display: inline-flex; align-items: center; gap: 8px; color: #f0c35a; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cvb-monedas-saldo small { color: var(--cvb-texto-2); font-size: 13px; }
+.cvb-monedas-mov { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #26272b; }
+.cvb-monedas-delta { flex: none; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cvb-monedas-delta.es-mas { color: #5ec27a; }
+.cvb-monedas-delta.es-menos { color: #e87a7a; }
+
+/* En CV Chat (compu): la barra arriba de todo y el chat abajo, con sus paginas de adentro (el foro, los juegos, el
+   Marketplace) debajo de la barra; las monedas y la campanita del chat estan en la barra */
+html.cvb-app body { overflow: hidden; }
+html.cvb-app #app { height: calc(100vh - var(--cvb-alto) - var(--cvb-abajo)); height: calc(100dvh - var(--cvb-alto) - var(--cvb-abajo)); }
+html.cvb-app .puente-jg, html.cvb-app .puente-mk { top: var(--cvb-alto) !important; bottom: var(--cvb-abajo) !important; }
+html.cvb-app .cvb-der > .cvb-del-chat { position: relative; margin: 0 2px !important; }
+html.cvb-app .cvb-der > #puente-campana-btn { width: 40px; height: 40px; border-radius: 50%; color: var(--cvb-texto-2); }
+html.cvb-app .cvb-der > #puente-campana-btn svg { width: 22px; height: 22px; }
+html.cvb-app .cvb-der > #puente-campana-btn:hover { background: var(--cvb-hover); color: #fff; }
+/* (la pastilla de monedas del chat, igual a la de la web) */
+html.cvb-app .cvb-der > #puente-monedas-btn { height: 34px; margin: 0 4px !important; padding: 0 12px 0 7px; gap: 6px; border: 1px solid #4a4436; background: rgba(240, 178, 50, .08); color: #f0c35a; font: 800 13.5px/1 var(--cvb-letra); }
+html.cvb-app .cvb-der > #puente-monedas-btn:hover { background: rgba(240, 178, 50, .16); color: #ffd47a; }
+html.cvb-app .cvb-der > #puente-monedas-btn svg { width: 18px; height: 18px; }
+/* El foro de adentro (compu): su titulo ya esta en la barra (CV Foro marcado); los administradores lo ven, por "Moderar" */
+@media (min-width: 761px) { html.cvb-app:not(.cvb-admin) #puente-foro-app .jg-head { display: none; } }
+
+/* La barra de abajo (celular) */
+.cvb-abajo { display: none; }
+
+/* ── Pantallas medianas: entra todo un poco mas junto ── */
+@media (max-width: 1280px) {
+  .cvb-sec { padding: 10px 9px 0; font-size: 14px; }
+  .cvb-sec.es-actual::after { left: 9px; right: 9px; }
+  .cvb-buscar { flex-basis: 230px; }
+}
+@media (max-width: 1100px) {
+  .cvb-sec--chica { display: none; }
+  .cvb-buscar { display: none; }
+  .cvb-lupa { display: inline-flex; }
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .cvb-sec .cvb-cv { display: none; }
+}
+
+/* ── Celular: arriba el escudo y la seccion; abajo, las secciones ── */
+@media (max-width: 760px) {
+  .cvb-in { gap: 2px; padding: 0 6px 0 10px; }
+  .cvb-secciones { display: none; }
+  .cvb-titulo { display: inline; }
+  .cvb-escudo { width: 32px; height: 32px; }
+  .cvb-monedas { display: none; }
+  .cvb-ico { width: 40px; height: 40px; }
+  .cvb-yo-caja { margin-left: 2px; }
+  .cvb-av { width: 32px; height: 32px; }
+  .cvb-entrar { height: 34px; padding: 0 14px; font-size: 13.5px; }
+  .cvb-crear { display: none; }
+  .cvb-menu, .cvb-panel { position: fixed; top: calc(var(--cvb-alto) + 6px); left: 8px; right: 8px; width: auto; max-height: calc(100dvh - var(--cvb-alto) - var(--cvb-abajo) - 20px); }
+  /* En el chat no va la de arriba (el chat tiene la suya); la de abajo si */
+  html.cvb-app .cvb { display: none; }
+  html.cvb-app { --cvb-alto: 0px; }
+  /* El menu de la izquierda y la lista de miembros terminan arriba de la barra de abajo; jugando, sin barra */
+  html.cvb-app .sidebar, html.cvb-app .right-sidebar { bottom: var(--cvb-abajo) !important; }
+  html.cvb-con-abajo.cvb-jugando { --cvb-abajo: 0px; }
+  html.cvb-jugando .cvb-abajo { display: none; }
+
+  .cvb-abajo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100000; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--cvb-abajo);
+    padding: 0 4px env(safe-area-inset-bottom, 0px); background: rgba(17, 18, 20, .97); border-top: 1px solid var(--cvb-borde);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-family: var(--cvb-letra); -webkit-tap-highlight-color: transparent; }
+  html.cvb-escribiendo .cvb-abajo, html.cvb-buscando .cvb-abajo { display: none; }
+  .cvb-ab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none;
+    color: var(--cvb-apagado) !important; text-decoration: none !important; font: 600 11.5px/1 var(--cvb-letra); cursor: pointer; }
+  .cvb-ab-ico { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 999px; transition: background .15s; }
+  .cvb-ab-ico svg { width: 23px; height: 23px; }
+  .cvb-ab-t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cvb-ab.es-actual { color: #fff !important; }
+  .cvb-ab.es-actual .cvb-ab-ico { background: rgba(238, 45, 111, .18); color: #ff5f95; }
+  .cvb-ab:active .cvb-ab-ico { background: rgba(255, 255, 255, .08); }
+  /* Las paginas dejan lugar abajo para la barra */
+  html.cvb-con-abajo:not(.cvb-app) body { padding-bottom: var(--cvb-abajo); }
+}
+
+/* "Más" (celular): una hoja que sube desde abajo */
+.cvb-hoja { position: fixed; inset: 0; z-index: 100010; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0); transition: background .2s; font-family: var(--cvb-letra); }
+.cvb-hoja.es-abierta { background: rgba(0, 0, 0, .55); }
+.cvb-hoja-caja { width: 100%; max-height: 85dvh; overflow-y: auto; padding: 8px 10px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0;
+  background: var(--cvb-panel); border-top: 1px solid var(--cvb-borde); transform: translateY(100%); transition: transform .2s ease-out; color: var(--cvb-texto); }
+.cvb-hoja.es-abierta .cvb-hoja-caja { transform: none; }
+.cvb-hoja-asa { width: 40px; height: 5px; margin: 2px auto 10px; border-radius: 3px; background: #3a3b41; }
+.cvb-hoja-quien { display: flex; align-items: center; gap: 12px; padding: 6px 8px 12px; }
+.cvb-hoja-it { display: flex; align-items: center; gap: 14px; padding: 10px 8px; border-radius: 14px; color: var(--cvb-texto) !important; text-decoration: none !important; }
+.cvb-hoja-it:active, .cvb-hoja-it:hover, .cvb-hoja-it.es-actual { background: var(--cvb-panel-2); }
+.cvb-hoja-ico { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; background: #2a2b31; color: var(--cvb-texto-2); }
+.cvb-hoja-it.es-actual .cvb-hoja-ico { background: rgba(238, 45, 111, .18); color: #ff5f95; }
+.cvb-hoja-ico svg { width: 22px; height: 22px; }
+.cvb-hoja-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cvb-hoja-tx b { font-size: 15.5px; font-weight: 700; }
+.cvb-hoja-tx small { color: var(--cvb-apagado); font-size: 13px; }
+.cvb-hoja-botones { display: flex; gap: 10px; padding: 8px; }
+.cvb-hoja-botones a { flex: 1; height: 44px; }
+.cvb-hoja-botones .cvb-crear { display: inline-flex; }
+
+/* El buscador en toda la pantalla (celular) */
+.cvb-capa-buscar { position: fixed; inset: 0; z-index: 100012; display: flex; flex-direction: column; background: #16171a; font-family: var(--cvb-letra); }
+.cvb-capa-buscar[hidden] { display: none; }
+.cvb-capa-cab { display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 10px 0 6px; border-bottom: 1px solid var(--cvb-borde); }
+.cvb-capa-cab .cvb-buscar { display: block; flex: 1; margin: 0; }
+.cvb-capa-buscar .cvb-res { position: static; width: auto; max-height: none; flex: 1; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+
+/* ── La ventanita de mensajes: baja desde la barra, con el chat adentro ── */
+.cv-ventana { position: fixed; right: 12px; top: 56px; z-index: 100000; width: min(420px, calc(100vw - 16px)); height: min(640px, calc(100vh - 72px));
+  display: flex; flex-direction: column; background: var(--cvb-panel); border: 1px solid var(--cvb-borde); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55); transform: translateY(-8px); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform .18s ease, opacity .18s ease, visibility 0s linear .18s; font-family: var(--cvb-letra); }
 .cv-ventana.es-abierta { transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: transform .18s ease, opacity .18s ease; }
-.cv-ventana__cab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 14px; border-bottom: 1px solid #3a3c3b;
-  color: #f2f2f2; font: 700 13px/38px Arial, Helvetica, sans-serif; }
+.cv-ventana__cab { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--cvb-borde);
+  color: #fff; font: 800 15px/46px var(--cvb-letra); }
 .cv-ventana__cab b { flex: 1; }
-.cv-ventana__btn { border: 0; background: none; padding: 0 8px; color: #939190 !important; font: 12px/38px Arial, Helvetica, sans-serif; text-decoration: none !important; cursor: pointer; }
-.cv-ventana__btn:hover { color: #f2f2f2 !important; }
-.cv-ventana__x { font-size: 22px; }
-.cv-ventana__marco { flex: 1; width: 100%; border: 0; background: #313338; }
+.cv-ventana__btn { border: 0; background: none; padding: 0 8px; color: var(--cvb-texto-2) !important; font: 600 13px/46px var(--cvb-letra); text-decoration: none !important; cursor: pointer; }
+.cv-ventana__btn:hover { color: #fff !important; }
+.cv-ventana__x { font-size: 24px; font-weight: 400; }
+.cv-ventana__marco { flex: 1; width: 100%; border: 0; background: #1a1a1e; }
 @media (max-width: 560px) {
-  .cv-ventana { left: 0; right: 0; width: auto; height: calc(100vh - 56px); height: calc(100dvh - 56px); border-radius: 0; border-left: 0; border-right: 0; }
+  .cv-ventana { left: 0; right: 0; width: auto; height: calc(100vh - 52px - var(--cvb-abajo)); height: calc(100dvh - 52px - var(--cvb-abajo)); border-radius: 0; border-left: 0; border-right: 0; }
 }
 
-/* En el foro, a quien tiene solo cuenta del foro: como usar los mensajes privados */
+/* ── El foro viejo (vBulletin, apagado desde el 3/12/2026): lo que quedaba de su barra ── */
 .cv-unir { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .6); }
-.cv-unir__caja { position: relative; width: 100%; max-width: 420px; padding: 22px 22px 20px; background: #2b2d2c; border: 1px solid #3a3c3b; border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .55); color: #c9c7c6; font: 14px/1.5 Arial, Helvetica, sans-serif; }
-.cv-unir__caja b { display: block; margin-bottom: 8px; color: #f2f2f2; font-size: 16px; }
+.cv-unir__caja { position: relative; width: 100%; max-width: 420px; padding: 22px 22px 20px; background: var(--cvb-panel); border: 1px solid var(--cvb-borde); border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55); color: var(--cvb-texto-2); font: 14px/1.5 var(--cvb-letra); }
+.cv-unir__caja b { display: block; margin-bottom: 8px; color: #fff; font-size: 16px; }
 .cv-unir__caja p { margin: 0 0 10px; }
-.cv-unir__x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: #939190; font-size: 22px; cursor: pointer; }
-.cv-unir__x:hover { color: #f2f2f2; }
-.cv-unir__btn { display: inline-block; margin-top: 6px; padding: 9px 16px; border-radius: 6px; background: #ee2d6f; color: #fff !important; font-weight: 700; text-decoration: none !important; }
-
-/* En el foro: si la cuenta esta unida a la de la pagina y el chat */
-.cv-barra__unida { color: #57c785 !important; }
-
-/* Los accesos (mensajes y campanita), juntos; en la barra del foro, igual que en la web */
-.cv-barra__accesos { display: flex; align-items: center; gap: 14px; }
-.cv-barra__foro-accesos { display: flex !important; align-items: center; height: 100%; padding: 0 10px !important; font: 13px/1 Arial, Helvetica, sans-serif; }
-.cv-barra__foro-accesos .cv-barra__mensajes { font-size: 13px; gap: 6px; }
-.cv-barra__foro-accesos .cv-barra__mensajes svg { width: 20px; height: 20px; }
-.cv-barra__foro-accesos .cv-barra__contador { min-width: 18px; height: 18px; line-height: 18px; font-size: 11px; border-radius: 9px; }
-.cv-barra__foro-accesos .cv-barra__avisos { top: calc(100% + 8px); right: -10px; }
-@media (max-width: 560px) {
-  .cv-barra__foro-accesos .cv-barra__mensajes span { display: none; }
-  .cv-barra__foro-accesos .cv-barra__avisos { position: fixed; top: 48px; left: 8px; right: 8px; width: auto; }
-}
-
-/* Biselado de la barra (en la web y en el foro): luz arriba, sombra abajo y en los costados */
-.cv-barra, nav.js-top-menu-user.b-top-menu__background {
-  background-color: #262827 !important;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .015) 48%, rgba(0, 0, 0, .14) 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .55), inset 1px 0 0 rgba(255, 255, 255, .05), inset -1px 0 0 rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .35) !important;
-}
-
-/* En el foro: la misma barra que en la web, en lugar de la del foro (que queda escondida) */
-html.cv-en-foro nav.js-top-menu-user { display: none !important; }
-html.cv-en-foro .cv-barra { margin: 0; font-size: 14px; }
-html.cv-en-foro .cv-barra a, html.cv-en-foro .cv-barra button { font-family: Helvetica, Arial, Verdana, sans-serif !important; }
-
-/* Los enlaces de la barra (los mismos del menu de la web), en la web y en el foro */
-.cv-barra .cv-barra__links { gap: 4px; }
-.cv-barra .cv-barra__link { font-size: 13px; line-height: 44px; }
-.cv-barra .cv-barra__link.cv-barra__marca { margin-right: 14px; font-size: 11px; }
-.cv-barra .cv-barra__link.is-actual { color: #f2f2f2 !important; box-shadow: inset 0 -2px 0 #ee2d6f; }
-/* En pantallas chicas no entra todo: se esconde el nombre del club y los enlaces se deslizan */
-@media (max-width: 760px) { .cv-barra .cv-barra__link.cv-barra__marca { display: none; } }
-@media (max-width: 560px) { .cv-barra .cv-barra__link { font-size: 12px; padding: 0 6px; } }
-@media (max-width: 560px) {
-  /* Entrar, corto, para que entren los enlaces; y los enlaces se deslizan (se esfuman en el borde) */
-  .cv-barra .cv-barra__entrar { font-size: 0 !important; }
-  .cv-barra .cv-barra__entrar::after { content: "Entrar"; font-size: 12px; }
-  .cv-barra .cv-barra__links { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 18px; }
-}
-
-/* El foro adentro de CV Chat: sin barras arriba (la de CV Chat ya esta), ni la del foro */
-html.cv-foro-en-chat nav.js-top-menu-user { display: none !important; }
-
-/* El foro en el celular (y adentro de la app): el encabezado chico, con el logo y el menu en una fila, y los
-   selectores ("Foros", "Ultima actividad"...) oscuros como el resto, no blancos */
-@media (max-width: 768px) {
-  html:is(.cv-en-foro, .cv-foro-en-chat) .b-top-background__header-mainnav { position: relative; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) #header { height: auto !important; min-height: 0 !important; padding: 8px 64px 8px 12px !important; display: flex !important; align-items: center; box-sizing: border-box !important; width: 100% !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) #header .header-cell { padding: 0 !important; margin: 0 !important; display: block !important; height: auto !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) #header .site-logo, html:is(.cv-en-foro, .cv-foro-en-chat) #header .header-cell { margin: 0 !important; padding: 0 !important; height: auto !important; width: auto !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) #header .site-logo img { height: 52px !important; width: auto !important; max-height: 52px !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) #header .toolbar { display: none !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) body #channel-tabbar { position: absolute !important; top: 0 !important; right: 0 !important; left: auto !important; width: auto !important; height: 68px !important; min-height: 0 !important; display: flex !important; align-items: center; justify-content: flex-end; padding: 0 12px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) .selectBox-dropdown { background: #1e1e22 !important; color: #dbdee1 !important; border: 1px solid #3a3940 !important; border-radius: 6px !important; box-shadow: none !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) .selectBox-dropdown .selectBox-label, html:is(.cv-en-foro, .cv-foro-en-chat) .selectBox-dropdown .selectBox-arrow { color: #dbdee1 !important; background-color: transparent !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) .selectBox-dropdown-menu { background: #1e1e22 !important; border-color: #3a3940 !important; }
-  html:is(.cv-en-foro, .cv-foro-en-chat) .selectBox-dropdown-menu li a { color: #dbdee1 !important; }
-}
-html:is(.cv-en-foro, .cv-foro-en-chat) select { background-color: #1e1e22 !important; color: #dbdee1 !important; border: 1px solid #3a3940 !important; border-radius: 6px !important; padding: 4px 8px !important; color-scheme: dark; }
-/* Las monedas del club (barra.js): la pastilla con el saldo y su panel (con el estilo del de los avisos) */
-.cv-barra__monedas { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 5px; border: 1px solid #4a4436; border-radius: 999px; background: rgba(240, 178, 50, .08); color: #f0c35a; font-weight: 700; font-size: 12px; line-height: 1; cursor: pointer; font-variant-numeric: tabular-nums; }
-.cv-barra__monedas:hover { background: rgba(240, 178, 50, .16); color: #ffd47a; }
-.cv-barra__monedas svg { flex: none; }
-.cv-barra__monedas-panel { right: -120px; }
-.cv-barra__monedas-saldo { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-bottom: 1px solid #333534; }
-.cv-barra__monedas-saldo b { display: inline-flex; align-items: center; gap: 6px; color: #f0c35a; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cv-barra__monedas-saldo small { color: #9a9999; font-size: 12px; }
-.cv-barra__monedas-mov { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #333534; }
-.cv-barra__monedas-delta { flex: none; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
-.cv-barra__monedas-delta.es-mas { color: #5ec27a; }
-.cv-barra__monedas-delta.es-menos { color: #e87a7a; }
-.cv-barra__monedas-ir { display: block; padding: 10px 14px; border-top: 1px solid #3a3c3b; color: #f0c35a !important; font-size: 13px; font-weight: 700; text-decoration: none !important; }
-.cv-barra__monedas-ir:hover { background: #333534; }
-@media (max-width: 560px) { .cv-barra__monedas-panel { position: fixed; left: 8px; right: 8px; top: 44px; width: auto; } }
-/* En el celular, los enlaces en un menu (☰ y el nombre de la seccion): no entraban y habia que deslizarlos */
-.cv-barra__hamb { display: none; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: #c9c7c6; cursor: pointer; font: 700 14px/1 Helvetica, Arial, Verdana, sans-serif; }
-.cv-barra__hamb:hover { color: #fff; }
-@media (max-width: 640px) {
-  .cv-barra__hamb { display: inline-flex; }
-  .cv-barra .cv-barra__links { display: none; position: absolute; left: 0; top: 44px; z-index: 1001; flex-direction: column; align-items: stretch; gap: 0; min-width: 230px; padding: 6px 0; overflow: visible;
-    background: #2b2d2c; border: 1px solid #3a3c3b; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); -webkit-mask-image: none; mask-image: none; }
-  .cv-barra .cv-barra__links.is-abierto { display: flex; }
-  .cv-barra .cv-barra__links .cv-barra__link { display: block; margin: 0; padding: 0 18px; font-size: 15px; line-height: 42px; }
-  .cv-barra .cv-barra__links .cv-barra__link.cv-barra__marca { display: block; font-size: 11px; color: #7d7b7a !important; }
-  .cv-barra .cv-barra__links .cv-barra__link.is-actual { box-shadow: inset 3px 0 0 #ee2d6f; }
-  .cv-barra .cv-barra__links .cv-barra__link:hover { background: #3a3c3b; }
-}
+.cv-unir__x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--cvb-apagado); font-size: 22px; cursor: pointer; }
+.cv-unir__btn { display: inline-block; margin-top: 6px; padding: 9px 16px; border-radius: 999px; background: var(--cvb-azul); color: #fff !important; font-weight: 700; text-decoration: none !important; }
+html.cv-en-foro nav.js-top-menu-user, html.cv-foro-en-chat nav.js-top-menu-user { display: none !important; }

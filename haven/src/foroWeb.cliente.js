@@ -46,6 +46,7 @@
   if (enChat) document.documentElement.classList.add('en-chat');
   const entrarUrl = () => C.chat + '/?volver=' + encodeURIComponent(location.href.split('#')[0]);
   const ICO = {
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.3A8 8 0 1 1 20.5 11.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     agrandar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     foto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',
     link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
@@ -698,13 +699,13 @@
   async function copiarEnlace(url) {
     if (await copiar(url)) aviso('Enlace copiado'); else enlaceAMano(url);
   }
+  function compartirEnChat(url) {
+    if (window.name === 'cv-foro' && window.parent !== window) { try { window.parent.postMessage({ cv: 'compartir', texto: url }, C.chat); return; } catch { /* abajo */ } }
+    location.href = C.chat + '/app?compartir=' + encodeURIComponent(url);
+  }
   function compartir(b) {
     const url = b.dataset.compartir, titulo = b.dataset.titulo || document.title;
-    // En el celular, el menu de compartir del telefono; si no se puede (o no esta permitido), el de aca
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: titulo, url }).catch((err) => { if (!err || err.name !== 'AbortError') abrirMenu(b, url, titulo); });
-      return;
-    }
+    // (en el celular tambien el de aca, que tiene CV Chat primero; el menu de compartir del telefono, en "Más opciones")
     abrirMenu(b, url, titulo);
   }
   function abrirMenu(b, url, titulo) {
@@ -712,12 +713,15 @@
     const ir = (u) => { window.open(u, '_blank', 'noopener,width=640,height=560'); cerrarMenu(); };
     const it = (fondo, icono, txt, fn) => el('button', { class: 'mc-it', type: 'button', onclick: fn }, el('span', { class: 'mc-ic', style: 'background:' + fondo, html: icono }), txt);
     const t = encodeURIComponent(titulo), u = encodeURIComponent(url);
+    const telefono = navigator.share && matchMedia('(pointer: coarse)').matches;
     menu = el('div', { class: 'menu-comp', role: 'menu' },
+      it('#5865f2', ICO.chat, 'Compartir en CV Chat', () => { cerrarMenu(); compartirEnChat(url); }),
       it('#2f3136', ICO.link, 'Copiar enlace', () => { cerrarMenu(); copiarEnlace(url); }),
       it('#000', ICO.x, 'Compartir en X', () => ir('https://x.com/intent/post?text=' + t + '&url=' + u)),
       it('#25d366', ICO.wa, 'WhatsApp', () => ir('https://wa.me/?text=' + encodeURIComponent(titulo + ' ' + url))),
       it('#229ed9', ICO.tg, 'Telegram', () => ir('https://t.me/share/url?url=' + u + '&text=' + t)),
-      it('#1877f2', ICO.fb, 'Facebook', () => ir('https://www.facebook.com/sharer/sharer.php?u=' + u)));
+      it('#1877f2', ICO.fb, 'Facebook', () => ir('https://www.facebook.com/sharer/sharer.php?u=' + u)),
+      telefono ? it('#3a3b41', ICO.link, 'Más opciones…', () => { cerrarMenu(); navigator.share({ title: titulo, url }).catch(() => {}); }) : null);
     menu.__de = b;
     document.body.appendChild(menu);
     const r = b.getBoundingClientRect();
@@ -1031,6 +1035,53 @@
     if (C.vista === 'buscar' && !C.q) { const i = $('.busca-cab input[name="q"]'); if (i) i.focus(); }
   }
 
+  // ── Ahora en CV Chat (la columna de la derecha; en el celular, un renglon arriba del feed): lo cuenta el chat
+  // (/puente/api/ahora). Sin sesion, solo los numeros ──
+  function ahoraChat() {
+    const caja = $('[data-ahora-chat]'), renglon = $('[data-ahora-chat-m]');
+    if (!caja && !renglon) return;
+    const num = (n) => Number(n || 0).toLocaleString('es-AR');
+    const pintar = (d) => {
+      if (!d) return;
+      const gente = d.conectados === 1 ? '1 persona' : num(d.conectados) + ' personas';
+      // Los numeros que no son cero (recien pasada la medianoche, "0 mensajes hoy" no dice nada)
+      const numeros = (dondeChat) => {
+        const partes = [];
+        if (d.conectados) partes.push([gente, dondeChat]);
+        if (d.mensajesHoy) partes.push([num(d.mensajesHoy), d.mensajesHoy === 1 ? ' mensaje hoy' : ' mensajes hoy']);
+        if (d.partidas) partes.push([num(d.partidas), d.partidas === 1 ? ' partida' : ' partidas']);
+        const f = document.createDocumentFragment();
+        if (!partes.length) { f.append('El chat del club, en vivo'); return f; }
+        partes.forEach(([n, t], i) => { if (i) f.append(' · '); f.append(el('b', {}, n), t); });
+        return f;
+      };
+      if (caja) {
+        caja.textContent = '';
+        caja.append(el('h3', {}, el('span', { class: 'ac-punto' }), 'Ahora en CV Chat'));
+        caja.append(el('p', { class: 'ac-num' }, numeros(' en el chat')));
+        if (d.caras && d.caras.length) {
+          const fila = el('div', { class: 'ac-caras' });
+          for (const p of d.caras) fila.append(p.foto ? el('img', { src: p.foto, alt: '', title: p.nombre, loading: 'lazy' }) : el('span', { class: 'ac-letra', title: p.nombre }, String(p.nombre || '?').charAt(0).toUpperCase()));
+          if (d.conectados > d.caras.length) fila.append(el('span', { class: 'ac-mas' }, '+' + num(d.conectados - d.caras.length)));
+          caja.append(fila);
+        }
+        for (const c of d.canales || []) caja.append(el('a', { class: 'ac-canal', href: c.url }, el('b', {}, '# ' + c.nombre), el('span', {}, num(c.n) + (c.n === 1 ? ' mensaje' : ' mensajes') + ' en la última hora')));
+        caja.append(el('a', { class: 'ac-entrar', href: C.chat + '/app' }, 'Entrar a CV Chat'));
+        caja.hidden = false;
+      }
+      if (renglon) {
+        renglon.textContent = '';
+        renglon.append(el('span', { class: 'ac-punto' }), el('span', { class: 'ac-txt' }, d.conectados || d.mensajesHoy || d.partidas ? 'CV Chat: ' : '', numeros(' ahora')), el('span', { class: 'ac-ir' }, 'Entrar ›'));
+        renglon.href = C.chat + '/app';
+        renglon.hidden = false;
+      }
+    };
+    const pedir = () => fetch(C.chat + '/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then(pintar).catch(() => {});
+    pedir();
+    setInterval(() => { if (document.visibilityState === 'visible') pedir(); }, 60e3);
+  }
+
+  ahoraChat();
   compositor();
   responder();
   fijados();

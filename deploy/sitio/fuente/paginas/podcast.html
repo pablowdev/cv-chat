@@ -1,0 +1,52 @@
+<div class="inicio">
+    <section class="caja inicio__intro">
+      <div class="inicio__intro-texto">
+        <p class="rotulo"><span class="rotulo-cv">CV</span> Podcast</p>
+        <h1 class="titulo">Círculo Vicioso</h1>
+      </div>
+      <div class="inicio__intro-vivo">
+        <p class="inicio__cuando">El podcast se encuentra en pausa indefinida, podés ver los episodios en <a href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener">youtube.com/circulovicioso</a></p>
+        <div class="inicio__acciones">
+          <a class="btn btn--rosa" href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener">Ir al canal</a>
+          <a class="btn" href="https://chat.circulovicioso.club/app">Entrar a CV Chat</a>
+        </div>
+      </div>
+      <img class="inicio__conejo" src="/images/rabbit.png" alt="" width="300" height="270" loading="lazy">
+    </section>
+    <section class="caja inicio__episodio">
+      <div class="caja__cab"><p class="rotulo">último episodio</p><a class="rotulo" href="https://www.youtube.com/@CirculoVicioso8/videos" target="_blank" rel="noopener">Todos los episodios ↗</a></div>
+      <div class="inicio__video">
+        <iframe src="https://www.youtube-nocookie.com/embed?listType=playlist&amp;list=PLoj_HzcrWWO_lTtmQ3HLFr_3kjJ174Phj" title="Último episodio de Círculo Vicioso" loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </section>
+    <div class="inicio__lado">
+      <form class="caja acceso acceso--buscar" action="https://circulovicioso.club/full-fat-search" method="get" role="search">
+        <p class="rotulo">Full Fat Search</p>
+        <h2 class="titulo-2">¿En qué episodio se dijo…?</h2>
+        <p>Buscá cualquier palabra en todo lo que se habló en el programa.</p>
+        <div class="acceso__busca"><input class="input" name="q" type="search" placeholder="enano invisible" aria-label="Qué buscar" required><button class="btn btn--degrade" type="submit">Buscar</button></div>
+      </form>
+      <section class="caja inicio__redes">
+        <div class="caja__cab"><p class="rotulo">redes</p></div>
+        <ul class="lista-limpia redes">
+          <li><a href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener"><span>YouTube</span><span class="chico">@CirculoVicioso8</span></a></li>
+          <li><a href="https://twitter.com/circulovicioso8" target="_blank" rel="noopener"><span>Twitter / X</span><span class="chico">@circulovicioso8</span></a></li>
+          <li><a href="https://www.tiktok.com/@circulovicioso" target="_blank" rel="noopener"><span>TikTok</span><span class="chico">@circulovicioso</span></a></li>
+          <li><a href="mailto:circuloviciosomedia@gmail.com"><span>Mail</span><span class="chico">circuloviciosomedia@gmail.com</span></a></li>
+        </ul>
+      </section>
+    </div>
+    <section class="caja inicio__foto">
+      <img src="/images/gordos_cv.png" srcset="/images/gordos_cv-p-500.png 500w, /images/gordos_cv.png 784w" sizes="(max-width: 720px) 100vw, 60vw" alt="Los integrantes de Círculo Vicioso" loading="lazy" width="784" height="368">
+    </section>
+</div>
+<script>
+// El conejo gira al pasar el mouse
+(function () {
+  var c = document.querySelector(".inicio__conejo");
+  if (!c) return;
+  c.addEventListener("mouseenter", function () { c.classList.add("gira"); });
+  c.addEventListener("animationend", function () { c.classList.remove("gira"); });
+})();
+</script>

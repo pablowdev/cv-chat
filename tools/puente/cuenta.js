@@ -55,9 +55,10 @@ function setup(ctx) {
 }
 const on = () => !!dominio;
 
-// Las paginas propias que pueden preguntar quien es: la web (con y sin www), el Marketplace, el foro y el chat
+// Las paginas propias que pueden preguntar quien es: la web (con y sin www), el Marketplace, los juegos (su pagina, con
+// la barra de CV), el podcast (CV Podcast, desde la unificacion), el foro y el chat
 function origins() {
-  const list = [`https://${dominio}`, `https://www.${dominio}`, `https://marketplace.${dominio}`];
+  const list = [`https://${dominio}`, `https://www.${dominio}`, `https://marketplace.${dominio}`, `https://juegos.${dominio}`, `https://podcast.${dominio}`];
   if (foroUrl) list.push(new URL(foroUrl).origin);
   if (publicUrl) list.push(new URL(publicUrl).origin);
   return list;

@@ -760,6 +760,17 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
+  // La letra de CV (Inter, la misma del chat: /app/public/fonts) para todas las paginas del club (barra.css): desde un
+  // solo lugar, asi el navegador la baja una vez para todas (las paginas del club son el mismo sitio y comparten lo
+  // guardado). Con permiso para cualquier pagina (es una letra libre) y guardada un año (no cambia)
+  const letra = req.method === 'GET' && /^\/puente\/letras\/(inter-latin(?:-ext)?-wght-normal)\.woff2$/.exec(p);
+  if (letra) {
+    let buf = null;
+    try { buf = fs.readFileSync(path.join('/app/public/fonts', letra[1] + '.woff2')); } catch { /* no esta */ }
+    if (!buf) return send(res, 404, 'text/plain; charset=utf-8', 'Sin letra');
+    return send(res, 200, 'font/woff2', buf, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+  }
+
   // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, y foro.jpg, la del foro), propias
   // de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
   const tapa = req.method === 'GET' && /^\/puente\/tapas\/([a-z0-9-]{2,24})\.jpg$/.exec(p);
@@ -1499,6 +1510,16 @@ async function handle(req, res) {
   }
   if (p.startsWith('/puente/api/perfil/') || p.startsWith('/puente/fuentes/')) {
     const r = await require('./perfil.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
+  // Lo que pasa ahora (el chat en el foro y el foro en el chat: ahora.js)
+  if (p === '/puente/api/ahora') {
+    const r = await require('./ahora.js').handle(req, res, p, u, { db, io, json, warn, sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin, publicUrl });
+    if (r !== false) return;
+  }
+  // El buscador de todo CV (la caja de la barra de arriba, barra.js): el foro, la gente, los canales, la wiki y el Marketplace
+  if (p === '/puente/api/buscar-todo') {
+    const r = await require('./buscar-todo.js').handle(req, res, p, u, { db, json, warn, sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin, publicUrl });
     if (r !== false) return;
   }
   if (p.startsWith('/puente/api/mercado/')) {

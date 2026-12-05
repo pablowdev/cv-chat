@@ -13,9 +13,9 @@ const ver = u => {
 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const NAV = [['inicio', 'Inicio', WEB + '/'], ['wiki', 'Wiki', WEB + '/wiki'], ['fullfat', 'Full Fat Search', WEB + '/full-fat-search'],
-  ['marketplace', 'Marketplace', MK + '/'], ['juegos', 'Juegos', 'https://juegos.circulovicioso.club/'],
-  ['foro', 'Foro', FORO + '/'], ['tester', 'App Android', WEB + '/tester?de=menu'], ['chat', 'Chat', CHAT + '/app', true]];
+// (las secciones del club van en la barra de CV, arriba de todas las paginas: barra.js del chat; desde la unificacion
+// la web no tiene menu propio ni la cabecera grande, y el cartel del club esta solo en el inicio)
+void MK; void FORO;
 
 function pagina({ titulo, descripcion, actual, css = [], js = [], cuerpo, canonica, sinIndice, imagen }) {
   const desc = descripcion || 'Círculo Vicioso: club de amigos, comunidad online, rejunto de gordos.';
@@ -33,26 +33,17 @@ function pagina({ titulo, descripcion, actual, css = [], js = [], cuerpo, canoni
 <meta name="twitter:card" content="summary_large_image">
 ${canonica ? `<link rel="canonical" href="${/^https:/.test(canonica) ? canonica : WEB + canonica}">\n` : ''}${sinIndice ? '<meta name="robots" content="noindex">\n' : ''}<link rel="icon" href="/images/favicon.png">
 <link rel="apple-touch-icon" href="/images/webclip.png">
-<meta name="theme-color" content="#211c1f">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#111214">
+<link rel="preconnect" href="${CHAT}" crossorigin>
+<link rel="preload" href="${CHAT}/puente/letras/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ver('/css/cv.css')}">
 ${css.map(c => `<link rel="stylesheet" href="${ver(c)}">`).join('\n')}
 <link rel="stylesheet" href="${CHAT}/puente/barra.css"><script src="${CHAT}/puente/barra.js" defer></script>
 ${js.map(j => `<script src="${ver(j)}" defer></script>`).join('\n')}
 </head>
-<body>
+<body class="pag-${esc(actual || 'otra')}">
 <a class="saltar" href="#contenido">Ir al contenido</a>
 <div class="envoltura">
-  <header class="cab">
-    <div class="cab__marca">
-      <a class="cab__logo" href="${WEB}/" aria-label="Círculo Vicioso, inicio"><img class="cab__club" src="/images/logo-club.png" alt="" width="146" height="146"><img class="cab__letras" src="/images/wordmark_cv.svg" alt="Círculo Vicioso" width="528" height="64"></a>
-      <div class="cab__degrade" aria-hidden="true"></div>
-    </div>
-    <nav class="nav" aria-label="Secciones">
-${NAV.map(([k, t, href, ext]) => `      <a href="${href}"${k === actual ? ' aria-current="page"' : ''}>${t}${ext ? ' <span class="ext">↗</span>' : ''}</a>`).join('\n')}
-    </nav>
-  </header>
   <main id="contenido">
 ${cuerpo.trim()}
   </main>
@@ -69,7 +60,7 @@ ${cuerpo.trim()}
 // Las paginas de antes que ya no estan: van a donde corresponde
 const redirige = (to, title) => `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${title} - Círculo Vicioso Club</title>
 <meta http-equiv="refresh" content="0;url=${to}"><script>location.replace(${JSON.stringify(to)} + (${JSON.stringify(to)}.indexOf('?') < 0 ? location.search : ''))</script></head>
-<body style="background:#211c1f;color:#f3f7e2;font-family:monospace;padding:2rem"><p><a href="${to}" style="color:#ee2d6f">${title}</a></p></body></html>\n`;
+<body style="background:#1a1a1e;color:#efeff1;font-family:system-ui,sans-serif;padding:2rem"><p><a href="${to}" style="color:#00a8fc">${title}</a></p></body></html>\n`;
 const VIEJAS = {
   'log-in.html': [`${CHAT}/?volver=https%3A%2F%2Fcirculovicioso.club%2F`, 'Iniciar sesión'],
   'tu-cuenta/logueate.html': [`${CHAT}/?volver=https%3A%2F%2Fcirculovicioso.club%2F`, 'Iniciar sesión'],

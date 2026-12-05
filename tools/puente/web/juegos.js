@@ -47,6 +47,13 @@
       mesas(d.abiertas || []);
     }).catch(() => {});
   }
+  // Con la sesion abierta (la barra de CV lo cuenta: evento cv-yo), el titulo no dice "sin cuenta"
+  document.addEventListener('cv-yo', (e) => {
+    if (!e.detail || !e.detail.conectado) return;
+    const h = document.querySelector('.puente-sala-hero h1'), p = document.querySelector('.puente-sala-hero h1 + p');
+    if (h) h.textContent = 'Elegí un juego';
+    if (p) p.textContent = 'Contra la compu, contra la gente del club, online o de a varios en el mismo dispositivo.';
+  });
   pedir();
   setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - ultimo > 55e3) pedir(); }, 15e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - ultimo > 30e3) pedir(); });

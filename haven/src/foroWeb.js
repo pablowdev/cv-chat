@@ -830,8 +830,10 @@ const botonSeguir = (usuario, clase = '') => (usuario ? `<button class="btn-segu
 function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
   const top = masComentados(db, foros);
   const gente = paraSeguir(db, foros);
+  // (arriba, "Ahora en CV Chat": quien esta en el chat y sus canales con movimiento; lo llena foroWeb.cliente.js)
   return `<aside class="der">
     ${buscando ? '' : buscadorHtml('', 'en-der')}
+    <div class="bloque ahora-chat" data-ahora-chat hidden></div>
     ${top.length ? `<div class="bloque"><h3>Los más comentados</h3>${top.map((t) => {
       const f = porId.get(t.channel_id);
       return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t">${esc(tituloDe(t))}</div><div class="trend-n">${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
@@ -903,6 +905,7 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   ${navHtml(foros, foroActual, { inicio: !foroActual && !autor && !siguiendo, siguiendo: !!siguiendo })}
   <main class="centro">
     ${chipsHtml(foros, foroActual, !foroActual && !autor && !siguiendo)}
+    ${!autor && !siguiendo ? '<a class="ahora-chat-m" data-ahora-chat-m hidden></a>' : ''}
     ${cabecera}
     ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
     ${siguiendo

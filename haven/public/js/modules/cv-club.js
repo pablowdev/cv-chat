@@ -74,7 +74,30 @@ cvTemprano('club', function () {
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
     tarjeta.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) return; abrirHoy(); });
     tarjeta.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirHoy(); });
-    arriba.append(fila, tarjeta);
+    // Lo nuevo en CV Foro (la unificacion: el foro en el chat): los temas con movimiento; tocar uno lo abre aca mismo
+    foroNuevo = el('div', 'puente-foro-nuevo'); foroNuevo.hidden = true;
+    arriba.append(fila, tarjeta, foroNuevo);
+    pedirForo();
+    setInterval(() => { if (document.visibilityState === 'visible') pedirForo(); }, 120e3);
+  }
+  let foroNuevo = null;
+  function pedirForo() {
+    fetch('/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!foroNuevo || !d || !Array.isArray(d.foro) || !d.foro.length) return;
+      foroNuevo.textContent = '';
+      const cab = el('div', 'pfn-cab');
+      const ver = el('button', 'pfn-ver', 'Ver todo ›'); ver.type = 'button';
+      ver.addEventListener('click', (e) => { e.stopPropagation(); if (window.puenteForo) window.puenteForo.abrir(); });
+      cab.append(el('span', 'pfn-t', 'Lo nuevo en CV Foro'), ver);
+      foroNuevo.append(cab);
+      for (const t of d.foro.slice(0, 3)) {
+        const a = el('a', 'pfn-tema'); a.href = t.url;
+        a.append(el('b', '', t.tema), el('span', '', [t.canal, t.respuestas ? num(t.respuestas) + (t.respuestas === 1 ? ' respuesta' : ' respuestas') : 'nuevo'].filter(Boolean).join(' · ')));
+        a.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); if (window.puenteForo) window.puenteForo.abrir(t.url); });
+        foroNuevo.append(a);
+      }
+      foroNuevo.hidden = false;
+    }).catch(() => {});
   }
 
   function foto(p, cls) {

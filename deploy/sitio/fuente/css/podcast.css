@@ -1,0 +1,83 @@
+/* CV Podcast (podcast.circulovicioso.club; hasta la unificacion era el inicio de la web): el podcast, el ultimo episodio
+   con Full Fat Search y las redes al lado, y la foto. Con las tarjetas de CV Chat y CV Foro */
+.inicio { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 16px; }
+
+.inicio__intro { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 18px 24px; }
+.inicio__intro-texto { align-self: center; }
+.inicio__intro .rotulo { color: var(--accent); }
+.inicio__cuando { margin: 0 0 12px; color: var(--fg-2); font-size: 15.5px; }
+.inicio__cuando a { color: var(--enlace); text-decoration: none; }
+.inicio__cuando a:hover { text-decoration: underline; }
+.inicio__cuando b { color: var(--fg); font-weight: 700; }
+.inicio__vivo { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; margin-bottom: 16px; }
+.inicio__punto { width: 9px; height: 9px; border-radius: 50%; background: var(--fg-3); flex: 0 0 auto; }
+.inicio__vivo.es-ahora { border-color: var(--accent); color: var(--accent); }
+.inicio__vivo.es-ahora .inicio__punto { background: var(--accent); animation: latido 1.2s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: .25; } }
+.inicio__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.inicio__conejo { width: 110px; height: auto; opacity: .9; }
+/* Al pasar el mouse, gira rapido como una rueda (la vuelta termina aunque el mouse se vaya) */
+.inicio__conejo.gira { animation: conejo-gira .7s cubic-bezier(.2, .7, .3, 1); }
+@keyframes conejo-gira { to { transform: rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .inicio__conejo.gira { animation: none; } }
+
+.inicio__episodio { grid-column: span 8; align-self: start; }
+.inicio__video { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.inicio__video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.inicio__lado { grid-column: span 4; display: grid; gap: 16px; align-content: start; }
+
+.acceso { grid-column: span 4; display: flex; flex-direction: column; gap: 10px; padding: 20px; text-decoration: none; margin: 0; transition: background .15s, border-color .15s; }
+.inicio__lado .acceso { grid-column: auto; }
+a.acceso:hover { background: var(--hover); border-color: #34353c; color: var(--fg); }
+a.acceso:hover .acceso__ir { text-decoration: underline; }
+.acceso p { margin: 0; color: var(--fg-2); }
+.acceso .rotulo { color: var(--accent); }
+.acceso__ir { margin-top: auto; padding-top: 6px; color: var(--enlace); font-size: 14px; font-weight: 700; text-decoration: none; }
+.acceso__busca { display: flex; gap: 8px; margin-top: 4px; }
+.acceso__busca .input { min-width: 0; padding: 10px 14px; border-radius: 999px; }
+.acceso__busca .btn { flex: 0 0 auto; }
+.acceso__wiki li { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.acceso__wiki li:last-child { border-bottom: 0; }
+.acceso__wiki a { text-decoration: none; font-weight: 600; }
+.acceso__wiki a:hover { text-decoration: underline; }
+.acceso h2 a { text-decoration: none; }
+
+.inicio__redes { grid-column: span 4; }
+.redes li + li { border-top: 1px solid var(--line-soft); }
+.redes a { display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; text-decoration: none; font-weight: 700; }
+.redes a:hover { background: var(--hover); color: #fff; }
+.redes .chico { font-weight: 400; word-break: break-all; }
+.inicio__foto { grid-column: 1 / -1; }
+/* entera, con su forma (sin recortarla) */
+.inicio__foto img { width: 100%; height: auto; }
+
+@media (max-width: 1100px) {
+  .inicio__intro { grid-template-columns: auto 1fr; }
+  .inicio__conejo { display: none; }
+  .inicio__episodio { grid-column: span 7; }
+  .inicio__lado { grid-column: span 5; }
+}
+@media (max-width: 900px) {
+  .inicio__intro { grid-template-columns: 1fr; gap: 10px; }
+  .inicio__episodio, .inicio__lado { grid-column: 1 / -1; }
+  .inicio__lado { grid-template-columns: 1fr 1fr; }
+  .acceso, .inicio__redes { grid-column: span 6; }
+  .inicio__redes { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .inicio { gap: 12px; margin-top: 12px; }
+  .inicio__intro { padding: 16px; }
+  .inicio__lado { grid-template-columns: 1fr; gap: 12px; }
+  .acceso { grid-column: 1 / -1; padding: 16px; }
+}
+
+/* La app: una franja con los botones de descarga (la pagina /descargar tiene los pasos) */
+.inicio__app { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; padding: 20px 24px;
+  background: linear-gradient(100deg, rgba(88, 101, 242, .14), rgba(238, 45, 111, .08) 60%, transparent), var(--bg-2); }
+.inicio__app p:not(.rotulo) { margin: 6px 0 0; color: var(--fg-2); }
+.inicio__app .rotulo { color: var(--accent); }
+@media (max-width: 720px) { .inicio__app { padding: 16px; } .inicio__app .inicio__acciones { width: 100%; } .inicio__app .btn { flex: 1 1 auto; } }
+
+.rotulo-cv { color: var(--accent); }
+.inicio__intro .titulo { margin-top: 4px; }
+.inicio__lado .inicio__redes { grid-column: auto; }

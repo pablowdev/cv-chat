@@ -1,82 +1,90 @@
-<div class="inicio">
-    <section class="caja inicio__intro">
-      <div class="inicio__intro-texto">
-        <p class="rotulo">el club</p>
-        <h1 class="inicio__lema">Club social de gordos internet del tipo GGG</h1>
-      </div>
-      <div class="inicio__intro-vivo">
-        <p class="inicio__cuando">El podcast se encuentra en pausa indefinida, podés ver los episodios en <a href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener">youtube.com/circulovicioso</a></p>
-        <div class="inicio__acciones">
-          <a class="btn btn--rosa" href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener">Ir al canal</a>
-          <a class="btn" href="https://chat.circulovicioso.club/app">Entrar al chat</a>
-        </div>
-      </div>
-      <img class="inicio__conejo" src="/images/rabbit.png" alt="" width="300" height="270" loading="lazy">
-    </section>
-    <section class="caja inicio__episodio">
-      <div class="caja__cab"><p class="rotulo">último episodio</p><a class="rotulo" href="https://www.youtube.com/@CirculoVicioso8/videos" target="_blank" rel="noopener">[+] todos los episodios</a></div>
-      <div class="inicio__video">
-        <iframe src="https://www.youtube-nocookie.com/embed?listType=playlist&amp;list=PLoj_HzcrWWO_lTtmQ3HLFr_3kjJ174Phj" title="Último episodio de Círculo Vicioso" loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-      </div>
-    </section>
-    <div class="inicio__lado">
-      <form class="caja acceso acceso--buscar" action="/full-fat-search" method="get" role="search">
-        <p class="rotulo">full fat search</p>
-        <h2 class="titulo-2">¿En qué episodio se dijo…?</h2>
-        <p>Buscá cualquier palabra en todo lo que se habló en el programa.</p>
-        <div class="acceso__busca"><input class="input" name="q" type="search" placeholder="enano invisible" aria-label="Qué buscar" required><button class="btn btn--degrade" type="submit">Buscar</button></div>
-      </form>
-      <div class="caja acceso acceso--wiki">
-        <p class="rotulo">wiki</p>
-        <h2 class="titulo-2"><a href="/wiki">La wiki del club</a></h2>
-        <ul class="lista-limpia acceso__wiki" id="wiki-ultimas"><li class="chico">Cargando…</li></ul>
-        <a class="acceso__ir flecha" href="/wiki">ver la wiki</a>
-      </div>
+<section class="cartel cartel--portada" aria-label="Círculo Vicioso">
+  <img class="cartel__club" src="/images/logo-club.png" alt="" width="146" height="146">
+  <div class="cartel__texto">
+    <img class="cartel__letras" src="/images/wordmark_cv.svg" alt="Círculo Vicioso" width="528" height="64">
+    <h1 class="cartel__lema">Club social de gordos internet del tipo GGG</h1>
+    <p class="pt-vivo" id="pt-vivo"><span class="pt-punto" aria-hidden="true"></span><span id="pt-vivo-t">El chat, el foro, los juegos, el Marketplace, el podcast y la wiki del club, con una sola cuenta.</span></p>
+    <div class="pt-acciones" id="pt-acciones">
+      <a class="btn btn--azul" href="https://chat.circulovicioso.club/?registro=1&amp;volver=https%3A%2F%2Fcirculovicioso.club%2F">Crear cuenta</a>
+      <a class="btn" href="https://chat.circulovicioso.club/?volver=https%3A%2F%2Fcirculovicioso.club%2F">Entrar</a>
     </div>
-      <section class="caja inicio__app">
-        <div class="inicio__app-texto">
-          <p class="rotulo">la app</p>
-          <h2 class="titulo-2">CV Chat en tu celular y tu PC</h2>
-          <p>El chat, el foro y los juegos del club, con avisos cuando te escriben.</p>
-        </div>
-        <div class="inicio__acciones">
-          <a class="btn btn--rosa" href="/tester?de=inicio">Android: sumate como tester</a>
-          <a class="btn btn--rosa" href="https://apps.microsoft.com/detail/9P65MDQMNRRR" target="_blank" rel="noopener">Windows</a>
-          <a class="btn" href="/descargar">iPhone, Mac y más</a>
-        </div>
-      </section>
-      <a class="caja acceso" href="https://foro.circulovicioso.club/">
-        <p class="rotulo">foro</p>
-        <h2 class="titulo-2">El foro</h2>
-        <p>Temas, debates y años de historia del club. Con la misma cuenta que el chat.</p>
-        <span class="acceso__ir flecha">entrar al foro</span>
-      </a>
-      <a class="caja acceso" href="https://chat.circulovicioso.club/app">
-        <p class="rotulo">chat</p>
-        <h2 class="titulo-2">CV Chat</h2>
-        <p>El chat del club, en vivo durante el programa y todo el resto de la semana.</p>
-        <span class="acceso__ir flecha">abrir el chat</span>
-      </a>
-    <section class="caja inicio__redes">
-      <div class="caja__cab"><p class="rotulo">redes</p></div>
-      <ul class="lista-limpia redes">
-        <li><a href="https://www.youtube.com/@CirculoVicioso8" target="_blank" rel="noopener"><span>YouTube</span><span class="chico">@CirculoVicioso8</span></a></li>
-        <li><a href="https://twitter.com/circulovicioso8" target="_blank" rel="noopener"><span>Twitter / X</span><span class="chico">@circulovicioso8</span></a></li>
-        <li><a href="https://www.tiktok.com/@circulovicioso" target="_blank" rel="noopener"><span>TikTok</span><span class="chico">@circulovicioso</span></a></li>
-        <li><a href="mailto:circuloviciosomedia@gmail.com"><span>Mail</span><span class="chico">circuloviciosomedia@gmail.com</span></a></li>
-      </ul>
-    </section>
-    <section class="caja inicio__foto">
-      <img src="/images/gordos_cv.png" srcset="/images/gordos_cv-p-500.png 500w, /images/gordos_cv.png 784w" sizes="(max-width: 720px) 100vw, 60vw" alt="Los integrantes de Círculo Vicioso" loading="lazy" width="784" height="368">
-    </section>
+  </div>
+</section>
+
+<section class="pt-yo" id="pt-yo" aria-label="Lo tuyo" hidden></section>
+
+<h2 class="pt-titulo">Todo CV</h2>
+<div class="pt-grilla">
+  <article class="caja pt-card pt-chat">
+    <a class="pt-cab" href="https://chat.circulovicioso.club/app">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.3A8 8 0 1 1 20.5 11.5Z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke-width="2.6"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Chat</b><small id="pt-chat-sub">El chat del club, en vivo</small></span>
+    </a>
+    <div class="pt-cuerpo" id="pt-chat"><p class="chico">Los canales del club, los mensajes directos, los juegos y la gente, en vivo durante el programa y toda la semana.</p></div>
+    <a class="pt-pie" href="https://chat.circulovicioso.club/app">Entrar a CV Chat →</a>
+  </article>
+
+  <article class="caja pt-card pt-foro">
+    <a class="pt-cab" href="https://foro.circulovicioso.club/">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Foro</b><small>Lo que se está hablando</small></span>
+    </a>
+    <div class="pt-cuerpo" id="pt-foro"><p class="chico">Temas, debates, artículos y años de historia del club. Con la misma cuenta que el chat.</p></div>
+    <a class="pt-pie" href="https://foro.circulovicioso.club/">Ir a CV Foro →</a>
+  </article>
+
+  <article class="caja pt-card pt-juegos">
+    <a class="pt-cab" href="https://juegos.circulovicioso.club/">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.7 3.4a2.4 2.4 0 0 1-4.2 1l-1.8-2.2h-5.4l-1.8 2.2a2.4 2.4 0 0 1-4.2-1L2.6 13a5 5 0 0 1 4.9-6Z"/><path d="M8 10v3.5M6.25 11.75h3.5"/><path d="M15.5 10.6h.01M17.6 12.9h.01" stroke-width="2.6"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Juegos</b><small id="pt-juegos-sub">Contra la compu o contra la gente del club</small></span>
+    </a>
+    <div class="pt-cuerpo" id="pt-juegos"><p class="chico">Truco, Pool, Ajedrez, GlobalSiege, Funball, Curveball y más. Se puede jugar sin cuenta.</p></div>
+    <a class="pt-pie" href="https://juegos.circulovicioso.club/">Ver CV Juegos →</a>
+  </article>
+
+  <article class="caja pt-card pt-market">
+    <a class="pt-cab" href="https://marketplace.circulovicioso.club/">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Marketplace</b><small>Compra, venta y servicios del club</small></span>
+    </a>
+    <div class="pt-cuerpo" id="pt-market"><p class="chico">Lo que publican los miembros, sin comisiones: se arregla por mensaje en el chat.</p></div>
+    <a class="pt-pie" href="https://marketplace.circulovicioso.club/">Ver CV Marketplace →</a>
+  </article>
+
+  <article class="caja pt-card pt-podcast">
+    <a class="pt-cab" href="https://podcast.circulovicioso.club/">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Podcast</b><small>El programa del club, en pausa</small></span>
+    </a>
+    <div class="pt-cuerpo">
+      <a class="pt-podcast-foto" href="https://podcast.circulovicioso.club/"><img src="/images/gordos_cv-p-500.png" alt="Los integrantes de Círculo Vicioso" width="500" height="235" loading="lazy"></a>
+      <form class="pt-ffs" action="/full-fat-search" method="get" role="search">
+        <input class="input" name="q" type="search" placeholder="¿En qué episodio se dijo…?" aria-label="Buscar en los episodios (Full Fat Search)" required>
+        <button class="btn btn--azul" type="submit">Buscar</button>
+      </form>
+    </div>
+    <a class="pt-pie" href="https://podcast.circulovicioso.club/">Ir a CV Podcast →</a>
+  </article>
+
+  <article class="caja pt-card pt-wiki">
+    <a class="pt-cab" href="/wiki">
+      <span class="pt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15Z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/></svg></span>
+      <span class="pt-nombre"><b><span class="pt-cv">CV</span> Wiki</b><small>El lore, los efectos y los personajes</small></span>
+    </a>
+    <div class="pt-cuerpo" id="pt-wiki"><p class="chico">La wiki del club, escrita por la comunidad.</p></div>
+    <a class="pt-pie" href="/wiki">Ver CV Wiki →</a>
+  </article>
 </div>
-<script>
-// El conejo gira al pasar el mouse
-(function () {
-  var c = document.querySelector(".inicio__conejo");
-  if (!c) return;
-  c.addEventListener("mouseenter", function () { c.classList.add("gira"); });
-  c.addEventListener("animationend", function () { c.classList.remove("gira"); });
-})();
-</script>
+
+<section class="caja inicio__app pt-app">
+  <div class="inicio__app-texto">
+    <p class="rotulo">la app</p>
+    <h2 class="titulo-2">CV Chat en tu celular y tu PC</h2>
+    <p>El chat, el foro y los juegos del club, con avisos cuando te escriben.</p>
+  </div>
+  <div class="inicio__acciones">
+    <a class="btn btn--rosa" href="/tester?de=inicio">Android: sumate como tester</a>
+    <a class="btn btn--rosa" href="https://apps.microsoft.com/detail/9P65MDQMNRRR" target="_blank" rel="noopener">Windows</a>
+    <a class="btn" href="/descargar">iPhone, Mac y más</a>
+  </div>
+</section>

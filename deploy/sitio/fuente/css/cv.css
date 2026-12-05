@@ -1,107 +1,103 @@
-/* Círculo Vicioso: la estetica de siempre (crema sobre negro, bordes finos, Redaction + Space Mono,
-   el degrade y el rosa), ordenada y comoda en el celular y en la compu. */
-@font-face { font-family: "Redaction 50"; src: url("/fonts/Redaction50-Regular.otf") format("opentype"); font-display: swap; }
-@font-face { font-family: "Redaction 35"; src: url("/fonts/Redaction35-Regular.otf") format("opentype"); font-display: swap; }
-
+/* Círculo Vicioso: la web con el mismo aspecto que CV Chat y CV Foro (la letra Inter de CV, los mismos colores, las
+   tarjetas redondeadas y los botones), y la misma barra arriba de todo (barra.js del chat). Lo propio de la web queda
+   en el cartel del inicio: el escudo, las letras de Círculo Vicioso y el degradé. La letra se baja de un solo lugar
+   para todo el club (/puente/letras del chat, en barra.css: 'CV Inter') */
 :root {
-  --bg: #211c1f;
-  --bg-2: #2a2427;
-  --bg-3: #332c30;
-  --fg: #f3f7e2;
-  --fg-2: rgba(243, 247, 226, .72);
-  --fg-3: rgba(243, 247, 226, .5);
-  --line: rgba(243, 247, 226, .9);
-  --line-soft: rgba(243, 247, 226, .18);
+  --bg: #1a1a1e;
+  --bg-2: #222327;
+  --bg-3: #2a2b30;
+  --hover: #26272c;
+  --fg: #efeff1;
+  --fg-2: #c4c6cc;
+  --fg-3: #8b8d94;
+  --line: #2c2d33;
+  --line-soft: #26272c;
   --accent: #ee2d6f;
-  --ok: #8fd6a0;
-  --mono: "Space Mono", ui-monospace, monospace;
-  --display: "Redaction 50", Georgia, serif;
-  --display-2: "Redaction 35", Georgia, serif;
-  --gutter: 20px; /* el mismo margen que el foro, asi la cabecera queda igual en los dos */
+  --azul: #5865f2;
+  --azul-2: #4752c4;
+  --enlace: #00a8fc;
+  --ok: #5ec27a;
+  --letra: 'Inter', 'CV Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  /* (los nombres de antes, para las paginas que todavia los nombran) */
+  --mono: var(--letra);
+  --display: var(--letra);
+  --display-2: var(--letra);
+  --gutter: 20px; /* el mismo margen que el foro */
   --max: 1240px;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--mono); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.55 var(--letra); -webkit-font-smoothing: antialiased; }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-::selection { background: var(--accent); color: var(--fg); }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--fg); }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:hover { color: #fff; }
+::selection { background: var(--azul); color: #fff; }
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 .envoltura { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 
-/* ── Cabecera: el logo, el degrade y el menu ── */
-.cab { margin: 20px auto 0; }
-.cab__marca { display: grid; grid-template-columns: auto 1fr; border: 1px solid var(--line); }
-.cab__logo { display: flex; align-items: center; gap: 18px; padding: 18px 22px; text-decoration: none; }
-/* el logo del club y "Circulo Vicioso" (la misma cabecera esta en el foro: deploy/foro/estilo/cabecera.html) */
-.cab__club { width: clamp(44px, 6vw, 76px); height: auto; flex: none; }
-.cab__letras { width: clamp(180px, 34vw, 528px); height: auto; }
-.cab__degrade { background: url("/images/svg-gradient_cv.svg") center / cover no-repeat; margin: 6px 6px 6px 0; }
-.nav { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-top: 0; }
-.nav a { position: relative; display: flex; align-items: center; gap: 6px; padding: 10px 18px; border-right: 1px solid var(--line);
-  font: italic 400 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .02em; text-decoration: none; white-space: nowrap; }
-.nav a:hover { background: var(--fg); color: var(--bg); }
-.nav a[aria-current="page"] { background: var(--fg); color: var(--bg); }
-.nav a .ext { font-style: normal; opacity: .6; }
-.nav__fin { margin-left: auto; border-right: 0 !important; border-left: 1px solid var(--line); }
+/* ── El cartel del club (solo en el inicio): el escudo, Círculo Vicioso y el degradé ── */
+.cartel { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 22px; margin: 20px 0 0; padding: 22px 26px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 22px; background: radial-gradient(120% 140% at 0% 0%, #2a1f26 0%, #1d1c21 55%, #18181c 100%); }
+.cartel::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 38%; background: url("/images/svg-gradient_cv.svg") center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); opacity: .9; pointer-events: none; }
+.cartel__club { position: relative; z-index: 1; width: clamp(64px, 8vw, 104px); height: auto; }
+.cartel__texto { position: relative; z-index: 1; min-width: 0; }
+.cartel__letras { width: clamp(220px, 40vw, 520px); height: auto; }
+.cartel__lema { margin: 12px 0 0; color: var(--fg-2); font-size: clamp(15px, 1.5vw, 18px); font-weight: 600; }
 
 /* ── Piezas ── */
-.caja { border: 1px solid var(--line); background: var(--bg); }
-.caja__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.caja { border: 1px solid var(--line); background: var(--bg-2); border-radius: 18px; overflow: hidden; }
+.caja__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .caja__cuerpo { padding: 18px; }
-.rotulo { font: 400 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); margin: 0; }
-.titulo { font: 400 clamp(26px, 4vw, 40px)/1.08 var(--display); text-transform: uppercase; margin: 0; letter-spacing: .005em; }
-.titulo-2 { font: 400 clamp(20px, 2.6vw, 26px)/1.15 var(--display); text-transform: uppercase; margin: 0; }
-.chico { font-size: 12px; color: var(--fg-2); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border: 1px solid var(--line);
-  background: transparent; color: var(--fg); font: 400 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em;
-  text-decoration: none; cursor: pointer; transition: background .15s, color .15s; }
-.btn:hover { background: var(--fg); color: var(--bg); }
-.btn--degrade { background: url("/images/svg-gradient_cv.svg") left center / cover no-repeat; color: var(--bg); }
-.btn--degrade:hover { background: var(--fg); color: var(--bg); }
-.btn--rosa { background: var(--accent); border-color: var(--accent); color: var(--fg); }
-.btn--rosa:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-.btn--chico { padding: 7px 12px; font-size: 12px; }
-.btn--peligro { border-color: var(--accent); color: var(--accent); }
-.btn--peligro:hover { background: var(--accent); color: var(--fg); }
+.rotulo { font: 800 12px/1.3 var(--letra); text-transform: uppercase; letter-spacing: .07em; color: var(--fg-3); margin: 0; }
+a.rotulo { text-decoration: none; }
+a.rotulo:hover { color: #fff; }
+.titulo { font: 800 clamp(26px, 3.2vw, 36px)/1.15 var(--letra); letter-spacing: -.01em; margin: 0; }
+.titulo-2 { font: 800 clamp(19px, 2vw, 22px)/1.25 var(--letra); letter-spacing: -.005em; margin: 0; }
+.chico { font-size: 13px; color: var(--fg-2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border: 1px solid #3a3b42; border-radius: 999px;
+  background: transparent; color: var(--fg); font: 700 14.5px/1.2 var(--letra); text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
+.btn:hover { background: var(--hover); border-color: #4a4b52; color: #fff; }
+.btn--degrade, .btn--azul { background: var(--azul); border-color: var(--azul); color: #fff; }
+.btn--degrade:hover, .btn--azul:hover { background: var(--azul-2); border-color: var(--azul-2); }
+.btn--rosa { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn--rosa:hover { background: #d4245f; border-color: #d4245f; color: #fff; }
+.btn--chico { padding: 7px 14px; font-size: 13px; }
+.btn--peligro { border-color: #8f2a3b; color: #f2777a; }
+.btn--peligro:hover { background: #da373c; border-color: #da373c; color: #fff; }
 .btn:disabled { opacity: .5; cursor: wait; }
 .flecha::after { content: " →"; }
 .campo { display: block; margin: 0 0 16px; }
-.campo > span { display: block; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); }
-.input, .textarea, select.input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
-  font: 400 15px/1.5 var(--mono); border-radius: 0; }
+.campo > span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-3); }
+.input, .textarea, select.input { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #1a1b1e; color: var(--fg);
+  font: 400 15px/1.5 var(--letra); }
 .input::placeholder, .textarea::placeholder { color: var(--fg-3); }
-.input:focus, .textarea:focus { outline: none; border-color: var(--accent); }
+.input:focus, .textarea:focus { outline: none; border-color: var(--azul); }
 .textarea { min-height: 320px; resize: vertical; }
-.aviso { padding: 12px 14px; border: 1px solid var(--line); margin: 0 0 16px; }
-.aviso--mal { border-color: var(--accent); color: var(--accent); }
-.aviso--bien { border-color: var(--ok); color: var(--ok); }
+.aviso { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; margin: 0 0 16px; }
+.aviso--mal { border-color: #8f2a3b; color: #f2777a; }
+.aviso--bien { border-color: #2e6b45; color: var(--ok); }
 .lista-limpia { list-style: none; margin: 0; padding: 0; }
 
 /* ── Pie ── */
 .pie { margin: 48px auto 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 16px;
-  border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--fg-3); }
-.pie a { color: var(--fg-2); }
+  border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--fg-3); }
+.pie a { color: var(--fg-2); text-decoration: none; }
+.pie a:hover { color: #fff; text-decoration: underline; }
 .pie nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
 /* ── Celular ── */
 @media (max-width: 720px) {
-  :root { --gutter: 16px; }
-  body { font-size: 14px; }
-  .cab { margin-top: 12px; }
-  .cab__logo { padding: 12px 14px; gap: 12px; }
-  .cab__marca { grid-template-columns: 1fr; }
-  .cab__degrade { height: 18px; margin: 0 6px 6px; }
-  /* El menu en dos renglones, todo a la vista */
-  .nav a { flex: 1 1 auto; justify-content: center; padding: 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: -1px; }
-  .caja__cuerpo { padding: 14px; }
+  :root { --gutter: 12px; }
+  body { font-size: 15px; }
+  .cartel { grid-template-columns: auto 1fr; gap: 14px; margin-top: 12px; padding: 16px; border-radius: 18px; }
+  .cartel::after { width: 30%; opacity: .55; }
+  .cartel__lema { font-size: 14px; margin-top: 8px; }
+  .caja__cuerpo { padding: 16px; }
+  .pie { margin: 32px auto 20px; }
 }
-.saltar { position: absolute; left: -9999px; top: 0; z-index: 2000; padding: 8px 12px; background: var(--fg); color: var(--bg); }
+.saltar { position: absolute; left: -9999px; top: 0; z-index: 2000; padding: 8px 12px; background: var(--fg); color: var(--bg); border-radius: 8px; }
 .saltar:focus { left: 8px; top: 8px; }

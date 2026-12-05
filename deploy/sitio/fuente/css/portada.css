@@ -1,0 +1,112 @@
+/* La portada del club (circulovicioso.club, desde la unificacion): el cartel con los numeros en vivo y "Todo CV", una
+   tarjeta viva por seccion (js/portada.js). Con las tarjetas de CV Chat y CV Foro */
+.cartel--portada { padding: 26px 30px; }
+.cartel--portada .cartel__club { align-self: start; }
+.pt-vivo { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; color: var(--fg-2); font-size: 14.5px; font-weight: 600; }
+.pt-punto { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--fg-3); }
+.pt-vivo.es-vivo .pt-punto, .pt-mesa .pt-punto { background: #23a55a; box-shadow: 0 0 0 3px rgba(35, 165, 90, .22); animation: pt-late 2s ease-in-out infinite; }
+@keyframes pt-late { 50% { box-shadow: 0 0 0 6px rgba(35, 165, 90, 0); } }
+@media (prefers-reduced-motion: reduce) { .pt-vivo .pt-punto, .pt-mesa .pt-punto { animation: none; } }
+.pt-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+/* Con la sesion: hola, y lo suyo */
+.pt-yo { display: flex; align-items: center; gap: 14px; margin: 16px 0 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg-2); }
+.pt-yo-av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.pt-yo-av.pt-letra { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 19px; }
+.pt-yo-t { display: flex; flex-direction: column; min-width: 0; }
+.pt-yo-t b { font-size: 17px; font-weight: 800; }
+.pt-yo-t span { color: var(--fg-2); font-size: 14px; }
+.pt-yo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.pt-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #3a3b42; border-radius: 999px; font-weight: 700; font-size: 14px; text-decoration: none; }
+.pt-chip:hover { background: var(--hover); }
+.pt-chip b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.pt-chip--oro { border-color: #4a4436; background: rgba(240, 178, 50, .08); color: #f0c35a; }
+
+/* Todo CV */
+.pt-titulo { margin: 30px 0 14px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.pt-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pt-card { display: flex; flex-direction: column; min-height: 320px; }
+.pt-cab { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; text-decoration: none; }
+.pt-cab:hover b { text-decoration: underline; }
+.pt-ico { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; background: #2a2b31; color: #fff; }
+.pt-ico svg { width: 24px; height: 24px; }
+.pt-chat .pt-ico { background: rgba(88, 101, 242, .2); color: #8f99ff; }
+.pt-foro .pt-ico { background: rgba(238, 45, 111, .18); color: #ff6b9b; }
+.pt-juegos .pt-ico { background: rgba(35, 165, 90, .18); color: #4fd187; }
+.pt-market .pt-ico { background: rgba(240, 178, 50, .16); color: #f0c35a; }
+.pt-podcast .pt-ico { background: rgba(242, 63, 67, .18); color: #ff6e72; }
+.pt-wiki .pt-ico { background: rgba(0, 168, 252, .16); color: #4cc3ff; }
+.pt-nombre { display: flex; flex-direction: column; min-width: 0; }
+.pt-nombre b { font-size: 18px; font-weight: 800; }
+.pt-cv { color: var(--accent); font-size: 15px; font-weight: 900; letter-spacing: .02em; margin-right: 2px; }
+.pt-nombre small { color: var(--fg-3); font-size: 13px; font-weight: 600; }
+.pt-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 0 18px 8px; min-width: 0; }
+.pt-cuerpo > .chico { margin: 0; }
+.pt-pie { display: block; margin-top: auto; padding: 12px 18px 14px; border-top: 1px solid var(--line-soft); color: var(--enlace); font-weight: 700; font-size: 14px; text-decoration: none; }
+.pt-pie:hover { text-decoration: underline; }
+
+/* CV Chat: los ultimos mensajes y las caras */
+.pt-canal { margin: 0 0 4px; color: var(--fg-3); font-size: 12.5px; font-weight: 800; }
+.pt-msj { display: flex; gap: 10px; padding: 5px 0; }
+.pt-av { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--bg-3); }
+.pt-av.pt-letra, .pt-cara.pt-letra { display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; }
+.pt-msj-t { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 1.35; }
+.pt-msj-t b { font-size: 13.5px; }
+.pt-msj-t span { color: var(--fg-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pt-caras { display: flex; align-items: center; margin-top: auto; padding-top: 10px; }
+.pt-cara { width: 30px; height: 30px; margin-right: -7px; border: 2px solid var(--bg-2); border-radius: 50%; object-fit: cover; background: var(--bg-3); }
+.pt-cara.pt-mas { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 30px; padding: 0 8px; border-radius: 999px; background: #2e2f35; color: var(--fg-2); font-size: 12px; font-weight: 800; }
+
+/* CV Foro y CV Wiki: una lista de temas */
+.pt-tema { display: flex; flex-direction: column; gap: 1px; margin: 0 -8px; padding: 7px 8px; border-radius: 10px; text-decoration: none; }
+.pt-tema:hover { background: var(--hover); }
+.pt-tema b { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.pt-tema span { color: var(--fg-3); font-size: 12.5px; }
+
+/* CV Juegos: las tapas */
+.pt-tapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pt-tapa { position: relative; display: block; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 10px; background: var(--bg-3); }
+.pt-tapa img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.pt-tapa:hover img { transform: scale(1.05); }
+.pt-tapa-vivo { position: absolute; right: 4px; bottom: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #23a55a; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center; }
+.pt-mesa { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: #1d2a22; color: #c9e6d4; font-size: 13.5px; text-decoration: none; }
+.pt-mesa span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-mesa b { color: #4fd187; }
+
+/* CV Marketplace: las ultimas, con foto */
+.pt-mk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pt-mk-it { display: flex; flex-direction: column; min-width: 0; text-decoration: none; }
+.pt-mk-it img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--bg-3); }
+.pt-mk-it b { margin-top: 4px; font-size: 14px; font-weight: 800; }
+.pt-mk-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: 12.5px; }
+.pt-mk-it:hover span { text-decoration: underline; }
+
+/* CV Podcast: la foto y Full Fat Search */
+.pt-podcast-foto img { width: 100%; border-radius: 12px; }
+.pt-ffs { display: flex; gap: 8px; margin-top: 10px; }
+.pt-ffs .input { min-width: 0; padding: 9px 14px; border-radius: 999px; font-size: 14px; }
+.pt-ffs .btn { padding: 9px 16px; font-size: 14px; }
+
+/* La app (la franja de siempre, abajo) */
+.pt-app { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; padding: 20px 24px;
+  background: linear-gradient(100deg, rgba(88, 101, 242, .14), rgba(238, 45, 111, .08) 60%, transparent), var(--bg-2); }
+.pt-app p:not(.rotulo) { margin: 6px 0 0; color: var(--fg-2); }
+.pt-app .rotulo { color: var(--accent); }
+.pt-app .inicio__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 1000px) { .pt-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .cartel--portada { grid-template-columns: 1fr; gap: 10px; padding: 18px; }
+  .cartel--portada .cartel__club { width: 56px; }
+  .pt-vivo { align-items: flex-start; font-size: 13.5px; }
+  .pt-vivo .pt-punto { margin-top: 5px; }
+  .pt-acciones .btn { flex: 1 1 auto; }
+  .pt-yo { flex-wrap: wrap; padding: 14px; }
+  .pt-yo-chips { margin-left: 0; width: 100%; }
+  .pt-titulo { margin: 22px 2px 10px; font-size: 19px; }
+  .pt-grilla { grid-template-columns: 1fr; gap: 12px; }
+  .pt-card { min-height: 0; }
+  .pt-app { padding: 16px; }
+  .pt-app .inicio__acciones { width: 100%; }
+  .pt-app .btn { flex: 1 1 auto; }
+}

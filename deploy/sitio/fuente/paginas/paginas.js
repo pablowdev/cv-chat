@@ -2,7 +2,12 @@
 // previa del enlace (tools/puente/vistas.js: un pedacito de la pagina)
 const CHAT = 'https://chat.circulovicioso.club';
 module.exports = {
-  'index.html': { fuente: 'inicio.html', titulo: 'Círculo Vicioso Club', actual: 'inicio', canonica: '/', css: ['/css/inicio.css'], js: ['/js/cv.js'], imagen: `${CHAT}/puente/vista/web.jpg?p=inicio` },
+  // La portada del club (desde la unificacion): una tarjeta viva por seccion (js/portada.js, con /puente/api/ahora del chat)
+  'index.html': { fuente: 'inicio.html', titulo: 'Círculo Vicioso Club', actual: 'inicio', canonica: '/', css: ['/css/portada.css'], js: ['/js/portada.js'], imagen: `${CHAT}/puente/vista/web.jpg?p=inicio`,
+    descripcion: 'Círculo Vicioso: el club. CV Chat, CV Foro, CV Juegos, CV Marketplace, CV Podcast y CV Wiki, con una sola cuenta.' },
+  // CV Podcast (lo que era el inicio): en su propio dominio, podcast.circulovicioso.club (el Caddy le da esta pagina)
+  'podcast.html': { fuente: 'podcast.html', titulo: 'CV Podcast - Círculo Vicioso Club', actual: 'podcast', canonica: 'https://podcast.circulovicioso.club/', css: ['/css/podcast.css'], imagen: `${CHAT}/puente/vista/web.jpg?p=inicio`,
+    descripcion: 'Círculo Vicioso, el podcast: todos los episodios, el último y Full Fat Search para buscar lo que se dijo en el programa.' },
   'full-fat-search.html': { fuente: 'full-fat-search.html', titulo: 'Full Fat Search - Círculo Vicioso Club', actual: 'fullfat', canonica: '/full-fat-search', css: ['/css/ffs.css'],
     descripcion: 'Buscá cualquier palabra en todos los episodios de Círculo Vicioso y andá directo al momento del video.', imagen: `${CHAT}/puente/vista/web.jpg?p=full-fat-search` },
   'wiki.html': { fuente: 'wiki.html', titulo: 'Wiki - Círculo Vicioso Club', actual: 'wiki', css: [`${CHAT}/puente/wiki.css`], js: [`${CHAT}/puente/wiki.js`],

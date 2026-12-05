@@ -105,6 +105,29 @@ cvTemprano('foro', function () {
     if (a && url) a.href = url;
     if (url) page.dataset.web = url.startsWith(FORO) ? '' : '1';
   }
+  // "Compartir en CV Chat" (el menu de compartir del foro): el enlace queda escrito en el cuadro del canal que se esta
+  // viendo, listo para mandar (como si se hubiera escrito: en la compu #puente-editor, en el celular #message-input).
+  // Solo enlaces de las paginas del club
+  const MK = 'https://marketplace.' + DOM;
+  function delClub(texto) { try { const u = new URL(texto); return u.protocol === 'https:' && (nuestro(u.origin) || u.origin === MK) ? u.href : null; } catch { return null; } }
+  function alCuadro(texto) {
+    const pc = byId('puente-editor'), ta = byId('message-input');
+    const destino = pc && pc.offsetParent !== null ? pc : ta;
+    if (!destino) return false;
+    destino.focus();
+    const antes = destino === ta ? ta.value : destino.textContent;
+    const pegar = (antes && !/\s$/.test(antes) ? ' ' : '') + texto + ' ';
+    try { if (document.execCommand('insertText', false, pegar)) return true; } catch { /* abajo */ }
+    if (destino === ta) { ta.value = antes + pegar; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; }
+    return false;
+  }
+  function compartirAca(texto) {
+    const url = delClub(texto);
+    if (!url) return;
+    cerrar();
+    try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) window.app._closeMobilePanels?.(); } catch { /* sigue */ }
+    setTimeout(() => { if (!alCuadro(url)) { try { navigator.clipboard.writeText(url); window.app._showToast('Enlace copiado: pegalo en el canal', 'success'); } catch { /* nada */ } } }, 120);
+  }
   // Lo que lleva al chat: un canal o un mensaje (los enlaces de siempre); si no, #círculo-vicioso
   function alChat(url) {
     cerrar();
@@ -259,6 +282,7 @@ cvTemprano('foro', function () {
       // "Pasarlo al foro" (el cartel de los mensajes largos): el foro pide lo escrito y avisa cuando ya lo guardo
       if (e.data.cv === 'quiero-texto') { if (e.origin === FORO && paraElForo != null) e.source.postMessage({ cv: 'texto', texto: paraElForo }, FORO); return; }
       if (e.data.cv === 'texto-guardado') { if (e.origin === FORO) textoEnElForo(); return; }
+      if (e.data.cv === 'compartir') { compartirAca(String(e.data.texto || '').slice(0, 600)); return; }
       if (e.data.cv !== 'mensajes') return;
       cerrar();
       const b = document.querySelector('.puente-pc-dm, .puente-rail-dm'); if (b) b.click();
@@ -274,8 +298,15 @@ cvTemprano('foro', function () {
       e.preventDefault(); e.stopPropagation();
       abrir(u.href);
     }, true);
-    // /app?foro (o ?foro=/node/123): abre el foro aca (el de CV Chat apenas llegan los canales)
+    // /app?compartir=<enlace del club> (Compartir en CV Chat, desde el foro en el navegador): el enlace en el cuadro
     const q = new URLSearchParams(location.search);
+    if (q.has('compartir')) {
+      const texto = q.get('compartir');
+      try { const u = new URL(location.href); u.searchParams.delete('compartir'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } catch { /* queda */ }
+      const ir = (n) => { const app = window.app; if (app && app.currentChannel && (byId('puente-editor') || byId('message-input'))) compartirAca(texto); else if (n < 40) setTimeout(() => ir(n + 1), 500); };
+      setTimeout(() => ir(0), 1200);
+    }
+    // /app?foro (o ?foro=/node/123): abre el foro aca (el de CV Chat apenas llegan los canales)
     if (q.has('foro')) {
       const r = q.get('foro');
       const ir = (n) => { if (document.getElementById('server-bar') || n > 20) abrir(r && r.startsWith('/') ? r : '/'); else setTimeout(() => ir(n + 1), 500); };

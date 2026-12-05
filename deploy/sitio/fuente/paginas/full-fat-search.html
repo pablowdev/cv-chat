@@ -58,7 +58,7 @@
     document.title = consulta + ' · Full Fat Search - Círculo Vicioso';
     box.textContent = ''; mas.hidden = true; estado.textContent = 'Buscando…';
     // Lo mismo, en los temas del foro (su propia busqueda)
-    document.getElementById('ffs-foro-a').href = 'https://foro.circulovicioso.club/search?searchJSON=' + encodeURIComponent(JSON.stringify({ keywords: consulta }));
+    document.getElementById('ffs-foro-a').href = 'https://foro.circulovicioso.club/buscar?q=' + encodeURIComponent(consulta);
     document.getElementById('ffs-foro').hidden = false;
     try {
       var r = await fetch(API + encodeURIComponent(consulta));

@@ -1,11 +1,16 @@
-// La barra de arriba de la web y del foro (cuenta.js), como la del foro: a la derecha
-// quien entro (nombre y foto) y su menu. En la web no repite el menu de la pagina (solo
-// el nombre del club); en el foro se le agregan a la barra del foro los accesos a la web,
-// el chat, la wiki y Full Fat Search, que el foro no tiene.
+// La barra de CV: la misma arriba de todo el club (la web, CV Foro, CV Marketplace, CV Juegos, la pantalla de entrar y
+// CV Chat). A la izquierda el escudo del club (el inicio) y las secciones (CV Chat, CV Foro, CV Juegos, CV Marketplace,
+// CV Wiki y Full Fat Search); a la derecha el buscador de todo CV, las monedas, los mensajes, la campanita y quien
+// entro (o Entrar y Crear cuenta). En el celular: arriba el escudo y el nombre de la seccion ("CV Foro"), y abajo la
+// barra con las secciones (Chat, Foro, Juegos, Market y Más), la misma en todas las paginas y en el chat.
 //
-// Cuenta unica en el foro: si hay sesion en CV Chat y no en el foro, entra solo
-// (/puente/foro/sso); si hay sesion en el foro y no en CV Chat, entra tambien a CV
-// Chat (/puente/foro/auto). Una vez por pestaña, para no dar vueltas.
+// Adentro de CV Chat (chat.<dominio>/app) es la misma barra: las secciones se abren ahi mismo, sin recargar (el foro,
+// el Marketplace, los juegos y la web en sus paginas de adentro del chat), y las monedas y la campanita son las del
+// chat. El foro y la web adentro del chat (el marco "cv-foro") no llevan barra: ya esta la del chat.
+//
+// Cuenta unica en el foro viejo (vBulletin, apagado desde el 3/12/2026): si hay sesion en CV Chat y no en el foro,
+// entra solo (/puente/foro/sso); si hay sesion en el foro y no en CV Chat, entra tambien a CV Chat (/puente/foro/auto).
+// Una vez por pestaña, para no dar vueltas.
 (function () {
   'use strict';
   if (window.__cvBarra) return;
@@ -17,54 +22,132 @@
   // El foro propio de CV Chat (src/foroWeb.js, desde el 3/12): sin nada del vBulletin (su barra, sus cuentas, entrar y
   // salir por cvchat.php); la barra es la misma de la web y cuenta quien es (evento cv-yo) para publicar y responder
   const foroNativo = enForo && document.documentElement.getAttribute('data-cv-foro') === 'nativo';
-  // el Marketplace tiene su propio dominio (marketplace.<dominio>)
+  // el Marketplace y los juegos tienen su propio dominio (marketplace.<dominio>, juegos.<dominio>)
   const enMk = host.startsWith('marketplace.');
-  const DOM = enForo ? host.slice('foro.'.length) : enMk ? host.slice('marketplace.'.length) : host;
-  const WEB = 'https://' + DOM, FORO = 'https://foro.' + DOM, MK = 'https://marketplace.' + DOM;
+  const enJuegos = host.startsWith('juegos.');
+  const enPodcast = host.startsWith('podcast.');
+  const enChatHost = location.origin === CHAT;
+  const DOM = new URL(CHAT).hostname.replace(/^chat\./, '');
+  const WEB = 'https://' + DOM, FORO = 'https://foro.' + DOM, MK = 'https://marketplace.' + DOM, JUEGOS = 'https://juegos.' + DOM, PODCAST = 'https://podcast.' + DOM;
   if (enForo && location.pathname.startsWith('/cvchat.php')) return;
   const aca = location.href;
   // El foro adentro de CV Chat (el boton del foro), o la web en esa misma ventana (la wiki, Full Fat
   // Search): sin la barra (ya esta la de CV Chat)
   const enChat = window.name === 'cv-foro' && window.top !== window;
-  // De donde llego la gente (origenes.js): la web y el foro tambien lo anotan
-  if (!enChat) { const s = document.createElement('script'); s.src = CHAT + '/puente/origen.js'; s.async = true; document.head.appendChild(s); }
+  // CV Chat mismo (chat.<dominio>/app, no la ventanita de mensajes ni un marco) y su pantalla de entrar
+  const enApp = enChatHost && /^\/app\/?$/.test(location.pathname) && window.top === window && window.name !== 'cv-ventana' && !/[?&]ventana=1\b/.test(location.search);
+  const enEntrar = enChatHost && location.pathname === '/' && window.top === window;
+  if (enChatHost && !enApp && !enEntrar) return; // (otras paginas del chat: sin barra)
+  // De donde llego la gente (origenes.js): la web y el foro tambien lo anotan (el chat ya lo hace solo)
+  if (!enChat && !enChatHost) { const s = document.createElement('script'); s.src = CHAT + '/puente/origen.js'; s.async = true; document.head.appendChild(s); }
   const entrar = CHAT + '/?volver=' + encodeURIComponent(aca);
   const registrarse = CHAT + '/?registro=1&volver=' + encodeURIComponent(aca);
-  const salir = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(enForo ? FORO + '/' : aca);
-  // La misma en la web y en el foro: el nombre del club, y los mismos enlaces que el menu de la web.
-  // [texto, direccion, cuando es la seccion en la que se esta]
+  const salir = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(enForo ? FORO + '/' : enChatHost ? CHAT + '/' : aca);
   const ruta = location.pathname.replace(/\/+$/, '') || '/';
-  const LINKS = [
-    ['Círculo Vicioso', WEB + '/', false],
-    ['Inicio', WEB + '/', !enForo && !enMk && ruta === '/'],
-    ['Wiki', WEB + '/wiki', !enForo && /^\/wiki/.test(ruta)],
-    ['Full Fat Search', WEB + '/full-fat-search', !enForo && ruta.startsWith('/full-fat-search')],
-    ['Marketplace', MK + '/', enMk],
-    ['Juegos', 'https://juegos.' + DOM + '/', false],
-    ['Foro', FORO + '/', enForo],
-    ['Chat', CHAT + '/app', false],
-  ];
-  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return '1'; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch { /* */ } }, del: k => { try { sessionStorage.removeItem(k); } catch { /* */ } } };
+  // La seccion en la que se esta
+  const actualDe = () => (enApp || enEntrar ? appActual() : enForo ? 'foro' : enMk ? 'market' : enJuegos ? 'juegos'
+    : enPodcast || /^\/podcast/.test(ruta) || ruta.startsWith('/full-fat-search') ? 'podcast' : /^\/wiki/.test(ruta) ? 'wiki' : ruta === '/' ? 'inicio' : null);
 
+  const svg = (cuerpo, relleno) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" ${relleno ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}>${cuerpo}</svg>`;
+  const ICO = {
+    chat: svg('<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.3A8 8 0 1 1 20.5 11.5Z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke-width="2.6"/>'),
+    foro: svg('<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+    juegos: svg('<path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.7 3.4a2.4 2.4 0 0 1-4.2 1l-1.8-2.2h-5.4l-1.8 2.2a2.4 2.4 0 0 1-4.2-1L2.6 13a5 5 0 0 1 4.9-6Z"/><path d="M8 10v3.5M6.25 11.75h3.5"/><path d="M15.5 10.6h.01M17.6 12.9h.01" stroke-width="2.6"/>'),
+    market: svg('<path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>'),
+    wiki: svg('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15Z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/>'),
+    podcast: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/>'),
+    ffs: svg('<circle cx="10.5" cy="10.5" r="7"/><path d="m20.5 20.5-4.9-4.9"/><path d="M9 7.8v5.4l4.4-2.7L9 7.8Z" fill="currentColor" stroke-width="1.4"/>'),
+    inicio: svg('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+    bajar: svg('<path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20h14"/>'),
+    mas: svg('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', true),
+    lupa: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/>'),
+    sobre: svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/>'),
+    campana: svg('<path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>', true),
+    atras: svg('<path d="M15 5 8 12l7 7"/>'),
+    cruz: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    salir: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l4-4-4-4"/><path d="M14 12H4"/>'),
+    yo: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+    ajustes: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>'),
+  };
+  // Las secciones del club, en el orden de la barra. cv: se llama "CV <nombre>"; abajo: va en la barra de abajo del
+  // celular (con su nombre corto); las otras, en "Más"
+  const SECCIONES = [
+    { id: 'chat', nombre: 'Chat', cv: true, href: CHAT + '/app', abajo: 'Chat' },
+    { id: 'foro', nombre: 'Foro', cv: true, href: FORO + '/', abajo: 'Foro' },
+    { id: 'juegos', nombre: 'Juegos', cv: true, href: JUEGOS + '/', abajo: 'Juegos' },
+    { id: 'market', nombre: 'Marketplace', cv: true, href: MK + '/', abajo: 'Market' },
+    { id: 'podcast', nombre: 'Podcast', cv: true, href: PODCAST + '/' },
+    { id: 'wiki', nombre: 'Wiki', cv: true, href: WEB + '/wiki' },
+  ];
+  const nombreDe = (id) => { const s = SECCIONES.find((x) => x.id === id); return s ? (s.cv ? 'CV ' : '') + s.nombre : 'Círculo Vicioso'; };
+  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return '1'; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch { /* */ } }, del: k => { try { sessionStorage.removeItem(k); } catch { /* */ } } };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  function links(yo) {
-    const nav = el('nav', 'cv-barra__links');
-    LINKS.forEach(([t, href, actual], i) => {
-      const a = el('a', 'cv-barra__link', t); a.href = href;
-      if (actual) { a.classList.add('is-actual'); a.setAttribute('aria-current', 'page'); }
-      // Los administradores ven cuantas propuestas de la wiki hay por revisar
-      if (t === 'Wiki' && yo && yo.wikiPendientes) { a.textContent = `Wiki (${yo.wikiPendientes})`; a.href = WEB + '/wiki?revisar=1'; }
-      // El nombre del club, chiquito, y despues los enlaces
-      if (i === 0) a.classList.add('cv-barra__marca');
-      nav.appendChild(a);
+  const conIco = (tag, cls, ico, texto) => { const e = el(tag, cls); e.innerHTML = ico; if (texto != null) e.appendChild(el('span', null, texto)); return e; };
+  // "CV Foro": el CV chiquito y fuerte, y el nombre
+  function rotulo(s) {
+    const f = document.createDocumentFragment();
+    if (s.cv) f.appendChild(el('span', 'cvb-cv', 'CV'));
+    f.appendChild(el('span', 'cvb-n', s.nombre));
+    return f;
+  }
+
+  // ── Adentro de CV Chat: las secciones se abren ahi mismo ──
+  const app = () => window.app || null;
+  const abiertoEnApp = (x) => { try { return !!(x && x.abierto && x.abierto()); } catch { return false; } };
+  let ultimaWeb = 'wiki';
+  function appActual() {
+    if (!enApp) return 'chat';
+    if (abiertoEnApp(window.puenteMercado)) return 'market';
+    if (abiertoEnApp(window.puenteJuegos)) return 'juegos';
+    if (abiertoEnApp(window.puenteForo)) {
+      const pg = document.getElementById('puente-foro-app');
+      return pg && pg.dataset.web ? ultimaWeb : 'foro';
+    }
+    return 'chat';
+  }
+  function cerrarTodoEnApp() {
+    try { if (abiertoEnApp(window.puenteForo)) window.puenteForo.cerrar(); } catch { /* sigue */ }
+    try { if (abiertoEnApp(window.puenteJuegos)) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }
+    try { if (abiertoEnApp(window.puenteMercado)) { let n = 0; while (window.puenteMercado.abierto() && n++ < 20) window.puenteMercado.atras(); } } catch { /* sigue */ }
+  }
+  function irEnApp(id) {
+    try { const b = document.getElementById('app-body'); if (b && b.classList.contains('mobile-sidebar-open') && app() && app()._closeMobilePanels) app()._closeMobilePanels(); } catch { /* sigue */ }
+    if (id === 'chat') cerrarTodoEnApp();
+    else if (id === 'foro') { if (window.puenteForo) window.puenteForo.abrir(FORO + '/'); }
+    else if (id === 'juegos') { cerrarTodoEnApp(); if (window.puenteJuegos) window.puenteJuegos.abrir(); }
+    else if (id === 'market') { cerrarTodoEnApp(); if (window.puenteMercado) window.puenteMercado.abrir(); }
+    else if (id === 'wiki' || id === 'ffs' || id === 'inicio' || id === 'podcast') {
+      ultimaWeb = id;
+      // (el podcast, adentro del chat, desde la web misma: /podcast es la misma pagina que podcast.<dominio>)
+      if (window.puenteForo) window.puenteForo.abrir(id === 'wiki' ? WEB + '/wiki' : id === 'ffs' ? WEB + '/full-fat-search' : id === 'podcast' ? WEB + '/podcast' : WEB + '/');
+    }
+    setTimeout(marcar, 60);
+  }
+  // Un enlace de la barra: en el chat se abre ahi mismo; en la web, es un enlace comun
+  function seccionClic(a, id) {
+    if (!enApp) return;
+    a.addEventListener('click', (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); irEnApp(id);
     });
-    return nav;
   }
-  function avatar(yo) {
-    if (yo.avatar) { const i = el('img', 'cv-barra__avatar'); i.src = yo.avatar; i.alt = ''; return i; }
-    const s = el('span', 'cv-barra__avatar cv-barra__avatar--letra', (yo.nombre || '?').trim().charAt(0).toUpperCase());
-    return s;
+  // Las marcas de la seccion de ahora (cambia adentro del chat)
+  function marcar() {
+    const act = actualDe();
+    document.querySelectorAll('[data-cvb-sec]').forEach((a) => {
+      const si = a.getAttribute('data-cvb-sec') === act || (act && a.getAttribute('data-cvb-sec') === 'mas' && !SECCIONES.some((s) => s.abajo && s.id === act) && act !== 'chat' && act !== 'inicio');
+      a.classList.toggle('es-actual', si);
+      if (si) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    const t = document.querySelector('.cvb-titulo');
+    if (t) { t.textContent = ''; const s = SECCIONES.find((x) => x.id === act); if (s) t.appendChild(rotulo(s)); else t.appendChild(el('span', 'cvb-n', act === 'inicio' || !act ? 'Círculo Vicioso' : nombreDe(act))); }
   }
+
+  function avatar(yo, cls) {
+    if (yo.avatar) { const i = el('img', 'cvb-av' + (cls ? ' ' + cls : '')); i.src = yo.avatar; i.alt = ''; return i; }
+    return el('span', 'cvb-av cvb-av--letra' + (cls ? ' ' + cls : ''), (yo.nombre || '?').trim().charAt(0).toUpperCase());
+  }
+
   // Los mensajes en una ventanita que baja desde la barra, con el chat adentro (aviso.js la
   // reconoce por el nombre "cv-ventana" y abre los mensajes directos): se abre y se cierra sin
   // dejar la pagina. Al cerrarla queda cargada, para volver a abrirla al toque.
@@ -73,7 +156,7 @@
     if (!ventana) {
       ventana = el('div', 'cv-ventana'); ventana.setAttribute('role', 'dialog'); ventana.setAttribute('aria-label', 'Mensajes');
       const cab = el('div', 'cv-ventana__cab');
-      const grande = el('a', 'cv-ventana__btn', 'Abrir en el chat ↗'); grande.href = CHAT + '/app?mensajes=1'; grande.target = '_blank'; grande.rel = 'noopener';
+      const grande = el('a', 'cv-ventana__btn', 'Abrir en CV Chat ↗'); grande.href = CHAT + '/app?mensajes=1'; grande.target = '_blank'; grande.rel = 'noopener';
       const x = el('button', 'cv-ventana__btn cv-ventana__x', '×'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar');
       x.addEventListener('click', cerrarVentana);
       cab.append(el('b', null, 'Mensajes'), grande, x);
@@ -116,7 +199,7 @@
     if (alCerrar) alCerrar();
   }
 
-  // En el foro, a quien tiene solo cuenta del foro: los mensajes privados son los de CV Chat
+  // En el foro viejo, a quien tiene solo cuenta del foro: los mensajes privados son los de CV Chat
   function avisoUnir(unirUrl) {
     if (document.querySelector('.cv-unir')) return;
     const o = el('div', 'cv-unir'), box = el('div', 'cv-unir__caja');
@@ -131,66 +214,41 @@
     x.addEventListener('click', cerrar); o.addEventListener('click', (e) => { if (e.target === o) cerrar(); });
   }
 
-  // Lo del foro que estaba en su barra (que queda escondida): perfil, ajustes y panel
-  const delForo = (sel) => { const a = enForo && document.querySelector('nav.js-top-menu-user ' + sel); return a && a.href ? a.href : null; };
-  function itemsForo(item) {
-    if (!enForo) return;
-    for (const [t, sel] of [['Mi perfil del foro', 'a[href*="/member/"]'], ['Ajustes del foro', 'a[href*="/settings"]'], ['Panel del foro', 'a[href*="admincp"]']]) {
-      const h = delForo(sel); if (h) item(t, h);
-    }
+  // Quien entro: su foto, y al tocarla su menu. Sin sesion: Entrar y Crear cuenta
+  const cerrables = new Set();
+  const cerrarMenus = (salvo) => { for (const c of cerrables) if (c !== salvo) c(); };
+  document.addEventListener('click', () => cerrarMenus());
+  function menuDe(boton, menu) {
+    const cerrar = () => { menu.hidden = true; boton.setAttribute('aria-expanded', 'false'); };
+    cerrables.add(cerrar);
+    boton.addEventListener('click', (e) => { e.stopPropagation(); const abrir = menu.hidden; cerrarMenus(cerrar); menu.hidden = !abrir; boton.setAttribute('aria-expanded', String(abrir)); });
+    menu.addEventListener('click', (e) => e.stopPropagation());
+    return cerrar;
   }
   function usuario(yo) {
-    const box = el('div', 'cv-barra__user');
-    const vbId = enForo ? Number((window.pageData && window.pageData.userid) || 0) : 0;
-    if ((!yo || !yo.conectado) && vbId) {
-      const nombre = String((window.pageData && (window.pageData.musername || window.pageData.username)) || 'Mi cuenta').replace(/<[^>]*>/g, '');
-      const b = el('button', 'cv-barra__yo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true');
-      const foto = document.querySelector('nav.js-top-menu-user img');
-      b.appendChild(foto && foto.src ? Object.assign(el('img', 'cv-barra__avatar'), { src: foto.src, alt: '' }) : el('span', 'cv-barra__avatar cv-barra__avatar--letra', nombre.charAt(0).toUpperCase()));
-      b.appendChild(el('span', 'cv-barra__nombre', nombre)); b.appendChild(el('span', 'cv-barra__flecha'));
-      const menu = el('div', 'cv-barra__menu'); menu.hidden = true;
-      const item = (t, href) => { const a = el('a', null, t); a.href = href; menu.appendChild(a); return a; };
-      item('Unir mi cuenta', CHAT + '/?volver=' + encodeURIComponent(aca));
-      itemsForo(item);
-      item('Salir', salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
-      b.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
-      document.addEventListener('click', () => { menu.hidden = true; });
-      box.append(b, menu);
-      return box;
-    }
+    const box = el('div', 'cvb-yo-caja');
     if (!yo || !yo.conectado) {
-      const a = el('a', 'cv-barra__entrar', 'Inicio de Sesión o Registro'); a.href = entrar;
-      box.appendChild(a);
+      const a = el('a', 'cvb-entrar', 'Entrar'); a.href = entrar;
+      const r = el('a', 'cvb-crear', 'Crear cuenta'); r.href = registrarse;
+      box.append(a, r);
       return box;
     }
-    const b = el('button', 'cv-barra__yo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true');
-    b.appendChild(avatar(yo)); b.appendChild(el('span', 'cv-barra__nombre', yo.nombre)); b.appendChild(el('span', 'cv-barra__flecha'));
-    const menu = el('div', 'cv-barra__menu'); menu.hidden = true;
-    const item = (t, href) => { const a = el('a', null, t); a.href = href; menu.appendChild(a); return a; };
-    item('Mi cuenta', WEB + '/cuenta');
-    // Lo suyo en el foro (el foro propio: ya no hay perfil ni ajustes del vBulletin)
-    if (yo.usuario) item('Mis publicaciones en el foro', FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()));
-    item('Salir', salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
-    b.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
-    document.addEventListener('click', () => { menu.hidden = true; });
-    box.appendChild(accesos(yo, bar));
-    box.appendChild(b); box.appendChild(menu);
-    return box;
-  }
-  // Los mensajes privados (los de CV Chat, para todo el sistema), con cuantas conversaciones hay sin leer,
-  // y la campanita: los mismos en la web y en el foro. desde(): de donde baja la ventanita
-  function accesos(yo, desde) {
-    const box = el('div', 'cv-barra__accesos');
-    const m = el('a', 'cv-barra__mensajes'); m.href = CHAT + '/app?mensajes=1'; m.title = 'Mensajes'; m.setAttribute('aria-label', 'Mensajes');
-    m.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Z"/></svg><span>Mensajes</span>';
-    const contar = (n) => { const c = m.querySelector('.cv-barra__contador'); if (c) c.remove(); if (n) m.appendChild(el('b', 'cv-barra__contador', String(n > 99 ? '99+' : n))); };
-    contar(yo.mensajes);
-    m.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); abrirVentana(desde()); });
-    // Al cerrar la ventanita, cuantas quedaron sin leer
-    alCerrar = () => fetch(CHAT + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then(r => r.json()).then(d => contar(d && d.mensajes)).catch(() => {});
-    if (yo.monedas != null) box.append(monedas(yo));
-    box.append(m, campanita(yo));
-    precargar();
+    const b = el('button', 'cvb-yo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.title = yo.nombre;
+    b.setAttribute('aria-label', 'Tu cuenta: ' + yo.nombre);
+    b.appendChild(avatar(yo));
+    const menu = el('div', 'cvb-menu'); menu.hidden = true; menu.setAttribute('role', 'menu');
+    const cab = el('div', 'cvb-menu-cab'); cab.append(avatar(yo, 'grande'));
+    const q = el('div', 'cvb-menu-quien'); q.append(el('b', null, yo.nombre)); if (yo.usuario) q.append(el('span', null, '@' + String(yo.usuario).toLowerCase()));
+    cab.append(q); menu.append(cab);
+    const item = (ico, t, href, alTocar) => { const a = conIco('a', 'cvb-menu-it', ico, t); a.href = href; a.setAttribute('role', 'menuitem'); if (alTocar) a.addEventListener('click', alTocar); menu.appendChild(a); return a; };
+    if (yo.usuario) item(ICO.foro, 'Mis publicaciones en CV Foro', FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()),
+      enApp ? (e) => { e.preventDefault(); cerrarMenus(); if (window.puenteForo) window.puenteForo.abrir(FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase())); } : null);
+    item(ICO.yo, 'Mi cuenta', WEB + '/cuenta');
+    if (enApp) item(ICO.ajustes, 'Ajustes del chat', '#', (e) => { e.preventDefault(); cerrarMenus(); const g = document.getElementById('open-settings-btn') || document.querySelector('[data-haven-region="user-panel"] .settings-btn, .user-bar .settings-btn, #settings-btn'); if (g) g.click(); });
+    menu.appendChild(el('hr'));
+    item(ICO.salir, 'Salir', salir, () => { ss.del('cv_sso'); ss.del('cv_auto'); });
+    menuDe(b, menu);
+    box.append(b, menu);
     return box;
   }
 
@@ -205,50 +263,50 @@
     'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace',
     'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)',
     'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo' };
-  const JUEGOS = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
+  const JUEGOS_N = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
   const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
   const num = (n) => Number(n || 0).toLocaleString('es-AR');
   const moneda = (px) => '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b232"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M12 8.2v7.6" stroke="#c98a0b" stroke-width="1.8" stroke-linecap="round"/></svg>';
   function monedas(yo) {
-    const wrap = el('div', 'cv-barra__campana cv-barra__monedas-caja');
-    const b = el('button', 'cv-barra__monedas'); b.type = 'button'; b.title = 'Tus monedas'; b.setAttribute('aria-haspopup', 'true');
-    b.innerHTML = moneda(16);
+    const wrap = el('div', 'cvb-caja cvb-monedas-caja');
+    const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = 'Tus monedas'; b.setAttribute('aria-haspopup', 'true');
+    b.innerHTML = moneda(18);
     const cuanto = el('span', null, num(yo.monedas)); b.appendChild(cuanto);
     b.setAttribute('aria-label', 'Tus monedas: ' + num(yo.monedas));
-    const panel = el('div', 'cv-barra__avisos cv-barra__monedas-panel'); panel.hidden = true;
-    panel.addEventListener('click', (e) => e.stopPropagation());
+    const panel = el('div', 'cvb-panel cvb-monedas-panel'); panel.hidden = true;
     async function abrir() {
       panel.textContent = '';
-      panel.appendChild(el('div', 'cv-barra__avisos-cab', 'Tus monedas'));
-      const lista = el('div', 'cv-barra__avisos-lista'); panel.appendChild(lista);
-      lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'Cargando…'));
+      panel.appendChild(el('div', 'cvb-panel-cab', 'Tus monedas'));
+      const lista = el('div', 'cvb-panel-lista'); panel.appendChild(lista);
+      lista.appendChild(el('div', 'cvb-panel-vacio', 'Cargando…'));
       try {
         const d = await fetch(CHAT + '/puente/api/cuenta/monedas', { credentials: 'include', cache: 'no-store' }).then(r => r.json());
         lista.textContent = '';
-        if (!d || !d.visible) { lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'No se pudieron cargar.')); return; }
+        if (!d || !d.visible) { lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); return; }
         cuanto.textContent = num(d.saldo); b.setAttribute('aria-label', 'Tus monedas: ' + num(d.saldo));
-        const top = el('div', 'cv-barra__monedas-saldo');
-        const g = el('b'); g.innerHTML = moneda(22); g.appendChild(document.createTextNode(num(d.saldo)));
+        const top = el('div', 'cvb-monedas-saldo');
+        const g = el('b'); g.innerHTML = moneda(24); g.appendChild(document.createTextNode(num(d.saldo)));
         top.append(g, el('small', null, 'Ganaste ' + num(d.ganado) + ' · gastaste ' + num(d.gastado)));
         lista.appendChild(top);
-        if (!d.movimientos || !d.movimientos.length) lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'Todavía no hay movimientos.'));
+        if (!d.movimientos || !d.movimientos.length) lista.appendChild(el('div', 'cvb-panel-vacio', 'Todavía no hay movimientos.'));
         for (const m of d.movimientos || []) {
-          const it = el('div', 'cv-barra__monedas-mov');
-          const tx = el('span', 'cv-barra__aviso-texto');
-          const nombre = tipoDe(m.tipo), det = m.detalle ? (JUEGOS[m.detalle] || m.detalle) : '';
+          const it = el('div', 'cvb-monedas-mov');
+          const tx = el('span', 'cvb-aviso-texto');
+          const nombre = tipoDe(m.tipo), det = m.detalle ? (JUEGOS_N[m.detalle] || m.detalle) : '';
           tx.appendChild(el('b', null, nombre));
           if (det && det !== nombre) tx.appendChild(el('span', null, det));
           tx.appendChild(el('small', null, hace(m.t)));
-          it.append(tx, el('span', 'cv-barra__monedas-delta ' + (m.delta >= 0 ? 'es-mas' : 'es-menos'), (m.delta >= 0 ? '+' : '−') + num(Math.abs(m.delta))));
+          it.append(tx, el('span', 'cvb-monedas-delta ' + (m.delta >= 0 ? 'es-mas' : 'es-menos'), (m.delta >= 0 ? '+' : '−') + num(Math.abs(m.delta))));
           lista.appendChild(it);
         }
-        const ir = el('a', 'cv-barra__monedas-ir', 'Cómo ganar más y todos tus movimientos, en el chat ↗');
-        ir.href = CHAT + '/app?monedas=1'; ir.target = '_blank'; ir.rel = 'noopener';
+        const ir = el('a', 'cvb-panel-pie', 'Cómo ganar más y todos tus movimientos, en CV Chat');
+        ir.href = CHAT + '/app?monedas=1';
         panel.appendChild(ir);
-      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'No se pudieron cargar.')); }
+      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); }
     }
-    b.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) abrir(); });
-    document.addEventListener('click', () => { panel.hidden = true; });
+    const cerrar = menuDe(b, panel);
+    b.addEventListener('click', () => { if (!panel.hidden) abrir(); });
+    void cerrar;
     wrap.append(b, panel);
     return wrap;
   }
@@ -259,29 +317,28 @@
     if (s < 60) return 'recién'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h';
     return new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
+  const contador = (n) => el('b', 'cvb-contador', n > 99 ? '99+' : String(n));
   function campanita(yo) {
-    const wrap = el('div', 'cv-barra__campana');
-    const b = el('button', 'cv-barra__icono'); b.type = 'button'; b.title = 'Avisos'; b.setAttribute('aria-label', 'Avisos'); b.setAttribute('aria-haspopup', 'true');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>';
-    let contador = null;
-    const pintar = (n) => { if (contador) contador.remove(); contador = null; if (n) { contador = el('b', 'cv-barra__contador', n > 99 ? '99+' : String(n)); b.appendChild(contador); } };
+    const wrap = el('div', 'cvb-caja');
+    const b = conIco('button', 'cvb-ico', ICO.campana); b.type = 'button'; b.title = 'Avisos'; b.setAttribute('aria-label', 'Avisos'); b.setAttribute('aria-haspopup', 'true');
+    let cont = null;
+    const pintar = (n) => { if (cont) cont.remove(); cont = null; if (n) { cont = contador(n); b.appendChild(cont); } };
     pintar(yo.avisos);
-    const panel = el('div', 'cv-barra__avisos'); panel.hidden = true;
-    panel.addEventListener('click', (e) => e.stopPropagation());
+    const panel = el('div', 'cvb-panel'); panel.hidden = true;
     async function abrir() {
       panel.textContent = '';
-      panel.appendChild(el('div', 'cv-barra__avisos-cab', 'Avisos'));
-      const lista = el('div', 'cv-barra__avisos-lista'); panel.appendChild(lista);
-      lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'Cargando…'));
+      panel.appendChild(el('div', 'cvb-panel-cab', 'Avisos'));
+      const lista = el('div', 'cvb-panel-lista'); panel.appendChild(lista);
+      lista.appendChild(el('div', 'cvb-panel-vacio', 'Cargando…'));
       try {
         const d = await fetch(CHAT + '/puente/api/cuenta/avisos', { credentials: 'include', cache: 'no-store' }).then(r => r.json());
         lista.textContent = '';
-        if (!d.avisos || !d.avisos.length) { lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'Cuando te respondan, te citen o te mencionen en el foro o en el chat, aparece acá.')); }
+        if (!d.avisos || !d.avisos.length) { lista.appendChild(el('div', 'cvb-panel-vacio', 'Cuando te respondan, te citen o te mencionen en CV Foro o en CV Chat, aparece acá.')); }
         for (const a of d.avisos || []) {
-          const it = el('a', 'cv-barra__aviso' + (a.leido ? '' : ' es-nuevo')); it.href = a.url || '#';
-          if (a.origen === 'foro') { it.target = '_blank'; it.rel = 'noopener'; }
-          it.appendChild(el('span', 'cv-barra__aviso-origen', a.origen === 'foro' ? 'foro' : 'chat'));
-          const tx = el('span', 'cv-barra__aviso-texto');
+          const it = el('a', 'cvb-aviso' + (a.leido ? '' : ' es-nuevo')); it.href = a.url || '#';
+          if (enApp && a.url) it.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); cerrarMenus(); abrirEnApp(a.url); });
+          it.appendChild(el('span', 'cvb-aviso-origen', a.origen === 'foro' ? 'Foro' : 'Chat'));
+          const tx = el('span', 'cvb-aviso-texto');
           tx.appendChild(el('b', null, a.titulo));
           if (a.texto) tx.appendChild(el('span', null, a.texto));
           tx.appendChild(el('small', null, hace(a.fecha)));
@@ -289,69 +346,278 @@
           lista.appendChild(it);
         }
         if (d.sinLeer) { fetch(CHAT + '/puente/api/cuenta/avisos/leer', { method: 'POST', credentials: 'include' }).catch(() => {}); pintar(0); }
-      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cv-barra__avisos-vacio', 'No se pudieron cargar.')); }
+      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); }
     }
-    b.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) abrir(); });
-    document.addEventListener('click', () => { panel.hidden = true; });
+    menuDe(b, panel);
+    b.addEventListener('click', () => { if (!panel.hidden) abrir(); });
     wrap.append(b, panel);
     return wrap;
   }
-
-  const bar = () => document.getElementById('cv-barra');
-  function webBar(yo) {
-    let bar = document.getElementById('cv-barra');
-    if (!bar) { bar = el('div', 'cv-barra'); bar.id = 'cv-barra'; document.body.insertBefore(bar, document.body.firstChild); }
-    bar.textContent = '';
-    const inner = el('div', 'cv-barra__in');
-    // En el celular los enlaces van en un menu (☰, con el nombre de la seccion en la que se esta)
-    const nav = links(yo);
-    const hamb = el('button', 'cv-barra__hamb'); hamb.type = 'button'; hamb.setAttribute('aria-label', 'Menú'); hamb.setAttribute('aria-expanded', 'false');
-    hamb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    const actual = LINKS.find(l => l[2]);
-    if (actual) hamb.appendChild(el('span', 'cv-barra__hamb-txt', actual[0]));
-    hamb.addEventListener('click', (e) => { e.stopPropagation(); const ab = nav.classList.toggle('is-abierto'); hamb.setAttribute('aria-expanded', String(ab)); });
-    document.addEventListener('click', () => { nav.classList.remove('is-abierto'); hamb.setAttribute('aria-expanded', 'false'); });
-    inner.appendChild(hamb);
-    inner.appendChild(nav);
-    inner.appendChild(usuario(yo));
-    bar.appendChild(inner);
+  // Un enlace adentro del chat: un mensaje o un canal (puenteEnlaces), el foro o la web en su pagina de adentro
+  function abrirEnApp(url) {
+    let u; try { u = new URL(url, location.href); } catch { return; }
+    if (u.origin === CHAT) { try { if (window.puenteEnlaces && window.puenteEnlaces.abrir(u.href)) return; } catch { /* abajo */ } location.href = u.href; return; }
+    if (u.origin === FORO || u.origin === WEB) { if (window.puenteForo) { window.puenteForo.abrir(u.href); return; } }
+    if (u.origin === MK && window.puenteMercado) { const id = u.searchParams.get('id'); window.puenteMercado.abrir(id ? Number(id) : undefined); return; }
+    if (u.origin === JUEGOS && window.puenteJuegos) { window.puenteJuegos.abrir(); return; }
+    location.href = u.href;
   }
 
-  // En el foro: los accesos a la izquierda de la barra del foro, y entrar y salir por la cuenta unica
+  // Los mensajes privados (los de CV Chat, para todo el club), con cuantas conversaciones hay sin leer
+  function mensajes(yo) {
+    const m = conIco('a', 'cvb-ico cvb-mensajes', ICO.sobre); m.href = CHAT + '/app?mensajes=1'; m.title = 'Mensajes'; m.setAttribute('aria-label', 'Mensajes');
+    const contar = (n) => { const c = m.querySelector('.cvb-contador'); if (c) c.remove(); if (n) m.appendChild(contador(n)); };
+    contar(yo.mensajes);
+    m.addEventListener('click', (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); e.stopPropagation(); cerrarMenus();
+      // (en el chat: la lista de mensajes directos de ahi mismo)
+      if (enApp) { cerrarTodoEnApp(); const d = document.querySelector('.puente-pc-dm, .puente-rail-dm'); if (d) d.click(); setTimeout(marcar, 60); return; }
+      abrirVentana(document.getElementById('cv-barra'));
+    });
+    // Al cerrar la ventanita, cuantas quedaron sin leer
+    alCerrar = () => fetch(CHAT + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then(r => r.json()).then(d => contar(d && d.mensajes)).catch(() => {});
+    if (!enApp) precargar();
+    return m;
+  }
+
+  // ── El buscador de todo CV: el foro, la gente, los canales del chat, la wiki y el Marketplace (buscar-todo.js) ──
+  const GRUPO_ICO = { foro: ICO.foro, personas: ICO.yo, chat: ICO.chat, wiki: ICO.wiki, market: ICO.market, ffs: ICO.ffs };
+  function buscador(grande) {
+    const f = el('form', 'cvb-buscar' + (grande ? ' cvb-buscar--grande' : '')); f.setAttribute('role', 'search'); f.action = FORO + '/buscar'; f.method = 'get';
+    const campo = el('label', 'cvb-buscar-campo'); campo.innerHTML = ICO.lupa;
+    const i = el('input'); i.type = 'search'; i.name = 'q'; i.placeholder = 'Buscar en CV'; i.autocomplete = 'off'; i.setAttribute('enterkeyhint', 'search'); i.maxLength = 120;
+    i.setAttribute('aria-label', 'Buscar en todo CV');
+    campo.appendChild(i); f.appendChild(campo);
+    const res = el('div', 'cvb-res'); res.hidden = true; f.appendChild(res);
+    let t = 0, ultima = '', pedido = 0;
+    const pintar = (d, q) => {
+      res.textContent = '';
+      const grupos = (d && d.grupos || []).filter((g) => g.items && g.items.length);
+      if (!grupos.length) { res.appendChild(el('div', 'cvb-res-vacio', q.length < 2 ? 'Escribí al menos 2 letras.' : `No encontramos nada con "${q}".`)); }
+      for (const g of grupos) {
+        const sec = el('div', 'cvb-res-grupo');
+        const h = el('div', 'cvb-res-tit'); h.innerHTML = GRUPO_ICO[g.id] || ''; h.appendChild(el('span', null, g.titulo)); sec.appendChild(h);
+        for (const it of g.items) {
+          const a = el('a', 'cvb-res-it'); a.href = it.url;
+          if (it.img) { const im = el('img', 'cvb-res-img' + (g.id === 'personas' ? ' es-cara' : '')); im.src = it.img; im.alt = ''; im.loading = 'lazy'; a.appendChild(im); }
+          else if (g.id === 'personas') a.appendChild(el('span', 'cvb-res-img es-cara es-letra', (it.t || '?').charAt(0).toUpperCase()));
+          const tx = el('span', 'cvb-res-tx'); tx.appendChild(el('b', null, it.t)); if (it.s) tx.appendChild(el('small', null, it.s)); a.appendChild(tx);
+          if (enApp) a.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); cerrarBusqueda(); abrirEnApp(it.url); });
+          sec.appendChild(a);
+        }
+        if (g.mas) { const m = el('a', 'cvb-res-mas', g.masTexto || 'Ver más'); m.href = g.mas; if (enApp) m.addEventListener('click', (e) => { e.preventDefault(); cerrarBusqueda(); abrirEnApp(g.mas); }); sec.appendChild(m); }
+        res.appendChild(sec);
+      }
+      res.hidden = false;
+    };
+    const buscar = () => {
+      const q = i.value.trim();
+      if (q === ultima) return;
+      ultima = q;
+      if (q.length < 2) { res.hidden = true; return; }
+      const n = ++pedido;
+      fetch(CHAT + '/puente/api/buscar-todo?q=' + encodeURIComponent(q), { credentials: 'include' }).then((r) => r.json())
+        .then((d) => { if (n === pedido) pintar(d, q); }).catch(() => { if (n === pedido) pintar(null, q); });
+    };
+    i.addEventListener('input', () => { clearTimeout(t); t = setTimeout(buscar, 180); });
+    i.addEventListener('focus', () => { if (i.value.trim().length >= 2 && res.childNodes.length) res.hidden = false; });
+    f.addEventListener('submit', (e) => {
+      // (Enter: lo del foro, en su pagina de resultados; adentro del chat, en el foro de ahi)
+      const q = i.value.trim(); if (!q) { e.preventDefault(); return; }
+      if (enApp) { e.preventDefault(); cerrarBusqueda(); abrirEnApp(FORO + '/buscar?q=' + encodeURIComponent(q)); }
+    });
+    f.addEventListener('click', (e) => e.stopPropagation());
+    cerrables.add(() => { if (!grande) res.hidden = true; });
+    f.__poner = (q) => { i.value = q; ultima = ''; buscar(); };
+    f.__foco = () => setTimeout(() => i.focus(), 30);
+    return f;
+  }
+  // En el celular, la lupa abre el buscador en toda la pantalla
+  let capaBuscar = null;
+  function abrirBusqueda() {
+    if (!capaBuscar) {
+      capaBuscar = el('div', 'cvb-capa-buscar'); capaBuscar.setAttribute('role', 'dialog'); capaBuscar.setAttribute('aria-label', 'Buscar en CV');
+      const cab = el('div', 'cvb-capa-cab');
+      const x = conIco('button', 'cvb-ico', ICO.atras); x.type = 'button'; x.setAttribute('aria-label', 'Volver');
+      x.addEventListener('click', cerrarBusqueda);
+      const f = buscador(true);
+      cab.append(x, f);
+      capaBuscar.append(cab);
+      capaBuscar.appendChild(f.querySelector('.cvb-res'));
+      capaBuscar.__form = f;
+      // (los resultados van abajo de la cabecera, en toda la pantalla)
+      document.body.appendChild(capaBuscar);
+    }
+    capaBuscar.hidden = false;
+    document.documentElement.classList.add('cvb-buscando');
+    capaBuscar.__form.__foco();
+  }
+  function cerrarBusqueda() {
+    cerrarMenus();
+    if (capaBuscar) capaBuscar.hidden = true;
+    document.documentElement.classList.remove('cvb-buscando');
+  }
+
+  // ── La barra ──
+  function lupa() { const b = conIco('button', 'cvb-ico cvb-lupa', ICO.lupa); b.type = 'button'; b.setAttribute('aria-label', 'Buscar en CV'); b.addEventListener('click', (e) => { e.stopPropagation(); abrirBusqueda(); }); return b; }
+  function barra(yo) {
+    let bar = document.getElementById('cv-barra');
+    if (!bar) { bar = el('header', 'cv-barra cvb'); bar.id = 'cv-barra'; document.body.insertBefore(bar, document.body.firstChild); }
+    bar.textContent = '';
+    document.documentElement.classList.toggle('cvb-admin', !!(yo && yo.admin));
+    const inner = el('div', 'cvb-in');
+    // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)
+    const marca = el('a', 'cvb-marca'); marca.href = WEB + '/'; marca.title = 'Círculo Vicioso · Inicio'; marca.setAttribute('aria-label', 'Círculo Vicioso, inicio');
+    const esc = el('img', 'cvb-escudo'); esc.src = CHAT + '/puente/icono-192.png'; esc.alt = ''; esc.width = 34; esc.height = 34;
+    marca.append(esc, el('span', 'cvb-titulo'));
+    seccionClic(marca, 'inicio');
+    inner.appendChild(marca);
+    const nav = el('nav', 'cvb-secciones'); nav.setAttribute('aria-label', 'Secciones de CV');
+    for (const s of SECCIONES) {
+      const a = el('a', 'cvb-sec'); a.href = s.href; a.setAttribute('data-cvb-sec', s.id);
+      a.appendChild(rotulo(s));
+      // Los administradores ven cuantas propuestas de la wiki hay por revisar
+      if (s.id === 'wiki' && yo && yo.wikiPendientes) { a.appendChild(contador(yo.wikiPendientes)); a.href = WEB + '/wiki?revisar=1'; }
+      seccionClic(a, s.id);
+      nav.appendChild(a);
+    }
+    inner.appendChild(nav);
+    const der = el('div', 'cvb-der'); der.id = 'cvb-der';
+    der.appendChild(buscador(false));
+    der.appendChild(lupa());
+    if (yo && yo.conectado) {
+      // (en el chat, las monedas y la campanita son las del chat: traerDelChat)
+      if (!enApp && yo.monedas != null) der.appendChild(monedas(yo));
+      der.appendChild(mensajes(yo));
+      if (!enApp) der.appendChild(campanita(yo));
+    }
+    der.appendChild(usuario(yo));
+    inner.appendChild(der);
+    bar.appendChild(inner);
+    marcar();
+    if (enApp) traerDelChat();
+  }
+
+  // La barra de abajo del celular: Chat, Foro, Juegos, Market y Más (lo demas)
+  let abajo = null, hoja = null;
+  function barraAbajo(yo) {
+    if (!abajo) { abajo = el('nav', 'cvb-abajo'); abajo.id = 'cvb-abajo'; abajo.setAttribute('aria-label', 'Secciones de CV'); document.body.appendChild(abajo); }
+    abajo.textContent = '';
+    for (const s of SECCIONES.filter((x) => x.abajo)) {
+      const a = el('a', 'cvb-ab'); a.href = s.href; a.setAttribute('data-cvb-sec', s.id);
+      const ic = el('span', 'cvb-ab-ico'); ic.innerHTML = ICO[s.id]; a.append(ic, el('span', 'cvb-ab-t', s.abajo));
+      seccionClic(a, s.id);
+      abajo.appendChild(a);
+    }
+    const mas = el('button', 'cvb-ab'); mas.type = 'button'; mas.setAttribute('data-cvb-sec', 'mas'); mas.setAttribute('aria-haspopup', 'true');
+    const ic = el('span', 'cvb-ab-ico'); ic.innerHTML = ICO.mas; mas.append(ic, el('span', 'cvb-ab-t', 'Más'));
+    mas.addEventListener('click', (e) => { e.stopPropagation(); abrirMas(yo); });
+    abajo.appendChild(mas);
+    document.documentElement.classList.add('cvb-con-abajo');
+    marcar();
+  }
+  function abrirMas(yo) {
+    if (hoja) hoja.remove();
+    hoja = el('div', 'cvb-hoja'); hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-label', 'Más de CV');
+    const caja = el('div', 'cvb-hoja-caja');
+    caja.appendChild(el('div', 'cvb-hoja-asa'));
+    const fila = (ico, t, sub, href, id) => {
+      const a = el('a', 'cvb-hoja-it'); a.href = href;
+      const i = el('span', 'cvb-hoja-ico'); i.innerHTML = ico; a.appendChild(i);
+      const tx = el('span', 'cvb-hoja-tx'); tx.appendChild(el('b', null, t)); if (sub) tx.appendChild(el('small', null, sub)); a.appendChild(tx);
+      if (id) { a.setAttribute('data-cvb-sec', id); seccionClic(a, id); a.addEventListener('click', () => cerrarMas()); }
+      caja.appendChild(a); return a;
+    };
+    if (yo && yo.conectado) {
+      const quien = el('div', 'cvb-hoja-quien'); quien.append(avatar(yo, 'grande'));
+      const q = el('div', 'cvb-menu-quien'); q.append(el('b', null, yo.nombre)); if (yo.usuario) q.append(el('span', null, '@' + String(yo.usuario).toLowerCase())); quien.append(q);
+      if (yo.monedas != null) { const m = el('span', 'cvb-monedas cvb-monedas--quieta'); m.innerHTML = moneda(18); m.appendChild(el('span', null, num(yo.monedas))); quien.append(m); }
+      caja.appendChild(quien);
+    }
+    fila(ICO.inicio, 'Inicio', 'Todo el club en una mirada', WEB + '/', 'inicio');
+    fila(ICO.wiki, 'CV Wiki', 'El lore, los efectos y los personajes del club', WEB + '/wiki', 'wiki');
+    fila(ICO.podcast, 'CV Podcast', 'El programa del club: los episodios y Full Fat Search', PODCAST + '/', 'podcast');
+    fila(ICO.bajar, 'Descargá la app', 'Android, iPhone, Windows y más', WEB + '/descargar');
+    caja.appendChild(el('hr'));
+    if (yo && yo.conectado) {
+      fila(ICO.yo, 'Mi cuenta', null, WEB + '/cuenta');
+      fila(ICO.salir, 'Salir', null, salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
+    } else {
+      const b = el('div', 'cvb-hoja-botones');
+      const a = el('a', 'cvb-entrar', 'Entrar'); a.href = entrar;
+      const r = el('a', 'cvb-crear', 'Crear cuenta'); r.href = registrarse;
+      b.append(a, r); caja.appendChild(b);
+    }
+    hoja.appendChild(caja);
+    hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarMas(); });
+    document.body.appendChild(hoja);
+    marcar(); // (en "Más" tambien se ve en que seccion se esta)
+    requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
+  }
+  function cerrarMas() { if (hoja) { const h = hoja; hoja = null; h.classList.remove('es-abierta'); setTimeout(() => h.remove(), 200); } }
+
+  // En el chat (compu): las monedas y la campanita del chat pasan a la barra (sus paneles son los del chat). En el
+  // celular quedan donde estaban (arriba de la lista de canales): ahi no hay barra de arriba
+  const compu = () => window.matchMedia('(min-width: 761px)').matches;
+  function traerDelChat() {
+    const der = document.getElementById('cvb-der');
+    if (!der) return;
+    const yo = der.querySelector('.cvb-yo-caja');
+    const mens = der.querySelector('.cvb-mensajes');
+    // (el mismo orden que en la web: las monedas, los mensajes, la campanita y quien entro)
+    const antesDe = { 'puente-monedas-btn': mens || yo, 'puente-campana-btn': yo };
+    for (const id of ['puente-monedas-btn', 'puente-campana-btn']) {
+      const b = document.getElementById(id);
+      if (!b) continue;
+      if (compu()) {
+        if (b.parentNode !== der && !b.__cvbDe) b.__cvbDe = b.parentNode;
+        if (b.parentNode !== der || b.nextSibling !== antesDe[id]) der.insertBefore(b, antesDe[id]);
+        b.classList.add('cvb-del-chat');
+      } else if (b.parentNode === der && b.__cvbDe && b.__cvbDe.isConnected) { b.__cvbDe.appendChild(b); b.classList.remove('cvb-del-chat'); }
+    }
+  }
+
+  // Mientras se escribe en el celular (teclado abierto), la barra de abajo se va: deja lugar
+  function escribiendo() {
+    const a = document.activeElement;
+    if (!a || a === document.body) return false;
+    if (a.closest && a.closest('.cvb-capa-buscar')) return false;
+    if (a.isContentEditable || a.tagName === 'TEXTAREA') return true;
+    return a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|color|file|submit|reset|image|hidden)$/i.test(a.type || '');
+  }
+  const mirarTeclado = () => document.documentElement.classList.toggle('cvb-escribiendo', escribiendo());
+  document.addEventListener('focusin', mirarTeclado);
+  document.addEventListener('focusout', () => setTimeout(mirarTeclado, 50));
+
+  // En el foro viejo: los accesos a la izquierda de la barra del foro, y entrar y salir por la cuenta unica
+  const delForo = (sel) => { const a = enForo && document.querySelector('nav.js-top-menu-user ' + sel); return a && a.href ? a.href : null; };
+  void delForo;
   function foroBar(yo) {
     const cont = document.querySelector('nav.js-top-menu-user .b-top-menu__container');
     const vbId = Number((window.pageData && window.pageData.userid) || 0);
-    // Los mensajes privados son los de CV Chat (cifrados), los mismos en la web, el foro y el chat. Con la
-    // cuenta del foro unida: el "Mensajes" del foro y sus paginas de privados abren la ventanita ahi mismo.
-    // Con solo cuenta del foro no hay mensajes privados: se avisa como unir las cuentas.
-    // (si no se pudo saber quien es, no se toca nada)
     const unida = !!(vbId && yo && yo.conectado && Number(yo.foro) === vbId);
     const sinUnir = !!(vbId && yo && !unida);
-    const arriba = () => bar() || cont;
-    // Unir: con sesion en CV Chat, directo; sin sesion, entrando (ahi esta "Entrar con el foro")
+    const arriba = () => document.getElementById('cv-barra') || cont;
     const unirUrl = yo && yo.conectado ? CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(location.href.split('#')[0]) : entrar;
-    // (adentro de CV Chat, los mensajes directos son los de ahi mismo)
-    const mensajes = () => (enChat && unida ? window.parent.postMessage({ cv: 'mensajes' }, CHAT) : unida ? abrirVentana(arriba()) : avisoUnir(unirUrl));
+    const abrirMensajes = () => (enChat && unida ? window.parent.postMessage({ cv: 'mensajes' }, CHAT) : unida ? abrirVentana(arriba()) : avisoUnir(unirUrl));
     if ((unida || sinUnir) && /^\/(privatemessage|pmchat)/.test(location.pathname)) { location.replace(FORO + '/#mensajes'); return; }
     if (cont && (unida || sinUnir)) {
       for (const li of cont.querySelectorAll('li')) {
         const t = li.querySelector('.b-comp-menu-dropdown__trigger, a');
-        if (t && !li.closest('.cv-barra__foro-accesos') && /^\s*mensajes\s*$/i.test(t.textContent || '')) {
-          li.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); mensajes(); }, true);
-          // Con la cuenta unida, lo reemplazan los accesos de la barra (los mismos que en la web)
+        if (t && /^\s*mensajes\s*$/i.test(t.textContent || '')) {
+          li.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); abrirMensajes(); }, true);
           if (unida) li.style.display = 'none';
         }
-        // Y las notificaciones del foro: con la cuenta unida estan en la campanita (con las del chat)
         const tr = li.querySelector('.b-comp-menu-dropdown__trigger') || t;
-        if (unida && tr && !li.closest('.cv-barra__foro-accesos') && /^\s*notificaciones\b/i.test(tr.textContent || '')) li.style.display = 'none';
+        if (unida && tr && /^\s*notificaciones\b/i.test(tr.textContent || '')) li.style.display = 'none';
       }
     }
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href*="/privatemessage"], a[href*="/pmchat"]');
-      if (a && (unida || sinUnir)) { e.preventDefault(); e.stopImmediatePropagation(); mensajes(); }
+      if (a && (unida || sinUnir)) { e.preventDefault(); e.stopImmediatePropagation(); abrirMensajes(); }
     }, true);
-    if ((unida || sinUnir) && location.hash === '#mensajes') { history.replaceState(null, '', location.pathname + location.search); mensajes(); }
-    // Iniciar sesion y registrarse: por la cuenta unica
+    if ((unida || sinUnir) && location.hash === '#mensajes') { history.replaceState(null, '', location.pathname + location.search); abrirMensajes(); }
     document.addEventListener('click', (e) => {
       const t = e.target.closest && e.target.closest('#lnkLoginSignupMenu, a[href$="/register"], a[href*="/register?"], a[href*="auth/logout"]');
       if (!t) return;
@@ -364,32 +630,46 @@
     if (!yo) return;
     if (yo.conectado && !vbId && !ss.get('cv_sso')) { ss.set('cv_sso'); location.replace(CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(aca)); return; }
     if (!yo.conectado && vbId && !ss.get('cv_auto')) { ss.set('cv_auto'); location.replace(CHAT + '/puente/foro/auto?volver=' + encodeURIComponent(aca)); return; }
-    // Adentro de los dos, con cuentas sin unir: el foro pregunta una vez si se unen ("Ahora no" se recuerda)
     let noUnir = false; try { noUnir = !!localStorage.getItem('cv_unir_no'); } catch { /* */ }
     if (yo.conectado && vbId && !yo.foro && !noUnir && !ss.get('cv_sso')) { ss.set('cv_sso'); location.replace(CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(aca)); }
   }
 
   function start() {
-    // En el foro, la barra del foro queda escondida (barra.css): esta va en su lugar. Adentro de CV Chat,
-    // ninguna de las dos (arriba ya esta la de CV Chat)
     if (enForo && !foroNativo) document.documentElement.classList.add(enChat ? 'cv-foro-en-chat' : 'cv-en-foro');
-    if (!enChat) webBar(null);
+    if (!enChat) {
+      document.documentElement.classList.add('cvb-con-barra');
+      if (enApp) document.documentElement.classList.add('cvb-app');
+      barra(null); barraAbajo(null);
+    }
+    // (en el chat, quien es lo sabe el chat; igual se pregunta, para la barra y para la pagina)
     fetch(CHAT + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' })
       .then(r => r.json()).catch(() => null)
       .then(yo => {
-        if (!enChat) webBar(yo);
+        if (!enChat) { barra(yo); barraAbajo(yo); }
         if (enForo && !foroNativo) foroBar(yo);
         // Quien es, para la pagina (el foro: publicar y responder)
         window.__cvYo = yo || { conectado: false };
         try { document.dispatchEvent(new CustomEvent('cv-yo', { detail: window.__cvYo })); } catch { /* nada */ }
       });
+    if (enApp) {
+      // (lo que se ve adentro del chat cambia sin que la barra se entere: se mira seguido, es barato)
+      setInterval(() => {
+        marcar(); traerDelChat();
+        // (adentro de un juego, en el celular, la barra de abajo deja toda la pantalla)
+        let jugando = false; try { jugando = abiertoEnApp(window.puenteJuegos) && window.puenteJuegos.juego && window.puenteJuegos.juego() !== 'juegos'; } catch { /* no */ }
+        document.documentElement.classList.toggle('cvb-jugando', jugando);
+      }, 1200);
+      window.addEventListener('resize', traerDelChat);
+      // (los botones de la izquierda del chat tambien cambian de seccion)
+      document.addEventListener('click', () => setTimeout(marcar, 80), true);
+    }
     // Adentro de CV Chat: la web y el foro se abren ahi mismo, en la misma ventana (la web se deja mostrar
     // adentro de CV Chat y de ninguna otra pagina: Caddyfile). El Marketplace abre el de CV Chat, y lo que
     // lleva al chat lo abre CV Chat sin recargarse (un canal o un mensaje; si no, #circulo-vicioso)
     if (enChat) {
       const donde = () => {
         const p = location.pathname;
-        const t = enForo ? 'Foro' : /^\/wiki/.test(p) ? 'Wiki' : p.startsWith('/full-fat-search') ? 'Full Fat Search' : 'Círculo Vicioso';
+        const t = enForo ? 'CV Foro' : /^\/wiki/.test(p) ? 'CV Wiki' : enPodcast || /^\/podcast/.test(p) ? 'CV Podcast' : p.startsWith('/full-fat-search') ? 'Full Fat Search' : 'Círculo Vicioso';
         try { window.parent.postMessage({ cv: 'donde', titulo: t, url: location.href }, CHAT); } catch { /* nada */ }
       };
       donde();
@@ -415,6 +695,7 @@
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
         let u; try { u = new URL(a.href, location.href); } catch { return; }
+        if (u.origin === PODCAST) { e.preventDefault(); e.stopImmediatePropagation(); location.href = WEB + '/podcast' + u.search; return; }
         if (u.origin === WEB || u.origin === 'https://www.' + DOM || u.origin === FORO || u.origin === MK) {
           if (u.origin === MK || (u.origin !== FORO && /^\/marketplace\/?$/.test(u.pathname))) { e.preventDefault(); e.stopImmediatePropagation(); window.parent.postMessage({ cv: 'marketplace' }, CHAT); return; }
           // (en una pestaña nueva no: aca mismo)
@@ -422,12 +703,13 @@
           return;
         }
         // la pagina de los Juegos (juegos.<dominio>): adentro de CV Chat, sus Juegos
-        if (u.origin === 'https://juegos.' + DOM) { e.preventDefault(); e.stopImmediatePropagation(); window.parent.postMessage({ cv: 'juegos' }, CHAT); return; }
+        if (u.origin === JUEGOS) { e.preventDefault(); e.stopImmediatePropagation(); window.parent.postMessage({ cv: 'juegos' }, CHAT); return; }
         if (u.origin !== CHAT) return;
         e.preventDefault(); e.stopImmediatePropagation();
         window.parent.postMessage({ cv: 'chat', url: u.href }, CHAT);
       }, true);
     }
   }
+  window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
