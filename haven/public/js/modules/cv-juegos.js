@@ -30,6 +30,7 @@ cvTemprano('juegos', function () {
     abrir: 'M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14V3ZM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
     biblio: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z',
     campana: 'M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z',
+    compartir: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a2.99 2.99 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08Z',
   };
   const app = () => window.app;
   const emit = (ev, data) => new Promise((resolve) => {
@@ -864,6 +865,25 @@ cvTemprano('juegos', function () {
       fila.addEventListener('click', () => verAnotados(l));
       return fila;
     };
+    // Compartir el torneo (el dueño, 5/12/2026: "deberia ser facil de encontrar"): la pagina de la web del juego de esa
+    // semana, con la tarjeta grande para X y WhatsApp (circulovicioso.club/torneo-truco o /torneo-pool, sin fecha: el
+    // mismo enlace sirve todas las semanas de ese juego). En el celu, el menu de compartir del telefono; en la PC, copia
+    // el enlace
+    const compartir = (t) => {
+      const b = el('button', 'jg-torneo-btn suave jg-torneo-compartir'); b.type = 'button';
+      b.innerHTML = svg(I.compartir, 18); b.appendChild(document.createTextNode('Compartir'));
+      b.addEventListener('click', () => {
+        const url = 'https://' + location.hostname.replace(/^chat\./, '') + '/torneo-' + t.juego;
+        if (navigator.share && mobile()) {
+          navigator.share({ title: `Torneo de ${t.nombre}`, text: `Torneo de ${t.nombre} en CV Juegos: el sábado ${t.fecha}, de 21 a 23. Anotate y jugá por el pozo.`, url }).catch(() => {});
+          return;
+        }
+        const listo = () => toast('Copiamos el enlace del torneo: pegalo en X, WhatsApp o donde quieras', 'success');
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
+        else cvCopiarAMano(url);
+      });
+      return b;
+    };
     const pintar = (t) => {
       box.textContent = '';
       if (!t || t.error) return;
@@ -886,6 +906,7 @@ cvTemprano('juegos', function () {
           b.disabled = true;
           pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('¡Listo! Estás anotado en el torneo del sábado', 'success'); pintar(d); });
         }));
+        if (t.juego === 'truco' || t.juego === 'pool') acc.appendChild(compartir(t));
         tx.appendChild(acc);
       } else if (t.fase === 'jugando') {
         linea('jg-torneo-t', `Torneo de ${t.nombre}: se está jugando hasta las 23`);

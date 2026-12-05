@@ -22,10 +22,19 @@ module.exports = {
   // Para los tuits y los mensajes que piden testers: solo los 3 pasos de la prueba de Google Play
   'tester.html': { fuente: 'tester.html', titulo: 'Sé tester de CV Chat para Android', actual: 'tester', canonica: '/tester', css: ['/css/paginas.css', '/css/tester.css'],
     descripcion: 'La app de CV Chat para Android está en prueba en Google Play: sumate en 3 pasos y llevate la medalla Tester de la app.' },
-  // Para compartir el torneo del sabado en X (5/12/2026): la tarjeta grande con la portada del juego
-  'torneo.html': { fuente: 'torneo.html', titulo: 'Torneo de Truco: hoy de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Truco de CV Juegos: hoy, sábado 5/12, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
-    imagen: 'https://circulovicioso.club/images/torneo.jpg?v=1' },
+  // Para compartir el torneo del sabado en X (5/12/2026): la tarjeta grande con la portada del juego. Una pagina por
+  // juego y sin fecha ("Este sabado"): el boton Compartir de la tarjeta del torneo en Juegos (cv-juegos.js) lleva a la
+  // del juego de esa semana, y el mismo enlace sirve todas las semanas de ese juego. /torneo (el primero, del 5/12)
+  // queda como la de Truco. Las tarjetas (images/torneo-truco.jpg y torneo-pool.jpg) estan solo en el servidor
+  'torneo.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
+  'torneo-truco.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
+  'torneo-pool.html': { fuente: 'torneo-pool.html', titulo: 'Torneo de Pool: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-pool', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Pool de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-pool.jpg?v=1' },
   'borrar-cuenta.html': { fuente: 'borrar-cuenta.html', titulo: 'Borrar tu cuenta - Círculo Vicioso Club', actual: null, canonica: '/borrar-cuenta', css: ['/css/paginas.css'],
     descripcion: 'Cómo borrar tu cuenta de CV Chat, o solo algunos datos, y qué se borra.', imagen: `${CHAT}/puente/vista/web.jpg?p=borrar-cuenta` },
   'seguridad-infantil.html': { fuente: 'seguridad-infantil.html', titulo: 'Protección infantil - Círculo Vicioso Club', actual: null, canonica: '/seguridad-infantil', css: ['/css/paginas.css'],

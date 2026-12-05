@@ -110,9 +110,21 @@
     try { if (abiertoEnApp(window.puenteJuegos)) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }
     try { if (abiertoEnApp(window.puenteMercado)) { let n = 0; while (window.puenteMercado.abierto() && n++ < 20) window.puenteMercado.atras(); } } catch { /* sigue */ }
   }
+  // Viendo los mensajes directos (una conversacion privada o la lista), "CV Chat" vuelve a los canales: los mensajes se
+  // abren solo con su boton (el dueño, 5/12/2026). El chat lo hace con puenteAlServidor (cv-menu-celu.js); si todavia
+  // no lo tiene, como tocar el logo de CV Chat en la columna (anda aunque la columna no se vea)
+  function alServidor() {
+    const a = app(), sb = document.querySelector('[data-haven-region="navigation-sidebar"]');
+    const ch = a && Array.isArray(a.channels) ? a.channels.find((c) => c && c.code === a.currentChannel) : null;
+    const enDms = !!(ch && ch.is_dm) || !!document.getElementById('puente-dm-home') || !!(sb && sb.classList.contains('puente-ver-dms'));
+    if (!enDms) return;
+    if (typeof window.puenteAlServidor === 'function') { window.puenteAlServidor(); return; }
+    const logo = document.getElementById('home-server');
+    if (logo) logo.click();
+  }
   function irEnApp(id) {
     try { const b = document.getElementById('app-body'); if (b && b.classList.contains('mobile-sidebar-open') && app() && app()._closeMobilePanels) app()._closeMobilePanels(); } catch { /* sigue */ }
-    if (id === 'chat') cerrarTodoEnApp();
+    if (id === 'chat') { cerrarTodoEnApp(); try { alServidor(); } catch { /* sigue */ } }
     else if (id === 'foro') { if (window.puenteForo) window.puenteForo.abrir(FORO + '/'); }
     else if (id === 'juegos') { cerrarTodoEnApp(); if (window.puenteJuegos) window.puenteJuegos.abrir(); }
     else if (id === 'market') { cerrarTodoEnApp(); if (window.puenteMercado) window.puenteMercado.abrir(); }

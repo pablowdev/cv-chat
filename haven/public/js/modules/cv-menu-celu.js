@@ -155,6 +155,9 @@ cvTemprano('menu-lateral-celu', function () {
     // el servidor vuelve al ultimo canal donde estabas
     if (pcDm) pcDm.addEventListener('click', () => { showDms(true); goTo(true); });
     if (home) home.addEventListener('click', () => { showDms(false); goTo(false); });
+    // "CV Chat" en la barra de arriba ("Chat" en la de abajo del celu, barra.js): los canales, aunque lo ultimo que se
+    // vio fueran los mensajes directos. Esos se abren solo con su boton (el dueño, 5/12/2026)
+    window.puenteAlServidor = () => { showDms(false); goTo(false); };
     followChannels(showDms);
 
     // Mensajes directos sin leer: el numero tambien en el boton de la columna
