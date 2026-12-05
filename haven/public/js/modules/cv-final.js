@@ -255,6 +255,8 @@ cvTemprano('solicitudes', function () {
     caja.addEventListener('touchend', soltar, { passive: true });
     caja.addEventListener('touchcancel', soltar, { passive: true });
   }
+  // En la PC, Escape la cierra, como la Guía del club (en el celular, el boton atras: cv-celu-atras.js)
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !celu() && byId('puente-solicitudes-caja')) { e.stopPropagation(); cerrarListaSuave(); } }, true);
   function abrirLista() {
     const yaEstaba = !!byId('puente-solicitudes-caja');
     cerrarLista();
@@ -271,7 +273,7 @@ cvTemprano('solicitudes', function () {
     const cab = el('div', 'puente-sol-cab');
     cab.appendChild(el('span', 'puente-sol-cab-ico', '📨'));
     cab.appendChild(el('div', 'puente-sol-titulo', 'Solicitudes de mensajes'));
-    const x = el('button', 'puente-sol-x', '×'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrarListaSuave);
+    const x = el('button', 'puente-sol-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrarListaSuave);
     cab.appendChild(x);
     caja.appendChild(cab);
     caja.appendChild(el('div', 'puente-sol-nota', 'Gente con la que todavía no hablaste. No te avisan ni suenan hasta que las aceptes, y quien escribe no sabe si las viste.'));
