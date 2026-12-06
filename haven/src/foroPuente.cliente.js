@@ -24,7 +24,15 @@
       const tabId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
       socket = window.io({ auth: { token, tabId }, reconnectionDelay: 1500, reconnectionDelayMax: 10000 });
       let primera = true;
-      socket.on('connect', () => { if (primera) { primera = false; ok(); } });
+      socket.on('connect', () => {
+        // Esta conexion esta escondida: nunca cuenta como "la app a la vista". Haven no le manda avisos al celular a quien
+        // tiene una app a la vista (socketHandlers/index.js, activeUserIds) y toda conexion nueva cuenta como a la vista
+        // hasta que la pagina dice lo contrario: antes del 5/12/2026, despues de publicar, responder o dar me gusta en el
+        // foro, esta conexion seguia abierta (en el foro de la app, aunque se cerrara o la app quedara atras) y bloqueaba
+        // todos los avisos de esa persona. En cada conexion (tambien al reconectarse)
+        try { socket.emit('visibility-change', { visible: false }); } catch { /* nada */ }
+        if (primera) { primera = false; ok(); }
+      });
       socket.on('connect_error', (err) => {
         if (!primera) return;
         primera = false; conectado = null;

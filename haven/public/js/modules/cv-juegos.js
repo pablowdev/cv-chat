@@ -984,7 +984,8 @@ cvTemprano('juegos', function () {
   // El boton de arriba a la derecha en una mesa: dice lo que hace segun el momento
   function botonSalir(b, s) {
     if (!b) return;
-    const t = s.estado === 'esperando' && s.soyCreador ? 'Cancelar partida' : s.estado === 'jugando' && s.soyJugador ? 'Abandonar partida' : 'Copiar enlace';
+    // ("Abandonar" a secas: mas corto, el dueño 5/12/2026)
+    const t = s.estado === 'esperando' && s.soyCreador ? 'Cancelar partida' : s.estado === 'jugando' && s.soyJugador ? 'Abandonar' : 'Copiar enlace';
     b.textContent = t; b.style.visibility = '';
     b.classList.toggle('jg-peligro', t !== 'Copiar enlace');
   }

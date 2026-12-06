@@ -76,7 +76,7 @@ const plano = t => String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[foto]').re
 function deMensaje(payload, enHilo) {
   const m = payload && payload.message;
   if (!m || !m.id || !payload.channelCode) return;
-  const ch = db.prepare('SELECT id, name, code, is_dm FROM channels WHERE code = ?').get(payload.channelCode);
+  const ch = db.prepare('SELECT id, name, code, is_dm, is_forum FROM channels WHERE code = ?').get(payload.channelCode);
   if (!ch || ch.is_dm) return;
   const autorId = m.user_id || null;
   const autor = m.username || 'Alguien';
@@ -94,13 +94,27 @@ function deMensaje(payload, enHilo) {
     if (u && !para.has(u.id)) para.set(u.id, 'te mencionó');
   }
   if (!para.size) return;
-  const url = `${publicUrl}/app?channel=${ch.code}&message=${m.id}${enHilo && payload.parentId ? '&thread=' + payload.parentId : ''}`;
   const texto = plano(m.content);
+  // Un foro (desde el 5/12/2026): un aviso del foro, con el nombre del tema, que lleva al tema en la web del foro (/ir
+  // de haven/src/foroWeb.js: el tema, o la respuesta en su pagina). Antes decia "en #tech" y llevaba al foro de la app
+  if (ch.is_forum) {
+    const raiz = db.prepare('SELECT title FROM messages WHERE id = ?').get((enHilo && payload.parentId) || m.thread_id || m.id);
+    const tema = raiz && raiz.title ? plano(raiz.title).slice(0, 80) : '';
+    const url = `${foroUrl()}/ir?mensaje=${m.id}`;
+    for (const [uid, que] of para) {
+      if (uid === autorId) continue;
+      registrar(uid, { origen: 'foro', titulo: `${autor} ${que} ${tema ? `en "${tema}"` : 'en el foro'}`, texto, url, clave: `chat-${m.id}` });
+    }
+    return;
+  }
+  const url = `${publicUrl}/app?channel=${ch.code}&message=${m.id}${enHilo && payload.parentId ? '&thread=' + payload.parentId : ''}`;
   for (const [uid, que] of para) {
     if (uid === autorId) continue;
     registrar(uid, { origen: 'chat', titulo: `${autor} ${que} en #${ch.name}`, texto, url, clave: `chat-${m.id}` });
   }
 }
+// La web del foro (foro.<dominio del chat>)
+const foroUrl = () => { try { return 'https://foro.' + new URL(publicUrl).hostname.replace(/^chat\./, ''); } catch { return 'https://foro.circulovicioso.club'; } };
 // Los mensajes nuevos de cada canal, cuando Haven (o el puente) los manda a la sala (sockets.js, alCanal)
 function escuchar(io) {
   if (!io) return;
@@ -112,4 +126,4 @@ function escuchar(io) {
   });
 }
 
-module.exports = { setup, registrar, sinLeer, lista, leer, handle };
+module.exports = { setup, registrar, sinLeer, lista, leer, handle, deMensaje };
