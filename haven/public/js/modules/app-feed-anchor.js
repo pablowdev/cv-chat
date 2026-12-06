@@ -371,8 +371,16 @@ _watchFeedBox(sc, main) {
   // growing, a reply bar showing, the window resized. Only the messages were
   // watched, so the list kept its top where it was and the keyboard covered
   // the newest messages (the owner, 5/12/2026: "debería empujar todo para
-  // arriba"). Whoever was at the end stays at the end, as in Discord; anyone
-  // reading further up keeps their place (the top stays, as before).
+  // arriba"). Now the list's bottom edge stays put, as in Discord or WhatsApp:
+  // what was just above the box to write in is still there, and the keyboard
+  // pushes the rest up. Whoever was at the end stays at the end. A blog topic
+  // (read from its top) and a held "new messages" line keep their top.
+  // The bottom edge is noted from the list's own scrolls only: the window's
+  // resize event comes before this and reading the scroll there already
+  // gives the new, clamped one.
+  const fondo = () => { A.fondo = sc.scrollTop + sc.clientHeight; };
+  sc.addEventListener('scroll', fondo, { passive: true });
+  fondo();
   A.alto = sc.clientHeight;
   A.caja = new ResizeObserver(() => {
     const h = sc.clientHeight;
@@ -381,19 +389,22 @@ _watchFeedBox(sc, main) {
     const antes = A.alto;
     A.alto = h;
     if (!antes || Math.abs(h - antes) < 1) return;
-    if (this._feedPinnedEdit || (main && this._suppressCoupleCheck)) { A.st = sc.scrollTop; return; }
-    // Where the end was just before the change: the scroll noted then and the old height.
-    const gapBefore = sc.scrollHeight - A.st - antes;
+    if (this._feedPinnedEdit || (main && this._suppressCoupleCheck)) { A.st = sc.scrollTop; fondo(); return; }
+    // How far from the end the bottom edge was just before the change
+    const gapBefore = sc.scrollHeight - A.fondo;
     const live = !main || (this._noMoreFuture !== false && !this._isForumFeed?.());
     const blog = !main && sc.id === 'thread-messages' && !!this._forumBlogThread;
     // (with the "new messages" line held, only if the end really was in view)
-    const coupled = main && this._coupledToBottom && !this._readingAway?.() && !this._newDividerPinned();
-    if (this._feedShouldStick({ live, coupled, gapBefore, startsAtEnd: !blog, scrolled: A.st > 0 })) {
+    const line = main && this._newDividerPinned();
+    const coupled = main && this._coupledToBottom && !this._readingAway?.() && !line;
+    if (this._feedShouldStick({ live, coupled, gapBefore, startsAtEnd: !blog, scrolled: A.fondo > antes })) {
       if (main) this._coupledToBottom = true;
       stick();
-    } else {
-      record();
+    } else if (!blog && !line) {
+      sc.scrollTop = Math.max(0, A.fondo - h);
     }
+    record();
+    fondo();
   });
   A.caja.observe(sc);
 
