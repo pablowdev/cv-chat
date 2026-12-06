@@ -1563,9 +1563,9 @@ async function handle(req, res) {
     const r = await require('./atajos.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
-  // Las pegatinas propias de cada uno, "Convertir en pegatina" (pegatinas.js)
-  if (p === '/puente/api/pegatinas' || p === '/puente/api/pegatinas/quitar') {
-    const r = await require('./pegatinas.js').handle(req, res, p, u, { sessionUser, json, readJson });
+  // Agregar un emoji o una pegatina al club con CV Coins (agregar.js; antes, las propuestas y las pegatinas propias)
+  if (p === '/puente/api/agregar') {
+    const r = await require('./agregar.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
   if (p === '/puente/api/guardados' || p === '/puente/api/guardados/ids') {
@@ -1583,10 +1583,6 @@ async function handle(req, res) {
   }
   if (p.startsWith('/puente/api/clave/')) {
     const r = await clave.handle(req, res, p, u, { sessionUser, json, readJson });
-    if (r !== false) return;
-  }
-  if (p.startsWith('/puente/api/propuestas/')) {
-    const r = await require('./propuestas.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
   if (p === '/puente/api/mudanza' || p === '/puente/api/copa') {

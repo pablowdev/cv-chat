@@ -4185,85 +4185,11 @@ html body #puente-franja-nuevos button:active { opacity: 0.75; }
   html body #puente-franja-nuevos .puente-franja-ir:hover { text-decoration: underline; }
 }
 
-/* ── Propuestas de emojis y stickers (propuestas.js; aviso.js: "Proponer" en el selector y Admin → Propuestas) ── */
+/* ── "＋ Agregar" en los selectores: agregar un emoji o una pegatina al club con CV Coins (cv-club-2.js, cv-pegatinas.js) ── */
 .puente-prop-abrir { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem; padding: 0.25rem 0.625rem; border: 1px solid var(--cv-borde-3a3940); border-radius: 0.375rem; background: transparent; color: var(--cv-texto-b5bac1); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .puente-prop-abrir:hover { background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); border-color: var(--cv-borde-5865f2); }
 .puente-prop-abrir.en-fila { margin: 0 0 0 auto; flex: 0 0 auto; align-self: center; border: 0; }
 #emoji-picker > .puente-prop-abrir:not(.en-fila) { margin: 0.375rem; align-self: flex-end; }
-.puente-prop-fondo { position: fixed; inset: 0; z-index: 100040; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--cv-fondo-000000-60); animation: puente-fade 0.14s ease-out; }
-.puente-prop-caja { box-sizing: border-box; width: 100%; max-width: 26rem; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1rem 1.125rem; border-radius: 0.75rem; background: var(--cv-fondo-1a1a1e); color: var(--cv-texto-dbdee1); box-shadow: 0 8px 32px var(--cv-sombra-000000-50); }
-.puente-prop-cab { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
-.puente-prop-titulo { font-size: 1.125rem; font-weight: 700; color: var(--cv-texto-fbfbfb); }
-.puente-prop-x { display: inline-flex; padding: 0.25rem; border: 0; border-radius: 0.375rem; background: transparent; color: var(--cv-texto-b5bac1); cursor: pointer; }
-.puente-prop-x:hover { background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); }
-.puente-prop-modos { display: flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 0.75rem; border-radius: 0.5rem; background: var(--cv-fondo-252429); }
-.puente-prop-modo { flex: 1 1 0; padding: 0.375rem 0.5rem; border: 0; border-radius: 0.375rem; background: transparent; color: var(--cv-texto-b5bac1); font: inherit; font-weight: 600; cursor: pointer; }
-.puente-prop-modo.actual { background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); }
-.puente-prop-estado { margin-bottom: 0.75rem; font-size: 0.875rem; color: var(--cv-texto-b5bac1); }
-.puente-prop-estado.mal { padding: 0.5rem 0.625rem; border-radius: 0.375rem; background: var(--cv-fondo-e91e63-12); color: var(--cv-texto-f48fb1); }
-.puente-prop-estado[hidden] { display: none; }
-.puente-prop-zona { display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.875rem; }
-.puente-prop-vista { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; border-radius: 0.5rem; background: var(--cv-fondo-252429); overflow: hidden; }
-.puente-prop-vista.sticker { width: 7.5rem; height: 7.5rem; }
-.puente-prop-vista img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.puente-prop-vista img[hidden], .puente-prop-vacio[hidden] { display: none; }
-.puente-prop-vacio { font-size: 0.75rem; color: var(--cv-texto-80848e); text-align: center; padding: 0.25rem; }
-.puente-prop-lado { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.375rem; }
-.puente-prop-elegir { padding: 0.5rem 0.875rem; border: 0; border-radius: 0.375rem; background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); font: inherit; font-weight: 600; cursor: pointer; }
-.puente-prop-elegir:hover { background: var(--cv-fondo-3a3940); }
-.puente-prop-info { font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
-.puente-prop-info.mal { color: var(--cv-texto-f48fb1); }
-.puente-prop-label { display: block; margin-bottom: 0.375rem; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--cv-texto-b5bac1); }
-.puente-prop-nombre { display: flex; align-items: center; gap: 0.125rem; padding: 0 0.625rem; border-radius: 0.375rem; background: var(--cv-fondo-252429); border: 1px solid var(--cv-borde-3a3940); }
-.puente-prop-nombre:focus-within { border-color: var(--cv-borde-5865f2); }
-.puente-prop-nombre input { flex: 1 1 auto; min-width: 0; padding: 0.625rem 0; border: 0; outline: 0; background: transparent; color: var(--cv-texto-fbfbfb); font: inherit; font-size: 1rem; }
-.puente-prop-dos { color: var(--cv-texto-80848e); font-weight: 700; }
-.puente-prop-dos[hidden] { display: none; }
-.puente-prop-ayuda { margin-top: 0.625rem; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
-.puente-prop-error { min-height: 1.25rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--cv-texto-f48fb1); }
-.puente-prop-error:empty { min-height: 0; margin: 0; }
-.puente-prop-pie { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.875rem; }
-.puente-prop-btn { padding: 0.5rem 1rem; border: 0; border-radius: 0.375rem; background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
-.puente-prop-btn:hover { background: var(--cv-fondo-3a3940); }
-.puente-prop-btn:disabled { opacity: 0.55; cursor: default; }
-.puente-prop-azul { background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); }
-.puente-prop-azul:hover { background: var(--cv-fondo-4752c4); }
-.puente-prop-rojo { background: transparent; color: var(--cv-texto-f48fb1); box-shadow: inset 0 0 0 1px var(--cv-sombra-e91e63-50); }
-.puente-prop-rojo:hover { background: var(--cv-fondo-e91e63-15); }
-@media (max-width: 480px) {
-  .puente-prop-fondo { align-items: flex-end; padding: 0; }
-  .puente-prop-caja { max-width: none; border-radius: 0.75rem 0.75rem 0 0; max-height: 92vh; max-height: 92dvh; padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
-  .puente-prop-pie .puente-prop-btn { flex: 1 1 0; padding: 0.625rem; }
-}
-/* Admin → Propuestas */
-.ppz-vista { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1.25rem; scrollbar-width: thin; scrollbar-color: var(--cv-barra-3a3940) transparent; }
-.ppz-vista[hidden] { display: none !important; }
-.pm-celular .ppz-vista { padding: 0.75rem; }
-.ppz-lista { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 0.75rem; }
-.ppz-item { display: flex; gap: 0.875rem; padding: 0.75rem; border-radius: 0.5rem; background: var(--cv-fondo-252429); border: 1px solid transparent; }
-.ppz-item.lista { border-color: var(--cv-borde-5865f2); }
-.ppz-img { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 0.375rem; background: var(--cv-fondo-1a1a1e); overflow: hidden; font-size: 1.5rem; }
-.ppz-img.sticker { width: 6rem; height: 6rem; }
-.ppz-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.ppz-datos { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
-.ppz-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-.ppz-nombre { font-weight: 700; color: var(--cv-texto-fbfbfb); overflow-wrap: anywhere; }
-.ppz-chip { padding: 0.0625rem 0.5rem; border-radius: 1rem; background: var(--cv-fondo-2e2d32); color: var(--cv-texto-b5bac1); font-size: 0.75rem; font-weight: 600; }
-.ppz-chip-lista { background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); }
-.ppz-chip-aprobada { background: var(--cv-fondo-23a55a-20); color: var(--cv-texto-7ee2a8); }
-.ppz-chip-rechazada { background: var(--cv-fondo-e91e63-15); color: var(--cv-texto-f48fb1); }
-.ppz-meta { font-size: 0.8125rem; color: var(--cv-texto-949ba4); overflow-wrap: anywhere; }
-.ppz-votos { font-size: 0.875rem; color: var(--cv-texto-dbdee1); white-space: pre-wrap; }
-.ppz-ops { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.375rem; }
-.ppz-ops[hidden], .ppz-motivo[hidden] { display: none; }
-.ppz-motivo { display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.375rem; }
-.ppz-motivo textarea { box-sizing: border-box; width: 100%; padding: 0.5rem; border: 1px solid var(--cv-borde-3a3940); border-radius: 0.375rem; background: var(--cv-fondo-1a1a1e); color: var(--cv-texto-fbfbfb); font: inherit; font-size: 0.875rem; resize: vertical; }
-.ppz-motivo textarea:focus { outline: 0; border-color: var(--cv-borde-5865f2); }
-@media (max-width: 480px) {
-  .ppz-item { gap: 0.625rem; padding: 0.625rem; }
-  .ppz-img.sticker { width: 4.5rem; height: 4.5rem; }
-  .ppz-ops .puente-prop-btn { flex: 1 1 0; }
-}
 
 /* PC: la hora que aparece al pasar el mouse por un mensaje seguido, dentro de la columna de la foto y
    alineada a la derecha con un margen: con letra grande ("04:54 p.m.") quedaba pegada a la imagen */
@@ -4678,21 +4604,31 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
   #cv-peg-hoja .cv-peg-gris:hover { background: var(--cv-fondo-36353b); }
   #cv-peg-hoja .cv-peg-pri:not(:disabled):hover { filter: brightness(1.08); }
 }
-/* "Mis pegatinas" en el selector: la recien hecha con "Nueva", "+ Nueva" al final, y sin el menu del navegador al apretarlas */
 /* (con pocas pegatinas la grilla estiraba la fila hasta abajo: las filas van arriba, del alto de lo que tienen) */
 .puente-emoji-sheet .sticker-grid { align-content: start; }
-.cv-peg-mia { position: relative; }
-/* (cuadradas: la imagen de adentro es la cuadrada, no el boton; con el boton cuadrado la grilla armaba las filas mas bajas
-   que los botones y se pisaban) */
-.sticker-grid > .cv-peg-mia .sticker-picker-thumb { width: 100%; height: auto; aspect-ratio: 1; padding: 8%; box-sizing: border-box; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)); }
-.sticker-grid > .cv-peg-mas .cv-peg-mas-in { width: 100%; aspect-ratio: 1; justify-content: center; }
-.cv-peg-mia img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
-.cv-peg-nueva::after { content: 'Nueva'; position: absolute; top: 0.25rem; left: 0.25rem; padding: 1px 0.4375rem; border-radius: 999px; background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); font-size: 0.6875rem; font-weight: 700; line-height: 1.4; pointer-events: none; }
-.sticker-picker-item.cv-peg-mas, .puente-rp-sticker.cv-peg-mas { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--cv-fondo-36353b) !important; background: transparent !important; color: var(--cv-texto-949ba4); cursor: pointer; }
-.cv-peg-mas-in { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; font-size: 0.8125rem; font-weight: 600; }
-.cv-peg-mas-in b { font-size: 1.625rem; line-height: 1; font-weight: 700; color: var(--cv-texto-dbdee1); }
-.sticker-grid > .cv-peg-vacia { grid-column: 1 / -1; margin: 0; padding: 0.5rem 0.25rem 0.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--cv-texto-949ba4); }
-@media (hover: hover) { .sticker-picker-item.cv-peg-mas:hover, .puente-rp-sticker.cv-peg-mas:hover { color: var(--cv-texto-dbdee1); border-color: var(--cv-texto-80848e) !important; } }
+/* "Agregar al club" (emoji o pegatina, con CV Coins): elegir la imagen, el emoji en la vista previa, el nombre y las monedas */
+#cv-peg-hoja [hidden] { display: none !important; }
+#cv-peg-hoja.club .cv-peg-seg { margin: 0.625rem 0; }
+#cv-peg-hoja .cv-peg-elegir { width: 11.25rem; height: 11.25rem; margin-top: 0.375rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; border: 1.5px dashed var(--cv-fondo-36353b); border-radius: 1.25rem; background: transparent; color: var(--cv-texto-dbdee1); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cv-peg-hoja .cv-peg-elegir b { font-size: 1.75rem; line-height: 1; }
+#cv-peg-hoja .cv-peg-emo-grande { display: block; width: 3rem; height: 3rem; margin-top: 0.375rem; object-fit: contain; }
+#cv-peg-hoja .cv-peg-linea { margin-top: 0.25rem; color: var(--cv-texto-dbdee1); }
+#cv-peg-hoja .cv-peg-linea img { width: 1.375em; height: 1.375em; object-fit: contain; vertical-align: -0.3em; }
+#cv-peg-hoja .cv-peg-otra { display: block; margin: 0.5rem auto 0; padding: 0.375rem 0.875rem; border: 0; border-radius: 999px; background: var(--cv-fondo-2e2d32); color: var(--cv-texto-dbdee1); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cv-peg-hoja .cv-peg-lbl { margin: 0.75rem 0.25rem 0.375rem; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
+#cv-peg-hoja .cv-peg-nombre { display: flex; align-items: center; gap: 0.125rem; height: 2.75rem; padding: 0 0.875rem; border-radius: 0.75rem; background: var(--cv-fondo-121214); border: 1px solid var(--cv-borde-29292d); }
+#cv-peg-hoja .cv-peg-nombre:focus-within { border-color: var(--cv-borde-5865f2); }
+#cv-peg-hoja .cv-peg-nombre input { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--cv-texto-ffffff); font: inherit; font-size: 1rem; }
+#cv-peg-hoja .cv-peg-nombre .dos { color: var(--cv-texto-80848e); font-weight: 700; }
+#cv-peg-hoja .cv-peg-saldo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.75rem 0; padding: 0.75rem 0.875rem; border-radius: 0.875rem; background: rgba(240, 178, 50, 0.12); color: #f0b232; font-size: 0.875rem; font-weight: 600; }
+#cv-peg-hoja .cv-peg-saldo small { flex: 0 0 auto; color: var(--cv-texto-949ba4); font-size: 0.8125rem; font-weight: 500; }
+#cv-peg-hoja .cv-peg-saldo.falta { background: var(--cv-fondo-f23f43-14); color: var(--cv-texto-f48fb1); }
+#cv-peg-hoja .cv-peg-saldo.falta small { color: var(--cv-texto-f48fb1); font-weight: 700; }
+#cv-peg-hoja .cv-peg-moneda { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; margin-right: 0.4375rem; border-radius: 50%; background: #f0b232; color: #3a2600; font-size: 0.5rem; font-weight: 800; letter-spacing: -0.02em; flex: 0 0 auto; }
+#cv-peg-hoja .cv-peg-saldo > span { display: inline-flex; align-items: center; min-width: 0; }
+#cv-peg-hoja .cv-peg-error { margin: -0.25rem 0.25rem 0.625rem; font-size: 0.875rem; color: var(--cv-texto-f48fb1); }
+#cv-peg-hoja .cv-peg-error:empty { display: none; }
+#cv-peg-hoja .cv-peg-pri.oro { background: #f0b232; color: #1a1200; }
 /* Con menos de 5 dias en CV Chat (el dueño, 6/12/2026): "Todavia no podes", cuanto lleva y cuanto le falta */
 #cv-peg-hoja.bloqueo { text-align: center; }
 #cv-peg-hoja.bloqueo .cv-peg-ico { font-size: 2.875rem; line-height: 1; margin: 0.5rem 0 0.625rem; }
@@ -4700,7 +4636,3 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
 #cv-peg-hoja.bloqueo .cv-peg-barra { height: 0.625rem; margin: 1rem 0.375rem 0.375rem; border-radius: 999px; background: var(--cv-fondo-2e2d32); overflow: hidden; }
 #cv-peg-hoja.bloqueo .cv-peg-barra i { display: block; height: 100%; border-radius: 999px; background: #ee2d6f; }
 #cv-peg-hoja.bloqueo .cv-peg-dias { display: flex; justify-content: space-between; margin: 0 0.375rem 1rem; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
-#cv-peg-quitar .cv-peg-quitar { max-width: 20rem; text-align: center; }
-#cv-peg-quitar .cv-peg-quitar-img { display: block; width: 6rem; height: 6rem; margin: 0 auto 0.75rem; object-fit: contain; }
-#cv-peg-quitar .cv-peg-quitar h3 { margin: 0 0 0.25rem; }
-#cv-peg-quitar .modal-actions { justify-content: center; }

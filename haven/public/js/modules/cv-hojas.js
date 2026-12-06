@@ -389,16 +389,14 @@ cvTemprano('hoja-gifs', function () {
         }
         row.appendChild(b);
       }
-      // (proponer un emoji o una pegatina para el club, como en la hoja de emojis: cv-club-2.js; con la sesion)
-      let conSesion = false;
-      try { conSesion = !!localStorage.getItem('haven_token'); } catch { /* sin sesion */ }
-      if (conSesion && window.puentePropuestas && typeof window.puentePropuestas.abrir === 'function') {
+      // (agregar un emoji o una pegatina al club con CV Coins, como en la hoja de emojis: cv-club-2.js, cv-pegatinas.js)
+      if (window.cvPegatinas && window.cvPegatinas.puede()) {
         const pr = document.createElement('button');
         pr.type = 'button';
         pr.className = 'puente-prop-abrir en-fila';
-        pr.textContent = '＋ Proponer';
-        pr.title = 'Proponé un emoji o un sticker para el club';
-        pr.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.puentePropuestas.abrir('emoji'); });
+        pr.textContent = '＋ Agregar';
+        pr.title = 'Agregá un emoji o una pegatina para todo el club';
+        pr.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.cvPegatinas.agregar('sticker'); });
         row.appendChild(pr);
       }
       p.querySelector(':scope > .puente-gif-handle').after(row);

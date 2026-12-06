@@ -28,14 +28,13 @@ cvTemprano('atras-celu', function () {
   const conBoton = (raiz, boton) => [() => document.querySelector(raiz), () => { const r = document.querySelector(raiz); const b = r && r.querySelector(boton); if (b) b.click(); else if (r) r.remove(); }];
   const LAYERS = [
     [() => byId('puente-medalla-globo'), () => byId('puente-medalla-globo').remove()],
-    // la hoja "Nueva pegatina" y "¿Quitar de Mis pegatinas?" (cv-pegatinas.js), encima de la imagen abierta y del selector
+    // la hoja "Agregar al club" y "Todavía no podés" (cv-pegatinas.js), encima de la imagen abierta y del selector
     [() => !!(window.cvPegatinas && window.cvPegatinas.abierta()), () => window.cvPegatinas.cerrar()],
     // Lo que se abre encima de todo y atras no cerraba con la app 1.1.3 (el dueño, 6/12/2026: "en toda la app que tenga
     // sentido"): la hoja "Más", el buscador y los menus de la barra (barra.js), y las ventanas de abajo
     [() => !!(window.cvBarra && typeof window.cvBarra.abierto === 'function' && window.cvBarra.abierto()), () => window.cvBarra.atras()],
     conBoton('#puente-denunciar', '.puente-den-no'), // denunciar un mensaje
     conBoton('#puente-ver-reacciones', '.puente-vr-close'), // las reacciones de un mensaje (la ventana grande)
-    conBoton('#puente-prop', '.puente-prop-x'), // proponer un emoji o un sticker
     conBoton('.puente-at-fondo', '.puente-at-x'), // elegir los atajos de la columna
     [() => document.querySelector('.pop-fondo'), () => document.querySelector('.pop-fondo').click()], // mandar mi opinion (tocar el fondo la cierra)
     conBoton('#puente-campana-panel', '.pc-cerrar'), // la campanita

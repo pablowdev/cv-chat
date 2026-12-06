@@ -1,252 +1,37 @@
-// CV Chat: pegatinas propias, "Convertir en pegatina" como en WhatsApp (el dueño lo pidio y aprobo las fotos el 6/12/2026).
-//  - En el menu de una imagen (abierta en grande: ⋯; o clic derecho): "Convertir en pegatina" (cv-foro-app.js) abre la hoja
-//    "Nueva pegatina": como se va a ver en el chat (del tamaño de las pegatinas, 180 px), Recortada o Entera, "Borde blanco"
-//    (como las de WhatsApp), Cancelar / Crear pegatina.
-//  - Pegatinas -> "Mis pegatinas", primero en la fila de paquetes: las de cada uno, la ultima primero (la recien hecha con
-//    "Nueva"), y al final "+ Nueva" (una imagen del celu o de la compu). Mantener apretada una (o clic derecho): quitarla.
-//  - Son de cada uno (tools/puente/pegatinas.js). Se suman a la lista de pegatinas de la app (app.stickers, paquete
-//    "Mis pegatinas") y de ahi las muestra, las busca y las manda el chat como a las del club: el mensaje es la direccion
-//    /uploads/stickers/<archivo>. (Haven vuelve a pedir la lista cuando cambian las del club: por eso se suman otra vez
-//    cada vez que se abre un selector.)
+// CV Chat: agregar emojis y pegatinas al club, con CV Coins (el dueño, 6/12/2026; servidor: tools/puente/agregar.js). Todo
+// lo que se agrega es para todos: "Cuando uno crea una pegatina y la paga con sus CV Coins, debería quedar disponible para
+// todos. No quiero que haya pegatinas que solamente uno mismo vea y pueda usar." (Antes se proponian, se votaban en
+// #que-paso y las aprobaba un admin; y hubo unas horas de pegatinas de una sola persona, "Mis pegatinas", que nadie llego a
+// usar.)
+//  - Desde una imagen del chat: "Convertir en pegatina" en su menu (abierta en grande: ⋯; o clic derecho; cv-foro-app.js).
+//  - Desde el "＋ Agregar" de los selectores de emojis y de GIFs (cv-club-2.js, cv-hojas.js), con una imagen propia.
+// Las dos abren la misma hoja: emoji (50) o pegatina (75), como se va a ver en el chat, Recortada o Entera, "Borde blanco"
+// (pegatinas), el nombre, cuantas CV Coins hay y "Agregar por N". Queda en el panel de todos (la pegatina en «Del club») y
+// se avisa en #que-paso. Con menos de 5 dias en CV Chat: "Todavia no podes", con los dias que lleva y los que le faltan.
 cvTemprano('pegatinas', function () {
-  const MIS = 'Mis pegatinas';
-  const LADO = 512;
+  const PACK = 'Del club';
+  const MAX = { emoji: 30, sticker: 40 };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const byId = (id) => document.getElementById(id);
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
   const toast = (t, k) => { try { window.app && window.app._showToast && window.app._showToast(t, k || 'info'); } catch { /* sin aviso */ } };
-  const api = (ruta, cuerpo) => fetch('/puente/api/pegatinas' + ruta, cuerpo === undefined
+  const api = (cuerpo) => fetch('/puente/api/agregar', cuerpo === undefined
     ? { headers: { Authorization: 'Bearer ' + token() } }
     : { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
-    .then((r) => r.json().catch(() => ({})).then((d) => { if (!r.ok) throw Object.assign(new Error(d.error || 'No se pudo. Probá de nuevo en un rato.'), { datos: d }); return d; }));
-
-  let mias = []; // [{ id, url, creada }], la ultima primero
-  let nueva = null; // la recien hecha: lleva "Nueva" hasta que se manda
-  let irAMias = false; // el proximo selector de pegatinas abre en "Mis pegatinas"
-  let ancla = null; // donde se abrio el selector (para armarlo de nuevo igual)
-  // Con menos de 5 dias en CV Chat no se pueden hacer (el dueño, 6/12/2026): desde cuando se puede (lo dice el servidor)
-  let bloqueada = 0, DIAS = 5;
-  const esperando = () => bloqueada > Date.now();
-
+    .then((r) => r.json().catch(() => ({})).then((d) => {
+      if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 413 ? 'La imagen es muy pesada.' : 'No se pudo. Probá de nuevo en un rato.')), { datos: d });
+      return d;
+    }));
   const puede = () => { const a = window.app; return !!(a && a.user && !a.user.isGuest && token()); };
-  const idDe = (src) => { const p = src && mias.find((x) => String(src).endsWith(x.url)); return p ? p.id : null; };
+  // Nombre como en el chat: [a-z0-9_-], sin tildes
+  const sanear = (t, tipo) => String(t || '').replace(/\.[a-z0-9]{2,5}$/i, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[\s.]+/g, '_').replace(/[^a-z0-9_-]/g, '').replace(/_+/g, '_').replace(/^[_-]+|[_-]+$/g, '').slice(0, MAX[tipo] || 30);
+  const cuantas = (n) => Number(n || 0).toLocaleString('es-AR');
 
-  // Las mias, primero en la lista de pegatinas de la app
-  function asegurar() {
-    const a = window.app;
-    if (!a) return;
-    const club = (Array.isArray(a.stickers) ? a.stickers : []).filter((s) => !(s && s.cvPropia));
-    a.stickers = mias.map((p) => ({ id: 'propia-' + p.id, name: 'Mi pegatina', pack_name: MIS, url: p.url, cvPropia: p.id })).concat(club);
-  }
-  function cargar() {
-    if (!puede()) return;
-    api('').then((d) => {
-      mias = Array.isArray(d.pegatinas) ? d.pegatinas : [];
-      bloqueada = Number(d.desde) || 0;
-      DIAS = Number(d.dias) || DIAS;
-      asegurar();
-    }).catch(() => { /* se pide de nuevo al recargar */ });
-  }
-
-  // ── El selector de pegatinas (el de Haven, momentos de cv-base.js) ──
-  function selector() { const p = byId('emoji-picker'); return p && p.style.display === 'flex' ? p : null; }
-  // Armarlo de nuevo, en Pegatinas (despues de hacer o quitar una)
-  function refrescar() {
-    const app = window.app, p = selector();
-    if (!app || !p || app._emojiPickerSection !== 'sticker') return;
-    const hojas = window.puenteHojas;
-    if (p.classList.contains('puente-emoji-sheet') && hojas && hojas.abrirEmojis) {
-      if (hojas.sinAnimacion) hojas.sinAnimacion();
-      hojas.abrirEmojis(app, parseFloat(p.style.getPropertyValue('--puente-emojis-alto')) || 40, 'sticker');
-    } else {
-      p.style.display = 'none';
-      app._toggleEmojiPicker(ancla && ancla.isConnected ? ancla : undefined);
-    }
-  }
-  function arreglar(app) {
-    const p = selector();
-    if (!p || app._emojiPickerSection !== 'sticker' || !puede()) return;
-    const grid = p.querySelector('.sticker-grid');
-    if (!grid) return;
-    if (!grid._cvPegatinas) {
-      grid._cvPegatinas = true;
-      // (Haven arma la grilla de nuevo al tocar un paquete o al buscar)
-      new MutationObserver(() => marcar(app, p, grid)).observe(grid, { childList: true });
-      conectar(grid);
-    }
-    let fila = p.querySelector('.sticker-pack-row');
-    if (!fila) {
-      // (Haven pone la fila con dos paquetes o mas. Solo las mias: sin fila. Ninguna mia y un solo paquete del club: la
-      // fila con "Mis pegatinas" y ese paquete)
-      if (mias.length) return marcar(app, p, grid);
-      fila = el('div', 'sticker-pack-row');
-      for (const pack of new Set((app.stickers || []).filter((s) => s && !s.cvPropia).map((s) => s.pack_name || 'General'))) {
-        const b = el('button', 'sticker-pack-btn' + (app._activeStickerPack === MIS ? '' : ' active'), pack);
-        b.type = 'button';
-        b.title = pack;
-        b.addEventListener('click', (e) => { e.stopPropagation(); app._activeStickerPack = pack; refrescar(); });
-        fila.appendChild(b);
-      }
-      grid.before(fila);
-    }
-    let chip = [...fila.querySelectorAll('.sticker-pack-btn')].find((b) => b.textContent === MIS);
-    if (!chip) {
-      // Todavia ninguna: el boton igual, con lo que hay que hacer y "+ Nueva"
-      chip = el('button', 'sticker-pack-btn', MIS);
-      chip.type = 'button';
-      chip.title = MIS;
-      chip.addEventListener('click', (e) => {
-        e.stopPropagation();
-        app._activeStickerPack = MIS;
-        fila.querySelectorAll('.sticker-pack-btn').forEach((b) => b.classList.toggle('active', b === chip));
-        const q = p.querySelector('.emoji-search-input');
-        if (q) q.value = '';
-        grid.textContent = '';
-        marcar(app, p, grid);
-      });
-    }
-    if (fila.firstElementChild !== chip) fila.prepend(chip);
-    fila.scrollLeft = 0;
-    marcar(app, p, grid);
-  }
-  function marcar(app, p, grid) {
-    const q = p.querySelector('.emoji-search-input');
-    const enMias = app._activeStickerPack === MIS && !(q && q.value.trim());
-    if (enMias && !mias.length && !grid.querySelector(':scope > .cv-peg-vacia')) {
-      grid.textContent = '';
-      grid.appendChild(el('p', 'cv-peg-vacia', 'Acá van a estar tus pegatinas. Hacelas desde una imagen del chat (⋯ → Convertir en pegatina) o con una tuya:'));
-    }
-    for (const b of grid.querySelectorAll(':scope > .sticker-picker-item:not(.cv-peg-mas)')) {
-      const img = b.querySelector('img');
-      const id = img && idDe(img.getAttribute('src'));
-      if (!id) continue;
-      if (!b.classList.contains('cv-peg-mia')) { b.classList.add('cv-peg-mia'); b.title = 'Mi pegatina'; b.dataset.cvPeg = String(id); }
-      b.classList.toggle('cv-peg-nueva', nueva === id);
-    }
-    const mas = grid.querySelector(':scope > .cv-peg-mas');
-    if (enMias && !mas) grid.appendChild(botonNueva());
-    else if (!enMias && mas) mas.remove();
-  }
-  function botonNueva(clase) {
-    const b = el('button', (clase || 'sticker-picker-item') + ' cv-peg-mas');
-    b.type = 'button';
-    b.title = 'Hacer una pegatina con una imagen';
-    const t = el('span', 'cv-peg-mas-in');
-    t.append(el('b', null, '+'), document.createTextNode('Nueva'));
-    b.appendChild(t);
-    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); elegirArchivo(); });
-    return b;
-  }
-  function elegirArchivo() {
-    if (esperando()) { abrirBloqueo(); return; } // (antes de elegir la imagen)
-    const i = el('input');
-    i.type = 'file';
-    i.accept = 'image/*';
-    i.addEventListener('change', () => {
-      const f = i.files && i.files[0];
-      if (!f) return;
-      if (!/^image\//.test(f.type)) { toast('Elegí una imagen.', 'error'); return; }
-      const u = URL.createObjectURL(f);
-      abrirHoja(u, () => URL.revokeObjectURL(u));
-    });
-    i.click();
-  }
-
-  // Al soltar el dedo despues de apretar fijo, el toque que sigue cae en lo que se abrio (el fondo de la pregunta: la
-  // cerraba) o en la pegatina (la mandaba): ese toque no cuenta
-  function tragarToque() {
-    const f = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
-    addEventListener('click', f, { capture: true, once: true });
-    setTimeout(() => removeEventListener('click', f, true), 700);
-  }
-  // Mantener apretada una mia (o clic derecho): quitarla. Tocarla la manda (lo de Haven); despues de apretarla fijo, no.
-  function conectar(caja) {
-    if (caja._cvPegQuitar) return;
-    caja._cvPegQuitar = true;
-    let tiempo = null, desde = null, fijo = 0, apretada = false;
-    const mia = (t) => {
-      const b = t instanceof Element ? t.closest('button') : null;
-      const img = b && caja.contains(b) ? b.querySelector('img') : null;
-      const id = img && idDe(img.getAttribute('src'));
-      return id ? { b, id } : null;
-    };
-    const parar = () => { clearTimeout(tiempo); tiempo = null; };
-    caja.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse') return;
-      const m = mia(e.target);
-      if (!m) return;
-      desde = { x: e.clientX, y: e.clientY };
-      parar();
-      tiempo = setTimeout(() => { tiempo = null; fijo = Date.now(); apretada = true; if (window.haptic) window.haptic('largo'); preguntarQuitar(m.id, m.b); }, 480);
-    }, { passive: true });
-    caja.addEventListener('pointermove', (e) => { if (tiempo && desde && Math.hypot(e.clientX - desde.x, e.clientY - desde.y) > 10) parar(); }, { passive: true });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
-      // (al soltarla despues de apretarla fijo, el toque que sigue no la manda, aunque la haya tenido apretada un rato)
-      caja.addEventListener(ev, () => { parar(); if (apretada) { apretada = false; fijo = Date.now(); if (ev !== 'pointerleave') tragarToque(); } }, { passive: true });
-    }
-    caja.addEventListener('contextmenu', (e) => {
-      const m = mia(e.target);
-      if (!m) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (Date.now() - fijo < 1500) return; // (ya se pregunto al apretarla fijo)
-      parar();
-      fijo = Date.now();
-      preguntarQuitar(m.id, m.b);
-    });
-    caja.addEventListener('click', (e) => {
-      const m = mia(e.target);
-      if (!m) return;
-      if (Date.now() - fijo < 900) { e.preventDefault(); e.stopPropagation(); return; }
-      if (nueva === m.id) nueva = null; // mandada: ya no es "Nueva"
-    }, true);
-  }
-  function preguntarQuitar(id, boton) {
-    const p = mias.find((x) => x.id === id);
-    if (!p || byId('cv-peg-quitar')) return;
-    // (encima de la hoja de emojis: las ventanas de la app quedan abajo de ella)
-    const o = el('div', 'modal-overlay');
-    o.id = 'cv-peg-quitar';
-    o.style.display = 'flex';
-    o.style.zIndex = '100050';
-    const box = el('div', 'modal modal-confirm cv-peg-quitar');
-    const img = el('img', 'cv-peg-quitar-img');
-    img.src = p.url;
-    img.alt = '';
-    const acc = el('div', 'modal-actions');
-    const no = el('button', 'btn-sm', 'Cancelar');
-    const si = el('button', 'btn-sm btn-danger-fill', 'Quitar');
-    no.type = si.type = 'button';
-    acc.append(no, si);
-    box.append(img, el('h3', null, '¿Quitar de Mis pegatinas?'), el('p', 'muted-text', 'Donde ya la mandaste se sigue viendo.'), acc);
-    o.appendChild(box);
-    const cerrar = () => { o.remove(); removeEventListener('keydown', tecla, true); };
-    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } };
-    // (los toques aca no llegan a la pagina: si no, Haven cerraba el selector por tocar afuera)
-    o.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === o) cerrar(); });
-    o.addEventListener('modal-dismiss', cerrar);
-    no.addEventListener('click', cerrar);
-    si.addEventListener('click', () => {
-      cerrar();
-      api('/quitar', { id }).then(() => {
-        mias = mias.filter((x) => x.id !== id);
-        if (nueva === id) nueva = null;
-        asegurar();
-        if (boton && boton.closest('#emoji-picker')) refrescar();
-        else if (boton) boton.remove();
-        toast('Pegatina quitada', 'success');
-      }).catch((err) => toast(err.message, 'error'));
-    });
-    addEventListener('keydown', tecla, true);
-    document.body.appendChild(o);
-    si.focus();
-  }
-
-  // ── La hoja "Nueva pegatina" ──
-  // La pegatina, 512 x 512 con fondo transparente: la imagen recortada en cuadrado (lo del medio) o entera, con las puntas
-  // redondeadas y, si va, el borde blanco de las de WhatsApp
-  function hacer(img, modo, borde) {
-    const N = LADO, B = borde ? 18 : 0;
+  // La imagen como va a quedar: la pegatina de 512 x 512 (recortada en cuadrado, lo del medio, o entera; con las puntas
+  // redondeadas y, si va, el borde blanco de las de WhatsApp) o el emoji de 128 x 128 (recortado o entero)
+  function hacer(img, tipo, modo, borde) {
+    const N = tipo === 'sticker' ? 512 : 128, B = tipo === 'sticker' && borde ? 18 : 0;
     const c = document.createElement('canvas');
     c.width = c.height = N;
     const x = c.getContext('2d');
@@ -254,14 +39,18 @@ cvTemprano('pegatinas', function () {
     let w = N - 2 * B, h = N - 2 * B;
     if (modo === 'entera') { const s = Math.min(w / iw, h / ih); w = iw * s; h = ih * s; }
     const X = (N - w) / 2, Y = (N - h) / 2;
+    const pintar = () => {
+      if (modo === 'entera') x.drawImage(img, X, Y, w, h);
+      else { const s = Math.max(w / iw, h / ih); x.drawImage(img, X + (w - iw * s) / 2, Y + (h - ih * s) / 2, iw * s, ih * s); }
+    };
+    if (tipo !== 'sticker') { pintar(); return c; }
     const R = Math.max(10, Math.min(64, (Math.min(w, h) + 2 * B) / 4));
     const redondo = (a, b, ww, hh, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + ww, b, a + ww, b + hh, r); x.arcTo(a + ww, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + ww, b, r); x.closePath(); };
     if (B) { x.fillStyle = '#fff'; redondo(X - B, Y - B, w + 2 * B, h + 2 * B, R); x.fill(); }
     x.save();
     redondo(X, Y, w, h, B ? Math.max(4, R - B) : R);
     x.clip();
-    if (modo === 'entera') x.drawImage(img, X, Y, w, h);
-    else { const s = Math.max(w / iw, h / ih); x.drawImage(img, X + (w - iw * s) / 2, Y + (h - ih * s) / 2, iw * s, ih * s); }
+    pintar();
     x.restore();
     return c;
   }
@@ -277,214 +66,333 @@ cvTemprano('pegatinas', function () {
   function hora() { const d = new Date(); return 'hoy a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   let hoja = null; // { cerrar }
-  // "Todavia no podes": cuantos dias lleva en CV Chat y cuantos le faltan
-  function abrirBloqueo() {
+  let ancla = null; // donde se abrio el selector de emojis (para armarlo de nuevo igual)
+  // Las hojas de abajo: el fondo oscuro, subir, cerrar (tocar afuera, Escape o el atras de la app: cv-celu-atras.js)
+  function armarHoja(clase, etiqueta) {
     if (hoja) hoja.cerrar();
-    const faltan = Math.max(1, Math.ceil((bloqueada - Date.now()) / 864e5));
-    const lleva = Math.max(0, DIAS - faltan);
     const fondo = el('div');
     fondo.id = 'cv-peg-fondo';
-    const h = el('div', 'bloqueo');
+    const h = el('div', clase);
     h.id = 'cv-peg-hoja';
     h.setAttribute('role', 'dialog');
     h.setAttribute('aria-modal', 'true');
-    h.setAttribute('aria-label', 'Todavía no podés');
-    const sub = el('div', 'cv-peg-sub', 'Para hacer pegatinas tenés que tener ');
-    sub.append(el('b', null, DIAS + ' días'), document.createTextNode(' en CV Chat.'));
-    const barra = el('div', 'cv-peg-barra');
-    const i = el('i');
-    i.style.width = Math.round((lleva / DIAS) * 100) + '%';
-    barra.appendChild(i);
-    const dias = el('div', 'cv-peg-dias');
-    dias.append(el('span', null, lleva ? 'Llevás ' + lleva + (lleva === 1 ? ' día' : ' días') : 'Llevás menos de 1 día'),
-      el('span', null, faltan === 1 ? 'Te falta 1 día' : 'Te faltan ' + faltan + ' días'));
-    const pie = el('div', 'cv-peg-pie');
-    const ok = el('button', 'cv-peg-pri', 'Entendido');
-    ok.type = 'button';
-    pie.appendChild(ok);
-    h.append(el('div', 'cv-peg-asa'), el('div', 'cv-peg-ico', '⏳'), el('div', 'cv-peg-tit', 'Todavía no podés'), sub, barra, dias, pie);
-    let cerrada = false;
-    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } };
-    function cerrar() {
-      if (cerrada) return;
-      cerrada = true;
-      hoja = null;
+    h.setAttribute('aria-label', etiqueta);
+    h.appendChild(el('div', 'cv-peg-asa'));
+    const o = { h, cerrada: false, alCerrar: null };
+    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); o.cerrar(); } };
+    o.cerrar = () => {
+      if (o.cerrada) return;
+      o.cerrada = true;
+      if (hoja === o) hoja = null;
       removeEventListener('keydown', tecla, true);
       h.classList.remove('abierta');
       fondo.classList.remove('abierta');
       setTimeout(() => { h.remove(); fondo.remove(); }, 200);
-    }
-    ok.addEventListener('click', cerrar);
-    fondo.addEventListener('click', (e) => { e.stopPropagation(); cerrar(); });
+      if (o.alCerrar) o.alCerrar();
+    };
+    o.mostrar = () => {
+      addEventListener('keydown', tecla, true);
+      document.body.append(fondo, h);
+      void h.offsetHeight; // (asi sube con la animacion)
+      h.classList.add('abierta');
+      fondo.classList.add('abierta');
+    };
+    fondo.addEventListener('click', (e) => { e.stopPropagation(); o.cerrar(); });
+    // (los toques en la hoja no llegan a la pagina: ni la imagen abierta ni el selector se cierran por "tocar afuera")
     h.addEventListener('click', (e) => e.stopPropagation());
-    addEventListener('keydown', tecla, true);
-    document.body.append(fondo, h);
-    void h.offsetHeight;
-    h.classList.add('abierta');
-    fondo.classList.add('abierta');
-    hoja = { cerrar };
+    hoja = o;
+    return o;
   }
-  function abrirHoja(src, alCerrar) {
-    if (hoja) hoja.cerrar();
-    if (!puede()) { toast('Para tener tus pegatinas necesitás una cuenta.', 'info'); if (alCerrar) alCerrar(); return; }
-    if (esperando()) { abrirBloqueo(); if (alCerrar) alCerrar(); return; }
-    // (una imagen del chat que todavia no cargo es un cuadro vacio: la pegatina saldria en blanco)
-    if (/^data:image\/svg/i.test(String(src))) { toast('Esperá a que cargue la imagen y probá de nuevo.', 'info'); if (alCerrar) alCerrar(); return; }
+
+  // "Todavia no podes": cuantos dias lleva en CV Chat y cuantos le faltan
+  function abrirBloqueo(e) {
+    const dias = Number(e && e.dias) || 5;
+    const faltan = Math.max(1, Math.ceil((Number(e && e.desde) - Date.now()) / 864e5) || 1);
+    const lleva = Math.max(0, dias - faltan);
+    const o = armarHoja('bloqueo', 'Todavía no podés');
+    const sub = el('div', 'cv-peg-sub', 'Para agregar emojis y pegatinas al club tenés que tener ');
+    sub.append(el('b', null, dias + ' días'), document.createTextNode(' en CV Chat.'));
+    const barra = el('div', 'cv-peg-barra');
+    const i = el('i');
+    i.style.width = Math.round((lleva / dias) * 100) + '%';
+    barra.appendChild(i);
+    const fila = el('div', 'cv-peg-dias');
+    fila.append(el('span', null, lleva ? 'Llevás ' + lleva + (lleva === 1 ? ' día' : ' días') : 'Llevás menos de 1 día'),
+      el('span', null, faltan === 1 ? 'Te falta 1 día' : 'Te faltan ' + faltan + ' días'));
+    const pie = el('div', 'cv-peg-pie');
+    const ok = el('button', 'cv-peg-pri', 'Entendido');
+    ok.type = 'button';
+    ok.addEventListener('click', () => o.cerrar());
+    pie.appendChild(ok);
+    o.h.append(el('div', 'cv-peg-ico', '⏳'), el('div', 'cv-peg-tit', 'Todavía no podés'), sub, barra, fila, pie);
+    o.mostrar();
+  }
+
+  // Despues de agregar desde un selector abierto: de nuevo ahi, en lo nuevo (la pegatina en «Del club»), cuando la lista ya la tiene
+  function mostrarEnSelector(tipo, url) {
+    const app = window.app, p = byId('emoji-picker');
+    if (!app || !p || p.style.display !== 'flex') return;
+    let n = 0;
+    (function esperar() {
+      const ya = tipo !== 'sticker' || (Array.isArray(app.stickers) && app.stickers.some((s) => s && s.url === url));
+      if (!ya && ++n < 25) { setTimeout(esperar, 150); return; }
+      if (p.style.display !== 'flex') return;
+      app._emojiPickerSection = tipo === 'sticker' ? 'sticker' : 'emoji';
+      if (tipo === 'sticker') app._activeStickerPack = PACK;
+      const hojas = window.puenteHojas;
+      if (p.classList.contains('puente-emoji-sheet') && hojas && hojas.abrirEmojis) {
+        if (hojas.sinAnimacion) hojas.sinAnimacion();
+        hojas.abrirEmojis(app, parseFloat(p.style.getPropertyValue('--puente-emojis-alto')) || 40, app._emojiPickerSection);
+      } else {
+        p.style.display = 'none';
+        app._toggleEmojiPicker(ancla && ancla.isConnected ? ancla : undefined);
+      }
+    })();
+  }
+
+  // ── La hoja "Agregar al club" ──
+  function abrir({ src = null, tipo: tipo0 = 'sticker' } = {}) {
+    if (!puede()) { toast('Para agregar emojis y pegatinas necesitás una cuenta.', 'info'); return; }
+    // (una imagen del chat que todavia no cargo es un cuadro vacio: saldria en blanco)
+    if (src && /^data:image\/svg/i.test(String(src))) { toast('Esperá a que cargue la imagen y probá de nuevo.', 'info'); return; }
     const app = window.app;
     const yo = (app && app.user) || {};
-    const desdeSelector = !!selector();
-    const fondo = el('div');
-    fondo.id = 'cv-peg-fondo';
-    const h = el('div');
-    h.id = 'cv-peg-hoja';
-    h.setAttribute('role', 'dialog');
-    h.setAttribute('aria-modal', 'true');
-    h.setAttribute('aria-label', 'Nueva pegatina');
-    h.appendChild(el('div', 'cv-peg-asa'));
-    h.appendChild(el('div', 'cv-peg-tit', 'Nueva pegatina'));
-    h.appendChild(el('div', 'cv-peg-sub', 'Así se va a ver en el chat'));
-    // Como un mensaje: la cara, el nombre, la hora y la pegatina del tamaño de las del chat
+    const o = armarHoja('club', 'Agregar al club');
+    let tipo = tipo0 === 'emoji' ? 'emoji' : 'sticker';
+    let modo = 'recortada', borde = true, img = null, crudo = null, listo = null, estado = null, nombreTocado = false, mandando = false;
+    const precio = () => (estado && estado.precios ? estado.precios[tipo] : (tipo === 'sticker' ? 75 : 50));
+
+    o.h.appendChild(el('div', 'cv-peg-tit', 'Agregar al club'));
+    o.h.appendChild(el('div', 'cv-peg-sub', 'Va a estar en el panel de todos'));
+    const segTipo = el('div', 'cv-peg-seg');
+    segTipo.setAttribute('role', 'radiogroup');
+    const bTipo = {};
+    for (const t of ['emoji', 'sticker']) {
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.addEventListener('click', () => { if (tipo === t) return; tipo = t; if (nombre.value.length > MAX[tipo]) nombre.value = nombre.value.slice(0, MAX[tipo]); pintar(); });
+      segTipo.appendChild(b);
+      bTipo[t] = b;
+    }
+    o.h.appendChild(segTipo);
+    // Como un mensaje: la cara, el nombre, la hora y lo nuevo del tamaño del chat
     const prev = el('div', 'cv-peg-prev');
     let av;
     if (yo.avatar) { av = el('img', 'cv-peg-av'); av.src = yo.avatar; av.alt = ''; } else av = el('div', 'cv-peg-av', String(yo.displayName || yo.username || '?').trim().charAt(0).toUpperCase());
     const cuerpo = el('div', 'cv-peg-cuerpo');
     const cab = el('div', 'cv-peg-cab');
     cab.append(el('span', 'cv-peg-quien', yo.displayName || yo.username || ''), el('span', 'cv-peg-hora', hora()));
-    const caja = el('div', 'cv-peg-stk cargando');
-    const stk = el('img');
-    stk.alt = 'Vista previa de la pegatina';
-    caja.appendChild(stk);
-    cuerpo.append(cab, caja);
+    const caja = el('div', 'cv-peg-stk');
+    const vista = el('img');
+    vista.alt = 'Vista previa';
+    caja.appendChild(vista);
+    const grande = el('img', 'cv-peg-emo-grande');
+    grande.alt = '';
+    const linea = el('div', 'cv-peg-linea');
+    const chica = el('img');
+    chica.alt = '';
+    linea.append(document.createTextNode('jaja '), chica);
+    const elegir = el('button', 'cv-peg-elegir');
+    elegir.type = 'button';
+    elegir.append(el('b', null, '+'), document.createTextNode('Elegí una imagen'));
+    elegir.addEventListener('click', () => elegirArchivo());
+    cuerpo.append(cab, caja, grande, linea, elegir);
     prev.append(av, cuerpo);
-    h.appendChild(prev);
-    const seg = el('div', 'cv-peg-seg');
-    seg.setAttribute('role', 'radiogroup');
-    const modos = [['recortada', 'Recortada'], ['entera', 'Entera']].map(([m, t]) => {
+    o.h.appendChild(prev);
+    const otra = el('button', 'cv-peg-otra', 'Elegir otra imagen');
+    otra.type = 'button';
+    otra.addEventListener('click', () => elegirArchivo());
+    o.h.appendChild(otra);
+    const segModo = el('div', 'cv-peg-seg');
+    segModo.setAttribute('role', 'radiogroup');
+    const bModo = [['recortada', 'Recortada'], ['entera', 'Entera']].map(([m, t]) => {
       const b = el('button', null, t);
       b.type = 'button';
       b.dataset.m = m;
       b.setAttribute('role', 'radio');
-      seg.appendChild(b);
+      b.addEventListener('click', () => { modo = m; pintar(); });
+      segModo.appendChild(b);
       return b;
     });
-    h.appendChild(seg);
-    const fila = el('div', 'cv-peg-fila');
+    o.h.appendChild(segModo);
+    const filaBorde = el('div', 'cv-peg-fila');
     const txt = el('span', null, 'Borde blanco');
     txt.appendChild(el('small', null, 'Como las de WhatsApp'));
     const sw = el('button', 'cv-peg-sw');
     sw.type = 'button';
     sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-label', 'Borde blanco');
-    fila.append(txt, sw);
-    h.appendChild(fila);
+    sw.addEventListener('click', () => { borde = !borde; pintar(); });
+    filaBorde.append(txt, sw);
+    o.h.appendChild(filaBorde);
+    const lbl = el('div', 'cv-peg-lbl');
+    const filaNombre = el('label', 'cv-peg-nombre');
+    const pre = el('span', 'dos', ':'), post = el('span', 'dos', ':');
+    const nombre = el('input');
+    nombre.type = 'text';
+    nombre.autocomplete = 'off';
+    nombre.spellcheck = false;
+    nombre.setAttribute('autocapitalize', 'off');
+    nombre.addEventListener('input', () => {
+      nombreTocado = true;
+      const s = nombre.value.toLowerCase().replace(/\s/g, '_').replace(/[^a-z0-9_-]/g, '').slice(0, MAX[tipo]);
+      if (s !== nombre.value) nombre.value = s;
+      error.textContent = '';
+    });
+    filaNombre.append(pre, nombre, post);
+    o.h.append(lbl, filaNombre);
+    const saldo = el('div', 'cv-peg-saldo');
+    o.h.appendChild(saldo);
+    const error = el('div', 'cv-peg-error');
+    o.h.appendChild(error);
     const pie = el('div', 'cv-peg-pie');
     const no = el('button', 'cv-peg-gris', 'Cancelar');
-    const si = el('button', 'cv-peg-pri', 'Crear pegatina');
+    const si = el('button', 'cv-peg-pri oro');
     no.type = si.type = 'button';
-    si.disabled = true;
+    no.addEventListener('click', () => o.cerrar());
     pie.append(no, si);
-    h.appendChild(pie);
-    h.appendChild(el('div', 'cv-peg-nota', 'Queda en Pegatinas → Mis pegatinas, para mandarla cuando quieras.'));
+    o.h.appendChild(pie);
+    const nota = el('div', 'cv-peg-nota');
+    o.h.appendChild(nota);
 
-    let modo = 'recortada', borde = true, img = null, listo = null, cerrada = false;
-    const pintar = () => {
-      modos.forEach((b) => { const on = b.dataset.m === modo; b.classList.toggle('act', on); b.setAttribute('aria-checked', String(on)); });
+    function pintar() {
+      const esPeg = tipo === 'sticker';
+      for (const t of ['emoji', 'sticker']) {
+        const p = estado && estado.precios ? estado.precios[t] : (t === 'sticker' ? 75 : 50);
+        bTipo[t].textContent = (t === 'sticker' ? 'Pegatina' : 'Emoji') + ' · ' + p;
+        bTipo[t].classList.toggle('act', t === tipo);
+        bTipo[t].setAttribute('aria-checked', String(t === tipo));
+      }
+      bModo.forEach((b) => { const on = b.dataset.m === modo; b.classList.toggle('act', on); b.setAttribute('aria-checked', String(on)); });
       sw.classList.toggle('on', borde);
       sw.setAttribute('aria-checked', String(borde));
-      if (!img) return;
-      try {
-        listo = hacer(img, modo, borde).toDataURL('image/png');
-        stk.src = listo;
-        caja.classList.remove('cargando', 'error');
-        si.disabled = false;
-      } catch {
-        // (una imagen de otro sitio que no deja usarla)
-        listo = null;
-        caja.classList.remove('cargando');
-        caja.classList.add('error');
-        caja.textContent = 'Esta imagen no se puede convertir en pegatina.';
-        si.disabled = true;
+      // (una GIF va tal cual, animada: sin recortar ni borde)
+      segModo.hidden = !img || !!crudo;
+      filaBorde.hidden = !img || !!crudo || !esPeg;
+      lbl.textContent = esPeg ? 'Nombre (para buscarla)' : 'Nombre del emoji (lo que se escribe entre los dos puntos)';
+      pre.hidden = post.hidden = esPeg;
+      nombre.maxLength = MAX[tipo];
+      nombre.placeholder = esPeg ? 'nombre-de-la-pegatina' : 'nombre_del_emoji';
+      nota.textContent = (esPeg ? 'Queda para todos en «' + PACK + '»' : 'Queda para todos') + ', con tu nombre. Si rompe las reglas, un admin la saca y no se devuelven las monedas.';
+      listo = null;
+      if (img) {
+        try {
+          listo = crudo || hacer(img, tipo, modo, borde).toDataURL('image/png');
+        } catch {
+          // (una imagen de otro sitio que no deja usarla)
+          error.textContent = 'Esta imagen no se puede usar. Probá con otra.';
+        }
       }
-    };
-    modos.forEach((b) => b.addEventListener('click', () => { modo = b.dataset.m; pintar(); }));
-    sw.addEventListener('click', () => { borde = !borde; pintar(); });
-    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } };
-    function cerrar() {
-      if (cerrada) return;
-      cerrada = true;
-      hoja = null;
-      removeEventListener('keydown', tecla, true);
-      h.classList.remove('abierta');
-      fondo.classList.remove('abierta');
-      setTimeout(() => { h.remove(); fondo.remove(); }, 200);
-      if (alCerrar) alCerrar();
+      const vacio = !listo, cargando = caja.classList.contains('cargando');
+      caja.hidden = !(esPeg || cargando) || (vacio && !cargando);
+      grande.hidden = linea.hidden = esPeg || vacio;
+      if (listo) { vista.src = listo; grande.src = listo; chica.src = listo; }
+      elegir.hidden = !vacio || cargando;
+      otra.hidden = vacio;
+      // las monedas: las que hay y las que quedan, o cuantas faltan
+      const p = precio();
+      saldo.textContent = '';
+      saldo.classList.remove('falta');
+      if (estado && typeof estado.saldo === 'number') {
+        const izq = el('span');
+        izq.append(el('span', 'cv-peg-moneda', 'CV'), document.createTextNode('Tenés ' + cuantas(estado.saldo) + ' CV Coins'));
+        saldo.appendChild(izq);
+        if (estado.saldo >= p) saldo.appendChild(el('small', null, 'te quedan ' + cuantas(estado.saldo - p)));
+        else { saldo.classList.add('falta'); saldo.appendChild(el('small', null, 'te faltan ' + cuantas(p - estado.saldo))); }
+      } else saldo.appendChild(el('span', null, 'Fijándome cuántas CV Coins tenés…'));
+      if (estado && !estado.puede && estado.motivo && !error.textContent) error.textContent = estado.motivo;
+      si.textContent = mandando ? 'Agregando…' : 'Agregar por ' + p;
+      si.disabled = mandando || !listo || !estado || !estado.puede || estado.saldo < p;
     }
-    no.addEventListener('click', cerrar);
-    fondo.addEventListener('click', (e) => { e.stopPropagation(); cerrar(); });
-    // (los toques en la hoja no llegan a la pagina: ni la imagen abierta ni el selector se cierran por "tocar afuera")
-    h.addEventListener('click', (e) => e.stopPropagation());
+
+    function elegirArchivo() {
+      const i = el('input');
+      i.type = 'file';
+      i.accept = 'image/png,image/gif,image/webp,image/jpeg';
+      i.addEventListener('change', () => {
+        const f = i.files && i.files[0];
+        if (!f) return;
+        error.textContent = '';
+        if (!/^image\/(png|gif|webp|jpeg)$/.test(f.type)) { error.textContent = 'La imagen tiene que ser PNG, GIF, WebP o JPG.'; return; }
+        if (f.size > 4 * 1024 * 1024) { error.textContent = 'Esa imagen es muy pesada (hasta 4 MB).'; return; }
+        const r = new FileReader();
+        r.onload = () => {
+          const data = String(r.result || '');
+          cargarImagen(data).then((i2) => {
+            if (o.cerrada) return;
+            img = i2;
+            crudo = f.type === 'image/gif' ? data : null;
+            if (!nombreTocado || !nombre.value) nombre.value = sanear(f.name, tipo);
+            pintar();
+          }).catch(() => { error.textContent = 'No pude abrir esa imagen.'; });
+        };
+        r.onerror = () => { error.textContent = 'No pude leer la imagen.'; };
+        r.readAsDataURL(f);
+      });
+      i.click();
+    }
+
     si.addEventListener('click', () => {
-      if (!listo || si.disabled) return;
-      si.disabled = true;
-      si.textContent = 'Creando…';
-      api('', { imagen: listo }).then((d) => {
-        const p = d.pegatina;
-        mias = [p].concat(mias.filter((x) => x.id !== p.id));
-        nueva = p.id;
-        irAMias = true;
-        asegurar();
+      if (si.disabled) return;
+      const n = nombre.value.trim();
+      if (n.length < 2) { error.textContent = 'Poné un nombre (al menos 2 letras).'; nombre.focus(); return; }
+      mandando = true;
+      error.textContent = '';
+      pintar();
+      api({ tipo, nombre: n, imagen: listo }).then((d) => {
         if (window.haptic) window.haptic('toque');
-        cerrar();
-        toast(d.repetida ? 'Ya la tenías: está en Pegatinas' : 'Pegatina creada · está en Pegatinas', 'success');
-        if (desdeSelector) { if (window.app) window.app._activeStickerPack = MIS; refrescar(); }
+        o.cerrar();
+        toast(d.tipo === 'sticker' ? '¡Listo! Tu pegatina ya está en «' + PACK + '» para todos' : '¡Listo! Ya todos pueden usar :' + d.nombre + ':', 'success');
+        mostrarEnSelector(d.tipo, d.url);
       }).catch((err) => {
-        if (cerrada) return;
+        if (o.cerrada) return;
+        mandando = false;
         // (el servidor dice que todavia no: la hoja de los dias)
-        if (err.datos && err.datos.desde) { bloqueada = Number(err.datos.desde) || 0; DIAS = Number(err.datos.dias) || DIAS; cerrar(); abrirBloqueo(); return; }
-        si.disabled = false;
-        si.textContent = 'Crear pegatina';
-        toast(err.message, 'error');
+        if (err.datos && err.datos.desde) { o.cerrar(); abrirBloqueo(err.datos); return; }
+        error.textContent = err.message;
+        // (si faltan monedas o se lleno el dia, lo que dice el servidor queda a la vista)
+        api().then((e) => { if (!o.cerrada) { estado = e; pintar(); } }).catch(() => { /* queda como estaba */ });
+        pintar();
       });
     });
-    addEventListener('keydown', tecla, true);
-    document.body.append(fondo, h);
-    void h.offsetHeight; // (asi sube con la animacion)
-    h.classList.add('abierta');
-    fondo.classList.add('abierta');
+
+    o.mostrar();
     pintar();
-    cargarImagen(src).then((i) => { if (!cerrada) { img = i; pintar(); } }).catch(() => {
-      if (cerrada) return;
-      caja.classList.remove('cargando');
-      caja.classList.add('error');
-      caja.textContent = 'No se pudo abrir la imagen.';
-    });
-    hoja = { cerrar };
+    if (src) {
+      caja.classList.add('cargando');
+      pintar();
+      cargarImagen(src).then((i) => { if (!o.cerrada) { caja.classList.remove('cargando'); img = i; pintar(); } }).catch(() => {
+        if (o.cerrada) return;
+        caja.classList.remove('cargando');
+        error.textContent = 'No se pudo abrir la imagen.';
+        pintar();
+      });
+    }
+    api().then((e) => {
+      if (o.cerrada) return;
+      if (!e.puede && e.desde) { o.cerrar(); abrirBloqueo(e); return; }
+      estado = e;
+      pintar();
+    }).catch((err) => { if (!o.cerrada) { error.textContent = err.message; pintar(); } });
   }
 
   window.cvPegatinas = {
     puede,
-    asegurar,
-    conectar,
-    // Desde el menu de una imagen
-    desdeImagen(src) { if (src) abrirHoja(src); },
-    // "+ Nueva" (tambien en las pegatinas del cuadro de escribir de la compu, cv-pc.js)
-    botonNueva,
-    abierta: () => !!hoja || !!byId('cv-peg-quitar'),
-    // atras de la app (cv-celu-atras.js): primero la pregunta, despues la hoja
-    cerrar() { const q = byId('cv-peg-quitar'); if (q) { q.querySelector('.btn-sm')?.click(); return; } if (hoja) hoja.cerrar(); },
+    // Desde el menu de una imagen ("Convertir en pegatina")
+    desdeImagen(src) { if (src) abrir({ src, tipo: 'sticker' }); },
+    // Desde el "＋ Agregar" de los selectores ('emoji' o 'sticker')
+    agregar(tipo) { abrir({ tipo }); },
+    abierta: () => !!hoja,
+    // atras de la app (cv-celu-atras.js)
+    cerrar() { if (hoja) hoja.cerrar(); },
   };
 
   let t = 0;
   (function esperar() {
     const app = window.app;
-    if (!app || !app.user || typeof app._toggleEmojiPicker !== 'function') { if (++t < 240) setTimeout(esperar, 500); return; }
-    cargar();
-    // (momentos '_toggleEmojiPicker' y '_toggleEmojiPicker:listo', cv-base.js)
-    cvAl('_toggleEmojiPicker', function (a) {
-      if (a instanceof Element) ancla = a;
-      asegurar();
-      if (this._emojiPickerSection === 'sticker' && mias.length && (irAMias || !this._activeStickerPack)) { this._activeStickerPack = MIS; irAMias = false; }
-    });
-    cvAl('_toggleEmojiPicker:listo', function () { try { arreglar(this); } catch (err) { console.warn('[pegatinas]', err); } });
+    if (!app || typeof app._toggleEmojiPicker !== 'function') { if (++t < 240) setTimeout(esperar, 500); return; }
+    // (momento '_toggleEmojiPicker', cv-base.js: donde se abrio, para volver a abrirlo igual despues de agregar)
+    cvAl('_toggleEmojiPicker', function (a) { if (a instanceof Element) ancla = a; });
   })();
 });

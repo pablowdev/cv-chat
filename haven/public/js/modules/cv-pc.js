@@ -103,8 +103,6 @@ cvTemprano('panel-emojis-pc', function () {
     search.spellcheck = false;
     searchBox.append(el('span', 'puente-rp-lupa'), search);
     // Al escribir: pestañas Stickers / Emoji arriba, como en Discord
-    // (con las propias primero, "Mis pegatinas": cv-pegatinas.js)
-    if (insert && window.cvPegatinas) window.cvPegatinas.asegurar();
     const stickers = insert && Array.isArray(app.stickers) ? app.stickers.filter(st => st && st.url) : [];
     let showStickers = false;
     if (stickers.length) {
@@ -181,8 +179,6 @@ cvTemprano('panel-emojis-pc', function () {
           b.addEventListener('click', (e) => { e.stopPropagation(); close(); app._sendStickerMessage(st.url); });
           grid.appendChild(b);
         }
-        // ("+ Nueva" al final de las propias, y apretar fijo o clic derecho en una la quita: cv-pegatinas.js)
-        if (pack === 'Mis pegatinas' && !q && window.cvPegatinas) { grid.appendChild(window.cvPegatinas.botonNueva('puente-rp-sticker')); window.cvPegatinas.conectar(body); }
         body.append(h, grid);
       }
       if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', 'No se encontraron stickers'));

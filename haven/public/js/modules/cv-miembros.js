@@ -671,9 +671,6 @@ cvTemprano('miembros', function () {
     const ap = page.querySelector('.pa2-vista'); if (ap) ap.hidden = v !== 'app';
     if (v === 'app') cargarApp(); else clearTimeout(appT);
     if (v === 'mudanza') cargarMudanza();
-    // Propuestas de emojis y stickers (la arma el bloque de las propuestas, al final)
-    const pp = page.querySelector('.ppz-vista'); if (pp) pp.hidden = v !== 'propuestas';
-    if (v === 'propuestas' && pp && window.puentePropuestas) window.puentePropuestas.admin(pp);
     // (las de los juegos: su pagina se carga la primera vez que se abre)
     page.querySelectorAll('.pja-vista').forEach(x => {
       x.hidden = x.dataset.v !== v;
@@ -1507,7 +1504,7 @@ cvTemprano('miembros', function () {
     // Dos pestañas: la lista de miembros (lo primero que se ve) y las estadisticas
     const title = el('div', 'pm-titulo'); title.innerHTML = ICON;
     const tabs = el('div', 'pm-pestanas');
-    for (const [v, label] of [['miembros', 'Miembros'], ['estadisticas', 'Estadísticas'], ['juegos', 'Juegos'], ['app', 'App'], ['marketplace', 'Marketplace'], ['propuestas', 'Propuestas'], ['mudanza', 'Mudanza']]) {
+    for (const [v, label] of [['miembros', 'Miembros'], ['estadisticas', 'Estadísticas'], ['juegos', 'Juegos'], ['app', 'App'], ['marketplace', 'Marketplace'], ['mudanza', 'Mudanza']]) {
       const t = el('button', 'pm-pestana', label); t.type = 'button'; t.dataset.v = v;
       t.addEventListener('click', () => verVista(v));
       tabs.appendChild(t);
@@ -1584,7 +1581,7 @@ cvTemprano('miembros', function () {
     rows.appendChild(el('div', 'pm-sin', 'Cargando…'));
     table.append(thead, rows);
     card.append(bar, stats, filtros, table);
-    page.append(head, card, armarVistaEstadisticas(), armarVistaJuegos(), armarVistaApp(), armarVistaMarketplace(), (() => { const v = el('div', 'ppz-vista'); v.hidden = true; return v; })(), armarVistaMudanza());
+    page.append(head, card, armarVistaEstadisticas(), armarVistaJuegos(), armarVistaApp(), armarVistaMarketplace(), armarVistaMudanza());
     document.body.appendChild(page);
     // Economía (monedas.js): las monedas del club, en un marco como las pestañas de los juegos (economia-admin.html)
     {

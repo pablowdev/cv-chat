@@ -171,10 +171,8 @@ function start(deps) {
   require('./guardados.js').setup({ db, io, log, warn });
   // Los atajos de cada persona en la columna de la izquierda (atajos.js)
   require('./atajos.js').setup({ db, io, log, warn });
-  // Emojis y stickers que propone la gente (se votan en #que-paso, los aprueba un admin)
-  require('./propuestas.js').setup({ db, io, log, warn });
-  // Las pegatinas propias de cada uno ("Convertir en pegatina" en el menu de una imagen, pegatinas.js)
-  try { require('./pegatinas.js').setup({ db, log, warn }); } catch (err) { warn('pegatinas:', err.message); }
+  // Agregar emojis y pegatinas al club con CV Coins (agregar.js; reemplaza a las propuestas y a las pegatinas propias)
+  try { require('./agregar.js').setup({ db, io, log, warn }); } catch (err) { warn('agregar:', err.message); }
   // "Avisame cuando alguien busque partida" de cada juego (la campanita de Juegos)
   // (lo nuevo, cada uno por su lado: si uno falla, el resto del puente sigue)
   try { require('./busco-partida.js').setup({ db, io, log, warn }); } catch (err) { warn('busco:', err.message); }
@@ -712,8 +710,6 @@ function onHavenEmit(event, p) {
     if (p.messageId) setImmediate(() => outboundEdit(p.messageId));
   } else if (event === 'reactions-updated') {
     if (p.messageId) setImmediate(() => enqueue('react:' + p.messageId, () => reacciones.onHavenReactions(p, m => discordTarget(m))));
-    // los votos de las propuestas de emojis y stickers (propuestas.js)
-    if (p.messageId) setImmediate(() => { try { require('./propuestas.js').onReactions(p.messageId); } catch (err) { warn('propuestas:', err.message); } });
   } else if (event === 'message-deleted') {
     if (p.messageId) setImmediate(() => outboundDelete(p.messageId));
   }
