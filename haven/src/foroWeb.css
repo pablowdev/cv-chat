@@ -137,13 +137,13 @@ a.cat:hover { background: color-mix(in srgb, var(--c) 25%, transparent); }
 .acciones { display: flex; align-items: center; gap: 2px; margin-top: 8px; color: var(--apagado); }
 .acc { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 0; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 600; color: var(--apagado); cursor: pointer; }
 .acc svg { width: 19px; height: 19px; }
-/* Las filas de acciones de un tema (el feed, arriba y al final del tema, la barra del celu): en las pantallas tactiles el
-   :hover queda pegado despues de tocar y el boton quedaba marcado con el fondo gris (el dueño, 6/12/2026: comentarios,
-   compartir, la campanita): ahi el fondo del :hover es solo con mouse, y sin el resaltado del toque. (:where no suma:
-   las reglas pesan lo mismo que antes) */
-a.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu) *):hover, button.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu) *):hover { background: var(--hover); color: var(--texto-2); }
-@media (hover: hover) { :where(.acciones, .barra-acc, .fin-art, .barra-celu) :is(a.acc, button.acc):hover { background: var(--hover); color: var(--texto-2); } }
-:where(.acciones, .barra-acc, .fin-art, .barra-celu) .acc { -webkit-tap-highlight-color: transparent; }
+/* Las filas de acciones de un tema (el feed, arriba y al final del tema, la barra del celu) y las de las respuestas: en
+   las pantallas tactiles el :hover queda pegado despues de tocar y el boton quedaba marcado con el fondo gris (el dueño,
+   6/12/2026: comentarios, compartir, la campanita; y en las respuestas, Responder y Editar): ahi el fondo del :hover es
+   solo con mouse, y sin el resaltado del toque. (:where no suma: las reglas pesan lo mismo que antes) */
+a.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu, .resp-mini) *):hover, button.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu, .resp-mini) *):hover { background: var(--hover); color: var(--texto-2); }
+@media (hover: hover) { :where(.acciones, .barra-acc, .fin-art, .barra-celu, .resp-mini) :is(a.acc, button.acc):hover { background: var(--hover); color: var(--texto-2); } }
+:where(.acciones, .barra-acc, .fin-art, .barra-celu, .resp-mini) .acc { -webkit-tap-highlight-color: transparent; }
 .acc.mg:hover, .acc.mg.mio { color: #5ba87a; } /* verde apagado (4/12: el rojo parecia algo negativo) */
 /* (las caras y el numero abren la lista de quienes dieron me gusta: pasar por ahi no pinta la manito de verde) */
 .acc.mg:not(.mio):has(.caras:hover, .n:hover) { color: var(--texto-2); }
