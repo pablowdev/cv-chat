@@ -22,6 +22,8 @@
   var api = {
     plataforma: 'android-webview',
     version: '__VERSION__',
+    // (1.1.3) el boton atras de Android le pregunta primero a la pagina: window.cvAppAtras (cv-celu-atras.js)
+    atras: true,
     // { plataforma, version, fcm (token o null), clave: { p256dh, auth }, permisoAvisos: 'granted'|'denied'|'default' }
     info: function () { return pedir('info', null, 10000); },
     // Pide el permiso de avisos de Android; contesta 'granted' o 'denied' (y avisa con el evento 'cvapp-permiso')

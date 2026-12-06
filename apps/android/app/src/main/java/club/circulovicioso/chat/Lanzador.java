@@ -588,13 +588,33 @@ public class Lanzador extends ComponentActivity {
         return !esChat(ahora) || esChat(antes);
     }
 
+    // Desde la 1.1.3, en el chat el atras le pregunta primero a la pagina (window.cvAppAtras, cv-celu-atras.js): cierra lo
+    // que haya abierto, abre o cierra el menu de canales y nunca sale (el dueño, 6/12/2026). Con el historial solo no
+    // alcanzaba: el WebView saltea las entradas que la pagina agrega sin un toque en el medio, y con el menu de canales
+    // cerrado atras no hacia nada. Si la pagina no contesta que si (no cargo, es otra pagina), lo de siempre
+    private boolean enChat() {
+        if (web == null) return false;
+        String u = web.getUrl();
+        return u != null && esChat(Uri.parse(u));
+    }
+
     private void actualizarAtras() {
-        if (atras != null) atras.setEnabled(completa != null || ventana != null || puedeVolver());
+        if (atras != null) atras.setEnabled(completa != null || ventana != null || enChat() || puedeVolver());
     }
 
     private void volver(OnBackPressedCallback cb) {
         if (completa != null) { cerrarCompleta(); return; }
         if (ventana != null) { ventana.atras(); return; }
+        if (enChat()) {
+            web.evaluateJavascript("(function(){try{return !!(window.cvAppAtras&&window.cvAppAtras());}catch(e){return false;}})()", (r) -> {
+                if (!"true".equals(r)) volverSinPagina(cb);
+            });
+            return;
+        }
+        volverSinPagina(cb);
+    }
+
+    private void volverSinPagina(OnBackPressedCallback cb) {
         if (puedeVolver()) { web.goBack(); return; }
         cb.setEnabled(false);
         getOnBackPressedDispatcher().onBackPressed();

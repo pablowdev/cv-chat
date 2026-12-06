@@ -1486,6 +1486,9 @@ _setLed(id, state) {
 
 _startPerfDiagnostics() {
   if (this._perfDiag) return; // already running
+  // CV Chat: solo para diagnosticar, a pedido (localStorage cv_diag_cuadros = 1). Pedia cuadros 3 s de cada 15 y contaba
+  // todos los elementos de la pagina: tirones chiquitos en los juegos (el dueño, 6/12/2026: Curveball)
+  try { if (localStorage.getItem('cv_diag_cuadros') !== '1') return; } catch { return; }
 
   const SAMPLE_INTERVAL = 1000;   // measure one FPS reading every 1 s
   const REPORT_INTERVAL = 15000;  // evaluate + log every 15 s

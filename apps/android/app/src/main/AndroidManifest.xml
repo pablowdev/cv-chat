@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Las vibraciones del chat (navigator.vibrate, como en la app de Discord; con Chrome, hasta la 1.0.x, vibraba): 1.1.3 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Guardar descargas en "Descargas" en Android 9 o mas viejo -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- Que Play no la esconda en celulares sin camara o sin microfono -->

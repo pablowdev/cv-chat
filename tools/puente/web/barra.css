@@ -236,10 +236,10 @@ html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-b
 }
 
 /* "Más" (celular): una hoja que sube desde abajo */
-.cvb-hoja { position: fixed; inset: 0; z-index: 100010; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0); transition: background .2s; font-family: var(--cvb-letra); }
+.cvb-hoja { position: fixed; inset: 0; z-index: 100010; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0); transition: background .16s; font-family: var(--cvb-letra); }
 .cvb-hoja.es-abierta { background: rgba(0, 0, 0, .55); }
 .cvb-hoja-caja { width: 100%; max-height: 85dvh; overflow-y: auto; padding: 8px 10px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0;
-  background: var(--cvb-panel); border-top: 1px solid var(--cvb-borde); transform: translateY(100%); transition: transform .2s ease-out; color: var(--cvb-texto); }
+  background: var(--cvb-panel); border-top: 1px solid var(--cvb-borde); transform: translateY(100%); transition: transform .16s ease-out; color: var(--cvb-texto); }
 .cvb-hoja.es-abierta .cvb-hoja-caja { transform: none; }
 .cvb-hoja-asa { width: 40px; height: 5px; margin: 2px auto 10px; border-radius: 3px; background: #3a3b41; }
 /* (la hoja se baja con el dedo, barra.js: arrastrable; la lista no arrastra la pagina de atras) */

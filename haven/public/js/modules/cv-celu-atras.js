@@ -74,6 +74,10 @@ cvTemprano('atras-celu', function () {
 
   // La app de Android (desde la 1.1.0 un WebView propio: window.CVApp, "CVChatApp/" en el navegador)
   const enLaApp = !!window.CVApp || /CVChatApp\//.test(navigator.userAgent || '');
+  // La app de Android desde la 1.1.3 (CVApp.atras): su boton atras le pregunta a la pagina (window.cvAppAtras, abajo)
+  // antes de volver o salir (Lanzador.volver). Ahi no se usa el historial: el WebView saltea las entradas que la pagina
+  // agrega sin un toque en el medio, y con el menu de canales cerrado atras no hacia nada (el dueño, 6/12/2026)
+  const atrasNativo = !!(window.CVApp && window.CVApp.atras);
 
   // Un paso de "atras". Devuelve true si hizo algo (y la app no se tiene que cerrar).
   function step(app) {
@@ -90,8 +94,16 @@ cvTemprano('atras-celu', function () {
   }
 
   // Hay algo que deshacer con atras: en la app, siempre (nunca se cierra); en el navegador, salvo en el menu de canales
-  const shouldArm = () => mobile() && (enLaApp || !!topLayer() || !drawerOpen() || enDms());
+  const shouldArm = () => !atrasNativo && mobile() && (enLaApp || !!topLayer() || !drawerOpen() || enDms());
   const onBack = () => { const app = window.app; if (app && mobile()) step(app); setTimeout(arm, 0); };
+  // El atras de la app (1.1.3+): true si se hizo algo, y en la app atras nunca la cierra: en el celular, un paso (step);
+  // en pantallas anchas (el plegable abierto), cierra lo que haya encima y si no hay nada, no hace nada
+  window.cvAppAtras = function () {
+    const app = window.app;
+    if (!app || !body() || typeof app.switchChannel !== 'function') return false;
+    if (topLayer() || mobile()) { try { step(app); } catch (err) { console.warn('[puente] atras:', err); } }
+    return true;
+  };
 
   // ── Android (Chrome y la app instalada): CloseWatcher ──
   // Es la forma de Chrome para el boton atras. Con el historial no alcanza: Chrome

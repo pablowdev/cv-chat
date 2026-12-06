@@ -2,11 +2,72 @@
 // etapa 4). Quedan como antes, a mano de todos por su nombre (window): las partes que siguen en aviso.js las usan asi.
 // Se carga antes que las demas partes (app.js).
 
-// Vibracion cortita al abrir el perfil o el menu de una persona en el celular,
-// como en la app de Discord (Android; en iPhone el navegador no lo permite)
-window.haptic = function haptic() {
-  try { if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) navigator.vibrate(10); } catch { /* sin vibracion */ }
+// Vibraciones como en la app de Discord (Android; en iPhone el navegador no lo permite): un toque cortito al abrir un
+// perfil, una hoja o un menu y al poner o sacar una reaccion, y uno un poco mas largo al apretar fijo algo que abre su
+// menu. En la app de Android hace falta su permiso de vibrar: desde la 1.1.3 (de la 1.1.0 a la 1.1.2, con el WebView
+// propio, no lo tenia y no vibraba nada; con Chrome, hasta la 1.0.x, si)
+const VIBRACION = { toque: 10, suave: 8, largo: 15 };
+window.haptic = function haptic(tipo) {
+  try { if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) navigator.vibrate(VIBRACION[tipo] || VIBRACION.toque); } catch { /* sin vibracion */ }
 };
+// Lo que vibra ademas de lo de cada parte (el perfil y el menu de una persona: cv-perfiles.js; el menu de un mensaje:
+// cv-toques.js y app-mobile.js; quien reacciono: cv-reacciones-permisos.js; el "+" del cuadro: cv-mas.js):
+//  - poner o sacar una reaccion, desde donde sea (la burbuja, el menu del mensaje, los emojis): lo que sale por el socket
+//  - apretar fijo un canal, una categoria, un mensaje directo o lo que abra su propio menu (el menu del navegador no)
+(function vibrarComoDiscord() {
+  let n = 0;
+  (function conElSocket() {
+    const s = window.app && window.app.socket;
+    if (!s || typeof s.onAnyOutgoing !== 'function') { if (++n < 240) setTimeout(conElSocket, 250); return; }
+    s.onAnyOutgoing((ev) => { if (ev === 'add-reaction' || ev === 'remove-reaction') window.haptic('suave'); });
+  })();
+  // (los mensajes, la lista de miembros, las reacciones y los juegos ya vibran en lo suyo)
+  const YA_VIBRAN = '#messages, #thread-messages, #online-users, .reaction-badge, .puente-jg-btn, .puente-jg, #puente-rail';
+  let toque = 0;
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') toque = Date.now(); }, { capture: true, passive: true });
+  addEventListener('contextmenu', (e) => {
+    if (e.pointerType !== 'touch' && Date.now() - toque > 2000) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || t.closest(YA_VIBRAN)) return;
+    // (despues de que lo atiendan: vibra solo si alguien abrio su menu, o sea, si saco el del navegador)
+    setTimeout(() => { if (e.defaultPrevented) window.haptic('largo'); }, 0);
+  }, true);
+})();
+
+// El estado de la pagina en clases del <body>, para el CSS (cv-chat.css, cv-foro.css, style-emoji-reactions-threads.css).
+// Antes eran reglas body:has(...): con ellas cualquier cambio en cualquier parte del chat (un contador, una tarjeta de
+// Juegos, algo que se agrega a la pagina) obligaba al navegador a revisar los estilos de la pagina entera, y mientras se
+// jugaba (Curveball) los recalculaba varias veces por segundo: tirones; el "Mas" de la barra tardaba en abrir (el dueño,
+// 6/12/2026). Ahora cada clase cambia solo cuando cambia lo suyo:
+//  cv-pagina-izq     esta Juegos o el Marketplace (aunque sea de fondo): #puente-juegos o #puente-mercado, en el body
+//  cv-respondiendo   la barra de "Respondiendo a..." (#reply-bar sin "none" en su style)
+//  cv-fotos-en-cola  hay fotos o archivos listos para mandar (#image-queue-bar con algo adentro)
+//  cv-etiquetando    la barra de etiquetas (#tag-queue-bar sin "none" en su style)
+//  cv-tema-foro      un tema del foro abierto en el panel de hilos (#thread-panel.thread-panel-forum, no en ventanita)
+(function estadoDeLaPagina() {
+  const b = document.body;
+  if (!b) { document.addEventListener('DOMContentLoaded', estadoDeLaPagina, { once: true }); return; }
+  const byId = (id) => document.getElementById(id);
+  const sinNone = (el) => !!el && !(el.getAttribute('style') || '').includes('none');
+  const poner = (c, si) => { if (b.classList.contains(c) !== si) b.classList.toggle(c, si); };
+  const revisar = () => {
+    poner('cv-pagina-izq', !!(byId('puente-juegos') || byId('puente-mercado')));
+    poner('cv-respondiendo', sinNone(byId('reply-bar')));
+    const q = byId('image-queue-bar');
+    poner('cv-fotos-en-cola', !!(q && q.firstElementChild));
+    poner('cv-etiquetando', sinNone(byId('tag-queue-bar')));
+    const t = byId('thread-panel');
+    poner('cv-tema-foro', !!(t && t.classList.contains('thread-panel-forum') && !t.classList.contains('pip')));
+  };
+  revisar();
+  const mo = new MutationObserver(revisar);
+  mo.observe(b, { childList: true });
+  const mirar = (id, opciones) => { const el = byId(id); if (el) mo.observe(el, opciones); };
+  mirar('reply-bar', { attributes: true, attributeFilter: ['style'] });
+  mirar('image-queue-bar', { childList: true });
+  mirar('tag-queue-bar', { attributes: true, attributeFilter: ['style'] });
+  mirar('thread-panel', { attributes: true, attributeFilter: ['class'] });
+})();
 
 // Las fichas de los juegos (juegos-registro.js; cada juego tiene la suya en su repositorio), pedidas una sola vez
 // para todo el chat. Si no contestan, se vuelven a pedir la proxima vez.

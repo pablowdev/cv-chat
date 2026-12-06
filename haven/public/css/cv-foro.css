@@ -62,7 +62,7 @@ body.cv-foro-seccion #channel-list .puente-club-arriba { display: none !importan
 /* ── La columna de la izquierda (PC): la rayita blanca en el boton del foro, como en el servidor ── */
 @media (min-width: 769px) {
   html body .server-bar .puente-fo-btn.active::before { transform: translateY(-50%) scaleY(1); opacity: 1; }
-  html body:has(#puente-mercado, #puente-juegos) .server-bar .puente-fo-btn:not(:hover)::before { transform: translateY(-50%) scaleY(0); opacity: 0; }
+  html body:where(.cv-pagina-izq):is(#cv-esp, body) .server-bar .puente-fo-btn:not(:hover)::before { transform: translateY(-50%) scaleY(0); opacity: 0; }
 }
 
 /* ── Un tema abierto: el titulo arriba y el primer mensaje como un mensaje mas (sin el resumen de los hilos, que

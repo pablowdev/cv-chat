@@ -377,7 +377,7 @@ function pagina(req, html, cual) {
   if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
     // mientras tanto, una ruedita en el medio
     '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
-    'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear infinite,puente-ventana-fin 0s 4s forwards}</style></head>');
+    'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear 6,puente-ventana-fin 0s 4s forwards}</style></head>');
   // Pantalla de inicio de sesion ("/"): el nombre del servidor en vez de "HAVEN" (el logo, el saludo y login.css estan en
   // index.html), si hay email (email.js) y, llegando a jugar como invitado (?jugar=, afuera.js), html.puente-pre: la
   // tarjeta no se ve hasta que login.js pone la entrada de invitado (index.html, como mucho 2,5 s)
@@ -391,7 +391,8 @@ function pagina(req, html, cual) {
   // Pantalla de carga con el logo, como Discord: tapa la pagina vacia de Haven
   // mientras se conecta y se acomoda todo, con el logo grande girando como las
   // agujas del reloj; aviso.js la saca con un fundido cuando ya cargaron los canales y los
-  // mensajes. Si algo falla, se va sola a los 8 s.
+  // mensajes. Si algo falla, se va sola a los 8 s. El logo da 4 vueltas (9,6 s) y deja de girar apenas carga el chat:
+  // escondido seguia girando para siempre y el navegador redibujaba la pagina en cada cuadro (el dueño, 6/12/2026)
   if (html.includes('id="no-channel-msg"') && !html.includes('puente-carga') && !/[?&]ventana=1(&|$)/.test(req.url)) {
     const size = 'min(62vmin,520px)';
     html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png?w=640" as="image">' +
@@ -401,8 +402,8 @@ function pagina(req, html, cual) {
       'html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}' +
       'html::after{left:50%;top:50%;width:' + size + ';height:' + size + ';margin:calc(' + size + ' / -2) 0 0 calc(' + size + ' / -2);' +
       'z-index:2147483646;background:url(/puente/logo-carga.png?w=640) center/contain no-repeat;' +
-      'animation:puente-carga-gira 2.4s linear infinite,puente-carga-fin .3s ease 8s forwards}' +
-      'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none}' +
+      'animation:puente-carga-gira 2.4s linear 4,puente-carga-fin .3s ease 8s forwards}' +
+      'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none;animation:none}' +
       '@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
       '@keyframes puente-carga-fin{to{opacity:0;visibility:hidden}}</style></head>');
   }

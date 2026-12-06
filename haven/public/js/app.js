@@ -37,7 +37,7 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.1';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc7b4d5';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356';
 import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
@@ -105,7 +105,7 @@ import ForoMethods from './modules/cv-foro.js?v=cvd8aa45';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
 import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv64cce5';
 // CV Chat: las partes que estaban en aviso.js, en el mismo orden (cada una se anota y arranca con arrancarTemprano)
-import './modules/cv-comun.js?v=cv68065b';
+import './modules/cv-comun.js?v=cvdb34f1';
 import './modules/cv-inicio.js?v=cv1';
 import './modules/cv-videos.js?v=cv83e1df';
 import './modules/cv-toques.js?v=cv000b0b';
@@ -135,7 +135,7 @@ import './modules/cv-mercado.js?v=cvd454fe';
 import './modules/cv-juegos.js?v=cv639182';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
-import './modules/cv-celu-atras.js?v=cv567a75';
+import './modules/cv-celu-atras.js?v=cv96589a';
 import './modules/cv-configuracion.js?v=cv2166ac';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cv94aae7';
