@@ -319,7 +319,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     // Las opciones son las de Haven: su menu se arma escondido y cada boton lo usa.
     const IMG_LABELS = {
       view: ['🔍', 'Ver imagen'], save: ['💾', 'Guardar imagen'], copy: ['📋', 'Copiar imagen'],
-      open: ['🔗', 'Abrir en el navegador'], 'edit-tags': ['🏷️', 'Editar etiquetas'], hide: ['🙈', 'Ocultar imagen'],
+      'edit-tags': ['🏷️', 'Editar etiquetas'], hide: ['🙈', 'Ocultar imagen'],
     };
     // (momento '_showImageContextMenu' de cv-base.js: si es la foto de un mensaje, lo toma; si no, el de Haven)
     {
@@ -337,6 +337,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
         const group = el('div', 'puente-sheet-group puente-sheet-imagen');
         for (const b of hidden.querySelectorAll('button[data-action]')) {
           if (b.dataset.action === 'edit-tags' && sheet.querySelector('[data-action="edit-tags"]')) continue; // ya esta en el menu del mensaje
+          if (b.dataset.action === 'open') continue; // (sin "Abrir en el navegador": el dueño no lo quiere en ningun lado, 5/12/2026)
           const [icon, label] = IMG_LABELS[b.dataset.action] || ['', b.textContent.trim()];
           const it = el('button', 'channel-ctx-item');
           it.type = 'button';

@@ -208,27 +208,12 @@ cvTemprano('juegos', function () {
     });
     return b;
   }
-  // Los juegos con dominio propio (hotel., capa2., cs., hanzi.): al lado de Copiar enlace, abrirlo en el navegador
-  // predeterminado con su direccion. La ficha puede decirlo con "dominio" (el subdominio); si no, esta lista
+  // Los juegos con dominio propio (hotel., capa2., cs., hanzi.): su direccion, para copiarla desde el menu de la tapa (el
+  // boton para abrirlos en el navegador se saco el 5/12/2026). La ficha puede decirlo con "dominio" (el subdominio); si no, esta lista
   const DOMINIOS = { hotel: 'hotel', bacity: 'capa2', cs16: 'cs', hanzi: 'hanzi' };
   const subDominio = (j) => (/^[a-z0-9-]{1,30}$/.test(String(j.dominio || '')) ? j.dominio : DOMINIOS[j.id]) || null;
   // (la direccion propia del juego, o null; tambien la copia el menu de la tapa)
   const urlDominio = (j) => { const sub = subDominio(j); return sub ? 'https://' + sub + '.' + location.hostname.replace(/^chat./, '') + '/' : null; };
-  function botonDominio(j) {
-    const sub = subDominio(j);
-    if (!sub) return null;
-    const url = urlDominio(j);
-    const b = el('button', 'jg-icono'); b.type = 'button';
-    b.title = 'Abrir ' + j.nombre + ' en el navegador (' + sub + '.' + location.hostname.replace(/^chat./, '') + ')'; b.setAttribute('aria-label', b.title);
-    b.innerHTML = svg(I.abrir, 22);
-    b.addEventListener('click', () => {
-      // (en la app de Android, el intent lo abre en Chrome y no adentro de la app)
-      const enAndroid = /Android/i.test(navigator.userAgent) && (matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'));
-      if (enAndroid) { const u = new URL(url); location.href = `intent://${u.host}${u.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`; return; }
-      window.open(url, '_blank', 'noopener');
-    });
-    return b;
-  }
   // La campanita de la biblioteca: "Avisame cuando alguien busque partida" de cada juego (busco-partida.js). Al
   // armar alguien una mesa abierta, llega el aviso (en la app o en el celular), como mucho unos pocos por dia
   function botonBusco() {
@@ -796,10 +781,10 @@ cvTemprano('juegos', function () {
   const usoWorgs = () => { try { const f = ventanas.get('shoppa'), w = f && f.isConnected && f.contentWindow; return w && w.worgsModo && w.worgsModo() === 'normal' ? 'worgsnormal' : 'shoppa'; } catch { return 'shoppa'; } };
   function ventana(j, mesa) {
     const c = j.cliente;
-    const enlaceJ = botonEnlace('/app?juegos=' + ((j.enlace && j.enlace.param) || j.id), j.nombre + ' · ' + CV_APP), propio = botonDominio(j);
-    let derJ = enlaceJ;
-    if (propio) { derJ = el('span'); derJ.style.display = 'contents'; derJ.append(enlaceJ, propio); }
-    page.appendChild(head(j.nombre, derJ));
+    // (sin el boton de abrir el juego en el navegador con su direccion propia: el dueño no quiere "Abrir en el navegador" en
+    // ningun lado, 5/12/2026; el enlace del juego se sigue copiando)
+    const enlaceJ = botonEnlace('/app?juegos=' + ((j.enlace && j.enlace.param) || j.id), j.nombre + ' · ' + CV_APP);
+    page.appendChild(head(j.nombre, enlaceJ));
     const b = el('div', c.clase), marco = el('div', c.clase + '-marco'), ifr = el('iframe', c.clase + '-iframe');
     ifr.src = c.url + '?v=' + (j.version || 1) + (mesa ? '&mesa=' + encodeURIComponent(mesa) : '');
     ventanas.set(j.id, ifr);

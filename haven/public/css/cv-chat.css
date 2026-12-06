@@ -4551,3 +4551,7 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
   /* (viendo los mensajes directos, sin "477 miembros" suelto arriba: es del servidor) */
   html body .puente-ver-dms #puente-server-info { display: none !important; }
 }
+
+/* Sin "Abrir en el navegador" en ningun lado (el dueño, 5/12/2026): por si el menu de una imagen de Haven ("Abrir en
+   pestaña nueva") se muestra sin pasar por cv-foro-app.js / cv-toques.js, que ya lo sacan */
+#image-context-menu button[data-action="open"] { display: none !important; }

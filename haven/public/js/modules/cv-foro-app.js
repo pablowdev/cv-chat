@@ -31,7 +31,10 @@ cvTemprano('foro', function () {
     // Celular: sin la ✕ (se sale abriendo el menu de la izquierda, deslizando desde el borde: barra.js avisa "menu"), y
     // con el menu abierto el foro queda abajo de el (4/12)
     + '@media (max-width:768px){#puente-foro-app .jg-head .jg-icono{display:none}#puente-foro-app .jg-head .jg-titulo{padding-left:.5rem}}'
-    + '#puente-foro-app.bajo-menu{z-index:99990!important}';
+    + '#puente-foro-app.bajo-menu{z-index:99990!important}'
+    // Sin la barra de arriba ("CV Foro" y "Abrir en el navegador"): en la PC ya no se veia y en el celular se saco (el
+    // dueño, 5/12/2026). La seccion se marca en la barra de abajo; se sale con ella o con el menu de la izquierda
+    + '#puente-foro-app>.jg-head{display:none!important}';
   document.head.appendChild(st);
 
   let page = null;
@@ -75,9 +78,8 @@ cvTemprano('foro', function () {
       const x = el('button', 'jg-icono'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
       x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
       x.addEventListener('click', cerrar);
-      const afuera = el('a', null, 'Abrir en el navegador ↗'); afuera.href = FORO + '/'; afuera.target = '_blank'; afuera.rel = 'noopener';
       // (moderar se hace en el foro mismo: "Moderar" prende los botones extra para los administradores, foroWeb.cliente.js)
-      head.append(x, el('div', 'jg-titulo', 'Foro'), afuera);
+      head.append(x, el('div', 'jg-titulo', 'Foro'));
       // (copiar un enlace y el menu de compartir del celular, desde adentro del marco: los tiene que permitir la app)
       const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
       page.append(head, marco);
@@ -92,7 +94,7 @@ cvTemprano('foro', function () {
     page.hidden = false;
     document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.add('active'));
   }
-  // El titulo de arriba y "Abrir en el navegador": lo que se esta viendo (lo dice la pagina, barra.js)
+  // El titulo (de la barra escondida y del marco) y si es la web o el foro: lo que se esta viendo (lo dice la pagina, barra.js)
   function titular(t, url) {
     if (!page) return;
     const tt = page.querySelector('.jg-titulo'), a = page.querySelector('.jg-head a'), m = page.querySelector('iframe');
@@ -488,7 +490,7 @@ cvTemprano('sin-iconos-arriba', function () {
 // Imagenes y vistas previas como en Discord (puente-imagenes-discord):
 //  - El menu del clic derecho en una imagen, con el mismo aspecto que el de los mensajes (texto a la
 //    izquierda, icono a la derecha, separadores) y "Copiar enlace de la imagen".
-//  - En la imagen abierta, arriba a la derecha: acercar, reenviar, abrir en el navegador, mas
+//  - En la imagen abierta, arriba a la derecha: acercar, reenviar, mas
 //    opciones y cerrar.
 //  - Al pasar el mouse por la vista previa de un enlace, una ✕ para quitarla (solo quien escribio el
 //    mensaje, o un admin): queda el enlace solo, para todos (embeds.js), y tambien en Discord.
@@ -512,22 +514,12 @@ cvTemprano('imagenes-discord', function () {
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
   const absoluta = (src) => { try { const u = new URL(src, location.href); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
   const copiar = (t) => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject(new Error('sin portapapeles')));
-  // En la app de Android (TWA) un enlace al mismo sitio se abre dentro de la app: se manda a Chrome con un intent
-  function abrirArchivoFuera(url) {
-    const enAndroid = /Android/i.test(navigator.userAgent) && (matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'));
-    if (enAndroid) {
-      const u = new URL(url);
-      location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.slice(0, -1)};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
-      return;
-    }
-    window.open(url, '_blank', 'noopener');
-  }
 
   // ── El menu de la imagen ──
   const ITEMS = {
     view: ['Ver imagen', I.ver, 0], 'puente-abrir-img': ['Abrir imagen', I.abrir, 0],
     copy: ['Copiar imagen', I.imagen, 1], save: ['Guardar imagen', I.guardar, 1],
-    'puente-copiar-enlace': ['Copiar enlace de la imagen', I.enlace, 2], open: ['Abrir en el navegador', I.abrir, 2],
+    'puente-copiar-enlace': ['Copiar enlace de la imagen', I.enlace, 2],
     'edit-tags': ['Editar etiquetas', I.etiqueta, 3], hide: ['Ocultar imagen', I.ocultar, 3],
   };
   function arreglarMenu(app, src) {
@@ -541,8 +533,9 @@ cvTemprano('imagenes-discord', function () {
       b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast('Enlace copiado', 'success'), () => cvCopiarAMano(url)); });
       by.set('puente-copiar-enlace', b);
     }
+    // (sin "Abrir en el navegador": el dueño no lo quiere en ningun lado, 5/12/2026)
     const abrirB = by.get('open');
-    if (abrirB && url) abrirB.addEventListener('click', (e) => { e.stopImmediatePropagation(); app._hideImageContextMenu(); abrirArchivoFuera(url); }, true);
+    if (abrirB) { abrirB.remove(); by.delete('open'); }
     const grupos = [[], [], [], []];
     for (const [a, b] of by) {
       const it = ITEMS[a] || [null, I.imagen, 3];
@@ -577,14 +570,13 @@ cvTemprano('imagenes-discord', function () {
       else { const mas = document.getElementById('lightbox-zoom-in'); if (mas) { mas.click(); mas.click(); } }
     });
     const reenviar = boton(I.reenviar, 'Reenviar', () => { const u = absoluta(img.src); if (u) elegirDestino(app, u); });
-    const abrir = boton(I.abrir, 'Abrir en el navegador', () => { if (img.src) abrirArchivoFuera(img.src); });
     const mas = boton(I.mas, 'Más', (e, x) => {
       const r = x.getBoundingClientRect();
       app._showImageContextMenu({ clientX: r.left, clientY: r.bottom + 6, preventDefault() {}, stopPropagation() {} }, img.src, {});
     });
     const cerrar = boton(I.cerrar, 'Cerrar', () => app._closeLightbox());
     cerrar.classList.add('puente-lb-cerrar');
-    const grupo = el('div', 'puente-lb-grupo'); grupo.append(zoom, reenviar, abrir, mas);
+    const grupo = el('div', 'puente-lb-grupo'); grupo.append(zoom, reenviar, mas);
     b.append(grupo, cerrar);
     lb.appendChild(b);
     // reenviar solo con una imagen que tiene direccion (las de los mensajes cifrados se ven desde la memoria)
