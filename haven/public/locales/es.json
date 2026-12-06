@@ -4383,6 +4383,7 @@
     "search_placeholder": "Buscar emojis..."
   },
   "emoji": {
+    "choose": "Elegí un emoji",
     "search_placeholder": "Buscar emoji…",
     "no_results": "No se encontraron emojis",
     "section_emoji": "Emoji",
@@ -4393,6 +4394,7 @@
     "customize_quick_title": "Personalizar reacciones rápidas",
     "customize_quick_hint": "Haz clic en un espacio, luego elige un emoji para reemplazarlo.",
     "customize_quick_reset": "Restablecer a automático",
+    "favorites_hint": "Mantené apretado un emoji (o hacé clic derecho) para guardarlo acá. Con el teclado: Alt+Enter.",
     "skin_tone": "Tono de piel",
     "skin_tones": {
       "default": "Predeterminado",
@@ -4413,8 +4415,10 @@
       "travel": "Viajes",
       "objects": "Objetos",
       "symbols": "Símbolos",
+      "platforms": "Plataformas",
       "flags": "Banderas",
-      "custom": "Personalizado"
+      "custom": "Personalizado",
+      "favorites": "Favoritos"
     }
   },
   "gifs": {

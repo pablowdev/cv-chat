@@ -1,6 +1,18 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
+// El alto maximo de las hojas de emojis y de GIFs (en % de la pantalla): el cuadro de escribir, que sube y queda arriba
+// de la hoja, sigue a la vista, y un poco del chat. Antes llegaban al 92% y la hoja le pasaba por encima al cuadro y al
+// chat (el dueño, 6/12/2026: "rompe y arrastra el resto del chat, lo tira para arriba y le pasa por encima")
+function altoMaximo() {
+  const alto = window.innerHeight || 1;
+  const cab = document.querySelector('.channel-header');
+  const arriba = cab ? Math.max(0, cab.getBoundingClientRect().bottom) : 56;
+  const area = document.getElementById('message-input-area');
+  const cuadro = area ? area.offsetHeight : 64;
+  return Math.max(30, Math.min(92, ((alto - arriba - cuadro - 96) / alto) * 100));
+}
+
 // Pantallas tactiles: el selector de emojis y stickers del cuadro de escribir
 // (tambien al editar un mensaje) como en la app de Discord: una hoja que sube
 // desde abajo a media pantalla, con "Usados frecuentemente" arriba de todo.
@@ -11,7 +23,7 @@
 // esta abierta, como en Discord, y el emoji se escribe donde estaba el cursor.
 cvTemprano('hoja-emojis', function () {
   if (!matchMedia('(pointer: coarse)').matches) return;
-  const MIN_VH = 30, MAX_VH = 92, DEFAULT_VH = 50;
+  const MIN_VH = 30, DEFAULT_VH = 50;
   let height = DEFAULT_VH; // como en Discord, siempre abre a media pantalla
   let frequent = null, frequentAt = 0;
 
@@ -89,9 +101,9 @@ cvTemprano('hoja-emojis', function () {
   // con la parte de arriba (pestañas, buscador), cuando el dedo va para arriba o para
   // abajo (no de costado, que es para desplazar las pestañas).
   function dragResize(app, p, el, fromList) {
-    let y0 = null, x0 = 0, h0 = height, active = false;
+    let y0 = null, x0 = 0, h0 = height, active = false, MAX_VH = 92;
     const zone = fromList === 'zona';
-    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; h0 = height; active = !fromList; if (!fromList) p.style.transition = 'none'; }, { passive: true });
+    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; h0 = height; MAX_VH = altoMaximo(); active = !fromList; if (!fromList) p.style.transition = 'none'; }, { passive: true });
     el.addEventListener('touchmove', (e) => {
       if (y0 === null) return;
       const dy = y0 - e.touches[0].clientY; // > 0 hacia arriba
@@ -134,6 +146,7 @@ cvTemprano('hoja-emojis', function () {
     }
     p.classList.add('puente-emoji-sheet');
     if (document.documentElement.classList.contains('puente-hoja-cambio')) p.classList.add('puente-sin-subir'); // cambio de pestaña: aparece sin subir
+    height = Math.min(height, altoMaximo());
     setHeight(p, height);
     puenteHojaAlto(height);
     if (!p.querySelector(':scope > .puente-sheet-handle')) {
@@ -238,7 +251,7 @@ cvTemprano('hoja-emojis', function () {
 // selector de GIFs de Haven; solo cambia donde y como se muestra.
 cvTemprano('hoja-gifs', function () {
   if (!matchMedia('(pointer: coarse)').matches) return;
-  const MIN_VH = 30, MAX_VH = 92, DEFAULT_VH = 50;
+  const MIN_VH = 30, DEFAULT_VH = 50;
   let height = DEFAULT_VH;
   const picker = () => document.getElementById('gif-picker');
   const isOpen = (p) => !!p && p.style.display !== 'none' && p.style.display !== '';
@@ -253,8 +266,8 @@ cvTemprano('hoja-gifs', function () {
     closeBackdrop();
   }
   function drag(app, p, el, mode) { // mode: 'manija' | 'lista' | 'zona'
-    let y0 = null, x0 = 0, h0 = height, active = false;
-    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; h0 = height; active = mode === 'manija'; if (active) p.style.transition = 'none'; }, { passive: true });
+    let y0 = null, x0 = 0, h0 = height, active = false, MAX_VH = 92;
+    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; h0 = height; MAX_VH = altoMaximo(); active = mode === 'manija'; if (active) p.style.transition = 'none'; }, { passive: true });
     el.addEventListener('touchmove', (e) => {
       if (y0 === null) return;
       const dy = y0 - e.touches[0].clientY;
@@ -288,6 +301,7 @@ cvTemprano('hoja-gifs', function () {
     if (p.parentElement !== document.body) document.body.appendChild(p);
     p.classList.add('puente-gif-sheet');
     if (document.documentElement.classList.contains('puente-hoja-cambio')) p.classList.add('puente-sin-subir'); // cambio de pestaña: aparece sin subir
+    height = Math.min(height, altoMaximo());
     setHeight(p, height);
     puenteHojaAlto(height);
     if (!p.querySelector(':scope > .puente-gif-handle')) {
@@ -299,11 +313,12 @@ cvTemprano('hoja-gifs', function () {
       if (grid) drag(app, p, grid, 'lista');
       for (const top of p.querySelectorAll(':scope > .gif-picker-tabs, :scope > .gif-picker-header')) drag(app, p, top, 'zona');
     }
-    // Las mismas pestañas que la hoja de emojis: Emoji, GIFs (esta) y Stickers
+    // Las mismas pestañas que la hoja de emojis: Emoji, GIFs (esta), Pegatinas y "＋ Proponer" (antes decia "Stickers" y
+    // no estaba Proponer: al pasar a GIFs parecia que desaparecia Pegatinas; el dueño, 6/12/2026)
     if (!p.querySelector(':scope > .puente-hoja-secciones')) {
       const row = document.createElement('div');
       row.className = 'puente-hoja-secciones';
-      for (const [key, label] of [['emoji', 'Emoji'], ['gifs', 'GIFs'], ['sticker', 'Stickers']]) {
+      for (const [key, label] of [['emoji', 'Emoji'], ['gifs', 'GIFs'], ['sticker', 'Pegatinas']]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'puente-hoja-seccion' + (key === 'gifs' ? ' active' : '');
@@ -319,6 +334,18 @@ cvTemprano('hoja-gifs', function () {
           });
         }
         row.appendChild(b);
+      }
+      // (proponer un emoji o una pegatina para el club, como en la hoja de emojis: cv-club-2.js; con la sesion)
+      let conSesion = false;
+      try { conSesion = !!localStorage.getItem('haven_token'); } catch { /* sin sesion */ }
+      if (conSesion && window.puentePropuestas && typeof window.puentePropuestas.abrir === 'function') {
+        const pr = document.createElement('button');
+        pr.type = 'button';
+        pr.className = 'puente-prop-abrir en-fila';
+        pr.textContent = '＋ Proponer';
+        pr.title = 'Proponé un emoji o un sticker para el club';
+        pr.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.puentePropuestas.abrir('emoji'); });
+        row.appendChild(pr);
       }
       p.querySelector(':scope > .puente-gif-handle').after(row);
       drag(app, p, row, 'zona');
