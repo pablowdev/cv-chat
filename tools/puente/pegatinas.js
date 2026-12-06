@@ -11,7 +11,8 @@
 // Quitar una de "Mis pegatinas" no borra el archivo: donde ya se mando se sigue viendo.
 //
 //  GET  /puente/api/pegatinas                       las mias, la ultima primero                   (sesion)
-//  POST /puente/api/pegatinas         { imagen }    data:image/png;base64,...  -> { pegatina }     (sesion, no invitados)
+//  POST /puente/api/pegatinas         { imagen }    data:image/png;base64,...  -> { pegatina }     (sesion, no invitados,
+//                                                   cuenta de 5 dias o mas)
 //  POST /puente/api/pegatinas/quitar  { id }        sale de "Mis pegatinas"                         (sesion)
 
 const fs = require('fs');
@@ -25,6 +26,7 @@ const LADO = 512;
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL = 50, MAX_POR_DIA = 5; // (el dueño, 6/12/2026: "50 por persona y máximo por día 5")
 const DIA = 864e5;
+const DIAS_MIN = 5; // (el dueño, 6/12/2026: "que tengan que haber estado por lo menos 5 días registrados en CVChat")
 
 let db = null, warn = () => {}, sharp = null;
 
@@ -49,6 +51,15 @@ function setup(ctx) {
 const vista = (r) => ({ id: r.id, url: URL_DIR + r.archivo, creada: r.creada });
 const mias = (me) => db.prepare('SELECT id, archivo, creada FROM puente_pegatinas WHERE user_id = ? AND quitada IS NULL ORDER BY COALESCE(orden, creada) DESC, id DESC LIMIT ?')
   .all(me, MAX_TOTAL).map(vista);
+// Desde cuando puede hacer pegatinas: 5 dias despues de crear la cuenta en CV Chat (0: ya puede)
+function desde(me) {
+  try {
+    const c = String((db.prepare('SELECT created_at FROM users WHERE id = ?').get(me) || {}).created_at || '');
+    const t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(c) ? c : c.replace(' ', 'T') + 'Z'); // (Haven: "2026-12-06 17:10:37", en UTC)
+    if (!Number.isFinite(t)) return 0;
+    return t + DIAS_MIN * DIA > Date.now() ? t + DIAS_MIN * DIA : 0;
+  } catch { return 0; }
+}
 const esInvitado = (me) => { try { return !!(db.prepare('SELECT is_guest FROM users WHERE id = ?').get(me) || {}).is_guest; } catch { return false; } };
 
 async function crear(me, imagen) {
@@ -88,9 +99,11 @@ async function handle(req, res, p, u, h) {
   if (!user) return h.json(res, 401, { error: 'sin sesion' });
   const me = user.id;
   try {
-    if (p === '/puente/api/pegatinas' && req.method === 'GET') return h.json(res, 200, { pegatinas: mias(me), max: MAX_TOTAL });
+    if (p === '/puente/api/pegatinas' && req.method === 'GET') return h.json(res, 200, { pegatinas: mias(me), max: MAX_TOTAL, desde: desde(me) || null, dias: DIAS_MIN });
     if (p === '/puente/api/pegatinas' && req.method === 'POST') {
       if (esInvitado(me)) return h.json(res, 403, { error: 'Para tener tus pegatinas necesitás una cuenta.' });
+      const d = desde(me);
+      if (d) return h.json(res, 403, { error: `Vas a poder hacer pegatinas cuando tengas ${DIAS_MIN} días en CV Chat.`, desde: d, dias: DIAS_MIN });
       if (!sharp) return h.json(res, 503, { error: 'Todavía no se pueden hacer pegatinas.' });
       const body = (await h.readJson(req, Math.ceil(MAX_BYTES * 1.4) + 1000)) || {};
       const r = await crear(me, body.imagen);

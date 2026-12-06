@@ -18,12 +18,15 @@ cvTemprano('pegatinas', function () {
   const api = (ruta, cuerpo) => fetch('/puente/api/pegatinas' + ruta, cuerpo === undefined
     ? { headers: { Authorization: 'Bearer ' + token() } }
     : { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
-    .then((r) => r.json().catch(() => ({})).then((d) => { if (!r.ok) throw new Error(d.error || 'No se pudo. Probá de nuevo en un rato.'); return d; }));
+    .then((r) => r.json().catch(() => ({})).then((d) => { if (!r.ok) throw Object.assign(new Error(d.error || 'No se pudo. Probá de nuevo en un rato.'), { datos: d }); return d; }));
 
   let mias = []; // [{ id, url, creada }], la ultima primero
   let nueva = null; // la recien hecha: lleva "Nueva" hasta que se manda
   let irAMias = false; // el proximo selector de pegatinas abre en "Mis pegatinas"
   let ancla = null; // donde se abrio el selector (para armarlo de nuevo igual)
+  // Con menos de 5 dias en CV Chat no se pueden hacer (el dueño, 6/12/2026): desde cuando se puede (lo dice el servidor)
+  let bloqueada = 0, DIAS = 5;
+  const esperando = () => bloqueada > Date.now();
 
   const puede = () => { const a = window.app; return !!(a && a.user && !a.user.isGuest && token()); };
   const idDe = (src) => { const p = src && mias.find((x) => String(src).endsWith(x.url)); return p ? p.id : null; };
@@ -37,7 +40,12 @@ cvTemprano('pegatinas', function () {
   }
   function cargar() {
     if (!puede()) return;
-    api('').then((d) => { mias = Array.isArray(d.pegatinas) ? d.pegatinas : []; asegurar(); }).catch(() => { /* se pide de nuevo al recargar */ });
+    api('').then((d) => {
+      mias = Array.isArray(d.pegatinas) ? d.pegatinas : [];
+      bloqueada = Number(d.desde) || 0;
+      DIAS = Number(d.dias) || DIAS;
+      asegurar();
+    }).catch(() => { /* se pide de nuevo al recargar */ });
   }
 
   // ── El selector de pegatinas (el de Haven, momentos de cv-base.js) ──
@@ -130,6 +138,7 @@ cvTemprano('pegatinas', function () {
     return b;
   }
   function elegirArchivo() {
+    if (esperando()) { abrirBloqueo(); return; } // (antes de elegir la imagen)
     const i = el('input');
     i.type = 'file';
     i.accept = 'image/*';
@@ -268,9 +277,59 @@ cvTemprano('pegatinas', function () {
   function hora() { const d = new Date(); return 'hoy a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   let hoja = null; // { cerrar }
+  // "Todavia no podes": cuantos dias lleva en CV Chat y cuantos le faltan
+  function abrirBloqueo() {
+    if (hoja) hoja.cerrar();
+    const faltan = Math.max(1, Math.ceil((bloqueada - Date.now()) / 864e5));
+    const lleva = Math.max(0, DIAS - faltan);
+    const fondo = el('div');
+    fondo.id = 'cv-peg-fondo';
+    const h = el('div', 'bloqueo');
+    h.id = 'cv-peg-hoja';
+    h.setAttribute('role', 'dialog');
+    h.setAttribute('aria-modal', 'true');
+    h.setAttribute('aria-label', 'Todavía no podés');
+    const sub = el('div', 'cv-peg-sub', 'Para hacer pegatinas tenés que tener ');
+    sub.append(el('b', null, DIAS + ' días'), document.createTextNode(' en CV Chat.'));
+    const barra = el('div', 'cv-peg-barra');
+    const i = el('i');
+    i.style.width = Math.round((lleva / DIAS) * 100) + '%';
+    barra.appendChild(i);
+    const dias = el('div', 'cv-peg-dias');
+    dias.append(el('span', null, lleva ? 'Llevás ' + lleva + (lleva === 1 ? ' día' : ' días') : 'Llevás menos de 1 día'),
+      el('span', null, faltan === 1 ? 'Te falta 1 día' : 'Te faltan ' + faltan + ' días'));
+    const pie = el('div', 'cv-peg-pie');
+    const ok = el('button', 'cv-peg-pri', 'Entendido');
+    ok.type = 'button';
+    pie.appendChild(ok);
+    h.append(el('div', 'cv-peg-asa'), el('div', 'cv-peg-ico', '⏳'), el('div', 'cv-peg-tit', 'Todavía no podés'), sub, barra, dias, pie);
+    let cerrada = false;
+    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } };
+    function cerrar() {
+      if (cerrada) return;
+      cerrada = true;
+      hoja = null;
+      removeEventListener('keydown', tecla, true);
+      h.classList.remove('abierta');
+      fondo.classList.remove('abierta');
+      setTimeout(() => { h.remove(); fondo.remove(); }, 200);
+    }
+    ok.addEventListener('click', cerrar);
+    fondo.addEventListener('click', (e) => { e.stopPropagation(); cerrar(); });
+    h.addEventListener('click', (e) => e.stopPropagation());
+    addEventListener('keydown', tecla, true);
+    document.body.append(fondo, h);
+    void h.offsetHeight;
+    h.classList.add('abierta');
+    fondo.classList.add('abierta');
+    hoja = { cerrar };
+  }
   function abrirHoja(src, alCerrar) {
     if (hoja) hoja.cerrar();
     if (!puede()) { toast('Para tener tus pegatinas necesitás una cuenta.', 'info'); if (alCerrar) alCerrar(); return; }
+    if (esperando()) { abrirBloqueo(); if (alCerrar) alCerrar(); return; }
+    // (una imagen del chat que todavia no cargo es un cuadro vacio: la pegatina saldria en blanco)
+    if (/^data:image\/svg/i.test(String(src))) { toast('Esperá a que cargue la imagen y probá de nuevo.', 'info'); if (alCerrar) alCerrar(); return; }
     const app = window.app;
     const yo = (app && app.user) || {};
     const desdeSelector = !!selector();
@@ -380,6 +439,8 @@ cvTemprano('pegatinas', function () {
         if (desdeSelector) { if (window.app) window.app._activeStickerPack = MIS; refrescar(); }
       }).catch((err) => {
         if (cerrada) return;
+        // (el servidor dice que todavia no: la hoja de los dias)
+        if (err.datos && err.datos.desde) { bloqueada = Number(err.datos.desde) || 0; DIAS = Number(err.datos.dias) || DIAS; cerrar(); abrirBloqueo(); return; }
         si.disabled = false;
         si.textContent = 'Crear pegatina';
         toast(err.message, 'error');
