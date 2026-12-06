@@ -39,7 +39,8 @@ function marcar(p) {
   if (typeof q.title === 'string') q.title = q.title.replace(/^(.+) in #(.+)$/, '$1 en #$2');
   if (!q.icon) q.icon = ICON;
   if (!q.url) q.url = '/app';
-  return q;
+  // Un foro: al post, no a la categoria (avisos.js alPost; la app abre la direccion si no hay channelCode)
+  try { return (avisos || require('./avisos.js')).alPost(q, { sinCanal: true }); } catch { return q; }
 }
 
 // fcm.js -> antes de mandar. Lo del puente (__puente) ya viene filtrado; lo de Haven (los mensajes del chat), por persona

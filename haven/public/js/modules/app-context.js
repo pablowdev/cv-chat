@@ -931,6 +931,9 @@ async _setupPushNotifications() {
   // Listen for notification clicks from service worker (channel switch)
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data?.type === 'push-notification-click' && event.data.channelCode) {
+      // CV Chat: a notification for a message (a forum post) opens that message (cv-enlaces.js: a forum's in the forum)
+      const url = typeof event.data.url === 'string' && /^\/app\?[^#]*\bmessage=\d+/.test(event.data.url) ? event.data.url : null;
+      try { if (url && window.puenteEnlaces && window.puenteEnlaces.abrir(location.origin + url)) return; } catch { /* the channel */ }
       this.switchChannel(event.data.channelCode);
     }
   });

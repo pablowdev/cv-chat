@@ -118,3 +118,28 @@ test('avisarUsuario (foro, juegos, la campanita...) tambien llega a la app, salv
   assert.equal(f.mandados.length, 1, 'con la app delante se ve el cartelito, sin aviso');
   sockets.delete('s1');
 });
+
+test('un aviso de un foro lleva al post que te respondieron: la app sin channelCode (abre la direccion), la web con los dos', () => {
+  db.exec('ALTER TABLE channels ADD COLUMN is_forum INTEGER DEFAULT 0');
+  db.prepare("INSERT INTO channels (id, code, name, is_forum) VALUES (20, 'f0f0f0f0', 'tech', 1)").run();
+  db.prepare("INSERT INTO messages (id, channel_id, user_id, content) VALUES (200, 20, 1, 'Yo lo probe en casa')").run();
+  db.prepare("INSERT INTO messages (id, channel_id, user_id, content, reply_to) VALUES (201, 20, 2, 'Con una 3090 anda joya', 200)").run();
+  const f = falso();
+  avisosApp.setup({ db, fcm: f, avisos });
+  // (lo que manda Haven: el canal y el texto)
+  const r = f.preparar(disp('tok-ana', 'tok-beto'), { title: 'beto in #tech', body: 'Con una 3090 anda joya', channelCode: 'f0f0f0f0', tag: 'haven-f0f0f0f0' });
+  assert.deepEqual(r.devices.map((d) => d.token), ['tok-ana'], 'el filtro de siempre: a quien le respondieron');
+  assert.equal(r.payload.url, '/app?channel=f0f0f0f0&message=201');
+  assert.equal('channelCode' in r.payload, false, 'sin el canal: la app abre la direccion y no la categoria');
+  assert.equal(r.payload.tag, 'haven-f0f0f0f0', 'el mismo grupo de avisos (se cierran al leer el canal)');
+  assert.equal(r.payload.title, 'beto en #tech');
+  // web-push: el canal sigue (la pagina abierta lo usa si no entiende la direccion) y va la direccion
+  const web = avisos.alPost({ title: 'beto en #tech', body: 'Con una 3090 anda joya', channelCode: 'f0f0f0f0', url: '/app' });
+  assert.deepEqual([web.channelCode, web.url], ['f0f0f0f0', '/app?channel=f0f0f0f0&message=201']);
+  // la primera respuesta de un tema, cortada a 120 como la manda Haven
+  db.prepare("INSERT INTO messages (id, channel_id, user_id, content) VALUES (202, 20, 3, ?)").run('x'.repeat(200));
+  assert.equal(avisos.alPost({ body: 'Started a thread on your message: ' + 'x'.repeat(117) + '...', channelCode: 'f0f0f0f0' }).url, '/app?channel=f0f0f0f0&message=202');
+  // un canal del chat, como siempre; y un texto que no esta: la categoria, como antes
+  assert.equal(avisosApp.marcar({ title: 'beto in #general', body: 'un mensaje de beto', channelCode: 'general1' }).channelCode, 'general1');
+  assert.equal(avisos.alPost({ body: 'otra cosa', channelCode: 'f0f0f0f0' }).url, undefined);
+});

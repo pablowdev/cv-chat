@@ -44,10 +44,12 @@ self.addEventListener('notificationclick', (event) => {
         if (client.url.includes('/app')) {
           client.focus();
           // Post the channel code so the app can switch channels
+          // (CV Chat: and the notification's address: a forum post's opens that post, tools/puente/avisos.js alPost)
           if (event.notification.data?.channelCode) {
             client.postMessage({
               type: 'push-notification-click',
-              channelCode: event.notification.data.channelCode
+              channelCode: event.notification.data.channelCode,
+              url: event.notification.data.url || null
             });
           }
           return;

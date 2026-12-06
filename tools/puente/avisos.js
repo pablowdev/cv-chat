@@ -54,11 +54,12 @@ function brand() {
     try {
       if (sub && avisaLaApp(sub.endpoint)) return Promise.resolve(); // ya aviso la app abierta
       if (typeof payload === 'string' && payload.startsWith('{')) {
-        const p = JSON.parse(payload);
+        let p = JSON.parse(payload);
         if (p.__puente) delete p.__puente; // de onInbound: ya viene filtrado
         else if (!wanted(sub, p)) return Promise.resolve();
         if (typeof p.title === 'string') p.title = p.title.replace(/^(.+) in #(.+)$/, '$1 en #$2');
         if (!p.icon) p.icon = ICON;
+        p = alPost(p);
         payload = JSON.stringify(p);
       }
     } catch { /* se manda como venia */ }
@@ -100,6 +101,36 @@ function quiere(userId, p) {
     if (r && r.user_id === userId) return true;
   }
   return false;
+}
+
+// El mensaje de un aviso de Haven: el ultimo del canal que empiece como su texto (Haven lo corta a 120 y a la respuesta
+// que abre un hilo le antepone "Started a thread on your message: "), o null
+function mensajeDe(chId, body) {
+  let t = String(body || '').replace(/^Started a thread on your message: /, '');
+  if (t.endsWith('...')) t = t.slice(0, -3);
+  if (!t.trim()) return null;
+  const recent = db.prepare('SELECT id, content FROM messages WHERE channel_id = ? ORDER BY id DESC LIMIT 8').all(chId);
+  return recent.find(r => String(r.content || '').startsWith(t)) || null;
+}
+
+// Un aviso de un foro (desde el 5/12/2026, el dueño: "me debería llevar directamente al post que me contestó, no a la
+// categoría"): lleva a ese post. Haven solo manda el canal, y tocarlo abria la categoria del foro; ahora tambien va la
+// direccion del mensaje (/app?channel=...&message=..., que la pagina abre en la web del foro: cv-foro.js _foroWebIr).
+// La app de Android, con channelCode, cambia de canal y no mira la direccion: a ella le va sin channelCode (sinCanal),
+// asi abre la direccion (recargando, si estaba abierta). Va despues del filtro (quiere usa channelCode).
+function alPost(p, { sinCanal = false } = {}) {
+  try {
+    if (!p || typeof p.channelCode !== 'string' || !/^[a-f0-9]{8}$/i.test(p.channelCode)) return p;
+    const ch = db.prepare('SELECT id, is_forum, is_dm FROM channels WHERE code = ?').get(p.channelCode);
+    if (!ch || !ch.is_forum || ch.is_dm) return p;
+    const m = mensajeDe(ch.id, p.body);
+    if (!m) return p;
+    const q = { ...p, url: `/app?channel=${p.channelCode}&message=${m.id}`, tag: p.tag || `haven-${p.channelCode}` };
+    if (sinCanal) delete q.channelCode;
+    return q;
+  } catch {
+    return p;
+  }
 }
 
 function strip(text) {
@@ -192,4 +223,4 @@ function app(userId, datos) {
   try { require('./avisos-app.js').aUsuario(db, userId, datos); } catch (err) { warn('avisos: app de Android:', err.message); }
 }
 
-module.exports = { setup, onInbound, avisarUsuario, quiere };
+module.exports = { setup, onInbound, avisarUsuario, quiere, alPost };
