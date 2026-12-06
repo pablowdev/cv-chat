@@ -4512,6 +4512,8 @@ html body #puente-largo .pl-x:hover { color: var(--cv-texto-fbfbfb); }
 #puente-cab-miembros { display: none; }
 html.puente-invitado #puente-cab-miembros { display: none !important; }
 @media (min-width: 769px) {
+  /* (sin la raya de arriba de la columna de canales: la cabecera empezaba 1 px mas abajo que la del canal) */
+  html body [data-haven-region="navigation-sidebar"] { border-top-width: 0 !important; }
   html body [data-haven-region="navigation-sidebar"] .sidebar-header { height: 56px !important; min-height: 0 !important; padding: 7px 16px 0 !important; box-sizing: border-box !important; overflow: hidden !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; }
   html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand { margin: 0 !important; height: 24px !important; }
   html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand-icon { width: 22px !important; height: 22px !important; }
@@ -4530,7 +4532,7 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
   html body #sidebar-toggle-btn { display: none !important; }
   #puente-cab-miembros { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 4px; padding: 0; border: 0; border-radius: 8px; background: var(--cv-fondo-2b2a31); color: var(--cv-texto-b5bac1); cursor: pointer; }
   #puente-cab-miembros:hover { background: var(--cv-fondo-36353b); color: var(--cv-texto-f2f3f5); }
-  html body #search-container.puente-busca-caja { flex: 0 1 10rem; min-width: 8rem; }
+  html body #search-container.puente-busca-caja { flex: 0 1 11.5rem; min-width: 8rem; }
   html body #right-sidebar-voice, html body #right-sidebar-voice > .panel { height: 56px !important; min-height: 56px !important; box-sizing: border-box !important; }
   html body #right-sidebar-voice .voice-panel-header { height: 56px !important; box-sizing: border-box !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; display: flex !important; align-items: center !important; }
   html body #puente-atajos { padding-bottom: 8px !important; margin-bottom: 0 !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; }
