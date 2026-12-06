@@ -4609,6 +4609,10 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
 /* "Agregar al club" (emoji o pegatina, con CV Coins): elegir la imagen, el emoji en la vista previa, el nombre y las monedas */
 #cv-peg-hoja [hidden] { display: none !important; }
 #cv-peg-hoja.club .cv-peg-seg { margin: 0.625rem 0; }
+/* (Recortada y Entera con el dibujito de cómo queda cada una) */
+#cv-peg-hoja .cv-peg-seg.con-mini button { height: 3.125rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+#cv-peg-hoja .cv-peg-mini { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 0.375rem; background: var(--cv-fondo-2e2d32); object-fit: contain; }
+#cv-peg-hoja .cv-peg-mini:not([src]) { display: none; }
 #cv-peg-hoja .cv-peg-elegir { width: 11.25rem; height: 11.25rem; margin-top: 0.375rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; border: 1.5px dashed var(--cv-fondo-36353b); border-radius: 1.25rem; background: transparent; color: var(--cv-texto-dbdee1); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #cv-peg-hoja .cv-peg-elegir b { font-size: 1.75rem; line-height: 1; }
 #cv-peg-hoja .cv-peg-emo-grande { display: block; width: 3rem; height: 3rem; margin-top: 0.375rem; object-fit: contain; }

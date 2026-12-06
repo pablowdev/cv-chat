@@ -29,9 +29,10 @@ cvTemprano('pegatinas', function () {
   const cuantas = (n) => Number(n || 0).toLocaleString('es-AR');
 
   // La imagen como va a quedar: la pegatina de 512 x 512 (recortada en cuadrado, lo del medio, o entera; con las puntas
-  // redondeadas y, si va, el borde blanco de las de WhatsApp) o el emoji de 128 x 128 (recortado o entero)
-  function hacer(img, tipo, modo, borde) {
-    const N = tipo === 'sticker' ? 512 : 128, B = tipo === 'sticker' && borde ? 18 : 0;
+  // redondeadas y, si va, el borde blanco de las de WhatsApp) o el emoji de 128 x 128 (recortado o entero). lado: otro tamaño,
+  // igual en chico (los dibujitos de los botones Recortada y Entera)
+  function hacer(img, tipo, modo, borde, lado) {
+    const N = lado || (tipo === 'sticker' ? 512 : 128), k = N / 512, B = tipo === 'sticker' && borde ? 18 * k : 0;
     const c = document.createElement('canvas');
     c.width = c.height = N;
     const x = c.getContext('2d');
@@ -44,7 +45,7 @@ cvTemprano('pegatinas', function () {
       else { const s = Math.max(w / iw, h / ih); x.drawImage(img, X + (w - iw * s) / 2, Y + (h - ih * s) / 2, iw * s, ih * s); }
     };
     if (tipo !== 'sticker') { pintar(); return c; }
-    const R = Math.max(10, Math.min(64, (Math.min(w, h) + 2 * B) / 4));
+    const R = Math.max(10 * k, Math.min(64 * k, (Math.min(w, h) + 2 * B) / 4));
     const redondo = (a, b, ww, hh, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + ww, b, a + ww, b + hh, r); x.arcTo(a + ww, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + ww, b, r); x.closePath(); };
     if (B) { x.fillStyle = '#fff'; redondo(X - B, Y - B, w + 2 * B, h + 2 * B, R); x.fill(); }
     x.save();
@@ -204,10 +205,14 @@ cvTemprano('pegatinas', function () {
     otra.type = 'button';
     otra.addEventListener('click', () => elegirArchivo());
     o.h.appendChild(otra);
-    const segModo = el('div', 'cv-peg-seg');
+    // (cada boton con el dibujito de como queda: el dueño lo eligio con fotos el 6/12/2026, "Recortada" y "Entera" solas no se entendian)
+    const segModo = el('div', 'cv-peg-seg con-mini');
     segModo.setAttribute('role', 'radiogroup');
     const bModo = [['recortada', 'Recortada'], ['entera', 'Entera']].map(([m, t]) => {
-      const b = el('button', null, t);
+      const b = el('button');
+      const mini = el('img', 'cv-peg-mini');
+      mini.alt = '';
+      b.append(mini, document.createTextNode(t));
       b.type = 'button';
       b.dataset.m = m;
       b.setAttribute('role', 'radio');
@@ -279,6 +284,8 @@ cvTemprano('pegatinas', function () {
       if (img) {
         try {
           listo = crudo || hacer(img, tipo, modo, borde).toDataURL('image/png');
+          // los dibujitos de los botones: como queda con cada una (en chico, con el mismo borde)
+          if (!crudo) for (const b of bModo) b.firstChild.src = hacer(img, tipo, b.dataset.m, borde, 96).toDataURL('image/png');
         } catch {
           // (una imagen de otro sitio que no deja usarla)
           error.textContent = 'Esta imagen no se puede usar. Probá con otra.';
