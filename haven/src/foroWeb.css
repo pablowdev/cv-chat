@@ -137,7 +137,13 @@ a.cat:hover { background: color-mix(in srgb, var(--c) 25%, transparent); }
 .acciones { display: flex; align-items: center; gap: 2px; margin-top: 8px; color: var(--apagado); }
 .acc { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 0; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 600; color: var(--apagado); cursor: pointer; }
 .acc svg { width: 19px; height: 19px; }
-a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2); }
+/* Las filas de acciones de un tema (el feed, arriba y al final del tema, la barra del celu): en las pantallas tactiles el
+   :hover queda pegado despues de tocar y el boton quedaba marcado con el fondo gris (el dueño, 6/12/2026: comentarios,
+   compartir, la campanita): ahi el fondo del :hover es solo con mouse, y sin el resaltado del toque. (:where no suma:
+   las reglas pesan lo mismo que antes) */
+a.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu) *):hover, button.acc:not(:where(.acciones, .barra-acc, .fin-art, .barra-celu) *):hover { background: var(--hover); color: var(--texto-2); }
+@media (hover: hover) { :where(.acciones, .barra-acc, .fin-art, .barra-celu) :is(a.acc, button.acc):hover { background: var(--hover); color: var(--texto-2); } }
+:where(.acciones, .barra-acc, .fin-art, .barra-celu) .acc { -webkit-tap-highlight-color: transparent; }
 .acc.mg:hover, .acc.mg.mio { color: #5ba87a; } /* verde apagado (4/12: el rojo parecia algo negativo) */
 /* (las caras y el numero abren la lista de quienes dieron me gusta: pasar por ahi no pinta la manito de verde) */
 .acc.mg:not(.mio):has(.caras:hover, .n:hover) { color: var(--texto-2); }
@@ -556,6 +562,26 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 .gu-fondo { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0); transition: background .16s; pointer-events: none; }
 .gu-fondo.es-abierta { background: rgba(0, 0, 0, .6); pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .gustan.hoja, .gu-fondo { transition: none; } }
+/* ── Las fotos en grande (6/12/2026): todas las de una publicacion, deslizando de costado, como en X ── */
+html.con-visor { overflow: hidden; }
+.visor { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .96); opacity: 0; transition: opacity .16s ease-out; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.visor.es-abierto { opacity: 1; }
+.vs-tira { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.vs-tira::-webkit-scrollbar { display: none; }
+.vs-hoja { flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; scroll-snap-stop: always; }
+.vs-hoja img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vs-cab { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 18px; background: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, 0)); pointer-events: none; }
+.vs-x { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .45); color: #fff; cursor: pointer; }
+.vs-x svg { width: 22px; height: 22px; }
+.vs-n { color: #fff; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.vs-ant, .vs-sig { display: none; position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.vs-ant { left: 14px; } .vs-sig { right: 14px; }
+.vs-ant:hover, .vs-sig:hover { background: rgba(255, 255, 255, .24); }
+/* (las flechas, solo con mouse: en el celu se desliza) */
+@media (hover: hover) { .visor.varias .vs-ant, .visor.varias .vs-sig { display: inline-flex; } }
+@media (prefers-reduced-motion: reduce) { .visor { transition: none; } }
+/* (una foto con spoiler en el celu: el primer toque la deja ver) */
+.texto .foto.con-spoiler.visto img { filter: none; }
 /* (mientras llega la lista: un renglon gris por persona, del mismo alto que los de verdad) */
 .gu-gris .av { background: #34353b; }
 .gu-gris .gu-t { gap: 7px; }

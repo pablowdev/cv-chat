@@ -46,6 +46,7 @@ cvTemprano('foro', function () {
   const nativo = () => !!(window.app && typeof window.app._foroHay === 'function' && window.app._foroHay());
   function cerrar() {
     if (page) page.hidden = true;
+    document.documentElement.classList.remove('cvb-visor');
     const enForo = !!(window.app && window.app._foroSeccion);
     document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', enForo));
   }
@@ -294,7 +295,9 @@ cvTemprano('foro', function () {
     // chat, y dice que pagina se esta viendo
     window.addEventListener('message', (e) => {
       if (!nuestro(e.origin) || !e.data || !page || e.source !== page.querySelector('iframe')?.contentWindow) return;
-      if (e.data.cv === 'donde') { origenMarco = e.origin; titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
+      // (las fotos de una publicacion en grande: en toda la pantalla, sin la barra de abajo; barra.css cvb-visor)
+      if (e.data.cv === 'visor') { document.documentElement.classList.toggle('cvb-visor', !!e.data.abierto && abierto()); return; }
+      if (e.data.cv === 'donde') { document.documentElement.classList.remove('cvb-visor'); origenMarco = e.origin; titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
       if (e.data.cv === 'atras-listo') { atrasListo(e.data); return; }
       if (e.data.cv === 'chat') { alChat(String(e.data.url || '')); return; }
       // (deslizar desde el borde izquierdo, en el celular: el menu de la izquierda, arriba del foro)

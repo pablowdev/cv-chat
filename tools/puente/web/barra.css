@@ -210,6 +210,9 @@ html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-b
   html.cvb-app .sidebar, html.cvb-app .right-sidebar { bottom: var(--cvb-abajo) !important; }
   html.cvb-con-abajo.cvb-jugando { --cvb-abajo: 0px; }
   html.cvb-jugando .cvb-abajo { display: none; }
+  /* Las fotos de una publicacion del foro en grande (cv-foro-app.js, 6/12/2026): en toda la pantalla, sin la barra */
+  html.cvb-con-abajo.cvb-visor { --cvb-abajo: 0px; }
+  html.cvb-visor .cvb-abajo { display: none; }
   /* En una conversacion del chat (html.cvb-en-charla, barra.js) no va la barra: abajo queda el cuadro de escribir, como en
      Discord. Aparece al abrir el menu de la izquierda (html.cvb-panel-abierto), subiendo con el, y baja al cerrarlo; la
      conversacion de atras no se mueve (no cambia de alto). El menu termina arriba de la barra */

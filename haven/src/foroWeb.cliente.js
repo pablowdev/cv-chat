@@ -992,10 +992,28 @@
       if (es.some((x) => x.isIntersecting)) cargar().then((ok) => { if (ok && sig && cerca()) io.unobserve(estado), io.observe(estado); });
     }, { rootMargin: '0px 0px 1500px 0px' });
     io.observe(estado);
-    // Volver con "atras": las mismas paginas y la misma altura
+    // Volver con "atras" (de un tema al feed): la misma lista, con la misma publicacion arriba, al toque. Al irse se
+    // guarda lo que se veia (las publicaciones, hasta ~2 MB, y cual estaba arriba); al volver se pone eso mismo, sin
+    // esperar a la red, y se la deja en su lugar mientras terminan de cargar las fotos (que cambian el alto). Antes se
+    // volvian a pedir las paginas una por una y recien despues se bajaba: mientras tanto se veia el principio, y si se
+    // tocaba la pantalla quedaba ahi (el dueño, 6/12/2026: "me vuelve al timeline todo scrolleado para arriba")
     const k = 'cvforo-feed:' + location.pathname + location.search;
     try { history.scrollRestoration = 'manual'; } catch { /* sin eso */ }
-    addEventListener('pagehide', () => { try { sessionStorage.setItem(k, JSON.stringify({ extra, y: Math.round(scrollY) })); } catch { /* sin guardar */ } });
+    const enPantalla = () => {
+      for (const x of $$(ITEMS, centro)) { const r = x.getBoundingClientRect(); if (r.bottom > 56) return { id: clave(x), top: Math.round(r.top) }; }
+      return null;
+    };
+    addEventListener('pagehide', () => {
+      const d = { extra, y: Math.round(scrollY), ancla: enPantalla(), sig: sig ? sig.href : null };
+      try { const html = $$(ITEMS, centro).map((x) => x.outerHTML).join(''); if (html.length < 2e6) d.html = html; } catch { /* sin la lista */ }
+      const guardar = () => sessionStorage.setItem(k, JSON.stringify(d));
+      // (si no entra: se borran las de otras listas, y si igual no, sin la lista)
+      try { guardar(); } catch {
+        try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const kk = sessionStorage.key(i); if (kk && kk !== k && kk.startsWith('cvforo-feed:')) sessionStorage.removeItem(kk); } guardar(); } catch {
+          try { delete d.html; guardar(); } catch { /* sin guardar */ }
+        }
+      }
+    });
     let como = '';
     try { como = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch { /* sin eso */ }
     let antes = null;
@@ -1004,10 +1022,48 @@
       // (si mientras tanto la persona ya se movio, no se la lleva a ningun lado)
       let movio = false;
       for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, () => { movio = true; }, { once: true, passive: true });
-      (async () => {
-        for (let i = 0; i < Math.min(30, antes.extra || 0) && sig; i++) if (!(await cargar())) break;
-        if (!movio) scrollTo(0, antes.y);
-      })();
+      const alLugar = () => {
+        const id = antes.ancla && antes.ancla.id;
+        const a = id ? $$(ITEMS, centro).find((x) => clave(x) === String(id)) : null;
+        if (a) scrollTo(0, scrollY + a.getBoundingClientRect().top - antes.ancla.top);
+        else scrollTo(0, antes.y);
+      };
+      // (unos segundos, mientras cargan las fotos de arriba, que la publicacion no se corra)
+      const sostener = () => {
+        if (typeof ResizeObserver !== 'function') return;
+        const hasta = Date.now() + 4000;
+        const ro = new ResizeObserver(() => { if (movio || Date.now() > hasta) { ro.disconnect(); return; } alLugar(); });
+        ro.observe(centro);
+        setTimeout(() => ro.disconnect(), 4200);
+      };
+      let puestos = [];
+      if (antes.html) {
+        const molde = document.createElement('template');
+        molde.innerHTML = antes.html;
+        puestos = Array.from(molde.content.children).filter((x) => x.matches(busca ? 'article.res' : 'article.post'));
+      }
+      if (puestos.length) {
+        const viejos = $$(ITEMS, centro);
+        const marca = document.createComment('');
+        (viejos[0] || estado).before(marca);
+        for (const x of viejos) x.remove();
+        marca.after(...puestos);
+        marca.remove();
+        vistos.clear();
+        for (const x of puestos) { const c = clave(x); if (c) vistos.add(c); }
+        extra = antes.extra || 0;
+        sig = antes.sig ? { href: antes.sig } : null;
+        if (!sig) alFinal();
+        conYo((yo) => { if (yo.conectado) { marcarMios(puestos); if (busca && seguidos) marcarSeguidos(yo); } });
+        alLugar();
+        sostener();
+      } else {
+        // (sin la lista guardada: se vuelven a pedir las paginas, como antes)
+        (async () => {
+          for (let i = 0; i < Math.min(30, antes.extra || 0) && sig; i++) if (!(await cargar())) break;
+          if (!movio) { alLugar(); sostener(); }
+        })();
+      }
     }
   }
 
@@ -1104,10 +1160,144 @@
   }
   addEventListener('popstate', () => { if (busCel && !busCel.hidden) { busCel.hidden = true; document.documentElement.classList.remove('con-bus-cel'); } });
 
+  // ── Las fotos en grande (el dueño, 6/12/2026: "Debería abrirme la foto en grande para ir scrolleando horizontalmente
+  // todas las fotos del post para verlas y haciendo haptic como hace en X") ──
+  // Tocar una foto de un tema o de una respuesta (o la grilla de fotos de una publicacion en el feed) abre todas las
+  // fotos de esa publicacion en toda la pantalla: se pasa de una a otra deslizando de costado (con una vibracion cortita
+  // en cada una) y se cierra con la ✕, con atras, tocando lo negro o deslizando la foto hacia arriba o abajo. Primero se
+  // ve la achicada (ya bajada) y enseguida la original. Antes el enlace abria la foto sola en la pagina, y adentro de CV
+  // Chat no se podia (ERR_BLOCKED_BY_RESPONSE: las fotos no se dejan mostrar como pagina en un marco)
+  let visor = null;
+  const X_VISOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  // (adentro de CV Chat, la barra de abajo del chat se esconde mientras tanto: cv-foro-app.js)
+  const avisarVisor = (si) => { if (enChat) { try { window.parent.postMessage({ cv: 'visor', abierto: si }, C.chat); } catch { /* nada */ } } };
+  function cerrarVisor() {
+    const v = visor;
+    if (!v) return;
+    visor = null;
+    v.__fin();
+    v.classList.remove('es-abierto');
+    document.documentElement.classList.remove('con-visor');
+    avisarVisor(false);
+    setTimeout(() => v.remove(), 180);
+  }
+  // fotos: [{ chica: la que ya se ve (achicada), grande: la original }]
+  function abrirVisor(fotos, desde) {
+    if (!fotos.length) return;
+    cerrarVisor(); cerrarMenu(); cerrarGustan();
+    let actual = Math.max(0, Math.min(fotos.length - 1, desde || 0));
+    const varias = fotos.length > 1;
+    const cuenta = el('span', { class: 'vs-n' }, varias ? `${actual + 1} / ${fotos.length}` : '');
+    const tira = el('div', { class: 'vs-tira' });
+    const hojas = fotos.map((f) => { const im = el('img', { alt: '', decoding: 'async', draggable: 'false' }); const h = el('div', { class: 'vs-hoja' }, im); h.__f = f; h.__im = im; tira.append(h); return h; });
+    const ir = (d) => tira.scrollTo({ left: (actual + d) * tira.clientWidth, behavior: 'smooth' });
+    const v = el('div', { class: 'visor' + (varias ? ' varias' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotos' }, tira,
+      el('div', { class: 'vs-cab' }, el('button', { type: 'button', class: 'vs-x', title: 'Cerrar', 'aria-label': 'Cerrar', html: X_VISOR, onclick: cerrarVisor }), cuenta),
+      varias ? el('button', { type: 'button', class: 'vs-ant', 'aria-label': 'Foto anterior', onclick: () => ir(-1) }, '‹') : null,
+      varias ? el('button', { type: 'button', class: 'vs-sig', 'aria-label': 'Foto siguiente', onclick: () => ir(1) }, '›') : null);
+    visor = v;
+    // (la achicada, que ya esta bajada, y cuando llega la original, esa; tambien las de al lado, para pasar sin esperar)
+    const cargar = (i) => {
+      const h = hojas[i];
+      if (!h || h.__puesta) return;
+      h.__puesta = true;
+      const { chica, grande } = h.__f;
+      h.__im.src = chica || grande;
+      if (grande && grande !== chica) { const g = new Image(); g.decoding = 'async'; g.onload = () => { h.__im.src = grande; }; g.src = grande; }
+    };
+    const alrededor = () => { cargar(actual); cargar(actual + 1); cargar(actual - 1); };
+    alrededor();
+    document.body.appendChild(v);
+    document.documentElement.classList.add('con-visor');
+    avisarVisor(true);
+    tira.scrollLeft = actual * tira.clientWidth;
+    getComputedStyle(v).opacity; // (se ve aparecer)
+    v.classList.add('es-abierto');
+    vibrar(10);
+    // Otra foto: cuando la tira se acomoda en otra (vibra cortito, como en X)
+    const acomodada = () => {
+      const i = Math.round(tira.scrollLeft / Math.max(1, tira.clientWidth));
+      if (i === actual || i < 0 || i >= hojas.length) return;
+      const antes = hojas[actual].__im; antes.style.transform = ''; antes.style.transition = '';
+      actual = i;
+      cuenta.textContent = `${actual + 1} / ${fotos.length}`;
+      vibrar(8);
+      alrededor();
+    };
+    let tm = null;
+    tira.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(acomodada, 120); }, { passive: true });
+    if ('onscrollend' in window) tira.addEventListener('scrollend', () => { clearTimeout(tm); acomodada(); });
+    // Deslizar hacia arriba o abajo: la foto sigue al dedo y, si se fue lejos, se cierra
+    let y0 = null, x0 = 0, dy = 0, vertical = null;
+    tira.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; vertical = null; }, { passive: true });
+    tira.addEventListener('touchmove', (e) => {
+      if (y0 === null || e.touches.length !== 1) return;
+      const p = e.touches[0], dx = p.clientX - x0;
+      dy = p.clientY - y0;
+      if (vertical === null && (Math.abs(dy) > 10 || Math.abs(dx) > 10)) vertical = Math.abs(dy) > Math.abs(dx);
+      if (!vertical) return;
+      const im = hojas[actual].__im;
+      im.style.transition = 'none'; im.style.transform = `translateY(${dy}px)`;
+      v.style.backgroundColor = `rgba(0, 0, 0, ${Math.max(0.35, 0.96 - Math.abs(dy) / 600)})`;
+    }, { passive: true });
+    const soltar = () => {
+      if (y0 === null) return;
+      y0 = null;
+      if (!vertical) return;
+      if (Math.abs(dy) > 110) { cerrarVisor(); return; }
+      const im = hojas[actual].__im;
+      im.style.transition = 'transform .18s ease-out'; im.style.transform = '';
+      v.style.backgroundColor = '';
+    };
+    tira.addEventListener('touchend', soltar, { passive: true });
+    tira.addEventListener('touchcancel', soltar, { passive: true });
+    // Tocar lo negro (afuera de la foto): se cierra
+    tira.addEventListener('click', (e) => { if (e.target === tira || e.target.classList.contains('vs-hoja')) cerrarVisor(); });
+    // Con teclado: las flechas y Escape; al girar o abrir el plegable, la misma foto
+    const tecla = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarVisor(); }
+      else if (e.key === 'ArrowRight' && actual < hojas.length - 1) { e.preventDefault(); ir(1); }
+      else if (e.key === 'ArrowLeft' && actual > 0) { e.preventDefault(); ir(-1); }
+    };
+    const medida = () => { tira.scrollLeft = actual * tira.clientWidth; };
+    document.addEventListener('keydown', tecla, true);
+    addEventListener('resize', medida);
+    v.__fin = () => { document.removeEventListener('keydown', tecla, true); removeEventListener('resize', medida); };
+  }
+  // Tocar una foto (antes que barra.js, que abre los enlaces del marco en la misma pagina: por eso en window)
+  addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t || t.closest('.visor')) return;
+    // una foto de un tema o de una respuesta: todas las de ese texto
+    const fig = t.closest('figure.foto');
+    if (fig && $('a[href]', fig)) {
+      // (con spoiler, en el celu: el primer toque la deja ver)
+      if (fig.classList.contains('con-spoiler') && !fig.classList.contains('visto') && matchMedia('(hover: none)').matches) { e.preventDefault(); e.stopPropagation(); fig.classList.add('visto'); return; }
+      const figs = $$('figure.foto', fig.closest('.texto') || fig.parentElement).filter((f) => $('a[href]', f));
+      const fotos = figs.map((f) => { const im = $('img', f); return { chica: im ? im.currentSrc || im.src : null, grande: $('a[href]', f).href }; });
+      e.preventDefault(); e.stopPropagation();
+      abrirVisor(fotos, figs.indexOf(fig));
+      return;
+    }
+    // la grilla de fotos de una publicacion en el feed (data-fotos: todas, tambien las del "+N")
+    const grilla = t.closest('.post-fotos[data-fotos]');
+    if (grilla) {
+      let lista = [];
+      try { lista = JSON.parse(grilla.dataset.fotos || '[]'); } catch { lista = []; }
+      if (!Array.isArray(lista) || !lista.length) return;
+      const pfs = $$('.pf', grilla), pf = t.closest('.pf');
+      const chicas = pfs.map((p) => { const im = $('img', p); return im ? im.currentSrc || im.src : null; });
+      e.preventDefault(); e.stopPropagation();
+      abrirVisor(lista.map((g, i) => ({ chica: chicas[i] || null, grande: new URL(g, location.href).href })), Math.max(0, pfs.indexOf(pf)));
+    }
+  }, true);
+
   // ── El boton atras adentro de CV Chat (el marco "cv-foro": barra.js le pregunta a esta pagina antes de volver a la
   // anterior): cierra lo que este abierto arriba, de a uno, y dice si cerro algo. Con el editor grande, el de crear un
   // tema o la lista de me gusta abiertos, atras llevaba a los canales del chat (el dueño, 6/12/2026) ──
   window.cvAtrasPagina = function () {
+    if (visor) { cerrarVisor(); return true; } // (las fotos en grande)
     const velo = $('.mod-velo'); if (velo) { velo.click(); return true; } // (moderar: "Cancelar")
     try { if (window.cvForoEditor && window.cvForoEditor.atras && window.cvForoEditor.atras()) return true; } catch { /* sigue */ }
     if (gustan) { cerrarGustan(); return true; }

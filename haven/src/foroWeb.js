@@ -706,7 +706,8 @@ function fotosHtml(fotos, dir) {
   const n = fotos.length;
   const muestra = fotos.slice(0, 4);
   const resto = n - muestra.length;
-  return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos">${muestra.map((f, i) =>
+  // (data-fotos: todas, tambien las del "+N", para verlas en grande deslizando de costado: foroWeb.cliente.js, 6/12/2026)
+  return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos" data-fotos="${esc(JSON.stringify(fotos))}">${muestra.map((f, i) =>
     `<span class="pf"><img ${fotoAchicada(f, n > 1 ? 640 : 960)} alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
