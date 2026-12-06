@@ -864,6 +864,53 @@ cvTemprano('juegos', function () {
       });
       return b;
     };
+    // "Tu fixture" mientras se juega (el dueño, 5/12/2026: no se entendia como jugar el torneo; torneo.js fixture): cada uno
+    // de los otros anotados con su estado, cuantas jugaron entre los dos que cuentan, y Desafiar (arma la mesa de desafio
+    // y la abre), Entrar (si te desafio) o Ir a la mesa (si ya lo desafiaste)
+    const JUEGO_T = { truco: { vista: 'mesa', crear: { puntos: 15, flor: false, libre: false } }, pool: { vista: 'plMesa', crear: {} } };
+    const fixtureDe = (t, boton) => {
+      const w = el('div', 'jg-fixture'), cfg = JUEGO_T[t.juego] || null;
+      w.appendChild(el('div', 'jg-fixture-t', 'Tu fixture'));
+      if (!t.fixture.length) { w.appendChild(el('div', 'jg-torneo-s', 'Todavía no hay otros anotados.')); return w; }
+      for (const p of t.fixture) {
+        const r = el('div', 'jg-fixture-fila'), mid = el('div', 'jg-fixture-mid');
+        const lleno = p.jugadas >= t.porPareja;
+        const est = lleno ? `✓ ya jugaron las ${t.porPareja}` : `${p.teDesafio ? 'te desafió' : p.tuDesafio ? 'lo desafiaste' : p.jugando ? 'jugando ahora' : p.enLinea ? 'en línea' : 'desconectado'} · ${p.jugadas} de ${t.porPareja}`;
+        const sub = el('div', 'jg-fixture-s');
+        sub.append(el('span', 'jg-fixture-punto' + (p.jugando ? ' jugando' : p.enLinea || p.teDesafio ? ' en-linea' : '')), el('span', 'jg-fixture-est', est));
+        mid.append(el('div', 'jg-fixture-n', p.nombre), sub);
+        r.append(cara(p), mid);
+        if (cfg && !lleno) {
+          if (p.teDesafio) r.appendChild(boton('Entrar', 'rosa', (b) => {
+            b.disabled = true;
+            emit(t.juego + ':unirse', { id: p.teDesafio }).then((d) => { b.disabled = false; if (d && d.error) { toast(d.error, 'error'); return; } go(cfg.vista, p.teDesafio); });
+          }));
+          else if (p.tuDesafio) r.appendChild(boton('Ir a la mesa', 'suave', () => go(cfg.vista, p.tuDesafio)));
+          else if (!p.jugando) r.appendChild(boton('Desafiar', '', (b) => {
+            b.disabled = true;
+            emit(t.juego + ':crear', { ...cfg.crear, modo: 'desafio', rival: p.uid, amistosa: false }).then((d) => {
+              b.disabled = false;
+              if (!d || d.error || !d.id) { toast((d && d.error) || 'No se pudo. Probá de nuevo.', 'error'); return; }
+              toast(`Desafiaste a ${p.nombre}: en su torneo le aparece Entrar`, 'success');
+              go(cfg.vista, d.id);
+            });
+          }));
+        }
+        w.appendChild(r);
+      }
+      return w;
+    };
+    // La tabla en vivo con todos los anotados (los que todavia no jugaron, en 0)
+    const tablaVivo = (t) => {
+      const w = el('div', 'jg-fixture');
+      w.appendChild(el('div', 'jg-fixture-t', 'Tabla en vivo'));
+      const filas = (t.tabla || []).map((x) => ({ ...x }));
+      for (const p of t.lista || []) if (!filas.some((x) => x.uid === p.uid)) filas.push({ uid: p.uid, nombre: p.nombre, ganadas: 0, perdidas: 0, yo: p.yo });
+      const ol = el('ol', 'jg-torneo-tabla');
+      for (const x of filas) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.yo ? 'Vos' : x.nombre} · ${plural(x.ganadas, 'ganada')}, ${plural(x.perdidas, 'perdida')}`));
+      w.appendChild(ol);
+      return w;
+    };
     const pintar = (t) => {
       box.textContent = '';
       if (!t || t.error) return;
@@ -890,14 +937,13 @@ cvTemprano('juegos', function () {
         tx.appendChild(acc);
       } else if (t.fase === 'jugando') {
         linea('jg-torneo-t', `Torneo de ${t.nombre}: se está jugando hasta las 23`);
-        linea('jg-torneo-s', t.yo ? `Jugá contra otros anotados: armá una mesa de ${t.nombre} o sumate a una.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.`);
-        const af = anotadosFila(t); if (af) tx.appendChild(af);
-        if (t.tabla.length) {
-          const ol = el('ol', 'jg-torneo-tabla');
-          for (const x of t.tabla.slice(0, 5)) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.nombre} · ${plural(x.ganadas, 'ganada')}, ${plural(x.perdidas, 'perdida')}`));
-          tx.appendChild(ol);
-        }
-        if (t.yo) { const acc = el('div', 'jg-torneo-acc'); acc.appendChild(boton(`Jugar ${t.nombre}`, '', () => go('inicio', t.juego))); tx.appendChild(acc); }
+        linea('jg-torneo-s', t.yo ? `Jugá contra los otros anotados: cada partida que les ganás suma 1 (con cada uno cuentan hasta ${t.porPareja}). Valen las que empiezan antes de las 23.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.`);
+        if (t.yo && Array.isArray(t.fixture)) tx.appendChild(fixtureDe(t, boton));
+        else { const af = anotadosFila(t); if (af) tx.appendChild(af); }
+        tx.appendChild(tablaVivo(t));
+        // (mientras se juega, se pone al dia sola: quien esta jugando, los desafios y la tabla)
+        clearTimeout(box.__refresco);
+        box.__refresco = setTimeout(() => { if (box.isConnected) pedir('').then((d) => { if (box.isConnected && d && !d.error) pintar(d); }).catch(() => {}); }, 15000);
       } else if (t.fase === 'pagado' && t.podio) {
         linea('jg-torneo-t', `Torneo de ${t.nombre} del ${t.fecha}`);
         linea('jg-torneo-s', t.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${x.nombre} (${mon(x.premio)})`).join(' · '));

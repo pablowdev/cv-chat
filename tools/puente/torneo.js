@@ -25,8 +25,8 @@ const PRECIO = 20, PREMIOS = [100, 50, 25], POR_PAREJA = 2, DURA_MIN = 2 * MIN, 
 const PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
 const ORDEN = ['truco', 'pool'];
 const JUEGOS = {
-  truco: { nombre: 'Truco', tabla: 'puente_truco_partidas', icono: '🃏' },
-  pool: { nombre: 'Pool', tabla: 'puente_pool_partidas', icono: '🎱' },
+  truco: { nombre: 'Truco', tabla: 'puente_truco_partidas', mesas: 'puente_truco_mesas', icono: '🃏' },
+  pool: { nombre: 'Pool', tabla: 'puente_pool_partidas', mesas: 'puente_pool_mesas', icono: '🎱' },
 };
 const NOCHES = { 2: 'truco', 4: 'pool' };   // dia de la semana (0, domingo) -> el juego de esa noche, a las 22
 const CANAL = () => String(process.env.JUEGOS_CANAL || process.env.FORO_CANAL || 'que-paso').trim().toLowerCase();
@@ -71,11 +71,11 @@ const esCuenta = (u) => { const r = db.prepare('SELECT IFNULL(is_guest, 0) g FRO
 // Quien esta anotado, para la tarjeta del torneo: las caras y los nombres (el dueño eligio mostrarlos el 5/12/2026)
 const personaDe = (u, uid) => {
   const r = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?').get(Number(u));
-  return r ? { nombre: String(r.n), foto: r.avatar || null, yo: Number(u) === Number(uid) } : null;
+  return r ? { uid: Number(u), nombre: String(r.n), foto: r.avatar || null, yo: Number(u) === Number(uid) } : null;
 };
 
 // La tabla del torneo de ese sabado (en vivo o la final)
-function tabla(sabado) {
+function contadas(sabado) {
   const f = fila(sabado), J = JUEGOS[f.juego], h = horario(sabado);
   const st = new Map(anotados(sabado).map((a) => [Number(a.u), { u: Number(a.u), ganadas: 0, perdidas: 0, ultima: 0 }]));
   let filas = [];
@@ -93,8 +93,43 @@ function tabla(sabado) {
     const w = st.get(g), l = st.get(g === a ? b : a);
     w.ganadas++; w.ultima = Number(p.fin); l.perdidas++;
   }
-  return [...st.values()].filter((x) => x.ganadas + x.perdidas > 0)
+  return { st, pares };
+}
+function tabla(sabado) {
+  return [...contadas(sabado).st.values()].filter((x) => x.ganadas + x.perdidas > 0)
     .sort((x, y) => y.ganadas - x.ganadas || x.perdidas - y.perdidas || x.ultima - y.ultima);
+}
+
+// "Tu fixture" mientras se juega (el dueño, 5/12/2026: no se entendia como jugar el torneo): cada uno de los otros anotados,
+// si esta en linea o jugando, cuantas partidas que cuentan jugaron entre los dos (como mucho POR_PAREJA) y la mesa de
+// desafio que haya entre ellos (de el para mi: Entrar; mia para el: Ir a la mesa). Solo para quien esta anotado
+function fixture(sabado, uid) {
+  const f = fila(sabado), J = JUEGOS[f.juego], yo = Number(uid);
+  const anot = anotados(sabado).map((a) => Number(a.u));
+  if (!anot.includes(yo)) return null;
+  const { pares } = contadas(sabado);
+  const conectados = new Set();
+  try { if (io && io.sockets && io.sockets.sockets) for (const [, so] of io.sockets.sockets) if (so.user && so.user.id) conectados.add(Number(so.user.id)); } catch { /* sin conexiones */ }
+  const jugando = new Set(), deEl = new Map(), mio = new Map(), ahora = Date.now();
+  let filas = [];
+  try { filas = db.prepare(`SELECT id, estado, actualizado FROM ${J.mesas} WHERE actualizado > ?`).all(ahora - 6 * 3600e3); } catch { /* sin ese juego */ }
+  for (const r of filas) {
+    let g = null; try { g = JSON.parse(r.estado); } catch { continue; }
+    const js = (g.jugadores || []).map(Number);
+    // (jugando: una partida con movimiento en los ultimos 20 minutos, como el control de antes de reiniciar)
+    if (g.estado === 'jugando' && ahora - Number(r.actualizado) < 20 * 60e3) js.forEach((x) => jugando.add(x));
+    if (g.estado === 'esperando' && g.invitado && js.length === 1) {
+      if (Number(g.invitado) === yo) deEl.set(js[0], String(r.id));
+      if (js[0] === yo) mio.set(Number(g.invitado), String(r.id));
+    }
+  }
+  return anot.filter((u) => u !== yo).map((u) => {
+    const p = personaDe(u, yo);
+    if (!p) return null;
+    const k = u < yo ? u + '-' + yo : yo + '-' + u;
+    return { uid: u, nombre: p.nombre, foto: p.foto, jugadas: pares.get(k) || 0, enLinea: conectados.has(u), jugando: jugando.has(u),
+      teDesafio: deEl.get(u) || null, tuDesafio: mio.get(u) || null };
+  }).filter(Boolean);
 }
 
 function anotar(uid, ahora = Date.now()) {
@@ -158,7 +193,8 @@ function estado(uid, ahora = Date.now()) {
     precio: PRECIO, premios: PREMIOS, porPareja: POR_PAREJA, pozo: anot.length * PRECIO, anotados: anot.length,
     lista: anot.map((a) => personaDe(a.u, uid)).filter(Boolean),
     yo: anot.some((a) => Number(a.u) === Number(uid)),
-    tabla: tabla(s).slice(0, 10).map((x) => ({ nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, yo: x.u === Number(uid) })),
+    tabla: tabla(s).slice(0, 10).map((x) => ({ uid: x.u, nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, yo: x.u === Number(uid) })),
+    fixture: fase === 'jugando' ? fixture(s, uid) : null,
     podio, proximo: JUEGOS[juegoDe(sumarDias(s, 7))].nombre };
 }
 

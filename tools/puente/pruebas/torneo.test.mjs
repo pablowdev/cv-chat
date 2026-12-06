@@ -64,8 +64,8 @@ test('borrarse devuelve los 20; anotarse de nuevo cobra de nuevo', () => {
   db.prepare("UPDATE users SET avatar = '/uploads/beto.png' WHERE id = 2").run();
   const l = torneo.estado(1, t).lista;
   assert.deepEqual(l.map((p) => p.nombre).sort(), ['ana', 'beto', 'caro', 'dani', 'eze']);
-  assert.deepEqual(l.find((p) => p.nombre === 'beto'), { nombre: 'beto', foto: '/uploads/beto.png', yo: false });
-  assert.deepEqual(l.find((p) => p.nombre === 'caro'), { nombre: 'caro', foto: null, yo: false });
+  assert.deepEqual(l.find((p) => p.nombre === 'beto'), { uid: 2, nombre: 'beto', foto: '/uploads/beto.png', yo: false });
+  assert.deepEqual(l.find((p) => p.nombre === 'caro'), { uid: 3, nombre: 'caro', foto: null, yo: false });
   assert.deepEqual(l.filter((p) => p.yo).map((p) => p.nombre), ['ana']);
   assert.equal(torneo.estado(6, t).lista.some((p) => p.yo), false, 'quien no se anoto no es "yo" en la lista');
   db.prepare('UPDATE users SET avatar = NULL WHERE id = 2').run();
@@ -93,6 +93,26 @@ test('la tabla: entre anotados, en el horario, de al menos 2 minutos y como much
   partida(T, 5, 4, 5, d + '21:30:00', d + '21:45:00', { compu: true });   // no: contra la compu
   partida('puente_pool_partidas', 5, 1, 5, d + '21:30:00', d + '21:45:00');   // no: es de Pool
   assert.deepEqual(torneo.tabla('2026-12-05').map((x) => [x.u, x.ganadas, x.perdidas]), [[1, 2, 0], [4, 1, 0], [3, 1, 1], [2, 0, 3]]);
+});
+
+test('el fixture de quien esta anotado: cuantas jugo con cada uno, quien esta jugando y los desafios', () => {
+  const t = ar('2026-12-05T22:30:00');
+  db.exec('CREATE TABLE IF NOT EXISTS puente_truco_mesas (id TEXT PRIMARY KEY, estado TEXT NOT NULL, actualizado INTEGER NOT NULL)');
+  const mesa = (id, g) => db.prepare('INSERT OR REPLACE INTO puente_truco_mesas (id, estado, actualizado) VALUES (?, ?, ?)').run(id, JSON.stringify(g), Date.now());
+  mesa('d1', { estado: 'esperando', jugadores: [2], invitado: 1 });
+  mesa('d2', { estado: 'esperando', jugadores: [1], invitado: 4 });
+  mesa('j1', { estado: 'jugando', jugadores: [3, 5] });
+  const fx = torneo.estado(1, t).fixture;
+  const de = (u) => fx.find((x) => x.uid === u);
+  assert.deepEqual(fx.map((x) => x.uid).sort(), [2, 3, 4, 5], 'los otros anotados, sin mi');
+  assert.equal(de(2).jugadas, 2, 'con beto ya jugo las 2 que cuentan');
+  assert.equal(de(3).jugadas, 0);
+  assert.equal(de(2).teDesafio, 'd1');
+  assert.equal(de(4).tuDesafio, 'd2');
+  assert.equal(de(3).jugando, true); assert.equal(de(5).jugando, true); assert.equal(de(4).jugando, false);
+  assert.equal(torneo.estado(6, t).fixture, null, 'quien no se anoto no tiene fixture');
+  assert.equal(torneo.estado(1, ar('2026-12-04T12:00:00')).fixture, null, 'antes de las 21 no hay fixture');
+  db.exec('DELETE FROM puente_truco_mesas');
 });
 
 test('al cerrar se pagan los premios: 100 mas el pozo, 50 y 25, una sola vez', () => {

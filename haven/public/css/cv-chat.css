@@ -3756,6 +3756,20 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 .puente-jg .jg-torneo-btn.suave { background: transparent; color: var(--cv-texto-b5bac1); box-shadow: inset 0 0 0 1px var(--cv-sombra-4e5058); font-weight: 600; }
 .puente-jg .jg-torneo-btn:disabled { opacity: 0.6; cursor: default; }
 .puente-jg .jg-torneo-compartir { display: inline-flex; align-items: center; gap: 0.375rem; }
+/* Tu fixture y la tabla en vivo, mientras se juega el torneo (cv-juegos.js fixtureDe y tablaVivo, 5/12/2026) */
+.puente-jg .jg-fixture { margin-top: 0.875rem; }
+.puente-jg .jg-fixture-t { margin-bottom: 0.375rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cv-fondo-e0a83a); }
+.puente-jg .jg-fixture-fila { display: flex; align-items: center; gap: 0.625rem; margin-top: 0.375rem; padding: 0.5rem 0.625rem; border-radius: 0.625rem; background: var(--cv-fondo-000000-22, rgba(0, 0, 0, 0.22)); }
+.puente-jg .jg-fixture-fila .jg-torneo-cara { width: 2.25rem; height: 2.25rem; margin-left: 0; border: 0; }
+.puente-jg .jg-fixture-mid { flex: 1; min-width: 0; }
+.puente-jg .jg-fixture-n { font-weight: 600; color: var(--cv-texto-f2f3f5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.puente-jg .jg-fixture-s { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; color: var(--cv-texto-b5bac1); white-space: nowrap; overflow: hidden; }
+.puente-jg .jg-fixture-est { overflow: hidden; text-overflow: ellipsis; }
+.puente-jg .jg-fixture-punto { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--cv-texto-80848e); }
+.puente-jg .jg-fixture-punto.en-linea { background: var(--cv-fondo-23a55a); }
+.puente-jg .jg-fixture-punto.jugando { background: var(--cv-fondo-e0a83a); }
+.puente-jg .jg-fixture-fila .jg-torneo-btn { flex: none; }
+.puente-jg .jg-torneo-btn.rosa { background: var(--cv-fondo-ee2d6f); color: var(--cv-sobre-acento-ffffff); }
 .puente-jg .jg-torneo-ok { font-weight: 700; color: var(--cv-texto-57f287); }
 .puente-jg .jg-torneo-tabla { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.5; color: var(--cv-texto-dbdee1); }
 .puente-jg .jg-torneo-tabla li.yo { font-weight: 700; color: var(--cv-texto-f2f3f5); }
