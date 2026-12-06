@@ -1344,6 +1344,23 @@
       abrirVisor(fotos, figs.indexOf(fig));
       return;
     }
+    // la portada de un tema y cualquier otra foto con enlace a su archivo: adentro de la app ese enlace no se abre como
+    // pagina (ERR_BLOCKED_BY_RESPONSE; el dueño, 6/12/2026), asi que va al visor como las demas. La portada, con las
+    // fotos del texto del tema despues (no las de las respuestas)
+    const enlace = t.closest('a[href]');
+    const imEnl = enlace && $('img', enlace);
+    if (imEnl && /\/uploads\/[^?#]+\.(?:jpe?g|png|gif|webp|avif)$/i.test(new URL(enlace.href, location.href).pathname)) {
+      let fotos = [{ chica: imEnl.currentSrc || imEnl.src, grande: enlace.href }];
+      const portada = enlace.closest('figure.portada');
+      const main = portada && portada.closest('main');
+      if (main) {
+        const figs = $$('figure.foto', main).filter((f) => !f.closest('article.resp') && $('a[href]', f));
+        fotos = fotos.concat(figs.map((f) => { const im = $('img', f); return { chica: im ? im.currentSrc || im.src : null, grande: $('a[href]', f).href }; }));
+      }
+      e.preventDefault(); e.stopPropagation();
+      abrirVisor(fotos, 0);
+      return;
+    }
     // la grilla de fotos de una publicacion en el feed (data-fotos: todas, tambien las del "+N")
     const grilla = t.closest('.post-fotos[data-fotos]');
     if (grilla) {

@@ -1563,6 +1563,11 @@ async function handle(req, res) {
     const r = await require('./atajos.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  // Un anuncio como "CV Chat" en un canal: solo desde adentro del servidor (anuncio.js)
+  if (p === '/puente/interno/anuncio') {
+    const r = await require('./anuncio.js').handle(req, res, p, u, { json, readJson });
+    if (r !== false) return;
+  }
   // Agregar un emoji o una pegatina al club con CV Coins (agregar.js; antes, las propuestas y las pegatinas propias)
   if (p === '/puente/api/agregar') {
     const r = await require('./agregar.js').handle(req, res, p, u, { sessionUser, json, readJson });
