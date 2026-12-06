@@ -7,8 +7,20 @@
 // menu. En la app de Android hace falta su permiso de vibrar: desde la 1.1.3 (de la 1.1.0 a la 1.1.2, con el WebView
 // propio, no lo tenia y no vibraba nada; con Chrome, hasta la 1.0.x, si)
 const VIBRACION = { toque: 10, suave: 8, largo: 15 };
+// Una sola vibracion por toque (el dueño, 6/12/2026: "hace dos golpecitos de haptic, quisiera que sea solo uno, se
+// siente como que tiene delay"): al mantener apretado un mensaje o una reaccion, el chat abre su hoja a los 350 ms
+// (cv-toques.js) y el "mantener apretado" del celular, que llega despues y se descarta, volvia a vibrar. Lo que pide
+// vibrar con el mismo dedo apoyado (o sin volver a tocar, hasta 2 s) despues de la primera, no vibra
+let tocoEn = 0, vibroEn = 0;
+addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tocoEn = Date.now(); }, { capture: true, passive: true });
 window.haptic = function haptic(tipo) {
-  try { if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) navigator.vibrate(VIBRACION[tipo] || VIBRACION.toque); } catch { /* sin vibracion */ }
+  try {
+    if (!navigator.vibrate || !matchMedia('(pointer: coarse)').matches) return;
+    const ahora = Date.now();
+    if (vibroEn >= tocoEn && ahora - vibroEn < 2000) return;
+    vibroEn = ahora;
+    navigator.vibrate(VIBRACION[tipo] || VIBRACION.toque);
+  } catch { /* sin vibracion */ }
 };
 // Lo que vibra ademas de lo de cada parte (el perfil y el menu de una persona: cv-perfiles.js; el menu de un mensaje:
 // cv-toques.js y app-mobile.js; quien reacciono: cv-reacciones-permisos.js; el "+" del cuadro: cv-mas.js):
@@ -23,10 +35,8 @@ window.haptic = function haptic(tipo) {
   })();
   // (los mensajes, la lista de miembros, las reacciones y los juegos ya vibran en lo suyo)
   const YA_VIBRAN = '#messages, #thread-messages, #online-users, .reaction-badge, .puente-jg-btn, .puente-jg, #puente-rail';
-  let toque = 0;
-  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') toque = Date.now(); }, { capture: true, passive: true });
   addEventListener('contextmenu', (e) => {
-    if (e.pointerType !== 'touch' && Date.now() - toque > 2000) return;
+    if (e.pointerType !== 'touch' && Date.now() - tocoEn > 2000) return;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || t.closest(YA_VIBRAN)) return;
     // (despues de que lo atiendan: vibra solo si alguien abrio su menu, o sea, si saco el del navegador)

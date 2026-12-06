@@ -632,6 +632,16 @@
     requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
   }
   function cerrarMas() { if (hoja) { const h = hoja; hoja = null; h.classList.remove('es-abierta'); setTimeout(() => h.remove(), 200); } }
+  // El boton atras del celular en el chat (cv-celu-atras.js): lo de la barra que este abierto (la hoja "Más", el
+  // buscador, los menus y paneles de arriba), de a uno. Con la app 1.1.3 atras no lo cerraba (6/12/2026)
+  const menuAbierto = () => document.querySelector('.cvb-menu:not([hidden]), .cvb-panel:not([hidden])');
+  function hayAbierto() { return !!hoja || !!(capaBuscar && !capaBuscar.hidden) || !!menuAbierto(); }
+  function atrasBarra() {
+    if (hoja) { cerrarMas(); return true; }
+    if (capaBuscar && !capaBuscar.hidden) { cerrarBusqueda(); return true; }
+    if (menuAbierto()) { cerrarMenus(); return true; }
+    return false;
+  }
   // Bajar la hoja con el dedo, como las demas hojas del chat (el dueño, 5/12/2026: "no anda bien la manija"): desde la
   // manija y la parte de arriba siempre, y desde la lista cuando ya esta arriba de todo. Sigue al dedo; al soltar se
   // cierra si se bajo bastante (un tercio) o rapido, y si no vuelve a su lugar
@@ -789,6 +799,29 @@
       };
       donde();
       addEventListener('popstate', donde);
+      // El boton atras del celular (la app de Android desde la 1.1.3, y Chrome): el chat le pregunta primero a esta
+      // pagina (cv-foro-app.js). Cierra lo que haya abierto arriba (cvAtrasPagina: el editor grande, la lista de me
+      // gusta, el menu de compartir, el buscador...), y si no hay nada vuelve a la pagina anterior de este marco (de un
+      // tema al feed). Si tampoco hay, contesta que no: el chat cierra el foro (el dueño, 6/12/2026: atras con el
+      // cuadro de responder o el editor abiertos llevaba a los canales del chat)
+      addEventListener('message', (e) => {
+        if (e.source !== window.parent || e.origin !== CHAT || !e.data || e.data.cv !== 'atras') return;
+        let hecho = false;
+        try { hecho = typeof window.cvAtrasPagina === 'function' && !!window.cvAtrasPagina(); } catch { /* sigue */ }
+        // (solo la historia de este marco: con history.back() sin nada atras en el marco se iba el chat entero. Y el
+        // inicio del foro o de la web es la pantalla principal: desde ahi se sale, aunque detras haya paginas de antes,
+        // de cuando se volvio a tocar "Foro")
+        if (!hecho && !(location.pathname === '/' && !location.search)) {
+          try {
+            if (window.navigation && window.navigation.canGoBack) {
+              const r = window.navigation.back();
+              if (r && r.finished) { r.committed.catch(() => {}); r.finished.catch(() => {}); }
+              hecho = true;
+            }
+          } catch { /* sigue */ }
+        }
+        try { window.parent.postMessage({ cv: 'atras-listo', n: e.data.n, hecho }, CHAT); } catch { /* nada */ }
+      });
       // Celular: deslizar desde el borde izquierdo abre el menu de CV Chat, como en el chat (desde ahi se sale del foro;
       // lo pidio el dueño el 4/12, en lugar de la ✕). No desde algo que se corre de costado ni con el editor grande abierto
       // (sin el "ir atras" del navegador al deslizar de costado: se iba el chat entero, no solo esta pagina)
@@ -825,6 +858,6 @@
       }, true);
     }
   }
-  window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar };
+  window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar, abierto: hayAbierto, atras: atrasBarra };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

@@ -165,7 +165,27 @@ cvTemprano('foro', function () {
     const enlace = location.origin + '/app?channel=' + app.currentChannel + '&message=' + msgEl.dataset.msgId;
     abrir('/?crear=1&cita=' + encodeURIComponent(enlace));
   }
-  window.puenteForo = { abierto, abrir, cerrar, puedeCitar, citar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
+  // El boton atras (cv-celu-atras.js): primero le pregunta a la pagina del marco (barra.js), que cierra lo que tenga
+  // abierto (el editor grande, la lista de me gusta...) o vuelve a su pagina anterior (de un tema al feed). Si no tiene
+  // nada, o no contesta enseguida (todavia cargando), siNada(): el chat cierra el foro. Antes lo cerraba de una, y con
+  // la app 1.1.3 atras desde el cuadro de responder o el editor llevaba a los canales (el dueño, 6/12/2026)
+  let origenMarco = FORO, nAtras = 0;
+  const atrasEsperando = new Map(); // n -> { nada, t }
+  function atras(siNada) {
+    const nada = () => { if (typeof siNada === 'function') siNada(); else cerrar(); };
+    const f = page && page.querySelector('iframe');
+    if (!abierto() || !f || !f.contentWindow) { nada(); return; }
+    const n = ++nAtras;
+    atrasEsperando.set(n, { nada, t: setTimeout(() => { if (atrasEsperando.delete(n)) nada(); }, 900) });
+    try { f.contentWindow.postMessage({ cv: 'atras', n }, origenMarco); } catch { const p = atrasEsperando.get(n); if (p) { clearTimeout(p.t); atrasEsperando.delete(n); } nada(); }
+  }
+  function atrasListo(d) {
+    const p = atrasEsperando.get(d.n);
+    if (!p) return;
+    clearTimeout(p.t); atrasEsperando.delete(d.n);
+    if (!d.hecho) p.nada();
+  }
+  window.puenteForo = { abierto, abrir, cerrar, atras, puedeCitar, citar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
 
   // Un mensaje muy largo: un cartel arriba del cuadro sugiere escribirlo en el foro (el dueño, 4/12/2026: "quiero que
   // cuando alguien esté escribiendo algo muy largo en cv chat, le aparezca un cartel sugiriendo escribirlo en el
@@ -274,7 +294,8 @@ cvTemprano('foro', function () {
     // chat, y dice que pagina se esta viendo
     window.addEventListener('message', (e) => {
       if (!nuestro(e.origin) || !e.data || !page || e.source !== page.querySelector('iframe')?.contentWindow) return;
-      if (e.data.cv === 'donde') { titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
+      if (e.data.cv === 'donde') { origenMarco = e.origin; titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
+      if (e.data.cv === 'atras-listo') { atrasListo(e.data); return; }
       if (e.data.cv === 'chat') { alChat(String(e.data.url || '')); return; }
       // (deslizar desde el borde izquierdo, en el celular: el menu de la izquierda, arriba del foro)
       if (e.data.cv === 'menu') { if (mobile()) abrirMenu(); return; }

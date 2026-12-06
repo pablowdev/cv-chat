@@ -81,7 +81,6 @@ cvTemprano('quien-reacciono', function () {
     back.addEventListener('click', close);
     const sheet = el('div', 'puente-who-sheet');
     sheet.id = 'puente-who-sheet';
-    haptic();
     sheet.appendChild(el('div', 'puente-sheet-handle'));
     const tabs = el('div', 'puente-who-tabs');
     const list = el('div', 'puente-who-list');
@@ -162,7 +161,8 @@ cvTemprano('quien-reacciono', function () {
     e.preventDefault();
     e.stopPropagation();
     ignoreClickUntil = Date.now() + 800;
-    if (navigator.vibrate) navigator.vibrate(15);
+    // (una sola vibracion: antes vibraba aca y otra vez al abrir la hoja, dos golpecitos; el dueño, 6/12/2026)
+    haptic('largo');
     try { open(window.app, badge); } catch (err) { console.warn('[puente] quien reacciono:', err); }
   }, true);
 });

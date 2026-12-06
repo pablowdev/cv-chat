@@ -24,8 +24,24 @@ cvTemprano('atras-celu', function () {
   const alCanales = () => { if (mobile() && !drawerOpen()) byId('mobile-menu-btn')?.click(); };
 
   // Lo que se puede cerrar, de lo mas "arriba" a lo mas "abajo": [esta abierto, cerrarlo]
+  // (una ventana con su ✕ o su "Cancelar": atras es como tocarlo; si no esta el boton, se saca)
+  const conBoton = (raiz, boton) => [() => document.querySelector(raiz), () => { const r = document.querySelector(raiz); const b = r && r.querySelector(boton); if (b) b.click(); else if (r) r.remove(); }];
   const LAYERS = [
     [() => byId('puente-medalla-globo'), () => byId('puente-medalla-globo').remove()],
+    // Lo que se abre encima de todo y atras no cerraba con la app 1.1.3 (el dueño, 6/12/2026: "en toda la app que tenga
+    // sentido"): la hoja "Más", el buscador y los menus de la barra (barra.js), y las ventanas de abajo
+    [() => !!(window.cvBarra && typeof window.cvBarra.abierto === 'function' && window.cvBarra.abierto()), () => window.cvBarra.atras()],
+    conBoton('#puente-denunciar', '.puente-den-no'), // denunciar un mensaje
+    conBoton('#puente-ver-reacciones', '.puente-vr-close'), // las reacciones de un mensaje (la ventana grande)
+    conBoton('#puente-prop', '.puente-prop-x'), // proponer un emoji o un sticker
+    conBoton('.puente-at-fondo', '.puente-at-x'), // elegir los atajos de la columna
+    [() => document.querySelector('.pop-fondo'), () => document.querySelector('.pop-fondo').click()], // mandar mi opinion (tocar el fondo la cierra)
+    conBoton('#puente-campana-panel', '.pc-cerrar'), // la campanita
+    conBoton('.puente-monedas-panel', '.pc-cerrar'), // tus CV Coins
+    [() => byId('puente-react-picker') || byId('puente-react-backdrop'), () => { byId('puente-react-picker')?.remove(); byId('puente-react-backdrop')?.remove(); }], // elegir una reaccion
+    [() => window.puenteForoBuscar && window.puenteForoBuscar.abierto(), () => window.puenteForoBuscar.cerrar()],
+    conBoton('#puente-guardados', '.pm-cerrar'), // Guardados
+    conBoton('#puente-actividad', '.pm-cerrar'), // Actividad
     [() => document.querySelector('.puente-hoja-fondo'), () => window.puenteClub && window.puenteClub.cerrar()], // la Guia, El club hoy
     [() => byId('puente-who-sheet'), () => { byId('puente-who-sheet')?.remove(); byId('puente-who-backdrop')?.remove(); }], // quien reacciono
     [() => shown(byId('image-lightbox')), (app) => app._closeLightbox ? app._closeLightbox() : (byId('image-lightbox').style.display = 'none')],
@@ -38,7 +54,12 @@ cvTemprano('atras-celu', function () {
     [() => window.puenteAdjuntar && window.puenteAdjuntar.abierto(), () => window.puenteAdjuntar.cerrar()],
     [() => window.puenteJuegos && window.puenteJuegos.abierto() && !shown(byId('profile-popup')), () => { window.puenteJuegos.atras(); if (!window.puenteJuegos.abierto()) alCanales(); }],
     [() => window.puenteMercado && window.puenteMercado.abierto() && !shown(byId('profile-popup')) && !shown(byId('image-lightbox')), () => { window.puenteMercado.atras(); if (!window.puenteMercado.abierto()) alCanales(); }],
-    [() => window.puenteForo && window.puenteForo.abierto() && !shown(byId('profile-popup')), () => { window.puenteForo.cerrar(); alCanales(); }],
+    // (el foro: primero lo de su pagina, que cierra lo que tenga abierto o vuelve a su pagina anterior; si no queda
+    // nada, se cierra y quedan los canales. cv-foro-app.js)
+    [() => window.puenteForo && window.puenteForo.abierto() && !shown(byId('profile-popup')), () => {
+      const salir = () => { window.puenteForo.cerrar(); alCanales(); };
+      if (typeof window.puenteForo.atras === 'function') window.puenteForo.atras(salir); else salir();
+    }],
     [() => window.puenteLupa && window.puenteLupa.abierta() && !shown(byId('profile-popup')), () => window.puenteLupa.cerrar()],
     [() => shown(byId('message-context-menu')), (app) => app._hideMessageContextMenu && app._hideMessageContextMenu()],
     [() => shown(byId('user-context-menu')), (app) => app._hideUserContextMenu && app._hideUserContextMenu()],
@@ -65,7 +86,8 @@ cvTemprano('atras-celu', function () {
     [() => shown(byId('thread-panel')) && !drawerOpen(), (app) => app._closeThread && app._closeThread()],
   ];
   // La pagina "Miembros" del celular maneja su propio atras (aviso.js, mas arriba)
-  const membersPage = () => !!byId('puente-miembros');
+  // (y Actividad y Guardados, que son del mismo tipo: cv-actividad.js)
+  const membersPage = () => !!(byId('puente-miembros') || byId('puente-actividad') || byId('puente-guardados'));
 
   function topLayer() { for (const l of LAYERS) { try { if (l[0]()) return l; } catch { /* sigue */ } } return null; }
 

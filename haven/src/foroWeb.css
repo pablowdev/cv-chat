@@ -537,11 +537,30 @@ a.acc:hover, button.acc:hover { background: var(--hover); color: var(--texto-2);
 .comp-vistas .cita, .comp-vistas .enlace-card { margin: 6px 0; }
 .ed-vistas { margin-top: 4px; padding-top: 10px; border-top: 1px dashed #34353b; }
 
-/* ── Quienes dieron me gusta (manteniendo apretado el 👍) ── */
-.acc.mg { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* ── Quienes dieron me gusta (tocando las caras o manteniendo apretado el 👍) ── */
+/* (en el celular, tocar el 👍 o sus caras no deja el boton marcado detras de la hoja: sin el resaltado del toque y sin el
+   :hover, que en las pantallas tactiles queda pegado despues de tocar; el dueño, 6/12/2026: "se queda viendo una
+   estela del cuadro de selección al abrirse") */
+.acc.mg { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  button.acc.mg:hover { background: transparent; color: var(--apagado); }
+  button.acc.mg.mio:hover { color: #5ba87a; }
+  .acc.mg:not(.mio):has(.caras:hover, .n:hover) { color: var(--apagado); }
+  .acc.mg:hover .cara { border-color: var(--fondo-cara, var(--tarjeta)); }
+}
 .gustan { position: absolute; z-index: 45; width: 300px; max-height: 380px; display: flex; flex-direction: column; background: #26272c; border: 1px solid #34353b; border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
-.gustan.hoja { position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 60; width: auto; max-height: 70vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
-.gu-fondo { z-index: 55; }
+/* En el celular, una hoja que sube desde abajo, como "Más" de la barra (6/12/2026) */
+.gustan.hoja { position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 60; width: auto; max-height: 70vh; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+  transform: translateY(100%); transition: transform .16s ease-out; }
+.gustan.hoja.es-abierta { transform: none; }
+.gu-fondo { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0); transition: background .16s; pointer-events: none; }
+.gu-fondo.es-abierta { background: rgba(0, 0, 0, .6); pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .gustan.hoja, .gu-fondo { transition: none; } }
+/* (mientras llega la lista: un renglon gris por persona, del mismo alto que los de verdad) */
+.gu-gris .av { background: #34353b; }
+.gu-gris .gu-t { gap: 7px; }
+.gu-gris .gu-t i { display: block; width: 120px; height: 11px; border-radius: 6px; background: #34353b; }
+.gu-gris .gu-t i + i { width: 76px; height: 9px; }
 .gu-cab { display: flex; align-items: center; gap: 8px; padding: 12px 10px 10px 16px; border-bottom: 1px solid #34353b; color: #fff; font-size: 15px; }
 .gu-cab b { flex: 1; }
 .gu-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--texto-2); font-size: 20px; line-height: 1; cursor: pointer; }

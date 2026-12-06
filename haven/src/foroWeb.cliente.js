@@ -405,7 +405,8 @@
       // Mandar (desde la barra o desde el editor grande)
       const irALaNueva = () => {
         const pag = Math.max(1, Math.ceil((Number(C.respuestas || 0) + 1) / Number(C.porPagina || 40)));
-        location.href = C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final';
+        // (en lugar del tema de antes: asi atras vuelve al feed y no al mismo tema sin la respuesta; 6/12/2026)
+        location.replace(C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final');
       };
       async function mandar(t, fs) {
         await pedir('responder', { tema: C.tema, texto: t, fotos: fs, respondeA });
@@ -494,6 +495,7 @@
     const antes = Number(b.dataset.n || 0), eraMio = mios.has('t' + id);
     const valor = eraMio ? 0 : 1;
     tocados.add('t' + id);
+    listasGustan.delete(id); // (la lista de quienes dieron me gusta cambia)
     pintarMg(sel, Math.max(0, antes + (valor ? 1 : -1)), !!valor);
     valor ? mios.add('t' + id) : mios.delete('t' + id);
     try {
@@ -779,46 +781,85 @@
     if (x) x.addEventListener('click', () => { f.hidden = true; try { localStorage.setItem('cvforo_fijados_ocultos', f.dataset.fijados); } catch { /* sin guardar */ } });
   }
 
-  // ── Quienes dieron me gusta: manteniendo apretado el 👍 (con el dedo o el mouse) se abre la lista ──
-  // En la PC, al lado del boton; en el celular, desde abajo. El me gusta no se marca por haberlo mantenido apretado.
+  // ── Quienes dieron me gusta: tocando las caras o el numero del 👍, o manteniendolo apretado (con el dedo o el mouse) ──
+  // En la PC, al lado del boton; en el celular, una hoja que sube desde abajo, como "Más" de la barra, con una vibracion
+  // cortita (el dueño, 6/12/2026: "la animación de como se abre este menú es fea... que también tenga haptic"). Se abre
+  // ya con su alto: un renglon gris por persona hasta que llega la lista, que se pide apenas se apoya el dedo en las
+  // caras (antes decia "Cargando…" y despues crecia). El me gusta no se marca por haberlo mantenido apretado.
   let gustan = null, fondoGustan = null;
-  function cerrarGustan() { if (gustan) { gustan.remove(); gustan = null; } if (fondoGustan) { fondoGustan.remove(); fondoGustan = null; } }
-  async function abrirGustan(b) {
+  function cerrarGustan() {
+    const g = gustan, f = fondoGustan;
+    gustan = null; fondoGustan = null;
+    // (en el celular baja, y despues se va)
+    if (g && g.classList.contains('hoja')) {
+      g.classList.remove('es-abierta'); if (f) f.classList.remove('es-abierta');
+      setTimeout(() => { g.remove(); if (f) f.remove(); }, 200);
+      return;
+    }
+    if (g) g.remove();
+    if (f) f.remove();
+  }
+  const vibrar = (ms) => { try { if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) navigator.vibrate(ms); } catch { /* sin vibracion */ } };
+  // La lista de cada tema: una vez por minuto (y de nuevo si se toca el me gusta: meGusta)
+  const listasGustan = new Map(); // id -> { en, promesa }
+  function pedirGustan(id) {
+    const g = listasGustan.get(id);
+    if (g && Date.now() - g.en < 60000) return g.promesa;
+    const e = { en: Date.now(), promesa: fetch('/me-gusta/' + id, { cache: 'no-store' }).then((r) => r.json()) };
+    e.promesa.catch(() => { if (listasGustan.get(id) === e) listasGustan.delete(id); });
+    listasGustan.set(id, e);
+    return e.promesa;
+  }
+  const textoGustan = (n) => (n === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(n)} personas`);
+  function abrirGustan(b, largo) {
     cerrarGustan(); cerrarMenu();
     const id = Number(b.dataset.megusta);
     const n = Number(b.dataset.n || 0);
     const celu = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-    const lista = el('div', { class: 'gu-lista' }, el('div', { class: 'gu-cargando' }, 'Cargando…'));
-    gustan = el('div', { class: 'gustan' + (celu ? ' hoja' : ''), role: 'dialog', 'aria-label': 'Quienes dieron me gusta' },
-      el('div', { class: 'gu-cab' }, el('b', null, n === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(n)} personas`),
+    const lista = el('div', { class: 'gu-lista' });
+    for (let i = 0; i < Math.min(Math.max(n, 1), 12); i++) lista.append(el('div', { class: 'gu-fila gu-gris', 'aria-hidden': 'true' }, el('span', { class: 'av' }), el('span', { class: 'gu-t' }, el('i'), el('i'))));
+    const g = el('div', { class: 'gustan' + (celu ? ' hoja' : ''), role: 'dialog', 'aria-label': 'Quienes dieron me gusta', 'aria-busy': 'true' },
+      el('div', { class: 'gu-cab' }, el('b', null, textoGustan(n)),
         el('button', { type: 'button', class: 'gu-x', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrarGustan }, '×')), lista);
-    if (celu) { fondoGustan = el('div', { class: 'hoja-fondo gu-fondo', onclick: cerrarGustan }); document.body.appendChild(fondoGustan); }
-    gustan.__b = b; // (de que boton es: tocar otra vez sus caras la cierra)
-    document.body.appendChild(gustan);
-    if (!celu) {
+    gustan = g;
+    g.__b = b; // (de que boton es: tocar otra vez sus caras la cierra)
+    if (celu) { fondoGustan = el('div', { class: 'gu-fondo', onclick: cerrarGustan }); document.body.appendChild(fondoGustan); }
+    document.body.appendChild(g);
+    if (celu) {
+      vibrar(largo ? 15 : 10);
+      // (primero abajo, y recien ahi sube: con la clase puesta de entrada aparecia de golpe)
+      getComputedStyle(g).transform;
+      g.classList.add('es-abierta'); if (fondoGustan) fondoGustan.classList.add('es-abierta');
+    } else {
       const r = b.getBoundingClientRect();
-      const ancho = gustan.offsetWidth, alto = gustan.offsetHeight;
+      const ancho = g.offsetWidth, alto = g.offsetHeight;
       let left = r.left + window.scrollX, top = r.bottom + 8 + window.scrollY;
       if (left + ancho > window.scrollX + document.documentElement.clientWidth - 8) left = window.scrollX + document.documentElement.clientWidth - ancho - 8;
       if (r.bottom + 8 + alto > window.innerHeight) top = r.top - alto - 8 + window.scrollY;
-      gustan.style.left = Math.max(8, left) + 'px'; gustan.style.top = top + 'px';
+      g.style.left = Math.max(8, left) + 'px'; g.style.top = top + 'px';
     }
-    try {
-      const d = await fetch('/me-gusta/' + id, { cache: 'no-store' }).then((r) => r.json());
-      if (!gustan) return;
-      lista.innerHTML = d.html || '';
-      if (!d.total) lista.append(el('div', { class: 'gu-cargando' }, 'Todavía nadie dio me gusta.'));
-      const cab = $('.gu-cab b', gustan);
-      if (cab && typeof d.total === 'number' && d.total) cab.textContent = d.total === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(d.total)} personas`;
-    } catch { if (gustan) { lista.textContent = ''; lista.append(el('div', { class: 'gu-cargando' }, 'No se pudo cargar. Probá de nuevo.')); } }
+    pedirGustan(id).then((d) => {
+      if (gustan !== g) return;
+      lista.innerHTML = (d && d.html) || '';
+      if (!d || !d.total) lista.append(el('div', { class: 'gu-cargando' }, 'Todavía nadie dio me gusta.'));
+      const cab = $('.gu-cab b', g);
+      if (cab && d && typeof d.total === 'number' && d.total) cab.textContent = textoGustan(d.total);
+      g.removeAttribute('aria-busy');
+    }, () => {
+      if (gustan !== g) return;
+      lista.textContent = ''; lista.append(el('div', { class: 'gu-cargando' }, 'No se pudo cargar. Probá de nuevo.'));
+      g.removeAttribute('aria-busy');
+    });
   }
   // Mantener apretado: medio segundo sin moverse
   let apretado = null;
   document.addEventListener('pointerdown', (e) => {
     const b = e.target.closest && e.target.closest('[data-megusta]');
     if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // (las caras o el numero abren la lista: se pide desde ya)
+    if (Number(b.dataset.n || 0) > 0 && e.target.closest('.caras, .n')) pedirGustan(Number(b.dataset.megusta)).catch(() => {});
     const x0 = e.clientX, y0 = e.clientY;
-    const t = setTimeout(() => { apretado = null; b.__largo = Date.now(); abrirGustan(b); }, 480);
+    const t = setTimeout(() => { apretado = null; b.__largo = Date.now(); abrirGustan(b, true); }, 480);
     apretado = { b, t, x0, y0 };
   });
   const soltarApretado = () => { if (apretado) { clearTimeout(apretado.t); apretado = null; } };
@@ -1062,6 +1103,22 @@
     document.documentElement.classList.remove('con-bus-cel');
   }
   addEventListener('popstate', () => { if (busCel && !busCel.hidden) { busCel.hidden = true; document.documentElement.classList.remove('con-bus-cel'); } });
+
+  // ── El boton atras adentro de CV Chat (el marco "cv-foro": barra.js le pregunta a esta pagina antes de volver a la
+  // anterior): cierra lo que este abierto arriba, de a uno, y dice si cerro algo. Con el editor grande, el de crear un
+  // tema o la lista de me gusta abiertos, atras llevaba a los canales del chat (el dueño, 6/12/2026) ──
+  window.cvAtrasPagina = function () {
+    const velo = $('.mod-velo'); if (velo) { velo.click(); return true; } // (moderar: "Cancelar")
+    try { if (window.cvForoEditor && window.cvForoEditor.atras && window.cvForoEditor.atras()) return true; } catch { /* sigue */ }
+    if (gustan) { cerrarGustan(); return true; }
+    if (menu) { cerrarMenu(); return true; }
+    const mano = $('.enlace-mano'); if (mano) { mano.remove(); return true; }
+    if (busCel && !busCel.hidden) { cerrarBusquedaCel(); return true; }
+    if ($('.hoja-fondo')) { cerrarHoja(); return true; }
+    const otros = $('[data-fijados] .fij-otros');
+    if (otros && !otros.hidden) { otros.hidden = true; const m = $('[data-fijados-mas]'); if (m) m.setAttribute('aria-expanded', 'false'); return true; }
+    return false;
+  };
   function buscadores() {
     for (const f of $$('[data-buscador]')) engancharBuscador(f);
     document.addEventListener('click', (e) => {

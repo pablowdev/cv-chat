@@ -705,7 +705,8 @@
     document.body.appendChild(fondo);
     document.documentElement.classList.add('ed-abierto');
     crecerTitulo();
-    abierto = { ventana, enfocar: () => (resp || titulo.value ? texto : titulo).focus() };
+    // (atras: lo mismo que Escape, de a uno: los colores o los borradores, y si no, cerrar guardando el borrador)
+    abierto = { ventana, enfocar: () => (resp || titulo.value ? texto : titulo).focus(), atras: alTeclado.bind(null, { key: 'Escape', stopPropagation() {} }) };
     // (si no se esta editando y quedo un borrador sin terminar, se ofrece seguirlo)
     // (con lo que vino del chat queda guardado como borrador enseguida, y recien ahi el chat lo borra de su cuadro)
     if (op.texto && !editando && !resp && guardar() && typeof op.alGuardar === 'function') { try { op.alGuardar(); } catch { /* sigue */ } }
@@ -736,5 +737,7 @@
     }
   }
 
-  window.cvForoEditor = { abrir, aTexto, aHtml };
+  // atras: el boton atras del celular adentro de CV Chat (foroWeb.cliente.js, cvAtrasPagina): true si el editor estaba
+  // abierto (cierra lo de mas arriba, como Escape)
+  window.cvForoEditor = { abrir, aTexto, aHtml, abierto: () => !!abierto, atras: () => { if (!abierto) return false; abierto.atras(); return true; } };
 })();
