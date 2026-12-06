@@ -2552,7 +2552,11 @@ function setupSocketHandlers(io, db, opts = {}) {
       }
       if (FLOOD_EXEMPT.has(eventName)) return next();
       const bucket = BROWSE_EVENTS.has(eventName) ? 'browse' : KEY_READ_EVENTS.has(eventName) ? 'keys' : 'event';
-      if (floodCheck(bucket)) {
+      // CV Chat (5/12/2026): el cupo general es por conexion, no por persona. Con el celular, la PC y la app abiertos a la
+      // vez, cuando se reconectaban juntas (un reinicio, volver a la app) se pasaban del cupo entre todas y se perdian
+      // jugadas del torneo ("Slow down" y "rate_limited"). Una sola conexion manda unos 25 al reconectarse y 1 cada 10 s
+      // quieta. (Las claves viejas de userFloodBuckets se borran solas a los 2 minutos)
+      if (floodCheck(bucket, bucket === 'event' ? socket.id : '')) {
         // One warning every few seconds, not one per blocked request (#5701).
         const now = Date.now();
         if (now - (socket._lastSlowDown || 0) > 3000) {
