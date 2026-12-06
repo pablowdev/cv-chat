@@ -906,6 +906,32 @@
   // (en el celular, mantener apretado no abre el menu del navegador sobre el boton)
   document.addEventListener('contextmenu', (e) => { const b = e.target.closest && e.target.closest('[data-megusta]'); if (b) e.preventDefault(); });
 
+  // ── "← categoria" arriba de un tema: si se llego desde otra pagina del foro (el feed general, otra categoria, un
+  // perfil, la busqueda, otro tema), vuelve ahi, donde se estaba (el feed con la misma publicacion arriba), y dice a
+  // donde. Si se entro directo al tema (un enlace del chat, uno compartido), a la categoria como siempre. El enlace sigue
+  // siendo el de la categoria (lo usa moderar al borrar el tema). El dueño, 6/12/2026: "debería llevarme hacia atrás en
+  // dónde estaba previamente que es el timeline general y no solamente la categoría" ──
+  function volverDondeEstaba() {
+    const v = $('.art .volver');
+    const nav = window.navigation;
+    if (!v || !nav || !nav.currentEntry || !nav.canGoBack) return;
+    const antes = nav.entries()[nav.currentEntry.index - 1];
+    let u; try { u = new URL(antes && antes.url); } catch { return; }
+    if (u.origin !== location.origin) return;
+    const p = u.pathname.replace(/\/+$/, '') || '/';
+    const cat = (C.foros || []).find((f) => '/' + f.slug === p);
+    const nombre = p === '/' ? 'Inicio' : p === '/siguiendo' ? 'Siguiendo' : p === '/buscar' ? 'Búsqueda'
+      : /^\/u\//.test(p) ? '@' + decodeURIComponent(p.slice(3)) : cat ? cat.nombre : 'Volver';
+    const s = $('span', v); if (s) s.textContent = nombre;
+    v.setAttribute('aria-label', 'Volver a ' + nombre);
+    v.addEventListener('click', (e) => {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      try { const r = nav.back(); if (r && r.finished) { r.committed.catch(() => {}); r.finished.catch(() => {}); } } catch { location.href = v.href; }
+    });
+  }
+  if (C.vista === 'tema') volverDondeEstaba();
+
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
     // Las caras y el numero del 👍 abren la lista de quienes dieron me gusta (y si ya esta abierta, la cierran); el me

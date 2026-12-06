@@ -817,8 +817,8 @@ html #emoji-picker.puente-emoji-sheet {
   position: fixed !important;
   left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
   z-index: 100029 !important;
-  width: 100% !important; max-width: 37.5rem !important;
-  height: var(--puente-emojis-alto, 50vh) !important; max-height: 92vh !important;
+  width: 100% !important; max-width: none !important;
+  height: var(--puente-emojis-alto, 40vh) !important; max-height: 96vh !important;
   margin: 0 auto !important;
   box-sizing: border-box;
   padding: 0.25rem 0.75rem 0 !important;
@@ -849,8 +849,8 @@ html.puente-hoja-abierta #puente-emoji-backdrop, html.puente-hoja-abierta #puent
 html #gif-picker.puente-gif-sheet {
   position: fixed !important; display: flex !important; flex-direction: column !important;
   left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; transform: none !important;
-  z-index: 100029 !important; width: 100% !important; max-width: 37.5rem !important;
-  height: var(--puente-gifs-alto, 50vh) !important; max-height: 92vh !important; margin: 0 auto !important;
+  z-index: 100029 !important; width: 100% !important; max-width: none !important;
+  height: var(--puente-gifs-alto, 40vh) !important; max-height: 96vh !important; margin: 0 auto !important;
   box-sizing: border-box; padding: 0.25rem 0.75rem 0 !important;
   background: var(--cv-fondo-252429) !important; border: 0 !important; border-radius: 1.25rem 1.25rem 0 0 !important;
   box-shadow: 0 -8px 32px var(--cv-sombra-000000-45) !important; transition: height 0.18s ease; animation: puente-sheet-up 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -888,11 +888,56 @@ html #emoji-picker.puente-sin-subir, html #gif-picker.puente-sin-subir, #puente-
 }
 .puente-emoji-sheet .emoji-tab { flex: 0 0 auto; min-width: 2.75rem; height: 2.75rem; font-size: 1.375rem; border-radius: 50%; }
 .puente-emoji-sheet .emoji-grid, .puente-emoji-sheet .sticker-grid { flex: 1 1 auto; max-height: none !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.puente-emoji-sheet .emoji-cat-header { background: var(--cv-fondo-252429); font-size: 0.875rem; padding: 0.625rem 0.25rem 0.375rem; color: var(--cv-texto-dbdee1); }
-.puente-emoji-sheet .emoji-grid { touch-action: pan-y; }
-.puente-emoji-sheet .emoji-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.875rem, 1fr)); gap: 0.25rem; }
-.puente-emoji-sheet .emoji-item { width: auto; height: auto; aspect-ratio: 1; font-size: 1.875rem; border-radius: 0.5rem; }
-.puente-emoji-sheet .emoji-item img, .puente-emoji-sheet .emoji-item .custom-emoji { width: 2.25rem; height: 2.25rem; object-fit: contain; }
+.puente-emoji-sheet .emoji-cat-header { background: var(--cv-fondo-252429); font-size: 0.9375rem; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; padding: 0.75rem 0.25rem 0.375rem; color: var(--cv-texto-949ba4); }
+.puente-emoji-sheet .emoji-grid { touch-action: pan-y; scrollbar-width: none; }
+.puente-emoji-sheet .emoji-grid::-webkit-scrollbar { display: none; }
+.puente-emoji-sheet .emoji-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr)); gap: 2px; }
+.puente-emoji-sheet .emoji-item { width: auto; height: auto; aspect-ratio: 1; font-size: 1.75rem; border-radius: 0.75rem; }
+.puente-emoji-sheet .emoji-item:focus, .puente-emoji-sheet .emoji-item:focus-visible { outline: none; box-shadow: none; }
+/* (el recuadro del primero, que es para elegir con el teclado de la PC: en el celu no va) */
+.puente-emoji-sheet .emoji-item.kb-active { outline: none !important; background: transparent !important; }
+.puente-emoji-sheet .emoji-item img, .puente-emoji-sheet .emoji-item .custom-emoji { width: 2rem; height: 2rem; object-fit: contain; }
+/* (Favoritos vacio, con su ayuda: no va, como en Discord; aparece cuando hay alguno) */
+.puente-emoji-sheet .emoji-cat:has(> .emoji-fav-hint) { display: none; }
+/* Como la app de Discord (el dueño, 6/12/2026, con fotos) y con el rosa de CV en lo elegido (opcion B, como la barra de
+   abajo): pestañas, chips y buscador redondeados, "Proponer" un + rosa redondo, las categorias de abajo en gris con la
+   actual resaltada, los paquetes de pegatinas en una fila de chips y el ⌫ fijo a la derecha; estirada, la cabecera se
+   oscurece */
+.puente-emoji-sheet .emoji-section-tab.active, .puente-gif-sheet .puente-hoja-seccion.active { background: rgba(238, 45, 111, 0.2) !important; color: #ff6b9d !important; }
+.puente-emoji-sheet .emoji-section-row, .puente-gif-sheet .puente-hoja-secciones { border-radius: 999px !important; align-items: center; }
+.puente-emoji-sheet .emoji-section-tab, .puente-gif-sheet .puente-hoja-seccion { border-radius: 999px !important; min-height: 2.375rem !important; }
+.puente-emoji-sheet .puente-prop-abrir.en-fila, .puente-gif-sheet .puente-prop-abrir.en-fila {
+  position: relative; flex: 0 0 2.375rem !important; width: 2.375rem; height: 2.375rem; padding: 0 !important; margin: 0 0 0 0.125rem !important;
+  border-radius: 50% !important; justify-content: center; font-size: 0 !important; color: transparent !important; background: #ee2d6f !important;
+}
+.puente-emoji-sheet .puente-prop-abrir.en-fila::after, .puente-gif-sheet .puente-prop-abrir.en-fila::after {
+  content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.375rem; font-weight: 500; color: #fff;
+}
+.puente-emoji-sheet .emoji-search-input, .puente-gif-sheet .gif-picker-header input {
+  border-radius: 999px !important; border: 0 !important; padding-left: 2.75rem !important;
+  background: var(--cv-fondo-1a191e) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%238b8d95' stroke-width='2.2'/%3E%3Cpath d='m15.5 15.5 5 5' stroke='%238b8d95' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") 1rem center / 1.125rem no-repeat !important;
+}
+.puente-emoji-sheet .emoji-search-row > button { border-radius: 50% !important; }
+.puente-emoji-sheet .emoji-search-input:focus, .puente-gif-sheet .gif-picker-header input:focus { box-shadow: 0 0 0 2px rgba(238, 45, 111, 0.55) !important; }
+.puente-emoji-sheet .emoji-tab { filter: grayscale(1); opacity: 0.55; }
+.puente-emoji-sheet .emoji-tab.active { filter: none; opacity: 1; background: rgba(238, 45, 111, 0.2) !important; }
+.puente-emoji-sheet .emoji-tab-row { display: flex; align-items: center; }
+.puente-emoji-borrar {
+  position: sticky; right: 0; flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: var(--cv-fondo-222126); color: var(--cv-texto-949ba4);
+  box-shadow: -0.75rem 0 0.75rem var(--cv-fondo-222126); cursor: pointer; touch-action: none;
+}
+.puente-emoji-borrar:active { color: var(--cv-texto-f2f3f5); }
+.puente-gif-sheet .gif-picker-tabs { display: flex !important; gap: 0.5rem !important; background: none !important; }
+.puente-gif-sheet .gif-tab { flex: 0 0 auto !important; height: 2.125rem; padding: 0 1rem !important; border: 0 !important; border-radius: 999px !important; background: var(--cv-fondo-2e2d32) !important; color: var(--cv-texto-949ba4) !important; font-weight: 600; }
+.puente-gif-sheet .gif-tab.active { background: rgba(238, 45, 111, 0.2) !important; color: #ff6b9d !important; }
+/* (los paquetes de pegatinas: una fila de chips como los de GIFs, que se corre de costado; antes eran chiquitos, en varias
+   filas, y quedaban cortados; el dueño, 6/12/2026: "se ven muy angostos") */
+.puente-emoji-sheet .sticker-pack-row { flex-shrink: 0; flex-wrap: nowrap !important; gap: 0.5rem !important; max-height: none !important; overflow-x: auto !important; overflow-y: hidden !important; padding: 0.125rem 0 0.625rem !important; margin-bottom: 0.25rem !important; border-bottom: 0 !important; scrollbar-width: none; touch-action: pan-x; }
+.puente-emoji-sheet .sticker-pack-row::-webkit-scrollbar { display: none; }
+.puente-emoji-sheet .sticker-pack-btn { flex: 0 0 auto; height: 2.125rem; max-width: none !important; padding: 0 1rem !important; border-radius: 999px !important; background: var(--cv-fondo-2e2d32) !important; color: var(--cv-texto-949ba4) !important; font-size: 0.9375rem !important; font-weight: 600; opacity: 1 !important; }
+.puente-emoji-sheet .sticker-pack-btn.active { background: rgba(238, 45, 111, 0.2) !important; color: #ff6b9d !important; }
+html.puente-hoja-alta #puente-emoji-backdrop, html.puente-hoja-alta #puente-gif-backdrop { background: var(--cv-fondo-000000-45) !important; }
 .puente-emoji-sheet .sticker-grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); }
 
 /* Quien reacciono (mantener apretada una reaccion en pantallas tactiles),

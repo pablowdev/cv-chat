@@ -179,7 +179,8 @@ window.puenteHojaAlto = function puenteHojaAlto(vh) {
 // el atributo style en cada movimiento (los estilos de Haven miran ese atributo y cada cambio cuesta).
 // Al soltar, el alto de verdad, una sola vez.
 window.puenteArrastre = {
-  inicio(p, variable, vh, max) {
+  // base (opcional): el alto de abierta; por encima la hoja tapa el cuadro de escribir, que no se mueve (como en Discord)
+  inicio(p, variable, vh, max, base) {
     if (p._puenteArrastre) return;
     const area = document.documentElement.classList.contains('puente-hoja-abierta') ? document.getElementById('message-input-area') : null;
     p.style.transition = 'none';
@@ -189,14 +190,15 @@ window.puenteArrastre = {
     hoja.pause();
     const cuadro = area ? area.animate([{ translate: '0 -100vh' }, { translate: '0 100vh' }], { duration: 2000, fill: 'both' }) : null;
     if (cuadro) cuadro.pause();
-    p._puenteArrastre = { max, h0: vh, hoja, cuadro };
+    p._puenteArrastre = { max, h0: vh, hoja, cuadro, base: base || 0 };
     this.mover(p, vh);
   },
   mover(p, vh) {
     const a = p._puenteArrastre;
     if (!a) return;
     a.hoja.currentTime = (a.max - vh) * 10;
-    if (a.cuadro) a.cuadro.currentTime = (a.h0 - vh + 100) * 10;
+    const c = (x) => (a.base ? Math.min(x, a.base) : x);
+    if (a.cuadro) a.cuadro.currentTime = (c(a.h0) - c(vh) + 100) * 10;
   },
   // Despues de esto, el que llama pone el alto final (setHeight); la animacion de alto vuelve despues
   fin(p) {

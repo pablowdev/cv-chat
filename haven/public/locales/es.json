@@ -4384,7 +4384,7 @@
   },
   "emoji": {
     "choose": "Elegí un emoji",
-    "search_placeholder": "Buscar emoji…",
+    "search_placeholder": "Buscá el emoji perfecto",
     "no_results": "No se encontraron emojis",
     "section_emoji": "Emoji",
     "section_sticker": "Pegatinas",
@@ -4417,7 +4417,7 @@
       "symbols": "Símbolos",
       "platforms": "Plataformas",
       "flags": "Banderas",
-      "custom": "Personalizado",
+      "custom": "Círculo Vicioso",
       "favorites": "Favoritos"
     }
   },

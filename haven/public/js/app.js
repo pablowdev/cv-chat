@@ -105,7 +105,7 @@ import ForoMethods from './modules/cv-foro.js?v=cvd8aa45';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
 import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv64cce5';
 // CV Chat: las partes que estaban en aviso.js, en el mismo orden (cada una se anota y arranca con arrancarTemprano)
-import './modules/cv-comun.js?v=cv24ed48';
+import './modules/cv-comun.js?v=cv82ddec';
 import './modules/cv-inicio.js?v=cv1';
 import './modules/cv-videos.js?v=cv83e1df';
 import './modules/cv-toques.js?v=cv000b0b';
@@ -117,7 +117,7 @@ import './modules/cv-miembros.js?v=cve6305f';
 import './modules/cv-actividad.js?v=cv11b862';
 import './modules/cv-buscar.js?v=cv2fad04';
 import './modules/cv-mas.js?v=cv1';
-import './modules/cv-hojas.js?v=cv84a795';
+import './modules/cv-hojas.js?v=cv24e842';
 import './modules/cv-escribir.js?v=cvd95262';
 import './modules/cv-enlaces.js?v=cv1e479c';
 import './modules/cv-cuenta.js?v=cv237e34';

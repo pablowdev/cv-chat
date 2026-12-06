@@ -1,16 +1,22 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// El alto maximo de las hojas de emojis y de GIFs (en % de la pantalla): el cuadro de escribir, que sube y queda arriba
-// de la hoja, sigue a la vista, y un poco del chat. Antes llegaban al 92% y la hoja le pasaba por encima al cuadro y al
-// chat (el dueño, 6/12/2026: "rompe y arrastra el resto del chat, lo tira para arriba y le pasa por encima")
+// Las hojas de emojis y de GIFs como en la app de Discord (el dueño, 6/12/2026, con fotos: "debe verse así y al estirarse
+// para arriba debe tapar todo"): abren a la altura del teclado (ALTO_HOJA, % de la pantalla) con el cuadro de escribir
+// arriba; estiradas llegan hasta abajo de la cabecera del canal y tapan el chat y el cuadro, que no se mueve de donde
+// estaba (antes subia con la hoja y despues la hoja le pasaba por encima)
+const ALTO_HOJA = 40;
 function altoMaximo() {
   const alto = window.innerHeight || 1;
   const cab = document.querySelector('.channel-header');
   const arriba = cab ? Math.max(0, cab.getBoundingClientRect().bottom) : 56;
-  const area = document.getElementById('message-input-area');
-  const cuadro = area ? area.offsetHeight : 64;
-  return Math.max(30, Math.min(92, ((alto - arriba - cuadro - 96) / alto) * 100));
+  return Math.max(ALTO_HOJA, Math.min(96, ((alto - arriba) / alto) * 100));
+}
+// (el cuadro de escribir queda arriba de la hoja hasta ALTO_HOJA; mas arriba la hoja lo tapa, con la cabecera oscurecida)
+function altoCuadro(vh) {
+  const root = document.documentElement;
+  root.classList.toggle('puente-hoja-alta', vh > ALTO_HOJA + 1);
+  return Math.min(vh, ALTO_HOJA);
 }
 
 // Pantallas tactiles: el selector de emojis y stickers del cuadro de escribir
@@ -23,15 +29,15 @@ function altoMaximo() {
 // esta abierta, como en Discord, y el emoji se escribe donde estaba el cursor.
 cvTemprano('hoja-emojis', function () {
   if (!matchMedia('(pointer: coarse)').matches) return;
-  const MIN_VH = 30, DEFAULT_VH = 50;
-  let height = DEFAULT_VH; // como en Discord, siempre abre a media pantalla
+  const MIN_VH = 30, DEFAULT_VH = ALTO_HOJA;
+  let height = DEFAULT_VH; // como en Discord, siempre abre a la altura del teclado
   let frequent = null, frequentAt = 0;
 
   const picker = () => document.getElementById('emoji-picker');
   const isOpen = (p) => p && p.style.display === 'flex';
   const setHeight = (p, vh) => {
     p.style.setProperty('--puente-emojis-alto', vh + 'vh');
-    if (document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.style.setProperty('--puente-hoja-alto', vh + 'vh'); // el cuadro sigue a la manija
+    if (document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.style.setProperty('--puente-hoja-alto', altoCuadro(vh) + 'vh'); // el cuadro sigue a la manija (hasta ALTO_HOJA)
   };
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
 
@@ -94,6 +100,17 @@ cvTemprano('hoja-emojis', function () {
       t.addEventListener('click', (e) => { e.stopPropagation(); grid.scrollTo({ top: 0, behavior: cvDesplazamiento() }); });
       tabs.insertBefore(t, tabs.firstChild);
     }
+    // (mientras se ve "Usados frecuentemente", la categoria resaltada abajo es el reloj, como en Discord: la de Haven no
+    // la conoce y marcaba la siguiente)
+    const marcar = () => {
+      const t = tabs && tabs.querySelector('.puente-emoji-tab-frequent');
+      if (!t || !sec.isConnected) return;
+      const ve = sec.getBoundingClientRect().bottom > grid.getBoundingClientRect().top + 24;
+      if (ve) for (const x of tabs.querySelectorAll('.emoji-tab.active')) if (x !== t) x.classList.remove('active');
+      t.classList.toggle('active', ve);
+    };
+    grid.addEventListener('scroll', marcar, { passive: true });
+    requestAnimationFrame(marcar);
   }
 
   // Arrastrar para cambiar el alto: con la manija siempre; con la lista, hacia
@@ -117,7 +134,7 @@ cvTemprano('hoja-emojis', function () {
         else return;
       }
       const vh = h0 + ((y0 - e.touches[0].clientY) / window.innerHeight) * 100;
-      puenteArrastre.inicio(p, '--puente-emojis-alto', h0, MAX_VH);
+      puenteArrastre.inicio(p, '--puente-emojis-alto', h0, MAX_VH, ALTO_HOJA);
       height = Math.max(10, Math.min(MAX_VH, vh));
       puenteArrastre.mover(p, height);
       if (e.cancelable) e.preventDefault();
@@ -148,7 +165,7 @@ cvTemprano('hoja-emojis', function () {
     if (document.documentElement.classList.contains('puente-hoja-cambio')) p.classList.add('puente-sin-subir'); // cambio de pestaña: aparece sin subir
     height = Math.min(height, altoMaximo());
     setHeight(p, height);
-    puenteHojaAlto(height);
+    puenteHojaAlto(altoCuadro(height));
     if (!p.querySelector(':scope > .puente-sheet-handle')) {
       const h = document.createElement('div');
       h.className = 'puente-sheet-handle puente-emoji-handle';
@@ -160,6 +177,7 @@ cvTemprano('hoja-emojis', function () {
     }
     addFrequent(app, p);
     addGifTab(app, p);
+    addBorrar(app, p);
     if (!document.getElementById('puente-emoji-backdrop')) {
       const back = document.createElement('div');
       back.id = 'puente-emoji-backdrop';
@@ -174,6 +192,42 @@ cvTemprano('hoja-emojis', function () {
     const p = picker();
     if (isOpen(p) && typeof app._toggleEmojiPicker === 'function') app._toggleEmojiPicker();
     closeBackdrop();
+  }
+
+  // El ⌫ de la app de Discord, a la derecha de las categorias: borra lo ultimo escrito (un emoji entero, tambien los del
+  // club, :nombre:) sin abrir el teclado; mantenerlo apretado sigue borrando
+  function addBorrar(app, p) {
+    const row = p.querySelector(':scope > .emoji-tab-row');
+    if (!row || row.querySelector('.puente-emoji-borrar')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'puente-emoji-borrar';
+    b.title = 'Borrar';
+    b.setAttribute('aria-label', 'Borrar');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9.3 5h10.2A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5H9.3a2 2 0 0 1-1.5-.7L2.4 12.6a1 1 0 0 1 0-1.2l5.4-5.7A2 2 0 0 1 9.3 5Zm3.4 3.8a1 1 0 0 0-1.4 1.4l1.8 1.8-1.8 1.8a1 1 0 1 0 1.4 1.4l1.8-1.8 1.8 1.8a1 1 0 0 0 1.4-1.4L15.9 12l1.8-1.8a1 1 0 0 0-1.4-1.4l-1.8 1.8-1.8-1.8Z"/></svg>';
+    const borrar = () => {
+      const input = app._activeEditTextarea || document.getElementById('message-input');
+      if (!input || !input.value) return;
+      let a = Math.min(input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length);
+      const z = Math.max(input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length);
+      if (a === z) {
+        const antes = input.value.slice(0, a);
+        const club = /:[a-zA-Z0-9_~-]+:$/.exec(antes);
+        let ult = '';
+        try { const s = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(antes)]; ult = s.length ? s[s.length - 1].segment : ''; } catch { ult = Array.from(antes).pop() || ''; }
+        a -= club ? club[0].length : ult.length;
+      }
+      if (a < 0 || a === z) return;
+      input.value = input.value.slice(0, a) + input.value.slice(z);
+      input.selectionStart = input.selectionEnd = a;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    let t = null, rep = null;
+    const parar = () => { clearTimeout(t); clearInterval(rep); t = null; rep = null; };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); parar(); borrar(); t = setTimeout(() => { rep = setInterval(borrar, 90); }, 420); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, parar);
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }); // (ya se borro al apoyar)
+    row.appendChild(b);
   }
 
   // Como en la app de Discord, un solo boton (la carita) con tres pestañas:
@@ -238,7 +292,7 @@ cvTemprano('hoja-emojis', function () {
     // Haven lo cierra solo (tocar afuera, enviar, cambiar de canal): sacar el fondo oscuro
     new MutationObserver(() => {
       const el = picker();
-      if (!isOpen(el)) { closeBackdrop(); height = DEFAULT_VH; if (el) el.classList.remove('puente-sin-subir'); puenteHojaAlto(null); }
+      if (!isOpen(el)) { closeBackdrop(); height = DEFAULT_VH; if (el) el.classList.remove('puente-sin-subir'); puenteHojaAlto(null); if (!document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.classList.remove('puente-hoja-alta'); }
       else if (!el.querySelector(':scope > .puente-sheet-handle')) { try { decorate(app); } catch { /* se reintenta en el proximo cambio */ } }
     }).observe(p, { attributes: true, attributeFilter: ['style'], childList: true });
   })();
@@ -251,13 +305,13 @@ cvTemprano('hoja-emojis', function () {
 // selector de GIFs de Haven; solo cambia donde y como se muestra.
 cvTemprano('hoja-gifs', function () {
   if (!matchMedia('(pointer: coarse)').matches) return;
-  const MIN_VH = 30, DEFAULT_VH = 50;
+  const MIN_VH = 30, DEFAULT_VH = ALTO_HOJA;
   let height = DEFAULT_VH;
   const picker = () => document.getElementById('gif-picker');
   const isOpen = (p) => !!p && p.style.display !== 'none' && p.style.display !== '';
   const setHeight = (p, vh) => {
     p.style.setProperty('--puente-gifs-alto', vh + 'vh');
-    if (document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.style.setProperty('--puente-hoja-alto', vh + 'vh');
+    if (document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.style.setProperty('--puente-hoja-alto', altoCuadro(vh) + 'vh');
   };
   function closeBackdrop() { document.getElementById('puente-gif-backdrop')?.remove(); }
   function close(app) {
@@ -278,7 +332,7 @@ cvTemprano('hoja-gifs', function () {
         } else if (!((dy > 6 && height < MAX_VH - 0.5) || (dy < -6 && el.scrollTop <= 0))) return;
         active = true; y0 = e.touches[0].clientY; h0 = height; p.style.transition = 'none';
       }
-      puenteArrastre.inicio(p, '--puente-gifs-alto', h0, MAX_VH);
+      puenteArrastre.inicio(p, '--puente-gifs-alto', h0, MAX_VH, ALTO_HOJA);
       height = Math.max(10, Math.min(MAX_VH, h0 + ((y0 - e.touches[0].clientY) / window.innerHeight) * 100));
       puenteArrastre.mover(p, height);
       if (e.cancelable) e.preventDefault();
@@ -303,7 +357,7 @@ cvTemprano('hoja-gifs', function () {
     if (document.documentElement.classList.contains('puente-hoja-cambio')) p.classList.add('puente-sin-subir'); // cambio de pestaña: aparece sin subir
     height = Math.min(height, altoMaximo());
     setHeight(p, height);
-    puenteHojaAlto(height);
+    puenteHojaAlto(altoCuadro(height));
     if (!p.querySelector(':scope > .puente-gif-handle')) {
       const h = document.createElement('div');
       h.className = 'puente-sheet-handle puente-gif-handle';
@@ -380,7 +434,7 @@ cvTemprano('hoja-gifs', function () {
     // Haven la abre y la cierra cambiando su display: se acomoda cada vez que se abre
     new MutationObserver(() => {
       const el = picker();
-      if (!isOpen(el)) { closeBackdrop(); height = DEFAULT_VH; if (el) el.classList.remove('puente-sin-subir'); puenteHojaAlto(null); }
+      if (!isOpen(el)) { closeBackdrop(); height = DEFAULT_VH; if (el) el.classList.remove('puente-sin-subir'); puenteHojaAlto(null); if (!document.documentElement.classList.contains('puente-hoja-abierta')) document.documentElement.classList.remove('puente-hoja-alta'); }
       else if (!el._puenteArrastre) { try { decorate(app); } catch (err) { console.warn('[puente] selector de GIFs:', err); } } // arrastrando: se corre sola (puenteArrastre)
     }).observe(p, { attributes: true, attributeFilter: ['style'] });
   })();
