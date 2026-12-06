@@ -84,7 +84,12 @@ cvTemprano('atras-celu', function () {
   // asi que al abrir la app (con un chat ya abierto) atras la cerraba de una.
   // Un CloseWatcher si recibe ese primer atras; los siguientes se arman con cada
   // toque, como pide Chrome.
-  const hasWatcher = typeof window.CloseWatcher === 'function';
+  // En la app de Android (desde la 1.1.0 un WebView propio: window.CVApp, "CVChatApp/" en el navegador) el boton atras
+  // lo maneja la app, que vuelve en el historial de la pagina (WebView.goBack) o, si no hay, se cierra. El CloseWatcher
+  // existe en el WebView pero nunca recibe ese atras: con el, la pagina no dejaba entradas y atras cerraba la app desde
+  // cualquier pantalla (el dueño, 5/12/2026, desde la sala del Truco). Ahi va el historial
+  const enLaApp = !!window.CVApp || /CVChatApp\//.test(navigator.userAgent || '');
+  const hasWatcher = typeof window.CloseWatcher === 'function' && !enLaApp;
   let watcher = null;
   function armWatcher() {
     if (!shouldArm()) { if (watcher) { const w = watcher; watcher = null; w.onclose = null; try { w.destroy(); } catch { /* ya no estaba */ } } return; }

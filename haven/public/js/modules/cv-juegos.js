@@ -121,11 +121,13 @@ cvTemprano('juegos', function () {
     refreshBadge();
     return true;
   }
-  // Atras: adentro de un juego (sus pantallas, como de la mesa a la sala) vuelve como siempre; desde el juego
-  // mismo, el chat, con el juego en segundo plano (la lista de juegos tiene su boton arriba, "Todos los juegos")
+  // Atras: adentro de un juego (sus pantallas, como de la mesa a la sala) vuelve como siempre; desde el juego mismo,
+  // a la lista de todos los juegos, que es la pantalla de antes (el dueño, 5/12/2026: antes iba al chat con el juego en
+  // segundo plano y la lista tenia un boton arriba, "Todos los juegos", poco claro: se saco); desde la lista, se cierra.
+  // Para dejar un juego corriendo de fondo, se va al chat (CV Chat o un canal): eso lo esconde en vez de cerrarlo
   function back() {
     const abajo = stack[stack.length - 2];
-    if (hayJuego() && (!abajo || (abajo[0] === 'inicio' && !abajo[1]))) { ocultar(); return; }
+    if (hayJuego() && (!abajo || (abajo[0] === 'inicio' && !abajo[1]))) { biblio(); return; }
     if (stack.length > 1) { stack.pop(); const [v, a] = stack[stack.length - 1]; show(v, a); refreshBadge(); }
     else close();
   }
@@ -358,21 +360,14 @@ cvTemprano('juegos', function () {
   function head(title, right) {
     const h = el('div', 'jg-head');
     const b = el('button', 'jg-icono'); b.type = 'button';
-    const root = stack.length <= 1;
-    // (desde un juego, la flecha lleva al chat y el juego sigue en segundo plano)
-    const abajo = stack[stack.length - 2], alChat = hayJuego() && (!abajo || (abajo[0] === 'inicio' && !abajo[1]));
-    b.innerHTML = svg(root && !mobile() ? I.cerrar : I.atras, 24);
-    b.setAttribute('aria-label', alChat ? 'Volver al chat (el juego sigue abierto)' : root ? 'Cerrar' : 'Volver');
-    if (alChat) b.title = 'Volver al chat: el juego sigue abierto';
+    // (desde un juego, la flecha lleva a la lista de todos los juegos: back; la ✕ en la PC, solo en la lista)
+    const abajo = stack[stack.length - 2], aLista = hayJuego() && (!abajo || (abajo[0] === 'inicio' && !abajo[1]));
+    const cerrar = stack.length <= 1 && !hayJuego();
+    b.innerHTML = svg(cerrar && !mobile() ? I.cerrar : I.atras, 24);
+    b.setAttribute('aria-label', aLista ? 'Volver a todos los juegos' : cerrar ? 'Cerrar' : 'Volver');
+    if (aLista) b.title = 'Todos los juegos';
     b.addEventListener('click', back);
     h.append(b, el('div', 'jg-titulo', title));
-    if (hayJuego()) {
-      const t = el('button', 'jg-icono'); t.type = 'button';
-      t.title = 'Todos los juegos'; t.setAttribute('aria-label', t.title);
-      t.innerHTML = svg(I.biblio, 22);
-      t.addEventListener('click', biblio);
-      h.appendChild(t);
-    }
     if (right) h.appendChild(right);
     return h;
   }
