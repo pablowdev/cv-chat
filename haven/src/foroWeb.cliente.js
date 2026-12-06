@@ -90,12 +90,50 @@
     yo = d && typeof d === 'object' ? d : { conectado: false };
     for (const fn of alYo.splice(0)) { try { fn(yo); } catch (err) { console.warn('[foro]', err); } }
   }
-  document.addEventListener('cv-yo', (e) => tengoYo(e.detail));
-  if (window.__cvYo) tengoYo(window.__cvYo);
+  // Quien es, de la pagina anterior (esta pestaña, media hora): el cuadro de responder, "Seguir" y lo propio aparecen con
+  // la pagina y no un momento despues (el dueño, 6/12/2026: que no "pestañee"). Despues llega el de verdad (barra.js): se
+  // guarda, y si cambio la cuenta (se salio, entro otra), la pagina se vuelve a armar
+  const YO_K = 'cvforo-yo';
+  let yoReal = false, yoGuardado = false;
+  function yoDeVerdad(d) {
+    if (yoReal) return;
+    yoReal = true;
+    const r = d && typeof d === 'object' ? d : { conectado: false };
+    try { sessionStorage.setItem(YO_K, JSON.stringify({ en: Date.now(), yo: r })); } catch { /* sin guardar */ }
+    if (!yo) { tengoYo(r); return; }
+    if (yoGuardado && (!!yo.conectado !== !!r.conectado || String(yo.id || '') !== String(r.id || ''))) { location.reload(); return; }
+    Object.assign(yo, r); // (monedas, avisos: al dia)
+  }
+  document.addEventListener('cv-yo', (e) => yoDeVerdad(e.detail));
+  if (window.__cvYo) yoDeVerdad(window.__cvYo);
+  if (!yo) {
+    try {
+      const g = JSON.parse(sessionStorage.getItem(YO_K) || 'null');
+      if (g && g.yo && Date.now() - Number(g.en || 0) < 30 * 60e3) { yoGuardado = true; tengoYo(g.yo); }
+    } catch { /* sin lo guardado */ }
+  }
   setTimeout(() => {
-    if (yo) return;
-    fetch(C.chat + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null).then((d) => tengoYo(d || { conectado: false }));
+    if (yoReal) return;
+    fetch(C.chat + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null).then((d) => yoDeVerdad(d || { conectado: false }));
   }, 4000);
+
+  // Ir mas rapido: la pagina a la que se va se empieza a pedir apenas se apoya el dedo (o cuando el mouse se queda un
+  // momento encima de un enlace). Las paginas del foro duran un minuto en el navegador (los temas, una hora), asi que al
+  // soltar ya llego o esta por llegar (el dueño, 6/12/2026: "que todo se sienta como una app de celular ágil y rápida")
+  const adelantadas = new Set();
+  function adelantar(a) {
+    if (!a || adelantadas.size > 60 || a.target === '_blank' || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    u.hash = '';
+    if (u.origin !== location.origin || u.href === location.href.split('#')[0] || /^\/(uploads|mini|me-gusta|mios|editor\.js|foro\.js|estilo\.css)\b/.test(u.pathname) || u.searchParams.has('nuevo')) return;
+    if (adelantadas.has(u.href)) return;
+    adelantadas.add(u.href);
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'document'; l.href = u.href;
+    document.head.appendChild(l);
+  }
+  addEventListener('pointerdown', (e) => { const a = e.target instanceof Element && e.target.closest('a[href]'); if (a) adelantar(a); }, { capture: true, passive: true });
+  let tEncima = null;
+  addEventListener('mouseover', (e) => { clearTimeout(tEncima); const a = e.target instanceof Element && e.target.closest('a[href]'); if (a) tEncima = setTimeout(() => adelantar(a), 80); }, { passive: true });
 
   // ── La pagina puente (para escribir) ──
   let puente = null;
