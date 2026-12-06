@@ -364,6 +364,39 @@ _watchFeedBox(sc, main) {
     record();
   }, { passive: true });
   window.addEventListener('resize', record);
+
+  // CV Chat: the list itself getting shorter or taller: the phone's keyboard
+  // opening or closing (the app and Chrome shrink the page for it:
+  // adjustResize, interactive-widget=resizes-content), the box to write in
+  // growing, a reply bar showing, the window resized. Only the messages were
+  // watched, so the list kept its top where it was and the keyboard covered
+  // the newest messages (the owner, 5/12/2026: "debería empujar todo para
+  // arriba"). Whoever was at the end stays at the end, as in Discord; anyone
+  // reading further up keeps their place (the top stays, as before).
+  A.alto = sc.clientHeight;
+  A.caja = new ResizeObserver(() => {
+    const h = sc.clientHeight;
+    // (a closed thread or DM window has no height: nothing to keep)
+    if (h <= 0) return;
+    const antes = A.alto;
+    A.alto = h;
+    if (!antes || Math.abs(h - antes) < 1) return;
+    if (this._feedPinnedEdit || (main && this._suppressCoupleCheck)) { A.st = sc.scrollTop; return; }
+    // Where the end was just before the change: the scroll noted then and the old height.
+    const gapBefore = sc.scrollHeight - A.st - antes;
+    const live = !main || (this._noMoreFuture !== false && !this._isForumFeed?.());
+    const blog = !main && sc.id === 'thread-messages' && !!this._forumBlogThread;
+    // (with the "new messages" line held, only if the end really was in view)
+    const coupled = main && this._coupledToBottom && !this._readingAway?.() && !this._newDividerPinned();
+    if (this._feedShouldStick({ live, coupled, gapBefore, startsAtEnd: !blog, scrolled: A.st > 0 })) {
+      if (main) this._coupledToBottom = true;
+      stick();
+    } else {
+      record();
+    }
+  });
+  A.caja.observe(sc);
+
   record();
   return A;
 },
