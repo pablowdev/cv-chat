@@ -106,6 +106,8 @@ _listenChannelsAndMessages() {
       sessionStorage.removeItem('haven_pending_message');
       const known = (channels || []).some(c => c.code === linkChannel);
       const go = () => {
+        // CV Chat: un foro (o un tema o una respuesta) se abre en la web del foro (cv-foro.js)
+        if (this._foroWebIr?.(linkChannel, linkMessage)) return;
         this.switchChannel(linkChannel);
         if (linkMessage) {
           const msgId = parseInt(linkMessage, 10);

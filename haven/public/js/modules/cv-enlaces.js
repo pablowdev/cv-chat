@@ -89,6 +89,8 @@ cvTemprano('enlaces-a-mensajes', function () {
     if (!r || !r.codigo) return;
     // En el celular, el panel de los canales tapa el chat (al tocar una notificacion o un enlace desde ahi)
     try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) app._closeMobilePanels?.(); } catch { /* sigue */ }
+    // Un foro (un tema o una respuesta): en la web del foro (cv-foro.js)
+    if (app._foroWebIr && app._foroWebIr(r.codigo, r.mensaje)) return;
     if (app.currentChannel !== r.codigo) await switchAndWait(app, r.codigo);
     if (r.hilo) {
       app._jumpToMessage(r.hilo);
@@ -321,8 +323,11 @@ cvTemprano('enlaces-a-mensajes', function () {
     if (th && msg && /^\d+$/.test(th) && /^\d+$/.test(msg)) {
       resolve({ key: 'm' + msg, q: 'id=' + msg }).then(async res => {
         const r = res.data;
-        if (!r) return;
+        // (un foro ya lo abrio Haven en la web del foro, cv-foro.js)
+        const foro = () => (app.channels || []).some(c => c && c.code === r.codigo && c.is_forum && !c.is_dm);
+        if (!r || foro()) return;
         for (let i = 0; i < 60 && app.currentChannel !== r.codigo; i++) await sleep(250); // que Haven cambie de canal
+        if (foro()) return;
         await sleep(700);
         open(app, r);
       });

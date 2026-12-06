@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv2';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv3';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv08db28';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72';
@@ -74,7 +74,7 @@ import RoleMethods from './modules/app-roles.js?v=4.29.95';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441';
 import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463';
-import SearchMethods   from './modules/app-search.js?v=4.29.79.38790642';
+import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
 import FerryMethods    from './modules/app-ferry.js?v=4.29.82';
 import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4';
@@ -101,7 +101,7 @@ import MasterVolumeMethods from './modules/app-master-volume.js?v=4.29.71';
 import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
-import ForoMethods from './modules/cv-foro.js?v=cv6';
+import ForoMethods from './modules/cv-foro.js?v=cvd8aa45';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
 import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv64cce5';
 // CV Chat: las partes que estaban en aviso.js, en el mismo orden (cada una se anota y arranca con arrancarTemprano)
@@ -119,7 +119,7 @@ import './modules/cv-buscar.js?v=cv2fad04';
 import './modules/cv-mas.js?v=cv1';
 import './modules/cv-hojas.js?v=cv399b8d';
 import './modules/cv-escribir.js?v=cvd95262';
-import './modules/cv-enlaces.js?v=cv1';
+import './modules/cv-enlaces.js?v=cv1e479c';
 import './modules/cv-cuenta.js?v=cv237e34';
 import './modules/cv-imagenes.js?v=cv7aac37';
 import './modules/cv-reacciones-permisos.js?v=cv1';
@@ -145,7 +145,7 @@ import './modules/cv-varios-2.js?v=cva30387';
 import './modules/cv-club-2.js?v=cvfd84ca';
 import './modules/cv-cotizaciones.js?v=cv1';
 import './modules/cv-final.js?v=cv5171ee';
-import CvVentanaMethods from './modules/cv-ventana.js?v=cv1';
+import CvVentanaMethods from './modules/cv-ventana.js?v=cv6e6234';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvcca61c';

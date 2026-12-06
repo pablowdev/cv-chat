@@ -409,7 +409,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -1335,7 +1335,12 @@ function destinoViejo(db, s, req) {
       if (item) return item.estado === 'borrada' ? `${s.marketplace}/` : `${s.marketplace}/?id=${item.id}`;
     } catch { /* sin el Marketplace */ }
   }
-  const d = foro.donde(db, pedido);
+  return dirDeDonde(db, foro.donde(db, pedido));
+}
+
+// La direccion de lo que encontro foro.donde ({ canal, tema, respuesta }): el tema (en la pagina de la respuesta, con
+// su marca) o el foro; si no se ve en la web (no esta, es NSFW, el foro no es publico), el inicio del foro
+function dirDeDonde(db, d) {
   const foros = forosPublicos(db);
   if (d) {
     const f = foros.find((x) => x.code === d.canal);
@@ -1673,6 +1678,21 @@ function router() {
       const d = destinoViejo(db(), req.cvforo, req) || '/';
       res.redirect(301, d);
     } catch (err) { console.warn('[foro web] direccion vieja:', err.message); res.redirect(302, '/'); }
+  });
+
+  // Un mensaje (?mensaje=<numero>: el tema, o la respuesta en su pagina) o un foro (?canal=<codigo>) por lo que sabe el
+  // chat: el chat abre asi los foros (cv-foro.js _foroWebIr; desde el 5/12/2026 el foro de la app no se ve)
+  r.get('/ir', (req, res) => {
+    let dir = '/';
+    try {
+      const base = db();
+      const id = /^\d{1,15}$/.test(String(req.query.mensaje || '')) ? Number(req.query.mensaje) : 0;
+      const code = /^[a-f0-9]{8}$/i.test(String(req.query.canal || '')) ? String(req.query.canal) : '';
+      if (id) dir = dirDeDonde(base, foro.donde(base, { mensaje: id }));
+      else if (code) { const f = forosPublicos(base).find((x) => x.code === code); if (f) dir = `/${f.slug}`; }
+    } catch (err) { console.warn('[foro web] ir:', err.message); }
+    res.set('Cache-Control', 'no-store');
+    res.redirect(302, dir);
   });
 
   // Una categoria (un foro): el feed solo con lo suyo

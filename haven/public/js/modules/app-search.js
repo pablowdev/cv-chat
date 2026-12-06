@@ -267,6 +267,8 @@ _searchRerun() {
 // history loads (same pattern as the ?channel=&message= deep link).
 _searchJumpTo(code, msgId) {
   if (!msgId) return;
+  // CV Chat: lo de un foro, en la web del foro (cv-foro.js)
+  if (code && this._foroWebIr?.(code, msgId)) return;
   if (code && code !== this.currentChannel) {
     this.switchChannel(code);
     setTimeout(() => this._jumpToMessage(msgId), 600);

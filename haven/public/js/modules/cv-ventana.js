@@ -82,8 +82,9 @@ _cvCanalAlEntrar() {
   // (Haven reabria al entrar la ventanita del ultimo mensaje privado; ya no la abre, pero quedaba anotada)
   guardado(s => s.removeItem('haven_active_dm_pip'));
 
-  // Mensaje privado (de a dos o en grupo): al entrar nunca se abre uno
-  const privado = (code) => { const ch = app.channels.find(c => c && c.code === code); return !!(ch && (ch.is_dm || ch.is_group || ch.is_self_dm)); };
+  // Mensaje privado (de a dos o en grupo): al entrar nunca se abre uno. Un foro tampoco: se ven en la web del foro
+  // (cv-foro.js _foroWebIr; antes del 5/12/2026 podia haber quedado anotado como el ultimo)
+  const privado = (code) => { const ch = app.channels.find(c => c && c.code === code); return !!(ch && (ch.is_dm || ch.is_group || ch.is_self_dm || ch.is_forum)); };
   function elegir() {
     const fuera = (code) => !!(window.puenteClub && window.puenteClub.oculto(code)); // (club: la Guia y SERVER STATS)
     const esta = (code) => app.channels.some(c => c && c.code === code) && !fuera(code);
@@ -91,13 +92,15 @@ _cvCanalAlEntrar() {
     if (ultimo && esta(ultimo) && !privado(ultimo)) return ultimo;
     if (inicio) {
       for (const nombre of inicio.split(',')) {
-        const ch = app.channels.find(c => c && !c.is_dm && normal(c.name) === normal(nombre) && !fuera(c.code));
+        const ch = app.channels.find(c => c && !c.is_dm && !c.is_forum && normal(c.name) === normal(nombre) && !fuera(c.code));
         if (ch) return ch.code;
       }
     }
-    const primero = app.channels.find(c => c && !c.is_dm && !c.is_group && !fuera(c.code)) || app.channels.find(c => c && !c.is_dm && !c.is_group);
+    const primero = app.channels.find(c => c && !c.is_dm && !c.is_group && !c.is_forum && !fuera(c.code)) || app.channels.find(c => c && !c.is_dm && !c.is_group && !c.is_forum);
     return primero ? primero.code : null;
   }
+  // (el canal del chat que va abajo cuando se abre un foro sin ningun canal abierto: cv-foro.js _foroWebIr)
+  app._cvCanalDelChat = elegir;
 
   // Cada canal que se abre queda anotado
   this.cvAl('antes-de-cambiar', (code) => { if (code) guardado(s => s.setItem(ULTIMO, String(code))); });
