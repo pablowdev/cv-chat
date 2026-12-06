@@ -192,7 +192,7 @@ cvTemprano('menu-lateral-celu', function () {
     // Debajo del nombre del servidor (en el celular): cuantos miembros hay en CV Chat, de un vistazo
     if (brand && typeof st.miembros === 'number' && !document.getElementById('puente-server-info')) {
       const info = el('div', 'puente-server-info');
-      info.append(el('b', '', st.miembros.toLocaleString('es-AR')), ' miembros en CV Chat');
+      info.append(el('b', '', st.miembros.toLocaleString('es-AR')), ' miembros');
       info.id = 'puente-server-info';
       brand.insertAdjacentElement('afterend', info);
     }

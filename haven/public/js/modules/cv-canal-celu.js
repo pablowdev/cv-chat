@@ -19,8 +19,11 @@ cvTemprano('descripcion-celu', function () {
       line = document.createElement('div');
       line.className = 'puente-tema';
       info.appendChild(line);
+      // (en la PC, la descripcion y la hora pico van en la linea del nombre: tocandolas, la misma ventana con todo;
+      // el dueño, 5/12/2026)
       info.addEventListener('click', (e) => {
-        if (!mobile() || !window.app || !window.app.currentChannel) return;
+        if (!window.app || !window.app.currentChannel) return;
+        if (!mobile() && !(e.target instanceof Element && e.target.closest('.puente-tema, .puente-pico'))) return;
         const ch = current(window.app);
         if (!ch || ch.is_dm) return;
         const hit = picos.get(ch.code);
@@ -59,14 +62,17 @@ cvTemprano('descripcion-celu', function () {
     if (!chip) {
       chip = document.createElement('span');
       chip.className = 'puente-pico';
-      chip.title = 'Las dos horas con más mensajes de las últimas 4 semanas';
+      chip.setAttribute('role', 'button'); chip.tabIndex = 0;
+      chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); } });
       info.appendChild(chip);
     }
     const code = ch.code;
     chip.hidden = true;
     pico(code).then(d => {
       if (!chip.isConnected || !window.app || window.app.currentChannel !== code) return;
-      chip.textContent = d && d.pico ? '🔥 Más movido de ' + textoPico(d.pico) : '';
+      // (corta, al lado del nombre; lo demas, en el globito y en la ventana)
+      chip.textContent = d && d.pico ? '🔥 ' + textoPico(d.pico) : '';
+      chip.title = d && d.pico ? 'Más movido de ' + textoPico(d.pico) + ': las dos horas con más mensajes de las últimas 4 semanas' : '';
       chip.hidden = !(d && d.pico);
     });
   }
@@ -88,7 +94,10 @@ cvTemprano('descripcion-celu', function () {
   function closeSheet() {
     document.getElementById('puente-tema-hoja')?.remove();
     document.getElementById('puente-tema-fondo')?.remove();
+    document.removeEventListener('keydown', alEscape, true);
   }
+  // (en la PC, Escape la cierra)
+  function alEscape(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(); } }
 
   function openSheet(app, ch) {
     closeSheet();
@@ -136,6 +145,7 @@ cvTemprano('descripcion-celu', function () {
       if (dy > 80) closeSheet(); else sheet.style.transform = '';
     });
     document.body.append(back, sheet);
+    document.addEventListener('keydown', alEscape, true);
   }
 
   let tries = 0;

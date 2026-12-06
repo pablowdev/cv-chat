@@ -143,10 +143,27 @@ cvTemprano('enlace-del-canal', function () {
     }
     b.title = mobile() ? 'Compartir el canal' : 'Copiar el enlace del canal'; b.setAttribute('aria-label', b.title);
     // En el celular, al lado de la lupa; en la PC, antes del buscador
-    const antes = mobile() ? (byId('puente-lupa') || byId('mobile-users-btn')) : byId('search-container');
+    // (en la PC, antes del boton de Miembros, que va justo antes del buscador: asi ninguno se mueve en cada vuelta)
+    const antes = mobile() ? (byId('puente-lupa') || byId('mobile-users-btn')) : (byId('puente-cab-miembros') || byId('search-container'));
     if (antes && antes.parentElement === cab) { if (b.nextSibling !== antes) cab.insertBefore(b, antes); }
     else if (b.parentElement !== cab) cab.appendChild(b);
     b.hidden = !canal();
+    if (!mobile()) ponerMiembros(cab);
+  }
+  // En la PC, el boton de Miembros en la cabecera, entre el enlace y el buscador (el dueño, 5/12/2026: la flechita de
+  // Haven flotaba encima del buscador y de la columna de la derecha; ahora no se ve). Abre y cierra la columna como ella
+  const MIEMBROS = 'M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05A4.22 4.22 0 0 1 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z';
+  function ponerMiembros(cab) {
+    let m = byId('puente-cab-miembros');
+    if (!m) {
+      m = document.createElement('button'); m.id = 'puente-cab-miembros'; m.type = 'button';
+      m.title = 'Miembros'; m.setAttribute('aria-label', 'Mostrar u ocultar los miembros');
+      m.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="' + MIEMBROS + '"/></svg>';
+      m.addEventListener('click', (e) => { e.stopPropagation(); const t = byId('sidebar-toggle-btn'); if (t) t.click(); });
+    }
+    const busca = byId('search-container');
+    if (busca && busca.parentElement === cab) { if (m.nextSibling !== busca) cab.insertBefore(m, busca); }
+    else if (m.parentElement !== cab) cab.appendChild(m);
   }
   setInterval(poner, 1500);
   addEventListener('resize', poner);

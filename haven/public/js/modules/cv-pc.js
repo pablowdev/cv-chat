@@ -560,14 +560,9 @@ cvTemprano('buscador-pc', function () {
     // A la derecha de todo en el encabezado, siempre visible
     if (box.parentElement && box.parentElement.lastElementChild !== box) box.parentElement.appendChild(box);
     box.classList.add('puente-busca-caja');
-    // "Buscar en <servidor>" (el nombre llega un poco despues que la pagina)
+    // "Buscar en el chat" (el dueño, 5/12/2026: antes "Buscar en <servidor>")
     input.removeAttribute('data-i18n-placeholder');
-    const named = () => {
-      const server = app.serverSettings && app.serverSettings.server_name;
-      input.placeholder = 'Buscar en ' + (server || 'el servidor');
-      return !!server;
-    };
-    if (!named()) { let n = 0; const iv = setInterval(() => { if (named() || ++n > 60) clearInterval(iv); }, 1000); }
+    input.placeholder = 'Buscar en el chat';
     const lupa = el('span', 'puente-busca-lupa'); lupa.innerHTML = IC.hist;
     const x = el('button', 'puente-busca-x'); x.type = 'button'; x.title = 'Borrar la búsqueda';
     x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z"/></svg>';

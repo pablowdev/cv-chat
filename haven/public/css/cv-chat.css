@@ -4503,3 +4503,39 @@ html body #puente-largo .pl-x:hover { color: var(--cv-texto-fbfbfb); }
   html body #puente-largo .pl-x { order: 2; }
   html body #puente-largo .pl-ir { order: 3; margin-left: auto; margin-right: 0.25rem; }
 }
+
+/* ── La parte de arriba del chat en la PC (el dueño aprobó la propuesta el 5/12/2026) ──
+   Las tres cabeceras de 56 px con la raya de abajo a la misma altura (la del servidor, la del canal y la de Miembros);
+   "477 miembros" debajo del nombre, alineado con el texto; la descripcion del canal en la linea del nombre y la hora pico
+   corta, las dos tocables (cv-canal-celu.js: la ventana con todo); el boton de Miembros en la cabecera (cv-varios-2.js)
+   en vez de la flechita que flotaba encima del buscador; una raya debajo de Admin, Actividad y Guardados */
+#puente-cab-miembros { display: none; }
+html.puente-invitado #puente-cab-miembros { display: none !important; }
+@media (min-width: 769px) {
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header { height: 56px !important; min-height: 0 !important; padding: 7px 16px 0 !important; box-sizing: border-box !important; overflow: hidden !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand { margin: 0 !important; height: 24px !important; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand-icon { width: 22px !important; height: 22px !important; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand-text { font-size: 15px !important; line-height: 24px !important; }
+  html body #puente-server-info { margin: 1px 0 0 !important; padding-left: 32px !important; font-size: 12px !important; line-height: 16px !important; color: var(--cv-texto-949ba4) !important; }
+  html body header.channel-header { height: 56px !important; min-height: 56px !important; flex-wrap: nowrap !important; box-sizing: border-box !important; padding-top: 0 !important; padding-bottom: 0 !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; }
+  html body header.channel-header > .channel-info { flex: 1 1 auto !important; max-width: none !important; width: auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; overflow: hidden !important; }
+  html body header.channel-header > .channel-info ~ div:not([class]):not([id]) { flex: 0 0 0 !important; width: 0 !important; min-width: 0 !important; }
+  html body header.channel-header > .channel-info h3 { flex: none !important; }
+  html body #channel-topic-bar { display: none !important; }
+  html body header.channel-header .puente-tema { display: block; min-width: 0; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--cv-borde-3a3940); color: var(--cv-texto-b5bac1); font-size: 14px; font-weight: 400; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  html body header.channel-header .puente-tema:hover { color: var(--cv-texto-f2f3f5); }
+  html body header.channel-header .puente-tema[hidden] { display: none; }
+  html body header.channel-header .puente-pico { flex: none; margin-left: 10px; padding: 2px 8px; border-radius: 999px; background: var(--cv-fondo-2b2a31); color: var(--cv-texto-949ba4); font-size: 12px; font-weight: 500; cursor: pointer; }
+  html body header.channel-header .puente-pico:hover { color: var(--cv-texto-f2f3f5); }
+  html body #sidebar-toggle-btn { display: none !important; }
+  #puente-cab-miembros { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0 4px; padding: 0; border: 0; border-radius: 8px; background: var(--cv-fondo-2b2a31); color: var(--cv-texto-b5bac1); cursor: pointer; }
+  #puente-cab-miembros:hover { background: var(--cv-fondo-36353b); color: var(--cv-texto-f2f3f5); }
+  html body #search-container.puente-busca-caja { flex: 0 1 10rem; min-width: 8rem; }
+  html body #right-sidebar-voice, html body #right-sidebar-voice > .panel { height: 56px !important; min-height: 56px !important; box-sizing: border-box !important; }
+  html body #right-sidebar-voice .voice-panel-header { height: 56px !important; box-sizing: border-box !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; display: flex !important; align-items: center !important; }
+  html body #puente-atajos { padding-bottom: 8px !important; margin-bottom: 0 !important; border-bottom: 1px solid var(--cv-borde-2b2b30) !important; }
+  /* la ventana de la descripcion y la hora pico: en el medio de la pantalla (en el celular es la hoja de abajo) */
+  html body #puente-tema-hoja { top: 0; bottom: 0; left: 0; right: 0; width: calc(100% - 2rem); max-width: 30rem; height: fit-content; max-height: 80vh; margin: auto; padding: 1.25rem; border-radius: 1rem; box-shadow: 0 8px 32px var(--cv-sombra-000000-45); animation: puente-fade 0.14s ease-out; }
+  html body #puente-tema-hoja .puente-sheet-handle { display: none; }
+  html body #puente-tema-hoja .puente-tema-editar:hover { background: var(--cv-fondo-3a3940); }
+}
