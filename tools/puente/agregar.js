@@ -3,7 +3,9 @@
 // uno crea una pegatina y la paga con sus CV Coins, debería quedar disponible para todos. No quiero que haya pegatinas
 // que solamente uno mismo vea y pueda usar."
 //  - Agrega quien tiene la cuenta hace 5 dias o mas (los invitados nunca): un emoji cuesta 50 CV Coins y una pegatina
-//    75. Queda al momento en el panel de todos (el emoji en custom_emojis; la pegatina en stickers, paquete "Del club"),
+//    75. Queda al momento en el panel de todos (el emoji en custom_emojis; la pegatina en stickers, paquete "Del club":
+//    desde el 6/12/2026 todas las pegatinas estan en ese, sin categorias, y Starter se saco; el dueño: "No es
+//    necesario dividirlas en categorías"),
 //    con uploaded_by = quien lo agrego, y se avisa en #que-paso.
 //  - Hasta 5 por dia y 50 en total por persona (las suyas que siguen en el club).
 //  - Las monedas se gastan (no van a nadie). Si un admin lo saca (Ajustes del chat), no se devuelven.
@@ -175,7 +177,7 @@ async function agregar(me, body) {
   const quien = limpio(nombreDe(usuario(me)));
   const url = (tipo === 'sticker' ? '/uploads/stickers/' : '/uploads/') + archivo;
   avisar(tipo === 'sticker'
-    ? `🎉 **${quien}** agregó la pegatina **${nombre}** al club. Ya está en Pegatinas, en «${PACK}».\n${url}`
+    ? `🎉 **${quien}** agregó la pegatina **${nombre}** al club. Ya está en Pegatinas.\n${url}`
     : `🎉 **${quien}** agregó el emoji :${nombre}: al club. Para usarlo escribí \`:${nombre}:\`.`);
   log(`agregar: ${tipo} "${nombre}" de #${me} por ${precio}`);
   return { status: 200, ok: true, tipo, nombre, url, saldo: cobro.saldo };

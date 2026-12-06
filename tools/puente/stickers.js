@@ -2,8 +2,10 @@
 //
 // Al conectarse a Discord y despues cada 6 horas, copia los stickers del
 // servidor a los de Haven (tabla stickers, archivos en /data/uploads/stickers),
-// en un paquete con el nombre del servidor. Asi aparecen en la pestaña
-// Stickers y se pueden mandar desde CV Chat (a Discord llegan como imagen).
+// en el unico paquete del club ("Del club": desde el 6/12/2026 todas las
+// pegatinas van juntas, sin categorias; antes iban en uno con el nombre del
+// servidor). Asi aparecen en la pestaña Stickers y se pueden mandar desde
+// CV Chat (a Discord llegan como imagen).
 //   - Los nuevos se descargan una sola vez; los renombrados en Discord se
 //     renombran; los borrados en Discord se sacan del selector (el archivo
 //     queda, para los mensajes viejos que lo usan).
@@ -20,9 +22,11 @@ const path = require('path');
 const DIR = process.env.PUENTE_STICKERS_DIR || '/data/uploads/stickers';
 const EVERY_MS = 6 * 3600e3;
 const MAX_BYTES = 2 * 1024 * 1024;
+// Todas las pegatinas en un solo paquete, sin categorias (el dueño, 6/12/2026: "No es necesario dividirlas en
+// categorías"); el mismo que usan agregar.js y las subidas de Ajustes (haven/src/routes/media-library.js)
+const PACK = 'Del club';
 
 let db, io, api, log, warn, getGuildId;
-let guildName = '';
 let running = false, timer = null;
 
 // Nombre valido en Haven: [a-z0-9_-] (sin tildes ni espacios), hasta 40 caracteres.
@@ -39,8 +43,7 @@ function setup(opts) {
 }
 
 // Lo llama el puente cuando Discord manda los datos del servidor
-function onGuild(d) {
-  if (d && d.name) guildName = String(d.name).slice(0, 40);
+function onGuild() {
   if (!timer) {
     setTimeout(() => sync().catch(err => warn('stickers:', err.message)), 15000).unref();
     timer = setInterval(() => sync().catch(err => warn('stickers:', err.message)), EVERY_MS);
@@ -68,7 +71,7 @@ async function sync() {
   try {
     const list = await api('GET', `/guilds/${gid}/stickers`);
     if (!Array.isArray(list)) { warn('stickers: Discord no devolvio la lista', list && list.__error); return; }
-    const pack = guildName || 'Discord';
+    const pack = PACK;
     const ours = new Map(db.prepare('SELECT discord_id, sticker_id, filename FROM puente_stickers').all().map(r => [r.discord_id, r]));
     const byId = db.prepare('SELECT id, name, pack_name FROM stickers WHERE id = ?');
     const nameTaken = db.prepare('SELECT id FROM stickers WHERE name = ?');

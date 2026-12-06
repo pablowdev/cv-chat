@@ -179,7 +179,8 @@ cvTemprano('panel-emojis-pc', function () {
           b.addEventListener('click', (e) => { e.stopPropagation(); close(); app._sendStickerMessage(st.url); });
           grid.appendChild(b);
         }
-        body.append(h, grid);
+        // (con un solo paquete, sin su titulo: todas las pegatinas juntas, sin categorias; el dueño, 6/12/2026)
+        if (packs.length > 1) body.append(h, grid); else body.append(grid);
       }
       if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', 'No se encontraron stickers'));
       body.scrollTop = 0;

@@ -279,7 +279,7 @@ cvTemprano('pegatinas', function () {
       pre.hidden = post.hidden = esPeg;
       nombre.maxLength = MAX[tipo];
       nombre.placeholder = esPeg ? 'nombre-de-la-pegatina' : 'nombre_del_emoji';
-      nota.textContent = (esPeg ? 'Queda para todos en «' + PACK + '»' : 'Queda para todos') + ', con tu nombre. Si rompe las reglas, un admin la saca y no se devuelven las monedas.';
+      nota.textContent = 'Queda para todos, con tu nombre. Si rompe las reglas, un admin la saca y no se devuelven las monedas.';
       listo = null;
       if (img) {
         try {
@@ -350,7 +350,7 @@ cvTemprano('pegatinas', function () {
       api({ tipo, nombre: n, imagen: listo }).then((d) => {
         if (window.haptic) window.haptic('toque');
         o.cerrar();
-        toast(d.tipo === 'sticker' ? '¡Listo! Tu pegatina ya está en «' + PACK + '» para todos' : '¡Listo! Ya todos pueden usar :' + d.nombre + ':', 'success');
+        toast(d.tipo === 'sticker' ? '¡Listo! Tu pegatina ya está en Pegatinas para todos' : '¡Listo! Ya todos pueden usar :' + d.nombre + ':', 'success');
         mostrarEnSelector(d.tipo, d.url);
       }).catch((err) => {
         if (o.cerrada) return;

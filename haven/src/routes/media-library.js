@@ -465,6 +465,8 @@ module.exports = function registerMediaLibrary(deps) {
   // Stored under uploads/stickers/<file> so message rendering can detect
   // them by URL prefix and render at sticker dimensions.
   const STICKERS_DIR = path.join(uploadDir, 'stickers');
+  // CV Chat: el unico paquete de pegatinas (el mismo que usa tools/puente/agregar.js)
+  const PAQUETE_UNICO = 'Del club';
 
   // (#5335) Seed a small starter pack on first run so the picker isn't empty
   // out of the box. Files in public/starter-stickers/ are copied into
@@ -544,8 +546,9 @@ module.exports = function registerMediaLibrary(deps) {
       if (!name) name = path.basename(req.file.filename, path.extname(req.file.filename));
       if (name.length > 40) name = name.slice(0, 40);
 
-      let pack = (req.body.pack_name || '').trim().slice(0, 40);
-      if (!pack) pack = 'General';
+      // CV Chat: todas las pegatinas en un solo paquete, sin categorias (el dueño, 6/12/2026: "No es necesario
+      // dividirlas en categorías"); el nombre de paquete que mande el formulario no se usa
+      const pack = PAQUETE_UNICO;
 
       try { await storage.admitUpload(req.file); } catch { return res.status(500).json({ error: 'Failed to store the upload' }); }
       const { getDb } = require('../database');
@@ -570,8 +573,7 @@ module.exports = function registerMediaLibrary(deps) {
       if (err) return res.status(400).json({ error: err.message, code: err.code });
       if (!req.files || req.files.length === 0) return res.status(400).json({ error: 'No files uploaded' });
 
-      let pack = (req.body.pack_name || '').trim().slice(0, 40);
-      if (!pack) pack = 'General';
+      const pack = PAQUETE_UNICO; // (un solo paquete, como arriba)
 
       const { getDb } = require('../database');
       const db = getDb();

@@ -5,6 +5,7 @@
 // /uploads/<archivo> en su renglon, como cualquier mensaje con fotos.
 //
 //  POST /puente/interno/anuncio   { canal: 'círculo-vicioso', contenido }   -> { ok, id }
+//  POST /puente/interno/anuncio   { id, contenido }    corrige un anuncio de CV Chat ya publicado (en vivo, sin "editado")
 
 const QUIEN = 'CV Chat';
 const CARA = '/puente/icono-192.png';
@@ -27,6 +28,21 @@ async function handle(req, res, p, u, h) {
   const body = (await h.readJson(req, 64 * 1024)) || {};
   const canal = String(body.canal || '').trim().toLowerCase();
   const contenido = String(body.contenido || '').replace(/\r/g, '').trim();
+  // Corregir uno ya publicado: solo los de CV Chat
+  if (body.id) {
+    if (!contenido || contenido.length > 8000) return h.json(res, 400, { error: 'Falta el contenido.' });
+    try {
+      const m = db.prepare('SELECT m.id, c.code FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND m.is_webhook = 1 AND m.webhook_username = ?').get(Number(body.id) || 0, QUIEN);
+      if (!m) return h.json(res, 404, { error: 'No es un anuncio de CV Chat.' });
+      db.prepare('UPDATE messages SET content = ? WHERE id = ?').run(contenido, m.id);
+      io.to(`channel:${m.code}`).emit('message-edited', { channelCode: m.code, messageId: m.id, content: contenido, editedAt: null, fromPuente: true });
+      log(`anuncio: corregido el mensaje ${m.id}`);
+      return h.json(res, 200, { ok: true, id: m.id });
+    } catch (err) {
+      warn('anuncio:', err.message);
+      return h.json(res, 500, { error: 'No se pudo.' });
+    }
+  }
   if (!canal || !contenido || contenido.length > 8000) return h.json(res, 400, { error: 'Falta el canal o el contenido.' });
   try {
     const ch = db.prepare('SELECT id, code FROM channels WHERE LOWER(name) = ? AND is_dm = 0 ORDER BY id LIMIT 1').get(canal);
