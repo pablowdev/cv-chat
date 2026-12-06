@@ -532,6 +532,8 @@ cvTemprano('imagenes-discord', function () {
     lupa: 'M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6a1 1 0 0 1-1.4 1.4l-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a1 1 0 0 1 1 1v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1H8a1 1 0 1 1 0-2h1V8a1 1 0 0 1 1-1Z',
     reenviar: 'M14 5.5V9C7.5 9.6 4 13.6 3 19c2.3-3.2 5.6-4.7 11-4.8v3.6a.5.5 0 0 0 .85.35l6.3-6.3a.5.5 0 0 0 0-.7l-6.3-6.3a.5.5 0 0 0-.85.35Z',
     mas: 'M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
+    // (la pegatina con la carita: se dibuja con lineas, va entera)
+    pegatina: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 13.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7.5L20 13.5Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M13.5 20v-4.5a2 2 0 0 1 2-2H20"/><circle cx="9.3" cy="10" r="1.15" fill="currentColor"/><circle cx="14.7" cy="10" r="1.15" fill="currentColor"/><path d="M9 13.3c.9.8 1.9 1.1 3 1.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     cerrar: 'M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z',
   };
   const toast = (t, k) => { try { window.app && window.app._showToast && window.app._showToast(t, k || 'info'); } catch { /* sin aviso */ } };
@@ -542,7 +544,7 @@ cvTemprano('imagenes-discord', function () {
   // ── El menu de la imagen ──
   const ITEMS = {
     view: ['Ver imagen', I.ver, 0], 'puente-abrir-img': ['Abrir imagen', I.abrir, 0],
-    copy: ['Copiar imagen', I.imagen, 1], save: ['Guardar imagen', I.guardar, 1],
+    copy: ['Copiar imagen', I.imagen, 1], save: ['Guardar imagen', I.guardar, 1], 'cv-pegatina': ['Convertir en pegatina', I.pegatina, 1],
     'puente-copiar-enlace': ['Copiar enlace de la imagen', I.enlace, 2],
     'edit-tags': ['Editar etiquetas', I.etiqueta, 3], hide: ['Ocultar imagen', I.ocultar, 3],
   };
@@ -557,6 +559,12 @@ cvTemprano('imagenes-discord', function () {
       b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast('Enlace copiado', 'success'), () => cvCopiarAMano(url)); });
       by.set('puente-copiar-enlace', b);
     }
+    // "Convertir en pegatina", como en WhatsApp (cv-pegatinas.js; el dueño lo aprobo con fotos el 6/12/2026): con cuenta, no invitados
+    if (window.cvPegatinas && window.cvPegatinas.puede()) {
+      const b = el('button'); b.type = 'button'; b.dataset.action = 'cv-pegatina';
+      b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); window.cvPegatinas.desdeImagen(src); });
+      by.set('cv-pegatina', b);
+    }
     // (sin "Abrir en el navegador": el dueño no lo quiere en ningun lado, 5/12/2026)
     const abrirB = by.get('open');
     if (abrirB) { abrirB.remove(); by.delete('open'); }
@@ -568,7 +576,7 @@ cvTemprano('imagenes-discord', function () {
       b.classList.add('channel-ctx-item', 'puente-mm-item');
       if (a === 'hide') b.classList.add('danger');
       b.append(el('span', 'puente-mm-label', nombre));
-      const ic = el('span', 'puente-mm-icon'); ic.innerHTML = svg(it[1]); b.appendChild(ic);
+      const ic = el('span', 'puente-mm-icon'); ic.innerHTML = it[1].charAt(0) === '<' ? it[1] : svg(it[1]); b.appendChild(ic);
       grupos[it[2]].push(b);
     }
     menu.textContent = '';

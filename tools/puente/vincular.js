@@ -1563,6 +1563,11 @@ async function handle(req, res) {
     const r = await require('./atajos.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  // Las pegatinas propias de cada uno, "Convertir en pegatina" (pegatinas.js)
+  if (p === '/puente/api/pegatinas' || p === '/puente/api/pegatinas/quitar') {
+    const r = await require('./pegatinas.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
   if (p === '/puente/api/guardados' || p === '/puente/api/guardados/ids') {
     const r = await require('./guardados.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;

@@ -4631,3 +4631,67 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
 /* Sin "Abrir en el navegador" en ningun lado (el dueño, 5/12/2026): por si el menu de una imagen de Haven ("Abrir en
    pestaña nueva") se muestra sin pasar por cv-foro-app.js / cv-toques.js, que ya lo sacan */
 #image-context-menu button[data-action="open"] { display: none !important; }
+
+/* Pegatinas propias: "Convertir en pegatina" como en WhatsApp (cv-pegatinas.js; el dueño aprobo las fotos el 6/12/2026).
+   La hoja "Nueva pegatina" va encima de la imagen abierta y del selector de emojis (100029); en la compu, al medio */
+#cv-peg-fondo { position: fixed; inset: 0; z-index: 100040; background: var(--cv-fondo-000000-60); opacity: 0; transition: opacity 0.2s ease; }
+#cv-peg-fondo.abierta { opacity: 1; }
+#cv-peg-hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100041; box-sizing: border-box; width: 100%; max-width: 37.5rem; max-height: calc(100dvh - 1rem); margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0.5rem 1.125rem calc(1.125rem + env(safe-area-inset-bottom, 0px)); border-radius: 1.5rem 1.5rem 0 0; border-top: 1px solid var(--cv-borde-29292d); background: var(--cv-fondo-1e1e22); color: var(--cv-texto-dbdee1);
+  box-shadow: 0 -0.625rem 2.5rem var(--cv-sombra-000000-50); font-size: 0.9375rem; line-height: 1.4; transform: translateY(100%); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#cv-peg-hoja.abierta { transform: none; }
+#cv-peg-hoja .cv-peg-asa { width: 2.25rem; height: 0.25rem; margin: 0.125rem auto 0.75rem; border-radius: 3px; background: var(--cv-fondo-36353b); }
+#cv-peg-hoja .cv-peg-tit { font-size: 1.1875rem; font-weight: 700; color: var(--cv-texto-ffffff); text-align: center; }
+#cv-peg-hoja .cv-peg-sub { margin: 0.125rem 0 0.75rem; font-size: 0.84375rem; color: var(--cv-texto-949ba4); text-align: center; }
+#cv-peg-hoja .cv-peg-prev { display: flex; gap: 0.75rem; padding: 0.875rem 0.875rem 1rem; border-radius: 1rem; background: var(--cv-fondo-121214); }
+#cv-peg-hoja .cv-peg-av { flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; object-fit: cover; background: var(--cv-fondo-2e2d32); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--cv-texto-dbdee1); }
+#cv-peg-hoja .cv-peg-cuerpo { min-width: 0; }
+#cv-peg-hoja .cv-peg-quien { font-size: 0.9375rem; font-weight: 700; color: #ff6b9d; }
+#cv-peg-hoja .cv-peg-hora { margin-left: 0.375rem; font-size: 0.75rem; font-weight: 500; color: var(--cv-texto-80848e); }
+#cv-peg-hoja .cv-peg-stk { width: 11.25rem; height: 11.25rem; margin-top: 0.375rem; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
+#cv-peg-hoja .cv-peg-stk img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45)); -webkit-user-drag: none; }
+#cv-peg-hoja .cv-peg-stk.cargando { border-radius: 1.25rem; background: var(--cv-fondo-2e2d32); animation: cv-peg-latido 1.1s ease-in-out infinite alternate; }
+#cv-peg-hoja .cv-peg-stk.cargando img { visibility: hidden; }
+#cv-peg-hoja .cv-peg-stk.error { border-radius: 1.25rem; border: 1.5px dashed var(--cv-fondo-36353b); padding: 1rem; box-sizing: border-box; }
+@keyframes cv-peg-latido { from { opacity: 0.55; } to { opacity: 1; } }
+#cv-peg-hoja .cv-peg-seg { display: flex; gap: 2px; margin: 0.875rem 0 0.625rem; padding: 0.25rem; border-radius: 999px; background: var(--cv-fondo-252429); }
+#cv-peg-hoja .cv-peg-seg button { flex: 1; height: 2.25rem; border: 0; border-radius: 999px; background: transparent; color: var(--cv-texto-949ba4); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cv-peg-hoja .cv-peg-seg button.act { background: var(--cv-fondo-36353b); color: var(--cv-texto-ffffff); }
+#cv-peg-hoja .cv-peg-fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.375rem 0.25rem 0.75rem; }
+#cv-peg-hoja .cv-peg-fila small { display: block; font-size: 0.78125rem; color: var(--cv-texto-80848e); }
+#cv-peg-hoja .cv-peg-sw { position: relative; flex: 0 0 auto; width: 2.75rem; height: 1.625rem; padding: 0; border: 0; border-radius: 999px; background: var(--cv-fondo-36353b); cursor: pointer; transition: background 0.15s ease; -webkit-tap-highlight-color: transparent; }
+#cv-peg-hoja .cv-peg-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; transition: transform 0.15s ease; }
+#cv-peg-hoja .cv-peg-sw.on { background: var(--cv-fondo-5865f2); }
+#cv-peg-hoja .cv-peg-sw.on::after { transform: translateX(1.125rem); }
+#cv-peg-hoja .cv-peg-pie { display: flex; gap: 0.625rem; }
+#cv-peg-hoja .cv-peg-pie button { flex: 1; height: 2.875rem; border: 0; border-radius: 999px; font: inherit; font-size: 0.96875rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cv-peg-hoja .cv-peg-gris { background: var(--cv-fondo-2e2d32); color: var(--cv-texto-dbdee1); }
+#cv-peg-hoja .cv-peg-pri { background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); }
+#cv-peg-hoja .cv-peg-pri:disabled { opacity: 0.5; cursor: default; }
+#cv-peg-hoja .cv-peg-nota { margin-top: 0.625rem; font-size: 0.78125rem; color: var(--cv-texto-80848e); text-align: center; }
+@media (min-width: 48rem) {
+  #cv-peg-hoja { top: 50%; bottom: auto; max-width: 27.5rem; border: 1px solid var(--cv-borde-29292d); border-radius: 1.25rem; padding-bottom: 1.125rem; transform: translateY(-46%) scale(0.98); opacity: 0; transition: transform 0.16s ease, opacity 0.16s ease; }
+  #cv-peg-hoja.abierta { transform: translateY(-50%); opacity: 1; }
+  #cv-peg-hoja .cv-peg-asa { display: none; }
+}
+@media (hover: hover) {
+  #cv-peg-hoja .cv-peg-gris:hover { background: var(--cv-fondo-36353b); }
+  #cv-peg-hoja .cv-peg-pri:not(:disabled):hover { filter: brightness(1.08); }
+}
+/* "Mis pegatinas" en el selector: la recien hecha con "Nueva", "+ Nueva" al final, y sin el menu del navegador al apretarlas */
+/* (con pocas pegatinas la grilla estiraba la fila hasta abajo: las filas van arriba, del alto de lo que tienen) */
+.puente-emoji-sheet .sticker-grid { align-content: start; }
+.cv-peg-mia { position: relative; }
+.sticker-grid > .cv-peg-mia, .sticker-grid > .cv-peg-mas { aspect-ratio: 1; height: auto; min-height: 0; }
+.sticker-grid > .cv-peg-mia .sticker-picker-thumb { width: 84%; height: 84%; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)); }
+.cv-peg-mia img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.cv-peg-nueva::after { content: 'Nueva'; position: absolute; top: 0.25rem; left: 0.25rem; padding: 1px 0.4375rem; border-radius: 999px; background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); font-size: 0.6875rem; font-weight: 700; line-height: 1.4; pointer-events: none; }
+.sticker-picker-item.cv-peg-mas, .puente-rp-sticker.cv-peg-mas { min-height: 4.5rem; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--cv-fondo-36353b) !important; background: transparent !important; color: var(--cv-texto-949ba4); cursor: pointer; }
+.cv-peg-mas-in { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; font-size: 0.8125rem; font-weight: 600; }
+.cv-peg-mas-in b { font-size: 1.625rem; line-height: 1; font-weight: 700; color: var(--cv-texto-dbdee1); }
+.sticker-grid > .cv-peg-vacia { grid-column: 1 / -1; margin: 0; padding: 0.5rem 0.25rem 0.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--cv-texto-949ba4); }
+@media (hover: hover) { .sticker-picker-item.cv-peg-mas:hover, .puente-rp-sticker.cv-peg-mas:hover { color: var(--cv-texto-dbdee1); border-color: var(--cv-texto-80848e) !important; } }
+#cv-peg-quitar .cv-peg-quitar { max-width: 20rem; text-align: center; }
+#cv-peg-quitar .cv-peg-quitar-img { display: block; width: 6rem; height: 6rem; margin: 0 auto 0.75rem; object-fit: contain; }
+#cv-peg-quitar .cv-peg-quitar h3 { margin: 0 0 0.25rem; }
+#cv-peg-quitar .modal-actions { justify-content: center; }

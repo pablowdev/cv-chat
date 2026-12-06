@@ -173,6 +173,8 @@ function start(deps) {
   require('./atajos.js').setup({ db, io, log, warn });
   // Emojis y stickers que propone la gente (se votan en #que-paso, los aprueba un admin)
   require('./propuestas.js').setup({ db, io, log, warn });
+  // Las pegatinas propias de cada uno ("Convertir en pegatina" en el menu de una imagen, pegatinas.js)
+  try { require('./pegatinas.js').setup({ db, log, warn }); } catch (err) { warn('pegatinas:', err.message); }
   // "Avisame cuando alguien busque partida" de cada juego (la campanita de Juegos)
   // (lo nuevo, cada uno por su lado: si uno falla, el resto del puente sigue)
   try { require('./busco-partida.js').setup({ db, io, log, warn }); } catch (err) { warn('busco:', err.message); }
