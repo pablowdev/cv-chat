@@ -97,4 +97,12 @@ function limpiar(b, res) {
   try { b.prepare(`DELETE FROM fcm_tokens WHERE token IN (${malos.map(() => '?').join(',')})`).run(...malos); } catch { /* otra vez sera */ }
 }
 
-module.exports = { setup, preparar, aUsuario, marcar, ICON };
+// Si una persona tiene la app con los avisos andando: Firebase prendido y algun celular suyo con su clave (avisos.js: a
+// quien tiene la app no se le manda nada por el navegador)
+function tieneApp(base, userId) {
+  const f = cargarFcm();
+  try { if (!f || typeof f.isFcmEnabled !== 'function' || !f.isFcmEnabled()) return false; } catch { return false; }
+  return celulares(base || db, userId).length > 0;
+}
+
+module.exports = { setup, preparar, aUsuario, marcar, ICON, tieneApp };

@@ -39,6 +39,18 @@ function avisaLaApp(endpoint) {
   return false;
 }
 
+// Quien tiene la app de Android (desde la 1.1.0) recibe los avisos ahi, por Firebase (avisos-app.js), y nada por el
+// navegador. Esas suscripciones son de un celular (en la PC no se guardan: puente.js, push-subscribe), casi siempre del
+// mismo, de cuando la app era Chrome por dentro: el mismo aviso llegaba dos veces, uno con el icono de Chrome (el dueño,
+// 6/12/2026: "La del icono de chrome no debería llegar, solamente debería llegar la de la app de cv chat")
+function conLaAppAndroid(endpoint) {
+  if (!endpoint || !db) return false;
+  try {
+    const s = db.prepare('SELECT user_id FROM push_subscriptions WHERE endpoint = ?').get(endpoint);
+    return !!s && require('./avisos-app.js').tieneApp(db, s.user_id);
+  } catch { return false; }
+}
+
 // Todas las notificaciones (las de Haven tambien: usan este mismo modulo) salen
 // con la imagen propia del servidor a la derecha (web/icono-notificacion.png; si
 // no hay, el icono de la app) en vez de la "H" de Haven, y en castellano:
@@ -53,6 +65,7 @@ function brand() {
   webpush.sendNotification = function (sub, payload, ...rest) {
     try {
       if (sub && avisaLaApp(sub.endpoint)) return Promise.resolve(); // ya aviso la app abierta
+      if (sub && conLaAppAndroid(sub.endpoint)) return Promise.resolve(); // le llega por la app de Android
       if (typeof payload === 'string' && payload.startsWith('{')) {
         let p = JSON.parse(payload);
         if (p.__puente) delete p.__puente; // de onInbound: ya viene filtrado
