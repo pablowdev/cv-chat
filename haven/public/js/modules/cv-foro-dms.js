@@ -92,7 +92,17 @@ cvTemprano('avisos-del-foro', function () {
     a.href = d.url || '#'; a.target = '_blank'; a.rel = 'noopener';
     const b = document.createElement('b'); b.textContent = d.title || 'El foro'; a.appendChild(b);
     if (d.body) { const s2 = document.createElement('span'); s2.textContent = d.body; a.appendChild(s2); }
-    a.addEventListener('click', () => a.remove());
+    // Un mensaje (las respuestas de un tema, campana.js: "/app?channel=...&message=...") o una direccion del foro: aca
+    // mismo, sin otra pestaña (el de un foro abre el foro: cv-foro.js _foroWebIr)
+    a.addEventListener('click', (e) => {
+      a.remove();
+      const u = String(d.url || '');
+      try {
+        if (/^\/app\?[^#]*\bmessage=\d+/.test(u) && window.puenteEnlaces && window.puenteEnlaces.abrir(location.origin + u)) { e.preventDefault(); return; }
+        const x = new URL(u, location.href);
+        if (/^foro\./.test(x.hostname) && window.puenteForo) { e.preventDefault(); window.puenteForo.abrir(x.href); }
+      } catch { /* la direccion, como antes */ }
+    });
     box.appendChild(a);
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => a.remove(), 9000);

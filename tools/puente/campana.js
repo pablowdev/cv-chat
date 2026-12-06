@@ -10,6 +10,12 @@
 // actualiza en el momento en las conexiones abiertas de esa persona ("puente-campana").
 //  GET  /puente/api/campana        { sinLeer, avisos: [...] }
 //  POST /puente/api/campana/leer   todas vistas
+// Los temas del foro (el dueño, 5/12/2026: "agregá el aviso de 'X respondió tu tema'... una opción para desuscribirse...
+// por default debería suscribirte a los temas creados por vos mismo"): cada respuesta en un tema le llega a quien esta
+// suscripto (quien lo escribio, salvo que lo apague, y quien se suscribio con el boton del tema), a la campanita y al
+// celular. La pagina del tema (haven/src/foroWeb.cliente.js) lo pide y lo cambia con la cookie de la cuenta:
+//  GET  /puente/api/campana/tema?tema=<id>        { sesion, suscripto, autor }
+//  POST /puente/api/campana/tema { tema, activa }  (solo desde las paginas propias, en JSON) { ok, suscripto, autor }
 
 const MAX_POR_PERSONA = 100;
 let db, log, warn, io = null, publicUrl = '';
@@ -36,6 +42,15 @@ function preparar() {
     );
     CREATE INDEX IF NOT EXISTS idx_puente_campana_user ON puente_campana(user_id, id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_puente_campana_clave ON puente_campana(user_id, clave) WHERE clave IS NOT NULL;
+    -- Quien toco el boton de un tema: activa 1 suscripto, 0 no. Sin fila: suscripto solo quien escribio el tema
+    CREATE TABLE IF NOT EXISTS puente_foro_avisos (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tema INTEGER NOT NULL,
+      activa INTEGER NOT NULL,
+      fecha INTEGER NOT NULL,
+      PRIMARY KEY (user_id, tema)
+    );
+    CREATE INDEX IF NOT EXISTS idx_puente_foro_avisos_tema ON puente_foro_avisos(tema);
   `);
 }
 
@@ -59,6 +74,7 @@ function avisar(userId) {
 
 // Adentro de la app: la misma campanita con la sesion de la app
 async function handle(req, res, p, u, h) {
+  if (p === '/puente/api/campana/tema') return temaHttp(req, res, u, h);
   if (p !== '/puente/api/campana' && p !== '/puente/api/campana/leer') return false;
   const user = h.sessionUser(req);
   if (!user) return h.json(res, 401, { error: 'sin sesion' });
@@ -93,20 +109,27 @@ function deMensaje(payload, enHilo) {
     const u = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(x[2]);
     if (u && !para.has(u.id)) para.set(u.id, 'te mencionó');
   }
-  if (!para.size) return;
   const texto = plano(m.content);
   // Un foro (desde el 5/12/2026): un aviso del foro, con el nombre del tema, que lleva al tema en la web del foro (/ir
   // de haven/src/foroWeb.js: el tema, o la respuesta en su pagina). Antes decia "en #tech" y llevaba al foro de la app
   if (ch.is_forum) {
-    const raiz = db.prepare('SELECT title FROM messages WHERE id = ?').get((enHilo && payload.parentId) || m.thread_id || m.id);
+    const raiz = db.prepare('SELECT id, user_id, title FROM messages WHERE id = ?').get((enHilo && payload.parentId) || m.thread_id || m.id);
     const tema = raiz && raiz.title ? plano(raiz.title).slice(0, 80) : '';
     const url = `${foroUrl()}/ir?mensaje=${m.id}`;
     for (const [uid, que] of para) {
       if (uid === autorId) continue;
       registrar(uid, { origen: 'foro', titulo: `${autor} ${que} ${tema ? `en "${tema}"` : 'en el foro'}`, texto, url, clave: `chat-${m.id}` });
     }
+    // Una respuesta en un tema: a quien esta suscripto (quien lo escribio, salvo que lo apague, y quien se suscribio),
+    // si no le llego ya un aviso por esta misma respuesta (te respondio, te menciono). El celular, despues: no demora
+    // a Haven, que esta mandando el mensaje a la sala
+    if (enHilo && raiz && Number(raiz.id) !== Number(m.id)) {
+      const otros = [...suscriptos(raiz.id, raiz.user_id)].filter(uid => uid !== autorId && !para.has(uid));
+      if (otros.length) setImmediate(() => avisarTema(otros, { ch, m, raiz, tema, autor, autorId, texto, url }));
+    }
     return;
   }
+  if (!para.size) return;
   const url = `${publicUrl}/app?channel=${ch.code}&message=${m.id}${enHilo && payload.parentId ? '&thread=' + payload.parentId : ''}`;
   for (const [uid, que] of para) {
     if (uid === autorId) continue;
@@ -115,6 +138,98 @@ function deMensaje(payload, enHilo) {
 }
 // La web del foro (foro.<dominio del chat>)
 const foroUrl = () => { try { return 'https://foro.' + new URL(publicUrl).hostname.replace(/^chat\./, ''); } catch { return 'https://foro.circulovicioso.club'; } };
+
+// ── Los temas del foro: quien esta suscripto a las respuestas ──
+// Una fila por persona y tema que toco el boton; sin fila, solo quien escribio el tema
+function suscripto(uid, tema, autorId) {
+  const f = db.prepare('SELECT activa FROM puente_foro_avisos WHERE user_id = ? AND tema = ?').get(uid, tema);
+  return f ? !!f.activa : Number(uid) === Number(autorId);
+}
+function suscriptos(tema, autorId) {
+  const filas = db.prepare('SELECT user_id, activa FROM puente_foro_avisos WHERE tema = ?').all(tema);
+  const out = new Set(filas.filter(f => f.activa).map(f => Number(f.user_id)));
+  if (autorId && !filas.some(f => Number(f.user_id) === Number(autorId) && !f.activa)) out.add(Number(autorId));
+  return out;
+}
+
+// Los avisos de una respuesta: la campanita siempre; el celular (o el cartelito, con la app abierta: avisos.js
+// avisarUsuario), con los mismos silencios que Haven (src/pushMutes.js: no molestar, la persona silenciada, el
+// servidor silenciado) y el canal silenciado. Solo a quien sigue viendo ese foro
+let pushMutes;
+function silencios(ch, autorId, texto, autorTema) {
+  if (pushMutes === undefined) {
+    pushMutes = null;
+    for (const ruta of ['/app/src/pushMutes.js', '../../haven/src/pushMutes.js']) { try { pushMutes = require(ruta); break; } catch { /* la otra */ } }
+  }
+  const quietos = new Set();
+  try { if (pushMutes) for (const id of pushMutes.quietRecipients(db, { channelId: ch.id, senderUserId: autorId, messageContent: texto, replyToUserId: autorTema })) quietos.add(Number(id)); } catch (err) { warn('campana: silencios:', err.message); }
+  try { for (const r of db.prepare('SELECT user_id FROM user_channel_prefs WHERE channel_code = ? AND muted = 1').all(ch.code)) quietos.add(Number(r.user_id)); } catch { /* sin la tabla */ }
+  return quietos;
+}
+function avisarTema(uids, { ch, m, raiz, tema, autor, autorId, texto, url }) {
+  const miembro = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?');
+  const quietos = silencios(ch, autorId, m.content, raiz.user_id);
+  let n = 0;
+  for (const uid of uids) {
+    try {
+      if (!miembro.get(ch.id, uid)) continue;
+      const titulo = Number(uid) === Number(raiz.user_id)
+        ? `${autor} respondió tu tema${tema ? ` "${tema}"` : ''}`
+        : `${autor} respondió en ${tema ? `"${tema}"` : 'un tema que seguís'}`;
+      registrar(uid, { origen: 'foro', titulo, texto, url, clave: `tema-${m.id}` });
+      n++;
+      if (quietos.has(Number(uid))) continue;
+      // (va al post: la app abre la direccion; tag por tema: en el celular queda el ultimo de cada tema)
+      require('./avisos.js').avisarUsuario(uid, { title: titulo, body: texto, url: `/app?channel=${ch.code}&message=${m.id}`, tag: `tema-${raiz.id}`, canal: ch.code });
+    } catch (err) { warn('campana: aviso del tema:', err.message); }
+  }
+  if (n) log(`campana: respuesta en el tema #${raiz.id}: ${n} aviso${n === 1 ? '' : 's'}`);
+}
+
+// El boton del tema: si esta suscripto, y suscribirse o no (con la cookie de la cuenta, desde el foro; o la sesion de la
+// app). Como /puente/api/seguir (seguir.js): el cambio solo desde las paginas propias y en JSON
+function temaDe(id, uid) {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const t = db.prepare(`SELECT m.id, m.user_id, m.channel_id FROM messages m JOIN channels c ON c.id = m.channel_id
+    WHERE m.id = ? AND m.thread_id IS NULL AND c.is_forum = 1 AND COALESCE(c.is_dm, 0) = 0`).get(id);
+  if (!t || !db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(t.channel_id, uid)) return null;
+  return t;
+}
+async function temaHttp(req, res, u, h) {
+  const o = req.headers.origin;
+  let permitido = false;
+  try { permitido = !!o && typeof h.allowedOrigin === 'function' && h.allowedOrigin(o); } catch { permitido = false; }
+  if (permitido) {
+    res.setHeader('Access-Control-Allow-Origin', o);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.writeHead(204); res.end(); return true;
+  }
+  let yo = null;
+  try { yo = (typeof h.webUser === 'function' && h.webUser(req)) || h.sessionUser(req) || null; } catch { yo = null; }
+  if (req.method === 'GET') {
+    if (!yo) return h.json(res, 200, { sesion: false });
+    const t = temaDe(Number(u.searchParams.get('tema')), yo.id);
+    if (!t) return h.json(res, 404, { error: 'No está ese tema.' });
+    return h.json(res, 200, { sesion: true, suscripto: suscripto(yo.id, t.id, t.user_id), autor: Number(t.user_id) === Number(yo.id) });
+  }
+  if (req.method !== 'POST') return h.json(res, 405, { error: 'metodo' });
+  if (!/^application\/json/.test(String(req.headers['content-type'] || ''))) return h.json(res, 403, { error: 'no' });
+  if (o && !permitido) return h.json(res, 403, { error: 'no' });
+  if (!yo) return h.json(res, 401, { error: 'sin sesion' });
+  const b = (await h.readJson(req, 1000)) || {};
+  const t = temaDe(Number(b.tema), yo.id);
+  if (!t) return h.json(res, 404, { error: 'No está ese tema.' });
+  if (typeof b.activa !== 'boolean') return h.json(res, 400, { error: 'Falta si te suscribís o no.' });
+  db.prepare(`INSERT INTO puente_foro_avisos (user_id, tema, activa, fecha) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, tema) DO UPDATE SET activa = excluded.activa, fecha = excluded.fecha`).run(yo.id, t.id, b.activa ? 1 : 0, Date.now());
+  return h.json(res, 200, { ok: true, suscripto: suscripto(yo.id, t.id, t.user_id), autor: Number(t.user_id) === Number(yo.id) });
+}
 // Los mensajes nuevos de cada canal, cuando Haven (o el puente) los manda a la sala (sockets.js, alCanal)
 function escuchar(io) {
   if (!io) return;
@@ -126,4 +241,4 @@ function escuchar(io) {
   });
 }
 
-module.exports = { setup, registrar, sinLeer, lista, leer, handle, deMensaje };
+module.exports = { setup, registrar, sinLeer, lista, leer, handle, deMensaje, suscripto, suscriptos };

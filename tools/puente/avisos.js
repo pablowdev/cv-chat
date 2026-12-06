@@ -123,6 +123,9 @@ function alPost(p, { sinCanal = false } = {}) {
     if (!p || typeof p.channelCode !== 'string' || !/^[a-f0-9]{8}$/i.test(p.channelCode)) return p;
     const ch = db.prepare('SELECT id, is_forum, is_dm FROM channels WHERE code = ?').get(p.channelCode);
     if (!ch || !ch.is_forum || ch.is_dm) return p;
+    // (ya viene con la direccion del post: los avisos del puente, campana.js avisarTema)
+    const ya = typeof p.url === 'string' && /^\/app\?channel=([a-f0-9]{8})&message=\d+$/i.exec(p.url);
+    if (ya && ya[1] === p.channelCode) { const q = { ...p }; if (sinCanal) delete q.channelCode; return q; }
     const m = mensajeDe(ch.id, p.body);
     if (!m) return p;
     const q = { ...p, url: `/app?channel=${p.channelCode}&message=${m.id}`, tag: p.tag || `haven-${p.channelCode}` };
@@ -200,7 +203,8 @@ function onInbound(d) {
 
 // Un aviso para una persona (las notificaciones del foro, foro-servicio.js): en la app abierta,
 // un cartelito (aviso.js, "puente-aviso"); si no la tiene abierta y enfocada, la notificacion push
-function avisarUsuario(userId, { title, body, url, tag }) {
+// (canal: el del aviso, para que la pagina abierta del service worker lo use: un foro va al post de url, alPost)
+function avisarUsuario(userId, { title, body, url, tag, canal }) {
   try {
     let enfocada = false;
     for (const [, s] of io.sockets.sockets) {
@@ -208,6 +212,7 @@ function avisarUsuario(userId, { title, body, url, tag }) {
     }
     if (enfocada) return;
     const datos = { title, body: body && body.length > 140 ? body.slice(0, 137) + '...' : (body || ''), tag: tag || 'puente-foro', url: url || '/app', __puente: 1 };
+    if (typeof canal === 'string' && /^[a-f0-9]{8}$/i.test(canal)) datos.channelCode = canal;
     app(userId, datos);
     if (!webpush) return;
     const payload = JSON.stringify(datos);

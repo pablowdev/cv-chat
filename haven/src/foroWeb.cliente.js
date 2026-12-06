@@ -557,6 +557,37 @@
     } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
   }
 
+  // ── Los avisos de las respuestas de un tema (el dueño, 5/12/2026: "X respondió tu tema", poder desuscribirse, y quien
+  // escribe un tema queda suscripto): la campanita de la barra del tema. Lo guarda el chat (campana.js), como seguir ──
+  function marcarAvisos(si) {
+    for (const b of $$('[data-avisos]')) {
+      b.hidden = false;
+      b.classList.toggle('activo', !!si);
+      b.setAttribute('aria-pressed', String(!!si));
+      const s = $('span', b);
+      if (s) s.textContent = si ? 'Suscripto' : 'Suscribirme';
+      b.title = si ? 'Te avisamos cuando alguien responde en este tema. Tocá para dejar de recibir esos avisos.' : 'Recibí un aviso cuando alguien responda en este tema';
+      b.setAttribute('aria-label', si ? 'Suscripto a las respuestas de este tema: tocá para dejar de recibir avisos' : 'Suscribirme a las respuestas de este tema');
+    }
+  }
+  function pintarAvisos() {
+    fetch(C.chat + '/puente/api/campana/tema?tema=' + encodeURIComponent(C.tema), { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((d) => { if (d && d.sesion) marcarAvisos(d.suscripto); });
+  }
+  async function avisos(b) {
+    const si = !b.classList.contains('activo');
+    b.disabled = true;
+    try {
+      const r = await fetch(C.chat + '/puente/api/campana/tema', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tema: Number(C.tema), activa: si }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) { irAEntrar(); return; }
+      if (!r.ok) throw new Error(d.error || 'No se pudo.');
+      marcarAvisos(d.suscripto);
+      aviso(d.suscripto ? 'Listo: te vamos a avisar cuando alguien responda en este tema.' : 'Listo: ya no te vamos a avisar de las respuestas de este tema.');
+    } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
+  }
+
   // ── Editar lo propio (el tema o una respuesta) ──
   // El texto tal cual (la web lo da en /fuente/ID); las fotos que ya tiene quedan como [foto 1], [foto 2]... en su lugar
   // del texto, y abajo se ven, con una × para sacarlas. Las nuevas van al final. Lo cambia el chat (edit-message y, el
@@ -808,7 +839,7 @@
       const lb = e.target.closest && e.target.closest('[data-megusta]');
       if (!(lb && lb.__largo && Date.now() - lb.__largo < 1500)) cerrarGustan();
     }
-    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir],[data-editar]');
+    const t = e.target.closest && e.target.closest('[data-megusta],[data-reaccion],[data-compartir],[data-crear],[data-citar],[data-seguir],[data-editar],[data-avisos]');
     if (!t) { if (menu && !menu.contains(e.target)) cerrarMenu(); return; }
     // Un 👍 que se mantuvo apretado abrio la lista: no se marca el me gusta
     if (t.__largo && Date.now() - t.__largo < 1500) { t.__largo = 0; e.preventDefault(); return; }
@@ -820,6 +851,7 @@
     conYo((yo) => {
       if (!yo.conectado) { irAEntrar(); return; }
       if (t.matches('[data-seguir]')) seguir(t);
+      else if (t.matches('[data-avisos]')) avisos(t);
       else if (t.matches('[data-editar]')) editar(t);
       else if (t.matches('[data-megusta]')) meGusta(t);
       else if (t.matches('[data-reaccion]')) reaccion(t);
@@ -835,6 +867,8 @@
     }
     // "Editar" en lo propio
     mostrarEditar(yo);
+    // La campanita del tema: suscripto o no a las respuestas
+    if (yo.conectado && C.vista === 'tema' && C.tema) pintarAvisos();
     // "Siguiendo" (en la columna y en las pestañas) y a quien sigue
     if (yo.conectado) {
       for (const a of $$('[data-siguiendo]')) a.hidden = false;

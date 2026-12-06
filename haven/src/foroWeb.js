@@ -633,6 +633,9 @@ const I = {
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
   lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   lapiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // (los avisos de un tema: suscripto y sin suscribir)
+  campana: '<svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.2v-5a6 6 0 0 0-12 0v5l-1.7 2.2h15.4zM10 20.6a2.1 2.1 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  campanaNo: '<svg class="no" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.2v-5a6 6 0 0 0-12 0v5l-1.7 2.2h15.4zM10 20.6a2.1 2.1 0 0 0 4 0M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 function avatarHtml(avatar, autor, s, clase = 'av', extra = '') {
@@ -1232,11 +1235,14 @@ function temaHtml(db, s, t, f, pag) {
       { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: total }],
   };
   if (portada) ld.image = s.foro + portada;
+  // Los avisos de las respuestas (campana.js): escondido hasta saber si quien mira esta suscripto (foroWeb.cliente.js)
+  const botonAvisos = `<button class="acc avisos" type="button" data-avisos="${t.id}" aria-pressed="false" hidden>${I.campana}${I.campanaNo}<span>Suscribirme</span></button>`;
   const acciones = (clase) => `<div class="${clase}">
     <a class="acc" href="#respuestas" title="Respuestas">${I.com}<span>${num(total)}</span></a>
     ${botonMg(t.id, mgTema, carasTema, s)}
     ${clase === 'barra-acc' && t.user_id ? `<button class="acc editar" type="button" data-editar="${t.id}" data-uid="${t.user_id}" data-tema="1" hidden>${I.lapiz}<span>Editar</span></button>` : ''}
     <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
+    ${clase === 'barra-acc' ? botonAvisos : ''}
   </div>`;
   const nombreUsuario = t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">@${esc(String(t.usuario).toLowerCase())}</a> · ` : '';
   return pagina(s, {
@@ -1280,6 +1286,7 @@ ${derechaTemaHtml(db, s, t, f, foros, indice)}
   <a class="acc" href="#respuestas">${I.com}<span>${num(total)}</span></a>
   ${botonMg(t.id, mgTema, carasTema, s)}
   <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}">${I.comp}<span>Compartir</span></button>
+  ${botonAvisos}
 </nav>`,
   });
 }

@@ -1553,8 +1553,8 @@ async function handle(req, res) {
     const r = await require('./mercado.js').handle(req, res, p, u, { sessionUser, json, readJson, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin });
     if (r !== false) return;
   }
-  if (p === '/puente/api/campana' || p === '/puente/api/campana/leer') {
-    const r = await campana.handle(req, res, p, u, { sessionUser, json, readJson });
+  if (p === '/puente/api/campana' || p === '/puente/api/campana/leer' || p === '/puente/api/campana/tema') {
+    const r = await campana.handle(req, res, p, u, { sessionUser, json, readJson, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin });
     if (r !== false) return;
   }
   // Los atajos de la columna de la izquierda (atajos.js)
