@@ -312,7 +312,7 @@
   const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada',
     'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel',
     'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana',
-    'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus monedas del hotel',
+    'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus CV Coins del hotel',
     'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro',
     'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro',
     'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace',
@@ -325,21 +325,21 @@
   const moneda = (px) => '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b232"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M11.8 10.1A2.7 2.7 0 1 0 11.8 13.9M13.4 9.4l1.7 5.2 1.7-5.2" fill="none" stroke="#7a4f00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function monedas(yo) {
     const wrap = el('div', 'cvb-caja cvb-monedas-caja');
-    const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = 'Tus monedas'; b.setAttribute('aria-haspopup', 'true');
+    const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = 'Tus CV Coins'; b.setAttribute('aria-haspopup', 'true');
     b.innerHTML = moneda(18);
     const cuanto = el('span', null, num(yo.monedas)); b.appendChild(cuanto);
-    b.setAttribute('aria-label', 'Tus monedas: ' + num(yo.monedas));
+    b.setAttribute('aria-label', 'Tus CV Coins: ' + num(yo.monedas));
     const panel = el('div', 'cvb-panel cvb-monedas-panel'); panel.hidden = true;
     async function abrir() {
       panel.textContent = '';
-      panel.appendChild(el('div', 'cvb-panel-cab', 'Tus monedas'));
+      panel.appendChild(el('div', 'cvb-panel-cab', 'Tus CV Coins'));
       const lista = el('div', 'cvb-panel-lista'); panel.appendChild(lista);
       lista.appendChild(el('div', 'cvb-panel-vacio', 'Cargando…'));
       try {
         const d = await fetch(CHAT + '/puente/api/cuenta/monedas', { credentials: 'include', cache: 'no-store' }).then(r => r.json());
         lista.textContent = '';
         if (!d || !d.visible) { lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); return; }
-        cuanto.textContent = num(d.saldo); b.setAttribute('aria-label', 'Tus monedas: ' + num(d.saldo));
+        cuanto.textContent = num(d.saldo); b.setAttribute('aria-label', 'Tus CV Coins: ' + num(d.saldo));
         const top = el('div', 'cvb-monedas-saldo');
         const g = el('b'); g.innerHTML = moneda(24); g.appendChild(document.createTextNode(num(d.saldo)));
         top.append(g, el('small', null, 'Ganaste ' + num(d.ganado) + ' · gastaste ' + num(d.gastado)));

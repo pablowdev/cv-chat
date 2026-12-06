@@ -142,7 +142,7 @@ function anotar(uid, ahora = Date.now()) {
   const r = M().cobrar(Number(uid), PRECIO, { tipo: 'torneo-inscripcion', origen: 'juegos', clave, detalle: `Torneo de ${JUEGOS[f.juego].nombre} del ${fecha(s)}` });
   if (!r.ok) {
     db.prepare('DELETE FROM puente_torneo_anotados WHERE sabado = ? AND user_id = ? AND clave = ?').run(s, Number(uid), clave);
-    return { error: r.falta ? `Te faltan ${r.falta} monedas.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+    return { error: r.falta ? `Te faltan ${r.falta} CV Coins.` : 'No se pudo cobrar.', falta: r.falta || 0 };
   }
   log(`torneo: se anoto ${nombreDe(uid)} (#${uid}) al de ${f.juego} del ${s}`);
   return { ok: true };

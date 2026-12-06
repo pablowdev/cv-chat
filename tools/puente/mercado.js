@@ -660,7 +660,7 @@ async function handle(req, res, p, u, h) {
     if (r.estado !== 'activa' || r.oculta || vence(r) < now()) return h.json(res, 400, { error: 'Solo se puede destacar una publicación activa.' });
     const antes = (r.destacada_hasta || 0) > now() ? r.destacada_hasta : 0, desde = antes || now(), hasta = desde + DESTACAR.dias * DAY;
     const c = require('./monedas.js').cobrar(me, DESTACAR.precio, { tipo: 'mercado-destacar', origen: 'mercado', clave: `mercado-destacar:${r.id}:${new Date(desde).toISOString().slice(0, 16)}`, detalle: `Destacar "${clean(r.titulo, 60)}" ${DESTACAR.dias} días` });
-    if (!c.ok) return h.json(res, 400, { error: c.falta ? `Te faltan ${c.falta} monedas.` : 'No se pudo cobrar.', falta: c.falta || 0 });
+    if (!c.ok) return h.json(res, 400, { error: c.falta ? `Te faltan ${c.falta} CV Coins.` : 'No se pudo cobrar.', falta: c.falta || 0 });
     db.prepare('UPDATE puente_mercado SET destacada_hasta = ? WHERE id = ?').run(hasta, r.id);
     log(`mercado: ${user.username} destacó "${r.titulo}" hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
     return h.json(res, 200, { ok: true, hasta, saldo: c.saldo });

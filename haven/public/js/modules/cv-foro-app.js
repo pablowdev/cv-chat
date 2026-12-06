@@ -204,8 +204,8 @@ cvTemprano('foro', function () {
     const c = ver ? cartel() : byId('puente-largo');
     if (c) {
       if (ver) c.querySelector('.pl-texto').textContent = n >= TOPE - 100
-        ? '✍️ Un mensaje del chat llega hasta 2.000 letras. En el foro entra completo, queda como artículo con su link y da monedas.'
-        : '✍️ Está quedando largo. En el foro entra completo, queda como artículo con su link y da monedas.';
+        ? '✍️ Un mensaje del chat llega hasta 2.000 letras. En el foro entra completo, queda como artículo con su link y da CV Coins.'
+        : '✍️ Está quedando largo. En el foro entra completo, queda como artículo con su link y da CV Coins.';
       c.hidden = !ver;
     }
     // (mientras se ve, por si el cuadro se vacia sin avisar: al mandar el mensaje)

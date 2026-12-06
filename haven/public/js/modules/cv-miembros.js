@@ -1079,7 +1079,7 @@ cvTemprano('miembros', function () {
   // Las monedas del Marketplace (monedas-mercado.js): las ventas que esperan sus 7 dias y las que tienen señales
   // de ser falsas ("Para revisar": no se pagan solas). Lo pagado no se quita.
   function monedasMk(box, abrir) {
-    const c = tarjeta('Monedas: ventas para revisar', el('div', 'pm-sin', 'Cargando…'), 'pe-ancha');
+    const c = tarjeta('CV Coins: ventas para revisar', el('div', 'pm-sin', 'Cargando…'), 'pe-ancha');
     box.appendChild(c);
     const cuerpo = c.lastChild;
     const fecha = (ms) => new Date(ms).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' });
@@ -1087,9 +1087,9 @@ cvTemprano('miembros', function () {
     const pintar = (d) => {
       cuerpo.textContent = '';
       const pend = d.ventas.filter(v => v.estado === 'revisar' || v.estado === 'espera' || v.estado === 'aprobado');
-      cuerpo.appendChild(el('div', 'pe-nota', 'Este mes el Marketplace pagó ' + fmt(d.mes.monedas) + ' monedas a ' + fmt(d.mes.personas) + (d.mes.personas === 1 ? ' persona' : ' personas') +
+      cuerpo.appendChild(el('div', 'pe-nota', 'Este mes el Marketplace pagó ' + fmt(d.mes.monedas) + ' CV Coins a ' + fmt(d.mes.personas) + (d.mes.personas === 1 ? ' persona' : ' personas') +
         ' (tope: ' + d.tope + ' por persona). Las ventas se pagan a los 7 días; las que tienen señales esperan a que las revises.'));
-      if (!d.ventas.length) { cuerpo.appendChild(el('div', 'pe-nota', 'Todavía no hay ventas confirmadas desde que el Marketplace paga monedas.')); return; }
+      if (!d.ventas.length) { cuerpo.appendChild(el('div', 'pe-nota', 'Todavía no hay ventas confirmadas desde que el Marketplace paga CV Coins.')); return; }
       if (!pend.length) cuerpo.appendChild(el('div', 'pe-nota', 'No hay ventas esperando.'));
       for (const v of d.ventas) {
         const f = el('div', 'pmz-paso');
@@ -1118,7 +1118,7 @@ cvTemprano('miembros', function () {
     };
     fetch('/puente/api/admin/mercado-monedas', { headers: { Authorization: 'Bearer ' + token() } })
       .then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(d => { if (c.isConnected) pintar(d); })
-      .catch(() => { cuerpo.textContent = ''; cuerpo.appendChild(el('div', 'pm-sin', 'No se pudieron cargar las monedas del Marketplace.')); });
+      .catch(() => { cuerpo.textContent = ''; cuerpo.appendChild(el('div', 'pm-sin', 'No se pudieron cargar las CV Coins del Marketplace.')); });
   }
   function pintarMarketplace(box, d) {
     box.textContent = '';

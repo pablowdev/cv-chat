@@ -354,7 +354,7 @@ cvTemprano('mercado', function () {
       if (it.estado === 'activa') btn(it.tipo === 'servicio' ? 'Registrar una venta' : 'Marcar como vendido', 'mk-primario', () => go('vendido', it));
       if (it.estado === 'vendida') btn('Volver a publicar', '', async () => { const r = await api('reactivar', { id: it.id }); if (r.error) return toast(r.error, 'error'); show('item', it.id); });
       // destacarla: sale primero 7 dias, por 30 monedas (mercado.js); si ya esta destacada, se suman 7 dias
-      if (it.estado === 'activa' && !it.vencida && !it.oculta) btn(it.destacada ? `Destacada hasta el ${new Date(it.destacadaHasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: sumar 7 días (30 monedas)` : 'Destacar 7 días (30 monedas)', '', async () => {
+      if (it.estado === 'activa' && !it.vencida && !it.oculta) btn(it.destacada ? `Destacada hasta el ${new Date(it.destacadaHasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: sumar 7 días (30 CV Coins)` : 'Destacar 7 días (30 CV Coins)', '', async () => {
         const r = await api('destacar', { id: it.id });
         if (r.error) return toast(r.error, 'error');
         toast('¡Listo! Tu publicación sale primero hasta el ' + new Date(r.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }), 'success'); show('item', it.id);

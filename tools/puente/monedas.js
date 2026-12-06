@@ -69,7 +69,7 @@ function moverTx(uid, delta, o) {
       const ahora = Date.now();
       db.prepare('INSERT OR IGNORE INTO puente_monedas (user_id, saldo, ganado, gastado, actualizado) VALUES (?, 0, 0, 0, ?)').run(u, ahora);
       const c = db.prepare('SELECT saldo FROM puente_monedas WHERE user_id = ?').get(u);
-      if (c.saldo + d < 0) return { ok: false, error: 'No te alcanzan las monedas.', falta: -(c.saldo + d) };
+      if (c.saldo + d < 0) return { ok: false, error: 'No te alcanzan las CV Coins.', falta: -(c.saldo + d) };
       const nuevo = c.saldo + d;
       db.prepare('UPDATE puente_monedas SET saldo = ?, ganado = ganado + ?, gastado = gastado + ?, actualizado = ? WHERE user_id = ?')
         .run(nuevo, d > 0 ? d : 0, d < 0 ? -d : 0, ahora, u);

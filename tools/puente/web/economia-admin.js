@@ -331,7 +331,7 @@
   // las barras de cada dia: lo que entro (sin la bienvenida)
   function barras(dias) {
     var W = 720, H = 160, m = { i: 34, d: 6, a: 8, b: 22 };
-    var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'ec-barras', role: 'img', 'aria-label': 'Monedas que entraron por día' });
+    var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'ec-barras', role: 'img', 'aria-label': 'CV Coins que entraron por día' });
     var max = Math.max(10, Math.max.apply(null, dias.map(function (d) { return d.entra; }).concat([0])));
     var paso = [1, 2, 5]; var p = 1;
     for (var e = 1; ; e *= 10) { var hallo = false; for (var i = 0; i < 3; i++) if (max / (paso[i] * e) <= 4) { p = paso[i] * e; hallo = true; break; } if (hallo) break; }
@@ -346,7 +346,7 @@
     dias.forEach(function (d, i) {
       var h = (d.entra / tope) * alto, x = m.i + i * lugarB + (lugarB - bw) / 2;
       var r = sv('rect', { x: x, y: m.a + alto - h, width: bw, height: Math.max(0, h), rx: 2, fill: 'var(--serie)' });
-      var ti = sv('title'); ti.textContent = d.dia.slice(8, 10) + '/' + d.dia.slice(5, 7) + ': ' + num(d.entra) + ' monedas, ' + d.gente + ' personas'; r.appendChild(ti);
+      var ti = sv('title'); ti.textContent = d.dia.slice(8, 10) + '/' + d.dia.slice(5, 7) + ': ' + num(d.entra) + ' CV Coins, ' + d.gente + ' personas'; r.appendChild(ti);
       g.appendChild(r);
       if (i === 0 || i === n - 1 || i % 7 === 0) { var t = sv('text', { x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', fill: 'var(--apagado)', 'font-size': 11 }); t.textContent = d.dia.slice(8, 10) + '/' + d.dia.slice(5, 7); g.appendChild(t); }
     });
@@ -356,7 +356,7 @@
   // ═════════ Resumen ═════════
   function parteResumen() {
     var d = datos.res, frag = document.createDocumentFragment();
-    frag.appendChild(el('p', 'c2-sub ec-sub', d.modo === 'activo' ? 'Todos ven sus monedas y las pueden gastar.' : 'Se anota todo, pero nadie lo ve todavía (salvo los administradores) ni lo puede gastar.'));
+    frag.appendChild(el('p', 'c2-sub ec-sub', d.modo === 'activo' ? 'Todos ven sus CV Coins y las pueden gastar.' : 'Se anota todo, pero nadie lo ve todavía (salvo los administradores) ni lo puede gastar.'));
     // lo pendiente: los saldos que no cierran (con un toque se ven)
     if (d.descuadres) {
       var sp = seccion('Pendiente');
@@ -369,7 +369,7 @@
     if (d.curveball) {
       var c = d.curveball, sc = seccion('Premio de Curveball para aprobar');
       sc.appendChild(el('p', 'c2-sub ec-sub', (c.nombre || ('#' + c.u)) + ' hizo ' + num(c.puntaje) + ' puntos (nivel ' + c.nivel + '), el récord nuevo. ' +
-        'El puntaje lo manda el navegador: si te parece creíble, aprobá el premio de ' + num(c.premio) + ' monedas.'));
+        'El puntaje lo manda el navegador: si te parece creíble, aprobá el premio de ' + num(c.premio) + ' CV Coins.'));
       var acc = el('div', 'ec-filas');
       var resolver = function (aprobar) {
         return function () {
@@ -384,8 +384,8 @@
     }
     var t = el('div', 'c2-tiles');
     t.append(
-      tile('Cuentas con monedas', num(d.cuentas)),
-      tile('Monedas en total', num(d.total), 'lo que tienen entre todos'),
+      tile('Cuentas con CV Coins', num(d.cuentas)),
+      tile('CV Coins en total', num(d.total), 'lo que tienen entre todos'),
       tile('Ganado', num(d.ganado), 'desde el principio'),
       tile('Gastado', num(d.gastado)),
       tile('Ganado en 7 días', num(d.reparto.total), d.reparto.gente + ' personas, sin bienvenida ni primeros pasos')
@@ -417,12 +417,12 @@
 
     frag.appendChild(plegable('reparto', 'Cómo se reparte', 'lo ganado en los últimos 7 días, por persona', function (c) {
       var r = d.reparto;
-      c.appendChild(tabla([{ t: 'Medida' }, { t: 'Monedas', n: true }], [
+      c.appendChild(tabla([{ t: 'Medida' }, { t: 'CV Coins', n: true }], [
         ['La mitad gana menos de', num(r.p50)], ['3 de cada 4 ganan menos de', num(r.p75)], ['9 de cada 10 ganan menos de', num(r.p90)],
         ['El que más ganó', num(r.max)], ['Lo que se lleva el 10% que más gana', r.top10pct + '%']
       ]));
       c.appendChild(el('div', 'ec-hueco'));
-      c.appendChild(tabla([{ t: 'Los que más ganaron (7 días)' }, { t: 'Monedas', n: true }], (r.quienes || []).map(function (q) { return [q.nombre, num(q.n)]; })));
+      c.appendChild(tabla([{ t: 'Los que más ganaron (7 días)' }, { t: 'CV Coins', n: true }], (r.quienes || []).map(function (q) { return [q.nombre, num(q.n)]; })));
     }));
     return frag;
   }
@@ -502,7 +502,7 @@
   }
 
   // ═════════ Saldos (son pocos cientos: se filtran aca mismo, al instante) ═════════
-  var ORDENES = [['saldo', 'Más monedas'], ['ganado', 'Más ganado'], ['gastado', 'Más gastado'], ['reciente', 'Movida más reciente'], ['nombre', 'Por nombre']];
+  var ORDENES = [['saldo', 'Más CV Coins'], ['ganado', 'Más ganado'], ['gastado', 'Más gastado'], ['reciente', 'Movida más reciente'], ['nombre', 'Por nombre']];
   var ORDEN = {
     saldo: function (a, b) { return b.saldo - a.saldo || b.ganado - a.ganado; },
     ganado: function (a, b) { return b.ganado - a.ganado; },
@@ -511,7 +511,7 @@
     nombre: function (a, b) { return sinTildes(a.nombre).localeCompare(sinTildes(b.nombre), 'es'); }
   };
   function parteSaldos() {
-    var r = datos.res, s = seccion('Saldo de cada uno', plural(r.cuentas, 'cuenta', 'cuentas') + ' · ' + num(r.total) + ' monedas entre todos');
+    var r = datos.res, s = seccion('Saldo de cada uno', plural(r.cuentas, 'cuenta', 'cuentas') + ' · ' + num(r.total) + ' CV Coins entre todos');
     if (!datos.sal) { s.appendChild(el('p', 'c2-sin', 'Cargando…')); return s; }
     var herr = el('div', 'ec-herr');
     herr.appendChild(buscador(vista.sal.q, 'Buscar por nombre', function (q) { vista.sal.q = q; vista.sal.n = BASE.sal.n; guardar(); repintarLista(); }));
@@ -605,14 +605,14 @@
     p.push(plural(a.letras, 'letra', 'letras'), plural(a.respuestas, 'respuesta', 'respuestas'));
     izq.append(l1, el('div', 'ec-l2', p.join(' · ')));
     if (a.estado !== 'pendiente') {
-      izq.appendChild(el('div', 'ec-l2 ea-estado' + (a.estado === 'aprobado' ? ' si' : ''), (a.estado === 'aprobado' ? 'Pagado: ' + num(a.monto) + ' monedas' : 'No se paga') +
+      izq.appendChild(el('div', 'ec-l2 ea-estado' + (a.estado === 'aprobado' ? ' si' : ''), (a.estado === 'aprobado' ? 'Pagado: ' + num(a.monto) + ' CV Coins' : 'No se paga') +
         (a.resueltoPor ? ' · ' + a.resueltoPor : '') + (a.resueltoEn ? ' · ' + fechaHora(a.resueltoEn) : '')));
     }
     var der = el('div', 'ec-fila-der ea-acciones');
     if (a.estado === 'pendiente') {
       var sinPago = !a.existe || !a.autor || !a.autor.cuenta;
       if (confirmando && confirmando.id === a.id && !sinPago) {
-        der.appendChild(el('span', 'ea-pregunta', '¿Pagar ' + num(confirmando.monto) + ' monedas a ' + a.autor.nombre + '?'));
+        der.appendChild(el('span', 'ea-pregunta', '¿Pagar ' + num(confirmando.monto) + ' CV Coins a ' + a.autor.nombre + '?'));
         var fila = el('div', 'ea-botones');
         fila.append(boton('Sí, pagar', 'c2-btn ea-si', function (e) { decidirArt(e.currentTarget, { accion: 'aprobar', id: a.id, monto: confirmando.monto }); }),
           boton('Cancelar', 'ec-mini', function () { confirmando = null; pintar(true); }));
@@ -620,7 +620,7 @@
       } else {
         var montos = el('div', 'ea-botones');
         d.montos.forEach(function (m) {
-          var b = boton(num(m), 'ec-mini ea-monto', function () { confirmando = { id: a.id, monto: m }; pintar(true); }, 'Aprobar con ' + num(m) + ' monedas');
+          var b = boton(num(m), 'ec-mini ea-monto', function () { confirmando = { id: a.id, monto: m }; pintar(true); }, 'Aprobar con ' + num(m) + ' CV Coins');
           b.disabled = sinPago; montos.appendChild(b);
         });
         montos.appendChild(boton('No', 'ec-mini', function (e) { decidirArt(e.currentTarget, { accion: 'no', id: a.id }); }, 'No se paga'));
@@ -639,8 +639,8 @@
     frag.appendChild(s);
     if (!d) { s.appendChild(el('p', 'c2-sin', 'Cargando…')); return frag; }
     s.appendChild(el('p', 'ea-nota', 'Los temas del foro con ' + num(d.largo) + ' letras o más entran solos a esta lista, y podés sumar cualquier otro con su link. ' +
-      'Nada se paga solo: elegís cuánto (' + d.montos.map(num).join(', ') + ' monedas) o decís que no. Se paga enseguida a quien lo escribió, una vez por tema, ' +
-      'y le llega un aviso. Lo pagado no se quita.' + (d.mes && d.mes.n ? ' Este mes: ' + plural(d.mes.n, 'artículo premiado', 'artículos premiados') + ', ' + num(d.mes.monedas) + ' monedas.' : '')));
+      'Nada se paga solo: elegís cuánto (' + d.montos.map(num).join(', ') + ' CV Coins) o decís que no. Se paga enseguida a quien lo escribió, una vez por tema, ' +
+      'y le llega un aviso. Lo pagado no se quita.' + (d.mes && d.mes.n ? ' Este mes: ' + plural(d.mes.n, 'artículo premiado', 'artículos premiados') + ', ' + num(d.mes.monedas) + ' CV Coins.' : '')));
     var herr = el('div', 'ec-herr'), campo = el('input', 'c2-buscar ea-link'), msj = el('span', 'ec-l2 ea-msj');
     campo.type = 'text'; campo.placeholder = 'Link de un tema del foro'; campo.autocomplete = 'off'; campo.spellcheck = false;
     campo.setAttribute('aria-label', 'Link de un tema del foro para sumar a la lista');

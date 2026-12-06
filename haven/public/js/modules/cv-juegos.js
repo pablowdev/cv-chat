@@ -927,7 +927,7 @@ cvTemprano('juegos', function () {
         if (t.yo) {
           acc.append(el('span', 'jg-torneo-ok', '✓ Estás anotado'), boton('Borrarme', 'suave', (b) => {
             b.disabled = true;
-            pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('Te borraste del torneo: se te devolvieron las monedas', 'success'); pintar(d); });
+            pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('Te borraste del torneo: se te devolvieron las CV Coins', 'success'); pintar(d); });
           }));
         } else acc.append(boton(`Anotarme (${mon(t.precio)})`, '', (b) => {
           b.disabled = true;

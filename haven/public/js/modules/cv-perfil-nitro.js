@@ -362,8 +362,8 @@ cvTemprano('perfil-nitro', function () {
         if (!c || c.activo || box.querySelector('.pep-club')) return;
         const a = el('div', 'pep-club');
         a.appendChild(el('b', '', '✨ Esto es de CV Club'));
-        a.appendChild(el('p', '', `El color, degradé y fuente del nombre, el tema, el banner y la forma del avatar son de CV Club: ${c.precio} monedas por mes. Podés probar cómo queda; para que lo vean todos, sumate.`));
-        const b = el('button', 'pep-club-btn', c.saldo >= c.precio ? `Sumarme a CV Club (${c.precio} monedas)` : `Te faltan ${c.precio - c.saldo} monedas`);
+        a.appendChild(el('p', '', `El color, degradé y fuente del nombre, el tema, el banner y la forma del avatar son de CV Club: ${c.precio} CV Coins por mes. Podés probar cómo queda; para que lo vean todos, sumate.`));
+        const b = el('button', 'pep-club-btn', c.saldo >= c.precio ? `Sumarme a CV Club (${c.precio} CV Coins)` : `Te faltan ${c.precio - c.saldo} CV Coins`);
         b.type = 'button'; b.disabled = c.saldo < c.precio;
         b.addEventListener('click', () => {
           b.disabled = true;
@@ -380,8 +380,8 @@ cvTemprano('perfil-nitro', function () {
           a.appendChild(pc);
           if (c.color.hasta) pc.textContent = `🎨 Tu color se ve hasta el ${dia(c.color.hasta)}: elegí un color sólido y guardá.`;
           else {
-            pc.textContent = `¿Solo el color del nombre? ${c.color.precio} monedas por ${c.color.dias} días (sólido, sin degradé ni fuente).`;
-            const k = el('button', 'pep-club-btn pep-club-color-btn', c.saldo >= c.color.precio ? `Solo el color (${c.color.precio} monedas)` : `Te faltan ${c.color.precio - c.saldo} monedas`);
+            pc.textContent = `¿Solo el color del nombre? ${c.color.precio} CV Coins por ${c.color.dias} días (sólido, sin degradé ni fuente).`;
+            const k = el('button', 'pep-club-btn pep-club-color-btn', c.saldo >= c.color.precio ? `Solo el color (${c.color.precio} CV Coins)` : `Te faltan ${c.color.precio - c.saldo} CV Coins`);
             k.type = 'button'; k.disabled = c.saldo < c.color.precio;
             k.addEventListener('click', () => {
               k.disabled = true;

@@ -318,7 +318,7 @@ function liquidarCurveball(ahora) {
   if (!esCuenta(top.u) || db.prepare('SELECT 1 FROM puente_monedas_mov WHERE clave = ?').get(clave)) return; // (ya lo cobro este mes)
   poner('curveball_pendiente', JSON.stringify({ u: top.u, puntaje: top.puntaje, nivel: top.nivel, clave, t: ahora }));
   log(`monedas: record de Curveball de Haven #${top.u} (${top.puntaje}, nivel ${top.nivel}): el premio espera la aprobacion de un administrador`);
-  avisarAdmins('🏆 Récord nuevo en Curveball', `${top.puntaje} puntos en el nivel ${top.nivel}. El premio de ${REG.curveballPrimero} monedas espera tu aprobación en Admin → Economía.`);
+  avisarAdmins('🏆 Récord nuevo en Curveball', `${top.puntaje} puntos en el nivel ${top.nivel}. El premio de ${REG.curveballPrimero} CV Coins espera tu aprobación en Admin → Economía.`);
 }
 function avisarAdmins(titulo, texto) {
   let admins = [];

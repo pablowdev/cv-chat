@@ -67,7 +67,7 @@ function pagarColor(uid) {
   if (!u || u.g) return { error: 'Es para cuentas del club.' };
   const ahora = Date.now(), antes = colorHasta(uid), desde = antes || ahora, hasta = desde + DIAS_COLOR * DIA;
   const r = M().cobrar(Number(uid), PRECIO_COLOR, { tipo: 'color-semana', origen: 'chat', clave: `color-semana:${uid}:${new Date(desde).toISOString().slice(0, 16)}`, detalle: 'Color del nombre por una semana' });
-  if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} monedas.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+  if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} CV Coins.` : 'No se pudo cobrar.', falta: r.falta || 0 };
   db.prepare(`INSERT INTO puente_color_semana (user_id, hasta, fin, actualizado) VALUES (?, ?, NULL, ?)
     ON CONFLICT(user_id) DO UPDATE SET hasta = excluded.hasta, fin = NULL, actualizado = excluded.actualizado`).run(Number(uid), hasta, ahora);
   if (!antes) mostrar(uid);
@@ -121,7 +121,7 @@ function pagar(uid, renovacion = false) {
   if (!u || u.g) return { error: 'CV Club es para cuentas del club.' };
   const ahora = Date.now(), f = fila(uid), desde = f && f.hasta > ahora ? f.hasta : ahora, hasta = desde + DIAS * DIA;
   const r = M().cobrar(Number(uid), PRECIO, { tipo: 'cvclub', origen: 'chat', clave: `cvclub:${uid}:${new Date(desde).toISOString().slice(0, 10)}`, detalle: renovacion ? 'CV Club (se renovó solo)' : 'CV Club (30 días)' });
-  if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} monedas.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+  if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} CV Coins.` : 'No se pudo cobrar.', falta: r.falta || 0 };
   const estaba = f && f.hasta > ahora;
   db.prepare(`INSERT INTO puente_cvclub (user_id, hasta, auto, desde, gratis, avisado, actualizado) VALUES (?, ?, 1, ?, 0, NULL, ?)
     ON CONFLICT(user_id) DO UPDATE SET hasta = excluded.hasta, avisado = NULL, actualizado = excluded.actualizado`).run(Number(uid), hasta, ahora, ahora);
@@ -136,17 +136,17 @@ function revisar() {
   for (const f of db.prepare('SELECT * FROM puente_cvclub WHERE hasta <= ? AND hasta > ?').all(ahora, ahora - 7 * DIA)) {
     if (f.auto) {
       const r = pagar(f.user_id, true);
-      if (r.ok) { avisar(f.user_id, '✨ Se renovó tu CV Club', `Se cobraron ${PRECIO} monedas: lo tenés 30 días más.`); continue; }
+      if (r.ok) { avisar(f.user_id, '✨ Se renovó tu CV Club', `Se cobraron ${PRECIO} CV Coins: lo tenés 30 días más.`); continue; }
     }
     apagar(f.user_id);
     // (marca de que ya se apago: hasta queda en el pasado y no se vuelve a procesar)
     db.prepare('UPDATE puente_cvclub SET hasta = ?, actualizado = ? WHERE user_id = ?').run(ahora - 7 * DIA - 1, ahora, f.user_id);
-    avisar(f.user_id, 'Se terminó tu CV Club', f.auto ? `No te alcanzaron las monedas para renovarlo (${PRECIO}). Tu estilo queda guardado: vuelve cuando lo renueves.` : 'Tu estilo queda guardado: vuelve cuando lo renueves desde la pastilla de monedas.');
+    avisar(f.user_id, 'Se terminó tu CV Club', f.auto ? `No te alcanzaron las CV Coins para renovarlo (${PRECIO}). Tu estilo queda guardado: vuelve cuando lo renueves.` : 'Tu estilo queda guardado: vuelve cuando lo renueves desde la pastilla de CV Coins.');
   }
   for (const f of db.prepare('SELECT * FROM puente_cvclub WHERE hasta > ? AND hasta <= ? AND avisado IS NULL').all(ahora, ahora + 3 * DIA)) {
     db.prepare('UPDATE puente_cvclub SET avisado = ? WHERE user_id = ?').run(ahora, f.user_id);
     const s = M().saldo(f.user_id);
-    const texto = f.auto ? (s >= PRECIO ? `Se renueva solo: se cobran ${PRECIO} monedas.` : `Para renovarlo hacen falta ${PRECIO} monedas y tenés ${s}.`) : 'Renovalo desde la pastilla de monedas para no perder tu estilo.';
+    const texto = f.auto ? (s >= PRECIO ? `Se renueva solo: se cobran ${PRECIO} CV Coins.` : `Para renovarlo hacen falta ${PRECIO} CV Coins y tenés ${s}.`) : 'Renovalo desde la pastilla de CV Coins para no perder tu estilo.';
     avisar(f.user_id, 'Tu CV Club se vence en 3 días', texto);
     mandarAviso(f, s, 3);
   }
@@ -166,8 +166,8 @@ function avisar10() {
     db.prepare('UPDATE puente_cvclub SET avisado10 = ? WHERE user_id = ?').run(ahora, f.user_id);
     const s = M().saldo(f.user_id);
     const texto = f.auto
-      ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} monedas. Si no lo querés, apagá la renovación en la pastilla de monedas.` : `Se renueva solo por ${PRECIO} monedas, y tenés ${s}. Si no lo querés, apagá la renovación en la pastilla de monedas.`)
-      : `Para seguir con tu estilo, prendé la renovación automática o pagalo (${PRECIO} monedas) desde la pastilla de monedas.`;
+      ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} CV Coins. Si no lo querés, apagá la renovación en la pastilla de CV Coins.` : `Se renueva solo por ${PRECIO} CV Coins, y tenés ${s}. Si no lo querés, apagá la renovación en la pastilla de CV Coins.`)
+      : `Para seguir con tu estilo, prendé la renovación automática o pagalo (${PRECIO} CV Coins) desde la pastilla de CV Coins.`;
     avisar(f.user_id, `Tu mes gratis de CV Club termina el ${diaAR(f.hasta)}`, texto);
     mandarAviso(f, s, 10);
   }
@@ -181,7 +181,7 @@ function mandarAviso(f, s, dias) {
     return mandarMail(f.user_id, que, 'CV Club', parr, true);
   }
   const que = gratis ? `Tu mes gratis de CV Club termina el ${fecha}` : `Tu CV Club se vence el ${fecha}`;
-  const parr = [`${que} (en ${dias} días).`, f.auto ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} monedas (tenés ${s}). Si no lo querés, apagá la renovación desde la pastilla de monedas.` : `Se renueva solo por ${PRECIO} monedas, pero tenés ${s}. Juntá lo que falta charlando y jugando, o apagá la renovación desde la pastilla de monedas.`) : `Para seguir con el estilo de tu nombre, el banner, el tema y la forma del avatar, prendé la renovación automática o pagalo (${PRECIO} monedas) desde la pastilla de monedas.`];
+  const parr = [`${que} (en ${dias} días).`, f.auto ? (s >= PRECIO ? `Se renueva solo por ${PRECIO} CV Coins (tenés ${s}). Si no lo querés, apagá la renovación desde la pastilla de CV Coins.` : `Se renueva solo por ${PRECIO} CV Coins, pero tenés ${s}. Juntá lo que falta charlando y jugando, o apagá la renovación desde la pastilla de CV Coins.`) : `Para seguir con el estilo de tu nombre, el banner, el tema y la forma del avatar, prendé la renovación automática o pagalo (${PRECIO} CV Coins) desde la pastilla de CV Coins.`];
   mandarMail(f.user_id, que, 'CV Club', parr, false);
 }
 
@@ -197,7 +197,7 @@ function regalarPrimerMes() {
     if (!db.prepare('SELECT 1 FROM users WHERE id = ? AND IFNULL(is_guest, 0) = 0').get(id)) continue;
     // (sin renovarse solo: no lo pidieron; al terminar, si quieren, lo pagan desde la pastilla)
     db.prepare('INSERT OR IGNORE INTO puente_cvclub (user_id, hasta, auto, desde, gratis, actualizado) VALUES (?, ?, 0, ?, 1, ?)').run(id, hasta, ahora, ahora);
-    avisar(id, '✨ Tenés un mes gratis de CV Club', `El estilo de tu nombre, el banner, el tema y la forma del avatar ahora son de CV Club (${PRECIO} monedas por mes). Como ya los usabas, el primer mes es gratis; después, si querés seguir, lo renovás desde la pastilla de monedas.`);
+    avisar(id, '✨ Tenés un mes gratis de CV Club', `El estilo de tu nombre, el banner, el tema y la forma del avatar ahora son de CV Club (${PRECIO} CV Coins por mes). Como ya los usabas, el primer mes es gratis; después, si querés seguir, lo renovás desde la pastilla de CV Coins.`);
   }
   try { db.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('puente_cvclub_regalo', ?)").run(String(ahora)); } catch { /* sin settings */ }
   if (ids.size) log(`cvclub: un mes gratis para ${ids.size} que ya lo usaban`);
@@ -234,7 +234,7 @@ async function handle(req, res, p, u, h) {
 
 // La insignia en el perfil (logros.js)
 function insignias(uid) {
-  return activo(uid) ? [['cvclub', '✨', 'CV Club', 'Es parte de CV Club: viene seguido y lo banca con sus monedas']] : [];
+  return activo(uid) ? [['cvclub', '✨', 'CV Club', 'Es parte de CV Club: viene seguido y lo banca con sus CV Coins']] : [];
 }
 
 module.exports = { setup, handle, activo, colorActivo, insignias, estado, PRECIO, PRECIO_COLOR, _revisar: revisar };

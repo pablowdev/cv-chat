@@ -130,7 +130,7 @@
     var chip = function (href, texto, n, cls) { var a = el('a', 'pt-chip' + (cls ? ' ' + cls : '')); a.href = href; a.appendChild(el('span', null, texto)); if (n) a.appendChild(el('b', null, num(n))); chips.appendChild(a); };
     chip(CHAT + '/app?mensajes=1', 'Mensajes', yo.mensajes);
     chip(CHAT + '/app', 'Avisos', yo.avisos);
-    if (yo.monedas != null) chip(CHAT + '/app?monedas=1', '🪙 ' + num(yo.monedas) + ' monedas', 0, 'pt-chip--oro');
+    if (yo.monedas != null) chip(CHAT + '/app?monedas=1', '🪙 ' + num(yo.monedas) + ' CV Coins', 0, 'pt-chip--oro');
     box.appendChild(chips);
     box.hidden = false;
     var acc = $('pt-acciones'); acc.textContent = '';

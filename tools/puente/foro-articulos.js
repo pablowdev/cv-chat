@@ -139,7 +139,7 @@ function accion(adminId, b) {
   return { id, pagado: monto };
 }
 function avisar(uid, id, titulo, monto) {
-  const t = `Tu artículo ganó ${monto.toLocaleString('es-AR')} monedas`;
+  const t = `Tu artículo ganó ${monto.toLocaleString('es-AR')} CV Coins`;
   const texto = `«${titulo}» quedó como artículo útil del foro.`;
   const url = `${foroUrl()}/tema/${id}`;
   const enApp = `${publicUrl()}/app?foro=${encodeURIComponent('/tema/' + id)}`;

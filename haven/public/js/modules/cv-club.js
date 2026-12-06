@@ -12,7 +12,7 @@
 //    la tarjeta muestra quienes estan conectados y alguna mesa esperando rival; tocandola se abre
 //    "El club hoy" (mensajes de hoy, cuantos hay en Discord y en CV Chat, mesas, los que se sumaron).
 cvTemprano('club', function () {
-  const GUIA = [{ canal: 'bienvenida', titulo: 'Bienvenida' }, { canal: 'monedas', titulo: 'Monedas y CV Club' }, { canal: 'das-deglas', titulo: 'Reglas' }];
+  const GUIA = [{ canal: 'bienvenida', titulo: 'Bienvenida' }, { canal: 'monedas', titulo: 'CV Coins y CV Club' }, { canal: 'das-deglas', titulo: 'Reglas' }];
   const STATS = /server\s*stats/i;
   const BIENVENIDA_EN = 'cosas'; // a donde lleva "Darles la bienvenida"
   // los juegos, de sus fichas (registroJuegos): su dibujito, si sus mesas son de a dos y como sumarse
@@ -68,7 +68,7 @@ cvTemprano('club', function () {
     arriba = el('div', 'puente-club-arriba');
     fila = el('button', 'puente-guia-fila');
     fila.type = 'button';
-    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-sub', 'bienvenida, monedas y reglas'), el('span', 'puente-guia-punto'));
+    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-sub', 'bienvenida, CV Coins y reglas'), el('span', 'puente-guia-punto'));
     fila.addEventListener('click', abrirGuia);
     tarjeta = el('div', 'puente-club-tarjeta');
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;

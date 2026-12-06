@@ -27,13 +27,13 @@ module.exports = {
   // del juego de esa semana, y el mismo enlace sirve todas las semanas de ese juego. /torneo (el primero, del 5/12)
   // queda como la de Truco. Las tarjetas (images/torneo-truco.jpg y torneo-pool.jpg) estan solo en el servidor
   'torneo.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
     imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
   'torneo-truco.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
     imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
   'torneo-pool.html': { fuente: 'torneo-pool.html', titulo: 'Torneo de Pool: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-pool', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Pool de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 monedas. Premios: 100 más el pozo, 50 y 25.',
+    descripcion: 'El torneo de Pool de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
     imagen: 'https://circulovicioso.club/images/torneo-pool.jpg?v=1' },
   'borrar-cuenta.html': { fuente: 'borrar-cuenta.html', titulo: 'Borrar tu cuenta - Círculo Vicioso Club', actual: null, canonica: '/borrar-cuenta', css: ['/css/paginas.css'],
     descripcion: 'Cómo borrar tu cuenta de CV Chat, o solo algunos datos, y qué se borra.', imagen: `${CHAT}/puente/vista/web.jpg?p=borrar-cuenta` },
