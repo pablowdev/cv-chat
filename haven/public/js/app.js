@@ -142,10 +142,10 @@ import './modules/cv-mensajes-2.js?v=cv94aae7';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
 import './modules/cv-foro-app.js?v=cv7c748a';
 import './modules/cv-varios-2.js?v=cva30387';
-import './modules/cv-club-2.js?v=cvfd84ca';
+import './modules/cv-club-2.js?v=cvb4c16e';
 import './modules/cv-cotizaciones.js?v=cv1';
 import './modules/cv-final.js?v=cv5171ee';
-import CvVentanaMethods from './modules/cv-ventana.js?v=cv6e6234';
+import CvVentanaMethods from './modules/cv-ventana.js?v=cv0d5811';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvcca61c';

@@ -51,12 +51,15 @@ _cvGlobitoPoner() {
   let silenciados;
   try { silenciados = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]')); } catch { silenciados = new Set(); }
   const servidorCallado = (typeof this._serverMuteMode === 'function' && this._serverMuteMode()) || 'off';
+  // (los foros se leen en la web del foro y los canales escondidos del club no estan en la lista: no cuentan; con ellos
+  // el icono quedaba con el punto blanco sin nada para leer, el dueño 6/12/2026)
+  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
   let directos = 0, canales = 0;
   for (const ch of this.channels || []) {
     const n = (this.unreadCounts || {})[ch.code] || 0;
     if (!n || silenciados.has(ch.code)) continue;
     if (ch.is_dm) directos += n;
-    else if (servidorCallado === 'off') canales += n;
+    else if (servidorCallado === 'off' && !ch.is_forum && !escondido(ch.code)) canales += n;
   }
   const valor = directos > 0 ? directos : canales > 0 ? 0 : -1; // 0 = punto, -1 = nada
   if (valor === this._cvGlobitoUltimo) return;

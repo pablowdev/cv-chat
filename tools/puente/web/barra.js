@@ -321,7 +321,8 @@
   const JUEGOS_N = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
   const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
   const num = (n) => Number(n || 0).toLocaleString('es-AR');
-  const moneda = (px) => '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b232"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M12 8.2v7.6" stroke="#c98a0b" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  // (la moneda del club, con "CV" como en el chat: el dueño, 6/12/2026)
+  const moneda = (px) => '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b232"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M11.8 10.1A2.7 2.7 0 1 0 11.8 13.9M13.4 9.4l1.7 5.2 1.7-5.2" fill="none" stroke="#7a4f00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function monedas(yo) {
     const wrap = el('div', 'cvb-caja cvb-monedas-caja');
     const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = 'Tus monedas'; b.setAttribute('aria-haspopup', 'true');
