@@ -9,7 +9,7 @@ services:
     # deploy/armar-imagen.mjs, que tambien la pone a andar. No esta en ningun registro: por eso pull_policy: never.
     # Antes de pasar a 4.23.0 se marco import_authors_cleared=1 en server_settings: esa migracion de
     # Haven le saca el dueño a los mensajes importados, y aca son del usuario discord-historial a proposito.
-    image: cv-chat/haven:fec2b688af3a
+    image: cv-chat/haven:8c324c7cb478
     pull_policy: never
     container_name: haven
     volumes:
