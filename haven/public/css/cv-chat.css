@@ -3776,6 +3776,7 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
   .puente-jg .jg-fixture { margin-left: -2.625rem; }
   .puente-jg .jg-fixture-fila { gap: 0.5rem; padding: 0.5rem; }
   .puente-jg .jg-fixture-fila .jg-torneo-btn { padding: 0.4375rem 0.75rem; font-size: 0.875rem; }
+  .puente-jg .jg-fixture-s { white-space: normal; }
 }
 .puente-jg .jg-torneo-ok { font-weight: 700; color: var(--cv-texto-57f287); }
 .puente-jg .jg-torneo-tabla { margin: 0.5rem 0 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.5; color: var(--cv-texto-dbdee1); }
