@@ -23,7 +23,7 @@ const DIR = process.env.PUENTE_STICKERS_DIR || path.join(UPLOADS, 'stickers');
 const URL_DIR = '/uploads/stickers/';
 const LADO = 512;
 const MAX_BYTES = 4 * 1024 * 1024;
-const MAX_TOTAL = 300, MAX_POR_DIA = 40;
+const MAX_TOTAL = 50, MAX_POR_DIA = 5; // (el dueño, 6/12/2026: "50 por persona y máximo por día 5")
 const DIA = 864e5;
 
 let db = null, warn = () => {}, sharp = null;
@@ -41,11 +41,13 @@ function setup(ctx) {
     );
     CREATE INDEX IF NOT EXISTS idx_puente_pegatinas_user ON puente_pegatinas(user_id, quitada, creada);
   `);
+  // (orden: cuando se hizo o se volvio a hacer, para mostrarla primera; creada no cambia: es la del tope del dia)
+  if (!db.prepare('PRAGMA table_info(puente_pegatinas)').all().some((c) => c.name === 'orden')) db.exec('ALTER TABLE puente_pegatinas ADD COLUMN orden INTEGER');
   try { sharp = require('./vendor/node_modules/sharp'); } catch { warn('pegatinas: sin sharp, no se pueden hacer pegatinas'); }
 }
 
 const vista = (r) => ({ id: r.id, url: URL_DIR + r.archivo, creada: r.creada });
-const mias = (me) => db.prepare('SELECT id, archivo, creada FROM puente_pegatinas WHERE user_id = ? AND quitada IS NULL ORDER BY creada DESC, id DESC LIMIT ?')
+const mias = (me) => db.prepare('SELECT id, archivo, creada FROM puente_pegatinas WHERE user_id = ? AND quitada IS NULL ORDER BY COALESCE(orden, creada) DESC, id DESC LIMIT ?')
   .all(me, MAX_TOTAL).map(vista);
 const esInvitado = (me) => { try { return !!(db.prepare('SELECT is_guest FROM users WHERE id = ?').get(me) || {}).is_guest; } catch { return false; } };
 
@@ -55,8 +57,6 @@ async function crear(me, imagen) {
   const buf = Buffer.from(m[2], 'base64');
   if (!buf.length || buf.length > MAX_BYTES) return { codigo: 400, error: 'La imagen es muy pesada.' };
   const ahora = Date.now();
-  const hoy = db.prepare('SELECT COUNT(*) n FROM puente_pegatinas WHERE user_id = ? AND creada > ?').get(me, ahora - DIA).n;
-  if (hoy >= MAX_POR_DIA) return { codigo: 429, error: 'Hiciste muchas pegatinas hoy. Probá mañana.' };
   let out;
   try {
     out = await sharp(buf, { limitInputPixels: 30e6 })
@@ -67,15 +67,18 @@ async function crear(me, imagen) {
   const huella = crypto.createHash('sha256').update(out).digest('hex');
   const ya = db.prepare('SELECT id, archivo FROM puente_pegatinas WHERE user_id = ? AND huella = ? AND quitada IS NULL').get(me, huella);
   if (ya) {
-    db.prepare('UPDATE puente_pegatinas SET creada = ? WHERE id = ?').run(ahora, ya.id);
+    db.prepare('UPDATE puente_pegatinas SET orden = ? WHERE id = ?').run(ahora, ya.id);
     return { pegatina: vista({ id: ya.id, archivo: ya.archivo, creada: ahora }), repetida: true };
   }
+  // (los topes, solo para una nueva: la que ya tenia no cuenta)
+  const hoy = db.prepare('SELECT COUNT(*) n FROM puente_pegatinas WHERE user_id = ? AND creada > ?').get(me, ahora - DIA).n;
+  if (hoy >= MAX_POR_DIA) return { codigo: 429, error: `Ya hiciste ${MAX_POR_DIA} pegatinas hoy. Mañana podés hacer más.` };
   const total = db.prepare('SELECT COUNT(*) n FROM puente_pegatinas WHERE user_id = ? AND quitada IS NULL').get(me).n;
   if (total >= MAX_TOTAL) return { codigo: 429, error: `Ya tenés ${MAX_TOTAL} pegatinas. Quitá alguna (mantenela apretada) para hacer otra.` };
   await fs.promises.mkdir(DIR, { recursive: true });
   const archivo = `propia-${crypto.randomBytes(8).toString('hex')}.webp`;
   await fs.promises.writeFile(path.join(DIR, archivo), out, { flag: 'wx' });
-  const id = db.prepare('INSERT INTO puente_pegatinas (user_id, archivo, huella, creada) VALUES (?, ?, ?, ?)').run(me, archivo, huella, ahora).lastInsertRowid;
+  const id = db.prepare('INSERT INTO puente_pegatinas (user_id, archivo, huella, creada, orden) VALUES (?, ?, ?, ?, ?)').run(me, archivo, huella, ahora, ahora).lastInsertRowid;
   return { pegatina: vista({ id: Number(id), archivo, creada: ahora }) };
 }
 
