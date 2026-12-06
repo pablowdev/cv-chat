@@ -153,6 +153,9 @@
 html.cvb-app body { overflow: hidden; }
 html.cvb-app #app { height: calc(100vh - var(--cvb-alto) - var(--cvb-abajo)); height: calc(100dvh - var(--cvb-alto) - var(--cvb-abajo)); }
 html.cvb-app .puente-jg, html.cvb-app .puente-mk { top: var(--cvb-alto) !important; bottom: var(--cvb-abajo) !important; }
+/* Los paneles de Admin, Actividad y Guardados (cv-miembros.js, cv-actividad.js) tambien, debajo de la barra: arrancaban
+   arriba de todo y la barra les tapaba la cabecera con las pestañas (el dueño, 6/12/2026). En el celu --cvb-alto es 0 */
+html.cvb-app .puente-miembros { top: var(--cvb-alto) !important; }
 html.cvb-app .cvb-der > .cvb-del-chat { position: relative; margin: 0 2px !important; }
 html.cvb-app .cvb-der > #puente-campana-btn { width: 40px; height: 40px; border-radius: 50%; color: var(--cvb-texto-2); }
 html.cvb-app .cvb-der > #puente-campana-btn svg { width: 22px; height: 22px; }
