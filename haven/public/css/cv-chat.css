@@ -4548,4 +4548,6 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
 @media (min-width: 769px) {
   html body #server-bar { display: none !important; }
   html body [data-haven-region="navigation-sidebar"] { border-left-width: 0 !important; border-top-left-radius: 0 !important; }
+  /* (viendo los mensajes directos, sin "477 miembros" suelto arriba: es del servidor) */
+  html body .puente-ver-dms #puente-server-info { display: none !important; }
 }
