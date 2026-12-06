@@ -23,8 +23,8 @@ android {
         // La proteccion automatica de Play pide Android 7 (API 24) o mas
         minSdk 24
         targetSdk 36
-        versionCode 11
-        versionName '1.1.1'
+        versionCode 12
+        versionName '1.1.2'
         resValue 'string', 'app_name', 'CV Chat'
         buildConfigField 'String', 'FB_APP_ID', fbValor('appId')
         buildConfigField 'String', 'FB_API_KEY', fbValor('apiKey')

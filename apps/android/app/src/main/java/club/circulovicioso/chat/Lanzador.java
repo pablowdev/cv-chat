@@ -50,6 +50,7 @@ import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
@@ -106,6 +107,8 @@ public class Lanzador extends ComponentActivity {
     private Consumer<Boolean> alPermisoEscribir;
 
     private ActivityResultLauncher<Intent> elegir;
+    // Las fotos del boton de fotos del chat: el selector de fotos de Android (1.1.2)
+    private ActivityResultLauncher<PickVisualMediaRequest> elegirFoto, elegirFotos;
     private ActivityResultLauncher<String[]> permisosPagina;
     private ActivityResultLauncher<String> permisoAvisos, permisoEscribir, permisoCamara;
 
@@ -168,6 +171,8 @@ public class Lanzador extends ComponentActivity {
 
     private void registrarPedidos() {
         elegir = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), (r) -> archivosElegidos(r.getResultCode(), r.getData()));
+        elegirFoto = registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), (u) -> fotosElegidas(u == null ? null : new Uri[] { u }));
+        elegirFotos = registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(10), (us) -> fotosElegidas(us == null || us.isEmpty() ? null : us.toArray(new Uri[0])));
         permisosPagina = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), (r) -> permisosDeLaPaginaListos());
         permisoAvisos = registerForActivityResult(new ActivityResultContracts.RequestPermission(), (ok) -> {
             Consumer<String> f = alPermisoAvisos;
@@ -657,6 +662,10 @@ public class Lanzador extends ComponentActivity {
         if (archivos != null) archivos.onReceiveValue(null);
         archivos = cb;
         parametros = p;
+        // El boton de fotos del chat (solo fotos y videos, sin capture): el selector de fotos de Android, con las fotos a la vista
+        // en una grilla, como Chrome en la app de antes y parecido a Discord (el dueño, 5/12/2026: el "Elegir archivo: Camara /
+        // Archivos" de la 1.1.1 no gustaba). No pide permisos; la camara sigue en su boton (capture, abajo)
+        if (soloFotos(p) && !p.isCaptureEnabled() && abrirFotos(p)) return true;
         // La camara necesita su permiso (con el permiso declarado, Android no deja abrirla sin el): se pide en el momento,
         // como hacia Chrome en la app de antes. Sin el permiso quedan la galeria y los archivos (1.1.1: antes la camara
         // solo aparecia si ya se habia dado el permiso en una llamada)
@@ -669,6 +678,42 @@ public class Lanzador extends ComponentActivity {
             }
         }
         return abrirSelector(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+    }
+
+    // Pide solo fotos o videos ("image/*,video/*" del boton de fotos), sin "*/*" ni otros tipos de archivo
+    private static boolean soloFotos(WebChromeClient.FileChooserParams p) {
+        String[] tipos = p.getAcceptTypes();
+        if (tipos == null || tipos.length == 0) return false;
+        boolean alguno = false;
+        for (String t : tipos) {
+            if (t == null || t.trim().isEmpty()) continue;
+            String x = t.trim().toLowerCase();
+            if (!x.startsWith("image/") && !x.startsWith("video/")) return false;
+            alguno = true;
+        }
+        return alguno;
+    }
+
+    private boolean abrirFotos(WebChromeClient.FileChooserParams p) {
+        boolean video = false;
+        for (String t : p.getAcceptTypes()) if (t != null && t.trim().toLowerCase().startsWith("video/")) video = true;
+        PickVisualMediaRequest pedido = new PickVisualMediaRequest.Builder()
+            .setMediaType(video ? ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE : ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+            .build();
+        try {
+            if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) elegirFotos.launch(pedido);
+            else elegirFoto.launch(pedido);
+            parametros = null;
+            return true;
+        } catch (Exception e) {
+            return false; // (sigue con el selector de siempre)
+        }
+    }
+
+    private void fotosElegidas(Uri[] r) {
+        ValueCallback<Uri[]> cb = archivos;
+        archivos = null;
+        if (cb != null) cb.onReceiveValue(r);
     }
 
     private static boolean esImagen(WebChromeClient.FileChooserParams p) {
