@@ -1,12 +1,14 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// Boton "atras" del celular, como en la app de Discord para Android:
+// Boton "atras" del celular:
 //  1. si hay algo abierto encima (menu de un mensaje, perfil, emojis/GIFs, una
 //     imagen, una ventana, el panel de miembros...), lo cierra;
 //  2. si estas en un hilo, vuelve al canal;
-//  3. si estas en un chat, abre la lista de canales;
-//  4. y recien desde la lista de canales, sale de la app.
+//  3. en una conversacion privada, abre la lista de mensajes directos; desde esa lista, los canales de CV Chat (con el
+//     menu de la izquierda abierto); con el menu abierto, lo cierra y queda el canal;
+//  4. y desde el canal, sale de la app (el dueño, 6/12/2026: antes, desde la lista de mensajes directos atras cerraba
+//     la app, y en un canal abria el menu).
 // En la app instalada (y en el navegador) el boton atras es el historial: se
 // deja una entrada "de mas" mientras haya algo que deshacer y se la usa al
 // apretar atras. Con la app nativa de Haven (Capacitor) se engancha su manejo.
@@ -66,16 +68,29 @@ cvTemprano('atras-celu', function () {
 
   function topLayer() { for (const l of LAYERS) { try { if (l[0]()) return l; } catch { /* sigue */ } } return null; }
 
+  // El menu de la izquierda con los mensajes directos (cv-menu-celu.js), y una conversacion privada abierta
+  const enDms = () => { const sb = document.querySelector('[data-haven-region="navigation-sidebar"]'); return !!(sb && sb.classList.contains('puente-ver-dms')); };
+  const enCharla = () => { const a = window.app, ch = a && Array.isArray(a.channels) ? a.channels.find(c => c && c.code === a.currentChannel) : null; return !!(ch && ch.is_dm); };
+
   // Un paso de "atras". Devuelve true si hizo algo (y la app no se tiene que cerrar).
   function step(app) {
     const l = topLayer();
     if (l) { try { l[1](app); } catch (err) { console.warn('[puente] atras:', err); } return true; }
-    if (!drawerOpen()) { const b = byId('mobile-menu-btn'); if (b) { b.click(); return true; } }
-    return false; // en la lista de canales: salir
+    if (!drawerOpen()) {
+      // (una conversacion privada: la lista de mensajes directos; un canal: salir)
+      if (enCharla() || enDms()) { const b = byId('mobile-menu-btn'); if (b) { b.click(); return true; } }
+      return false;
+    }
+    // La lista de mensajes directos: los canales de CV Chat, con el menu abierto (el boton del servidor de la columna:
+    // vuelve al ultimo canal si se estaba en una conversacion privada y deja el menu abierto)
+    if (enDms()) { const s = document.querySelector('#puente-rail .puente-rail-server'); if (s) { s.click(); return true; } }
+    // El menu de canales: se cierra y queda el canal
+    if (app._closeMobilePanels) { app._closeMobilePanels(); return true; }
+    return false;
   }
 
-  // Hay algo que deshacer con atras (en la lista de canales, sin nada abierto, atras sale)
-  const shouldArm = () => mobile() && (!!topLayer() || !drawerOpen());
+  // Hay algo que deshacer con atras (en un canal, sin nada abierto, atras sale)
+  const shouldArm = () => mobile() && (!!topLayer() || drawerOpen() || enCharla() || enDms());
   const onBack = () => { const app = window.app; if (app && mobile()) step(app); setTimeout(arm, 0); };
 
   // ── Android (Chrome y la app instalada): CloseWatcher ──
@@ -102,8 +117,15 @@ cvTemprano('atras-celu', function () {
   }
 
   // ── Otros navegadores (y Safari con el gesto de volver): el historial ──
-  let armed = false;
+  let armed = false, desarmando = false;
   function armHistory() {
+    // Ya no queda nada que deshacer (p. ej. se eligio un canal en el menu) y quedo la entrada de mas: se saca, asi el
+    // proximo atras sale de la app de una (si no, ese atras no hacia nada)
+    if (armed && !shouldArm() && !membersPage()) {
+      armed = false; desarmando = true;
+      try { history.back(); } catch { desarmando = false; }
+      return;
+    }
     if (armed || !shouldArm() || membersPage()) return;
     // Sin un toque antes, Chrome ignora la entrada: se espera al primero
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -111,6 +133,7 @@ cvTemprano('atras-celu', function () {
   }
   if (!hasWatcher) {
     addEventListener('popstate', (e) => {
+      if (desarmando) { desarmando = false; return; } // (la entrada de mas que se saco: armHistory)
       if (e.state && e.state.puenteAtras) return; // se cerro algo de mas arriba (p. ej. "Miembros"): seguimos armados
       if (!armed) return;
       armed = false;

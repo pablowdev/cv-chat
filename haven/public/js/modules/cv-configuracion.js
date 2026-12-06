@@ -220,9 +220,10 @@ cvTemprano('configuracion', function () {
       const b = el('button', 'pas-cta-boton', label); b.type = 'button'; b.addEventListener('click', fn);
       r.append(ic, t, b); caja.appendChild(r);
     };
-    // La pagina: la misma cuenta que el chat
+    // La cuenta del club: una sola para todo (el chat, el foro, la pagina, los juegos...). Decia "Página y chat" (el
+    // dueño, 6/12/2026: "una sola cuenta engloba todo el ecosistema completo")
     const web = 'https://' + location.hostname.replace(/^chat\./, '');
-    row(st && st.avatar, '🌐', 'Página y chat', '@' + (yo.username || '') + ' · la misma cuenta', true, 'Ver', () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
+    row(st && st.avatar, '🌐', 'Círculo Vicioso', '@' + (yo.username || '') + ' · la misma cuenta', true, 'Ver', () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
     // (El foro ya no sale como una cuenta: es parte de esta misma desde diciembre de 2026, el dueño el 4/12/2026. Lo que
     // alguien escribio en el foro viejo con otro mail se suma en la linea de abajo)
     if (st && st.disponible) {
