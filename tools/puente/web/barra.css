@@ -57,6 +57,8 @@
   background: transparent; color: var(--cvb-texto-2) !important; cursor: pointer; text-decoration: none !important; }
 .cvb-ico svg { width: 22px; height: 22px; }
 .cvb-ico:hover, .cvb-ico[aria-expanded="true"] { background: var(--cvb-hover); color: #fff !important; }
+/* El sobre, viendo los mensajes directos en el chat de la PC (barra.js marcar): como la seccion de ahora */
+.cvb-ico.cvb-mensajes.es-actual { background: rgba(238, 45, 111, .18); color: #ff5f95 !important; }
 .cvb-contador { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; border: 2px solid var(--cvb-fondo);
   background: var(--cvb-rosa); color: #fff; font: 800 10.5px/14px var(--cvb-letra); text-align: center; box-sizing: border-box; }
 .cvb-lupa { display: none; }

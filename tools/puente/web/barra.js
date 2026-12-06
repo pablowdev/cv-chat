@@ -113,11 +113,13 @@
   // Viendo los mensajes directos (una conversacion privada o la lista), "CV Chat" vuelve a los canales: los mensajes se
   // abren solo con su boton (el dueño, 5/12/2026). El chat lo hace con puenteAlServidor (cv-menu-celu.js); si todavia
   // no lo tiene, como tocar el logo de CV Chat en la columna (anda aunque la columna no se vea)
-  function alServidor() {
+  function viendoDms() {
     const a = app(), sb = document.querySelector('[data-haven-region="navigation-sidebar"]');
     const ch = a && Array.isArray(a.channels) ? a.channels.find((c) => c && c.code === a.currentChannel) : null;
-    const enDms = !!(ch && ch.is_dm) || !!document.getElementById('puente-dm-home') || !!(sb && sb.classList.contains('puente-ver-dms'));
-    if (!enDms) return;
+    return !!(ch && ch.is_dm) || !!document.getElementById('puente-dm-home') || !!(sb && sb.classList.contains('puente-ver-dms'));
+  }
+  function alServidor() {
+    if (!viendoDms()) return;
     if (typeof window.puenteAlServidor === 'function') { window.puenteAlServidor(); return; }
     const logo = document.getElementById('home-server');
     if (logo) logo.click();
@@ -170,7 +172,13 @@
   }
   function marcar() {
     charla();
-    const act = actualDe();
+    let act = actualDe();
+    // En la PC, viendo los mensajes directos: el sobre de arriba marcado y ninguna seccion (sin la columna de la izquierda,
+    // el dueño 5/12/2026, no hay otra señal). En el celular sigue "Chat": los mensajes estan en su menu
+    const dms = enApp && act === 'chat' && window.matchMedia('(min-width: 761px)').matches && viendoDms();
+    const sobre = document.querySelector('#cvb-der .cvb-mensajes');
+    if (sobre && sobre.classList.contains('es-actual') !== dms) { sobre.classList.toggle('es-actual', dms); if (dms) sobre.setAttribute('aria-current', 'page'); else sobre.removeAttribute('aria-current'); }
+    if (dms) act = null;
     document.querySelectorAll('[data-cvb-sec]').forEach((a) => {
       const si = a.getAttribute('data-cvb-sec') === act || (act && a.getAttribute('data-cvb-sec') === 'mas' && !SECCIONES.some((s) => s.abajo && s.id === act) && act !== 'chat' && act !== 'inicio');
       a.classList.toggle('es-actual', si);
@@ -415,6 +423,24 @@
     const m = conIco('a', 'cvb-ico cvb-mensajes', ICO.sobre); m.href = CHAT + '/app?mensajes=1'; m.title = 'Mensajes'; m.setAttribute('aria-label', 'Mensajes');
     const contar = (n) => { const c = m.querySelector('.cvb-contador'); if (c) c.remove(); if (n) m.appendChild(contador(n)); };
     contar(yo.mensajes);
+    // En el chat, el numero en vivo: los mensajes directos sin leer de Haven (#dm-unread-badge), el mismo que tenia el
+    // boton de la columna de la izquierda, que en la PC ya no se ve (el dueño, 5/12/2026)
+    if (enApp) {
+      let fuente = null;
+      const leer = () => {
+        const t = fuente && fuente.style.display !== 'none' ? String(fuente.textContent || '').trim() : '';
+        const n = t.endsWith('+') ? 100 : parseInt(t, 10) || 0;
+        if (m.dataset.n !== String(n)) { m.dataset.n = String(n); contar(n); }
+      };
+      const enganchar = () => {
+        fuente = document.getElementById('dm-unread-badge');
+        if (!fuente) return false;
+        new MutationObserver(leer).observe(fuente, { attributes: true, childList: true, characterData: true, subtree: true });
+        leer();
+        return true;
+      };
+      if (!enganchar()) { let k = 0; const iv = setInterval(() => { if (enganchar() || ++k > 120) clearInterval(iv); }, 1000); }
+    }
     m.addEventListener('click', (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault(); e.stopPropagation(); cerrarMenus();

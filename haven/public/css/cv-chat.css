@@ -4541,3 +4541,11 @@ html.puente-invitado #puente-cab-miembros { display: none !important; }
   html body #puente-tema-hoja .puente-sheet-handle { display: none; }
   html body #puente-tema-hoja .puente-tema-editar:hover { background: var(--cv-fondo-3a3940); }
 }
+
+/* Sin la columna de la izquierda en la PC (el dueño, 5/12/2026): CV Chat y los mensajes estan en la barra de arriba
+   (el sobre, con los mensajes directos sin leer en vivo y marcado mientras se los ve: barra.js). Sus botones siguen en
+   la pagina, escondidos: el sobre y "CV Chat" los tocan por adentro (.puente-pc-dm, #home-server) */
+@media (min-width: 769px) {
+  html body #server-bar { display: none !important; }
+  html body [data-haven-region="navigation-sidebar"] { border-left-width: 0 !important; border-top-left-radius: 0 !important; }
+}
