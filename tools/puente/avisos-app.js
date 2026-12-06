@@ -34,9 +34,10 @@ function setup(ctx) {
 
 // Como las notificaciones web (avisos.js brand): en castellano y con la imagen del club. Sin vacios (FCM los pasa a texto)
 function marcar(p) {
-  const q = {};
+  let q = {};
   for (const [k, v] of Object.entries(p || {})) if (v !== undefined && v !== null && k !== '__puente') q[k] = v;
-  if (typeof q.title === 'string') q.title = q.title.replace(/^(.+) in #(.+)$/, '$1 en #$2');
+  // (en castellano y un mensaje directo con el nombre de quien escribio: avisos.js enCastellano)
+  try { q = (avisos || require('./avisos.js')).enCastellano(q); } catch { if (typeof q.title === 'string') q.title = q.title.replace(/^(.+) in #(.+)$/, '$1 en #$2'); }
   if (!q.icon) q.icon = ICON;
   if (!q.url) q.url = '/app';
   // Un foro: al post, no a la categoria (avisos.js alPost; la app abre la direccion si no hay channelCode)

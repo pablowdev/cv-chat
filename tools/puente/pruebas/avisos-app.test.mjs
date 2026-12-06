@@ -143,3 +143,20 @@ test('un aviso de un foro lleva al post que te respondieron: la app sin channelC
   assert.equal(avisosApp.marcar({ title: 'beto in #general', body: 'un mensaje de beto', channelCode: 'general1' }).channelCode, 'general1');
   assert.equal(avisos.alPost({ body: 'otra cosa', channelCode: 'f0f0f0f0' }).url, undefined);
 });
+
+test('un mensaje directo: el nombre de quien escribio (no "en #DM") y los textos fijos en castellano', () => {
+  db.prepare("INSERT INTO channels (id, code, name, is_dm, is_group) VALUES (30, 'dm0dm0dm', 'DM', 1, 0), (31, 'gr0gr0gr', 'DM', 1, 1)").run();
+  const f = falso();
+  avisosApp.setup({ db, fcm: f, avisos });
+  // (cifrado: el servidor no ve el texto y manda "Sent a message")
+  let r = f.preparar(disp('tok-ana'), { title: 'beto in #DM', body: 'Sent a message', channelCode: 'dm0dm0dm', tag: 'haven-dm0dm0dm' });
+  assert.equal(r.payload.title, 'beto');
+  assert.equal(r.payload.body, 'Te mandó un mensaje');
+  assert.equal(r.payload.channelCode, 'dm0dm0dm', 'el directo: la app lo abre por el canal');
+  r = f.preparar(disp('tok-ana'), { title: 'beto in #DM', body: 'hola', channelCode: 'gr0gr0gr' });
+  assert.equal(r.payload.title, 'beto en el grupo');
+  assert.equal(avisos.enCastellano({ title: 'beto in #general', body: '🔥 Sent a burn message', channelCode: 'general1' }).title, 'beto en #general');
+  assert.equal(avisos.enCastellano({ body: '🔥 Sent a self-destructing message' }).body, '🔥 Te mandó un mensaje que se borra solo');
+  assert.equal(avisos.enCastellano({ body: 'Started a thread on your message: hola' }).body, 'Abrió un hilo en tu mensaje: hola');
+  assert.equal(avisos.enCastellano({ title: 'Algo del foro', body: 'Sent a message igual' }).body, 'Sent a message igual', 'solo el texto exacto');
+});

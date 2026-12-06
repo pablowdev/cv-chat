@@ -57,7 +57,7 @@ function brand() {
         let p = JSON.parse(payload);
         if (p.__puente) delete p.__puente; // de onInbound: ya viene filtrado
         else if (!wanted(sub, p)) return Promise.resolve();
-        if (typeof p.title === 'string') p.title = p.title.replace(/^(.+) in #(.+)$/, '$1 en #$2');
+        p = enCastellano(p);
         if (!p.icon) p.icon = ICON;
         p = alPost(p);
         payload = JSON.stringify(p);
@@ -101,6 +101,30 @@ function quiere(userId, p) {
     if (r && r.user_id === userId) return true;
   }
   return false;
+}
+
+// Los avisos en castellano y como un mensajero (el dueño, 6/12/2026, al probar un mensaje directo): "Fulano en #canal"
+// en vez de "Fulano in #canal"; un mensaje directo con el nombre de quien escribio solo (salian "Fulano en #DM", porque los
+// directos se llaman "DM") y uno de un grupo "Fulano en el grupo"; y los textos fijos que manda el servidor en ingles (un
+// directo cifrado decia "Sent a message")
+const TEXTOS = [
+  [/^Sent a message$/, 'Te mandó un mensaje'],
+  [/^🔥 Sent a burn message$/, '🔥 Te mandó un mensaje que se borra al leerlo'],
+  [/^🔥 Sent a self-destructing message$/, '🔥 Te mandó un mensaje que se borra solo'],
+  [/^Started a thread on your message: /, 'Abrió un hilo en tu mensaje: '],
+];
+function enCastellano(p) {
+  if (!p || typeof p !== 'object') return p;
+  const q = { ...p };
+  if (typeof q.body === 'string') for (const [re, t] of TEXTOS) q.body = q.body.replace(re, t);
+  if (typeof q.title !== 'string') return q;
+  const m = /^(.+) in #(.*)$/.exec(q.title);
+  if (!m) return q;
+  let ch = null;
+  try { ch = q.channelCode && db ? db.prepare('SELECT is_dm, is_group FROM channels WHERE code = ?').get(q.channelCode) : null; } catch { ch = null; }
+  if (ch && ch.is_dm) q.title = ch.is_group ? `${m[1]} en el grupo` : m[1];
+  else q.title = m[2] ? `${m[1]} en #${m[2]}` : m[1];
+  return q;
 }
 
 // El mensaje de un aviso de Haven: el ultimo del canal que empiece como su texto (Haven lo corta a 120 y a la respuesta
@@ -228,4 +252,4 @@ function app(userId, datos) {
   try { require('./avisos-app.js').aUsuario(db, userId, datos); } catch (err) { warn('avisos: app de Android:', err.message); }
 }
 
-module.exports = { setup, onInbound, avisarUsuario, quiere, alPost };
+module.exports = { setup, onInbound, avisarUsuario, quiere, alPost, enCastellano };
