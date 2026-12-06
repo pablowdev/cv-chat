@@ -51,12 +51,36 @@ cvTemprano('actividad', function () {
   function ir(url) { close(); if (!(window.puenteEnlaces && window.puenteEnlaces.abrir(url))) location.href = url; }
 
   // ── Lo ultimo: los mensajes mas nuevos de tus canales, del mas nuevo al mas viejo ──
+  // Cada mensaje en su globo; los seguidos del mismo canal (una charla: menos de media hora entre uno y otro) van juntos
+  // en uno, con el canal una vez arriba y la charla en orden, como en el chat (el dueño, 6/12/2026)
+  const CHARLA_MS = 30 * 60e3;
+  const canalDe = (m) => { try { return new URL(m.url, location.href).searchParams.get('channel') || m.canal; } catch { return m.canal; } };
+  function globos(lista, mensajes, pers, ultimo) {
+    // ultimo: { globo, canal, fecha } el globo de mas abajo (con "Ver mas", la charla puede seguir en la tanda nueva)
+    let g = ultimo || null;
+    for (const m of mensajes) {
+      const canal = canalDe(m), t = new Date(m.fecha).getTime();
+      if (!g || g.canal !== canal || !(Math.abs(g.fecha - t) <= CHARLA_MS)) {
+        const caja = el('div', 'pa-globo');
+        caja.appendChild(el('div', 'pa-globo-canal', '#' + m.canal));
+        lista.appendChild(caja);
+        g = { globo: caja, canal, fecha: t, n: 0 };
+      }
+      // (la tanda viene del mas nuevo al mas viejo: en el globo, cada uno va arriba del anterior)
+      const item = itemUltimo(m, pers);
+      const primero = g.globo.querySelector('.pa-msg');
+      if (primero) g.globo.insertBefore(item, primero); else g.globo.appendChild(item);
+      g.fecha = t; g.n++;
+      g.globo.classList.toggle('pa-charla', g.n > 1);
+    }
+    return g;
+  }
   function itemUltimo(m, pers) {
     const it = el('button', 'pa-msg'); it.type = 'button';
     it.appendChild(avatar(m.autor));
     const cuerpo = el('div', 'pa-msg-c');
     const cab = el('div', 'pa-msg-cab');
-    cab.append(el('span', 'pa-msg-n', m.autor.nombre), el('span', 'pa-ult-canal', '#' + m.canal), el('span', 'pa-msg-f', ago(m.fecha)));
+    cab.append(el('span', 'pa-msg-n', m.autor.nombre), el('span', 'pa-msg-f', ago(m.fecha)));
     cuerpo.appendChild(cab);
     if (m.texto || !m.foto) { const tx = el('div', 'pa-msg-t'); tx.appendChild(conEmojis(m.texto || '[sin texto]', pers)); cuerpo.appendChild(tx); }
     if (m.foto) { const foto = el('img', 'pa-foto'); foto.src = m.foto; foto.alt = ''; foto.loading = 'lazy'; cuerpo.appendChild(foto); }
@@ -68,8 +92,8 @@ cvTemprano('actividad', function () {
     box.textContent = '';
     if (!d.mensajes.length) { box.appendChild(el('div', 'pm-sin', 'Todavía no hay mensajes en tus canales.')); return; }
     box.appendChild(el('div', 'pa-intro', 'Lo último que se escribió en tus canales.'));
-    const lista = el('div', 'pe-caja pa-ultimo');
-    for (const m of d.mensajes) lista.appendChild(itemUltimo(m, d.personalizados || {}));
+    const lista = el('div', 'pa-ultimo pa-globos');
+    let ultimoGlobo = globos(lista, d.mensajes, d.personalizados || {});
     box.appendChild(lista);
     if (!d.mas) return;
     const mas = el('button', 'pa-boton pa-ult-mas', 'Ver más'); mas.type = 'button';
@@ -77,7 +101,7 @@ cvTemprano('actividad', function () {
       mas.disabled = true; mas.textContent = 'Cargando…';
       pedir('/puente/api/actividad/ultimos?antes=' + d.mensajes[d.mensajes.length - 1].id).then(d2 => {
         if (!page || tab !== 'ultimo') return;
-        for (const m of d2.mensajes) lista.appendChild(itemUltimo(m, d2.personalizados || {}));
+        ultimoGlobo = globos(lista, d2.mensajes, d2.personalizados || {}, ultimoGlobo);
         d.mensajes = d.mensajes.concat(d2.mensajes);
         if (d2.mas && d2.mensajes.length) { mas.disabled = false; mas.textContent = 'Ver más'; } else mas.remove();
       }).catch(() => { mas.disabled = false; mas.textContent = 'Ver más'; });

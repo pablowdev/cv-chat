@@ -2618,6 +2618,12 @@ html body #right-sidebar #online-users .user-group-label.offline-label { margin-
 .pa-canal-t { align-self: flex-start; padding: 0; margin-bottom: 0.25rem; border: 0; background: transparent; color: var(--cv-texto-fbfbfb); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
 .pa-canal-t:hover { text-decoration: underline; }
 .pa-msg { display: flex; gap: 0.75rem; width: 100%; padding: 0.625rem; border: 0; border-radius: 0.5rem; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Actividad → Lo último (el dueño, 6/12/2026): cada mensaje en su globo; una charla seguida del mismo canal, en uno solo,
+   con el canal arriba (cv-actividad.js globos) */
+.pa-globos { display: flex; flex-direction: column; gap: 0.75rem; }
+.pa-globo { padding: 0.625rem 0.375rem 0.25rem; border: 1px solid var(--cv-borde-29292d); border-radius: 1rem; background: var(--cv-fondo-1e1e22); }
+.pa-globo-canal { padding: 0 0.625rem 0.125rem; font-size: 0.8125rem; font-weight: 700; color: var(--cv-texto-b5bac1); }
+.pa-globo .pa-msg { padding: 0.5rem 0.625rem; border-radius: 0.75rem; }
 .pa-msg:hover { background: var(--cv-fondo-26252b); }
 .pa-avatar { width: 2.25rem; height: 2.25rem; font-size: 0.875rem; }
 .pa-msg-c { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.25rem; }

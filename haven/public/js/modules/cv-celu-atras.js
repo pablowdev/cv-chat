@@ -6,9 +6,10 @@
 //     imagen, una ventana, el panel de miembros...), lo cierra;
 //  2. si estas en un hilo, vuelve al canal;
 //  3. en una conversacion privada, abre la lista de mensajes directos; desde esa lista, los canales de CV Chat (con el
-//     menu de la izquierda abierto); con el menu abierto, lo cierra y queda el canal;
-//  4. y desde el canal, sale de la app (el dueño, 6/12/2026: antes, desde la lista de mensajes directos atras cerraba
-//     la app, y en un canal abria el menu).
+//     menu de la izquierda abierto);
+//  4. en un canal abre el menu de canales, y con el menu abierto lo cierra y queda el canal. En la app de Android atras
+//     nunca la cierra (el dueño, 6/12/2026: "es mejor que el boton atras nunca la cierre"); en el navegador, desde el
+//     menu de canales sale de la pagina (el navegador no deja atrapar el boton atras).
 // En la app instalada (y en el navegador) el boton atras es el historial: se
 // deja una entrada "de mas" mientras haya algo que deshacer y se la usa al
 // apretar atras. Con la app nativa de Haven (Capacitor) se engancha su manejo.
@@ -68,29 +69,28 @@ cvTemprano('atras-celu', function () {
 
   function topLayer() { for (const l of LAYERS) { try { if (l[0]()) return l; } catch { /* sigue */ } } return null; }
 
-  // El menu de la izquierda con los mensajes directos (cv-menu-celu.js), y una conversacion privada abierta
+  // El menu de la izquierda con los mensajes directos (cv-menu-celu.js)
   const enDms = () => { const sb = document.querySelector('[data-haven-region="navigation-sidebar"]'); return !!(sb && sb.classList.contains('puente-ver-dms')); };
-  const enCharla = () => { const a = window.app, ch = a && Array.isArray(a.channels) ? a.channels.find(c => c && c.code === a.currentChannel) : null; return !!(ch && ch.is_dm); };
+
+  // La app de Android (desde la 1.1.0 un WebView propio: window.CVApp, "CVChatApp/" en el navegador)
+  const enLaApp = !!window.CVApp || /CVChatApp\//.test(navigator.userAgent || '');
 
   // Un paso de "atras". Devuelve true si hizo algo (y la app no se tiene que cerrar).
   function step(app) {
     const l = topLayer();
     if (l) { try { l[1](app); } catch (err) { console.warn('[puente] atras:', err); } return true; }
-    if (!drawerOpen()) {
-      // (una conversacion privada: la lista de mensajes directos; un canal: salir)
-      if (enCharla() || enDms()) { const b = byId('mobile-menu-btn'); if (b) { b.click(); return true; } }
-      return false;
-    }
+    // Menu cerrado: se abre (en una conversacion privada, con la lista de mensajes directos; en un canal, con los canales)
+    if (!drawerOpen()) { const b = byId('mobile-menu-btn'); if (b) { b.click(); return true; } return false; }
     // La lista de mensajes directos: los canales de CV Chat, con el menu abierto (el boton del servidor de la columna:
     // vuelve al ultimo canal si se estaba en una conversacion privada y deja el menu abierto)
     if (enDms()) { const s = document.querySelector('#puente-rail .puente-rail-server'); if (s) { s.click(); return true; } }
-    // El menu de canales: se cierra y queda el canal
-    if (app._closeMobilePanels) { app._closeMobilePanels(); return true; }
+    // El menu de canales: en la app se cierra y queda el canal (nunca se sale); en el navegador, sale de la pagina
+    if (enLaApp && app._closeMobilePanels) { app._closeMobilePanels(); return true; }
     return false;
   }
 
-  // Hay algo que deshacer con atras (en un canal, sin nada abierto, atras sale)
-  const shouldArm = () => mobile() && (!!topLayer() || drawerOpen() || enCharla() || enDms());
+  // Hay algo que deshacer con atras: en la app, siempre (nunca se cierra); en el navegador, salvo en el menu de canales
+  const shouldArm = () => mobile() && (enLaApp || !!topLayer() || !drawerOpen() || enDms());
   const onBack = () => { const app = window.app; if (app && mobile()) step(app); setTimeout(arm, 0); };
 
   // ── Android (Chrome y la app instalada): CloseWatcher ──
@@ -102,8 +102,7 @@ cvTemprano('atras-celu', function () {
   // En la app de Android (desde la 1.1.0 un WebView propio: window.CVApp, "CVChatApp/" en el navegador) el boton atras
   // lo maneja la app, que vuelve en el historial de la pagina (WebView.goBack) o, si no hay, se cierra. El CloseWatcher
   // existe en el WebView pero nunca recibe ese atras: con el, la pagina no dejaba entradas y atras cerraba la app desde
-  // cualquier pantalla (el dueño, 5/12/2026, desde la sala del Truco). Ahi va el historial
-  const enLaApp = !!window.CVApp || /CVChatApp\//.test(navigator.userAgent || '');
+  // cualquier pantalla (el dueño, 5/12/2026, desde la sala del Truco). Ahi va el historial (enLaApp, mas arriba)
   const hasWatcher = typeof window.CloseWatcher === 'function' && !enLaApp;
   let watcher = null;
   function armWatcher() {
