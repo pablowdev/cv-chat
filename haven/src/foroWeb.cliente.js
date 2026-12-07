@@ -125,7 +125,9 @@
     if (!a || adelantadas.size > 60 || a.target === '_blank' || a.hasAttribute('download')) return;
     let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
     u.hash = '';
-    if (u.origin !== location.origin || u.href === location.href.split('#')[0] || /^\/(uploads|mini|me-gusta|mios|editor\.js|foro\.js|estilo\.css)\b/.test(u.pathname) || u.searchParams.has('nuevo')) return;
+    // (ni "Siguiendo" ni /ir: no se guardan, asi que lo pedido de antemano no servia y la pagina se armaba dos veces
+    // seguidas; el dueño, 6/12/2026: "toco en Siguiendo tarda como 3 segundos")
+    if (u.origin !== location.origin || u.href === location.href.split('#')[0] || /^\/(uploads|mini|me-gusta|mios|siguiendo|ir|editor\.js|foro\.js|estilo\.css)\b/.test(u.pathname) || u.searchParams.has('nuevo')) return;
     if (adelantadas.has(u.href)) return;
     adelantadas.add(u.href);
     const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'document'; l.href = u.href;

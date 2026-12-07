@@ -173,8 +173,9 @@ function personas(db, canales, ws) {
     const filas = db.prepare(`SELECT u.id, u.username, COALESCE(u.display_name, u.username) AS nombre, u.avatar,
         SUM(CASE WHEN m.thread_id IS NULL THEN 1 ELSE 0 END) AS temas, COUNT(*) AS mensajes
       FROM messages m JOIN users u ON u.id = m.user_id
-      WHERE m.channel_id IN (${canales.map(() => '?').join(',')}) AND m.persona_username IS NULL AND m.webhook_username IS NULL
+      WHERE m.channel_id IN (${canales.map(() => '?').join(',')}) AND +m.persona_username IS NULL AND +m.webhook_username IS NULL
         AND IFNULL(u.is_guest, 0) = 0
+      -- (el + adelante: que no use el indice de webhook_username del puente, que hace recorrer todos los mensajes)
       GROUP BY u.id`).all(...canales);
     for (const f of filas) f.n = normal(`${f.nombre} ${f.username}`);
     gente = { en: Date.now(), clave, filas };

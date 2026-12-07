@@ -483,7 +483,9 @@ function temasFeed(db, foros, { orden = 'nuevos', pagina = 1, autores = null } =
   const ids = foros.map((f) => f.id);
   if (!ids.length || (autores && !autores.length)) return { total: 0, filas: [] };
   const ph = ids.map(() => '?').join(',');
-  const deQuien = autores ? ` AND m.user_id IN (${autores.map(() => '?').join(',')}) AND m.persona_username IS NULL AND m.webhook_username IS NULL` : '';
+  // (el + adelante: que la base no use el indice de webhook_username del puente para "IS NULL", que vale para casi todos
+  // los mensajes: recorria el millon y medio y "Siguiendo" tardaba 0,7 s cada vez; asi va por el de las categorias)
+  const deQuien = autores ? ` AND m.user_id IN (${autores.map(() => '?').join(',')}) AND +m.persona_username IS NULL AND +m.webhook_username IS NULL` : '';
   const args = autores ? [...ids, ...autores] : ids;
   // Populares: lo mas comentado y con mas me gusta de los ultimos cuatro meses (si hay poco, de siempre)
   let ventana = '';
@@ -521,7 +523,7 @@ function paraSeguir(db, foros, cuantos = 6) {
     return db.prepare(`SELECT u.id, u.username, COALESCE(u.display_name, u.username) AS nombre, u.avatar, COUNT(*) AS temas FROM messages m
         JOIN users u ON u.id = m.user_id
       WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0
-        AND m.persona_username IS NULL AND m.webhook_username IS NULL AND IFNULL(u.is_guest, 0) = 0
+        AND +m.persona_username IS NULL AND +m.webhook_username IS NULL AND IFNULL(u.is_guest, 0) = 0
         AND m.created_at >= datetime('now', '-365 days')
       GROUP BY u.id ORDER BY temas DESC, MAX(m.id) DESC LIMIT ?`).all(...ids, cuantos);
   } catch { return []; }
