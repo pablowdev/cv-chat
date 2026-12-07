@@ -207,6 +207,187 @@
     // Tambien pegar una foto (Ctrl+V) en el texto
     return { input, abrir: () => input.click(), pintar, agregar(files) { for (const f of files) if (lista.length < MAX_FOTOS && /^image\//.test(f.type)) lista.push(f); pintar(); } };
   }
+  // ── Nombrar a alguien con @ (el dueño, 6/12/2026: "Quisiera que se pueda taggear a los usuarios en posts del foro y les
+  // notifique a estos desde la campanita y notificación push") ──
+  // Al escribir @ (y el comienzo de un nombre) aparece la lista de la gente (/menciones de esta web: primero la del
+  // tema, despues a quien seguis); tocar a alguien (o Enter o Tab) deja @usuario y un espacio. Sirve en los cuadros de
+  // texto y en el editor grande (contenteditable: foroEditor.cliente.js la usa con api.menciones). Con la lista
+  // abierta, las flechas la recorren y Escape (o atras) la cierra. Quien queda nombrado recibe el aviso en la campanita
+  // y en el celular cuando se publica (tools/puente/campana.js); en el texto publicado es un enlace a su pagina
+  const MENC_ANTES = /(?:^|[\s([{¡¿"'«])@([\p{L}\p{N}_-]{0,32})$/u;
+  let mencLista = null; // la lista abierta: { caja, campo, personas, i, quitar }
+  const mencMemo = new Map();
+  let mencNo = false; // (sin la sesion: nada)
+  function cerrarMenciones() {
+    if (!mencLista) return;
+    mencLista.caja.remove();
+    if (mencLista.campo) mencLista.campo.removeAttribute('aria-expanded');
+    mencLista = null;
+  }
+  function pedirMenciones(q) {
+    const k = q.toLowerCase();
+    if (mencMemo.has(k)) return mencMemo.get(k);
+    const p = fetch('/menciones?q=' + encodeURIComponent(q) + (C.tema ? '&tema=' + encodeURIComponent(C.tema) : ''), { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => { if (r.status === 401) mencNo = true; if (!r.ok) { mencMemo.delete(k); return null; } return r.json(); })
+      .then((d) => (d && Array.isArray(d.personas) ? d.personas : []))
+      .catch(() => { mencMemo.delete(k); return []; });
+    mencMemo.set(k, p);
+    if (mencMemo.size > 150) mencMemo.delete(mencMemo.keys().next().value);
+    return p;
+  }
+  // Lo escrito justo antes del cursor, si es "@algo": { q, quitar(texto) } (quitar reemplaza "@algo" por el texto)
+  function mencionEnCurso(campo) {
+    if (campo.isContentEditable) {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !sel.isCollapsed) return null;
+      const r = sel.getRangeAt(0);
+      const nodo = r.startContainer;
+      if (!nodo || nodo.nodeType !== 3 || !campo.contains(nodo)) return null;
+      const m = MENC_ANTES.exec(nodo.data.slice(0, r.startOffset).replace(/\u00a0/g, ' '));
+      if (!m) return null;
+      const fin = r.startOffset, inicio = fin - m[1].length - 1;
+      return {
+        q: m[1],
+        rect: () => { const x = document.createRange(); x.setStart(nodo, inicio); x.setEnd(nodo, fin); return x.getBoundingClientRect(); },
+        quitar(texto) {
+          const x = document.createRange(); x.setStart(nodo, inicio); x.setEnd(nodo, Math.min(fin, nodo.data.length));
+          sel.removeAllRanges(); sel.addRange(x);
+          if (!document.execCommand('insertText', false, texto)) {
+            x.deleteContents(); const t = document.createTextNode(texto.replace(/ $/, '\u00a0')); x.insertNode(t);
+            const c = document.createRange(); c.setStartAfter(t); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        },
+      };
+    }
+    if (campo.selectionStart == null || campo.selectionStart !== campo.selectionEnd) return null;
+    const fin = campo.selectionStart;
+    const antes = campo.value.slice(0, fin);
+    const m = MENC_ANTES.exec(antes.slice(antes.lastIndexOf('\n') + 1));
+    if (!m) return null;
+    const inicio = fin - m[1].length - 1;
+    return {
+      q: m[1],
+      rect: null,
+      quitar(texto) {
+        campo.focus();
+        campo.setSelectionRange(inicio, fin);
+        if (!document.execCommand('insertText', false, texto)) {
+          campo.setRangeText(texto, inicio, fin, 'end');
+          campo.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      },
+    };
+  }
+  function pintarMenciones() {
+    const L = mencLista;
+    if (!L) return;
+    L.caja.textContent = '';
+    L.caja.append(el('div', { class: 'menc-t' }, 'Mencionar a'));
+    L.personas.forEach((p, i) => {
+      const fila = el('div', { class: 'menc-i' + (i === L.i ? ' activo' : ''), role: 'option', 'aria-selected': i === L.i ? 'true' : 'false' });
+      fila.innerHTML = p.av || '';
+      fila.append(el('span', { class: 't' }, el('b', null, p.nombre || p.usuario), el('small', null, '@' + p.usuario)));
+      // (sin sacarle el foco al texto: el teclado del celu queda abierto)
+      fila.addEventListener('mousedown', (e) => e.preventDefault());
+      fila.addEventListener('click', () => { L.i = i; elegirMencion(); });
+      L.caja.append(fila);
+    });
+    // (el alto que necesita, medido una vez por lista: al moverse no se toca, asi no se pierde lo recorrido)
+    L.caja.style.maxHeight = '';
+    L.alto = Math.min(L.caja.scrollHeight, 330);
+    ubicarMenciones();
+    const act = L.caja.querySelector('.menc-i.activo');
+    if (act) act.scrollIntoView({ block: 'nearest' });
+  }
+  // Pegada al texto: arriba si abajo no entra (la barra de responder esta abajo de todo), si no abajo
+  function ubicarMenciones() {
+    const L = mencLista;
+    if (!L) return;
+    const ancla = (L.ancla || L.campo).getBoundingClientRect();
+    let r = ancla;
+    if (L.rect) { try { const x = L.rect(); if (x && (x.width || x.height || x.top)) r = x; } catch { /* el del cuadro */ } }
+    const alto = window.innerHeight, ancho = window.innerWidth;
+    const w = Math.min(360, ancho - 16);
+    L.caja.style.width = w + 'px';
+    L.caja.style.left = Math.round(Math.max(8, Math.min(r.left, ancho - w - 8))) + 'px';
+    const h = L.alto || 330;
+    const arriba = L.rect ? r.top : ancla.top;
+    const abajo = L.rect ? r.bottom : ancla.bottom;
+    const hayAbajo = alto - abajo - 10, hayArriba = arriba - 10;
+    if (hayAbajo >= h || hayAbajo >= hayArriba) {
+      L.caja.style.top = Math.round(abajo + 6) + 'px';
+      L.caja.style.maxHeight = Math.max(120, Math.min(330, hayAbajo - 4)) + 'px';
+    } else {
+      const hh = Math.min(h, Math.max(120, hayArriba - 4));
+      L.caja.style.maxHeight = hh + 'px';
+      L.caja.style.top = Math.round(Math.max(8, arriba - 6 - hh)) + 'px';
+    }
+  }
+  function elegirMencion() {
+    const L = mencLista;
+    if (!L || !L.personas[L.i]) return;
+    const p = L.personas[L.i];
+    const actual = mencionEnCurso(L.campo);
+    cerrarMenciones();
+    if (actual) actual.quitar('@' + p.usuario + ' ');
+  }
+  let mencVuelta = 0, mencT = null;
+  function revisarMencion(campo, ancla) {
+    clearTimeout(mencT);
+    if (mencNo) return;
+    const m = mencionEnCurso(campo);
+    if (!m) { if (mencLista && mencLista.campo === campo) cerrarMenciones(); return; }
+    const vuelta = ++mencVuelta;
+    mencT = setTimeout(async () => {
+      const personas = await pedirMenciones(m.q);
+      if (vuelta !== mencVuelta || document.activeElement !== campo) return;
+      const ahora = mencionEnCurso(campo);
+      if (!ahora || ahora.q !== m.q) return;
+      if (!personas.length) { cerrarMenciones(); return; }
+      if (!mencLista || mencLista.campo !== campo) {
+        cerrarMenciones();
+        const caja = el('div', { class: 'menc', role: 'listbox', 'aria-label': 'Mencionar a' });
+        document.body.append(caja);
+        mencLista = { caja, campo, ancla, personas, i: 0, rect: null };
+        campo.setAttribute('aria-expanded', 'true');
+      }
+      mencLista.personas = personas;
+      mencLista.i = Math.min(mencLista.i, personas.length - 1);
+      mencLista.rect = ahora.rect;
+      pintarMenciones();
+    }, mencMemo.has(m.q.toLowerCase()) ? 0 : 120);
+  }
+  // Un cuadro de texto (o el editor grande) con las menciones. ancla: lo que se toma para ubicar la lista en un cuadro
+  // de texto (la barra de responder entera); en el editor grande va pegada al @
+  function conMenciones(campo, ancla) {
+    if (!campo || campo.__menciones) return;
+    campo.__menciones = true;
+    campo.setAttribute('aria-autocomplete', 'list');
+    const revisar = () => revisarMencion(campo, ancla || null);
+    campo.addEventListener('input', revisar);
+    campo.addEventListener('click', revisar);
+    campo.addEventListener('keyup', (e) => { if (/^Arrow(Left|Right)$|^Home$|^End$/.test(e.key)) revisar(); });
+    campo.addEventListener('blur', () => setTimeout(() => { if (mencLista && mencLista.campo === campo && document.activeElement !== campo) cerrarMenciones(); }, 150));
+    // (antes que lo demas del cuadro: Enter no manda ni hace un renglon, Escape no cierra la barra)
+    campo.addEventListener('keydown', (e) => {
+      const L = mencLista;
+      if (!L || L.campo !== campo || e.isComposing) return;
+      const solo = !e.ctrlKey && !e.metaKey && !e.altKey;
+      let hecho = true;
+      if (e.key === 'ArrowDown' && solo) { L.i = (L.i + 1) % L.personas.length; pintarMenciones(); }
+      else if (e.key === 'ArrowUp' && solo) { L.i = (L.i - 1 + L.personas.length) % L.personas.length; pintarMenciones(); }
+      else if ((e.key === 'Enter' || e.key === 'Tab') && solo && !e.shiftKey) elegirMencion();
+      else if (e.key === 'Escape') cerrarMenciones();
+      else hecho = false;
+      if (hecho) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+  let mencMover = false;
+  const moverMenciones = () => { if (!mencLista || mencMover) return; mencMover = true; requestAnimationFrame(() => { mencMover = false; ubicarMenciones(); }); };
+  addEventListener('resize', moverMenciones, { passive: true });
+  addEventListener('scroll', (e) => { if (mencLista && e.target instanceof Node && mencLista.caja.contains(e.target)) return; moverMenciones(); }, { passive: true, capture: true });
+
   const avatar = (yo, clase = 'av') => (yo.avatar ? el('img', { class: clase, src: yo.avatar, alt: '' })
     : el('span', { class: clase + ' letra', style: 'background:#5865f2', 'aria-hidden': 'true' }, String(yo.nombre || '?').charAt(0).toUpperCase()));
   function crecer(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.5) + 'px'; }
@@ -282,6 +463,7 @@
       const ver = vistasEnlaces(vistas);
       texto.addEventListener('input', () => { crecer(texto); ver(texto.value); });
       texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
+      conMenciones(texto);
       cat.addEventListener('change', listo);
       cajaFotos.addEventListener('fotos', () => { abrir(); listo(); });
       cancelar.addEventListener('click', cerrarHoja);
@@ -330,7 +512,7 @@
       if (!y.conectado) { irAEntrar(); return; }
       cerrarHoja();
       cargarEditor()
-        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces } }, extra || {})))
+        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces, menciones: conMenciones } }, extra || {})))
         .catch((err) => aviso(err.message));
     });
   }
@@ -436,6 +618,7 @@
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); boton.click(); }
         if (e.key === 'Escape') { e.preventDefault(); texto.blur(); }
       });
+      conMenciones(texto, dock);
       cajaFotos.addEventListener('fotos', pintar);
       pintar();
       if (texto.value) { crecer(texto); ver(texto.value); }
@@ -687,6 +870,7 @@
     const sel = selectorFotos(cajaNuevas, nuevas);
     texto.addEventListener('input', () => crecer(texto));
     texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
+    conMenciones(texto);
     const msg = el('div', { class: 'comp-aviso', role: 'status' });
     const guardar = el('button', { class: 'btn-pub', type: 'button' }, 'Guardar');
     const cancelar = el('button', { class: 'btn-gris', type: 'button' }, 'Cancelar');
@@ -1378,6 +1562,7 @@
   // anterior): cierra lo que este abierto arriba, de a uno, y dice si cerro algo. Con el editor grande, el de crear un
   // tema o la lista de me gusta abiertos, atras llevaba a los canales del chat (el dueño, 6/12/2026) ──
   window.cvAtrasPagina = function () {
+    if (mencLista) { cerrarMenciones(); return true; } // (la lista de a quien nombrar con @)
     if (visor) { cerrarVisor(); return true; } // (las fotos en grande)
     const velo = $('.mod-velo'); if (velo) { velo.click(); return true; } // (moderar: "Cancelar")
     try { if (window.cvForoEditor && window.cvForoEditor.atras && window.cvForoEditor.atras()) return true; } catch { /* sigue */ }

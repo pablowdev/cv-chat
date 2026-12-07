@@ -543,6 +543,8 @@
     texto.addEventListener('focus', asegurarParrafo);
     texto.addEventListener('keyup', pintarEstado);
     texto.addEventListener('mouseup', pintarEstado);
+    // Nombrar a alguien con @: la lista de la gente (foroWeb.cliente.js conMenciones; avisa al publicar: campana.js)
+    if (typeof op.api.menciones === 'function') op.api.menciones(texto);
 
     // ── Borrador: se guarda solo ──
     let tGuardar = null;

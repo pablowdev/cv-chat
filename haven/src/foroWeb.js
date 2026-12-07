@@ -161,6 +161,41 @@ function urlEmoji(nombre, s) {
   }
   return DEL_FORO_VIEJO[n] || null;
 }
+// ── Las menciones (@usuario), como en el chat (el dueño, 6/12/2026: "Quisiera que se pueda taggear a los usuarios en
+// posts del foro y les notifique a estos desde la campanita y notificación push") ──
+// En el texto, @usuario de una cuenta del club es un enlace a su pagina del foro. El aviso (campanita y celular) lo
+// manda tools/puente/campana.js cuando llega el mensaje; mientras se escribe, foroWeb.cliente.js sugiere a quien
+// nombrar (/menciones). Las cuentas se leen cada minuto (sin invitados, bots ni gente echada)
+const MENCION = /(^|[^\w@&\/.\-])@([A-Za-z0-9_][A-Za-z0-9_-]{1,31})/g;
+let genteLeida = { en: 0, mapa: new Map() };
+function genteDelClub() {
+  if (Date.now() - genteLeida.en < 60e3) return genteLeida.mapa;
+  const mapa = new Map();
+  try {
+    for (const u of getDb().prepare(`SELECT id, username, COALESCE(NULLIF(TRIM(display_name), ''), username) AS nombre, avatar FROM users
+        WHERE IFNULL(is_guest, 0) = 0 AND IFNULL(is_bot, 0) = 0 AND id NOT IN (SELECT user_id FROM bans)`).all()) {
+      const nombre = String(u.nombre);
+      const n = buscador.normal(nombre);
+      const usuario = String(u.username).toLowerCase();
+      // (las palabras del nombre y del usuario, y el nombre todo junto: "@eltipo" encuentra a "El tipo Logo Writer")
+      const palabras = [...new Set([...n.split(/[^\p{L}\p{N}_]+/u), n.replace(/[^\p{L}\p{N}_]+/gu, ''), usuario].filter(Boolean))];
+      mapa.set(usuario, { id: u.id, username: u.username, nombre, avatar: u.avatar, usuario, palabras });
+    }
+  } catch { /* sin la tabla: las menciones quedan como texto */ }
+  genteLeida = { en: Date.now(), mapa };
+  return mapa;
+}
+// (en el texto ya escapado; lo que devuelve va guardado para que las marcas no lo toquen: los _ de un usuario)
+function conMenciones(t, guardar) {
+  if (!t.includes('@')) return t;
+  return t.replace(MENCION, (m, antes, u) => {
+    const limpio = u.replace(/-+$/, '');
+    const g = genteDelClub().get(limpio.toLowerCase());
+    if (!g) return m;
+    return antes + guardar(`<a class="mencion" href="${esc(dirUsuario(g.username))}">@${esc(g.username)}</a>`) + u.slice(limpio.length);
+  });
+}
+
 // (solo en el texto, nunca adentro de una etiqueta: un enlace con :algo: en la direccion queda igual)
 function conEmojis(html, s) {
   if (!html || !html.includes(':')) return html;
@@ -187,6 +222,7 @@ function enLinea(texto, s) {
     const corto = dir.length > 70 ? dir.slice(0, 67) + '…' : dir;
     return pre + guardar(`<a href="${esc(dir)}" rel="nofollow ugc noopener" target="_blank">${esc(corto)}</a>`);
   });
+  t = conMenciones(t, guardar);
   t = conEmojis(marcas(t), s);
   for (let v = 0; v < 4 && t.includes('\u0001'); v++) t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => guardado[Number(i)] || '');
   return t;
@@ -1133,6 +1169,55 @@ function sugerenciasDe(db, s, foros, q) {
   return { q, temas, personas, categorias, total: enc.temas.length + enc.respuestas.length };
 }
 
+// A quien nombrar con @ mientras se escribe (/menciones): las cuentas del club (genteDelClub), sin quien escribe.
+// Primero la gente del tema (quien lo escribio y quien respondio, lo ultimo primero), despues a quien sigue, despues el
+// resto; en cada grupo, quien tiene el usuario igual o que empieza con lo escrito, y despues quien escribio hace menos
+// en CV Chat. Sin nada escrito despues de la @: la gente del tema, a quien sigue y quien anda escribiendo
+const MENCIONES_MAX = 8;
+let actividadLeida = { en: 0, mapa: new Map() };
+function actividadDeLaGente(db) {
+  if (Date.now() - actividadLeida.en < 10 * 60e3) return actividadLeida.mapa;
+  const mapa = new Map();
+  try {
+    // (los ultimos 60.000 mensajes, por su numero: una pasada corta, cada 10 minutos)
+    const ult = Number((db.prepare('SELECT MAX(id) AS m FROM messages').get() || {}).m) || 0;
+    for (const r of db.prepare('SELECT user_id, MAX(id) AS u FROM messages WHERE id > ? AND user_id IS NOT NULL GROUP BY user_id').all(ult - 60000)) mapa.set(r.user_id, r.u);
+  } catch { /* sin ese orden */ }
+  actividadLeida = { en: Date.now(), mapa };
+  return mapa;
+}
+function mencionables(db, s, yoId, q, tema) {
+  const w = buscador.normal(String(q || '').replace(/^@+/, '').trim()).replace(/[^\p{L}\p{N}_-]+/gu, '').slice(0, 32);
+  const act = actividadDeLaGente(db);
+  const delTema = new Map(); // id -> lugar (0: quien escribio el tema)
+  if (tema > 0) {
+    try {
+      const t = db.prepare('SELECT id, user_id FROM messages WHERE id = ? AND thread_id IS NULL').get(tema);
+      if (t) {
+        if (t.user_id) delTema.set(t.user_id, 0);
+        for (const r of db.prepare('SELECT user_id, MAX(id) AS u FROM messages WHERE thread_id = ? AND user_id IS NOT NULL GROUP BY user_id ORDER BY u DESC LIMIT 60').all(t.id)) {
+          if (!delTema.has(r.user_id)) delTema.set(r.user_id, delTema.size);
+        }
+      }
+    } catch { /* sin la gente del tema */ }
+  }
+  const sigo = new Set(seguidosDe(db, yoId));
+  const grupo = (g) => (delTema.has(g.id) ? 0 : sigo.has(g.id) ? 1 : 2);
+  // 3: el usuario justo; 2: el usuario empieza asi; 1: una palabra del nombre
+  const cuanto = (g) => (!w ? 0 : g.usuario === w ? 3 : g.usuario.startsWith(w) ? 2 : g.palabras.some((p) => p.startsWith(w)) ? 1 : -1);
+  const lista = [];
+  for (const g of genteDelClub().values()) {
+    if (g.id === yoId) continue;
+    const c = cuanto(g);
+    if (c < 0) continue;
+    if (!w && grupo(g) === 2 && !act.has(g.id)) continue;
+    lista.push({ g, c, gr: grupo(g) });
+  }
+  lista.sort((a, b) => a.gr - b.gr || b.c - a.c || (a.gr === 0 ? delTema.get(a.g.id) - delTema.get(b.g.id) : 0)
+    || (act.get(b.g.id) || 0) - (act.get(a.g.id) || 0) || a.g.nombre.localeCompare(b.g.nombre, 'es'));
+  return lista.slice(0, MENCIONES_MAX).map(({ g }) => ({ usuario: g.username, nombre: g.nombre, av: avatarHtml(g.avatar, g.nombre, s, 'av') }));
+}
+
 // El indice del articulo: los titulos del texto (los h2, h3 y h4 de textoHtml) con un id para ir a cada uno
 function conIndice(html) {
   const indice = [];
@@ -1482,15 +1567,28 @@ function router() {
   // La busqueda (foroBuscar.js): la pagina de lo encontrado y las sugerencias mientras se escribe. Con un limite por
   // direccion (que nadie la use de mas); el indice se pone al dia antes de buscar
   const pedidosBusca = new Map();
-  const demasiadas = (req, max) => {
+  const demasiadas = (req, max, pedidos = pedidosBusca) => {
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
     const ahora = Date.now();
-    const l = (pedidosBusca.get(ip) || []).filter((t) => ahora - t < 60000);
+    const l = (pedidos.get(ip) || []).filter((t) => ahora - t < 60000);
     l.push(ahora);
-    if (pedidosBusca.size > 5000) pedidosBusca.clear();
-    pedidosBusca.set(ip, l);
+    if (pedidos.size > 5000) pedidos.clear();
+    pedidos.set(ip, l);
     return l.length > max;
   };
+  // A quien nombrar con @ mientras se escribe (mencionables): solo con la sesion de la cuenta (la lista de la gente no
+  // queda a la vista de cualquiera) y con su propio limite por direccion
+  const pedidosMenciones = new Map();
+  r.get('/menciones', (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const yo = quienEs(req);
+    if (!yo) return res.status(401).json({ error: 'sin sesion' });
+    if (demasiadas(req, 240, pedidosMenciones)) return res.status(429).json({ error: 'Esperá un momento.' });
+    try {
+      const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 40) : '';
+      res.json({ personas: mencionables(db(), req.cvforo, Number(yo.id), q, Number(req.query.tema) || 0) });
+    } catch (err) { console.warn('[foro web] menciones:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+  });
   const textoBuscado = (req) => (typeof req.query.q === 'string' ? req.query.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
   r.get('/buscar/sugerencias', async (req, res) => {
     res.set('Cache-Control', 'no-store');

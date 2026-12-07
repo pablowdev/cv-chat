@@ -16,6 +16,10 @@
 // celular. La pagina del tema (haven/src/foroWeb.cliente.js) lo pide y lo cambia con la cookie de la cuenta:
 //  GET  /puente/api/campana/tema?tema=<id>        { sesion, suscripto, autor }
 //  POST /puente/api/campana/tema { tema, activa }  (solo desde las paginas propias, en JSON) { ok, suscripto, autor }
+// Las menciones del foro (el dueño, 6/12/2026: "que se pueda taggear a los usuarios en posts del foro y les notifique a
+// estos desde la campanita y notificación push"): @usuario en un tema o una respuesta va a la campanita de esa persona;
+// en una respuesta, tambien al celular (avisarMencion; el de un tema nuevo ya lo manda Haven). La web del foro sugiere a
+// quien nombrar mientras se escribe y muestra la mencion como enlace (haven/src/foroWeb.js y foroWeb.cliente.js)
 
 const MAX_POR_PERSONA = 100;
 let db, log, warn, io = null, publicUrl = '';
@@ -104,9 +108,9 @@ function deMensaje(payload, enHilo) {
     if (p && p.d) { const l = db.prepare('SELECT haven_user_id FROM puente_vinculos WHERE discord_user_id = ?').get(String(p.d)); uid = l ? l.haven_user_id : null; }
     if (uid) para.set(uid, 'te respondió');
   }
-  // @usuario
-  for (const x of String(m.content || '').matchAll(/(^|[^\w@])@([A-Za-z0-9_]{3,20})\b/g)) {
-    const u = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(x[2]);
+  // @usuario (como lo marca la web del foro: haven/src/foroWeb.js MENCION; un usuario viejo tiene un guion)
+  for (const x of String(m.content || '').matchAll(/(^|[^\w@])@([A-Za-z0-9_][A-Za-z0-9_-]{1,31})/g)) {
+    const u = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(x[2].replace(/-+$/, ''));
     if (u && !para.has(u.id)) para.set(u.id, 'te mencionó');
   }
   const texto = plano(m.content);
@@ -126,6 +130,11 @@ function deMensaje(payload, enHilo) {
     if (enHilo && raiz && Number(raiz.id) !== Number(m.id)) {
       const otros = [...suscriptos(raiz.id, raiz.user_id)].filter(uid => uid !== autorId && !para.has(uid));
       if (otros.length) setImmediate(() => avisarTema(otros, { ch, m, raiz, tema, autor, autorId, texto, url }));
+      // Quien quedo nombrado con @ en una respuesta: tambien al celular (el dueño, 6/12/2026: "les notifique a estos desde
+      // la campanita y notificación push"). Haven, en un hilo, solo le avisa al celular a quien lo abrio y a quien le
+      // responden; un tema nuevo ya le llega por Haven a quien nombra (avisos.js quiere)
+      const nombrados = [...para].filter(([uid, que]) => que === 'te mencionó' && uid !== autorId).map(([uid]) => uid);
+      if (nombrados.length) setImmediate(() => avisarMencion(nombrados, { ch, m, raiz, tema, autor, autorId, texto }));
     }
     return;
   }
@@ -184,6 +193,23 @@ function avisarTema(uids, { ch, m, raiz, tema, autor, autorId, texto, url }) {
     } catch (err) { warn('campana: aviso del tema:', err.message); }
   }
   if (n) log(`campana: respuesta en el tema #${raiz.id}: ${n} aviso${n === 1 ? '' : 's'}`);
+}
+// Quien quedo nombrado con @ en una respuesta de un tema: el celular (o el cartelito, con la app abierta), con los mismos
+// silencios que los avisos del tema (si silencio el foro, la persona o todo el servidor sin excepcion de menciones, nada).
+// La campanita ya la anoto deMensaje. Solo a quien sigue viendo ese foro
+function avisarMencion(uids, { ch, m, raiz, tema, autor, autorId, texto }) {
+  const miembro = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?');
+  const quietos = silencios(ch, autorId, m.content, raiz.user_id);
+  const titulo = `${autor} te mencionó ${tema ? `en "${tema}"` : 'en el foro'}`;
+  let n = 0;
+  for (const uid of uids) {
+    try {
+      if (!miembro.get(ch.id, uid) || quietos.has(Number(uid))) continue;
+      require('./avisos.js').avisarUsuario(uid, { title: titulo, body: texto, url: `/app?channel=${ch.code}&message=${m.id}`, tag: `mencion-${m.id}`, canal: ch.code });
+      n++;
+    } catch (err) { warn('campana: aviso de la mención:', err.message); }
+  }
+  if (n) log(`campana: menciones en el tema #${raiz.id}: ${n} aviso${n === 1 ? '' : 's'}`);
 }
 
 // El boton del tema: si esta suscripto, y suscribirse o no (con la cookie de la cuenta, desde el foro; o la sesion de la

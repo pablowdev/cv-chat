@@ -77,6 +77,18 @@ test('quien escribio el tema y responde en el no se avisa a si mismo', async () 
   assert.equal(alCelular.length, cel);
 });
 
+test('una mención en una respuesta: la campanita y el celular ("te mencionó", al post), nunca a quien escribe', async () => {
+  const cel = alCelular.length;
+  const texto = 'Che @PabloW mirá esto (un mail como ucixge@correo.com no es mención, @nadie tampoco)';
+  campana.deMensaje({ channelCode: 'f0000002', parentId: 10, message: { id: 19, user_id: 2, username: 'ucixge', content: texto, thread_id: 10 } }, true);
+  await esperar();
+  assert.deepEqual(avisos(1).at(-1), { origen: 'foro', titulo: 'ucixge te mencionó en "IA LOCAL"', texto, url: 'https://foro.ejemplo.club/ir?mensaje=19' });
+  const nuevos = alCelular.slice(cel);
+  assert.deepEqual(nuevos.find((x) => x.uid === 1), { uid: 1, title: 'ucixge te mencionó en "IA LOCAL"', body: texto, url: '/app?channel=f0000002&message=19', tag: 'mencion-19', canal: 'f0000002' });
+  assert.equal(nuevos.filter((x) => x.uid === 1).length, 1, 'un solo aviso al celular');
+  assert.ok(!nuevos.some((x) => x.uid === 2), 'a quien escribio, nada');
+});
+
 test('el boton del tema: ver, desuscribirse (sin avisos desde ahi) y los pedidos que no valen', async () => {
   let r = res(); await campana.handle(pedido('GET', 'https://foro.ejemplo.club'), r, TEMA, dir, ayuda({ id: 3 }));
   assert.deepEqual(r.body, { sesion: true, suscripto: true, autor: true });
