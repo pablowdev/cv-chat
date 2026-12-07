@@ -700,4 +700,73 @@ function foroTemaJpg(d) {
   });
 }
 
-module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, DISENO_TEMA };
+
+// La tarjeta de una respuesta del foro (og:image, 1200x630): el mismo lenguaje visual que foroTemaJpg
+// (#121214, resplandor rosa #ee2d6f, insignia oficial del club), con cabecera y autor compactos arriba
+// para dejar casi toda la tarjeta al cuerpo del mensaje hasta donde entre con "…".
+// d = { id, temaId, version, foro, titulo, autor, usuario, avatar, fecha, texto }
+const DISENO_RESP = 'r1';
+async function cuerpoRespuesta(str, width, altoMax) {
+  const limpio = sinEmojis(str).replace(/\s+/g, ' ').trim();
+  if (!limpio) return null;
+  // Si el mensaje es corto, letra mas grande; si es largo, 27px aprovechando toda la altura disponible
+  const opciones = limpio.length < 140 ? [36, 32, 27] : limpio.length < 280 ? [32, 27] : [27];
+  for (const size of opciones) {
+    const renglones = Math.max(2, Math.floor((altoMax - size * 0.35) / (size * 1.28)));
+    const t = await texto(limpio, { size, color: '#ece6e9', width, renglones });
+    if (t && t.h <= altoMax + 6) return t;
+  }
+  return texto(limpio, { size: 27, color: '#ece6e9', width, renglones: Math.max(2, Math.floor(altoMax / 36)) });
+}
+function foroRespuestaJpg(d) {
+  if (!sharp || !d || !d.id) return Promise.resolve(null);
+  return guardada(`fororesp:${DISENO_RESP}:${d.id}:${d.version || ''}`, async () => {
+    const capas = [];
+    // Cabecera compacta: logo oficial + "Foro · Círculo Vicioso" a la izquierda, pastilla del hilo a la derecha
+    let logo = null;
+    try { if (fs.existsSync(INSIGNIA)) logo = await sharp(INSIGNIA).resize(44, 44).png().toBuffer(); } catch { /* sin insignia */ }
+    const marca = await texto('Foro · Círculo Vicioso', { size: 23, color: '#ffffff', bold: true, width: 420, renglones: 1 });
+    const xMarca = 44;
+    if (logo) capas.push({ input: logo, left: xMarca, top: 26 });
+    if (marca) capas.push({ input: marca.buf, left: logo ? xMarca + 56 : xMarca, top: 26 + Math.round((44 - marca.h) / 2) });
+
+    // Pastilla del hilo arriba a la derecha
+    const hiloTxt = corto(sinEmojis(d.titulo || 'Tema').replace(/\s+/g, ' ').trim(), 46);
+    if (hiloTxt) {
+      const th = await texto('Hilo · ' + hiloTxt, { size: 17, color: '#c7bdc2', width: 610, renglones: 1 });
+      if (th) {
+        const pw = Math.min(640, th.w + 30);
+        const px = W - 44 - pw;
+        capas.push(
+          { input: svg(pw, 36, `<rect width="${pw}" height="36" rx="18" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14"/>`), left: px, top: 30 },
+          { input: th.buf, left: px + 15, top: 30 + Math.round((36 - th.h) / 2) }
+        );
+      }
+    }
+
+    // Fila del autor compacta + linea fina rosa
+    const avTop = 86;
+    const av = await avatar(subido(d.avatar), d.autor || 'alguien', 46);
+    capas.push({ input: av, left: 44, top: avTop });
+    const nom = await texto(d.autor || 'alguien', { size: 24, color: BLANCO, bold: true, width: 520, renglones: 1 });
+    const metaStr = [d.usuario ? '@' + String(d.usuario).toLowerCase() : '', d.fecha || ''].filter(Boolean).join(' · ');
+    const meta = metaStr ? await texto(metaStr, { size: 18, color: GRIS, width: 500, renglones: 1 }) : null;
+    if (nom) capas.push({ input: nom.buf, left: 104, top: avTop + Math.round((46 - nom.h) / 2) - 1 });
+    if (meta) capas.push({ input: meta.buf, left: 104 + (nom ? nom.w + 14 : 0), top: avTop + Math.round((46 - meta.h) / 2) + 1 });
+
+    // Linea divisoria fina rosa (mismo acento #ee2d6f)
+    capas.push({ input: svg(W - 88, 2, `<rect width="${W - 88}" height="2" fill="${ROSA}" fill-opacity="0.5"/>`), left: 44, top: 146 });
+
+    // Cuerpo del mensaje ocupando casi toda la tarjeta (top 162 .. H - 26 = 442 px utiles)
+    const l = leer(d.texto || '');
+    const cuerpoStr = l.texto || (l.foto ? '[imagen]' : l.video ? '[video]' : d.titulo || '');
+    const msg = await cuerpoRespuesta(cuerpoStr, W - 88, H - 162 - 24);
+    if (msg) capas.push({ input: msg.buf, left: 44, top: 162 });
+
+    return jpg(svg(W, H, `<defs><radialGradient id="r" cx="0.85" cy="0.1" r="0.9"><stop offset="0" stop-color="${ROSA}" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="${ROSA}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#121214"/>
+      <rect width="${W}" height="${H}" fill="url(#r)"/>`), capas);
+  });
+}
+
+module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, foroRespuestaJpg, DISENO_TEMA, DISENO_RESP };

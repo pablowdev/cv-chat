@@ -40,6 +40,9 @@ const vistas = () => delPuente('vistas.js');
 const versionTarjeta = (t, respuestas, portada) => crypto.createHash('md5')
   .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || '', (vistas() || {}).DISENO_TEMA || '']
     .join('|')).digest('hex').slice(0, 10);
+const versionTarjetaResp = (t, r) => crypto.createHash('md5')
+  .update([foro.tituloDe(t), r.id, r.edited_at || '', r.content || '', r.avatar || '', (vistas() || {}).DISENO_RESP || '']
+    .join('|')).digest('hex').slice(0, 10);
 // La portada que eligio quien escribio el tema ("Añadir una portada" en el editor grande), o null
 const portadaDe = (db, id) => foro.portadas(db, [id]).get(id) || null;
 
@@ -593,6 +596,14 @@ function respuestasDe(db, temaId, pagina) {
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at, m.id LIMIT ? OFFSET ?`)
     .all(temaId, RESPUESTAS_POR_PAGINA, (pagina - 1) * RESPUESTAS_POR_PAGINA);
   return { total, filas };
+}
+
+function respuestaDe(db, temaId, respId) {
+  if (!respId) return null;
+  return db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
+    FROM messages m LEFT JOIN users u ON u.id = m.user_id
+    WHERE m.id = ? AND m.thread_id = ? AND COALESCE(m.nsfw, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND COALESCE(m.is_archived, 0) = 0`)
+    .get(respId, temaId) || null;
 }
 
 // Las reacciones de cada mensaje (con los me gusta del foro viejo de quien no tiene cuenta), por emoji
@@ -1267,7 +1278,7 @@ function derechaTemaHtml(db, s, t, f, foros, indice) {
   </aside>`;
 }
 
-function temaHtml(db, s, t, f, pag) {
+function temaHtml(db, s, t, f, pag, respId = 0) {
   const { total, filas } = respuestasDe(db, t.id, pag);
   const paginasN = Math.max(1, Math.ceil(total / RESPUESTAS_POR_PAGINA));
   if (pag > paginasN) return null;
@@ -1295,6 +1306,7 @@ function temaHtml(db, s, t, f, pag) {
       <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="Me gusta">${I.mg}<span class="n">${num(mg)}</span></button>
       ${otras.map(([e, n]) => `<span class="reaccion">${esc(e)} <b>${num(n)}</b></span>`).join('')}
       <button class="acc chico" type="button" data-citar="${id}" data-autor="${esc(rAutor(id))}">Responder</button>
+      <button class="acc chico" type="button" data-compartir="${esc(url + (pag > 1 ? `?pagina=${pag}&r=${id}` : `?r=${id}`) + `#r${id}`)}" data-titulo="${esc(`${r.autor} en ${tit}`)}" title="Compartir" aria-label="Compartir">${I.comp}</button>
       ${r.user_id ? `<button class="acc chico editar" type="button" data-editar="${id}" data-uid="${r.user_id}" hidden>Editar</button>` : ''}
     </div>`;
   };
@@ -1333,13 +1345,20 @@ function temaHtml(db, s, t, f, pag) {
     ${clase === 'barra-acc' ? botonAvisos : ''}
   </div>`;
   const nombreUsuario = t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">@${esc(String(t.usuario).toLowerCase())}</a> · ` : '';
+  const respDest = respId ? respuestaDe(db, t.id, respId) : null;
+  const ogTit = respDest ? `${respDest.autor} en «${tit}»` : tit + (pag > 1 ? ` (página ${pag})` : '');
+  const ogDesc = respDest ? (resumen(respDest.content, 200) || tit) : desc;
+  const ogUrl = respDest ? url + (pag > 1 ? `?pagina=${pag}&r=${respDest.id}` : `?r=${respDest.id}`) : url + (pag > 1 ? `?pagina=${pag}` : '');
+  const ogTarjeta = respDest
+    ? `${s.foro}/tarjeta/${t.id}-r${respDest.id}.jpg?v=${versionTarjetaResp(t, respDest)}`
+    : `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa)}`;
   return pagina(s, {
-    titulo: tit + (pag > 1 ? ` (página ${pag})` : ''),
-    descripcion: desc,
-    canonica: url + (pag > 1 ? `?pagina=${pag}` : ''),
-    imagen: portada ? s.foro + portada : null,
-    tarjeta: `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa)}`,
-    articulo: { publicado: iso(t.created_at), modificado: iso(t.edited_at || t.actividad), autor: t.autor, seccion: f.nombre },
+    titulo: ogTit,
+    descripcion: ogDesc,
+    canonica: ogUrl,
+    imagen: respDest ? null : (portada ? s.foro + portada : null),
+    tarjeta: ogTarjeta,
+    articulo: { publicado: iso(respDest ? respDest.created_at : t.created_at), modificado: iso(respDest ? (respDest.edited_at || respDest.created_at) : (t.edited_at || t.actividad)), autor: respDest ? respDest.autor : t.autor, seccion: f.nombre },
     ld,
     datos: { vista: 'tema', tema: t.id, dir, titulo: tit, respuestas: total, porPagina: RESPUESTAS_POR_PAGINA, cerrado: !!t.closed, categoria: f.code,
       fijado: fijadosDe(db, [t.id]).has(t.id), foros: foros.map((x) => ({ code: x.code, nombre: x.nombre })) },
@@ -1709,17 +1728,18 @@ function router() {
       if (!t || !f || t.nsfw) return enviar(req, res, noEsta(s), 404);
       const sl = slug(tituloDe(t));
       const pag = numeroPagina(req);
+      const respId = /^\d{1,12}$/.test(String(req.query.r || '')) ? Number(req.query.r) : 0;
       if (m[2] !== sl) {
         // (recien publicado o editado: el mismo ?nuevo, sin guardar la redireccion; si se cambia el titulo, el nombre de
         // la direccion cambia, y una redireccion guardada para siempre podia dar vueltas si despues se volvia al titulo de antes)
         const nuevo = req.query.nuevo ? String(req.query.nuevo).replace(/[^0-9a-z]/gi, '').slice(0, 20) || '1' : '';
-        const q = [pag > 1 ? `pagina=${pag}` : '', nuevo ? `nuevo=${nuevo}` : ''].filter(Boolean).join('&');
+        const q = [pag > 1 ? `pagina=${pag}` : '', respId ? `r=${respId}` : '', nuevo ? `nuevo=${nuevo}` : ''].filter(Boolean).join('&');
         if (nuevo) { res.set('Cache-Control', 'no-store'); return res.redirect(302, `/tema/${t.id}-${sl}?${q}`); }
         res.set('Cache-Control', 'public, max-age=3600');
         return res.redirect(301, `/tema/${t.id}-${sl}${q ? '?' + q : ''}`);
       }
       contarLectura(base, req, t.id);
-      const html = fresco(req, `tema:${t.id}:${pag}`, () => temaHtml(base, s, t, f, pag));
+      const html = fresco(req, `tema:${t.id}:${pag}${respId ? ':r' + respId : ''}`, () => temaHtml(base, s, t, f, pag, respId));
       if (!html) return enviar(req, res, noEsta(s), 404);
       enviar(req, res, html);
     } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
@@ -1755,24 +1775,35 @@ function router() {
     } catch (err) { console.warn('[foro web] persona:', err.message); res.status(500).end(); }
   });
 
-  // La tarjeta de un tema (og:image): la dibuja vistas.js; si algo falla, la del chat
+  // La tarjeta de un tema o de una respuesta (og:image): la dibuja vistas.js; si algo falla, la del chat
   r.get('/tarjeta/:cual', async (req, res) => {
     const s = req.cvforo;
     const porDefecto = () => res.redirect(302, `${s.chat}/puente/tapas/chat.jpg`);
-    const m = /^(\d+)\.jpg$/.exec(req.params.cual);
+    const m = /^(\d+)(?:-r(\d+))?\.jpg$/.exec(req.params.cual);
     if (!m) return porDefecto();
     try {
       const base = db();
       const t = temaDe(base, Number(m[1]));
       const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
       const v = vistas();
-      if (!t || !f || t.nsfw || !v || typeof v.foroTemaJpg !== 'function') return porDefecto();
-      const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
-      const tapa = portadaDe(base, t.id);
-      const buf = await v.foroTemaJpg({
-        id: t.id, version: versionTarjeta(t, total, tapa), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
-        fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: tapa || foro.fotoDe(t.content),
-      });
+      if (!t || !f || t.nsfw || !v) return porDefecto();
+      let buf = null;
+      if (m[2]) {
+        const resp = respuestaDe(base, t.id, Number(m[2]));
+        if (!resp || typeof v.foroRespuestaJpg !== 'function') return porDefecto();
+        buf = await v.foroRespuestaJpg({
+          id: resp.id, temaId: t.id, version: versionTarjetaResp(t, resp), foro: f.nombre, titulo: tituloDe(t),
+          autor: resp.autor, usuario: resp.usuario, avatar: resp.avatar, fecha: fecha(resp.created_at), texto: resp.content,
+        });
+      } else {
+        if (typeof v.foroTemaJpg !== 'function') return porDefecto();
+        const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
+        const tapa = portadaDe(base, t.id);
+        buf = await v.foroTemaJpg({
+          id: t.id, version: versionTarjeta(t, total, tapa), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
+          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: tapa || foro.fotoDe(t.content),
+        });
+      }
       if (!buf) return porDefecto();
       res.type('image/jpeg').set('Cache-Control', 'public, max-age=86400').send(buf);
     } catch (err) { console.warn('[foro web] tarjeta:', err.message); porDefecto(); }
