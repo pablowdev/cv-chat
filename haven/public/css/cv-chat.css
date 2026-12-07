@@ -3476,6 +3476,9 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 }
 .puente-mk .mk-buscar input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--cv-texto-f2f3f5); font: inherit; font-size: 1rem; }
 .puente-mk .mk-chips { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem 0.75rem; padding: 0 1rem; }
+/* (sin la barra de desplazamiento, como las categorias del foro: en la app de Android se veia una raya gris encima de los
+   botones; el dueño, 6/12/2026: "Los botones se ven muy superpuestos") */
+.puente-mk .mk-chips::-webkit-scrollbar, .puente-mk .mk-tira::-webkit-scrollbar { display: none; }
 .puente-mk .mk-chip {
   flex: 0 0 auto; padding: 0.5rem 0.875rem; border: 0; border-radius: 999px; background: var(--cv-fondo-2e2d32); color: var(--cv-texto-dbdee1);
   font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
