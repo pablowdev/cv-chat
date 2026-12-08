@@ -32,7 +32,7 @@ cvTemprano('medallas', function () {
     document.removeEventListener('keydown', onKey, true);
   }
   function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeHistoria(); } }
-  function openHistoria() {
+  function openHistoria(anio) {
     closeHistoria();
     const app = window.app;
     try { if (app && typeof app._closeProfilePopup === 'function') app._closeProfilePopup(); else document.getElementById('profile-popup')?.remove(); } catch { /* sigue */ }
@@ -40,7 +40,7 @@ cvTemprano('medallas', function () {
     capa.id = 'puente-historia-capa';
     capa.addEventListener('click', (e) => { if (e.target === capa) closeHistoria(); });
     const frame = document.createElement('iframe');
-    frame.src = '/puente/historia?embebida=1';
+    frame.src = '/puente/historia?embebida=1'; + (anio ? '&anio=' + encodeURIComponent(anio) : '');
     frame.title = 'Tu historia';
     frame.allow = 'clipboard-write; web-share';
     capa.appendChild(frame);
@@ -202,11 +202,17 @@ cvTemprano('medallas', function () {
       (popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', pc);
     }
     if (isSelf) {
+        const mes = new Date().getMonth();
+      const esTemp2026 = mes === 11 || mes === 0;
       const a = document.createElement('a');
-      a.className = 'puente-historia-btn';
-      a.href = '/puente/historia';
-      a.textContent = 'Tu historia';
-      a.addEventListener('click', (e) => { e.preventDefault(); openHistoria(); });
+      a.className = 'puente-historia-btn'; + (esTemp2026 ? ' puente-historia-2026' : '');
+      a.href = esTemp2026 ? '/puente/historia?anio=2026' : = '/puente/historia';
+      if (esTemp2026) {
+        a.innerHTML = '<span class="ph26-izq"><svg class="ph26-sp" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span>Tu historia</span></span><span class="ph26-pill">✨ 2026 NUEVO</span>';
+        } else {
+          a.textContent = 'Tu historia';
+      }
+      a.addEventListener('click', (e) => { e.preventDefault(); openHistoria(esTemp2026 ? 2026 : null); });
       (popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', a);
       const inv = document.createElement('button');
       inv.type = 'button'; inv.className = 'puente-invitar-btn'; inv.textContent = 'Invitar gente';
