@@ -329,7 +329,8 @@
     row.append(bComp, bDl);
     return { row, note };
   }
-
+  const SVG_CONEJO = '<svg viewBox="0 0 80 80" width="68" height="68" aria-hidden="true"><g fill="none" stroke="#ff5fa2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 34 C23 18 25 9 31 10 C36 11 37 22 37 31"/><path d="M52 34 C57 18 55 9 49 10 C44 11 43 22 43 31"/><path d="M22 45 C22 34 30 29 40 29 C50 29 58 34 58 45 C58 55 50 61 40 61 C30 61 22 55 22 45 Z"/><circle cx="33" cy="43" r="2.2" fill="#ff5fa2"/><circle cx="47" cy="43" r="2.2" fill="#ff5fa2"/><path d="M37 49 L40 52 L43 49"/></g><rect x="29" y="64" width="22" height="9" rx="4.5" fill="#ee2d6f" stroke="#ffd1e6" stroke-width="1.4"/><line x1="40" y1="64" x2="40" y2="73" stroke="#ffd1e6" stroke-width="1.4"/></svg>';
+    const SVG_COIN = '<svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true"><defs><linearGradient id="cvcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0a8"/><stop offset="50%" stop-color="#f7c96e"/><stop offset="100%" stop-color="#c9851e"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="url(#cvcg)" stroke="#fff3c4" stroke-width="3"/><circle cx="40" cy="40" r="26" fill="none" stroke="#8f580a" stroke-width="2" stroke-dasharray="4 3"/><text x="40" y="48" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#4a2b04">CV</text></svg>';
   function renderStories(d) {
     const ra = d.resumenAnio, yr = ra.anio;
     const summaryReady = drawCard(d);
@@ -340,13 +341,14 @@
       titulo: `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
       sub: `Estuviste activo ${num(ra.diasActivos)} días en ${yr}.`,
       render(box) {
-        if (d.avatar) { const im = el('img', 'st-av'); im.src = d.avatar; im.alt = ''; box.appendChild(im); }
-        else box.appendChild(el('div', 'st-av-ini', (d.nombre || '?').slice(0, 1).toUpperCase()));
-        box.append(el('div', 'st-kicker', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`), el('h1', 'st-h', d.nombre),
-          el('div', 'st-pill', `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`),
-          el('p', 'st-sub', `Estuviste presente ${num(ra.diasActivos)} ${ra.diasActivos === 1 ? 'día' : 'días'} durante ${yr} en ${d.comunidad}.`));
+           const emb = el('div', 'st-emblem'); emb.innerHTML = SVG_CONEJO; box.appendChild(emb);
+           box.appendChild(el('h1', 'st-h st-h-neon', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`));
+           const usr = el('div', 'st-pill');
+           if (d.avatar) { const im = el('img'); im.src = d.avatar; im.alt = ''; im.style.cssText = 'width:26px;height:26px;border-radius:50%;object-fit:cover;'; usr.appendChild(im); }
+           usr.appendChild(el('span', null, `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
+           box.append(usr, el('p', 'st-sub', `Estuviste presente ${num(ra.diasActivos)} ${ra.diasActivos === 1 ? 'día' : 'días'} durante ${yr} en ${d.comunidad}.`));
       },
-      pngLines: () => ({ kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), 'días activos'], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
+      pngLines: () => ({ accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), 'días activos'], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
     });
     // 2. Numeros en grande
     slides.push({
@@ -354,6 +356,7 @@
       titulo: `${num(d.mensajes)} mensajes en ${yr}`,
       sub: `${num(d.palabras)} palabras y ${num(d.reacciones)} reacciones recibidas.`,
       render(box) {
+        const coin = el('div', 'st-coin'); coin.innerHTML = SVG_COIN; box.appendChild(coin);
         box.append(el('div', 'st-kicker', `LO QUE ESCRIBISTE EN ${yr}`), el('div', 'st-big', num(d.mensajes)), el('p', 'st-sub', 'mensajes en el club'));
         const g = el('div', 'st-grid');
         const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
@@ -361,7 +364,7 @@
         st(num(ra.diasActivos), 'días activos'); st(`#${num(d.puesto)}`, `de ${num(d.de)} personas`);
         box.appendChild(g);
       },
-      pngLines: () => ({ kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: 'mensajes en el club', stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [num(ra.diasActivos), 'días activos'], [`#${num(d.puesto)}`, `de ${num(d.de)} personas`]], colors: ['#21101d', '#ee2d6f', '#f8715f'] }),
+      pngLines: () => ({ accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: 'mensajes en el club', stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [num(ra.diasActivos), 'días activos'], [`#${num(d.puesto)}`, `de ${num(d.de)} personas`]], colors: ['#21101d', '#ee2d6f', '#f8715f'] }),
     });
     // 3. Top canales y horario
     if (d.canales && d.canales.length) {
@@ -380,7 +383,7 @@
           });
           box.append(ul, el('p', 'st-sub', `Tu horario: ${ritmo}.`));
         },
-        pngLines: () => ({ kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `Tu horario: ${ritmo}`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#0d1d24', '#143d48', '#14d66b'] }),
+        pngLines: () => ({ accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `Tu horario: ${ritmo}`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#0d1d24', '#143d48', '#14d66b'] }),
       });
     }
     // 4. Tribu y emojis
@@ -408,7 +411,7 @@
             box.appendChild(row);
           }
         },
-        pngLines: () => ({ kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'A quien más le respondiste' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#17162e', '#322f68', '#a0a0f4'] }),
+        pngLines: () => ({ accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'A quien más le respondiste' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#17162e', '#322f68', '#a0a0f4'] }),
       });
     }
     // 5. Juegos, Foro, Coins y Racha
@@ -418,6 +421,7 @@
         titulo: `Mejor racha: ${d.racha.mejor} días · ${ra.partidas ? num(ra.partidas) + ' partidas' : num(ra.diasActivos) + ' días activos'}`,
         sub: `Mi ${yr} en ${d.comunidad}.`,
         render(box) {
+          const coin = el('div', 'st-coin'); coin.innerHTML = SVG_COIN; box.appendChild(coin);
           box.append(el('div', 'st-kicker', `TU ${yr} EN EL CLUB`), el('h2', 'st-h', `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
           const g = el('div', 'st-grid');
           const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
@@ -427,7 +431,7 @@
           if (ra.foroPosts) st(num(ra.foroPosts), 'aportes en el foro');
           box.appendChild(g);
         },
-        pngLines: () => ({ kicker: `TU ${yr} EN EL CLUB`, big: `🔥 ${d.racha.mejor} días`, sub: 'tu mejor racha seguida', stats: [[ra.partidas ? num(ra.partidas) : num(ra.diasActivos), ra.partidas ? `partidas (${num(ra.ganadas)} gan.)` : 'días activos'], [ra.monedasGanadas ? '🪙 ' + num(ra.monedasGanadas) : num(ra.foroPosts), ra.monedasGanadas ? 'CV Coins ganadas' : 'aportes en el foro']], colors: ['#24190d', '#543314', '#f7c96e'] }),
+        pngLines: () => ({ accent: '#f7c96e', kicker: `TU ${yr} EN EL CLUB`, big: `🔥 ${d.racha.mejor} días`, sub: 'tu mejor racha seguida', stats: [[ra.partidas ? num(ra.partidas) : num(ra.diasActivos), ra.partidas ? `partidas (${num(ra.ganadas)} gan.)` : 'días activos'], [ra.monedasGanadas ? '🪙 ' + num(ra.monedasGanadas) : num(ra.foroPosts), ra.monedasGanadas ? 'CV Coins ganadas' : 'aportes en el foro']], colors: ['#24190d', '#543314', '#f7c96e'] }),
       });
     }
     // 6. Mensaje mas reaccionado
@@ -441,7 +445,7 @@
             rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
             el('div', 'st-pill', `✨ ${num(d.masReaccionado.n)} reacciones · #${d.masReaccionado.canal}`));
         },
-        pngLines: () => ({ kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `reacciones en #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#161026', '#3b1b59', '#ee2d6f'] }),
+        pngLines: () => ({ accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `reacciones en #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#161026', '#3b1b59', '#ee2d6f'] }),
       });
     }
     // 7. Tarjeta resumen final
@@ -462,7 +466,7 @@
     const bars = el('div', 'st-bars');
     const barEls = slides.map(() => { const b = el('div', 'st-bar'); b.appendChild(el('i')); bars.appendChild(b); return b; });
     const top = el('div', 'st-top');
-    const topLbl = el('span', null, `1 / ${slides.length}`);
+    const topLbl = el('span', null, `${String(d.comunidad).toUpperCase()} // ${yr} · 1/${slides.length}`);
     const ctrl = el('div', 'st-ctrl');
     const bPausa = el('button', 'st-ic', '⏸'); bPausa.type = 'button'; bPausa.title = 'Pausar';
     const bLista = el('button', 'st-ic', 'Ver en lista'); bLista.type = 'button';
@@ -493,7 +497,7 @@
       idx = Math.max(0, Math.min(slides.length - 1, n));
       const s = slides[idx];
       stage.className = 'st-stage ' + s.pal + (pausado ? ' pausa' : '');
-      topLbl.textContent = `${idx + 1} / ${slides.length}`;
+      topLbl.textContent = `${String(d.comunidad).toUpperCase()} // ${yr} · ${idx + 1}/${slides.length}`;
       barEls.forEach((b, i) => {
         b.className = 'st-bar' + (i < idx ? ' done' : i === idx ? ' act' : '');
         if (i === idx) { void b.offsetWidth; }
@@ -537,13 +541,20 @@
     cv.width = W; cv.height = H;
     const x = cv.getContext('2d');
     const font = (w, s) => `normal ${w} ${s}px "gg sans",system-ui,"Haven Emoji","Segoe UI",Roboto,Arial,sans-serif`;
+    const acc = spec.accent || '#ee2d6f';
     const g = x.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, spec.colors[0]); g.addColorStop(0.55, spec.colors[1]); g.addColorStop(1, spec.colors[2]);
+    g.addColorStop(0, '#0d0e14'); g.addColorStop(0.55, spec.colors[1]); g.addColorStop(1, '#0d0e14');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 4;
-    x.beginPath(); x.arc(W * 0.85, H * 0.14, 340, 0, Math.PI * 2); x.stroke();
-    x.beginPath(); x.arc(W * 0.12, H * 0.86, 380, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = 'rgba(18,19,24,.72)'; roundRect(x, 60, 120, W - 120, H - 240, 48); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.045)'; x.lineWidth = 2;
+    for (let gx = 0; gx < W; gx += 54) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+    for (let gy = 0; gy < H; gy += 54) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 3;
+    for (let r = 180; r <= 660; r += 120) { x.beginPath(); x.arc(W / 2, H * 0.48, r, 0, Math.PI * 2); x.stroke(); }
+    x.save();
+    x.fillStyle = 'rgba(13,14,20,.78)'; roundRect(x, 54, 110, W - 108, H - 220, 48); x.fill();
+    x.shadowColor = acc; x.shadowBlur = 28; x.strokeStyle = acc; x.lineWidth = 5;
+    roundRect(x, 54, 110, W - 108, H - 220, 48); x.stroke();
+    x.restore();
     x.textAlign = 'center';
     x.fillStyle = '#f7c96e'; x.font = font(800, 34); fitText(x, spec.kicker, W / 2, 240, W - 200);
     x.fillStyle = '#ffffff'; x.font = font(900, 118); fitText(x, spec.big, W / 2, 540, W - 180);
