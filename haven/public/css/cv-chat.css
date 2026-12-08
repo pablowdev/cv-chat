@@ -2316,6 +2316,30 @@ html body .modal-overlay > .modal .modal-controls .modal-expand-btn:hover { back
 html body .puente-historia-btn, html body .puente-invitar-btn, html body #profile-popup-edit-btn ~ .profile-dm-btn { background: var(--cv-fondo-2e2d32) !important; color: var(--cv-texto-efeff1) !important; }
 html body .puente-historia-btn:hover, html body .puente-invitar-btn:hover, html body #profile-popup-edit-btn ~ .profile-dm-btn:hover { background: var(--cv-fondo-3a3a40) !important; }
 html body .puente-profile-sheet :is(.puente-historia-btn, .puente-invitar-btn) { min-height: 2.75rem; border-radius: 0.5rem; font-size: 1rem; }
+/* Brillo animado de temporada para "Tu historia" (Resumen 2026, fijo en diciembre y enero) */
+html body .puente-historia-btn.puente-historia-2026 {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 0.625rem;
+  padding: 0.625rem 0.875rem !important; border: 1.5px solid transparent !important; border-radius: 0.6875rem !important;
+  background: linear-gradient(135deg, #1b182a 0%, #24172b 55%, #1d1a26 100%) padding-box, linear-gradient(95deg, #ee2d6f 0%, #b44cff 45%, #f7c96e 100%) border-box !important;
+  box-shadow: 0 0 18px rgba(238, 45, 111, .32), 0 0 8px rgba(247, 201, 110, .2);
+  color: #ffffff !important; font-weight: 700 !important;
+  animation: ph26-glow 3.6s ease-in-out infinite;
+}
+html body .puente-historia-btn.puente-historia-2026::after {
+  content: ''; position: absolute; inset: -40% auto -40% -70%; width: 55%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .22) 50%, transparent 80%);
+  transform: skewX(-20deg); pointer-events: none; animation: ph26-sheen 3.6s ease-in-out infinite;
+}
+.ph26-izq { display: inline-flex; align-items: center; gap: 0.5rem; position: relative; z-index: 1; }
+.ph26-sp { color: #f7c96e; filter: drop-shadow(0 0 6px rgba(247, 201, 110, .75)); flex: 0 0 auto; }
+.ph26-pill {
+  position: relative; z-index: 1; padding: 0.2rem 0.55rem; border-radius: 999px;
+  background: linear-gradient(95deg, #ee2d6f 0%, #f59e0b 55%, #f7c96e 100%);
+  color: #fff; font-size: 0.6875rem; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
+  box-shadow: 0 0 12px rgba(238, 45, 111, .5);
+}
+@keyframes ph26-sheen { 0%, 58% { left: -70%; opacity: 0; } 64% { opacity: 1; } 92% { left: 135%; opacity: 1; } 100% { left: 135%; opacity: 0; } }
+@keyframes ph26-glow { 0%, 100% { box-shadow: 0 0 16px rgba(238, 45, 111, .3), 0 0 6px rgba(247, 201, 110, .18); } 50% { box-shadow: 0 0 24px rgba(238, 45, 111, .5), 0 0 12px rgba(247, 201, 110, .35); } }
 /* Sin lo de las donaciones a Haven: ni el ❤️ ni su ventana */
 html body #donors-btn, html body #donors-modal { display: none !important; }
 /* Panel de fijados: el encabezado sin el 📌 (aviso.js) y legible */
