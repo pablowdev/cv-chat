@@ -335,7 +335,7 @@
     });
     // 3. Top canales y horario
     if (d.canales && d.canales.length) {
-      const top5 = d.canales.slice(0, 5), ritmo = `${banda(d.horas)}, los ${DIAS[d.dias.indexOf(Math.max(...d.dias))]}`;
+      const top5 = d.canales.slice(0, 5), ritmo = `${momento(d.horas)}, los ${DIAS[d.dias.indexOf(Math.max(...d.dias))]}`;
       slides.push({
         pal: 'pal-2', kicker: `TUS CANALES TOP DE ${yr}`,
         titulo: `Mi canal #1 de ${yr}: #${top5[0].nombre}`,
