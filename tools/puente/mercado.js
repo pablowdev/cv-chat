@@ -148,7 +148,7 @@ function setup(ctx) {
   `);
   // Con el foro (foro-mercado.js)
   const cols = new Set(db.prepare('PRAGMA table_info(puente_mercado)').all().map(c => c.name));
-  for (const [c, t] of [['origen', "TEXT NOT NULL DEFAULT 'cv'"], ['foro_nodo', 'INTEGER'], ['foro_url', 'TEXT'], ['foro_autor', 'TEXT'], ['foro_hash', 'TEXT'], ['foro_editado', 'INTEGER'], ['vendida_en', 'INTEGER'], ['avisado_vence', 'INTEGER']]) {
+  for (const [c, t] of [['origen', "TEXT NOT NULL DEFAULT 'cv'"], ['foro_nodo', 'INTEGER'], ['foro_url', 'TEXT'], ['foro_autor', 'TEXT'], ['foro_hash', 'TEXT'], ['foro_editado', 'INTEGER'], ['vendida_en', 'INTEGER'], ['avisado_vence', 'INTEGER'], ['avisado_seguimiento', 'INTEGER']]) {
     if (!cols.has(c)) db.exec(`ALTER TABLE puente_mercado ADD COLUMN ${c} ${t}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_puente_mercado_foro ON puente_mercado(foro_nodo) WHERE foro_nodo IS NOT NULL');
@@ -264,6 +264,19 @@ function recordar() {
       } catch (err) { warn('mercado: mail de vencimiento:', err.message); }
       log(`mercado: aviso de vencimiento de "${r.titulo}" (#${r.id})`);
     }
+    // Recordatorio a los 7 dias de publicada: si ya la vendio, que la marque para sumar reputacion
+const segRows = db.prepare(`SELECT m.* FROM puente_mercado m JOIN users u ON u.id = m.user_id
+  WHERE m.estado = 'activa' AND m.oculta = 0 AND m.origen != 'foro' AND m.avisado_seguimiento IS NULL
+  AND m.creado <= ? AND m.creado >= ? AND m.renovado >= ? AND u.username != 'discord-historial'`).all(t - 7 * DAY, t - 30 * DAY, t - DURA);
+for (const r of segRows) {
+  db.prepare('UPDATE puente_mercado SET avisado_seguimiento = ? WHERE id = ?').run(t, r.id);
+const url = appLink(r.id);
+const titulo = `¿Ya vendiste "${r.titulo}"?`;
+const texto = 'Si se lo vendiste a alguien del club, marcalo como vendido para confirmar la venta y sumar reputación.';
+try { require('./avisos.js').avisarUsuario(r.user_id, { title: titulo, body: texto, url, tag: 'puente-mercado-seg-' + r.id }); } catch (err) { warn('mercado: seguimiento:', err.message); }
+try { require('./campana.js').registrar(r.user_id, { origen: 'chat', titulo, texto, url, clave: `mercado-seg-${r.id}` }); } catch (err) { warn('mercado: campanita seg:', err.message); }
+log(`mercado: recordatorio 7d de "${r.titulo}" (#${r.id})`);
+}
   } catch (err) { warn('mercado: avisos de vencimiento:', err.message); }
 }
 
@@ -689,6 +702,11 @@ async function handle(req, res, p, u, h) {
     if (r.tipo === 'producto') db.prepare("UPDATE puente_mercado SET estado = 'vendida', vendida_en = ? WHERE id = ?").run(now(), r.id);
     db.prepare('INSERT INTO puente_mercado_ventas (item_id, vendedor_id, comprador_id, creado) VALUES (?, ?, ?, ?)').run(r.id, me, buyer, now());
     ping(buyer);
+    const vend = person(me), url = appLink(r.id);
+const titV = `${vend ? vend.nombre : 'Alguien'} marcó que te vendió "${r.titulo}"`;
+const txtV = 'Confirmá la compra en el Marketplace para poder dejarse una opinión.';
+try { require('./avisos.js').avisarUsuario(buyer, { title: titV, body: txtV, url, tag: 'puente-mercado-venta-' + r.id }); } catch { /* sin push */ }
+try { require('./campana.js').registrar(buyer, { origen: 'chat', titulo: titV, texto: txtV, url, clave: `mercado-venta-${r.id}-${buyer}` }); } catch { /* sin campana */ }
     return h.json(res, 200, { ok: true });
   }
 
@@ -707,6 +725,13 @@ async function handle(req, res, p, u, h) {
       // Si no la compro, el producto vuelve a estar a la venta (si no hay otra venta confirmada)
       const other = db.prepare("SELECT 1 FROM puente_mercado_ventas WHERE item_id = ? AND estado = 'confirmada'").get(v.item_id);
       if (!other) db.prepare("UPDATE puente_mercado SET estado = 'activa' WHERE id = ? AND estado = 'vendida'").run(v.item_id);
+    }
+    if (body.si) {
+const comp = person(me), it = item(v.item_id), url = appLink(v.item_id);
+const titC = `${comp ? comp.nombre : 'El comprador'} confirmó la compra${it ? ` de "${it.titulo}"` : ''}`;
+const txtC = 'Ya pueden dejarse una opinión en el Marketplace.';
+try { require('./avisos.js').avisarUsuario(v.vendedor_id, { title: titC, body: txtC, url, tag: 'puente-mercado-conf-' + v.id }); } catch { /* sin push */ }
+try { require('./campana.js').registrar(v.vendedor_id, { origen: 'chat', titulo: titC, texto: txtC, url, clave: `mercado-conf-${v.id}` }); } catch { /* sin campana */ }
     }
     ping(v.vendedor_id); ping(me);
     return h.json(res, 200, { ok: true });
@@ -806,6 +831,31 @@ async function handle(req, res, p, u, h) {
   }
 
   if (p === '/puente/api/mercado/pendientes' && req.method === 'GET') return h.json(res, 200, pending(me));
+  
+// Publicaciones activas del usuario mencionadas en un DM (para cerrar venta directo desde el DM)
+if (p === '/puente/api/mercado/dm' && req.method === 'GET') {
+const other = Number(u.searchParams.get('u')) || 0;
+const code = clean(u.searchParams.get('code'), 32);
+if (!(other > 0) || other === me || !code) return h.json(res, 200, { items: [] });
+const ch = db.prepare('SELECT id FROM channels WHERE code = ? AND is_dm = 1').get(code);
+if (!ch) return h.json(res, 200, { items: [] });
+const msgs = db.prepare('SELECT content FROM messages WHERE channel_id = ? ORDER BY id DESC LIMIT 40').all(ch.id);
+const ids = new Set();
+for (const m of msgs) {
+for (const re of [/[?&]mercado=(\d+)/g, /marketplace\.[^\s/]+\/\?id=(\d+)/gi, /\/marketplace\?id=(\d+)/gi]) {
+for (const hit of String(m.content || '').matchAll(re)) ids.add(Number(hit[1]));
+}
+}
+if (!ids.size) return h.json(res, 200, { items: [] });
+const out = [];
+for (const id of ids) {
+const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND user_id = ? AND estado = 'activa' AND oculta = 0 AND renovado >= ?").get(id, me, now() - DURA);
+if (!r) continue;
+if (db.prepare("SELECT 1 FROM puente_mercado_ventas WHERE item_id = ? AND comprador_id = ? AND estado != 'rechazada'").get(r.id, other)) continue;
+out.push({ id: r.id, titulo: r.titulo, tipo: r.tipo, precio: r.precio, moneda: r.moneda });
+}
+return h.json(res, 200, { items: out.slice(0, 3) });
+}
 
   if (p === '/puente/api/mercado/personas' && req.method === 'GET') {
     const q = clean(u.searchParams.get('q'), 40);
