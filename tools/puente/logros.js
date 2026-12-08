@@ -768,7 +768,7 @@ async function handle(req, res, p, u, h) {
         try { if (fs.statSync(fp).mtimeMs < cut) fs.unlinkSync(fp); } catch { /* sigue */ }
       }
     } catch { /* sigue */ }
-    const base = String(publicUrl() || '').replace(/\/+$/, '');
+    const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
     return h.json(res, 200, { ok: true, id, url: `${base}/puente/api/logros/t/${id}`, img: `${base}/puente/api/logros/t/${id}.png` });
   }
   const mImg = /^\/puente\/api\/logros\/t\/([a-f0-9]{12})\.png$/.exec(p);
@@ -785,7 +785,7 @@ async function handle(req, res, p, u, h) {
     if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
     let meta = { titulo: `Mi 2026 en ${community()}`, desc: `Resumen 2026 en ${community()}` };
     try { meta = JSON.parse(fs.readFileSync(path.join(TARJETAS_DIR, `${id}.json`), 'utf8')); } catch { /* default */ }
-    const base = String(publicUrl() || '').replace(/\/+$/, '');
+    const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
     const url = `${base}/puente/api/logros/t/${id}`, img = `${url}.png`;
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escHtml(meta.titulo)}</title>
