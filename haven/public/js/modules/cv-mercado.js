@@ -735,7 +735,42 @@ cvTemprano('mercado', function () {
     app.socket.on('puente-mercado', (d) => setBadge(d && d.pendientes));
     // Ir a un canal o a los mensajes directos cierra el Marketplace (en la PC)
     // (al ir a un canal o a los mensajes directos se cierra: momento 'antes-de-cambiar', cv-base.js)
-    cvAl('antes-de-cambiar', () => { close(); });
+   const dmOcultos = new Set();
+let dmBar = null, dmSeq = 0;; 
+const quitarDmBar = () => { if (dmBar) { dmBar.remove(); dmBar = null; } };
+async function revisarDm() {
+quitarDmBar();
+const code = app.currentChannel;
+const ch = (app.channels || []).find(c => c && c.code === code);
+if (!ch || !ch.is_dm || ch.is_group || ch.is_self_dm || !ch.dm_target || !ch.dm_target.id) return;
+const my = ++dmSeq, target = ch.dm_target;
+const d = await api(`dm?u=${encodeURIComponent(target.id)}&code=${encodeURIComponent(code)}`);
+if (my !== dmSeq || app.currentChannel !== code) return;
+const it = ((d && d.items) || []).find(x => !dmOcultos.has(`${code}:${x.id}`));
+if (!it) return;
+const form = byId('message-form') || byId('message-input-container');
+if (!form || !form.parentNode) return;
+dmBar = el('div', 'mk-dm-bar');
+const nombre = target.display_name || target.username || 'esta persona';
+const handle = target.username ? '@' + target.username : nombre;
+dmBar.appendChild(el('span', 'mk-dm-bar-t', `🛒 ${it.titulo}`));
+const b = el('button', 'mk-dm-bar-btn', `Marcar como vendido a ${handle}`); b.type = 'button';
+b.addEventListener('click', async () => {
+if (!(await cvConfirmar(`¿Marcar "${it.titulo}" como vendido a ${nombre}?`))) return;
+b.disabled = true;
+const r = await api('vendido', { id: it.id, comprador: target.id });
+if (r && r.error) { b.disabled = false; return toast(r.error, 'error'); }
+toast(`Listo. Le avisamos a ${nombre} para que confirme la compra.`, 'success');
+quitarDmBar();
+});
+const x = el('button', 'mk-dm-bar-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Ocultar');
+x.addEventListener('click', () => { dmOcultos.add(`${code}:${it.id}`); quitarDmBar(); });
+dmBar.append(b, x);
+form.parentNode.insertBefore(dmBar, form);
+}
+cvAl('antes-de-cambiar', () => { close(); quitarDmBar(); });
+cvAl('cambio', (code, anterior, promesa) => { Promise.resolve(promesa).finally(() => setTimeout(revisarDm, 350)); });
+app.socket.on('dm-opened', () => setTimeout(revisarDm, 450));
     for (const id of ['home-server']) byId(id) && byId(id).addEventListener('click', close);
     document.addEventListener('click', (e) => {
       if (page && e.target instanceof Element && e.target.closest('.puente-pc-dm, #puente-rail .puente-rail-dm, #puente-rail .puente-rail-server')) close();
