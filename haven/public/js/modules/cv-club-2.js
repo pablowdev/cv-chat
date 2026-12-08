@@ -632,7 +632,7 @@ cvTemprano('monedas', function () {
   const num = (n) => (Number(n) || 0).toLocaleString('es-AR');
   // (la moneda del club, con "CV": el dueño, 6/12/2026; antes una "B")
   const MONEDA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#e0a83a"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#fff3c4" stroke-width="1.6" opacity=".8"/><path d="M11.8 10.1A2.7 2.7 0 1 0 11.8 13.9M13.4 9.4l1.7 5.2 1.7-5.2" fill="none" stroke="#5a3d06" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus CV Coins del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'foro-articulo': 'Artículo premiado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace', 'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)', 'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo' };
+  const TIPOS = { 'bienvenida': 'Bienvenida', 'primer-paso': 'Primeros pasos', 'partida': 'Partida', 'partida-ganada': 'Partida ganada', 'compu': 'Contra la compu', 'compu-ganada': 'Le ganaste a la compu', 'desafio': 'Juego del día', 'tiempo-hotel': 'Tiempo en CV Hotel', 'dia-activo': 'Día activo', 'racha': 'Racha', 'semanal': 'Días charlando', 'reacciones': 'Reacciones', 'podio': 'Podio de la semana', 'invitacion': 'Invitaciones', 'ranking-primero': 'Primero en Curveball', 'cvclub': 'CV Club', 'conversion-hotel': 'Tus CV Coins del hotel', 'conversion-capa2': 'Tu plata de Capa 2', 'foro-tema': 'Tema en el foro', 'foro-respuesta': 'Respuesta en el foro', 'foro-respondido': 'Te respondieron en el foro', 'foro-megusta': 'Me gusta en el foro', 'foro-destacado': 'Tema destacado en el foro', 'foro-articulo': 'Artículo premiado en el foro', 'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace', 'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)', 'cvclub-regalo': 'Regalo de CV Club', 'color-semana-regalo': 'Regalo de color (7 días)', 'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo' };
   const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
   const JUEGOS = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
   let btn = null, panel = null, datos = null;
@@ -688,6 +688,54 @@ cvTemprano('monedas', function () {
         });
         club.appendChild(b);
       }
+      // Regalar CV Club (30d) o color semanal (7d) a otra persona
+      const reg = el('details', 'pmo-regalar');
+      reg.appendChild(el('summary', null, '🎁 Regalar a alguien'));
+      let que = 'cvclub', seq = 0, tmr = null;
+      const ops = el('div', 'pmo-reg-ops');
+      const bClub = el('button', 'pmo-reg-op on', `CV Club (${c.precio})`); bClub.type = 'button';
+      const bCol = el('button', 'pmo-reg-op', `Color 7d (${(c.color && c.color.precio) || 40})`); bCol.type = 'button';
+      const elegir = (k) => { que = k; bClub.classList.toggle('on', k === 'cvclub'); bCol.classList.toggle('on', k === 'color'); };
+      bClub.addEventListener('click', () => elegir('cvclub'));
+      bCol.addEventListener('click', () => elegir('color'));
+      ops.append(bClub, bCol);
+      const inp = el('input', 'pmo-reg-in'); inp.type = 'search'; inp.placeholder = 'Buscar persona del club…';
+      const res = el('div', 'pmo-reg-res'), msg = el('div', 'pmo-reg-msg');
+      inp.addEventListener('input', () => {
+        clearTimeout(tmr);
+        const q = inp.value.trim();
+        if (q.length < 2) { res.textContent = ''; return; }
+        tmr = setTimeout(() => {
+          const my = ++seq;
+          fetch('/puente/api/cvclub/personas?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + tok() } })
+            .then((r) => r.json()).then((d) => {
+              if (my !== seq || !res.isConnected) return;
+              res.textContent = '';
+              for (const p of (d && d.personas) || []) {
+                const it = el('button', 'pmo-reg-item', `${p.nombre} (@${p.usuario})`); it.type = 'button';
+                it.addEventListener('click', async () => {
+                  const costo = que === 'cvclub' ? c.precio : ((c.color && c.color.precio) || 40);
+                  const queTxt = que === 'cvclub' ? 'un mes de CV Club' : '7 días de color de nombre';
+                  if (typeof window.cvConfirmar === 'function' && !(await window.cvConfirmar(`¿Regalar ${queTxt} a ${p.nombre} por ${costo} CV Coins?`))) return;
+                  it.disabled = true; msg.textContent = 'Enviando regalo…';
+                  fetch('/puente/api/cvclub/regalar', { method: 'POST', headers: { Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify({ para: p.id, que }) })
+                    .then((r) => r.json()).then((g) => {
+                      if (g && g.ok) {
+                        pintarClub(g);
+                        pedir().then((x) => { if (x && x.visible) { datos = x; pintar(); const sb = panel && panel.querySelector('.pmo-saldo b'); if (sb) sb.textContent = num(x.saldo); } });
+                        if (window.app && window.app.showToast) window.app.showToast(`¡Listo! Le regalaste ${queTxt} a ${p.nombre}`, 'success');
+                      } else { it.disabled = false; msg.textContent = (g && g.error) || 'No se pudo regalar.'; }
+                    }).catch(() => { it.disabled = false; msg.textContent = 'No se pudo regalar.'; });
+                });
+                res.appendChild(it);
+              }
+              if (!((d && d.personas) || []).length) res.appendChild(el('div', 'pmo-reg-msg', 'Sin resultados.'));
+            }).catch(() => {});
+        }, 250);
+      });
+      reg.append(ops, inp, res, msg);
+      club.appendChild(reg);
+
     };
     fetch('/puente/api/cvclub', { headers: { Authorization: 'Bearer ' + tok() }, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then(pintarClub).catch(() => club.remove());
     // los primeros pasos (mientras falte alguno) y como se gana mas
