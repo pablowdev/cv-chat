@@ -11,14 +11,18 @@
   // mensajes los maneja la app, sin volver a cargarla
   const EMBED = new URLSearchParams(location.search).has('embebida') && window.parent !== window;
   const tell = (msg) => window.parent.postMessage({ puente: 'historia', ...msg }, location.origin);
+  let enStories = false;
+ const back = document.querySelector('.volver');
+ const setBack = (txt) => { if (!back) return; back.querySelector('span').textContent = txt; back.setAttribute('aria-label', txt); };
+  if (back) {
+    back.addEventListener('click', (e) => {
+      if (enStories) { e.preventDefault(); enStories = false; vistaLista = false; cargar(null); return; }
+      if (EMBED) { e.preventDefault(); tell({ accion: 'cerrar' }); }
+      });
+  }
   if (EMBED) {
     document.documentElement.classList.add('embebida');
-    const back = document.querySelector('.volver');
-    if (back) {
-      back.querySelector('span').textContent = 'Cerrar';
-      back.setAttribute('aria-label', 'Cerrar');
-      back.addEventListener('click', (e) => { e.preventDefault(); tell({ accion: 'cerrar' }); });
-    }
+    setBack('Cerrar');
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tell({ accion: 'cerrar' }); });
     document.addEventListener('click', (e) => {
       const a = e.target instanceof Element && e.target.closest('a[href]');
@@ -81,19 +85,24 @@
   function render(d) {
     if (stopStory) { stopStory(); stopStory = null; }
     main.textContent = '';
+   if (d.resumenAnio && d.mensajes && !vistaLista) {
+     enStories = true;
+     setBack('Tu tarjeta');
+     renderStories(d);
+     return;
+   }
+    enStories = false;
+    if (EMBED) setBack('Cerrar');
     const tabs = el('div', 'botones'); tabs.style.margin = '4px 0 14px';
-    const bTodo = el('button', 'boton' + (d.anio ? ' gris' : ''), 'Toda tu historia'); bTodo.type = 'button';
-    const b2026 = el('button', 'boton' + (d.anio === 2026 ? '' : ' gris'), '✨ Resumen 2026'); b2026.type = 'button';
-    bTodo.addEventListener('click', () => { if (d.anio) { vistaLista = false; cargar(null); } });
+    const b2026 = el('button', 'boton', '✨ Ver Resumen 2026'); b2026.type = 'button';
     b2026.addEventListener('click', () => { vistaLista = false; if (d.anio !== 2026) cargar(2026); else render(d); });
-    tabs.append(b2026, bTodo);
-    if (d.resumenAnio && vistaLista) {
-      const bSt = el('button', 'boton', '▶ Ver en historias'); bSt.type = 'button';
-      bSt.addEventListener('click', () => { vistaLista = false; render(d); });
-      tabs.appendChild(bSt);
+    tabs.appendChild(b2026);
+    if (d.anio) {
+      const bTodo = el('button', 'boton gris', 'Toda tu historia'); bTodo.type = 'button';
+      bTodo.addEventListener('click', () => { vistaLista = false; cargar(null); });
+      tabs.appendChild(bTodo);
     }
     main.appendChild(tabs);
-    if (d.resumenAnio && d.mensajes && !vistaLista) { renderStories(d); return; }
     // Portada
     const top = el('section', 'portada');
     if (d.avatar) { const img = el('img'); img.src = d.avatar; img.alt = ''; top.appendChild(img); }
