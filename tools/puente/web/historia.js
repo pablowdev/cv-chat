@@ -64,19 +64,34 @@
     return best[0];
   }
 
-  fetch('/puente/api/logros/historia', { headers: { Authorization: 'Bearer ' + token } })
-    .then(r => { if (r.status === 401) { location.replace('/'); throw new Error('sin sesion'); } return r.json(); })
-    .then(render)
-    .catch(err => { if (err.message !== 'sin sesion') document.getElementById('estado').textContent = 'No se pudo cargar tu historia. Probá de nuevo en un rato.'; });
+  let anioActual = new URLSearchParams(location.search).get('anio') === '2026' ? 2026 : null;
+  function cargar(anio) {
+    anioActual = anio;
+    main.textContent = '';
+    const st = el('p', 'cargando', anio ? `Armando tu Resumen ${anio}…` : 'Cargando tu historia…');
+    st.id = 'estado'; main.appendChild(st);
+    fetch('/puente/api/logros/historia' + (anio ? '?anio=' + anio : ''), { headers: { Authorization: 'Bearer ' + token } })
+      .then(r => { if (r.status === 401) { location.replace('/'); throw new Error('sin sesion'); } return r.json(); })
+      .then(render)
+      .catch(err => { if (err.message !== 'sin sesion') st.textContent = 'No se pudo cargar tu historia. Probá de nuevo en un rato.'; });
+  }
+  cargar(anioActual);
 
   function render(d) {
     main.textContent = '';
+    const tabs = el('div', 'botones'); tabs.style.marginBottom = '16px';
+    const bTodo = el('button', 'boton' + (d.anio ? ' gris' : ''), 'Toda tu historia'); bTodo.type = 'button';
+    const b2026 = el('button', 'boton' + (d.anio === 2026 ? '' : ' gris'), '✨ Resumen 2026'); b2026.type = 'button';
+    bTodo.addEventListener('click', () => { if (d.anio) cargar(null); });
+    b2026.addEventListener('click', () => { if (d.anio !== 2026) cargar(2026); });
+    tabs.append(b2026, bTodo); main.appendChild(tabs);
     // Portada
     const top = el('section', 'portada');
     if (d.avatar) { const img = el('img'); img.src = d.avatar; img.alt = ''; top.appendChild(img); }
     else top.appendChild(el('div', 'inicial', (d.nombre || '?').slice(0, 1).toUpperCase()));
     top.appendChild(el('h1', null, d.nombre));
-    top.appendChild(el('p', 'sub', d.desde ? `En ${d.comunidad} desde el ${fecha(d.desde)}` : `Tu historia en ${APP} recién empieza`));
+    const ra = d.resumenAnio;
+    top.appendChild(el('p', 'sub', ra ? `${ra.arquetipo.emoji} ${ra.arquetipo.titulo} · Resumen ${ra.anio} en ${d.comunidad}` : (d.desde ? `En ${d.comunidad} desde el ${fecha(d.desde)}` : `Tu historia en ${APP} recién empieza`)));
     if (d.medallas && d.medallas.length) {
       const ul = el('ul', 'medallas');
       for (const m of d.medallas) { const li = el('li', 'medalla'); li.title = m.detalle; li.append(el('span', null, m.emoji), el('span', null, m.nombre)); ul.appendChild(li); }
@@ -93,8 +108,18 @@
 
     if (!d.mensajes) { main.appendChild(el('p', 'cargando', 'Todavía no escribiste nada. ¡Mandá tu primer mensaje!')); return buttons(d); }
 
+    if (ra) {
+      const c26 = card(`Tu ${ra.anio} en el club`);
+      const cf = el('div', 'cifras');
+      const addC = (b, s) => { const x = el('div', 'cifra'); x.append(el('b', null, b), el('span', null, s)); cf.appendChild(x); };
+      addC(num(ra.diasActivos), 'días activos');
+      if (ra.monedasGanadas) addC('🪙 ' + num(ra.monedasGanadas), 'CV Coins ganadas');
+      if (ra.partidas) addC(num(ra.partidas), `partidas (${num(ra.ganadas)} ganadas)`);
+      if (ra.foroPosts) addC(num(ra.foroPosts), 'aportes en el foro');
+      c26.appendChild(cf);
+    }
     // Cuanto
-    let c = card('Lo que escribiste');
+    let c = card(ra ? `Lo que escribiste en ${ra.anio}` : 'Lo que escribiste');
     const big = el('div', 'grande'); big.append(num(d.mensajes) + ' ', el('small', null, 'mensajes')); c.appendChild(big);
     const cifras = el('div', 'cifras');
     const cifra = (b, s) => { const x = el('div', 'cifra'); x.append(el('b', null, b), el('span', null, s)); cifras.appendChild(x); };
@@ -189,7 +214,7 @@
     const ready = drawCard(d);
     let file = null;
     ready.then(blob => {
-      file = new File([blob], 'mi-historia-cv.png', { type: 'image/png' });
+      file = new File([blob], d.anio ? `mi-${d.anio}-cv.png` : 'mi-historia-cv.png', { type: 'image/png' });
       preview.src = URL.createObjectURL(blob); preview.hidden = false;
     });
     const say = (t) => { note.textContent = t; };
@@ -213,7 +238,7 @@
     }
     add('Descargar', 'gris', async () => {
       const blob = await ready;
-      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-historia-cv.png';
+      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = d.anio ? `mi-${d.anio}-cv.png` : 'mi-historia-cv.png';
       document.body.appendChild(a); a.click(); a.remove();
       say('Listo, quedó en tus descargas.');
     });
@@ -230,12 +255,13 @@
     // Los emojis de la tarjeta con Twemoji: la fuente tiene que estar cargada antes de dibujar
     try { await document.fonts.load('60px "Haven Emoji"', [d.medallas.map(m => m.emoji).join(''), d.emojis.map(e => e.e || '').join(''), d.nombre, (d.respuestas[0] || {}).nombre || ''].join('')); } catch { /* sin la fuente: los del sistema */ }
     const g = x.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#5865f2'); g.addColorStop(0.55, '#9b51e0'); g.addColorStop(1, '#eb459e');
+    if (d.anio) { g.addColorStop(0, '#ee2d6f'); g.addColorStop(0.5, '#7c3aed'); g.addColorStop(1, '#e0a83a'); }
+    else { g.addColorStop(0, '#5865f2'); g.addColorStop(0.55, '#9b51e0'); g.addColorStop(1, '#eb459e'); }
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = 'rgba(24,25,28,.9)'; roundRect(x, 50, 50, W - 100, H - 100, 44); x.fill();
     x.textAlign = 'center';
-    x.fillStyle = '#b5bac1'; x.font = font(700, 32);
-    fitText(x, `MI HISTORIA EN ${String(d.comunidad).toUpperCase()}`, W / 2, 135, W - 200);
+    x.fillStyle = d.anio ? '#f7c96e' : '#b5bac1'; x.font = font(700, 32);
+    fitText(x, d.anio ? `MI ${d.anio} EN ${String(d.comunidad).toUpperCase()}` : `MI HISTORIA EN ${String(d.comunidad).toUpperCase()}`, W / 2, 135, W - 200);
     // Foto y nombre
     const img = d.avatar ? await load(d.avatar) : null;
     x.save(); x.beginPath(); x.arc(W / 2, 320, 125, 0, Math.PI * 2); x.closePath(); x.clip();
@@ -244,7 +270,8 @@
     x.restore();
     x.fillStyle = '#f2f3f5'; x.font = font(800, 70); fitText(x, d.nombre, W / 2, 530, W - 180);
     x.fillStyle = '#b5bac1'; x.font = font(500, 34);
-    if (d.desde) x.fillText(`Desde el ${fecha(d.desde)}`, W / 2, 585);
+    if (d.resumenAnio) x.fillText(`${d.resumenAnio.arquetipo.emoji} ${d.resumenAnio.arquetipo.titulo}`, W / 2, 585);
+    else if (d.desde) x.fillText(`Desde el ${fecha(d.desde)}`, W / 2, 585);
     // Medallas, en una o dos filas
     let y = 650;
     if (d.medallas.length) {
@@ -266,7 +293,12 @@
     }
     // Cifras: 3 filas de 2
     const best = d.anios.length ? d.anios.reduce((a, b) => (b.n > a.n ? b : a)) : null;
-    const cells = [
+    const cells = d.resumenAnio ? [
+      [num(d.mensajes), `mensajes en ${d.anio}`], [num(d.resumenAnio.diasActivos), 'días activos'],
+      [num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones recibidas'],
+      [d.resumenAnio.monedasGanadas ? '🪙 ' + num(d.resumenAnio.monedasGanadas) : `${d.racha.mejor} d`, d.resumenAnio.monedasGanadas ? 'CV Coins ganadas' : 'mejor racha'],
+      [d.resumenAnio.partidas ? num(d.resumenAnio.partidas) : `#${num(d.puesto)}`, d.resumenAnio.partidas ? `partidas (${num(d.resumenAnio.ganadas)} ganadas)` : `de ${num(d.de)} personas`],
+    ] : [
       [num(d.mensajes), 'mensajes'], [`#${num(d.puesto)}`, `de ${num(d.de)} personas`],
       [num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones recibidas'],
       [`${d.racha.mejor} ${d.racha.mejor === 1 ? 'día' : 'días'}`, 'mejor racha'], [best ? String(best.anio) : '-', best ? `mi año: ${num(best.n)} mensajes` : 'mi año'],
