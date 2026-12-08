@@ -59,7 +59,7 @@ test('borrarse devuelve los 20; anotarse de nuevo cobra de nuevo', () => {
   assert.equal(saldo(1), 80);
   for (const u of [2, 3, 4, 5]) assert.deepEqual(torneo.anotar(u, t), { ok: true });
   const e = torneo.estado(1, t);
-  assert.equal(e.anotados, 5); assert.equal(e.pozo, 100); assert.equal(e.fase, 'inscripcion'); assert.equal(e.yo, true); assert.equal(e.nombre, 'Truco');
+  assert.equal(e.anotados, 5); assert.equal(e.pozo, 85); assert.equal(e.quema, 15); assert.equal(e.pozoBruto, 100); assert.equal(e.fase, 'inscripcion'); assert.equal(e.yo, true); assert.equal(e.nombre, 'Truco');
   // La lista de anotados para la tarjeta: el nombre, la foto y quien soy yo
   db.prepare("UPDATE users SET avatar = '/uploads/beto.png' WHERE id = 2").run();
   const l = torneo.estado(1, t).lista;
@@ -115,11 +115,12 @@ test('el fixture de quien esta anotado: cuantas jugo con cada uno, quien esta ju
   db.exec('DELETE FROM puente_truco_mesas');
 });
 
-test('al cerrar se pagan los premios: 100 mas el pozo, 50 y 25, una sola vez', () => {
+test('al cerrar se pagan los premios: 100 mas el pozo (con 15% de quema), 50 y 25, una sola vez', () => {
   assert.equal(torneo.cerrar('2026-12-05', ar('2026-12-05T23:05:00')), null, 'antes de las 23:10 no');
   const r = torneo.cerrar('2026-12-05', ar('2026-12-05T23:11:00'));
-  assert.deepEqual(r.podio.map((x) => [x.u, x.premio]), [[1, 200], [4, 50], [3, 25]]);
-  assert.deepEqual([1, 2, 3, 4, 5].map(saldo), [280, 80, 105, 130, 80]);
+assert.equal(r.pozo, 85); assert.equal(r.quema, 15);
+  assert.deepEqual(r.podio.map((x) => [x.u, x.premio]), [[1, 185], [4, 50], [3, 25]]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(saldo), [265, 80, 105, 130, 80]);
   assert.equal(torneo.cerrar('2026-12-05', ar('2026-12-05T23:20:00')), null, 'dos veces no');
   const e = torneo.estado(2, ar('2026-12-06T10:00:00'));
   assert.equal(e.fase, 'pagado');
