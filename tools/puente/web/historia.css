@@ -66,3 +66,55 @@ html.embebida .volver { font-size: 15px; }
 .emoji-img { height: 1.375em; width: auto; max-width: 3em; vertical-align: -0.3em; object-fit: contain; }
 .emojis-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .emojis-fila .emoji-img { height: 48px; max-width: 96px; vertical-align: middle; }
+/* ── Historias 2026 estilo Spotify Wrapped / YouTube Music Recap ── */
+.st-wrap { max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.st-stage { position: relative; aspect-ratio: 9 / 16; max-height: 76vh; width: 100%; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 55px rgba(0, 0, 0, .55); user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; color: #fff; background: #141519; }
+.st-stage.pal-0 { background: radial-gradient(circle at 85% 15%, rgba(224,168,58,.55), transparent 52%), radial-gradient(circle at 12% 88%, rgba(238,45,111,.65), transparent 55%), linear-gradient(155deg, #1b1029 0%, #3a145c 52%, #181326 100%); }
+.st-stage.pal-1 { background: radial-gradient(circle at 18% 20%, rgba(238,45,111,.65), transparent 50%), radial-gradient(circle at 88% 82%, rgba(248,113,95,.55), transparent 52%), linear-gradient(155deg, #21101d 0%, #5b183a 55%, #19131c 100%); }
+.st-stage.pal-2 { background: radial-gradient(circle at 80% 18%, rgba(20,214,107,.5), transparent 50%), radial-gradient(circle at 15% 85%, rgba(72,162,220,.55), transparent 52%), linear-gradient(155deg, #0d1d24 0%, #143d48 55%, #111824 100%); }
+.st-stage.pal-3 { background: radial-gradient(circle at 20% 15%, rgba(160,160,244,.55), transparent 50%), radial-gradient(circle at 85% 85%, rgba(204,236,116,.42), transparent 52%), linear-gradient(155deg, #17162e 0%, #322f68 55%, #151722 100%); }
+.st-stage.pal-4 { background: radial-gradient(circle at 82% 20%, rgba(247,201,110,.55), transparent 50%), radial-gradient(circle at 18% 85%, rgba(238,45,111,.5), transparent 52%), linear-gradient(155deg, #24190d 0%, #543314 55%, #1b1414 100%); }
+.st-stage.pal-5 { background: radial-gradient(circle at 15% 18%, rgba(124,58,237,.6), transparent 52%), radial-gradient(circle at 85% 82%, rgba(238,45,111,.55), transparent 52%), linear-gradient(155deg, #161026 0%, #3b1b59 55%, #16141f 100%); }
+.st-stage.pal-6 { background: linear-gradient(145deg, #ee2d6f 0%, #7c3aed 50%, #e0a83a 100%); }
+.st-bars { position: relative; z-index: 4; display: flex; gap: 5px; padding: 12px 14px 6px; }
+.st-bar { flex: 1; height: 3px; border-radius: 99px; background: rgba(255,255,255,.28); overflow: hidden; }
+.st-bar i { display: block; height: 100%; width: 0; background: #fff; border-radius: 99px; }
+.st-bar.done i { width: 100%; }
+.st-bar.act i { animation: st-fill 6.5s linear forwards; }
+.st-stage.pausa .st-bar.act i { animation-play-state: paused; }
+@keyframes st-fill { from { width: 0; } to { width: 100%; } }
+.st-top { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 14px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: rgba(255,255,255,.88); }
+.st-ctrl { display: flex; gap: 6px; }
+.st-ic { border: 0; border-radius: 999px; padding: 5px 10px; background: rgba(0,0,0,.32); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; backdrop-filter: blur(6px); }
+.st-ic:hover { background: rgba(0,0,0,.52); }
+.st-body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px 24px 22px; gap: 12px; animation: st-in .35s ease; }
+@keyframes st-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.st-av { width: 108px; height: 108px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.st-av-ini { width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-weight: 800; background: rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.7); }
+.st-kicker { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #f7c96e; }
+.st-h { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.12; letter-spacing: -.02em; }
+.st-big { font-size: 62px; font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+.st-sub { margin: 0; font-size: 15px; color: rgba(255,255,255,.86); line-height: 1.4; max-width: 310px; }
+.st-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.2); font-size: 14px; font-weight: 700; }
+.st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 320px; margin-top: 4px; }
+.st-stat { padding: 12px 10px; border-radius: 14px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.12); }
+.st-stat b { display: block; font-size: 22px; font-weight: 800; }
+.st-stat span { font-size: 12px; color: rgba(255,255,255,.78); }
+.st-rank { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 7px; text-align: left; }
+.st-rank li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.12); }
+.st-rank .rk-n { font-size: 18px; font-weight: 900; color: #f7c96e; width: 22px; text-align: center; }
+.st-rank .rk-t { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-rank .rk-v { font-size: 12px; color: rgba(255,255,255,.78); white-space: nowrap; }
+.st-quote { padding: 16px 18px; border-radius: 16px; background: rgba(0,0,0,.36); border: 1px solid rgba(255,255,255,.18); font-size: 16px; line-height: 1.45; max-width: 330px; max-height: 220px; overflow: hidden; }
+.st-prev { max-width: 240px; max-height: 52vh; border-radius: 14px; box-shadow: 0 12px 35px rgba(0,0,0,.55); }
+.st-tap-l, .st-tap-r { position: absolute; top: 54px; bottom: 0; z-index: 3; border: 0; background: transparent; cursor: pointer; padding: 0; }
+.st-tap-l { left: 0; width: 32%; }
+.st-tap-r { right: 0; width: 68%; }
+.st-share { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.st-sbtn { appearance: none; border: 0; border-radius: 999px; padding: 10px 15px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #fff; background: #2b2d31; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.st-sbtn:hover { filter: brightness(1.12); }
+.st-sbtn.pri { background: #ee2d6f; }
+.st-sbtn.x { background: #0f1419; border: 1px solid rgba(255,255,255,.22); }
+.st-sbtn.wa { background: #25d366; color: #0b2414; }
+.st-sbtn:disabled { opacity: .6; cursor: wait; }
+.st-note { text-align: center; font-size: 13px; color: var(--suave); min-height: 1.2em; margin: 0; }
