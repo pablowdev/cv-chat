@@ -11,7 +11,11 @@
 //  - Tu historia: GET /puente/api/logros/historia (la de la sesion).
 //  - Resumen: los lunes a las 10, de la semana anterior, en el canal de Discord
 //    PUENTE_RESUMEN_CANAL ("que-paso"); llega a Haven como cualquier mensaje.
-
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const TARJETAS_DIR = process.env.PUENTE_TARJETAS_DIR || '/data/uploads/puente-tarjetas';
+const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let db, api, apiFiles, log, warn, getGuildId, appName, community, publicUrl, postInHaven, locked;
 const ZONE_H = Number(process.env.PUENTE_ZONA_HORAS || -3);   // Argentina
 const SUMMARY_CHANNEL = String(process.env.PUENTE_RESUMEN_CANAL || 'que-paso');
@@ -732,6 +736,70 @@ async function handle(req, res, p, u, h) {
     if (!target || target.username === 'discord-historial') return h.json(res, 200, { medallas: [], racha: null });
     const s = streaks(id);
     return h.json(res, 200, { medallas: medallas(id), racha: s.actual >= 2 ? s.actual : 0 });
+  }
+  if (p === '/puente/api/logros/compartir' && req.method === 'POST') {
+    const user = h.sessionUser(req);
+    if (!user) return h.json(res, 401, { error: 'sin sesion' });
+    let raw = '', lim = 0;
+    for await (const chunk of req) {
+      lim += chunk.length;
+      if (lim > 3 * 1024 * 1024) return h.json(res, 413, { error: 'imagen muy grande' });
+      raw += chunk.toString('utf8');
+    }
+    let body;
+    try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png || ''));
+    if (!m) return h.json(res, 400, { error: 'png invalido' });
+    const buf = Buffer.from(m[1], 'base64');
+    if (buf.length < 100 || buf.length > 2.5 * 1024 * 1024 || buf.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+      return h.json(res, 400, { error: 'png invalido' });
+    }
+    fs.mkdirSync(TARJETAS_DIR, { recursive: true });
+    const id = crypto.randomBytes(6).toString('hex');
+    const titulo = String(body.titulo || `Mi 2026 en ${community()}`).slice(0, 140);
+    const desc = String(body.descripcion || `Resumen 2026 en ${community()}`).slice(0, 240);
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.png`), buf);
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify({ titulo, desc, at: Date.now() }));
+    // Limpieza liviana de tarjetas viejas (> 30 dias)
+    try {
+      const cut = Date.now() - 30 * 86400 * 1000;
+      for (const f of fs.readdirSync(TARJETAS_DIR)) {
+        const fp = path.join(TARJETAS_DIR, f);
+        try { if (fs.statSync(fp).mtimeMs < cut) fs.unlinkSync(fp); } catch { /* sigue */ }
+      }
+    } catch { /* sigue */ }
+    const base = String(publicUrl() || '').replace(/\/+$/, '');
+    return h.json(res, 200, { ok: true, id, url: `${base}/puente/api/logros/t/${id}`, img: `${base}/puente/api/logros/t/${id}.png` });
+  }
+  const mImg = /^\/puente\/api\/logros\/t\/([a-f0-9]{12})\.png$/.exec(p);
+  if (mImg && req.method === 'GET') {
+    const fp = path.join(TARJETAS_DIR, `${mImg[1]}.png`);
+    if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    fs.createReadStream(fp).pipe(res);
+    return true;
+  }
+  const mPag = /^\/puente\/api\/logros\/t\/([a-f0-9]{12})$/.exec(p);
+  if (mPag && req.method === 'GET') {
+    const id = mPag[1], fp = path.join(TARJETAS_DIR, `${id}.png`);
+    if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
+    let meta = { titulo: `Mi 2026 en ${community()}`, desc: `Resumen 2026 en ${community()}` };
+    try { meta = JSON.parse(fs.readFileSync(path.join(TARJETAS_DIR, `${id}.json`), 'utf8')); } catch { /* default */ }
+    const base = String(publicUrl() || '').replace(/\/+$/, '');
+    const url = `${base}/puente/api/logros/t/${id}`, img = `${url}.png`;
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(meta.titulo)}</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="${escHtml(community())}">
+<meta property="og:title" content="${escHtml(meta.titulo)}"><meta property="og:description" content="${escHtml(meta.desc)}">
+<meta property="og:url" content="${escHtml(url)}"><meta property="og:image" content="${escHtml(img)}">
+<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1920">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escHtml(meta.titulo)}">
+<meta name="twitter:description" content="${escHtml(meta.desc)}"><meta name="twitter:image" content="${escHtml(img)}">
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:#16171a;color:#f2f3f5;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box}img{max-width:min(380px,92vw);max-height:78vh;border-radius:18px;box-shadow:0 16px 50px rgba(0,0,0,.6)}a{padding:12px 22px;border-radius:999px;background:#ee2d6f;color:#fff;font-weight:700;text-decoration:none}</style>
+</head><body><img src="${escHtml(img)}" alt="${escHtml(meta.titulo)}"><a href="${escHtml(base)}/puente/historia?anio=2026">Mirá tu Resumen 2026 en ${escHtml(community())}</a></body></html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(html);
+    return true;
   }
   return false;
 }
