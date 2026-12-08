@@ -478,7 +478,9 @@
     const tapR = el('button', 'st-tap-r'); tapR.type = 'button'; tapR.setAttribute('aria-label', 'Siguiente');
     stage.append(bars, top, body, tapL, tapR);
 
-    let idx = 0, pausado = false, tmr = null;
+    const DUR = 6500;
+    let idx = 0, pausado = false, holding = false, tmr = null, rem = DUR, t0 = 0;
+    let downT = 0, downX = 0, suppressClick = false;
     const slideBlobs = new Map();
     const currentBlob = () => {
       const s = slides[idx];
@@ -492,11 +494,24 @@
     };
     const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`);
 
+    const syncPausa = () => stage.classList.toggle('pausa', pausado || holding);
+    const frenar = () => {
+      if (tmr) { clearTimeout(tmr); tmr = null; rem = Math.max(200, rem - (Date.now() - t0)); }
+    };
+    const correr = () => {
+      clearTimeout(tmr); tmr = null;
+      if (!pausado && !holding && idx < slides.length - 1) {
+        t0 = Date.now();
+        tmr = setTimeout(() => go(idx + 1), rem);
+      }
+    };
+
     function go(n) {
-      clearTimeout(tmr);
+      clearTimeout(tmr); tmr = null;
       idx = Math.max(0, Math.min(slides.length - 1, n));
+      rem = DUR;
       const s = slides[idx];
-      stage.className = 'st-stage ' + s.pal + (pausado ? ' pausa' : '');
+      stage.className = 'st-stage ' + s.pal + ((pausado || holding) ? ' pausa' : '');
       topLbl.textContent = `${String(d.comunidad).toUpperCase()} // ${yr} · ${idx + 1}/${slides.length}`;
       barEls.forEach((b, i) => {
         b.className = 'st-bar' + (i < idx ? ' done' : i === idx ? ' act' : '');
@@ -505,31 +520,58 @@
       body.textContent = '';
       s.render(body);
       share.note.textContent = '';
-      if (!pausado && idx < slides.length - 1) tmr = setTimeout(() => go(idx + 1), 6500);
+      correr();
     }
     const togglePausa = () => {
       pausado = !pausado;
-      stage.classList.toggle('pausa', pausado);
       bPausa.textContent = pausado ? '▶' : '⏸';
-      clearTimeout(tmr);
-      if (!pausado && idx < slides.length - 1) tmr = setTimeout(() => go(idx + 1), 4500);
+      syncPausa();
+      if (pausado) frenar(); else correr();
     };
     bPausa.addEventListener('click', togglePausa);
-    tapL.addEventListener('click', () => go(idx - 1));
-    tapR.addEventListener('click', () => go(idx < slides.length - 1 ? idx + 1 : 0));
-    let tx = 0;
-    stage.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
-    stage.addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - tx;
-      if (Math.abs(dx) > 45) go(idx + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+    tapL.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } go(idx - 1); });
+    tapR.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } go(idx < slides.length - 1 ? idx + 1 : 0); });
+    stage.addEventListener('contextmenu', (e) => e.preventDefault());
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.target instanceof Element && e.target.closest('.st-top')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      downT = Date.now();
+      downX = e.clientX;
+      suppressClick = false;
+      holding = true;
+      frenar();
+      syncPausa();
+    });
+    const soltar = (e) => {
+      if (!holding) return;
+      const dur = Date.now() - downT;
+      const dx = typeof e.clientX === 'number' ? e.clientX - downX : 0;
+      holding = false;
+      syncPausa();
+      if (e.type === 'pointerup' && Math.abs(dx) > 45) {
+        suppressClick = true;
+        go(idx + (dx < 0 ? 1 : -1));
+      } else if (e.type === 'pointerup' && dur >= 200) {
+        suppressClick = true;
+        correr();
+      } else {
+        correr();
+      }
+    };
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
     const onKey = (e) => {
       if (e.key === 'ArrowRight') go(idx + 1);
       else if (e.key === 'ArrowLeft') go(idx - 1);
       else if (e.key === ' ') { e.preventDefault(); togglePausa(); }
     };
     document.addEventListener('keydown', onKey);
-    stopStory = () => { clearTimeout(tmr); document.removeEventListener('keydown', onKey); };
+    stopStory = () => {
+      clearTimeout(tmr);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerup', soltar);
+      window.removeEventListener('pointercancel', soltar);
+    };
 
     wrap.append(stage, share.row, share.note);
     main.appendChild(wrap);
