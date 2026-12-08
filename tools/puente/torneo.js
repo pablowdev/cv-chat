@@ -21,8 +21,8 @@
 let db = null, io = null, log = () => {}, warn = () => {};
 const M = () => require('./monedas.js');
 const AR = 3 * 3600e3, DIA = 864e5, MIN = 60e3;
-const PRECIO = 20, PREMIOS = [100, 50, 25], POR_PAREJA = 2, DURA_MIN = 2 * MIN, MINIMO = 2;
-const PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
+const PRECIO = 20, QUEMA = 0.15, PREMIOS = [100, 50, 25], POR_PAREJA = 2, DURA_MIN = 2 * MIN, MINIMO = 2;
+coconst pozoDe = (n) => { const bruto = n * PRECIO, quema = Math.floor(bruto * QUEMA); return { bruto, quema, neto: bruto - quema }; };nst PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
 const ORDEN = ['truco', 'pool'];
 const JUEGOS = {
   truco: { nombre: 'Truco', tabla: 'puente_truco_partidas', mesas: 'puente_truco_mesas', icono: '🃏' },
@@ -163,7 +163,7 @@ function borrar(uid, ahora = Date.now()) {
 function cerrar(sabado, ahora = Date.now()) {
   const f = fila(sabado);
   if (f.estado !== 'abierto' || ahora < horario(sabado).cierre) return null;
-  const anot = anotados(sabado), pozo = anot.length * PRECIO;
+  const anot = anotados(sabado), pz = pozoDe(anot.length), pozo = pz.neto;
   const podio = tabla(sabado).filter((x) => x.ganadas > 0).slice(0, PREMIOS.length);
   let resultado;
   if (anot.length < MINIMO || !podio.length) {
@@ -177,9 +177,9 @@ function cerrar(sabado, ahora = Date.now()) {
       M().dar(x.u, premio, { tipo: 'torneo-premio', origen: 'juegos', clave: `torneo-premio:${sabado}:${i + 1}`, detalle: `${i + 1}° en el torneo de ${JUEGOS[f.juego].nombre} del ${fecha(sabado)}` });
       return { u: x.u, nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, premio };
     });
-    resultado = { podio: lugares, anotados: anot.length, pozo };
+    resultado = { podio: lugares, anotados: anot.length, pozo , quema: pz.quema, pozoBruto: pz.bruto};
     db.prepare("UPDATE puente_torneos SET estado = 'pagado', resultado = ?, actualizado = ? WHERE sabado = ?").run(JSON.stringify(resultado), ahora, sabado);
-    log(`torneo: el del ${sabado} lo gano ${lugares[0].nombre} (${anot.length} anotados, pozo ${pozo})`);
+    log(`torneo: el del ${sabado} lo gano ${lugares[0].nombre} (${anot.length} anotados, pozo ${pozo}, quema ${pz.quema})`);
   }
   return resultado;
 }
@@ -189,8 +189,9 @@ function estado(uid, ahora = Date.now()) {
   const fase = f.estado !== 'abierto' ? f.estado : ahora < h.empieza ? 'inscripcion' : 'jugando';
   let podio = null;
   try { const r = JSON.parse(f.resultado || 'null'); podio = r && r.podio ? r.podio.map((x) => ({ nombre: x.nombre, ganadas: x.ganadas, premio: x.premio })) : null; } catch { /* sin resultado */ }
+  const pz = pozoDe(anot.length);
   return { sabado: s, fecha: fecha(s), juego: f.juego, nombre: J.nombre, icono: J.icono, empieza: h.empieza, termina: h.termina, fase,
-    precio: PRECIO, premios: PREMIOS, porPareja: POR_PAREJA, pozo: anot.length * PRECIO, anotados: anot.length,
+    precio: PRECIO, premios: PREMIOS, porPareja: POR_PAREJA, pozo: pz.neto, pozoBruto: pz.bruto, quema: pz.quema, quemaPct: Math.round(QUEMA * 100), anotados: anot.length,
     lista: anot.map((a) => personaDe(a.u, uid)).filter(Boolean),
     yo: anot.some((a) => Number(a.u) === Number(uid)),
     tabla: tabla(s).slice(0, 10).map((x) => ({ uid: x.u, nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, yo: x.u === Number(uid) })),
@@ -212,7 +213,7 @@ function publicar(content) {
 }
 const base = () => String(process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const textos = {
-  lunes: (s, J) => `🏆 **Torneo del sábado: ${J.nombre}.** El sábado ${fecha(s)} de 21 a 23. Anotate en Juegos por 🪙 ${PRECIO}, que van al pozo. Gana el que más partidas le gane a otros anotados. Premios: 🪙 ${PREMIOS[0]} más el pozo al primero, 🪙 ${PREMIOS[1]} al segundo y 🪙 ${PREMIOS[2]} al tercero. [Anotarme](${base()}/app?juegos)`,
+  lunes: (s, J) => `🏆 **Torneo del sábado: ${J.nombre}.** El sábado ${fecha(s)} de 21 a 23. Anotate en Juegos por 🪙 ${PRECIO} (${Math.round((1 - QUEMA) * 100)}% va al pozo y ${Math.round(QUEMA * 100)}% se quema). Gana el que más partidas le gane a otros anotados. Premios: 🪙 ${PREMIOS[0]} más el pozo al primero, 🪙 ${PREMIOS[1]} al segundo y 🪙 ${PREMIOS[2]} al tercero. [Anotarme](${base()}/app?juegos)`,
   sabado: (s, J, n, pozo) => `🏆 Hoy a las 21 empieza el torneo de ${J.nombre}: van ${n} anotado${n === 1 ? '' : 's'} y el pozo es de 🪙 ${pozo}. Todavía te podés anotar en Juegos. [Anotarme](${base()}/app?juegos)`,
   resultado: (s, J, r, proximo) => (r.cancelado
     ? `🏆 El torneo de ${J.nombre} de hoy no se jugó: hacían falta al menos ${MINIMO} anotados con partidas. Se devolvieron las inscripciones. El sábado que viene: ${proximo}.`
@@ -252,7 +253,7 @@ async function ciclo(ahora = Date.now()) {
   const av = JSON.parse(db.prepare('SELECT avisos FROM puente_torneos WHERE sabado = ?').get(s).avisos || '{}');
   const anot = anotados(s).length;
   if (!av.lunes && ahora >= aLas(sumarDias(s, -5), 12) && ahora < h.empieza - 2 * 3600e3) { if (publicar(textos.lunes(s, J))) marcar('puente_torneos', 'sabado', s, av, 'lunes'); }
-  else if (!av.sabado && ahora >= aLas(s, 20) && ahora < h.empieza) { if (publicar(textos.sabado(s, J, anot, anot * PRECIO))) marcar('puente_torneos', 'sabado', s, av, 'sabado'); }
+  else if (!av.sabado && ahora >= aLas(s, 20) && ahora < h.empieza) { if (publicar(textos.sabado(s, J, anot, pozoDe(anot).neto))) marcar('puente_torneos', 'sabado', s, av, 'sabado'); }
   const fin = db.prepare('SELECT estado, resultado FROM puente_torneos WHERE sabado = ?').get(s);
   if (!av.resultado && fin.estado !== 'abierto' && ahora < h.cierre + 3 * 3600e3) {
     const res = r || JSON.parse(fin.resultado || '{}');
@@ -279,4 +280,4 @@ async function handle(req, res, p, u, h) {
   return h.json(res, 404, { error: 'no existe' });
 }
 
-module.exports = { setup, handle, ciclo, estado, anotar, borrar, cerrar, tabla, sabadoDe, juegoDe, textos, PRECIO, PREMIOS };
+module.exports = { setup, handle, ciclo, estado, anotar, borrar, cerrar, tabla, sabadoDe, juegoDe, textos, PRECIO, QUEMA, PREMIOS, pozoDe };
