@@ -107,7 +107,9 @@ html.embebida .volver { font-size: 15px; }
 .st-rank .rk-v { font-size: 12px; color: rgba(255,255,255,.78); white-space: nowrap; }
 .st-quote { padding: 16px 18px; border-radius: 16px; background: rgba(0,0,0,.36); border: 1px solid rgba(255,255,255,.18); font-size: 16px; line-height: 1.45; max-width: 330px; max-height: 220px; overflow: hidden; }
 .st-prev { max-width: 240px; max-height: 52vh; border-radius: 14px; box-shadow: 0 12px 35px rgba(0,0,0,.55); }
-.st-tap-l, .st-tap-r { position: absolute; top: 54px; bottom: 0; z-index: 3; border: 0; background: transparent; cursor: pointer; padding: 0; }
+.st-stage, .st-stage button, .st-tap-l, .st-tap-r { -webkit-tap-highlight-color: transparent; outline: none; }
+.st-tap-l, .st-tap-r { position: absolute; top: 54px; bottom: 0; z-index: 3; border: 0; background: transparent; cursor: pointer; padding: 0; appearance: none; -webkit-appearance: none; touch-action: manipulation; }
+.st-tap-l:focus, .st-tap-r:focus, .st-tap-l:active, .st-tap-r:active { background: transparent; outline: none; box-shadow: none; }
 .st-tap-l { left: 0; width: 32%; }
 .st-tap-r { right: 0; width: 68%; }
 .st-share { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -118,3 +120,13 @@ html.embebida .volver { font-size: 15px; }
 .st-sbtn.wa { background: #25d366; color: #0b2414; }
 .st-sbtn:disabled { opacity: .6; cursor: wait; }
 .st-note { text-align: center; font-size: 13px; color: var(--suave); min-height: 1.2em; margin: 0; }
+/* Menú compartir estilo foro (hoja inferior oscura con logos circulares) */
+.mc-fondo { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .58); display: flex; align-items: flex-end; justify-content: center; padding: 12px; animation: mc-fade .16s ease; }
+@keyframes mc-fade { from { opacity: 0; } to { opacity: 1; } }
+.mc-hoja { width: 100%; max-width: 420px; background: #1e1f22; border: 1px solid #34353b; border-radius: 18px; padding: 8px 0; box-shadow: 0 20px 55px rgba(0, 0, 0, .65); animation: mc-up .18s ease; }
+@keyframes mc-up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.mc-it { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: transparent; color: #f2f3f5; font: inherit; font-size: 15.5px; font-weight: 600; padding: 11px 18px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mc-it:hover, .mc-it:active { background: rgba(255, 255, 255, .07); }
+.mc-it:disabled { opacity: .55; cursor: wait; }
+.mc-ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: 0 0 34px; }
+.mc-ic svg { width: 18px; height: 18px; display: block; }
