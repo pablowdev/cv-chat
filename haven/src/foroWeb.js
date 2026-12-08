@@ -627,7 +627,7 @@ function encuestaDe(db, tema) {
   const votos = p.options.map(() => 0);
   for (const v of db.prepare('SELECT option_index, COUNT(*) AS n FROM poll_votes WHERE message_id = ? GROUP BY option_index').all(tema.id)) if (votos[v.option_index] != null) votos[v.option_index] += v.n;
   try { for (const v of foro.votosViejos(db, [tema.id]).get(tema.id) || []) if (votos[v.option_index] != null) votos[v.option_index]++; } catch { /* sin el foro viejo */ }
-  return { pregunta: p.question || '', opciones: p.options.map((o, i) => ({ texto: typeof o === 'string' ? o : (o && o.text) || '', votos: votos[i] })), total: votos.reduce((a, b) => a + b, 0) };
+  return { pregunta: p.question || '', multi: !!p.multiVote, opciones: p.options.map((o, i) => ({ texto: typeof o === 'string' ? o : (o && o.text) || '', votos: votos[i] })), total: votos.reduce((a, b) => a + b, 0) };
 }
 
 const tituloDe = (t) => foro.tituloDe(t) || 'Tema';
@@ -1322,10 +1322,10 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
       ${reaccionesHtml(r)}
     </div>
   </article>`;
-  const encuestaHtml = encuesta ? `<div class="encuesta"><div class="encuesta-pregunta">${esc(encuesta.pregunta)}</div>${encuesta.opciones.map((o) => {
+  const encuestaHtml = encuesta ? `<div class="encuesta" data-encuesta="${t.id}" data-canal="${esc(f.code)}" data-multi="${encuesta.multi ? '1' : '0'}"><div class="encuesta-pregunta">📊 ${esc(encuesta.pregunta)}</div>${encuesta.opciones.map((o, idx) => {
     const pct = encuesta.total ? Math.round((o.votos / encuesta.total) * 100) : 0;
-    return `<div class="opcion"><span class="barra-opcion" style="width:${pct}%"></span><span class="opcion-texto">${esc(o.texto)}</span><span class="opcion-votos">${num(o.votos)} (${pct}%)</span></div>`;
-  }).join('')}<div class="encuesta-total">${num(encuesta.total)} votos</div></div>` : '';
+    return `<button type="button" class="opcion" data-op="${idx}"><span class="barra-opcion" style="width:${pct}%"></span><span class="opcion-texto">${esc(o.texto)}</span><span class="opcion-votos">${num(o.votos)} (${pct}%)</span></button>`;
+  }).join('')}<div class="encuesta-total">${num(encuesta.total)} ${encuesta.total === 1 ? 'voto' : 'votos'}${encuesta.multi ? ' · varias opciones' : ''}</div></div>` : '';
   const desc = resumen(t.content, 160) || tit;
   const ld = {
     '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: tit, url,
