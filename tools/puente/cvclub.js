@@ -129,7 +129,39 @@ function pagar(uid, renovacion = false) {
   log(`cvclub: ${uid} ${renovacion ? 'renovó' : 'pagó'} hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
   return { ok: true, hasta, saldo: r.saldo };
 }
-
+// Regalar 30 dias de CV Club o 7 dias de color de nombre a otra persona del club
+function regalar(deUid, paraUid, que) {
+const de = Number(deUid), para = Number(paraUid);
+if (que !== 'cvclub' && que !== 'color') return { error: 'Elegí CV Club o color semanal.' };
+const uDe = db.prepare('SELECT id, COALESCE(display_name, username) n, IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(de);
+if (!uDe || uDe.g) return { error: 'Es para cuentas del club.' };
+if (!(para > 0) || para === de) return { error: 'Elegí a otra persona del club.' };
+const uPara = db.prepare("SELECT id, username, COALESCE(display_name, username) n, IFNULL(is_guest, 0) g FROM users WHERE id = ? AND username != 'discord-historial'").get(para);
+if (!uPara || uPara.g) return { error: 'Esa cuenta no puede recibir regalos.' };
+const ahora = Date.now(), deNombre = String(uDe.n), paraNombre = String(uPara.n);
+if (que === 'cvclub') {
+  const r = M().cobrar(de, PRECIO, { tipo: 'cvclub-regalo', origen: 'chat', clave: `cvclub-regalo:${de}:${para}:${ahora}`, detalle: `Regalo de CV Club para ${paraNombre}` });
+if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} CV Coins.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+const f = fila(para), estaba = !!(f && f.hasta > ahora), desde = estaba ? f.hasta : ahora, hasta = desde + DIAS * DIA;
+db.prepare(`INSERT INTO puente_cvclub (user_id, hasta, auto, desde, gratis, avisado, actualizado) VALUES (?, ?, 0, ?, 0, NULL, ?)
+  ON CONFLICT(user_id) DO UPDATE SET hasta = excluded.hasta, auto = CASE WHEN ? THEN auto ELSE 0 END, avisado = NULL, actualizado = excluded.actualizado`).run(para, hasta, ahora, ahora, estaba ? 1 : 0);
+if (!estaba) prender(para);
+avisar(para, `🎁 ${deNombre} te regaló un mes de CV Club`, 'Tenés 30 días más de estilo de nombre, banner, tema y forma del avatar.');
+mandarMail(para, `${deNombre} te regaló un mes de CV Club`, '¡Te regalaron CV Club!', [`${deNombre} te regaló 30 días de CV Club en CV Chat.`, 'Ya podés usar color, degradé, fuente, banner, tema y forma del avatar desde tu perfil.'], enIngles(para));
+log(`cvclub: ${de} regalo CV Club a ${para} hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
+return { ok: true, que, para: paraNombre, hasta, saldo: r.saldo };
+}
+  
+  const r = M().cobrar(de, PRECIO_COLOR, { tipo: 'color-semana-regalo', origen: 'chat', clave: `color-regalo:${de}:${para}:${ahora}`, detalle: `Regalo de color (7 días) para ${paraNombre}` });
+if (!r.ok) return { error: r.falta ? `Te faltan ${r.falta} CV Coins.` : 'No se pudo cobrar.', falta: r.falta || 0 };
+const antes = colorHasta(para), desde = antes || ahora, hasta = desde + DIAS_COLOR * DIA;
+db.prepare(`INSERT INTO puente_color_semana (user_id, hasta, fin, actualizado) VALUES (?, ?, NULL, ?)
+  ON CONFLICT(user_id) DO UPDATE SET hasta = excluded.hasta, fin = NULL, actualizado = excluded.actualizado`).run(para, hasta, ahora);
+if (!antes) mostrar(para);
+avisar(para, `🎁 ${deNombre} te regaló color de nombre por 7 días`, 'Elegí tu color desde tu perfil: se va a ver para todos durante una semana.');
+log(`cvclub: ${de} regalo color semanal a ${para} hasta ${new Date(hasta).toISOString().slice(0, 10)}`);
+return { ok: true, que, para: paraNombre, hasta, saldo: r.saldo };
+}
 // Cada 10 minutos: los que se vencen (renovar o apagar) y el aviso de 3 dias antes
 function revisar() {
   const ahora = Date.now();
@@ -229,6 +261,20 @@ async function handle(req, res, p, u, h) {
     db.prepare('UPDATE puente_cvclub SET auto = ?, actualizado = ? WHERE user_id = ?').run(b.auto ? 1 : 0, Date.now(), user.id);
     return h.json(res, 200, { ok: true, ...estado(user.id) });
   }
+if (p === '/puente/api/cvclub/personas' && req.method === 'GET') {
+const q = String((u && u.searchParams.get('q')) || '').trim().slice(0, 40);
+if (q.length < 2) return h.json(res, 200, { personas: [] });
+const like = '%' + q.replace(/[\%_]/g, (c) => '\\' + c) + '%';
+const rows = db.prepare(`SELECT id, username usuario, COALESCE(display_name, username) nombre, avatar FROM users
+  WHERE id != ? AND username != 'discord-historial' AND COALESCE(is_guest, 0) = 0 AND COALESCE(is_bot, 0) = 0
+  AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\') ORDER BY username COLLATE NOCASE LIMIT 8`).all(user.id, like, like);
+return h.json(res, 200, { personas: rows });
+}
+if (p === '/puente/api/cvclub/regalar' && req.method === 'POST') {
+const b = (await h.readJson(req, 1000)) || {};
+const r = regalar(user.id, b.para, b.que);
+return r.ok ? h.json(res, 200, { ...r, ...estado(user.id) }) : h.json(res, 400, r);
+}
   return h.json(res, 404, { error: 'no existe' });
 }
 
@@ -237,4 +283,4 @@ function insignias(uid) {
   return activo(uid) ? [['cvclub', '✨', 'CV Club', 'Es parte de CV Club: viene seguido y lo banca con sus CV Coins']] : [];
 }
 
-module.exports = { setup, handle, activo, colorActivo, insignias, estado, PRECIO, PRECIO_COLOR, _revisar: revisar };
+module.exports = { setup, handle, activo, colorActivo, insignias, estado, regalar, PRECIO, PRECIO_COLOR, _revisar: revisar };
