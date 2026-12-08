@@ -2697,7 +2697,7 @@ module.exports = function register(socket, ctx) {
 
       const code = socket.currentChannel;
       if (!code) return;
-      const channel = db.prepare('SELECT id, name, text_enabled, read_only, is_dm FROM channels WHERE code = ?').get(code);
+      const channel = db.prepare('SELECT id, name, text_enabled, read_only, is_dm, is_forum FROM channels WHERE code = ?').get(code);
       if (!channel) return;
       // A poll's question and answers are stored and sent as plain text, so
       // a DM, which is encrypted end to end, cannot have one.
@@ -2718,10 +2718,12 @@ module.exports = function register(socket, ctx) {
       if (!safeQuestion) return;
 
       const pollData = JSON.stringify({ question: safeQuestion, options: cleanOptions, multiVote, anonymous, ...(hasImages && { images }), ...(columns > 1 && { columns }) });
-      const content = `📊 Poll: ${safeQuestion}`;
+      const forumTitle = channel.is_forum && typeof data.title === 'string' ? sanitizeText(data.title.trim()).slice(0, 120) : null;
+      const forumBody = channel.is_forum && typeof data.body === 'string' ? sanitizeText(data.body.trim()).slice(0, 50000) : '';
+      const content = forumTitle ? (forumBody || safeQuestion) : `📊 Poll: ${safeQuestion}`;
       const result = db.prepare(
-        'INSERT INTO messages (channel_id, user_id, content, poll_data) VALUES (?, ?, ?, ?)'
-      ).run(channel.id, socket.user.id, content, pollData);
+        'INSERT INTO messages (channel_id, user_id, title, content, poll_data) VALUES (?, ?, ?, ?, ?)'
+      ).run(channel.id, socket.user.id, forumTitle || null, content, pollData);
 
       const message = {
         id: result.lastInsertRowid,
