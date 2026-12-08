@@ -234,69 +234,99 @@
     return j;
   }
 
+  const ICO_COMP = {
+    share: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.6-.1a14 14 0 0 1-1.5-.5 11.4 11.4 0 0 1-4.4-3.9 5 5 0 0 1-1-2.7 2.9 2.9 0 0 1 .9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6a8.4 8.4 0 0 0 1.6 2 7.6 7.6 0 0 0 2.3 1.4c.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>',
+    tg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2 1.8 11.7c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>',
+    fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.6L17 8z"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+  };
+
   function barraCompartir(getBlob, getMeta, nombreFn) {
     const row = el('div', 'st-share');
     const note = el('p', 'st-note');
     const say = (t) => { note.textContent = t; };
-    const mk = (txt, cls, fn) => {
-      const b = el('button', 'st-sbtn' + (cls ? ' ' + cls : ''), txt); b.type = 'button';
-      b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
-      row.appendChild(b); return b;
-    };
-    mk('Compartir', 'pri', async () => {
-      say('Preparando para compartir…');
-      const blob = await getBlob(), meta = getMeta();
-      const file = new File([blob], nombreFn(), { type: 'image/png' });
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: meta.titulo, text: meta.texto }); say(''); return; }
-        catch (err) { if (err && err.name === 'AbortError') { say(''); return; } }
-      }
-      try {
-        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
-        if (navigator.share) {
-          try { await navigator.share({ title: meta.titulo, text: meta.texto, url: up.url }); say(''); return; }
-          catch (err) { if (err && err.name === 'AbortError') { say(''); return; } }
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(up.url);
-          say('¡Enlace con vista previa copiado! Pegalo en X, WhatsApp o donde quieras.');
-        } else { say('Enlace listo: ' + up.url); }
-      } catch { say('No se pudo generar el enlace: usá "Descargar".'); }
-    });
-    mk('𝕏 X', 'x', async () => {
-      say('Armando tarjeta para X…');
-      try {
+    const abrirHoja = () => {
+      const fondo = el('div', 'mc-fondo');
+      const hoja = el('div', 'mc-hoja'); hoja.setAttribute('role', 'menu');
+      const cerrar = () => fondo.remove();
+      fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+      const conLink = async () => {
+        say('Preparando enlace con tarjeta…');
         const blob = await getBlob(), meta = getMeta();
         const up = await subirTarjeta(blob, meta.titulo, meta.texto);
-        const u = `https://x.com/intent/tweet?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(up.url)}`;
-        window.open(u, '_blank', 'noopener,noreferrer');
         say('');
-      } catch { say('No se pudo abrir X: probá con "Descargar".'); }
-    });
-    mk('WhatsApp', 'wa', async () => {
-      say('Armando enlace para WhatsApp…');
-      try {
-        const blob = await getBlob(), meta = getMeta();
-        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
-        window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + up.url)}`, '_blank', 'noopener,noreferrer');
-        say('');
-      } catch { say('No se pudo abrir WhatsApp: probá con "Descargar".'); }
-    });
-    mk('Copiar link', '', async () => {
-      say('Generando enlace…');
-      try {
-        const blob = await getBlob(), meta = getMeta();
-        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
-        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Link copiado con vista previa!'); }
+        return { blob, meta, up };
+      };
+      const addIt = (bg, ico, label, fn) => {
+        const b = el('button', 'mc-it'); b.type = 'button';
+        const ic = el('span', 'mc-ic'); ic.style.background = bg; ic.innerHTML = ico;
+        b.append(ic, document.createTextNode(label));
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          try { await fn(); cerrar(); }
+          catch { say('No se pudo compartir: probá con "Descargar imagen".'); }
+          finally { b.disabled = false; }
+        });
+        hoja.appendChild(b);
+      };
+      addIt('#2f3136', ICO_COMP.link, 'Copiar enlace', async () => {
+        const { up } = await conLink();
+        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace copiado con vista previa!'); }
         else say(up.url);
-      } catch { say('No se pudo copiar el enlace.'); }
+      });
+      addIt('#000000', ICO_COMP.x, 'Compartir en X', async () => {
+        const { meta, up } = await conLink();
+        window.open(`https://x.com/intent/post?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(up.url)}`, '_blank', 'noopener,noreferrer');
+      });
+      addIt('#25d366', ICO_COMP.wa, 'WhatsApp', async () => {
+        const { meta, up } = await conLink();
+        window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + up.url)}`, '_blank', 'noopener,noreferrer');
+      });
+      addIt('#229ed9', ICO_COMP.tg, 'Telegram', async () => {
+        const { meta, up } = await conLink();
+        window.open(`https://t.me/share/url?url=${encodeURIComponent(up.url)}&text=${encodeURIComponent(meta.texto)}`, '_blank', 'noopener,noreferrer');
+      });
+      addIt('#1877f2', ICO_COMP.fb, 'Facebook', async () => {
+        const { up } = await conLink();
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(up.url)}`, '_blank', 'noopener,noreferrer');
+      });
+      addIt('#4e5058', ICO_COMP.dl, 'Descargar imagen (PNG)', async () => {
+        const blob = await getBlob();
+        const a = el('a'); a.href = URL.createObjectURL(blob); a.download = nombreFn();
+        document.body.appendChild(a); a.click(); a.remove();
+        say('Listo, quedó en tus descargas.');
+      });
+      if (navigator.share) {
+        addIt('#3a3b41', ICO_COMP.link, 'Más opciones…', async () => {
+          const blob = await getBlob(), meta = getMeta();
+          const file = new File([blob], nombreFn(), { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: meta.titulo, text: meta.texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+          }
+          const up = await subirTarjeta(blob, meta.titulo, meta.texto);
+          try { await navigator.share({ title: meta.titulo, text: meta.texto, url: up.url }); } catch { /* cancelado */ }
+        });
+      }
+      fondo.appendChild(hoja);
+      document.body.appendChild(fondo);
+    };
+    const bComp = el('button', 'st-sbtn pri'); bComp.type = 'button';
+    bComp.innerHTML = ICO_COMP.share + '<span>Compartir</span>';
+    bComp.addEventListener('click', abrirHoja);
+    const bDl = el('button', 'st-sbtn', 'Descargar'); bDl.type = 'button';
+    bDl.addEventListener('click', async () => {
+      bDl.disabled = true;
+      try {
+        const blob = await getBlob();
+        const a = el('a'); a.href = URL.createObjectURL(blob); a.download = nombreFn();
+        document.body.appendChild(a); a.click(); a.remove();
+        say('Listo, quedó en tus descargas.');
+      } finally { bDl.disabled = false; }
     });
-    mk('Descargar', '', async () => {
-      const blob = await getBlob();
-      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = nombreFn();
-      document.body.appendChild(a); a.click(); a.remove();
-      say('Listo, quedó en tus descargas.');
-    });
+    row.append(bComp, bDl);
     return { row, note };
   }
 
