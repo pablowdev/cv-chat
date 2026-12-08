@@ -701,18 +701,28 @@ cvTemprano('monedas', function () {
       ops.append(bClub, bCol);
       const inp = el('input', 'pmo-reg-in'); inp.type = 'search'; inp.placeholder = 'Buscar persona del club…';
       const res = el('div', 'pmo-reg-res'), msg = el('div', 'pmo-reg-msg');
+      res.hidden = true;
       inp.addEventListener('input', () => {
         clearTimeout(tmr);
         const q = inp.value.trim();
-        if (q.length < 2) { res.textContent = ''; return; }
+        if (q.length < 2) { res.textContent = ''; res.hidden = true; return; }
         tmr = setTimeout(() => {
           const my = ++seq;
           fetch('/puente/api/cvclub/personas?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + tok() } })
             .then((r) => r.json()).then((d) => {
               if (my !== seq || !res.isConnected) return;
               res.textContent = '';
-              for (const p of (d && d.personas) || []) {
-                const it = el('button', 'pmo-reg-item', `${p.nombre} (@${p.usuario})`); it.type = 'button';
+              const lista = (d && d.personas) || [];
+              res.hidden = false;
+              if (!lista.length) { const e = el('div', 'pmo-reg-cab', 'Sin resultados'); res.appendChild(e); return; }
+              res.appendChild(el('div', 'pmo-reg-cab', 'Personas del club'));
+              for (const p of lista) {
+                const it = el('button', 'pmo-reg-item'); it.type = 'button';
+                if (p.avatar) { const im = el('img', 'pmo-reg-av'); im.src = p.avatar; im.alt = ''; im.loading = 'lazy'; it.appendChild(im); }
+                else it.appendChild(el('span', 'pmo-reg-av', (p.nombre || p.usuario || '?').slice(0, 1).toUpperCase()));
+                const txt = el('span', 'pmo-reg-t');
+                txt.append(el('b', null, p.nombre || p.usuario), el('small', null, '@' + p.usuario));
+                it.appendChild(txt);
                 it.addEventListener('click', async () => {
                   const costo = que === 'cvclub' ? c.precio : ((c.color && c.color.precio) || 40);
                   const queTxt = que === 'cvclub' ? 'un mes de CV Club' : '7 días de color de nombre';
@@ -729,7 +739,6 @@ cvTemprano('monedas', function () {
                 });
                 res.appendChild(it);
               }
-              if (!((d && d.personas) || []).length) res.appendChild(el('div', 'pmo-reg-msg', 'Sin resultados.'));
             }).catch(() => {});
         }, 250);
       });
