@@ -185,14 +185,17 @@ function messageUrl(m, channels) {
 }
 
 // ── Tu historia ──────────────────────────────────────────────────────────
-function historia(havenId) {
-  const hit = cache.get('h' + havenId);
+function historia(havenId, anio = null) {
+  const yr = Number.isInteger(anio) && anio >= 2020 && anio <= 2035 ? anio : null;
+  const ck = (yr ? `h${yr}_` : 'h') + havenId;
+  const hit = cache.get(ck);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
   const u = userRow(havenId);
   if (!u) return null;
   const { link, rows } = personMessages(havenId);
   const channels = channelMap(), lockedIds = locked();
-  const pub = rows.filter(m => publicChannel(channels.get(m.channel_id), lockedIds)).sort((a, b) => a.id - b.id);
+  const pubAll = rows.filter(m => publicChannel(channels.get(m.channel_id), lockedIds)).sort((a, b) => a.id - b.id);
+  const pub = yr ? pubAll.filter(m => { const ms = parseTs(m.created_at); return Number.isFinite(ms) && local(ms).getUTCFullYear() === yr; }) : pubAll;
   const byTime = pub.slice().sort((a, b) => parseTs(a.created_at) - parseTs(b.created_at));
   const perChannel = new Map(), perYear = new Map(), hours = new Array(24).fill(0), weekdays = new Array(7).fill(0), emojis = new Map();
   const custom = customEmojis();
@@ -240,7 +243,32 @@ function historia(havenId) {
   }
   const bestMsg = best ? pub.find(m => m.id === best.id) : null;
   const total = pub.length;
+  let resumenAnio = null;
+  if (yr) {
+    const ini = Date.parse(`${yr}-01-01T00:00:00-03:00`), fin = Date.parse(`${yr + 1}-01-01T00:00:00-03:00`);
+    const diasUnicos = new Set(pub.map(m => { const ms = parseTs(m.created_at); return Number.isFinite(ms) ? local(ms).toISOString().slice(0, 10) : null; }).filter(Boolean)).size;
+    let partidas = 0, ganadas = 0, monedasGanadas = 0, foroPosts = 0;
+    for (const tbl of ['puente_truco_partidas', 'puente_pool_partidas', 'puente_ajedrez_partidas']) {
+      try {
+        const r = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN ganador = ? THEN 1 ELSE 0 END) g FROM ${tbl} WHERE (j1 = ? OR j2 = ?) AND fin >= ? AND fin < ?`).get(havenId, havenId, havenId, ini, fin);
+        partidas += Number(r && r.n) || 0; ganadas += Number(r && r.g) || 0;
+      } catch { /* sin tabla */ }
+    }
+    try {
+      const r = db.prepare('SELECT COALESCE(SUM(delta), 0) s FROM puente_monedas_movs WHERE user_id = ? AND delta > 0 AND t >= ? AND t < ?').get(havenId, ini, fin);
+      monedasGanadas = Number(r && r.s) || 0;
+    } catch { /* sin tabla */ }
+    for (const m of pub) { const c = channels.get(m.channel_id); if (c && c.is_forum) foroPosts++; }
+    const mad = hours.slice(0, 6).reduce((a, b) => a + b, 0);
+    const arquetipo = partidas >= 10 ? { emoji: '🃏', titulo: `Jugador de ${yr}` }
+      : foroPosts >= 5 ? { emoji: '📝', titulo: `Pluma del Foro ${yr}` }
+      : total > 0 && mad / total >= 0.3 ? { emoji: '🦉', titulo: `Búho de ${yr}` }
+      : diasUnicos >= 30 ? { emoji: '🔥', titulo: `Presencia Fija ${yr}` }
+      : { emoji: '✨', titulo: `Parte del Club ${yr}` };
+    resumenAnio = { anio: yr, diasActivos: diasUnicos, partidas, ganadas, monedasGanadas, foroPosts, arquetipo };
+  }
   const data = {
+    anio: yr, resumenAnio,
     nombre: u.nombre, usuario: u.username, avatar: u.avatar || null, app: appName(), comunidad: community(),
     vinculado: !!link,
     desde: first ? first.created_at : null,
@@ -262,7 +290,7 @@ function historia(havenId) {
   for (const t of [data.primero && data.primero.texto, data.masReaccionado && data.masReaccionado.texto]) {
     for (const m of String(t || '').matchAll(/:([\w~-]+):/g)) if (custom.url.has(m[1])) data.personalizados[m[1]] = custom.url.get(m[1]);
   }
-  cache.set('h' + havenId, { at: Date.now(), data });
+  cache.set(ck, { at: Date.now(), data });
   return data;
 }
 function nameOf(p) {
@@ -692,7 +720,8 @@ async function handle(req, res, p, u, h) {
   if (p === '/puente/api/logros/historia' && req.method === 'GET') {
     const user = h.sessionUser(req);
     if (!user) return h.json(res, 401, { error: 'sin sesion' });
-    return h.json(res, 200, historia(user.id));
+    const anio = Number(u && u.searchParams.get('anio')) || null;
+    return h.json(res, 200, historia(user.id, anio));
   }
   if (p === '/puente/api/logros/medallas' && req.method === 'GET') {
     const user = h.sessionUser(req);
