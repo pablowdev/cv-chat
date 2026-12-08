@@ -155,3 +155,16 @@ test('al terminar la semana, el color deja de verse', () => {
   assert.equal(perfil.all()[6], undefined);
   assert.ok(db.prepare('SELECT fin FROM puente_color_semana WHERE user_id = 6').get().fin > 0);
 });
+
+test('regalar CV Club o color semanal cobra al remitente y acredita al destinatario', async () => {
+  monedas.dar(1, 300, op);
+  assert.equal((await pedir(1, 'POST', '/puente/api/cvclub/regalar', { para: 1, que: 'cvclub' })).code, 400, 'a uno mismo no');
+  assert.equal((await pedir(1, 'POST', '/puente/api/cvclub/regalar', { para: 3, que: 'cvclub' })).code, 400, 'a un invitado no');
+  const r1 = await pedir(1, 'POST', '/puente/api/cvclub/regalar', { para: 5, que: 'cvclub' });
+  assert.equal(r1.code, 200);
+  assert.equal(cvclub.activo(5), true);
+  assert.equal(fila(5).auto, 0, 'el regalo no prende renovacion automatica');
+  const r2 = await pedir(1, 'POST', '/puente/api/cvclub/regalar', { para: 6, que: 'color' });
+  assert.equal(r2.code, 200);
+  assert.equal(cvclub.colorActivo(6), true);
+  });
