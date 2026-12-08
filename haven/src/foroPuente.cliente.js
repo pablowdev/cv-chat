@@ -45,7 +45,7 @@
       socket.on('new-message', (d) => { for (const f of escuchas.nuevo.slice()) f(d); });
       socket.on('message-edited', (d) => { for (const f of escuchas.editado.slice()) f(d); });
       // (lo que confirma una moderacion: fijado, desfijado, tema cambiado o borrado)
-      for (const evento of ['message-pinned', 'message-unpinned', 'topic-updated', 'message-deleted']) socket.on(evento, (d) => { for (const f of escuchas.mod.slice()) f({ evento, datos: d }); });
+      for (const evento of ['message-pinned', 'message-unpinned', 'topic-updated', 'message-deleted', 'poll-updated']) socket.on(evento, (d) => { for (const f of escuchas.mod.slice()) f({ evento, datos: d }); });
       setTimeout(() => { if (primera) { primera = false; conectado = null; mal(new Error('El chat tardó demasiado en contestar.')); } }, 20000);
     });
     return conectado;
@@ -106,14 +106,22 @@
       if (!/^[a-f0-9]{8}$/i.test(canal)) throw new Error('Elegí la categoría.');
       if (!titulo) throw new Error('Poné un título.');
       const portada = typeof m.portada === 'string' ? m.portada : '';
+      const enc = m.encuesta && typeof m.encuesta === 'object' ? m.encuesta : null;
       const cuerpo = await contenido(m.texto, m.fotos);
-      if (!cuerpo && !portada) throw new Error('Escribí algo o agregá una foto.');
+      if (!cuerpo && !portada && !enc) throw new Error('Escribí algo o agregá una foto.');
       await conectar();
       // Entrar a la categoria: asi llega la publicacion nueva (y se sabe su numero)
       socket.emit('enter-channel', { code: canal });
       const espera = esperar(30000, (d) => (d && d.channelCode === canal && d.message && Number(d.message.user_id) === Number(yo.id) && !d.message.thread_id ? { tema: d.message.id } : null));
-      // (un tema con solo la portada lleva el titulo como texto: el chat no publica mensajes vacios)
-      socket.emit('send-message', { code: canal, title: titulo, content: cuerpo || titulo });
+      if (enc) {
+        const opts = (Array.isArray(enc.opciones) ? enc.opciones : []).map((x) => String(x || '').trim()).filter(Boolean).slice(0, 10);
+        const preg = String(enc.pregunta || titulo).trim().slice(0, 300);
+        if (opts.length < 2) throw new Error('La encuesta necesita al menos 2 opciones.');
+        socket.emit('create-poll', { title: titulo, body: cuerpo || '', question: preg, options: opts, multiVote: !!enc.multi });
+      } else {
+        // (un tema con solo la portada lleva el titulo como texto: el chat no publica mensajes vacios)
+        socket.emit('send-message', { code: canal, title: titulo, content: cuerpo || titulo });
+      }
       const r = await espera;
       if (portada) { try { await ponerPortada(r.tema, portada); } catch (err) { r.avisoPortada = err.message; } }
       return r;
@@ -147,6 +155,30 @@
         else if (r && r.error) for (const f of escuchas.error.slice()) f(r.error);
       });
       return espera;
+    },
+    async votarEncuesta(m) {
+      const tema = Number(m.tema), opcion = Number(m.opcion), canal = String(m.canal || '');
+      if (!Number.isInteger(tema) || tema <= 0 || !Number.isInteger(opcion) || opcion < 0 || !/^[a-f0-9]{8}$/i.test(canal)) throw new Error('Encuesta inválida.');
+      await conectar();
+      socket.emit('enter-channel', { code: canal });
+      return new Promise((ok, mal) => {
+        const fin = () => { clearTimeout(t); quitar(escuchas.mod, onMod); quitar(escuchas.error, onErr); };
+        const t = setTimeout(() => { fin(); mal(new Error('El servidor no contestó.')); }, 15000);
+        const onErr = (e) => { fin(); mal(new Error(String(e || 'No se pudo votar.'))); };
+        const onMod = ({ evento, datos }) => {
+          if (evento !== 'poll-updated' || !datos || Number(datos.messageId) !== tema) return;
+          fin();
+          const votos = {}, mios = [];
+          for (const [k, arr] of Object.entries(datos.votes || {})) {
+            const lista = Array.isArray(arr) ? arr : [];
+            votos[k] = lista.length;
+            if (lista.some((v) => Number(v.userId || v.user_id) === Number(yo.id))) mios.push(Number(k));
+          }
+          ok({ votos, total: Number(datos.totalVotes) || 0, mios });
+        };
+        escuchas.mod.push(onMod); escuchas.error.push(onErr);
+        socket.emit(m.quitar ? 'unvote-poll' : 'vote-poll', { messageId: tema, optionIndex: opcion });
+      });
     },
     async megusta(m) {
       const tema = Number(m.tema), valor = m.valor === 0 ? 0 : 1;
