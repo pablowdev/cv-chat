@@ -173,7 +173,7 @@ module.exports = function createChannelLists({ db, userHasPermission, roleGateAl
         const lastRead = Math.max(readMap[ch.id] || 0, groupHistoryFloor(db, ch, userId));
         const latestId = latestMap[ch.id] || 0;
         ch.latestMessageId = latestId;
-        if (latestId > lastRead) {
+        if (!ch.is_forum && latestId > lastRead) {
           const countRow = db.prepare(
             // Exclude thread replies (thread_id IS NOT NULL): they live in their
             // own thread panel, never appear in the channel scroll, and so can
@@ -472,7 +472,7 @@ module.exports = function createChannelLists({ db, userHasPermission, roleGateAl
         const lastRead = Math.max(readMap[ch.id] || 0, await groupHistoryFloorAsync(driver, ch, userId));
         const latestId = latestMap[ch.id] || 0;
         ch.latestMessageId = latestId;
-        if (latestId > lastRead) {
+        if (!ch.is_forum && latestId > lastRead) {
           const countRow = await driver.prepare(
             // Exclude thread replies (thread_id IS NOT NULL): they live in their
             // own thread panel, never appear in the channel scroll, and so can
