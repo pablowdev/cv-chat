@@ -492,7 +492,8 @@ _updateTabTitle() {
   try {
     mutedSet = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]'));
   } catch { mutedSet = new Set(); }
-  const validCodes = new Set((this.channels || []).map(c => c.code));
+  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
+  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && !escondido(c.code)).map(c => c.code));
   const total = Object.entries(this.unreadCounts).reduce((s, [k, v]) => {
     if (!validCodes.has(k)) return s;
     if (mutedSet.has(k)) return s;
@@ -519,7 +520,8 @@ _updateDesktopBadge() {
   try {
     mutedSet = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]'));
   } catch { mutedSet = new Set(); }
-  const validCodes = new Set((this.channels || []).map(c => c.code));
+  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
+  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && !escondido(c.code)).map(c => c.code));
   const dmCodes = _serverMute === 'off' ? null : new Set((this.channels || []).filter(c => c.is_dm).map(c => c.code));
   const total = Object.entries(this.unreadCounts).reduce((s, [k, v]) => {
     if (!validCodes.has(k)) return s;
