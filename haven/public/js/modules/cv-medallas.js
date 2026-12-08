@@ -205,8 +205,8 @@ cvTemprano('medallas', function () {
         const mes = new Date().getMonth();
       const esTemp2026 = mes === 11 || mes === 0;
       const a = document.createElement('a');
-      a.className = 'puente-historia-btn'; + (esTemp2026 ? ' puente-historia-2026' : '');
-      a.href = esTemp2026 ? '/puente/historia?anio=2026' : = '/puente/historia';
+      a.className = esTemp2026 ? 'puente-historia-btn puente-historia-2026' : 'puente-historia-btn';
+      const hrefHist = esTemp2026 ? '/puente/historia?anio=2026' : '/puente/historia'; a.href = hrefHist;
       if (esTemp2026) {
         a.innerHTML = '<span class="ph26-izq"><svg class="ph26-sp" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span>Tu historia</span></span><span class="ph26-pill">✨ 2026 NUEVO</span>';
         } else {
