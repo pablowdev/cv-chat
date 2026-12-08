@@ -2776,6 +2776,21 @@ html.puente-invitado #puente-monedas-btn { display: none !important; }
 .pmo-club-btn { margin-top: 0.375rem; border: 0; border-radius: 0.5rem; padding: 0.4375rem 0.75rem; background: var(--cv-fondo-e0a83a); color: var(--cv-texto-2a1d05); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
 .pmo-club-btn:disabled { background: var(--cv-fondo-3a3940); color: var(--cv-texto-949ba4); cursor: default; }
 .pmo-club-auto { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.375rem; color: var(--cv-texto-c9ccd1); font-size: 0.8125rem; cursor: pointer; }
+.pmo-regalar { margin-top: 0.5rem; font-size: 0.8125rem; }
+.pmo-regalar summary { cursor: pointer; color: var(--cv-texto-e0a83a, #e0a83a); font-weight: 600; list-style: none; }
+.pmo-reg-ops { display: flex; gap: 0.375rem; margin-top: 0.4375rem; }
+.pmo-reg-op { flex: 1; border: 1px solid rgba(255,255,255,.14); border-radius: 0.4375rem; padding: 0.3125rem 0.5rem; background: rgba(255,255,255,.04); color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.pmo-reg-op.on { background: var(--cv-fondo-e0a83a); color: var(--cv-texto-2a1d05); border-color: transparent; font-weight: 700; }
+.pmo-reg-in { width: 100%; margin-top: 0.375rem; padding: 0.375rem 0.5rem; border-radius: 0.4375rem; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.22); color: inherit; font: inherit; box-sizing: border-box; }
+.pmo-reg-res { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.3125rem; }
+.pmo-reg-item { text-align: left; border: 0; border-radius: 0.375rem; padding: 0.3125rem 0.5rem; background: rgba(255,255,255,.07); color: inherit; font: inherit; cursor: pointer; }
+.pmo-reg-item:hover { background: rgba(255,255,255,.14); }
+.pmo-reg-msg { margin-top: 0.25rem; color: var(--cv-texto-949ba4); font-size: 0.75rem; }
+.mk-dm-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.4375rem 0.75rem; margin: 0 0.75rem 0.375rem; border-radius: 0.5rem; background: rgba(238,45,111,.12); border: 1px solid rgba(238,45,111,.32); font-size: 0.8125rem; }
+.mk-dm-bar-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mk-dm-bar-btn { border: 0; border-radius: 0.4375rem; padding: 0.3125rem 0.625rem; background: #ee2d6f; color: #fff; font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.mk-dm-bar-btn:disabled { opacity: .6; cursor: default; }
+.mk-dm-bar-x { border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer; padding: 0.125rem 0.25rem; font-size: 0.875rem; }
 /* En el celular ocupa toda la pantalla, por encima del panel de canales (z-index 100000) */
 .puente-campana-panel.pc-celular { z-index: 100008; inset: 0; width: auto; max-height: none; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top, 0px); }
 .pc-cab { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid var(--cv-borde-29292d); }
