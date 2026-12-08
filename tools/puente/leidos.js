@@ -20,7 +20,7 @@ function setup({ db, io, warn }) {
   const chanQ = db.prepare('SELECT id FROM channels WHERE code = ?');
   const dmsQ = db.prepare("SELECT c.code, c.created_at AS creado, (SELECT m.created_at FROM messages m WHERE m.channel_id = c.id AND m.thread_id IS NULL ORDER BY m.id DESC LIMIT 1) AS ultimo FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE cm.user_id = ? AND c.is_dm = 1");
   const ms = (t) => { const v = t ? Date.parse(String(t).replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(String(t)) ? '' : 'Z')) : NaN; return Number.isFinite(v) ? v : 0; };
-  const mineQ = db.prepare('SELECT c.id, c.code FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE cm.user_id = ?');
+  const mineQ = db.prepare('SELECT c.id, c.code, COALESCE(c.is_forum, 0) AS is_forum FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE cm.user_id = ?');
   const unread = (userId, channelId) => {
     const row = readQ.get(userId, channelId);
     return countQ.get(channelId, row ? row.r : 0, userId).cnt;
@@ -43,7 +43,7 @@ function setup({ db, io, warn }) {
         if (!peers.length) return;
         if (event === 'mark-all-read') {
           const counts = {};
-          for (const c of mineQ.all(socket.user.id)) counts[c.code] = unread(socket.user.id, c.id);
+          for (const c of mineQ.all(socket.user.id)) counts[c.code] = c.is_forum ? 0 : unread(socket.user.id, c.id);
           for (const s of peers) s.emit('puente-leido', { counts });
           return;
         }
@@ -61,7 +61,7 @@ function setup({ db, io, warn }) {
       if (typeof ack !== 'function' || !socket.user) return;
       try {
         const counts = {};
-        for (const c of mineQ.all(socket.user.id)) counts[c.code] = unread(socket.user.id, c.id);
+        for (const c of mineQ.all(socket.user.id)) counts[c.code] = c.is_forum ? 0 : unread(socket.user.id, c.id);
         ack({ counts });
       } catch (err) { warn('leidos:', err.message); ack({ error: true }); }
     });
