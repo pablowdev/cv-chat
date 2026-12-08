@@ -77,14 +77,23 @@
   }
   cargar(anioActual);
 
+  let vistaLista = false, stopStory = null;
   function render(d) {
+    if (stopStory) { stopStory(); stopStory = null; }
     main.textContent = '';
-    const tabs = el('div', 'botones'); tabs.style.marginBottom = '16px';
+    const tabs = el('div', 'botones'); tabs.style.margin = '4px 0 14px';
     const bTodo = el('button', 'boton' + (d.anio ? ' gris' : ''), 'Toda tu historia'); bTodo.type = 'button';
     const b2026 = el('button', 'boton' + (d.anio === 2026 ? '' : ' gris'), '✨ Resumen 2026'); b2026.type = 'button';
-    bTodo.addEventListener('click', () => { if (d.anio) cargar(null); });
-    b2026.addEventListener('click', () => { if (d.anio !== 2026) cargar(2026); });
-    tabs.append(b2026, bTodo); main.appendChild(tabs);
+    bTodo.addEventListener('click', () => { if (d.anio) { vistaLista = false; cargar(null); } });
+    b2026.addEventListener('click', () => { vistaLista = false; if (d.anio !== 2026) cargar(2026); else render(d); });
+    tabs.append(b2026, bTodo);
+    if (d.resumenAnio && vistaLista) {
+      const bSt = el('button', 'boton', '▶ Ver en historias'); bSt.type = 'button';
+      bSt.addEventListener('click', () => { vistaLista = false; render(d); });
+      tabs.appendChild(bSt);
+    }
+    main.appendChild(tabs);
+    if (d.resumenAnio && d.mensajes && !vistaLista) { renderStories(d); return; }
     // Portada
     const top = el('section', 'portada');
     if (d.avatar) { const img = el('img'); img.src = d.avatar; img.alt = ''; top.appendChild(img); }
@@ -205,47 +214,357 @@
     buttons(d);
   }
 
-  function buttons(d) {
-    const box = el('div', 'botones');
-    const note = el('p', 'meta nota-tarjeta');
-    const preview = el('img', 'vista-tarjeta'); preview.alt = 'Tu tarjeta para compartir'; preview.hidden = true;
-    // La tarjeta se arma enseguida: asi "Compartir" y "Copiar" responden al toque
-    // (si se arma recien al tocar, el celular cancela el compartir por la demora)
-    const ready = drawCard(d);
-    let file = null;
-    ready.then(blob => {
-      file = new File([blob], d.anio ? `mi-${d.anio}-cv.png` : 'mi-historia-cv.png', { type: 'image/png' });
-      preview.src = URL.createObjectURL(blob); preview.hidden = false;
+  const linkCache = new WeakMap();
+  async function subirTarjeta(blob, titulo, descripcion) {
+    if (linkCache.has(blob)) return linkCache.get(blob);
+    const png = await new Promise((ok, mal) => {
+      const fr = new FileReader();
+      fr.onload = () => ok(String(fr.result || ''));
+      fr.onerror = () => mal(new Error('No se pudo leer la imagen'));
+      fr.readAsDataURL(blob);
     });
+    const r = await fetch('/puente/api/logros/compartir', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ png, titulo, descripcion }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.url) throw new Error(j.error || 'No se pudo generar el enlace');
+    linkCache.set(blob, j);
+    return j;
+  }
+
+  function barraCompartir(getBlob, getMeta, nombreFn) {
+    const row = el('div', 'st-share');
+    const note = el('p', 'st-note');
     const say = (t) => { note.textContent = t; };
-    const add = (label, cls, fn) => { const b = el('button', 'boton' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.addEventListener('click', fn); box.appendChild(b); return b; };
-    if (navigator.share && navigator.canShare) {
-      add('Compartir', '', async () => {
-        if (!file) { say('Un segundo, se está armando la tarjeta…'); await ready; }
-        if (!navigator.canShare({ files: [file] })) { say('Este navegador no comparte imágenes: usá "Descargar".'); return; }
-        try { await navigator.share({ files: [file], title: `Mi historia en ${d.comunidad}` }); say(''); }
-        catch (err) { if (err && err.name !== 'AbortError') say('No se pudo compartir: usá "Copiar imagen" o "Descargar".'); }
-      });
-    }
-    if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
-      add('Copiar imagen', navigator.share ? 'gris' : '', async () => {
-        try {
-          // Con la promesa adentro, el permiso del clic no se pierde mientras se arma
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': ready })]);
-          say('¡Copiada! Pegala donde quieras (Ctrl+V).');
-        } catch { say('Este navegador no deja copiar imágenes: usá "Descargar".'); }
-      });
-    }
-    add('Descargar', 'gris', async () => {
-      const blob = await ready;
-      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = d.anio ? `mi-${d.anio}-cv.png` : 'mi-historia-cv.png';
+    const mk = (txt, cls, fn) => {
+      const b = el('button', 'st-sbtn' + (cls ? ' ' + cls : ''), txt); b.type = 'button';
+      b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+      row.appendChild(b); return b;
+    };
+    mk('Compartir', 'pri', async () => {
+      say('Preparando para compartir…');
+      const blob = await getBlob(), meta = getMeta();
+      const file = new File([blob], nombreFn(), { type: 'image/png' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: meta.titulo, text: meta.texto }); say(''); return; }
+        catch (err) { if (err && err.name === 'AbortError') { say(''); return; } }
+      }
+      try {
+        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
+        if (navigator.share) {
+          try { await navigator.share({ title: meta.titulo, text: meta.texto, url: up.url }); say(''); return; }
+          catch (err) { if (err && err.name === 'AbortError') { say(''); return; } }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(up.url);
+          say('¡Enlace con vista previa copiado! Pegalo en X, WhatsApp o donde quieras.');
+        } else { say('Enlace listo: ' + up.url); }
+      } catch { say('No se pudo generar el enlace: usá "Descargar".'); }
+    });
+    mk('𝕏 X', 'x', async () => {
+      say('Armando tarjeta para X…');
+      try {
+        const blob = await getBlob(), meta = getMeta();
+        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
+        const u = `https://x.com/intent/tweet?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(up.url)}`;
+        window.open(u, '_blank', 'noopener,noreferrer');
+        say('');
+      } catch { say('No se pudo abrir X: probá con "Descargar".'); }
+    });
+    mk('WhatsApp', 'wa', async () => {
+      say('Armando enlace para WhatsApp…');
+      try {
+        const blob = await getBlob(), meta = getMeta();
+        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
+        window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + up.url)}`, '_blank', 'noopener,noreferrer');
+        say('');
+      } catch { say('No se pudo abrir WhatsApp: probá con "Descargar".'); }
+    });
+    mk('Copiar link', '', async () => {
+      say('Generando enlace…');
+      try {
+        const blob = await getBlob(), meta = getMeta();
+        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
+        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Link copiado con vista previa!'); }
+        else say(up.url);
+      } catch { say('No se pudo copiar el enlace.'); }
+    });
+    mk('Descargar', '', async () => {
+      const blob = await getBlob();
+      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = nombreFn();
       document.body.appendChild(a); a.click(); a.remove();
       say('Listo, quedó en tus descargas.');
     });
-    if (!EMBED) { const back = el('a', 'boton gris', `Volver a ${APP}`); back.href = '/app'; box.appendChild(back); }
-    main.append(el('h2', 'titulo-tarjeta', 'Tu tarjeta para compartir'), box, note, preview);
+    return { row, note };
   }
 
+  function renderStories(d) {
+    const ra = d.resumenAnio, yr = ra.anio;
+    const summaryReady = drawCard(d);
+    const slides = [];
+    // 1. Portada
+    slides.push({
+      pal: 'pal-0', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`,
+      titulo: `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
+      sub: `Estuviste activo ${num(ra.diasActivos)} días en ${yr}.`,
+      render(box) {
+        if (d.avatar) { const im = el('img', 'st-av'); im.src = d.avatar; im.alt = ''; box.appendChild(im); }
+        else box.appendChild(el('div', 'st-av-ini', (d.nombre || '?').slice(0, 1).toUpperCase()));
+        box.append(el('div', 'st-kicker', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`), el('h1', 'st-h', d.nombre),
+          el('div', 'st-pill', `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`),
+          el('p', 'st-sub', `Estuviste presente ${num(ra.diasActivos)} ${ra.diasActivos === 1 ? 'día' : 'días'} durante ${yr} en ${d.comunidad}.`));
+      },
+      pngLines: () => ({ kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), 'días activos'], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
+    });
+    // 2. Numeros en grande
+    slides.push({
+      pal: 'pal-1', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
+      titulo: `${num(d.mensajes)} mensajes en ${yr}`,
+      sub: `${num(d.palabras)} palabras y ${num(d.reacciones)} reacciones recibidas.`,
+      render(box) {
+        box.append(el('div', 'st-kicker', `LO QUE ESCRIBISTE EN ${yr}`), el('div', 'st-big', num(d.mensajes)), el('p', 'st-sub', 'mensajes en el club'));
+        const g = el('div', 'st-grid');
+        const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
+        st(num(d.palabras), 'palabras'); st(num(d.reacciones), 'reacciones');
+        st(num(ra.diasActivos), 'días activos'); st(`#${num(d.puesto)}`, `de ${num(d.de)} personas`);
+        box.appendChild(g);
+      },
+      pngLines: () => ({ kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: 'mensajes en el club', stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [num(ra.diasActivos), 'días activos'], [`#${num(d.puesto)}`, `de ${num(d.de)} personas`]], colors: ['#21101d', '#ee2d6f', '#f8715f'] }),
+    });
+    // 3. Top canales y horario
+    if (d.canales && d.canales.length) {
+      const top5 = d.canales.slice(0, 5), ritmo = `${banda(d.horas)}, los ${DIAS[d.dias.indexOf(Math.max(...d.dias))]}`;
+      slides.push({
+        pal: 'pal-2', kicker: `TUS CANALES TOP DE ${yr}`,
+        titulo: `Mi canal #1 de ${yr}: #${top5[0].nombre}`,
+        sub: `Escribo más ${ritmo}.`,
+        render(box) {
+          box.append(el('div', 'st-kicker', `TUS CANALES TOP DE ${yr}`), el('h2', 'st-h', `#${top5[0].nombre}`));
+          const ul = el('ol', 'st-rank');
+          top5.forEach((c, i) => {
+            const li = el('li');
+            li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', '#' + c.nombre), el('span', 'rk-v', num(c.n)));
+            ul.appendChild(li);
+          });
+          box.append(ul, el('p', 'st-sub', `Tu horario: ${ritmo}.`));
+        },
+        pngLines: () => ({ kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `Tu horario: ${ritmo}`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#0d1d24', '#143d48', '#14d66b'] }),
+      });
+    }
+    // 4. Tribu y emojis
+    if ((d.respuestas && d.respuestas.length) || (d.emojis && d.emojis.length)) {
+      const topR = (d.respuestas || []).slice(0, 3);
+      slides.push({
+        pal: 'pal-3', kicker: `TU TRIBU EN ${yr}`,
+        titulo: topR.length ? `A quien más le respondí: ${topR[0].nombre}` : `Mis emojis de ${yr}`,
+        sub: topR.length ? `${num(topR[0].n)} respuestas en ${yr}.` : `Mis reacciones favoritas en ${d.comunidad}.`,
+        render(box) {
+          box.append(el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
+          if (topR.length) {
+            box.appendChild(el('h2', 'st-h', topR[0].nombre));
+            const ul = el('ol', 'st-rank');
+            topR.forEach((r, i) => {
+              const li = el('li');
+              li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', r.nombre), el('span', 'rk-v', `${num(r.n)} resp.`));
+              ul.appendChild(li);
+            });
+            box.appendChild(ul);
+          }
+          if (d.emojis && d.emojis.length) {
+            const row = el('div', 'emojis-fila'); row.style.justifyContent = 'center'; row.style.marginTop = '8px';
+            for (const e of d.emojis.slice(0, 5)) row.appendChild(emojiEl(e));
+            box.appendChild(row);
+          }
+        },
+        pngLines: () => ({ kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'A quien más le respondiste' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#17162e', '#322f68', '#a0a0f4'] }),
+      });
+    }
+    // 5. Juegos, Foro, Coins y Racha
+    if (ra.partidas || ra.monedasGanadas || ra.foroPosts || (d.racha && d.racha.mejor)) {
+      slides.push({
+        pal: 'pal-4', kicker: `TU AÑO EN EL CLUB`,
+        titulo: `Mejor racha: ${d.racha.mejor} días · ${ra.partidas ? num(ra.partidas) + ' partidas' : num(ra.diasActivos) + ' días activos'}`,
+        sub: `Mi ${yr} en ${d.comunidad}.`,
+        render(box) {
+          box.append(el('div', 'st-kicker', `TU ${yr} EN EL CLUB`), el('h2', 'st-h', `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
+          const g = el('div', 'st-grid');
+          const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
+          st(`🔥 ${d.racha.mejor} d`, 'mejor racha');
+          if (ra.partidas) st(num(ra.partidas), `partidas (${num(ra.ganadas)} gan.)`);
+          if (ra.monedasGanadas) st('🪙 ' + num(ra.monedasGanadas), 'CV Coins ganadas');
+          if (ra.foroPosts) st(num(ra.foroPosts), 'aportes en el foro');
+          box.appendChild(g);
+        },
+        pngLines: () => ({ kicker: `TU ${yr} EN EL CLUB`, big: `🔥 ${d.racha.mejor} días`, sub: 'tu mejor racha seguida', stats: [[ra.partidas ? num(ra.partidas) : num(ra.diasActivos), ra.partidas ? `partidas (${num(ra.ganadas)} gan.)` : 'días activos'], [ra.monedasGanadas ? '🪙 ' + num(ra.monedasGanadas) : num(ra.foroPosts), ra.monedasGanadas ? 'CV Coins ganadas' : 'aportes en el foro']], colors: ['#24190d', '#543314', '#f7c96e'] }),
+      });
+    }
+    // 6. Mensaje mas reaccionado
+    if (d.masReaccionado) {
+      slides.push({
+        pal: 'pal-5', kicker: `TU MENSAJE MÁS REACCIONADO`,
+        titulo: `${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
+        sub: String(d.masReaccionado.texto || '').slice(0, 120),
+        render(box) {
+          box.append(el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
+            rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
+            el('div', 'st-pill', `✨ ${num(d.masReaccionado.n)} reacciones · #${d.masReaccionado.canal}`));
+        },
+        pngLines: () => ({ kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `reacciones en #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#161026', '#3b1b59', '#ee2d6f'] }),
+      });
+    }
+    // 7. Tarjeta resumen final
+    slides.push({
+      pal: 'pal-6', kicker: `TU TARJETA ${yr}`,
+      titulo: `Mi ${yr} en ${d.comunidad}`,
+      sub: `${num(d.mensajes)} mensajes, ${num(ra.diasActivos)} días activos · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
+      isSummary: true,
+      render(box) {
+        const im = el('img', 'st-prev'); im.alt = `Mi ${yr} en ${d.comunidad}`;
+        summaryReady.then((blob) => { im.src = URL.createObjectURL(blob); });
+        box.append(el('div', 'st-kicker', `TU RESUMEN ${yr} LISTO`), im);
+      },
+    });
+
+    const wrap = el('div', 'st-wrap');
+    const stage = el('div', 'st-stage pal-0');
+    const bars = el('div', 'st-bars');
+    const barEls = slides.map(() => { const b = el('div', 'st-bar'); b.appendChild(el('i')); bars.appendChild(b); return b; });
+    const top = el('div', 'st-top');
+    const topLbl = el('span', null, `1 / ${slides.length}`);
+    const ctrl = el('div', 'st-ctrl');
+    const bPausa = el('button', 'st-ic', '⏸'); bPausa.type = 'button'; bPausa.title = 'Pausar';
+    const bLista = el('button', 'st-ic', 'Ver en lista'); bLista.type = 'button';
+    bLista.addEventListener('click', () => { vistaLista = true; render(d); });
+    ctrl.append(bPausa, bLista);
+    top.append(topLbl, ctrl);
+    const body = el('div', 'st-body');
+    const tapL = el('button', 'st-tap-l'); tapL.type = 'button'; tapL.setAttribute('aria-label', 'Anterior');
+    const tapR = el('button', 'st-tap-r'); tapR.type = 'button'; tapR.setAttribute('aria-label', 'Siguiente');
+    stage.append(bars, top, body, tapL, tapR);
+
+    let idx = 0, pausado = false, tmr = null;
+    const slideBlobs = new Map();
+    const currentBlob = () => {
+      const s = slides[idx];
+      if (s.isSummary) return summaryReady;
+      if (!slideBlobs.has(idx)) slideBlobs.set(idx, drawSlideCard(d, s.pngLines()));
+      return slideBlobs.get(idx);
+    };
+    const currentMeta = () => {
+      const s = slides[idx];
+      return { titulo: `Mi ${yr} en ${d.comunidad} · ${d.nombre}`, texto: `${s.titulo} — ${s.sub}` };
+    };
+    const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`);
+
+    function go(n) {
+      clearTimeout(tmr);
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      const s = slides[idx];
+      stage.className = 'st-stage ' + s.pal + (pausado ? ' pausa' : '');
+      topLbl.textContent = `${idx + 1} / ${slides.length}`;
+      barEls.forEach((b, i) => {
+        b.className = 'st-bar' + (i < idx ? ' done' : i === idx ? ' act' : '');
+        if (i === idx) { void b.offsetWidth; }
+      });
+      body.textContent = '';
+      s.render(body);
+      share.note.textContent = '';
+      if (!pausado && idx < slides.length - 1) tmr = setTimeout(() => go(idx + 1), 6500);
+    }
+    const togglePausa = () => {
+      pausado = !pausado;
+      stage.classList.toggle('pausa', pausado);
+      bPausa.textContent = pausado ? '▶' : '⏸';
+      clearTimeout(tmr);
+      if (!pausado && idx < slides.length - 1) tmr = setTimeout(() => go(idx + 1), 4500);
+    };
+    bPausa.addEventListener('click', togglePausa);
+    tapL.addEventListener('click', () => go(idx - 1));
+    tapR.addEventListener('click', () => go(idx < slides.length - 1 ? idx + 1 : 0));
+    let tx = 0;
+    stage.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - tx;
+      if (Math.abs(dx) > 45) go(idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight') go(idx + 1);
+      else if (e.key === 'ArrowLeft') go(idx - 1);
+      else if (e.key === ' ') { e.preventDefault(); togglePausa(); }
+    };
+    document.addEventListener('keydown', onKey);
+    stopStory = () => { clearTimeout(tmr); document.removeEventListener('keydown', onKey); };
+
+    wrap.append(stage, share.row, share.note);
+    main.appendChild(wrap);
+    go(0);
+  }
+
+  async function drawSlideCard(d, spec) {
+    const W = 1080, H = 1920, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    const font = (w, s) => `normal ${w} ${s}px "gg sans",system-ui,"Haven Emoji","Segoe UI",Roboto,Arial,sans-serif`;
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, spec.colors[0]); g.addColorStop(0.55, spec.colors[1]); g.addColorStop(1, spec.colors[2]);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 4;
+    x.beginPath(); x.arc(W * 0.85, H * 0.14, 340, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(W * 0.12, H * 0.86, 380, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = 'rgba(18,19,24,.72)'; roundRect(x, 60, 120, W - 120, H - 240, 48); x.fill();
+    x.textAlign = 'center';
+    x.fillStyle = '#f7c96e'; x.font = font(800, 34); fitText(x, spec.kicker, W / 2, 240, W - 200);
+    x.fillStyle = '#ffffff'; x.font = font(900, 118); fitText(x, spec.big, W / 2, 540, W - 180);
+    x.fillStyle = 'rgba(255,255,255,.86)'; x.font = font(600, 42); fitText(x, spec.sub, W / 2, 630, W - 200);
+    let y = 760;
+    if (spec.stats && spec.stats.length) {
+      const cw = 430, ch = 200, gap = 28, sx = (W - cw * 2 - gap) / 2;
+      spec.stats.forEach((st, i) => {
+        const cx = sx + (i % 2) * (cw + gap), cy = y + Math.floor(i / 2) * (ch + gap);
+        x.fillStyle = 'rgba(255,255,255,.09)'; roundRect(x, cx, cy, cw, ch, 26); x.fill();
+        x.fillStyle = '#fff'; x.font = font(800, 56); fitText(x, st[0], cx + cw / 2, cy + 96, cw - 36);
+        x.fillStyle = 'rgba(255,255,255,.78)'; x.font = font(500, 30); fitText(x, st[1], cx + cw / 2, cy + 150, cw - 36);
+      });
+    } else if (spec.list && spec.list.length) {
+      x.textAlign = 'left';
+      spec.list.forEach((line, i) => {
+        const cy = y + i * 118;
+        x.fillStyle = 'rgba(255,255,255,.09)'; roundRect(x, 120, cy, W - 240, 96, 22); x.fill();
+        x.fillStyle = '#fff'; x.font = font(700, 38); fitText(x, line, 160, cy + 62, W - 320);
+      });
+      x.textAlign = 'center';
+    } else if (spec.quote) {
+      x.fillStyle = 'rgba(255,255,255,.09)'; roundRect(x, 120, y, W - 240, 420, 32); x.fill();
+      x.fillStyle = '#fff'; x.font = font(600, 40);
+      const words = String(spec.quote).slice(0, 220).split(/\s+/);
+      let line = '', ly = y + 90;
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (x.measureText(test).width > W - 320) { x.fillText(line, W / 2, ly); line = w; ly += 58; if (ly > y + 360) break; }
+        else line = test;
+      }
+      if (line && ly <= y + 380) x.fillText(line, W / 2, ly);
+    }
+    x.fillStyle = 'rgba(255,255,255,.65)'; x.font = font(600, 30);
+    x.fillText(`${d.nombre} · ${location.host}`, W / 2, H - 170);
+    return new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  }
+
+  function buttons(d) {
+    const preview = el('img', 'vista-tarjeta'); preview.alt = 'Tu tarjeta para compartir'; preview.hidden = true;
+    const ready = drawCard(d);
+    ready.then((blob) => { preview.src = URL.createObjectURL(blob); preview.hidden = false; });
+    const share = barraCompartir(
+      () => ready,
+      () => ({ titulo: d.anio ? `Mi ${d.anio} en ${d.comunidad}` : `Mi historia en ${d.comunidad}`, texto: d.resumenAnio ? `Mi ${d.anio} en ${d.comunidad}: ${num(d.mensajes)} mensajes y ${num(d.resumenAnio.diasActivos)} días activos (${d.resumenAnio.arquetipo.emoji} ${d.resumenAnio.arquetipo.titulo})` : `Mi historia en ${d.comunidad}: ${num(d.mensajes)} mensajes` }),
+      () => d.anio ? `mi-${d.anio}-cv.png` : 'mi-historia-cv.png'
+    );
+    if (!EMBED) { const back = el('a', 'st-sbtn', `Volver a ${APP}`); back.href = '/app'; share.row.appendChild(back); }
+    main.append(el('h2', 'titulo-tarjeta', 'Tu tarjeta para compartir'), share.row, share.note, preview);
+  }
+ 
   // La tarjeta, en formato de historia (1080 x 1920), con lo mas lindo de todo
   async function drawCard(d) {
     const W = 1080, H = 1920, cv = document.createElement('canvas');
