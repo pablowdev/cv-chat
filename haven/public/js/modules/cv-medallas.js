@@ -40,7 +40,8 @@ cvTemprano('medallas', function () {
     capa.id = 'puente-historia-capa';
     capa.addEventListener('click', (e) => { if (e.target === capa) closeHistoria(); });
     const frame = document.createElement('iframe');
-    frame.src = '/puente/historia?embebida=1'; + (anio ? '&anio=' + encodeURIComponent(anio) : '');
+    const qs = anio ? 'embebida=1&anio=' + encodeURIComponent(anio) : 'embebida=1';
+    frame.src = '/puente/historia?' + qs;
     frame.title = 'Tu historia';
     frame.allow = 'clipboard-write; web-share';
     capa.appendChild(frame);
