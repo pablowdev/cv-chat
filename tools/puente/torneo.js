@@ -22,7 +22,8 @@ let db = null, io = null, log = () => {}, warn = () => {};
 const M = () => require('./monedas.js');
 const AR = 3 * 3600e3, DIA = 864e5, MIN = 60e3;
 const PRECIO = 20, QUEMA = 0.15, PREMIOS = [100, 50, 25], POR_PAREJA = 2, DURA_MIN = 2 * MIN, MINIMO = 2;
-coconst pozoDe = (n) => { const bruto = n * PRECIO, quema = Math.floor(bruto * QUEMA); return { bruto, quema, neto: bruto - quema }; };nst PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
+const pozoDe = (n) => { const bruto = n * PRECIO, quema = Math.floor(bruto * QUEMA); return { bruto, quema, neto: bruto - quema }; };
+const PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
 const ORDEN = ['truco', 'pool'];
 const JUEGOS = {
   truco: { nombre: 'Truco', tabla: 'puente_truco_partidas', mesas: 'puente_truco_mesas', icono: '🃏' },
