@@ -449,6 +449,21 @@
       const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '50000', placeholder: 'Contá más (opcional)…', 'aria-label': 'Texto', hidden: true });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
+      // Encuesta nativa opcional al crear un tema
+      let encOn = false;
+      const encBox = el('div', { class: 'comp-enc', hidden: true });
+      const encPreg = el('input', { type: 'text', maxlength: '200', placeholder: 'Pregunta de la encuesta (opcional: usa el título)' });
+      const encOps = el('div', { class: 'comp-enc-ops' });
+      const encMulti = el('input', { type: 'checkbox' });
+      const addOp = (n) => { const i = el('input', { type: 'text', maxlength: '100', placeholder: 'Opción ' + n }); i.addEventListener('input', () => listo()); encOps.append(i); };
+      addOp(1); addOp(2);
+      const btnMasOp = el('button', { class: 'comp-enc-add', type: 'button', onclick: () => { const n = encOps.children.length + 1; if (n <= 8) addOp(n); if (n >= 8) btnMasOp.hidden = true; } }, '+ Agregar opción');
+      encBox.append(encPreg, encOps, el('div', { class: 'comp-enc-pie' }, el('label', null, encMulti, ' Permitir varias opciones'), btnMasOp));
+      const leerEncuesta = () => {
+        if (!encOn) return null;
+        const opciones = Array.from(encOps.querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
+        return { pregunta: encPreg.value.trim() || titulo.value.trim(), opciones, multi: encMulti.checked };
+      };
       const cat = el('select', { class: 'chip-sel', 'aria-label': 'Categoría' }, el('option', { value: '' }, 'Elegí la categoría'),
         ...(C.foros || []).map((f) => el('option', { value: f.code }, f.nombre)));
       if (C.categoria) cat.value = C.categoria;
@@ -456,7 +471,7 @@
       const cancelar = el('button', { class: 'btn-gris', type: 'button', hidden: true }, 'Cancelar');
       const msg = el('div', { class: 'comp-aviso', role: 'status' });
       const abrir = () => { texto.hidden = false; cancelar.hidden = !caja.classList.contains('es-hoja'); };
-      const listo = () => { publicar.disabled = !titulo.value.trim() || !cat.value || publicando; };
+      const listo = () => { const e = leerEncuesta(); publicar.disabled = !titulo.value.trim() || !cat.value || publicando || (!!e && e.opciones.length < 2); };
       let publicando = false;
       titulo.addEventListener('focus', abrir);
       titulo.addEventListener('input', () => { abrir(); listo(); });
@@ -476,7 +491,7 @@
         // La pagina puente se abre recien ahora: lo primero que se escribe tarda un poco mas
         abrirPuente().catch(() => {});
         try {
-          const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice() });
+          const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice(), encuesta: leerEncuesta() });
           msg.textContent = '¡Listo! Abriendo tu publicación…';
           location.href = C.foro + '/tema/' + r.tema + '?nuevo=1';
         } catch (err) {
@@ -487,8 +502,9 @@
       });
       // (la foto lleva a su perfil del foro)
       const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()), title: 'Tu perfil del foro', 'aria-label': 'Tu perfil del foro' }, avatar(yo)) : avatar(yo);
-      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, vistas, cajaFotos,
-        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, publicar), msg));
+      const btnEnc = el('button', { class: 'ico', type: 'button', title: 'Agregar encuesta', 'aria-label': 'Agregar encuesta', onclick: () => { encOn = !encOn; encBox.hidden = !encOn; btnEnc.classList.toggle('activo', encOn); if (encOn) { abrir(); encOps.querySelector('input').focus(); } listo(); } }, '📊');
+      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, encBox, vistas, cajaFotos,
+        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
       // "Publicar en el foro" desde un mensaje del chat: el enlace al mensaje va en el texto (se ve como una cita)
@@ -1780,9 +1796,42 @@
   }
   document.addEventListener('cv-yo', (e) => perfilCompleto(e.detail));
   if (window.__cvYo) perfilCompleto(window.__cvYo);
+  function encuestas() {
+    for (const box of $('.encuesta[data-encuesta]')) {
+      const tema = Number(box.dataset.encuesta), canal = box.dataset.canal;
+      if (!tema || !canal) continue;
+      const botones = $('button.opcion[data-op]', box);
+      const pie = $('.encuesta-total', box);
+      const multi = box.dataset.multi === '1';
+      for (const b of botones) {
+        b.addEventListener('click', () => {
+          conYo(async (y) => {
+            if (!y.conectado) { irAEntrar(); return; }
+            const op = Number(b.dataset.op), quitar = b.classList.contains('votada');
+            botones.forEach((x) => { x.disabled = true; });
+            try {
+              const r = await pedir('votarEncuesta', { tema, canal, opcion: op, quitar });
+              const tot = r.total || Object.values(r.votos || {}).reduce((a, n) => a + Number(n || 0), 0);
+              botones.forEach((x) => {
+                const i = Number(x.dataset.op), n = Number((r.votos || {})[i] || 0), pct = tot ? Math.round((n / tot) * 100) : 0;
+                const bar = $('.barra-opcion', x), vt = $('.opcion-votos', x);
+                if (bar) bar.style.width = pct + '%';
+                if (vt) vt.textContent = `${num(n)} (${pct}%)`;
+                x.classList.toggle('votada', Array.isArray(r.mios) && r.mios.includes(i));
+              });
+              if (pie) pie.textContent = `${num(tot)} ${tot === 1 ? 'voto' : 'votos'}${multi ? ' · varias opciones' : ''}`;
+            } catch (err) {
+              if (sinSesion(err)) irAEntrar(); else aviso(enCastellano(err.message));
+            } finally { botones.forEach((x) => { x.disabled = false; }); }
+          });
+        });
+      }
+    }
+  }
   ahoraChat();
   compositor();
   responder();
+  encuestas();
   fijados();
   indice();
   sinPaginas();
