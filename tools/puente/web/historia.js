@@ -676,7 +676,26 @@
       finally { bVid.disabled = false; bVid.textContent = origTxt; }
     });
     share.row.appendChild(bVid);
-        const frenar = () => {
+      const syncAudio = () => {
+      const p = pausado || holding || document.hidden;
+      bAudio.textContent = (silenciado || audioBloqueado) ? '🔇' : '🔊';
+      bAudio.title = (silenciado || audioBloqueado) ? 'Activar música' : 'Silenciar música';
+      if (silenciado || p) { bgm.pause(); return; }
+      bgm.play().then(() => {
+        if (audioBloqueado) { audioBloqueado = false; bAudio.textContent = '🔊'; bAudio.title = 'Silenciar música'; }
+      }).catch(() => { audioBloqueado = true; bAudio.textContent = '🔇'; bAudio.title = 'Activar música'; });
+    };
+    bAudio.addEventListener('click', () => {
+      if (audioBloqueado) { audioBloqueado = false; silenciado = false; } else { silenciado = !silenciado; }
+      syncAudio();
+    });
+    const syncPausa = () => {
+      const p = pausado || holding;
+      stage.classList.toggle('pausa', p);
+      if (bgVid.src) { if (p) bgVid.pause(); else bgVid.play().catch(() => {}); }
+      syncAudio();
+    };
+      const frenar = () => {
       if (tmr) { clearTimeout(tmr); tmr = null; rem = Math.max(200, rem - (Date.now() - t0)); }
     };
     const correr = () => {
