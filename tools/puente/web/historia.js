@@ -371,7 +371,7 @@
     const pctAnio = Math.min(100, Math.round((ra.diasActivos / 365) * 100));
     // 1. Portada (logo oficial CV)
     slides.push({
-      pal: 'pal-0', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`,
+      pal: 'pal-0', bg: '/puente/bosque-oregon.webp', vid: '/puente/bosque-oregon.mp4', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`,
       titulo: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo} (${num(ra.diasActivos)} días en el club)`,
       sub: `Estuviste presente el ${pctAnio}% del ${yr} en ${d.comunidad}.`,
       render(box) {
@@ -382,14 +382,14 @@
         usr.appendChild(el('span', null, `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
         box.append(usr, el('div', 'st-quirk', `📅 Estuviste presente el ${pctAnio}% del ${yr} (${num(ra.diasActivos)} días)`));
       },
-      pngLines: () => ({ accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), `días (${pctAnio}% del año)`], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
+      pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), `días (${pctAnio}% del año)`], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
     });
     // 2. Numeros en grande (logo oficial CV)
     const promPal = Math.max(1, Math.round(d.palabras / Math.max(1, d.mensajes)));
     const paginas = Math.max(1, Math.round(d.palabras / 250));
     const topPct = Math.max(0.1, (d.puesto / Math.max(1, d.de)) * 100);
     slides.push({
-      pal: 'pal-1', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
+      pal: 'pal-1', bg: '/puente/bosque-oregon.webp', vid: '/puente/bosque-oregon.mp4', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
       titulo: `${num(d.mensajes)} mensajes y ${num(d.palabras)} palabras (~${num(paginas)} páginas)`,
       sub: `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}% del club.`,
       render(box) {
@@ -400,7 +400,7 @@
         st(`${promPal} pal.`, 'promedio por msg'); st(`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`);
         box.append(g, el('div', 'st-quirk', `📖 Escribiste lo equivalente a un libro de ~${num(paginas)} páginas`));
       },
-      pngLines: () => ({ accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
+      pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
     });
     // 3. Top canales y horario (logo oficial CV)
     if (d.canales && d.canales.length) {
@@ -408,7 +408,7 @@
       const horaPico = d.horas.indexOf(Math.max(...d.horas));
       const pctTop = Math.round((top5[0].n / Math.max(1, d.mensajes)) * 100);
       slides.push({
-        pal: 'pal-2', kicker: `TUS CANALES TOP DE ${yr}`,
+        pal: 'pal-2', bg: '/puente/bosque-oregon.webp', vid: '/puente/bosque-oregon.mp4', kicker: `TUS CANALES TOP DE ${yr}`,
         titulo: `Mi canal #1 fue #${top5[0].nombre} (${pctTop}% de mis mensajes)`,
         sub: `Hora pico: ${horaPico} hs · ${ritmo}.`,
         render(box) {
@@ -421,18 +421,18 @@
           });
           box.append(ul, el('div', 'st-quirk', `⚡ ${pctTop}% de tu año en #${top5[0].nombre} · pico a las ${horaPico} hs`));
         },
-        pngLines: () => ({ accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
       });
     }
     // 4. Tribu y emojis (monos místicos en el bosque de hongos de Oregon)
     if ((d.respuestas && d.respuestas.length) || (d.emojis && d.emojis.length)) {
       const topR = (d.respuestas || []).slice(0, 3);
       slides.push({
-        pal: 'pal-3', kicker: `TU TRIBU EN ${yr}`,
+        pal: 'pal-3', bg: '/puente/monos-tribu.webp', vid: '/puente/monos-tribu.mp4', kicker: `TU TRIBU EN ${yr}`,
         titulo: topR.length ? `Mi dupla oficial de ${yr}: ${topR[0].nombre} (${num(topR[0].n)} resp.)` : `Mis emojis favoritos de ${yr}`,
         sub: topR.length ? `A quien más le respondí en ${d.comunidad}.` : `Mis reacciones firma en ${d.comunidad}.`,
         render(box) {
-          box.append(artEl('/puente/monos-tribu.webp', 'Tu tribu'), el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
+          box.append(el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
           if (topR.length) {
             box.appendChild(el('h2', 'st-h', topR[0].nombre));
             const ul = el('ol', 'st-rank');
@@ -450,7 +450,7 @@
           }
           if (topR.length) box.appendChild(el('div', 'st-quirk', `🐒 Tu dupla oficial de ${yr}: ${num(topR[0].n)} ida y vuelta`));
         },
-        pngLines: () => ({ accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
+        pngLines: () => ({ bg: '/puente/monos-tribu.webp', accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
       });
     }
     // 5. Economía y CV Coins (conejo blanco místico con moneda 3D CV en el bosque de Oregon)
@@ -462,11 +462,11 @@
         : ahorro >= 40 ? `🏦 Perfil ahorrista: conservaste el ${ahorro}% de lo ganado`
         : `🪙 Tu mayor mina de oro en ${yr} fue: ${fuente}`;
       slides.push({
-        pal: 'pal-4', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
+        pal: 'pal-4', bg: '/puente/conejo-cvcoin.webp', vid: '/puente/conejo-cvcoin.mp4', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
         titulo: `Gané ${num(ra.monedasGanadas)} CV Coins en ${yr} (saldo: ${num(ra.monedasSaldo)})`,
         sub: `Fuente #1: ${fuente}.`,
         render(box) {
-          box.append(artEl('/puente/conejo-cvcoin.webp', 'CV Coins'), el('div', 'st-kicker', `ECONOMÍA & CV COINS ${yr}`), el('div', 'st-big', '+' + num(ra.monedasGanadas)));
+          box.append(el('div', 'st-kicker', `ECONOMÍA & CV COINS ${yr}`), el('div', 'st-big', '+' + num(ra.monedasGanadas)));
           const g = el('div', 'st-grid');
           const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
           st(num(ra.monedasSaldo || 0), 'saldo actual');
@@ -475,7 +475,7 @@
           st(num(ra.monedasMovs || 0), 'movimientos');
           box.append(g, el('div', 'st-quirk', datoEco));
         },
-        pngLines: () => ({ accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
+        pngLines: () => ({ bg: '/puente/conejo-cvcoin.webp', accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
       });
     }
     // 6. Tiempo en juegos de CV Chat (con la tapa oficial de tu juego #1)
@@ -484,11 +484,11 @@
       const winPct = ra.partidas ? Math.round((ra.ganadas / ra.partidas) * 100) : 0;
       const promPart = ra.partidas ? Math.max(1, Math.round((ra.minutosJuegos || 0) / ra.partidas)) : 0;
       slides.push({
-        pal: 'pal-2', kicker: `TUS JUEGOS EN ${yr}`,
+        pal: 'pal-2', bg: `/puente/tapas/${topJ.tapa}.jpg`, kicker: `TUS JUEGOS EN ${yr}`,
         titulo: `Pasé ${fmtMin(ra.minutosJuegos)} jugando en CV Chat · #1 ${topJ.nombre}`,
         sub: `${num(ra.partidas)} partidas (${winPct}% de victorias).`,
         render(box) {
-          box.append(artEl(`/puente/tapas/${topJ.tapa}.jpg`, topJ.nombre, true), el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
+          box.append(el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
           const ul = el('ol', 'st-rank');
           ra.juegos.slice(0, 3).forEach((j, i) => {
             const li = el('li');
@@ -497,7 +497,7 @@
           });
           box.append(ul, el('div', 'st-quirk', `🎮 ${winPct}% de victorias · ~${promPart} min por partida · 🔥 racha ${d.racha.mejor}d`));
         },
-        pngLines: () => ({ accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => ({ bg: `/puente/tapas/${topJ.tapa}.jpg`, accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
       });
     }
     // 7. Mensaje mas reaccionado (lagarto rojo overo místico estilo Magaiba en Oregon)
@@ -505,20 +505,20 @@
       const promReac = d.reacciones / Math.max(1, d.mensajes);
       const mult = promReac > 0 ? Math.max(2, Math.round(d.masReaccionado.n / promReac)) : d.masReaccionado.n;
       slides.push({
-        pal: 'pal-5', kicker: `TU MENSAJE MÁS REACCIONADO`,
+        pal: 'pal-5', bg: '/puente/lagarto-overo.webp', vid: '/puente/lagarto-overo.mp4', kicker: `TU MENSAJE MÁS REACCIONADO`,
         titulo: `Mi mensaje viral del ${yr}: ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
         sub: `${mult}× más reacciones que mi promedio.`,
         render(box) {
-          box.append(artEl('/puente/lagarto-overo.webp', 'Momento legendario'), el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
+          box.append(el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
             rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
             el('div', 'st-quirk', `🦎 ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal} (${mult}× tu promedio)`));
         },
-        pngLines: () => ({ accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
+        pngLines: () => ({ bg: '/puente/lagarto-overo.webp', accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
       });
     }
     // 8. Tarjeta resumen final
     slides.push({
-      pal: 'pal-6', kicker: `TU TARJETA ${yr}`,
+      pal: 'pal-6', bg: '/puente/bosque-oregon.webp', kicker: `TU TARJETA ${yr}`,
       titulo: `${num(d.mensajes)} mensajes, ${num(ra.diasActivos)} días activos · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
       sub: `Armá tu Resumen ${yr} en ${d.comunidad}.`,
       isSummary: true,
@@ -544,7 +544,7 @@
     const body = el('div', 'st-body');
     const tapL = el('button', 'st-tap-l'); tapL.type = 'button'; tapL.setAttribute('aria-label', 'Anterior');
     const tapR = el('button', 'st-tap-r'); tapR.type = 'button'; tapR.setAttribute('aria-label', 'Siguiente');
-    stage.append(bars, top, body, tapL, tapR);
+    const bgWrap = el('div', 'st-bg-wrap'); const bgImg = el('img', 'st-bg-img'); bgImg.alt = ''; const bgVid = el('video', 'st-bg-vid'); bgVid.muted = true; bgVid.loop = true; bgVid.playsInline = true; bgVid.autoplay = true; bgVid.hidden = true; bgVid.addEventListener('error', () => { bgVid.hidden = true; }); bgVid.addEventListener('canplay', () => { bgVid.hidden = false; bgVid.play().catch(() => {}); }); bgWrap.append(bgImg, bgVid); const scrim = el('div', 'st-scrim'); stage.append(bgWrap, scrim, bars, top, body, tapL, tapR);
 
     const DUR = 6500;
     let idx = 0, pausado = false, holding = false, tmr = null, rem = DUR, t0 = 0;
@@ -567,7 +567,7 @@
     };
     const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`);
 
-    const syncPausa = () => stage.classList.toggle('pausa', pausado || holding);
+    const bVid = el('button', 'st-sbtn vid', '🎬 Video'); bVid.type = 'button'; bVid.addEventListener('click', async () => { if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { share.note.textContent = 'Tu navegador no soporta exportar video: probá desde Chrome o Safari actualizado.'; return; } bVid.disabled = true; const origTxt = bVid.textContent; bVid.textContent = 'Armando video…'; share.note.textContent = 'Generando tu video 2026 (tarda unos segundos)…'; try { const blobs = []; for (let i = 0; i < slides.length; i++) { const sl = slides[i]; blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines()))); } const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b))); const VW = 540, VH = 960, vc = document.createElement('canvas'); vc.width = VW; vc.height = VH; const vx = vc.getContext('2d'); const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || ''; const ext = mime.includes('mp4') ? 'mp4' : 'webm'; const rec = new MediaRecorder(vc.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 2400000 } : undefined); const chunks = []; rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); }; const done = new Promise((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: mime || 'video/webm' })); }); rec.start(); const msPorSlide = 2100; for (let i = 0; i < imgs.length; i++) { const tIni = performance.now(); const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null; while (true) { const dt = performance.now() - tIni; if (dt >= msPorSlide) break; const p = dt / msPorSlide; const sc = 1 + p * 0.05; vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH); vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore(); if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); } await new Promise((r) => requestAnimationFrame(r)); } } rec.stop(); const vBlob = await done; imgs.forEach((im) => im.close && im.close()); const fname = `mi-${yr}-circulo-vicioso.${ext}`; const file = new File([vBlob], fname, { type: vBlob.type }); if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${yr} en ${d.comunidad}`, text: `Mirá mi #CVChat${yr} en ${d.comunidad} 🐰✨ Armá el tuyo en ${location.origin}/historia${yr}` }); share.note.textContent = '¡Video listo!'; return; } catch (e) { if (e && e.name === 'AbortError') { share.note.textContent = ''; return; } } } const a = el('a'); a.href = URL.createObjectURL(vBlob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); share.note.textContent = `¡Video descargado (${fname})!`; } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; } finally { bVid.disabled = false; bVid.textContent = origTxt; } }); share.row.appendChild(bVid); const syncPausa = () => stage.classList.toggle('pausa', pausado || holding);
     const frenar = () => {
       if (tmr) { clearTimeout(tmr); tmr = null; rem = Math.max(200, rem - (Date.now() - t0)); }
     };
@@ -584,7 +584,7 @@
       idx = Math.max(0, Math.min(slides.length - 1, n));
       rem = DUR;
       const s = slides[idx];
-      stage.className = 'st-stage ' + s.pal + ((pausado || holding) ? ' pausa' : '');
+      stage.className = 'st-stage ' + s.pal + (s.bg ? ' has-bg' : '') + ((pausado || holding) ? ' pausa' : ''); if (s.bg) { bgImg.src = s.bg; bgImg.hidden = false; } else { bgImg.hidden = true; } bgVid.hidden = true; if (s.vid) { bgVid.src = s.vid; bgVid.load(); } else { bgVid.removeAttribute('src'); }
       topLbl.textContent = `${String(d.comunidad).toUpperCase()} // ${yr} · ${idx + 1}/${slides.length}`;
       barEls.forEach((b, i) => {
         b.className = 'st-bar' + (i < idx ? ' done' : i === idx ? ' act' : '');
@@ -659,7 +659,7 @@
     const acc = spec.accent || '#ee2d6f';
     const g = x.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, '#0d0e14'); g.addColorStop(0.55, spec.colors[1]); g.addColorStop(1, '#0d0e14');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = g; x.fillRect(0, 0, W, H); if (spec.bg) { const bgI = await load(spec.bg); if (bgI) { const ir = bgI.width / bgI.height, cr = W / H; let dw = W, dh = H, dx = 0, dy = 0; if (ir > cr) { dw = H * ir; dx = (W - dw) / 2; } else { dh = W / ir; dy = (H - dh) / 2; } x.drawImage(bgI, dx, dy, dw, dh); const vg = x.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, 'rgba(8,9,14,.52)'); vg.addColorStop(0.45, 'rgba(8,9,14,.25)'); vg.addColorStop(1, 'rgba(8,9,14,.85)'); x.fillStyle = vg; x.fillRect(0, 0, W, H); } }
     x.strokeStyle = 'rgba(255,255,255,.045)'; x.lineWidth = 2;
     for (let gx = 0; gx < W; gx += 54) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
     for (let gy = 0; gy < H; gy += 54) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
