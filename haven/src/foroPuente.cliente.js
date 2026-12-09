@@ -162,7 +162,10 @@
       await conectar();
       socket.emit('enter-channel', { code: canal });
       return new Promise((ok, mal) => {
-        const fin = () => { clearTimeout(t); quitar(escuchas.mod, onMod); quitar(escuchas.error, onErr); };
+        // (hasta el 9/12/2026 llamaba a una funcion "quitar" que no existe: el voto se hacia pero la respuesta nunca
+        // volvia a la pagina; ahora con lo que devuelve escuchar())
+        let sacarMod = null, sacarErr = null;
+        const fin = () => { clearTimeout(t); if (sacarMod) sacarMod(); if (sacarErr) sacarErr(); };
         const t = setTimeout(() => { fin(); mal(new Error('El servidor no contestó.')); }, 15000);
         const onErr = (e) => { fin(); mal(new Error(String(e || 'No se pudo votar.'))); };
         const onMod = ({ evento, datos }) => {
@@ -176,7 +179,7 @@
           }
           ok({ votos, total: Number(datos.totalVotes) || 0, mios });
         };
-        escuchas.mod.push(onMod); escuchas.error.push(onErr);
+        sacarMod = escuchar('mod', onMod); sacarErr = escuchar('error', onErr);
         socket.emit(m.quitar ? 'unvote-poll' : 'vote-poll', { messageId: tema, optionIndex: opcion });
       });
     },

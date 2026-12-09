@@ -3507,9 +3507,15 @@ setInterval(() => {
 // Auto-detects system RAM so Raspberry Pi (1-4 GB) gets a lower
 // threshold than a 32 GB desktop.  Fallback: 350 MB.
 const MEM_WARN_MB = (() => {
+  // CV Chat: con el puente, los juegos y las miniaturas, ~500 MB es lo normal en el servidor (24 GB) y el aviso de
+  // "mucha memoria" les llegaba a los administradores sin que pasara nada (el dueño, 9/12/2026). En una maquina de 8 GB
+  // o mas avisa desde 1200 MB (lo que si seria raro); CV_MEMORIA_AVISO_MB lo cambia
+  const elegido = Number(process.env.CV_MEMORIA_AVISO_MB);
+  if (Number.isFinite(elegido) && elegido >= 150) return Math.round(elegido);
   try {
     const os = require('os');
     const totalMB = Math.round(os.totalmem() / 1048576);
+    if (totalMB >= 8192) return 1200;
     // Warn at ~40% of total RAM (aggressive for low-RAM devices)
     const threshold = Math.round(totalMB * 0.4);
     // Clamp between 150 MB (Pi Zero) and 500 MB (big box)

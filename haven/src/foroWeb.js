@@ -1696,6 +1696,17 @@ function router() {
           AND message_id IN (${ph(resps)})`).all(yo.id, ...resps).map((x) => x.message_id) : []);
         for (const id of resps) { const m = reacciones.get(id); out.respuestas[id] = { n: (m && m.get('👍')) || 0, mio: mias.has(id) }; }
       }
+      // Las encuestas de esos temas: los votos al dia (la pagina se guarda un minuto) y los propios, marcados (la pagina es
+      // igual para todos: sin esto, al volver no se veia que opcion se habia votado)
+      out.encuestas = {};
+      if (temas.length) {
+        for (const t of base.prepare(`SELECT id, poll_data FROM messages WHERE id IN (${ph(temas)}) AND poll_data IS NOT NULL`).all(...temas)) {
+          const e = encuestaDe(base, t);
+          if (!e) continue;
+          const propios = yo ? base.prepare('SELECT option_index FROM poll_votes WHERE message_id = ? AND user_id = ?').all(t.id, yo.id).map((x) => x.option_index) : [];
+          out.encuestas[t.id] = { votos: e.opciones.map((o) => o.votos), total: e.total, mios: propios };
+        }
+      }
       res.json(out);
     } catch (err) { console.warn('[foro web] mios:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
   });

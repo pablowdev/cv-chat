@@ -878,6 +878,8 @@
         };
         for (const [id, x] of Object.entries(d.temas || {})) poner('t' + id, `[data-megusta="${Number(id)}"]`, x);
         for (const [id, x] of Object.entries(d.respuestas || {})) poner('r' + id, `[data-reaccion="${Number(id)}"]`, x);
+        // (las encuestas: los votos al dia y las opciones propias marcadas)
+        for (const [id, x] of Object.entries(d.encuestas || {})) for (const box of en(`.encuesta[data-encuesta="${Number(id)}"]`)) pintarEncuesta(box, x.votos, x.total, x.mios);
       });
   }
   window.addEventListener('pageshow', (e) => { if (e.persisted && yo && yo.conectado) { tocados.clear(); marcarMios(); } });
@@ -1999,6 +2001,19 @@
   // ── Las encuestas de un tema (foroWeb.js: cada opcion es un boton): votar o sacar el voto por la pagina puente. (Hasta
   // el 9/12/2026 decia $(...) en vez de $$(...): tiraba un error en todas las paginas del foro y cortaba lo que venia despues,
   // como "Crear publicación" desde otra pagina y "Pasarlo al foro") ──
+  // Los votos de una encuesta en pantalla: las barras, los numeros, el total y las opciones propias marcadas
+  function pintarEncuesta(box, votos, total, propios) {
+    const multi = box.dataset.multi === '1', tot = Number(total) || 0;
+    for (const x of $$('button.opcion[data-op]', box)) {
+      const i = Number(x.dataset.op), n = Number((votos || {})[i] || 0), pct = tot ? Math.round((n / tot) * 100) : 0;
+      const bar = $('.barra-opcion', x), vt = $('.opcion-votos', x);
+      if (bar) bar.style.width = pct + '%';
+      if (vt) vt.textContent = `${num(n)} (${pct}%)`;
+      x.classList.toggle('votada', Array.isArray(propios) && propios.includes(i));
+    }
+    const pie = $('.encuesta-total', box);
+    if (pie) pie.textContent = `${num(tot)} ${tot === 1 ? 'voto' : 'votos'}${multi ? ' · varias opciones' : ''}`;
+  }
   function encuestas() {
     for (const box of $$('.encuesta[data-encuesta]')) {
       if (box.__encuesta) continue; // (una sola vez por encuesta, tambien en las paginas que vuelven con "atras")
@@ -2006,8 +2021,6 @@
       const tema = Number(box.dataset.encuesta), canal = box.dataset.canal;
       if (!tema || !canal) continue;
       const botones = $$('button.opcion[data-op]', box);
-      const pie = $('.encuesta-total', box);
-      const multi = box.dataset.multi === '1';
       for (const b of botones) {
         b.addEventListener('click', () => {
           conYo(async (y) => {
@@ -2017,14 +2030,7 @@
             try {
               const r = await pedir('votarEncuesta', { tema, canal, opcion: op, quitar });
               const tot = r.total || Object.values(r.votos || {}).reduce((a, n) => a + Number(n || 0), 0);
-              botones.forEach((x) => {
-                const i = Number(x.dataset.op), n = Number((r.votos || {})[i] || 0), pct = tot ? Math.round((n / tot) * 100) : 0;
-                const bar = $('.barra-opcion', x), vt = $('.opcion-votos', x);
-                if (bar) bar.style.width = pct + '%';
-                if (vt) vt.textContent = `${num(n)} (${pct}%)`;
-                x.classList.toggle('votada', Array.isArray(r.mios) && r.mios.includes(i));
-              });
-              if (pie) pie.textContent = `${num(tot)} ${tot === 1 ? 'voto' : 'votos'}${multi ? ' · varias opciones' : ''}`;
+              pintarEncuesta(box, r.votos, tot, r.mios);
             } catch (err) {
               if (sinSesion(err)) irAEntrar(); else aviso(enCastellano(err.message));
             } finally { botones.forEach((x) => { x.disabled = false; }); }
