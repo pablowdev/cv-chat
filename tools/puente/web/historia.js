@@ -300,28 +300,44 @@
         if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace corto copiado con vista previa!'); }
         else say(up.url);
       });
+      const bajarVid = (v) => {
+        const a = el('a'); a.href = v.dlUrl || URL.createObjectURL(v.blob); a.download = v.fname;
+        document.body.appendChild(a); a.click(); a.remove();
+      };
       addIt('#000000', ICO_COMP.x, 'Compartir en X', async () => {
-          const meta = getMeta();
-        const link = meta.link || location.href;
-          if (getVideo) {
-          say('Armando tu video HD con música para X…');
+        const meta = getMeta(), link = meta.link || location.href;
+        if (getVideo) {
+          if (!getVideo.listo()) say('Terminando de preparar tu video HD…');
           const v = await getVideo();
           say('');
-          const vFile = new File([v.blob], v.fname, { type: v.blob.type });
-          if (navigator.share && navigator.canShare && navigator.canShare({ files: [vFile] })) {
-            try { await navigator.share({ files: [vFile], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
+            try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }
           }
-          const a = el('a'); a.href = URL.createObjectURL(v.blob); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
-          say('Video HD descargado: adjuntalo en X.');
+          bajarVid(v);
+          say('Video HD guardado: adjuntalo en X.');
           window.open(`https://x.com/intent/post?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(link)}`, '_blank', 'noopener,noreferrer');
           return;
         }
         const { up } = await conLink();
         window.open(`https://x.com/intent/post?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(up.url)}`, '_blank', 'noopener,noreferrer');
-          });
+      });
       addIt('#25d366', ICO_COMP.wa, 'WhatsApp', async () => {
-        const blob = await getBlob(), meta = getMeta();
+        const meta = getMeta(), link = meta.link || location.href;
+        if (getVideo) {
+          if (!getVideo.listo()) say('Terminando de preparar tu video HD…');
+          const v = await getVideo();
+          say('');
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
+            try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
+            catch (e) { if (e && e.name === 'AbortError') return; }
+          }
+          bajarVid(v);
+          say('Video HD guardado: adjuntalo en WhatsApp.');
+          window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + link)}`, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        const blob = await getBlob();
         const file = new File([blob], nombreFn(), { type: 'image/png' });
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
           try { await navigator.share({ files: [file], title: meta.titulo, text: meta.waTexto || meta.texto }); return; }
@@ -584,36 +600,40 @@
       waTexto: `${textoShare} ${linkShare}`,
       link: linkShare,
     });
-    let videoCache = null;
-    const generarVideoHistoria = async () => {
-      if (videoCache) return videoCache;
-      if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) throw new Error('Sin MediaRecorder');
-      const blobs = [];
-      for (let i = 0; i < slides.length; i++) {
-        const sl = slides[i];
-        blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines())));
-      }
-      const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b)));
-      const VW = 720, VH = 1280, vc = document.createElement('canvas');
-      vc.width = VW; vc.height = VH;
-      const vx = vc.getContext('2d');
-      let actx = null, srcNode = null, audioTracks = [];
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const resp = await fetch('/puente/historia-musica.mp3?v=1');
-          if (resp.ok) {
-            actx = new AudioCtx();
-            const abuf = await actx.decodeAudioData(await resp.arrayBuffer());
-            srcNode = actx.createBufferSource();
-            srcNode.buffer = abuf;
-            srcNode.loop = true;
-            const dest = actx.createMediaStreamDestination();
-            srcNode.connect(dest);
-            audioTracks = dest.stream.getAudioTracks();
-          }
+    let videoCache = null, videoProm = null, cancelado = false;
+    const generarVideoHistoria = () => {
+      if (videoCache) return Promise.resolve(videoCache);
+      if (videoProm) return videoProm;
+      videoProm = (async () => {
+        if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) throw new Error('Sin MediaRecorder');
+        const blobs = [];
+        for (let i = 0; i < slides.length; i++) {
+          if (cancelado) throw new Error('cancelado');
+          const sl = slides[i];
+          blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines())));
         }
-      } catch { /* sin pista de audio: sigue con video HD */ }
+        const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b)));
+        const VW = 720, VH = 1280, vc = document.createElement('canvas');
+        vc.width = VW; vc.height = VH;
+        const vx = vc.getContext('2d');
+        let actx = null, srcNode = null, audioTracks = [];
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const resp = await fetch('/puente/historia-musica.mp3?v=1');
+            if (resp.ok) {
+              actx = new AudioCtx();
+              if (actx.state === 'suspended') await actx.resume().catch(() => {});
+              const abuf = await actx.decodeAudioData(await resp.arrayBuffer());
+              srcNode = actx.createBufferSource();
+              srcNode.buffer = abuf;
+              srcNode.loop = true;
+              const dest = actx.createMediaStreamDestination();
+              srcNode.connect(dest);
+              audioTracks = dest.stream.getAudioTracks();
+            }
+          }
+        } catch { /* sin pista de audio: sigue con video HD */ }
       const mime = [
         'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
         'video/mp4;codecs=avc1,mp4a.40.2',
@@ -632,46 +652,62 @@
       try {
         if (srcNode) srcNode.start(0);
         rec.start();
-        const msPorSlide = 2400;
-        for (let i = 0; i < imgs.length; i++) {
-          const tIni = performance.now();
-          const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null;
-          while (true) {
-            const dt = performance.now() - tIni;
-            if (dt >= msPorSlide) break;
-            const p = dt / msPorSlide, sc = 1 + p * 0.05;
-            vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH);
-            vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore();
-            if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); }
-            await new Promise((r) => requestAnimationFrame(r));
+        const msPorSlide = 2000;
+          for (let i = 0; i < imgs.length; i++) {
+            if (cancelado) break;
+            const tIni = performance.now();
+            const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null;
+            while (!cancelado) {
+              const dt = performance.now() - tIni;
+              if (dt >= msPorSlide) break;
+              const p = dt / msPorSlide, sc = 1 + p * 0.05;
+              vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH);
+              vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore();
+              if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); }
+              await new Promise((r) => requestAnimationFrame(r));
+            }
           }
+          rec.stop();
+          const vBlob = await done;
+          if (cancelado) throw new Error('cancelado');
+          const fname = `mi-${yr}-circulo-vicioso.${ext}`;
+          const file = new File([vBlob], fname, { type: vBlob.type });
+          let dlUrl = '';
+          try {
+            const up = await fetch('/puente/api/logros/video', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + token, 'Content-Type': vBlob.type || (ext === 'mp4' ? 'video/mp4' : 'video/webm') },
+              body: vBlob,
+            });
+            const uj = await up.json();
+            if (up.ok && uj.dlUrl) dlUrl = uj.dlUrl;
+          } catch { /* fallback a blob */ }
+          videoCache = { blob: vBlob, file, fname, dlUrl };
+          return videoCache;
+        } finally {
+          try { if (srcNode) srcNode.stop(); } catch { /* ya parado */ }
+          try { if (actx) await actx.close(); } catch { /* cerrado */ }
+          imgs.forEach((im) => im.close && im.close());
         }
-        rec.stop();
-        const vBlob = await done;
-        videoCache = { blob: vBlob, fname: `mi-${yr}-circulo-vicioso.${ext}` };
-        return videoCache;
-      } finally {
-        try { if (srcNode) srcNode.stop(); } catch { /* ya parado */ }
-        try { if (actx) await actx.close(); } catch { /* cerrado */ }
-        imgs.forEach((im) => im.close && im.close());
-      }
+      })().catch((err) => { videoProm = null; throw err; });
+      return videoProm;
     };
+    generarVideoHistoria.listo = () => !!videoCache;
     const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`, generarVideoHistoria);
 
     const bVid = el('button', 'st-sbtn vid', '🎬 Video'); bVid.type = 'button';
     bVid.addEventListener('click', async () => {
       if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { share.note.textContent = 'Tu navegador no soporta exportar video: probá desde Chrome o Safari actualizado.'; return; }
-      bVid.disabled = true; const origTxt = bVid.textContent; bVid.textContent = 'Armando video…';
-      share.note.textContent = 'Generando tu video HD con música (tarda unos segundos)…';
+      bVid.disabled = true; const origTxt = bVid.textContent;
+      if (!videoCache) { bVid.textContent = 'Preparando…'; share.note.textContent = 'Terminando de armar tu video HD con música…'; }
       try {
         const v = await generarVideoHistoria();
-        const file = new File([v.blob], v.fname, { type: v.blob.type });
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: textoShare, text: `${textoShare} ${linkShare}` }); share.note.textContent = '¡Video HD listo!'; return; }
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
+          try { await navigator.share({ files: [v.file], title: textoShare, text: `${textoShare} ${linkShare}` }); share.note.textContent = '¡Video HD listo!'; return; }
           catch (e) { if (e && e.name === 'AbortError') { share.note.textContent = ''; return; } }
         }
-        const a = el('a'); a.href = URL.createObjectURL(v.blob); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
-        share.note.textContent = `¡Video HD descargado (${v.fname})!`;
+        const a = el('a'); a.href = v.dlUrl || URL.createObjectURL(v.blob); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
+        share.note.textContent = `¡Video HD guardado (${v.fname})!`;
       } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; }
       finally { bVid.disabled = false; bVid.textContent = origTxt; }
     });
@@ -771,6 +807,7 @@
     const unlockAudio = () => { if (!silenciado && audioBloqueado && !pausado && !holding) { audioBloqueado = false; syncAudio(); } };
     stage.addEventListener('pointerdown', unlockAudio, { passive: true });
     stopStory = () => {
+      cancelado = true;
       clearTimeout(tmr);
       bgm.pause(); bgm.currentTime = 0;
       document.removeEventListener('keydown', onKey);
@@ -784,6 +821,7 @@
     main.appendChild(wrap);
     syncAudio();
     go(0);
+    setTimeout(() => { if (!cancelado) generarVideoHistoria().catch(() => {}); }, 800);
   }
 
   async function drawSlideCard(d, spec) {
