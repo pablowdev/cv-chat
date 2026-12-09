@@ -276,12 +276,20 @@
       const fondo = el('div', 'mc-fondo');
       const hoja = el('div', 'mc-hoja'); hoja.setAttribute('role', 'menu');
       const cerrar = () => fondo.remove();
-      fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
+      const busy = el('div', 'mc-busy'); busy.hidden = true;
+      const busyTxt = el('span', null, '');
+      busy.append(el('i', 'mc-spin'), busyTxt);
+      const setBusy = (msg) => {
+        if (msg) { busyTxt.textContent = msg; busy.hidden = false; }
+        else { busy.hidden = true; }
+      };
+      fondo.addEventListener('click', (e) => { if (e.target === fondo && busy.hidden) cerrar(); });
       const conLink = async () => {
+        setBusy('Preparando enlace con tarjeta…');
         say('Preparando enlace con tarjeta…');
         const blob = await getBlob(), meta = getMeta();
         const up = await subirTarjeta(blob, meta.titulo, meta.texto);
-        say('');
+        say(''); setBusy('');
         return { blob, meta, up };
       };
       const addIt = (bg, ico, label, fn) => {
@@ -292,18 +300,18 @@
           b.disabled = true;
           try { await fn(); cerrar(); }
           catch { say('No se pudo compartir: probá con "Descargar imagen".'); }
-          finally { b.disabled = false; }
+          finally { b.disabled = false; setBusy(''); }
         });
         hoja.appendChild(b);
       };
      if (getVideo) {
        addIt('#ee2d6f', ICO_COMP.cv, 'Compartir en #cosas (CV Chat)', async () => {
          const meta = getMeta();
-        if (!getVideo.listo()) say('Terminando de preparar tu video HD para #cosas…');
-        else say('Publicando tu video en #cosas…');
+        setBusy(getVideo.listo() ? 'Publicando tu video en #cosas…' : 'Preparando tu video HD para #cosas…');
         const v = await getVideo();
         let vidId = v.id, vExt = v.ext || (v.fname.endsWith('.webm') ? 'webm' : 'mp4');
         if (!vidId) {
+          setBusy('Subiendo tu video HD a CV Chat…');
           const up = await fetch('/puente/api/logros/video', {
             method: 'POST',
             headers: { Authorization: 'Bearer ' + token, 'Content-Type': v.file.type || 'video/mp4' },
@@ -313,6 +321,7 @@
           if (!up.ok || !uj.id) throw new Error(uj.error || 'No se pudo subir el video');
           vidId = uj.id; vExt = uj.ext || vExt; v.id = vidId; v.ext = vExt;
         }
+         setBusy('Publicando en #cosas…');
         const r = await fetch('/puente/api/logros/publicar-chat', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -320,7 +329,12 @@
         });
         const j = await r.json();
         if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo publicar en #cosas');
-        say('¡Listo! Tu historia con video ya se publicó en #cosas 🎉');
+        setBusy('¡Publicado! Llevándote a #cosas…');
+         if (typeof stopStory === 'function') stopStory();
+         if (j.url) {
+           if (EMBED) tell({ accion: 'abrir', url: location.origin + j.url });
+           else location.href = j.url;
+         }
       });
      }
       addIt('#2f3136', ICO_COMP.link, 'Copiar enlace', async () => {
@@ -336,8 +350,9 @@
         const meta = getMeta(), link = meta.link || location.href;
         if (getVideo) {
           if (!getVideo.listo()) say('Terminando de preparar tu video HD…');
+          setBusy(getVideo.listo() ? 'Preparando descarga de tu video HD…' : 'Preparando y descargando tu video HD…');
           const v = await getVideo();
-          say('');
+          say(''); setBusy('');
           if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
             try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }
@@ -353,9 +368,9 @@
       addIt('#25d366', ICO_COMP.wa, 'WhatsApp', async () => {
         const meta = getMeta(), link = meta.link || location.href;
         if (getVideo) {
-          if (!getVideo.listo()) say('Terminando de preparar tu video HD…');
+          if (!getVideo.listo()) say('Terminando de preparar tu video HD…'); setBusy(getVideo.listo() ? 'Preparando descarga de tu video HD…' : 'Preparando y descargando tu video HD…');
           const v = await getVideo();
-          say('');
+          say(''); setBusy('');
           if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
             try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }
@@ -399,6 +414,7 @@
           try { await navigator.share({ title: meta.titulo, text: meta.texto, url: up.url }); } catch { /* cancelado */ }
         });
       }
+      hoja.appendChild(busy);
       fondo.appendChild(hoja);
       document.body.appendChild(fondo);
     };
@@ -826,7 +842,9 @@
     bVid.addEventListener('click', async () => {
       if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { share.note.textContent = 'Tu navegador no soporta exportar video: probá desde Chrome o Safari actualizado.'; return; }
       bVid.disabled = true; const origTxt = bVid.textContent;
-      if (!videoCache) { bVid.textContent = 'Preparando…'; share.note.textContent = 'Terminando de armar tu video HD con música…'; }
+      bVid.textContent = videoCache ? 'Descargando…' : 'Preparando…';
+      share.note.classList.add('busy');
+      share.note.innerHTML = '<i class="mc-spin sm"></i><span>' + (videoCache ? 'Descargando tu video HD…' : 'Preparando y descargando tu video HD con música…') + '</span>';
       try {
         const v = await generarVideoHistoria();
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [v.file] })) {
@@ -836,7 +854,7 @@
         const a = el('a'); a.href = v.dlUrl || URL.createObjectURL(v.blob); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
         share.note.textContent = `¡Video HD guardado (${v.fname})!`;
       } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; }
-      finally { bVid.disabled = false; bVid.textContent = origTxt; }
+      finally { share.note.classList.remove('busy'); bVid.disabled = false; bVid.textContent = origTxt; }
     });
     share.row.appendChild(bVid);
       const syncAudio = () => {
