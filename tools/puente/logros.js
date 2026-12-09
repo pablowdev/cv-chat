@@ -867,7 +867,7 @@ async function handle(req, res, p, u, h) {
     const id = crypto.randomBytes(5).toString('hex');
     fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
-    return h.json(res, 200, { ok: true, id, ext,, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
+    return h.json(res, 200, { ok: true, id, ext, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
   }
   if (p === '/puente/api/logros/publicar-chat' && req.method === 'POST') {
     const user = h.sessionUser(req);
