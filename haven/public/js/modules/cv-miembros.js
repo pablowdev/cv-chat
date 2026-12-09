@@ -839,7 +839,7 @@ cvTemprano('miembros', function () {
       listo.disabled = true;
       fetch('/puente/api/admin/pendientes/denuncia', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: it.id }) })
         .then(r => (r.ok ? cargarPendientes() : Promise.reject(r.status)))
-        .catch(() => { listo.disabled = false; alert('No se pudo. Probá de nuevo.'); });
+        .catch(() => { listo.disabled = false; listo.textContent = 'No se pudo: tocá de nuevo'; });
     });
     ops.appendChild(listo);
     f.appendChild(ops);
