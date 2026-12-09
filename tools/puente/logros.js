@@ -57,6 +57,7 @@ function setup(ctx) {
     db.prepare('INSERT OR IGNORE INTO puente_recuerdos (dia, message_id, at) VALUES (?, NULL, ?)').run(dayOf(Date.now()), Date.now());
   }
   setTimeout(() => { try { updateDays(); } catch (err) { warn('logros: dias:', err.message); } }, 30 * 1000);
+  setTimeout(() => { anunciarHistoria2026().catch(err => warn('logros: anuncio 2026:', err.message)); }, 25 * 1000).unref();
   setInterval(() => { try { updateDays(); } catch (err) { warn('logros: dias:', err.message); } }, 2 * 60 * 1000);
   setInterval(() => { maybePostSummary().catch(err => warn('logros: resumen:', err.message)); }, 10 * 60 * 1000);
   setInterval(() => { maybePostMemory().catch(err => warn('logros: recuerdo:', err.message)); }, 10 * 60 * 1000);
@@ -77,6 +78,35 @@ function setup(ctx) {
     }
   }, 30 * 1000).unref();
 }
+
+// Aviso único (campanita + push) a todos los usuarios reales para que vean su Historia 2026
+async function anunciarHistoria2026() {
+  const clave = 'puente_anuncio_historia_2026';
+  if (db.prepare('SELECT 1 FROM server_settings WHERE key = ?').get(clave)) return;
+  db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run(clave, String(Date.now()));
+  const campana = require('./campana.js');
+  const avisos = require('./avisos.js');
+  const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
+  const urlWeb = `${base}/historia2026`;
+  const titulo = '✨ ¡Ya está lista tu Historia 2026!';
+  const cuerpo = 'Mirá tu año en Círculo Vicioso: mensajes, canales top, CV Coins, juegos y compartilo en redes.';
+  const usuarios = db.prepare("SELECT id FROM users WHERE COALESCE(is_guest, 0) = 0 AND username != 'discord-historial'").all();
+  let camp = 0, push = 0;
+  for (let i = 0; i < usuarios.length; i++) {
+    const uid = usuarios[i].id;
+    try {
+      campana.registrar(uid, { origen: 'chat', titulo, texto: cuerpo, url: urlWeb, clave: 'historia-2026' });
+      camp++;
+    } catch (err) { warn('logros: campana 2026:', err.message); }
+    try {
+      avisos.avisarUsuario(uid, { title: titulo, body: 'Mirá tu resumen del año en Círculo Vicioso y compartilo en redes.', url: '/historia2026', tag: 'historia-2026' });
+      push++;
+    } catch (err) { warn('logros: push 2026:', err.message); }
+    if ((i + 1) % 20 === 0) await new Promise(r => setTimeout(r, 250));
+  }
+  log(`logros: anuncio Historia 2026 enviado (campana=${camp}, push=${push}, total=${usuarios.length})`);
+}
+
 
 // ── Fechas ───────────────────────────────────────────────────────────────
 const parseTs = s => Date.parse(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z'));
