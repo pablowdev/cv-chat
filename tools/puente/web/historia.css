@@ -137,7 +137,7 @@ html.embebida .volver { font-size: 15px; }
 /* Menú compartir estilo foro (hoja inferior oscura con logos circulares) */
 .mc-fondo { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .58); display: flex; align-items: flex-end; justify-content: center; padding: 12px; animation: mc-fade .16s ease; }
 @keyframes mc-fade { from { opacity: 0; } to { opacity: 1; } }
-.mc-hoja { width: 100%; max-width: 420px; background: #1e1f22; border: 1px solid #34353b; border-radius: 18px; padding: 8px 0; box-shadow: 0 20px 55px rgba(0, 0, 0, .65); animation: mc-up .18s ease; }
+.mc-hoja { width: 100%; max-width: 420px; background: #1e1f22; border: 1px solid #34353b; border-radius: 18px; padding: 8px 0; box-shadow: 0 20px 55px rgba(0, 0, 0, .65); animation: mc-up .18s ease; position: relative; overflow: hidden; }
 @keyframes mc-up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 .mc-it { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: transparent; color: #f2f3f5; font: inherit; font-size: 15.5px; font-weight: 600; padding: 11px 18px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mc-it:hover, .mc-it:active { background: rgba(255, 255, 255, .07); }
@@ -170,3 +170,9 @@ html.embebida .volver { font-size: 15px; }
 .st-stage.has-bg .st-quirk { background: rgba(14,15,22,.76); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .st-stage.has-bg .st-h, .st-stage.has-bg .st-big, .st-stage.has-bg .st-kicker, .st-stage.has-bg .st-sub { text-shadow: 0 2px 14px rgba(0,0,0,.85); }
 .st-sbtn.vid { background: linear-gradient(135deg, #7c3aed, #ee2d6f); }
+.mc-busy { position: absolute; inset: 0; z-index: 5; background: rgba(20, 21, 26, .92); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #f2f3f5; font-size: 14.5px; font-weight: 700; }
+.mc-busy[hidden] { display: none; }
+.mc-spin { display: inline-block; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .18); border-top-color: #ee2d6f; border-right-color: #c084fc; animation: mc-rot .75s linear infinite; flex-shrink: 0; }
+.mc-spin.sm { width: 15px; height: 15px; border-width: 2.2px; vertical-align: -3px; margin-right: 7px; }
+@keyframes mc-rot { to { transform: rotate(360deg); } }
+.st-note.busy { display: inline-flex; align-items: center; justify-content: center; color: #f7c96e; font-weight: 700; }
