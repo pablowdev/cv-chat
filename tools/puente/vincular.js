@@ -1692,7 +1692,7 @@ async function handle(req, res) {
     if (r !== false) return;
   }
   if (p.startsWith('/puente/api/logros/') || p === '/historia2026' || p.startsWith('/h/')) {
-    const r = await require('./logros.js').handle(req, res, p, u, { sessionUser, json });
+    const r = await require('./logros.js').handle(req, res, p, u, { sessionUser, json, io });
     if (r !== false) return;
   }
 
