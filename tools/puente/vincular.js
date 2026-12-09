@@ -764,7 +764,7 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
-  const arteHist = (req.method === 'GET' || req.method === 'HEAD') && /^\/puente\/(conejo-cvcoin|monos-tribu|lagarto-overo|bosque-oregon|ingeniero)\.(webp|mp4)$/.exec(p);
+  const arteHist = (req.method === 'GET' || req.method === 'HEAD') && /^\/puente\/(conejo-cvcoin|monos-tribu|lagarto-overo|bosque-oregon|ingeniero|canales-mono)\.(webp|mp4)$/.exec(p);
     if (arteHist) {
       const file = path.join(STATIC, arteHist[1] + '.' + arteHist[2]);
     if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin arte');
