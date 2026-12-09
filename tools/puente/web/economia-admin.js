@@ -6,6 +6,7 @@
      Tocando un nombre se ven solo los de esa cuenta.
    - Saldos: el de cada cuenta, con buscador, filtros (CV Club, los que no cierran) y orden.
    - Por origen: de dónde salen y en qué se gastan, en 24 horas, 7 días, 30 días o desde el principio.
+   - Artículos: los del foro para aprobar. Regulador: cuánto paga cada lugar, cómo está y lo que decidió (regulador.js).
    Lo que se está mirando (la parte, los filtros, cuánto se muestra, lo desplegado y por dónde iba la página en cada
    parte) queda guardado en la pestaña del navegador: al volver está igual. Se actualiza sola cada 30 segundos mientras
    se ve, sin mover la página (lo nuevo no empuja lo que se está leyendo) ni borrar lo que se está escribiendo.
@@ -67,12 +68,12 @@
   })();
   function guardar() { try { sessionStorage.setItem(CLAVE, JSON.stringify(vista)); } catch (e) { /* sin almacenamiento */ } }
 
-  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen'], ['articulos', 'Artículos']];
+  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen'], ['articulos', 'Artículos'], ['regulador', 'Regulador']];
   function esTab(k) { return TABS.some(function (x) { return x[0] === k; }); }
   if (!esTab(vista.tab)) vista.tab = 'resumen';
 
   // ── Los datos: el resumen (siempre: tiene lo pendiente de las pestañas) y el de la parte que se mira ──
-  var datos = { res: null, mov: null, sal: null, ori: null, art: null };
+  var datos = { res: null, mov: null, sal: null, ori: null, art: null, reg: null };
   var cuando = 0, intento = 0, fallo = '', cargando = false, nMov = 0, nOri = 0;
   function pedir(ruta) {
     return fetch(ruta, { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' })
@@ -91,9 +92,10 @@
     if (k === 'saldos') return pedir(API + '/saldos').then(function (d) { datos.sal = d; });
     if (k === 'origen') { var s2 = ++nOri; return pedir(API + '/origen?periodo=' + encodeURIComponent(vista.ori.periodo)).then(function (d) { if (s2 === nOri) datos.ori = d; }); }
     if (k === 'articulos') return pedir(ART).then(function (d) { datos.art = d; });
+    if (k === 'regulador') return pedir(API + '/regulador').then(function (d) { datos.reg = d; });
     return Promise.resolve();
   }
-  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : k === 'articulos' ? !!datos.art : !!datos.ori; }
+  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : k === 'articulos' ? !!datos.art : k === 'regulador' ? !!datos.reg : !!datos.ori; }
   function mensajeDe(e) { return e === 403 ? 'Solo para administradores.' : e === 401 ? 'Se cerró tu sesión: volvé a entrar.' : 'No se pudo actualizar.'; }
   // aMano: lo pidio quien mira (el boton Actualizar): se pinta aunque este en un campo
   function cargar(aMano) {
@@ -668,7 +670,71 @@
     return frag;
   }
 
-  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen, articulos: parteArticulos };
+  // ═════════ Regulador (regulador.js): cuánto paga cada lugar, cómo está hoy, lo que decidió cada lunes y el interruptor ═════════
+  var LUGARES_REG = ['chat', 'juegos', 'capa2', 'hotel', 'foro', 'mercado'];
+  var ESTADOS_REG = { mirando: ['Mirando', ''], ajustando: ['Ajustando', 'club'], apagado: ['Apagado', 'rojo'] };
+  function fechaCorta(ms) { var d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1); }
+  function postReg(modo, b) {
+    b.disabled = true;
+    fetch(API + '/regulador', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ modo: modo }), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { return r.ok ? x : Promise.reject((x && x.error) || 'No se pudo.'); }); })
+      .then(function (x) { datos.reg = x; pintar(true); }, function (e) { b.disabled = false; b.textContent = String(e).slice(0, 60); });
+  }
+  function parteRegulador() {
+    var d = datos.reg, frag = document.createDocumentFragment();
+    var est = d ? (ESTADOS_REG[d.efectivo] || ESTADOS_REG.apagado) : null;
+    var s = seccion('Regulador', d ? (d.efectivo === 'mirando' ? 'Ajusta desde el ' + fechaCorta(d.ajustaDesde) : d.efectivo === 'ajustando' ? 'Decide cada lunes' : 'Todo se paga al 100%') : '');
+    frag.appendChild(s);
+    if (!d) { s.appendChild(el('p', 'c2-sin', 'Cargando…')); return frag; }
+    var R = d.reglas;
+    var cab = el('div', 'ec-l1 er-cab');
+    cab.appendChild(el('span', 'ec-chip ' + est[1], est[0]));
+    cab.appendChild(boton(d.modo === 'apagado' ? 'Prender' : 'Apagar', 'c2-btn', function (e) { postReg(d.modo === 'apagado' ? 'prendido' : 'apagado', e.currentTarget); },
+      d.modo === 'apagado' ? 'Vuelve a mirar y a ajustar solo, cada lunes' : 'Todo se paga al 100% hasta que lo vuelvas a prender'));
+    s.appendChild(cab);
+    s.appendChild(el('p', 'ea-nota', 'Cada lunes mira las últimas ' + R.semanas + ' semanas (sin bienvenidas, primeros pasos, conversiones ni correcciones). Está sano si el total crece ' +
+      R.creceMax + '% por semana o menos, o si se gasta al menos el ' + R.gastoMin + '% de lo que se crea. Si no está sano, lo que paga el lugar que más crea (de los que hacen más de un cuarto) baja ' +
+      Math.round(R.paso * 100) + '%, nunca por debajo del ' + Math.round(R.piso * 100) + '%; dos semanas sanas seguidas, lo que está abajo sube ' + Math.round(R.paso * 100) + '%. ' +
+      'Nunca toca precios, saldos ni lo ya ganado, ni bienvenidas, premios, devoluciones, regalías o ventas de Capa 2. Las primeras ' + (R.mirandoDias / 7) + ' semanas solo mira y anota lo que haría.'));
+
+    var s2 = seccion('Cuánto paga cada lugar', d.efectivo === 'ajustando' ? 'ahora' : 'ahora: todo al 100%');
+    var l2 = el('div', 'ec-filas');
+    LUGARES_REG.forEach(function (k) {
+      var m = Math.round((d.efectivo === 'ajustando' ? d.mult[k] : 1) * 100), f = el('div', 'ec-fila');
+      var izq = el('div', 'ec-fila-izq'); izq.appendChild(el('div', 'ec-l1', lugar(k)));
+      izq.appendChild(el('div', 'ec-l2', 'Lo que se gana ' + d.donde[k]));
+      var der = el('div', 'ec-fila-der'); der.appendChild(el('span', 'ec-saldo' + (m < 100 ? ' ec-menos' : ''), m + '%'));
+      f.append(izq, der); l2.appendChild(f);
+    });
+    s2.appendChild(l2);
+    frag.appendChild(s2);
+
+    var h = d.hoy, s3 = seccion('Cómo está hoy', 'las últimas ' + R.semanas + ' semanas');
+    var tiles = el('div', 'c2-tiles');
+    tiles.append(tile('Se crean por semana', num(h.semC)), tile('Se gastan por semana', num(h.semG), h.gasto.toLocaleString('es-AR') + '% de lo creado'),
+      tile('El total crece', h.crece.toLocaleString('es-AR') + '% por semana', 'de ' + num(h.total) + ' CV Coins'), tile('Estado', h.sano ? 'Sano' : 'Se crea de más'));
+    s3.appendChild(tiles);
+    var partes = LUGARES_REG.filter(function (k) { return h.partes[k] > 0; }).sort(function (a, b) { return h.partes[b] - h.partes[a]; })
+      .map(function (k) { return [lugar(k), h.partes[k].toLocaleString('es-AR') + '%']; });
+    s3.appendChild(tabla([{ t: 'De dónde sale lo creado' }, { t: 'Parte', n: true }], partes));
+    s3.appendChild(el('p', 'ea-nota er-haria', 'Con estos números, el lunes ' + fechaCorta(d.proximo) + ': ' + h.haria));
+    frag.appendChild(s3);
+
+    var s4 = seccion('Lo que decidió', 'cada lunes'), l4 = el('div', 'ec-filas');
+    if (!d.semanas.length) l4.appendChild(el('p', 'c2-sin', 'Todavía nada: la primera vez es el lunes ' + fechaCorta(d.proximo) + '.'));
+    d.semanas.forEach(function (w) {
+      var f = el('div', 'ec-fila'), izq = el('div', 'ec-fila-izq'), l1 = el('div', 'ec-l1');
+      var e2 = ESTADOS_REG[w.estado] || ESTADOS_REG.apagado;
+      l1.append(el('span', null, 'Lunes ' + w.semana.split('-').reverse().slice(0, 2).join('/')), el('span', 'ec-chip ' + e2[1], e2[0]));
+      izq.append(l1, el('div', 'ec-l2', w.motivo));
+      f.appendChild(izq); l4.appendChild(f);
+    });
+    s4.appendChild(l4);
+    frag.appendChild(s4);
+    return frag;
+  }
+
+  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen, articulos: parteArticulos, regulador: parteRegulador };
 
   cargar(false);
   // cada 30 segundos, si se esta mirando (la pestaña a la vista); al volver a la pestaña, enseguida

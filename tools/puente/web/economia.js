@@ -73,6 +73,18 @@
       main.appendChild(t);
     }
 
+    // El regulador (regulador.js): si esta mirando o ajustando, y lo que paga menos del 100%
+    const r = d.regulador;
+    if (r && r.estado !== 'apagado') {
+      let texto;
+      if (r.estado === 'mirando') texto = 'Está mirando: desde el ' + fecha(r.desde) + ', cada lunes puede bajar un poco lo que se gana en el lugar que más CV Coins crea, si se crean muchas más de las que se gastan. Nunca toca precios, saldos ni lo ya ganado.';
+      else if (r.bajos && r.bajos.length) texto = 'Esta semana, ' + r.bajos.map((b) => 'lo que se gana ' + b.donde + ' está al ' + b.pct + '%').join(' y ') + ': se crean muchas más CV Coins de las que se gastan. Cuando se equilibra, vuelve al 100%.';
+      else texto = 'Todo se paga al 100%.';
+      const t = tarjeta('El regulador', texto);
+      if (r.ultima) t.appendChild(el('p', 'nota', 'Lo último que anotó (lunes ' + r.ultima.semana.split('-').reverse().slice(0, 2).join('/') + '): ' + r.ultima.motivo));
+      main.appendChild(t);
+    }
+
     const rep = tarjeta('Cómo se reparten');
     const ul = el('div', 'cifras');
     for (const [n, texto] of [[monedas(d.mediana), 'tiene la cuenta del medio (la mitad tiene menos y la otra mitad, más)'],

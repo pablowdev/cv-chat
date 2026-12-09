@@ -71,6 +71,8 @@ function datos() {
     total, cuentas: cuentas.length, mediana, diezPorCiento: total ? Math.round((delDiez / total) * 100) : 0,
     dias30: { creadas, gastadas, salen: lista(salen), van: lista(van) },
     semanas, actualizado: ahora,
+    // (el regulador, regulador.js: si esta mirando o ajustando y que lugar paga menos del 100%)
+    regulador: (() => { try { return require('./regulador.js').publico(); } catch { return null; } })(),
   };
   cache = { en: ahora, d };
   return d;

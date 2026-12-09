@@ -120,3 +120,6 @@ details.ec-plegable[open] > summary { margin-bottom: 10px; }
   .ea-acciones { align-items: flex-start; text-align: left; }
   .ea-botones { justify-content: flex-start; }
 }
+/* Regulador (regulador.js) */
+.er-cab { gap: 10px; margin: 0 0 10px; }
+.er-haria { margin-top: 10px; color: var(--texto2); }

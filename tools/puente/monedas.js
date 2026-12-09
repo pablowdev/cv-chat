@@ -41,6 +41,8 @@ function setup(ctx) {
   const descuadres = revisar();
   if (descuadres.length) warn(`monedas: ${descuadres.length} cuentas no cierran con sus movimientos`);
   log(`monedas: listas (modo ${modo()})`);
+  // El regulador (regulador.js): cuanto paga cada lugar, que mira y ajusta cada lunes
+  try { require('./regulador.js').setup({ db, log, warn }); } catch (err) { warn('regulador:', err.message); }
 }
 
 function modo() {
@@ -85,7 +87,12 @@ function dar(uid, n, o = {}) {
   uid = Number(uid);
   const mal = revisarPedido(uid, n, o);
   if (mal) return { ok: false, error: mal };
-  try { return moverTx(uid, n, o); } catch (err) { warn('monedas: dar:', err.message); return { ok: false, error: 'interno' }; }
+  // Lo que se paga de verdad: lo pedido, por lo que paga ese lugar ahora (regulador.js; mientras mira o si esta apagado,
+  // todo; nunca bienvenidas, premios ni devoluciones). Nunca mas que lo pedido
+  let m = n;
+  try { m = require('./regulador.js').ajustar(n, o); } catch { m = n; }
+  if (!Number.isInteger(m) || m <= 0 || m > n) m = n;
+  try { return moverTx(uid, m, o); } catch (err) { warn('monedas: dar:', err.message); return { ok: false, error: 'interno' }; }
 }
 function cobrar(uid, n, o = {}) {
   uid = Number(uid);
@@ -234,6 +241,8 @@ async function handle(req, res, p, u, h) {
     return h.json(res, 200, mias(user.id));
   }
   if (p !== '/puente/api/admin/monedas' && !p.startsWith('/puente/api/admin/monedas/')) return false;
+  // El regulador (regulador.js): como esta, las ultimas decisiones y el interruptor (solo administradores)
+  if (p === '/puente/api/admin/monedas/regulador') return require('./regulador.js').handle(req, res, h);
   // El premio de Curveball que espera aprobacion (monedas-fuentes.js): { aprobar: true|false }
   if (p === '/puente/api/admin/monedas/curveball' && req.method === 'POST') {
     const quien = h.sessionUser(req);
