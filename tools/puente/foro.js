@@ -67,7 +67,8 @@ function setup(ctx) {
       vinculado TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  log('cuentas del foro: el foro viejo esta apagado; las cuentas del foro se habilitan con un codigo a su mail (clave.js)');
+  // ("cuentas del foro: listo" como siempre: deploy/desplegar.mjs compara los modulos "listo" de antes y despues de reiniciar)
+  log('cuentas del foro: listo (el foro viejo esta apagado; las cuentas del foro se habilitan con un codigo a su mail, clave.js)');
 }
 // Desde el 10/12/2026 el foro viejo (vBulletin) esta apagado para siempre: todo lo de aca que pasaba por el (entrar,
 // crear o vincular con su cuenta, la cuenta unica, su panel) queda apagado, y nada firmado con su clave sirve. Las cuentas
