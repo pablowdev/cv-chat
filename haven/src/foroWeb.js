@@ -884,7 +884,7 @@ ${descripcion ? `<meta name="twitter:description" content="${esc(descripcion)}">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${esc(clase || '')}" data-foro="${esc(JSON.stringify(config))}">
-${cuerpo}
+<div id="cvf">${cuerpo}</div>
 </body>
 </html>`;
 }

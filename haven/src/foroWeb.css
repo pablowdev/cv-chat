@@ -4,9 +4,16 @@
    Chat). Sin el cuadrado de color de las paginas viejas al tocar, y el fondo del :hover solo con mouse (en las pantallas
    tactiles quedaba pegado despues de tocar): como en CV Chat */
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+/* (desde el 6/12/2026 el paso es de una, sin fundido: con el fundido el texto "temblaba"; y entre paginas del foro ya no
+   se recarga: foroWeb.cliente.js irA cambia solo el contenido, #cvf, como en X) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 html { -webkit-tap-highlight-color: transparent; }
+/* El contenido de cada pagina (foroWeb.js pagina): sin caja propia, para que todo se acomode como si no estuviera */
+#cvf { display: contents; }
+/* Mientras llega una pagina que tarda (mas de 150 ms): una rayita arriba */
+html.cvf-cargando::after { content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 95; height: 2px; background: linear-gradient(90deg, transparent, var(--acento, #5865f2), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: cvf-carga 1s linear infinite; }
+@keyframes cvf-carga { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 /* CV Chat: la web del foro (src/foroWeb.js), con los colores y las letras del chat: el feed (Reddit + X) y cada tema
    como un articulo. Es el diseño de la maqueta aprobada por el dueño (3/12). */
 
@@ -290,7 +297,7 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .resp-fila .ico { margin-left: auto; }
 .resp-fila .btn-pub { margin-left: 4px; }
 .resp { display: flex; gap: 12px; padding: 18px 2px; border-bottom: 1px solid #26272c; scroll-margin-top: 60px; }
-.resp:target { background: rgba(88, 101, 242, .08); border-radius: 12px; }
+.resp:target, .resp.es-objetivo { background: rgba(88, 101, 242, .08); border-radius: 12px; }
 .resp-c { min-width: 0; flex: 1; }
 .resp-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .resp-cab b { color: #fff; font-size: 15px; }

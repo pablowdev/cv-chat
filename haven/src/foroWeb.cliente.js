@@ -8,6 +8,11 @@
   let C = {};
   try { C = JSON.parse(document.body.getAttribute('data-foro') || '{}'); } catch { C = {}; }
   if (!C.chat) return;
+  // Lo que escucha cada pagina en window o document (el scroll del indice, guardar el borrador, ...): con la señal de su
+  // pagina. Las paginas por las que se paso quedan guardadas para volver con "atras" (irA, mas abajo) y siguen
+  // escuchando; cuando una sale de lo guardado, se apaga todo lo suyo
+  let pagAc = new AbortController();
+  const conSenal = (o) => Object.assign({}, o || {}, { signal: pagAc.signal });
   const $ = (s, r) => (r || document).querySelector(s);
   // El indice del articulo (columna de la derecha de un tema): marca el titulo que se esta leyendo; tocar uno va hasta ahi
   function indice() {
@@ -20,7 +25,7 @@
       for (const a of links) a.classList.toggle('activo', !!actual && a.dataset.indice === actual.id);
     };
     let pedido = false;
-    addEventListener('scroll', () => { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; marcar(); }); }, { passive: true });
+    addEventListener('scroll', () => { if (pedido) return; pedido = true; requestAnimationFrame(() => { pedido = false; marcar(); }); }, conSenal({ passive: true }));
     for (const a of links) a.addEventListener('click', (e) => {
       const h = document.getElementById(a.dataset.indice);
       if (!h) return;
@@ -117,25 +122,185 @@
     fetch(C.chat + '/puente/api/cuenta/yo', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null).then((d) => yoDeVerdad(d || { conectado: false }));
   }, 4000);
 
-  // Ir mas rapido: la pagina a la que se va se empieza a pedir apenas se apoya el dedo (o cuando el mouse se queda un
-  // momento encima de un enlace). Las paginas del foro duran un minuto en el navegador (los temas, una hora), asi que al
-  // soltar ya llego o esta por llegar (el dueño, 6/12/2026: "que todo se sienta como una app de celular ágil y rápida")
-  const adelantadas = new Set();
+  // ── Ir de una pagina del foro a otra sin recargar, como en X (el dueño, 6/12/2026: "cada vez que toco una sección en
+  // el foro toda la página entera pestañea y recarga... las transiciones entre páginas deberían verse como son en la red
+  // social X") ──
+  // Al tocar un enlace del foro no se recarga la pagina: se pide la nueva (casi siempre ya llego: se empieza a pedir al
+  // apoyar el dedo o al dejar el mouse un momento encima) y se cambia de una su contenido (#cvf, foroWeb.js pagina()).
+  // La barra de arriba, la conexion con el chat y lo de la sesion quedan como estaban, y lo de la pagina nueva (el cuadro
+  // de responder, "Ahora en CV Chat", lo propio) se arma antes de que se vea. Las paginas por las que se paso quedan
+  // guardadas tal cual (con lo que se cargo bajando y la altura): "atras" vuelve al toque y al mismo lugar. Si algo no se
+  // puede (otra version del foro, un error), se va como siempre, recargando
+  const PRECARGA_MS = 30e3, PRECARGA_PRIVADA_MS = 10e3, GUARDADAS = 8;
+  // (lo que no es una pagina del foro, y /ir: redirige a una respuesta con su #, que pidiendo la pagina se pierde)
+  const SIN_ESTO = /^\/(?:(?:uploads|mini|me-gusta|mios|fuente|vista|previa-foto|tarjeta|fuentes|foro-puente)(?:[\/.]|$)|(?:ir|cvchat\.php|editor\.js|foro\.js|estilo\.css|robots\.txt|sitemap\.xml|favicon\.ico)$|google)/;
+  const precargas = new Map(); // direccion -> { en, p: Promise<{ url, estado, html }> }
+  function navegable(href) {
+    let u; try { u = new URL(href, location.href); } catch { return null; }
+    if (u.origin !== location.origin || !/^https?:$/.test(u.protocol) || SIN_ESTO.test(u.pathname)) return null;
+    // (recien publicado o "Crear publicación" desde otra pagina: eso lo hace la pagina al cargar)
+    if (u.searchParams.has('nuevo') || u.searchParams.has('crear')) return null;
+    return u;
+  }
+  function traer(href) {
+    const k = href.split('#')[0];
+    const g = precargas.get(k);
+    const vida = /^\/siguiendo\b/.test(new URL(k).pathname) ? PRECARGA_PRIVADA_MS : PRECARGA_MS;
+    if (g && Date.now() - g.en < vida) return g.p;
+    const p = fetch(k, { credentials: 'same-origin' })
+      .then(async (r) => ({ url: r.url || k, estado: r.status, html: /text\/html/.test(r.headers.get('content-type') || '') ? await r.text() : null }));
+    precargas.set(k, { en: Date.now(), p });
+    p.catch(() => precargas.delete(k));
+    if (precargas.size > 40) precargas.delete(precargas.keys().next().value);
+    return p;
+  }
   function adelantar(a) {
-    if (!a || adelantadas.size > 60 || a.target === '_blank' || a.hasAttribute('download')) return;
-    let u; try { u = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const u = navegable(a.getAttribute('href'));
+    if (!u) return;
     u.hash = '';
-    // (ni "Siguiendo" ni /ir: no se guardan, asi que lo pedido de antemano no servia y la pagina se armaba dos veces
-    // seguidas; el dueño, 6/12/2026: "toco en Siguiendo tarda como 3 segundos")
-    if (u.origin !== location.origin || u.href === location.href.split('#')[0] || /^\/(uploads|mini|me-gusta|mios|siguiendo|ir|editor\.js|foro\.js|estilo\.css)\b/.test(u.pathname) || u.searchParams.has('nuevo')) return;
-    if (adelantadas.has(u.href)) return;
-    adelantadas.add(u.href);
-    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'document'; l.href = u.href;
-    document.head.appendChild(l);
+    if (u.href === location.href.split('#')[0]) return;
+    traer(u.href).catch(() => {});
   }
   addEventListener('pointerdown', (e) => { const a = e.target instanceof Element && e.target.closest('a[href]'); if (a) adelantar(a); }, { capture: true, passive: true });
   let tEncima = null;
   addEventListener('mouseover', (e) => { clearTimeout(tEncima); const a = e.target instanceof Element && e.target.closest('a[href]'); if (a) tEncima = setTimeout(() => adelantar(a), 80); }, { passive: true });
+
+  // Las paginas: la que se ve (actual) y las guardadas para volver (id -> { id, ruta, nodo, C, titulo, clase, y, ac })
+  const guardadas = new Map();
+  let actual = null, idPag = 0, navegando = 0;
+  const nuevoId = () => 'p' + Date.now().toString(36) + '-' + (++idPag);
+  function guardar(pag) {
+    guardadas.delete(pag.id);
+    guardadas.set(pag.id, pag);
+    for (const [k, v] of guardadas) {
+      if (guardadas.size <= GUARDADAS) break;
+      if (v === actual) continue;
+      guardadas.delete(k);
+      try { v.ac.abort(); } catch { /* nada */ }
+    }
+  }
+  // Cerrar lo que este abierto arriba de la pagina (sin tocar el historial)
+  function cerrarTodo() {
+    try { cerrarMenu(); } catch { /* sigue */ }
+    try { cerrarGustan(); } catch { /* sigue */ }
+    try { if (visor) cerrarVisor(); } catch { /* sigue */ }
+    try { cerrarMenciones(); } catch { /* sigue */ }
+    try { cerrarHoja(); } catch { /* sigue */ }
+    try {
+      if (busCel && !busCel.hidden) { busCel.hidden = true; document.documentElement.classList.remove('con-bus-cel'); }
+      // (vacia para la proxima, como cuando cada pagina recargaba)
+      if (busCel) { const i = $('input', busCel), s = $('.bus-sug', busCel); if (i) i.value = ''; if (s) { s.hidden = true; s.textContent = ''; } }
+    } catch { /* sigue */ }
+    const mano = $('.enlace-mano'); if (mano) mano.remove();
+  }
+  function ponerPagina(pag) {
+    actual = pag;
+    C = pag.C;
+    pagAc = pag.ac;
+    document.title = pag.titulo;
+    document.body.className = pag.clase;
+    try { document.body.setAttribute('data-foro', JSON.stringify(pag.C)); } catch { /* sigue */ }
+    document.documentElement.classList.remove('dock-escribiendo');
+  }
+  // Lo corrido de costado de las categorias del celu (y lo de la columna de la izquierda): al cambiar de pagina queda
+  // como estaba, con la categoria elegida a la vista (si no, la fila volvia al principio al tocar una del final)
+  const tirasDe = () => { const c = $('.chips-m'), n = $('.nav'); return { c: c ? c.scrollLeft : 0, n: n ? n.scrollTop : 0 }; };
+  function ponerTiras(t) {
+    const c = $('.chips-m'), n = $('.nav');
+    if (c && t) c.scrollLeft = t.c || 0;
+    if (n && t) n.scrollTop = t.n || 0;
+    const a = c && $('.chip.activa', c);
+    if (a) { const r = a.getBoundingClientRect(), k = c.getBoundingClientRect(); if (r.left < k.left || r.right > k.right) c.scrollLeft += r.left - k.left - 12; }
+  }
+  function dejarActual() {
+    actual.y = Math.round(scrollY);
+    actual.tiras = tirasDe();
+    actual.C = C;
+    actual.titulo = document.title;
+    actual.clase = document.body.className;
+  }
+  // La altura de la pagina nueva: arriba, o lo que dice el # (una respuesta: marcada como si se hubiera ido a ella)
+  function alLugar(hash) {
+    for (const x of $$('.es-objetivo')) x.classList.remove('es-objetivo');
+    let id = ''; try { id = hash ? decodeURIComponent(hash.slice(1)) : ''; } catch { id = ''; }
+    const x = id && document.getElementById(id);
+    if (x) { x.classList.add('es-objetivo'); x.scrollIntoView({ block: 'start' }); } else scrollTo(0, 0);
+  }
+  // Adentro de CV Chat: donde esta el foro ahora (como barra.js al cargar)
+  function avisarDonde() {
+    if (!enChat) return;
+    try { window.parent.postMessage({ cv: 'donde', titulo: 'CV Foro', url: location.href }, C.chat); } catch { /* nada */ }
+  }
+  const verDe = (d, sel, at) => { const e = d.querySelector(sel); return e ? e.getAttribute(at) : ''; };
+  async function irA(href, { empujar = true } = {}) {
+    if (!actual) { location.assign(href); return; }
+    const mia = ++navegando;
+    const lento = setTimeout(() => { if (mia === navegando) document.documentElement.classList.add('cvf-cargando'); }, 150);
+    let r = null;
+    try { r = await traer(href); } catch { r = null; }
+    clearTimeout(lento);
+    if (mia !== navegando) return; // (mientras tanto se toco otra cosa)
+    document.documentElement.classList.remove('cvf-cargando');
+    if (!r || !r.html || (r.estado !== 200 && r.estado !== 404)) { location.assign(href); return; }
+    let doc = null, nodo = null, nuevoC = null;
+    try {
+      doc = new DOMParser().parseFromString(r.html, 'text/html');
+      nodo = doc.getElementById('cvf');
+      nuevoC = JSON.parse(doc.body.getAttribute('data-foro') || 'null');
+    } catch { doc = null; }
+    // (otra version del foro, o algo raro: como siempre, recargando)
+    if (!doc || !nodo || !nuevoC || !nuevoC.chat
+      || verDe(doc, 'script[src^="/foro.js"]', 'src') !== verDe(document, 'script[src^="/foro.js"]', 'src')
+      || verDe(doc, 'link[href^="/estilo.css"]', 'href') !== verDe(document, 'link[href^="/estilo.css"]', 'href')) { location.assign(href); return; }
+    const destino = new URL(r.url, location.href);
+    destino.hash = new URL(href, location.href).hash;
+    // (la busqueda del celu abierta tiene su propio paso en el historial: la pagina nueva va en ese lugar)
+    const sobreBusqueda = !!(history.state && history.state.cvBusca);
+    cerrarTodo();
+    dejarActual();
+    const pag = { id: nuevoId(), ruta: destino.pathname + destino.search, nodo: document.adoptNode(nodo), C: nuevoC, titulo: doc.title, clase: doc.body.className, ac: new AbortController(), y: 0 };
+    try {
+      if (empujar && !sobreBusqueda) history.pushState({ cvf: pag.id }, '', destino.href);
+      else history.replaceState({ cvf: pag.id }, '', destino.href);
+    } catch { location.assign(destino.href); return; }
+    const tiras = actual.tiras;
+    actual.nodo.replaceWith(pag.nodo);
+    ponerPagina(pag);
+    guardar(pag);
+    ponerTiras(tiras);
+    alLugar(destino.hash);
+    try { iniciarPagina(false); } catch (err) { console.warn('[foro]', err); }
+    avisarDonde();
+  }
+  // Volver con "atras" (o "adelante") a una pagina guardada: tal cual quedo, a la misma altura
+  function volverA(g) {
+    cerrarTodo();
+    dejarActual();
+    actual.nodo.replaceWith(g.nodo);
+    ponerPagina(g);
+    guardar(g);
+    ponerTiras(g.tiras);
+    scrollTo(0, g.y || 0);
+    // (lo que pudo cambiar mientras tanto: a quien seguis, "Ahora en CV Chat")
+    try { pintarAhora(); conYo((y) => { if (y.conectado) marcarSeguidos(y); }); } catch { /* sigue */ }
+    avisarDonde();
+  }
+  addEventListener('popstate', (e) => {
+    if (!actual) return;
+    // (el mismo lugar de la misma pagina: un # o la busqueda del celu)
+    if (location.pathname + location.search === actual.ruta) return;
+    ++navegando;
+    document.documentElement.classList.remove('cvf-cargando');
+    const g = e.state && e.state.cvf && guardadas.get(e.state.cvf);
+    if (g && g.nodo && g !== actual) volverA(g);
+    else irA(location.href, { empujar: false });
+  });
+  // Ir a una direccion desde el codigo (Enter en una sugerencia del buscador): sin recargar si se puede
+  function ir(href) {
+    const u = navegable(href);
+    if (u && actual) irA(u.href); else location.href = href;
+  }
 
   // ── La pagina puente (para escribir) ──
   let puente = null;
@@ -568,16 +733,18 @@
   function responder() {
     const caja = $('[data-responder]');
     if (!caja) return;
+    // (lo de este tema, aunque despues se pase a otra pagina sin recargar: lo que se manda va a este tema)
+    const P = C, senal = pagAc.signal;
     conYo((yo) => {
       caja.textContent = '';
       if (!yo.conectado) {
         caja.append(el('div', { class: 'comp-entrar' }, el('p', null, 'Entrá con tu cuenta de CV Chat para responder.'), el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')));
         return;
       }
-      if (C.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, '🔒 Este tema está cerrado: no se puede responder.'))); return; }
+      if (P.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, '🔒 Este tema está cerrado: no se puede responder.'))); return; }
       const fotos = [];
       let respondeA = null, autorA = '', mandando = false, enfocada = false, terminado = false;
-      const clave = 'cvforo_respuesta:' + (yo.id || 'x') + ':' + C.tema;
+      const clave = 'cvforo_respuesta:' + (yo.id || 'x') + ':' + P.tema;
       const cita = el('div', { class: 'cita-resp', hidden: true });
       const texto = el('textarea', { class: 'dock-texto', rows: '1', maxlength: '50000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
       const cajaFotos = el('div', { class: 'comp-fotos' });
@@ -613,8 +780,8 @@
         } catch { /* sin guardar en este navegador */ }
       }
       const tocar = () => { clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 600); };
-      addEventListener('pagehide', guardar);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardar(); });
+      addEventListener('pagehide', guardar, { signal: senal });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardar(); }, { signal: senal });
       function ponerCita(id, autor) {
         respondeA = id; autorA = autor || '';
         cita.hidden = false; cita.textContent = '';
@@ -629,7 +796,7 @@
       const soltada = () => setTimeout(() => { if (!enfocada || dock.contains(document.activeElement)) return; enfocada = false; pintar(); }, 150);
       dock.addEventListener('focusout', soltada);
       // (y por las dudas, un toque afuera de la barra: que no quede "escribiendo" sin el foco)
-      document.addEventListener('pointerdown', (e) => { if (!dock.contains(e.target)) soltada(); }, true);
+      document.addEventListener('pointerdown', (e) => { if (!dock.contains(e.target)) soltada(); }, { capture: true, signal: senal });
       texto.addEventListener('input', () => { crecer(texto); pintar(); ver(texto.value); tocar(); });
       texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
       texto.addEventListener('keydown', (e) => {
@@ -643,12 +810,12 @@
 
       // Mandar (desde la barra o desde el editor grande)
       const irALaNueva = () => {
-        const pag = Math.max(1, Math.ceil((Number(C.respuestas || 0) + 1) / Number(C.porPagina || 40)));
+        const pag = Math.max(1, Math.ceil((Number(P.respuestas || 0) + 1) / Number(P.porPagina || 40)));
         // (en lugar del tema de antes: asi atras vuelve al feed y no al mismo tema sin la respuesta; 6/12/2026)
-        location.replace(C.foro + C.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final');
+        location.replace(P.foro + P.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final');
       };
       async function mandar(t, fs) {
-        await pedir('responder', { tema: C.tema, texto: t, fotos: fs, respondeA });
+        await pedir('responder', { tema: P.tema, texto: t, fotos: fs, respondeA });
         terminado = true;
         try { localStorage.removeItem(clave); } catch { /* sin borrador */ }
         irALaNueva();
@@ -666,7 +833,7 @@
       // Agrandar: lo escrito (y las fotos elegidas) pasan al editor grande; al cerrarlo vuelve a la barra
       function agrandar() {
         abrirEditor({ respuesta: {
-          titulo: C.titulo || '', autorA: respondeA ? (autorA || 'esa respuesta') : '', texto: texto.value,
+          titulo: P.titulo || '', autorA: respondeA ? (autorA || 'esa respuesta') : '', texto: texto.value,
           tomarFotos: () => { const p = fotos.splice(0); sel.pintar(); pintar(); return p; },
           guardar: (t) => { if (terminado) return; texto.value = t; tocar(); },
           cerrar: (t) => { if (terminado) return; texto.value = t; crecer(texto); guardar(); pintar(); ver(texto.value); },
@@ -1016,7 +1183,7 @@
     if (ocultos && ocultos === f.dataset.fijados) f.hidden = true;
     const otros = $('.fij-otros', f), mas = $('[data-fijados-mas]', f);
     if (mas && otros) mas.addEventListener('click', (e) => { e.stopPropagation(); otros.hidden = !otros.hidden; mas.setAttribute('aria-expanded', String(!otros.hidden)); });
-    document.addEventListener('click', (e) => { if (otros && !otros.hidden && !f.contains(e.target)) { otros.hidden = true; if (mas) mas.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('click', (e) => { if (otros && !otros.hidden && !f.contains(e.target)) { otros.hidden = true; if (mas) mas.setAttribute('aria-expanded', 'false'); } }, conSenal());
     const x = $('[data-fijados-cerrar]', f);
     if (x) x.addEventListener('click', () => { f.hidden = true; try { localStorage.setItem('cvforo_fijados_ocultos', f.dataset.fijados); } catch { /* sin guardar */ } });
   }
@@ -1132,8 +1299,6 @@
       try { const r = nav.back(); if (r && r.finished) { r.committed.catch(() => {}); r.finished.catch(() => {}); } } catch { location.href = v.href; }
     });
   }
-  if (C.vista === 'tema') volverDondeEstaba();
-
   // ── Todo junto ──
   document.addEventListener('click', (e) => {
     // Las caras y el numero del 👍 abren la lista de quienes dieron me gusta (y si ya esta abierta, la cierran); el me
@@ -1166,6 +1331,8 @@
     });
   });
 
+  // Lo de la sesion en cada pagina (al cargar y en cada pagina que se abre sin recargar: iniciarPagina)
+  function paginaConYo() {
   conYo((yo) => {
     // "Siguiendo" sin la sesion: entrar
     if (C.siguiendo && !yo.conectado) {
@@ -1179,6 +1346,8 @@
     // "Siguiendo" (en la columna y en las pestañas) y a quien sigue
     if (yo.conectado) {
       for (const a of $$('[data-siguiendo]')) a.hidden = false;
+      // (lo que ya se sabe, al toque; despues, al dia)
+      if (seguidos.size) marcarSeguidos(yo);
       fetch(C.chat + '/puente/api/seguir', { credentials: 'include', cache: 'no-store' }).then((r) => r.json()).catch(() => null)
         .then((d) => { seguidos = new Set((d && d.seguidos) || []); marcarSeguidos(yo); });
       // Sus me gusta, apretados
@@ -1197,6 +1366,7 @@
       setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(ya, { timeout: 5000 }) : ya()), 2500);
     }
   });
+  }
 
   // ── El feed sin paginas (el dueño, 4/12/2026: "quisiera que sea un scroll infinito hasta que realmente se acaben los
   // posts para ver") ──
@@ -1204,7 +1374,7 @@
   // agregan sus publicaciones, hasta la ultima. Los numeros de pagina siguen en la pagina, escondidos (para los
   // buscadores y sin JavaScript). Al volver con "atras" desde un tema se vuelven a traer las que se habian cargado y se
   // vuelve a la misma altura (si el navegador no guardo la pagina entera)
-  function sinPaginas() {
+  function sinPaginas(inicial) {
     const centro = $('.centro');
     const nav = centro && $(':scope > .paginas', centro);
     if (!nav || (C.vista !== 'feed' && C.vista !== 'buscar')) return;
@@ -1269,7 +1439,9 @@
       for (const x of $$(ITEMS, centro)) { const r = x.getBoundingClientRect(); if (r.bottom > 56) return { id: clave(x), top: Math.round(r.top) }; }
       return null;
     };
+    // (solo cuando el navegador deja la pagina; al pasar a otra sin recargar, esta queda guardada tal cual: irA)
     addEventListener('pagehide', () => {
+      if (!centro.isConnected) return;
       const d = { extra, y: Math.round(scrollY), ancla: enPantalla(), sig: sig ? sig.href : null };
       try { const html = $$(ITEMS, centro).map((x) => x.outerHTML).join(''); if (html.length < 2e6) d.html = html; } catch { /* sin la lista */ }
       const guardar = () => sessionStorage.setItem(k, JSON.stringify(d));
@@ -1279,11 +1451,12 @@
           try { delete d.html; guardar(); } catch { /* sin guardar */ }
         }
       }
-    });
+    }, conSenal());
     let como = '';
     try { como = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch { /* sin eso */ }
     let antes = null;
-    try { antes = como === 'back_forward' ? JSON.parse(sessionStorage.getItem(k) || 'null') : null; } catch { antes = null; }
+    // (solo la pagina que cargo el navegador: las que se abren sin recargar vuelven con "atras" tal cual, irA)
+    try { antes = inicial && como === 'back_forward' ? JSON.parse(sessionStorage.getItem(k) || 'null') : null; } catch { antes = null; }
     if (antes && antes.y > 0) {
       // (si mientras tanto la persona ya se movio, no se la lleva a ningun lado)
       let movio = false;
@@ -1395,9 +1568,10 @@
       if (e.key === 'ArrowDown' && !caja.hidden) { e.preventDefault(); mover(1); }
       else if (e.key === 'ArrowUp' && !caja.hidden) { e.preventDefault(); mover(-1); }
       else if (e.key === 'Escape') { if (!caja.hidden) { e.stopPropagation(); cerrar(); } else if (form.closest('.bus-cel')) cerrarBusquedaCel(); else input.blur(); }
-      else if (e.key === 'Enter' && activo >= 0 && !caja.hidden) { const a = items()[activo]; if (a) { e.preventDefault(); location.href = a.href; } }
+      else if (e.key === 'Enter' && activo >= 0 && !caja.hidden) { const a = items()[activo]; if (a) { e.preventDefault(); cerrar(); ir(a.href); } }
     });
-    document.addEventListener('pointerdown', (e) => { if (!form.contains(e.target)) cerrar(); });
+    // (la busqueda del celu queda para todas las paginas; la de cada pagina, con su señal)
+    document.addEventListener('pointerdown', (e) => { if (!form.contains(e.target)) cerrar(); }, form.closest('.bus-cel') ? undefined : conSenal());
     form.addEventListener('submit', (e) => { if (input.value.trim().length < 2) { e.preventDefault(); input.focus(); } });
   }
   let busCel = null;
@@ -1593,28 +1767,34 @@
     if (otros && !otros.hidden) { otros.hidden = true; const m = $('[data-fijados-mas]'); if (m) m.setAttribute('aria-expanded', 'false'); return true; }
     return false;
   };
+  // (la lupa del celu: una sola vez para todas las paginas)
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-buscar-cel]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    abrirBusquedaCel();
+  });
   function buscadores() {
-    for (const f of $$('[data-buscador]')) engancharBuscador(f);
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('[data-buscar-cel]');
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      abrirBusquedaCel();
-    });
+    for (const f of $$('[data-buscador]')) if (!f.closest('.bus-cel')) engancharBuscador(f);
     // La categoria de los resultados: al elegirla, ya busca
-    for (const f of $$('[data-filtros]')) { const sel = $('select', f); if (sel) sel.addEventListener('change', () => f.submit()); }
+    for (const f of $$('[data-filtros]')) { const sel = $('select', f); if (sel) sel.addEventListener('change', () => (f.requestSubmit ? f.requestSubmit() : f.submit())); }
     // Sin nada buscado todavia: la caja lista para escribir
     if (C.vista === 'buscar' && !C.q) { const i = $('.busca-cab input[name="q"]'); if (i) i.focus(); }
   }
 
   // ── Ahora en CV Chat (la columna de la derecha; en el celular, un renglon arriba del feed): lo cuenta el chat
   // (/puente/api/ahora). Sin sesion, solo los numeros ──
-  function ahoraChat() {
+  // Lo ultimo que se supo queda guardado (en esta pestaña, 10 minutos): cada pagina lo muestra al armarse, sin esperar a
+  // la red (antes, por un momento, arriba de la columna se veia "Los más comentados" y despues bajaba; el dueño, 6/12/2026)
+  const AHORA_K = 'cvforo-ahora';
+  let ahora = null;
+  try { const g = JSON.parse(sessionStorage.getItem(AHORA_K) || 'null'); if (g && g.d && Date.now() - g.en < 10 * 60e3) ahora = g; } catch { ahora = null; }
+  const hayAhora = () => !!($('[data-ahora-chat]') || $('[data-ahora-chat-m]'));
+  function pintarAhora() {
     const caja = $('[data-ahora-chat]'), renglon = $('[data-ahora-chat-m]');
-    if (!caja && !renglon) return;
-    const num = (n) => Number(n || 0).toLocaleString('es-AR');
-    const pintar = (d) => {
-      if (!d) return;
+    const d = ahora && ahora.d;
+    if ((!caja && !renglon) || !d) return;
+    {
       const gente = d.conectados === 1 ? '1 persona' : num(d.conectados) + ' personas';
       // Los numeros que no son cero (recien pasada la medianoche, "0 mensajes hoy" no dice nada)
       const numeros = (dondeChat) => {
@@ -1647,13 +1827,32 @@
         renglon.href = C.chat + '/app';
         renglon.hidden = false;
       }
-    };
-    const pedir = () => fetch(C.chat + '/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then(pintar).catch(() => {});
-    pedir();
-    setInterval(() => { if (document.visibilityState === 'visible') pedir(); }, 60e3);
+    }
+  }
+  let pidiendoAhora = false;
+  function pedirAhora() {
+    if (pidiendoAhora || !hayAhora()) return;
+    pidiendoAhora = true;
+    fetch(C.chat + '/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        ahora = { en: Date.now(), d };
+        try { sessionStorage.setItem(AHORA_K, JSON.stringify(ahora)); } catch { /* sin guardar */ }
+        pintarAhora();
+      }).catch(() => {}).finally(() => { pidiendoAhora = false; });
+  }
+  // (una sola vez: cada minuto, con la pagina a la vista, se pide de nuevo; cada pagina se pinta al armarse, iniciarPagina)
+  function ahoraChat() {
+    setInterval(() => { if (document.visibilityState === 'visible') pedirAhora(); }, 60e3);
+  }
+  function ahoraDePagina() {
+    pintarAhora();
+    if (!ahora || Date.now() - ahora.en > 30e3) pedirAhora();
   }
 
   // ── Moderar (los administradores): "Moderar" prende los botones extra en la misma interfaz del foro ──
+  // (moderarPagina: los botones en cada pagina nueva que se abre sin recargar)
+  let moderarPagina = () => {};
   function moderar() {
     const ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.6-7 10-4-1.4-7-5.4-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let activo = false, vigia = null;
@@ -1767,6 +1966,7 @@
     }, true);
     document.addEventListener('cv-yo', (e) => empezar(e.detail));
     if (window.__cvYo) empezar(window.__cvYo);
+    moderarPagina = empezar;
   }
 
   moderar();
@@ -1796,11 +1996,16 @@
   }
   document.addEventListener('cv-yo', (e) => perfilCompleto(e.detail));
   if (window.__cvYo) perfilCompleto(window.__cvYo);
+  // ── Las encuestas de un tema (foroWeb.js: cada opcion es un boton): votar o sacar el voto por la pagina puente. (Hasta
+  // el 9/12/2026 decia $(...) en vez de $$(...): tiraba un error en todas las paginas del foro y cortaba lo que venia despues,
+  // como "Crear publicación" desde otra pagina y "Pasarlo al foro") ──
   function encuestas() {
-    for (const box of $('.encuesta[data-encuesta]')) {
+    for (const box of $$('.encuesta[data-encuesta]')) {
+      if (box.__encuesta) continue; // (una sola vez por encuesta, tambien en las paginas que vuelven con "atras")
+      box.__encuesta = true;
       const tema = Number(box.dataset.encuesta), canal = box.dataset.canal;
       if (!tema || !canal) continue;
-      const botones = $('button.opcion[data-op]', box);
+      const botones = $$('button.opcion[data-op]', box);
       const pie = $('.encuesta-total', box);
       const multi = box.dataset.multi === '1';
       for (const b of botones) {
@@ -1828,14 +2033,22 @@
       }
     }
   }
+  // ── Lo de cada pagina: al cargar (inicial) y en cada pagina que se abre sin recargar (irA) ──
+  function iniciarPagina(inicial) {
+    if (C.vista === 'tema') volverDondeEstaba();
+    paginaConYo();
+    if (!inicial) { conYo(perfilCompleto); conYo((y) => moderarPagina(y)); }
+    ahoraDePagina();
+    compositor();
+    responder();
+    encuestas();
+    fijados();
+    indice();
+    sinPaginas(inicial);
+    buscadores();
+  }
   ahoraChat();
-  compositor();
-  responder();
-  encuestas();
-  fijados();
-  indice();
-  sinPaginas();
-  buscadores();
+  iniciarPagina(true);
   // Recien publicado: la direccion queda limpia (sin ?nuevo=1) y, si vino de "Crear publicación" de otra pagina, el cuadro
   try {
     const u = new URL(location.href);
@@ -1851,4 +2064,39 @@
       else if (crear) abrirCompositor(cita || null);
     }
   } catch { /* nada */ }
+
+  // ── Ir sin recargar (irA, arriba): esta pagina es la primera de las guardadas; los enlaces y la busqueda del foro
+  // cambian solo el contenido. Al final de todo, asi lo que hace cada boton o enlace propio (preventDefault) va antes ──
+  (function () {
+    const nodo = document.getElementById('cvf');
+    if (!nodo || !window.DOMParser || !window.history || !history.pushState) return;
+    actual = { id: nuevoId(), ruta: location.pathname + location.search, nodo, C, titulo: document.title, clase: document.body.className, ac: pagAc, y: 0 };
+    try {
+      history.replaceState(Object.assign({}, history.state || {}, { cvf: actual.id }), '');
+      history.scrollRestoration = 'manual';
+    } catch { actual = null; return; }
+    guardar(actual);
+    document.addEventListener('click', (e) => {
+      if (!actual || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element && e.target.closest('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.closest('.ed-fondo, .visor')) return;
+      const u = navegable(a.getAttribute('href'));
+      if (!u) return;
+      // (un # de la misma pagina: lo hace el navegador)
+      if (u.pathname + u.search === location.pathname + location.search && u.hash) return;
+      e.preventDefault();
+      irA(u.href);
+    });
+    document.addEventListener('submit', (e) => {
+      const f = e.target;
+      if (!actual || e.defaultPrevented || !(f instanceof HTMLFormElement) || String(f.getAttribute('method') || 'get').toLowerCase() !== 'get') return;
+      const u = navegable(f.getAttribute('action') || location.href);
+      if (!u) return;
+      const datos = new URLSearchParams();
+      for (const [k, v] of new FormData(f)) if (typeof v === 'string') datos.append(k, v);
+      u.search = datos.toString();
+      e.preventDefault();
+      irA(u.href);
+    });
+  })();
 })();
