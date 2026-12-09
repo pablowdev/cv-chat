@@ -764,8 +764,9 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
-  if (p === '/puente/conejo-cvcoin.webp' && req.method === 'GET') {
-    const file = path.join(STATIC, 'conejo-cvcoin.webp');
+  const arteHist = req.method === 'GET' && /^\/puente\/(conejo-cvcoin|monos-tribu|lagarto-overo)\.webp$/.exec(p);
+    if (arteHist) {
+      const file = path.join(STATIC, arteHist[1] + '.webp');
     if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin dibujo');
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
