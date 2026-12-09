@@ -1,0 +1,56 @@
+/* "La economía del club" (/puente/economia, economia-publica.js), con el aspecto de CV Chat */
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  --fondo: #121214; --tarjeta: #1e1e22; --tarjeta2: #26262b; --borde: #29292d; --texto: #fbfbfb; --suave: #b5bac1; --tenue: #80848e;
+  --rosa: #ee2d6f; --verde: #23a55a; --gasto: #f0b232;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: normal 16px/1.45 Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+a { color: #00a8fc; }
+.barra { position: sticky; top: 0; z-index: 2; background: rgba(18, 18, 20, .92); backdrop-filter: blur(6px); padding: 10px 16px; border-bottom: 1px solid var(--borde); }
+.volver { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); text-decoration: none; font-weight: 600; }
+.volver:hover { color: var(--texto); }
+main { max-width: 680px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 28px; line-height: 1.15; margin: 4px 0 6px; }
+.sub { color: var(--suave); margin: 0 0 18px; }
+.cargando { color: var(--suave); text-align: center; margin-top: 20vh; }
+
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; }
+.cifra b { display: block; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cifra span { color: var(--suave); font-size: 14px; }
+
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 18px 14px; margin: 14px 0; }
+.tarjeta h2 { margin: 0 0 4px; font-size: 18px; }
+.tarjeta .nota { color: var(--tenue); font-size: 14px; margin: 0 0 12px; }
+
+/* Barras: una por cosa, el nombre arriba, la barra y el numero al lado */
+.fila { margin: 0 0 10px; }
+.fila-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.fila-top b { font-weight: 600; overflow-wrap: anywhere; }
+.fila-top span { color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pista { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--tarjeta2); overflow: hidden; }
+.pista i { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: var(--rosa); }
+.gasto .pista i { background: var(--gasto); }
+
+/* Semana a semana: lo creado y lo gastado, de a dos barras finas */
+.semana { display: grid; grid-template-columns: 5.5rem 1fr; gap: 2px 12px; align-items: center; margin: 0 0 10px; }
+.semana .cuando { color: var(--suave); font-size: 14px; grid-row: span 2; }
+.semana .linea { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.semana .linea .pista { flex: 1; margin: 0; height: 6px; }
+.semana .linea.g .pista i { background: var(--gasto); }
+.leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--suave); margin: 0 0 12px; }
+.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--rosa); }
+.leyenda .g i { background: var(--gasto); }
+
+.pie { color: var(--tenue); font-size: 13px; margin-top: 18px; }
+@media (max-width: 420px) { .cifra b { font-size: 22px; } .semana { grid-template-columns: 4.5rem 1fr; } }

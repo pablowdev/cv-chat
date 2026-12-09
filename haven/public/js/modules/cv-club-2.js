@@ -773,6 +773,10 @@ cvTemprano('monedas', function () {
       '📨 Invitando amigos: 50 cuando confirman su cuenta, y más si se quedan.',
       '🛋️ Se gastan en muebles de CV Hotel y en todo lo de Capa 2.']) g.appendChild(el('p', 'pmo-ganar-p', t));
     lista.appendChild(g);
+    // La economia del club: los numeros de todas las cuentas juntas (tools/puente/economia-publica.js)
+    const eco = el('a', 'pmo-economia', '📊 La economía del club: cuántas hay, de dónde salen y en qué se gastan →');
+    eco.href = '/puente/economia';
+    lista.appendChild(eco);
     if (datos.movimientos && datos.movimientos.length) lista.appendChild(el('div', 'pmo-bloque-t pmo-movs-t', 'Movimientos'));
     if (!datos.movimientos || !datos.movimientos.length) lista.appendChild(el('div', 'pmo-vacio', 'Todavía no hay movimientos.'));
     for (const m of datos.movimientos || []) {

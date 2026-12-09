@@ -594,14 +594,8 @@ cvTemprano('miembros', function () {
     }
     box.appendChild(totales);
     const S = d.serie;
-    // Termometro de la mudanza
-    const cvT = T.cv[0], dcT = T.dc[0], pct = cvT + dcT ? Math.round((cvT / (cvT + dcT)) * 100) : 0;
-    const mud = el('div');
-    const cab = el('div', 'pe-mudanza'); cab.append(el('span', 'pe-mudanza-n', pct + '%'), el('span', 'pe-mudanza-l', 'de los mensajes de los canales se escribieron desde CV Chat'));
-    const ley = el('div', 'pe-leyenda'); ley.innerHTML = '<span><i style="background:#5865f2"></i>Desde CV Chat</span><span><i style="background:#9b84ec"></i>Desde Discord</span>';
-    const g = el('div'); g.innerHTML = barras([S.cv, S.dc], d.etiquetas, d.paso, ['#5865f2', '#9b84ec']);
-    mud.append(cab, ley, g);
-    box.appendChild(tarjeta('Termómetro de la mudanza', mud, 'pe-ancha'));
+    // (el "Termometro de la mudanza", que comparaba los mensajes de CV Chat con los de Discord, se saco el 10/12/2026: la
+    // mudanza termino y Discord quedo para leer)
     // Nuevos miembros, segun de donde llegaron (origenes.js); si eso no cargo, solo cuantos
     box.appendChild(o ? nuevosPorOrigen(o) : tarjeta('Nuevos miembros', barras([S.nuevos], d.etiquetas, d.paso, ['#3ba55d'])));
     const act = el('div'); act.innerHTML = barras([S.activos], d.etiquetas, d.paso, ['#f0b232']);
@@ -649,18 +643,61 @@ cvTemprano('miembros', function () {
   function cargarEstadisticas() {
     const box = page && page.querySelector('.pe-cuerpo');
     if (!box) return;
-    page.querySelectorAll('.pe-rango').forEach(b => b.classList.toggle('actual', b.dataset.r === rangoEst));
+    // (solo los del periodo de Estadisticas: las secciones de abajo tambien son pastillas)
+    page.querySelectorAll('.pe-vista .pe-rango[data-r]').forEach(b => b.classList.toggle('actual', b.dataset.r === rangoEst));
     box.textContent = ''; box.appendChild(el('div', 'pm-sin', 'Calculando…'));
     const pedir = u => fetch(u, { headers: { Authorization: 'Bearer ' + token() } }).then(r => (r.ok ? r.json() : Promise.reject(r.status)));
     Promise.all([pedir('/puente/api/estadisticas?rango=' + rangoEst), pedir('/puente/api/origen/admin?rango=' + rangoEst).catch(() => null),
       pedir('/puente/api/estadisticas/paises').catch(() => null)])
-      .then(([d, o, g]) => { if (page) { pintarEstadisticas(box, d, o); if (o) pintarOrigen(box, o); if (g) pintarPaises(box, g); } })
+      .then(([d, o, g]) => { if (page) { pintarEstadisticas(box, d, o); if (o) pintarOrigen(box, o); if (g) pintarPaises(box, g); seccionar(box); } })
       .catch(() => { if (page) { box.textContent = ''; box.appendChild(el('div', 'pm-sin', 'No se pudieron cargar las estadísticas.')); } });
+  }
+  // Estadisticas por secciones (la reorganizacion de Admin, 9/12/2026): cada tarjeta va en la suya, por su titulo; arriba,
+  // una pastilla por seccion. La que se eligio queda en este dispositivo
+  const SECCIONES = [['resumen', 'Resumen'], ['crecimiento', 'Crecimiento'], ['uso', 'Uso'], ['retencion', 'Retención'], ['web', 'Web y mails'], ['tecnico', 'Técnico']];
+  const SECCION_DE = [
+    ['Resumen', 'resumen'],
+    ['Nuevos miembros', 'crecimiento'], ['Embudo de los nuevos', 'crecimiento'], ['De dónde', 'crecimiento'], ['Sitios y enlaces', 'crecimiento'],
+    ['Enlaces a canales', 'crecimiento'], ['Los nuevos, uno por uno', 'crecimiento'], ['Armá un enlace', 'crecimiento'],
+    ['Argentina, por provincia', 'crecimiento'], ['Cada persona, con su país', 'crecimiento'],
+    ['Activos por', 'uso'], ['Horas de actividad', 'uso'], ['Canales más activos', 'uso'], ['Dispositivo', 'uso'], ['Tiempo de uso', 'uso'],
+    ['Uso de cada función', 'uso'], ['Búsquedas', 'uso'],
+    ['¿Vuelven?', 'retencion'], ['Dejaron de venir', 'retencion'], ['¿Qué tan pegada', 'retencion'], ['Comparar grupos', 'retencion'],
+    ['Lo más visto', 'web'], ['Mails, notificaciones', 'web'],
+    ['Errores y velocidad', 'tecnico'],
+  ];
+  let seccionEst = 'resumen';
+  try { seccionEst = localStorage.getItem('puente_pe_seccion') || 'resumen'; } catch { /* sin almacenamiento */ }
+  // (lo que no es una tarjeta, el aviso, los botones para bajar y los totales, va arriba del resumen; una tarjeta nueva
+  // que no esta en la lista, en Uso)
+  function seccionDe(c) {
+    if (!c.classList.contains('pe-caja')) return 'resumen';
+    const t = ((c.querySelector('.pe-titulo') || {}).textContent || '').trim();
+    const x = SECCION_DE.find(([pre]) => t.startsWith(pre));
+    return x ? x[1] : 'uso';
+  }
+  function seccionar(box) {
+    if (!SECCIONES.some(([k]) => k === seccionEst)) seccionEst = 'resumen';
+    for (const c of box.children) {
+      if (c.classList.contains('pm-sin')) { c.hidden = false; continue; } // ("Calculando…" y los errores, siempre)
+      if (!c.dataset.seccion) c.dataset.seccion = seccionDe(c);
+      c.hidden = c.dataset.seccion !== seccionEst;
+    }
+    if (page) page.querySelectorAll('.pe-seccion').forEach(b => b.classList.toggle('actual', b.dataset.s === seccionEst));
   }
   function verVista(v) {
     vista = v;
     if (!page) return;
-    page.querySelectorAll('.pm-pestana').forEach(b => b.classList.toggle('actual', b.dataset.v === v));
+    // (Juegos tiene adentro su resumen y las paginas de los juegos que traen la suya, CV Hotel, Capa 2...: arriba, una
+    // pastilla por cada una; Más tiene App y Mudanza)
+    const deJuegos = v === 'juegos' || String(v).startsWith('ja-');
+    const deMas = v === 'app' || v === 'mudanza';
+    page.querySelectorAll('.pm-pestana').forEach(b => b.classList.toggle('actual',
+      b.dataset.v === v || (deJuegos && b.dataset.v === 'juegos') || (deMas && b.classList.contains('pm-mas'))));
+    const sub = page.querySelector('.pj-sub');
+    if (sub) { sub.hidden = !deJuegos; sub.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('actual', b.dataset.v === v)); }
+    const pp = page.querySelector('.pp-vista'); if (pp) pp.hidden = v !== 'pendientes';
+    if (v === 'pendientes') cargarPendientes();
     page.querySelector('.pm-card').hidden = v !== 'miembros';
     page.querySelector('.pe-vista').hidden = v !== 'estadisticas';
     const mz = page.querySelector('.pmz-vista'); if (mz) mz.hidden = v !== 'mudanza';
@@ -682,6 +719,131 @@ cvTemprano('miembros', function () {
     });
     if (v === 'marketplace') cargarMarketplace();
     if (v === 'estadisticas' && !page.querySelector('.pe-cuerpo').childNodes.length) cargarEstadisticas();
+  }
+  // Pestaña "Pendientes" (tools/puente/admin-pendientes.js; la reorganizacion de Admin, 9/12/2026): lo que espera a un
+  // administrador, de todos lados. Cada cosa se resuelve donde siempre (un toque lleva ahi); las denuncias de mensajes,
+  // que no tenian lugar, aca mismo. Arriba, los avisos (el respaldo, las alertas de los ultimos dias)
+  // Lo que la reorganizacion de Admin suma a su aspecto: Pendientes, el numero en su pestaña, las pastillas de Juegos y de
+  // las secciones de Estadisticas, y el menu "Más" (con el aspecto del de reordenar)
+  function estiloAdmin() {
+    if (document.getElementById('pm-admin2-estilo')) return;
+    const st = el('style'); st.id = 'pm-admin2-estilo';
+    st.textContent = '.pp-vista{flex:1 1 auto;min-height:0;overflow:auto;padding:1.25rem;scrollbar-width:thin}'
+      + '.pp-vista[hidden],.pj-sub[hidden]{display:none!important}.pm-celular .pp-vista{padding:0.75rem}'
+      + '.pp-cuerpo{display:flex;flex-direction:column;gap:0.75rem;max-width:56rem}.pp-cuerpo>.pmz-paso{margin:0}'
+      + '.pp-grupo.pp-rojo{border-left:3px solid var(--cv-borde-f23f43)}.pp-grupo.pp-verde{border-left:3px solid var(--cv-borde-23a55a)}'
+      + '.pp-texto{margin:0 0 0.5rem}.pp-denuncia{margin-top:0.625rem}'
+      + '.pp-quien{margin-top:0.25rem;font-size:0.875rem;color:var(--cv-texto-b5bac1)}'
+      + '.pp-cita{margin-top:0.375rem;padding:0.375rem 0.625rem;border-left:3px solid var(--cv-borde-4e5058);border-radius:0.25rem;background:rgba(255,255,255,.04);white-space:pre-wrap;overflow-wrap:anywhere;font-size:0.875rem}'
+      + '.pm-cuenta{display:inline-block;min-width:1.25rem;margin-left:0.375rem;padding:0 0.375rem;box-sizing:border-box;border-radius:999px;background:#da373c;color:#fff;font-size:0.75rem;font-weight:700;line-height:1.25rem;text-align:center}'
+      + '.pj-sub{display:flex;flex:0 0 auto;gap:0.375rem;flex-wrap:wrap;padding:0.75rem 1.25rem 0}'
+      + '.pe-secciones{display:flex;gap:0.375rem;flex-wrap:wrap;margin:-0.25rem 0 1rem}'
+      + '.pm-celular .pj-sub{padding:0.5rem 0.75rem 0}.pm-celular .pj-sub,.pm-celular .pe-secciones{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}'
+      + '.pm-celular .pj-sub .pe-rango,.pm-celular .pe-secciones .pe-rango{flex:0 0 auto}'
+      + '.pm-mas-panel{width:17rem}.pm-mas-fila{display:flex;flex-direction:column;align-items:flex-start;gap:0.125rem;padding:0.375rem 0;border-bottom:1px solid #2e2d32}'
+      + '.pm-mas-fila:last-child{border-bottom:0}.pm-mas-fila .pe-nota{margin:0 0.5rem 0.25rem}'
+      + '.pm-mas-item{padding:0.375rem 0.5rem;border:0;border-radius:0.375rem;background:transparent;color:#fbfbfb;font:inherit;font-weight:700;cursor:pointer}'
+      + '.pm-mas-item:hover,.pm-mas-item.actual{background:#35343a}';
+    document.head.appendChild(st);
+  }
+  function armarVistaPendientes() {
+    const v = el('div', 'pp-vista'); v.hidden = true;
+    const barra = el('div', 'pe-barra');
+    barra.appendChild(el('div', 'pm-sub', 'Pendientes'));
+    const act = el('button', 'pe-rango', 'Actualizar'); act.type = 'button'; act.addEventListener('click', () => cargarPendientes());
+    barra.appendChild(act);
+    v.append(barra, el('div', 'pp-cuerpo'));
+    return v;
+  }
+  // El numero en la pestaña
+  function cuentaPendientes(n) {
+    const t = page && page.querySelector('.pm-pestana[data-v="pendientes"]');
+    if (!t) return;
+    let c = t.querySelector('.pm-cuenta');
+    if (!n) { if (c) c.remove(); return; }
+    if (!c) { c = el('span', 'pm-cuenta'); t.appendChild(c); }
+    c.textContent = n > 99 ? '99+' : String(n);
+    t.setAttribute('aria-label', 'Pendientes: ' + n);
+  }
+  function cargarPendientes() {
+    const box = page && page.querySelector('.pp-cuerpo');
+    if (!box) return;
+    if (!box.childNodes.length) box.appendChild(el('div', 'pm-sin', 'Cargando…'));
+    fetch('/puente/api/admin/pendientes', { headers: { Authorization: 'Bearer ' + token() } })
+      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(d => { if (page) { cuentaPendientes(d.total); pintarPendientes(box, d); } })
+      .catch(() => { if (page) { box.textContent = ''; box.appendChild(el('div', 'pm-sin', 'No se pudo cargar lo pendiente.')); } });
+  }
+  // Adonde lleva cada cosa: una pestaña, o la pagina de un juego adentro de Juegos
+  function irA(ir) {
+    if (!ir || !page) return;
+    if (ir.juego) return verVista(page.querySelector('.pja-vista[data-v="ja-' + ir.juego + '"]') ? 'ja-' + ir.juego : 'juegos');
+    if (ir.vista) verVista(ir.vista);
+  }
+  const cuandoPd = (ms) => {
+    const d = new Date(ms);
+    return isNaN(d) ? '' : d.toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
+  };
+  function pintarPendientes(box, d) {
+    box.textContent = '';
+    for (const a of d.avisos || []) {
+      const x = el('div', 'pmz-paso' + (a.tipo === 'alerta' ? '' : ' pmz-error'));
+      const top = el('div', 'pmz-paso-top');
+      top.appendChild(el('b', null, (a.tipo === 'alerta' ? '🔔 ' : '⚠️ ') + a.texto));
+      if (a.cuando) top.appendChild(el('span', 'pe-nota', cuandoPd(a.cuando)));
+      x.appendChild(top);
+      box.appendChild(x);
+    }
+    if (!d.grupos || !d.grupos.length) { box.appendChild(el('div', 'pm-sin', 'Nada pendiente. 👌')); return; }
+    for (const g of d.grupos) {
+      const cuerpo = el('div');
+      if (g.texto) cuerpo.appendChild(el('div', 'pe-nota pp-texto', g.texto));
+      if (g.ir) {
+        const fila = el('div', 'pmz-paso-ops');
+        const b = el('button', 'pmz-btn pmz-azul', 'Ir'); b.type = 'button'; b.addEventListener('click', () => irA(g.ir));
+        fila.appendChild(b); cuerpo.appendChild(fila);
+      }
+      for (const it of g.items || []) cuerpo.appendChild(denunciaPd(it));
+      box.appendChild(tarjeta(g.titulo + ' (' + g.n + ')', cuerpo, 'pp-grupo pp-' + (g.color === 'rojo' ? 'rojo' : 'verde')));
+    }
+  }
+  // Una denuncia de un mensaje: el motivo, el mensaje, quien lo escribio y quien lo denuncio; verlo en el chat, y "Listo"
+  function denunciaPd(it) {
+    const f = el('div', 'pmz-paso pk-denuncia pp-denuncia');
+    const top = el('div', 'pmz-paso-top');
+    top.append(el('b', null, it.motivo), el('span', 'pe-nota', cuandoPd(it.creado)));
+    f.appendChild(top);
+    f.appendChild(el('div', 'pp-quien', 'De ' + it.autor + (it.canal ? ' en #' + it.canal : ', en un mensaje privado') + ' · la mandó ' + it.denunciante));
+    if (it.texto) f.appendChild(el('div', 'pp-cita', it.texto));
+    if (it.detalle) f.appendChild(el('div', 'pe-nota', 'Detalle: ' + it.detalle));
+    const ops = el('div', 'pmz-paso-ops');
+    if (it.code && it.mensaje && window.app) {
+      const ver = el('button', 'pmz-btn', 'Ver el mensaje'); ver.type = 'button';
+      ver.addEventListener('click', () => {
+        const app = window.app;
+        close();
+        try {
+          // (en un hilo: el canal y el hilo, abierto en esa respuesta)
+          if (it.hilo && app._openThread) {
+            if (it.code !== app.currentChannel) app.switchChannel(it.code);
+            setTimeout(() => { app._threadJumpTarget = Number(it.mensaje); app._openThread(Number(it.hilo)); }, 600);
+          } else if (app._searchJumpTo) app._searchJumpTo(it.code, Number(it.mensaje));
+          else app.switchChannel(it.code);
+        } catch (err) { console.warn('pendientes: ver el mensaje:', err); }
+      });
+      ops.appendChild(ver);
+    }
+    const listo = el('button', 'pmz-btn pmz-azul', 'Listo'); listo.type = 'button';
+    listo.title = 'Ya la revisaste: deja de estar pendiente';
+    listo.addEventListener('click', () => {
+      listo.disabled = true;
+      fetch('/puente/api/admin/pendientes/denuncia', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: it.id }) })
+        .then(r => (r.ok ? cargarPendientes() : Promise.reject(r.status)))
+        .catch(() => { listo.disabled = false; alert('No se pudo. Probá de nuevo.'); });
+    });
+    ops.appendChild(listo);
+    f.appendChild(ops);
+    return f;
   }
   // Pestaña "App" (tester-play.js): la prueba de la app de Android en Google Play, en vivo. Cuantos testers hay y
   // cuantos la usan cada dia (Google pide 12 o mas durante 14 dias), quienes son, cuanto la usan y en que, a quienes
@@ -1487,7 +1649,19 @@ cvTemprano('miembros', function () {
       rangos.appendChild(b);
     }
     barra.appendChild(rangos);
-    v.append(barra, el('div', 'pe-cuerpo'));
+    // Las secciones (seccionar)
+    const secs = el('div', 'pe-secciones');
+    for (const [k, label] of SECCIONES) {
+      const b = el('button', 'pe-rango pe-seccion' + (k === seccionEst ? ' actual' : ''), label); b.type = 'button'; b.dataset.s = k;
+      b.addEventListener('click', () => {
+        seccionEst = k;
+        try { localStorage.setItem('puente_pe_seccion', k); } catch { /* sin almacenamiento */ }
+        const box = page && page.querySelector('.pe-cuerpo');
+        if (box) { seccionar(box); v.scrollTop = 0; }
+      });
+      secs.appendChild(b);
+    }
+    v.append(barra, secs, el('div', 'pe-cuerpo'));
     return v;
   }
 
@@ -1501,14 +1675,16 @@ cvTemprano('miembros', function () {
     const left = small ? 0 : side ? side.getBoundingClientRect().right : 0;
     page.style.left = left + 'px';
     const head = el('div', 'pm-head');
-    // Dos pestañas: la lista de miembros (lo primero que se ve) y las estadisticas
+    // Las pestañas (reorganizadas el 9/12/2026): Pendientes (lo primero que se ve), Miembros, Estadísticas (por
+    // secciones), Juegos (con CV Hotel, Capa 2...), Marketplace y Economía; App y Mudanza, en "Más"
     const title = el('div', 'pm-titulo'); title.innerHTML = ICON;
     const tabs = el('div', 'pm-pestanas');
-    for (const [v, label] of [['miembros', 'Miembros'], ['estadisticas', 'Estadísticas'], ['juegos', 'Juegos'], ['app', 'App'], ['marketplace', 'Marketplace'], ['mudanza', 'Mudanza']]) {
+    for (const [v, label] of [['pendientes', 'Pendientes'], ['miembros', 'Miembros'], ['estadisticas', 'Estadísticas'], ['juegos', 'Juegos'], ['marketplace', 'Marketplace']]) {
       const t = el('button', 'pm-pestana', label); t.type = 'button'; t.dataset.v = v;
       t.addEventListener('click', () => verVista(v));
       tabs.appendChild(t);
     }
+    estiloAdmin();
     title.appendChild(tabs);
     const x = el('button', 'pm-cerrar'); x.type = 'button'; x.title = 'Cerrar (Esc)';
     x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z"/></svg>';
@@ -1581,7 +1757,15 @@ cvTemprano('miembros', function () {
     rows.appendChild(el('div', 'pm-sin', 'Cargando…'));
     table.append(thead, rows);
     card.append(bar, stats, filtros, table);
-    page.append(head, card, armarVistaEstadisticas(), armarVistaJuegos(), armarVistaApp(), armarVistaMarketplace(), armarVistaMudanza());
+    // Juegos: su resumen y, al lado, las paginas de los juegos que traen la suya (se suman abajo, con el registro)
+    const subJuegos = el('div', 'pj-sub'); subJuegos.hidden = true;
+    {
+      const b = el('button', 'pe-rango', 'Resumen'); b.type = 'button'; b.dataset.v = 'juegos';
+      b.addEventListener('click', () => verVista('juegos'));
+      subJuegos.appendChild(b);
+    }
+    // (las vistas que buscan la primera .pe-vista y .pe-cuerpo, Estadisticas, siguen primeras)
+    page.append(head, subJuegos, card, armarVistaEstadisticas(), armarVistaJuegos(), armarVistaApp(), armarVistaMarketplace(), armarVistaMudanza(), armarVistaPendientes());
     document.body.appendChild(page);
     // Economía (monedas.js): las monedas del club, en un marco como las pestañas de los juegos (economia-admin.html)
     {
@@ -1593,10 +1777,35 @@ cvTemprano('miembros', function () {
       box.style.cssText = 'flex: 1 1 auto; min-height: 0; position: relative;';
       page.appendChild(box);
     }
+    // Más: App y Mudanza (lo que se mira poco), en un menu al lado de las pestañas
+    const mas = el('button', 'pm-pestana pm-mas', 'Más ▾'); mas.type = 'button';
+    mas.setAttribute('aria-haspopup', 'true'); mas.title = 'App y Mudanza';
+    let panelMas = null;
+    const cerrarMas = () => { if (panelMas) { panelMas.remove(); panelMas = null; } };
+    mas.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (panelMas) return cerrarMas();
+      cerrarOrden();
+      panelMas = el('div', 'pm-orden-panel pm-mas-panel');
+      panelMas.addEventListener('click', (ev) => ev.stopPropagation());
+      for (const [v, label, nota] of [['app', 'App', 'La app de Android: quiénes la usan y lo que opinan'], ['mudanza', 'Mudanza', 'Los pasos de la mudanza desde Discord']]) {
+        const b = el('button', 'pm-mas-item' + (vista === v ? ' actual' : ''), label); b.type = 'button';
+        b.addEventListener('click', () => { cerrarMas(); verVista(v); });
+        const fila = el('div', 'pm-mas-fila'); fila.append(b, el('span', 'pe-nota', nota));
+        panelMas.appendChild(fila);
+      }
+      page.appendChild(panelMas);
+      // (abajo del boton, sin salirse de la pantalla)
+      const r = mas.getBoundingClientRect(), pr = page.getBoundingClientRect();
+      panelMas.style.right = 'auto';
+      panelMas.style.top = Math.round(r.bottom - pr.top + 6) + 'px';
+      panelMas.style.left = Math.round(Math.max(8, Math.min(r.left - pr.left, pr.width - panelMas.offsetWidth - 8))) + 'px';
+    });
+    page.addEventListener('click', cerrarMas);
     // Reordenar las pestañas: el boton ⇅, siempre al final, abre la lista con flechas para subir y bajar cada una.
-    // El orden se guarda en este dispositivo; las pestañas nuevas (o las de los juegos) van al final hasta que se
-    // las mueva. Al abrir Admin se ve la primera
-    const ORDEN = 'puente_pm_pestanas';
+    // El orden se guarda en este dispositivo; las pestañas nuevas van al final hasta que se las mueva. Al abrir Admin
+    // se ve la primera. (Con la reorganizacion del 9/12/2026 el orden guardado empieza de nuevo: _v2)
+    const ORDEN = 'puente_pm_pestanas_v2';
     const leerOrden = () => { try { const o = JSON.parse(localStorage.getItem(ORDEN) || '[]'); return Array.isArray(o) ? o : []; } catch { return []; } };
     const guardarOrden = (o) => { try { if (o) localStorage.setItem(ORDEN, JSON.stringify(o)); else localStorage.removeItem(ORDEN); } catch { /* sin almacenamiento */ } };
     if (!document.getElementById('pm-orden-estilo')) {
@@ -1620,6 +1829,7 @@ cvTemprano('miembros', function () {
       const lugar = (b) => { const i = orden.indexOf(b.dataset.v); return i < 0 ? 1000 + Number(b.dataset.orig) : i; };
       bs.sort((a, b) => lugar(a) - lugar(b));
       for (const b of bs) tabs.appendChild(b);
+      tabs.appendChild(mas);
       tabs.appendChild(reordenar);
     };
     let panelOrden = null;
@@ -1646,6 +1856,7 @@ cvTemprano('miembros', function () {
     reordenar.addEventListener('click', (e) => {
       e.stopPropagation();
       if (panelOrden) return cerrarOrden();
+      cerrarMas();
       panelOrden = el('div', 'pm-orden-panel');
       panelOrden.addEventListener('click', (ev) => ev.stopPropagation());
       page.appendChild(panelOrden);
@@ -1653,8 +1864,11 @@ cvTemprano('miembros', function () {
     });
     page.addEventListener('click', cerrarOrden);
     ordenar();
-    verVista((pestanas()[0] || {}).dataset ? pestanas()[0].dataset.v : 'miembros');
-    // Las pestañas de los juegos que traen la suya (en su ficha, "admin": Admin → Hotel): una pagina del juego en un marco
+    verVista((pestanas()[0] || {}).dataset ? pestanas()[0].dataset.v : 'pendientes');
+    // (el numero de Pendientes en su pestaña, aunque se abra en otra)
+    if (vista !== 'pendientes') cargarPendientes();
+    // Las paginas de los juegos que traen la suya (en su ficha, "admin": CV Hotel; y Capa 2): adentro de Juegos, una
+    // pastilla al lado de "Resumen" y la pagina del juego en un marco
     fetch('/puente/api/juegos/registro').then(r => (r.ok ? r.json() : null)).then(d => {
       if (!page || !d || !Array.isArray(d.juegos)) return;
       for (const j of d.juegos) {
@@ -1662,15 +1876,14 @@ cvTemprano('miembros', function () {
         // (Capa 2 no trae la suya: la arma el chat con lo que manda el juego, capa2-admin.js)
         const ad = j.admin || (j.id === 'bacity' ? { nombre: j.nombre || 'Capa 2', url: '/puente/capa2-admin' } : null);
         if (!ad || page.querySelector('.pja-vista[data-v="' + v + '"]')) continue;
-        const t = el('button', 'pm-pestana', ad.nombre); t.type = 'button'; t.dataset.v = v;
+        const t = el('button', 'pe-rango' + (vista === v ? ' actual' : ''), ad.nombre); t.type = 'button'; t.dataset.v = v;
         t.addEventListener('click', () => verVista(v));
-        tabs.appendChild(t);
+        subJuegos.appendChild(t);
         const box = el('div', 'pja-vista'); box.hidden = true;
         box.dataset.v = v; box.dataset.url = ad.url; box.dataset.nombre = ad.nombre;
         box.style.cssText = 'flex: 1 1 auto; min-height: 0; position: relative;';
         page.appendChild(box);
       }
-      ordenar(); // (las de los juegos, en su lugar si ya se las habia movido; el boton sigue al final)
     }).catch(() => {});
     document.addEventListener('keydown', onKey, true);
     if (small) { try { history.pushState({ puenteMiembros: 1 }, ''); pushed = true; } catch { /* sin historial */ } }
