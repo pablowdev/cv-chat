@@ -19,6 +19,38 @@ const URL_TESTER = 'https://circulovicioso.club/tester';
 const URL_PLAY = 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat';
 const diaAR = (ms) => new Date(ms - AR).toISOString().slice(0, 10);
 
+// ── La app publicada en Google Play ──
+// Mientras la app esta en prueba cerrada, su pagina publica de Play contesta 404; recien cuando sale para todos
+// contesta 200. Se pregunta al arrancar y despues cada media hora, hasta que contesta 200: desde ahi queda anotado
+// (puente_play_estado) y no se pregunta mas. PUENTE_PLAY_PUBLICADA=1 o 0 lo fuerza (para probar).
+// Con la app publicada (pedido del dueño, 9/12/2026: "deberia cambiar ahi y en todos lados donde todavia diga eso
+// de la prueba"): el cartel del navegador (instalar.js: vincular.js le escribe el dato) lleva directo a Google Play,
+// /puente/android (los botones de la web) manda a Play en vez de a /tester, los avisos del panel ya no hablan de
+// testers y la medalla "Tester de la app" no la gana nadie mas.
+let publicadaYa = false, revisandoPlay = false;
+function publicada() {
+  const f = String(process.env.PUENTE_PLAY_PUBLICADA || '').trim();
+  if (f === '1') return true;
+  if (f === '0') return false;
+  return publicadaYa;
+}
+async function revisarPlay() {
+  if (publicadaYa || revisandoPlay || !db) return;
+  revisandoPlay = true;
+  try {
+    const r = await fetch(URL_PLAY + '&hl=es_419', { redirect: 'manual', signal: AbortSignal.timeout(20e3), headers: { 'user-agent': 'Mozilla/5.0 (CV Chat)' } });
+    if (r.status !== 200) return;
+    publicadaYa = true;
+    db.prepare("INSERT OR REPLACE INTO puente_play_estado (clave, valor, cuando) VALUES ('publicada', '1', ?)").run(Date.now());
+    warn('play: la app ya está publicada en Google Play: el cartel del chat y los botones de la web llevan a Play');
+    // (a los administradores, una sola vez: al celular, o el cartelito con la app abierta)
+    try {
+      const admins = db.prepare("SELECT id FROM users WHERE is_admin = 1 AND IFNULL(is_guest, 0) = 0 AND username != 'discord-historial'").all();
+      for (const a of admins) require('./avisos.js').avisarUsuario(a.id, { title: '🎉 La app ya está en Google Play', body: 'El cartel del chat y los botones de la web ya llevan a Google Play y no hablan más de la prueba.', url: URL_PLAY, tag: 'puente-play-publicada' });
+    } catch (err) { warn('play: aviso a los administradores:', err.message); }
+  } catch { /* sin internet o tardo: la proxima vuelta */ } finally { revisandoPlay = false; }
+}
+
 function setup(ctx) {
   ({ db, warn } = ctx);
   db.exec(`
@@ -33,6 +65,14 @@ function setup(ctx) {
   `);
   // por donde llego cada tester (la cookie cv_tester_de: la pagina /tester, el cartel del chat...)
   if (!db.prepare("SELECT 1 FROM pragma_table_info('puente_testers_play') WHERE name = 'origen'").get()) db.exec('ALTER TABLE puente_testers_play ADD COLUMN origen TEXT');
+  // la app publicada en Google Play (ver publicada): anotada, o se pregunta hasta que lo este
+  db.exec('CREATE TABLE IF NOT EXISTS puente_play_estado (clave TEXT PRIMARY KEY, valor TEXT NOT NULL, cuando INTEGER NOT NULL)');
+  publicadaYa = !!db.prepare("SELECT 1 FROM puente_play_estado WHERE clave = 'publicada' AND valor = '1'").get();
+  if (!publicadaYa) {
+    setTimeout(revisarPlay, 90e3).unref();
+    const t = setInterval(() => { if (publicadaYa) clearInterval(t); else revisarPlay(); }, 30 * 60e3);
+    t.unref();
+  }
   ctx.io.on('connection', (socket) => {
     let hecho = false;
     socket.on('puente-tester-play', (d) => {
@@ -43,7 +83,8 @@ function setup(ctx) {
         const ahora = Date.now();
         const ya = db.prepare('SELECT 1 FROM puente_testers_play WHERE user_id = ?').get(socket.user.id);
         if (ya) db.prepare('UPDATE puente_testers_play SET ultimo = ?, veces = veces + 1, origen = COALESCE(origen, ?) WHERE user_id = ?').run(ahora, de, socket.user.id);
-        else if (ahora < HASTA) db.prepare('INSERT INTO puente_testers_play (user_id, desde, ultimo, origen) VALUES (?, ?, ?, ?)').run(socket.user.id, ahora, ahora, de);
+        // (con la app ya publicada en Play no hay mas testers: no se gana la medalla)
+        else if (ahora < HASTA && !publicada()) db.prepare('INSERT INTO puente_testers_play (user_id, desde, ultimo, origen) VALUES (?, ?, ?, ?)').run(socket.user.id, ahora, ahora, de);
       } catch (err) { warn('tester play:', err.message); }
     });
   });
@@ -160,6 +201,21 @@ function datos() {
 }
 
 async function handle(req, res, p, u, h) {
+  // Publicas: si la app ya esta en Google Play (para la web: /tester lleva a Play cuando ya salio) y el boton de
+  // Android de la web, que lleva a Play o, mientras esta en prueba, a la pagina de los testers (con su ?de=)
+  if (p === '/puente/api/app-play') {
+    if (req.method !== 'GET') return h.json(res, 405, { error: 'metodo' });
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    return h.json(res, 200, { publicada: publicada(), url: publicada() ? URL_PLAY : URL_TESTER });
+  }
+  if (p === '/puente/android') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return h.json(res, 405, { error: 'metodo' });
+    const de = (u && u.searchParams.get('de')) || '';
+    const destino = publicada() ? URL_PLAY : URL_TESTER + (/^[a-z0-9-]{1,20}$/.test(de) ? '?de=' + de : '');
+    res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store' });
+    res.end();
+    return true;
+  }
   if (p !== '/puente/api/admin/app' && p !== '/puente/api/admin/app/invitado' && p !== '/puente/api/admin/app/opinar') return false;
   const user = h.sessionUser(req);
   if (!user) return h.json(res, 401, { error: 'sin sesion' });
@@ -174,8 +230,10 @@ async function handle(req, res, p, u, h) {
     if (!(id > 0) || !db.prepare('SELECT 1 FROM puente_testers_play WHERE user_id = ?').get(id)) return h.json(res, 400, { error: 'No es tester.' });
     const ya = db.prepare('SELECT cuando FROM puente_pedidos_opinion WHERE user_id = ?').get(id);
     if (ya && Date.now() - ya.cuando < 20 * 3600e3) return h.json(res, 429, { error: 'Ya se lo pediste hoy.' });
-    const titulo = 'CV Chat: ¡necesitamos tu opinión de la app!';
-    const texto = 'Necesitamos opiniones de la app para que Google la apruebe en Play Store. Si podés, entrá un segundo y comentá algo de la app acá 🙏';
+    // (con la app ya publicada, la opinion es la reseña de Google Play)
+    const titulo = publicada() ? 'CV Chat: ¿nos dejás tu reseña?' : 'CV Chat: ¡necesitamos tu opinión de la app!';
+    const texto = publicada() ? 'Si te gusta la app, dejá tu reseña en Google Play: nos ayuda un montón a que la encuentre más gente 🙏'
+      : 'Necesitamos opiniones de la app para que Google la apruebe en Play Store. Si podés, entrá un segundo y comentá algo de la app acá 🙏';
     try { require('./campana.js').registrar(id, { origen: 'chat', titulo, texto, url: URL_PLAY, clave: 'tester-op-' + id + '-' + diaAR(Date.now()) }); } catch (err) { warn('tester play: campanita:', err.message); }
     try { require('./avisos.js').avisarUsuario(id, { title: titulo, body: texto, url: URL_PLAY, tag: 'puente-tester-op' }); } catch (err) { warn('tester play: aviso:', err.message); }
     db.prepare('INSERT INTO puente_pedidos_opinion (user_id, cuando, por) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET cuando = excluded.cuando, por = excluded.por').run(id, Date.now(), user.id);
@@ -189,10 +247,13 @@ async function handle(req, res, p, u, h) {
     const ya = db.prepare('SELECT cuando FROM puente_invitados_tester WHERE user_id = ?').get(id);
     if (ya && Date.now() - ya.cuando < 20 * 3600e3) return h.json(res, 429, { error: 'Ya lo invitaste hoy.' });
     // El aviso es de CV Chat, no de quien toca el boton: en la campanita y al celular (o el cartelito, con la app abierta)
-    const titulo = 'CV Chat: ¿tenés Android? Sé tester de la app';
-    const texto = 'Bajate la app de CV Chat en Google Play antes que nadie y llevate la medalla 📱 Tester de la app. Es un botón y seguís los pasos.';
-    try { require('./campana.js').registrar(id, { origen: 'chat', titulo, texto, url: URL_TESTER, clave: 'tester-inv-' + id + '-' + diaAR(Date.now()) }); } catch (err) { warn('tester play: campanita:', err.message); }
-    try { require('./avisos.js').avisarUsuario(id, { title: titulo, body: texto, url: URL_TESTER, tag: 'puente-tester-inv' }); } catch (err) { warn('tester play: aviso:', err.message); }
+    // (con la app ya publicada: que la baje de Google Play, sin testers ni medalla)
+    const ya2 = publicada(), urlInv = ya2 ? URL_PLAY : URL_TESTER;
+    const titulo = ya2 ? 'CV Chat: ¿tenés Android? Bajate la app' : 'CV Chat: ¿tenés Android? Sé tester de la app';
+    const texto = ya2 ? 'La app de CV Chat ya está en Google Play: instalala y tené el chat en tu celular, con avisos cuando te escriben.'
+      : 'Bajate la app de CV Chat en Google Play antes que nadie y llevate la medalla 📱 Tester de la app. Es un botón y seguís los pasos.';
+    try { require('./campana.js').registrar(id, { origen: 'chat', titulo, texto, url: urlInv, clave: 'tester-inv-' + id + '-' + diaAR(Date.now()) }); } catch (err) { warn('tester play: campanita:', err.message); }
+    try { require('./avisos.js').avisarUsuario(id, { title: titulo, body: texto, url: urlInv, tag: 'puente-tester-inv' }); } catch (err) { warn('tester play: aviso:', err.message); }
     db.prepare('INSERT INTO puente_invitados_tester (user_id, cuando, por) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET cuando = excluded.cuando, por = excluded.por').run(id, Date.now(), user.id);
     return h.json(res, 200, { ok: true, cuando: Date.now() });
   }
@@ -200,4 +261,4 @@ async function handle(req, res, p, u, h) {
   try { return h.json(res, 200, datos()); } catch (err) { warn('tester play: admin:', err.message); return h.json(res, 500, { error: 'No se pudo cargar.' }); }
 }
 
-module.exports = { setup, insignias, uso, android, handle, _test: { datos } };
+module.exports = { setup, insignias, uso, android, handle, publicada, _test: { datos, revisarPlay } };

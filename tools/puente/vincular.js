@@ -475,6 +475,8 @@ function send(res, status, type, body, headers = {}) {
 const LECTOR = /twitterbot|facebookexternalhit|facebot|whatsapp|telegrambot|discordbot|slackbot|linkedinbot|mastodon|signal|skypeuripreview|redditbot|applebot|embedly|vkshare|pinterest|iframely/i;
 const lectorDe = (req) => { const ua = String((req && req.headers && req.headers['user-agent']) || ''); const m = LECTOR.exec(ua); return m ? m[0] : null; };
 // La version de una imagen de tapa (cambia si cambia el archivo): asi X y los demas la vuelven a bajar
+// La app de Android ya publicada en Google Play (tester-play.js)
+const playPublicada = () => { try { return require('./tester-play.js').publicada() === true; } catch { return false; } };
 function versionTapa(id) {
   try { const st = fs.statSync(path.join(STATIC, 'tapas', id + '.jpg')); return st.size.toString(36) + Math.round(st.mtimeMs).toString(36); } catch { return ''; }
 }
@@ -683,7 +685,7 @@ async function handle(req, res) {
     const guardable = !file.endsWith('.html');
     let st = null;
     if (guardable) { try { st = fs.statSync(path.join(STATIC, file)); } catch { /* no esta: lo dice readFileSync */ } }
-    const clave = st && `${st.size}:${st.mtimeMs}:${process.env.PUENTE_TITULO || ''}:${process.env.PUENTE_CANAL_INICIO || ''}:${appName()}:${registro().firma()}`;
+    const clave = st && `${st.size}:${st.mtimeMs}:${process.env.PUENTE_TITULO || ''}:${process.env.PUENTE_CANAL_INICIO || ''}:${appName()}:${registro().firma()}:${playPublicada() ? 1 : 0}`;
     const guardado = clave && armados.get(file);
     if (guardado && guardado.clave === clave) {
       if (mismaHuella(req.headers['if-none-match'], guardado.etag)) {
@@ -702,6 +704,8 @@ async function handle(req, res) {
       body = body.toString('utf8').replace(/__PUENTE_TITULO__/g, title).replace(/__PUENTE_CANAL_INICIO__/g, start);
       // Los juegos, para afuera.js, instalar.js y login.js (corren antes que Haven y no pueden esperar al registro)
       if (body.includes('/*__PUENTE_JUEGOS__*/null')) { const pj = registro().paraPaginas(); body = body.replace(/\/\*__PUENTE_JUEGOS__\*\/null/g, () => pj); }
+      // La app de Android ya publicada en Google Play (tester-play.js), para instalar.js: el cartel lleva directo a Play
+      if (body.includes('/*__PUENTE_PLAY__*/false')) body = body.replace(/\/\*__PUENTE_PLAY__\*\/false/g, () => (playPublicada() ? 'true' : 'false'));
     }
     // Nombre de la app ("CV Chat") en las paginas y sus textos, en vez de "Haven"
     if (file.endsWith('.html') || file.endsWith('.js')) {
@@ -709,6 +713,16 @@ async function handle(req, res) {
         ? appName().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
         : appName().replace(/[\\'"`\r\n<>]/g, ''); // va dentro de un string de JS
       body = body.toString('utf8').replace(/__PUENTE_APP__/g, app);
+    }
+    // La pagina de descargas: la app de Android, en prueba (los pasos de /tester) o ya publicada en Google Play
+    // (tester-play.js: cambia sola el dia que sale; las .html se arman en cada pedido)
+    if (file === 'descargar.html') {
+      const pub = playPublicada();
+      body = body.toString('utf8')
+        .replace('__ANDROID_HREF__', pub ? 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat' : 'https://circulovicioso.club/tester?de=chat-descargar')
+        .replace('__ANDROID_BOTON__', pub ? 'Bajala de Google Play' : 'Sumate como tester')
+        .replace('__ANDROID_TEXTO__', pub ? 'La app de Android está en <b>Google Play</b>: instalala con la cuenta de Google de tu celular. Se actualiza sola y te avisa cuando te escriben.'
+          : 'La app de Android está en prueba en <b>Google Play</b>: se baja sumándote como tester, en 3 pasos y con la cuenta de Google de tu celular.');
     }
     // La pagina de los juegos (juegos.html) se ve en juegos.<dominio> y lleva al chat (PUBLIC_URL)
     if (file === 'juegos.html') {
@@ -959,8 +973,9 @@ async function handle(req, res) {
     for (const [k, archivo] of Object.entries(DESCARGAS)) { if (k === 'android') continue; try { out[k] = { tam: fs.statSync(path.join(dir, archivo)).size, version: ver[k] || null }; } catch { /* no esta */ } }
     return json(res, 200, out);
   }
-  // La app de Android ya no se baja de aca (2026-11-22, el dueño): se baja de Google Play sumandose como tester
-  if (req.method === 'GET' && p === '/puente/descargas/' + DESCARGAS.android) { res.writeHead(302, { Location: 'https://circulovicioso.club/tester?de=apk', 'Cache-Control': 'no-store' }); return res.end(); }
+  // La app de Android ya no se baja de aca (2026-11-22, el dueño): se baja de Google Play sumandose como tester (y, ya
+  // publicada, directo de Google Play: tester-play.js)
+  if (req.method === 'GET' && p === '/puente/descargas/' + DESCARGAS.android) { res.writeHead(302, { Location: playPublicada() ? 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat' : 'https://circulovicioso.club/tester?de=apk', 'Cache-Control': 'no-store' }); return res.end(); }
   // (la app de Windows se actualiza sola con latest.yml y el .blockmap, de electron-builder)
   const bajar = req.method === 'GET' && /^\/puente\/descargas\/([A-Za-z0-9-]+\.(?:apk|exe|exe\.blockmap|yml))$/.exec(p);
   if (bajar && (Object.values(DESCARGAS).includes(bajar[1]) || bajar[1] === 'latest.yml' || bajar[1] === DESCARGAS.windows + '.blockmap')) {
@@ -1493,8 +1508,9 @@ async function handle(req, res) {
     return back(ajeno ? { ok: '1', historial: 'ajeno' } : { ok: '1', mensajes: String(moved) });
   }
 
-  // La pestaña "App" del panel: los testers de Google Play (tester-play.js)
-  if (p === '/puente/api/admin/app' || p === '/puente/api/admin/app/invitado' || p === '/puente/api/admin/app/opinar') {
+  // La pestaña "App" del panel: los testers de Google Play (tester-play.js); y, publicas, si la app ya esta en Play
+  // (/puente/api/app-play) y el boton de Android de la web (/puente/android: a Play, o a /tester mientras esta en prueba)
+  if (p === '/puente/api/admin/app' || p === '/puente/api/admin/app/invitado' || p === '/puente/api/admin/app/opinar' || p === '/puente/api/app-play' || p === '/puente/android') {
     const r = await require('./tester-play.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }

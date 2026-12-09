@@ -566,22 +566,25 @@ cvTemprano('opiniones', function () {
       fin();
       ls('puente_opinion_pedida', '1');
       toast('¡Gracias! Lo vamos a leer.', 'success');
-      // En la app de Google Play: que la misma opinion llegue tambien a Google (los comentarios privados de la prueba, que
-      // ve Google para aprobar la app). Se copia y se abre la pagina de la app en Play para pegarla
-      if (ses('puente_app_play')) setTimeout(() => enPlay(texto), 600);
+      // En la app de Google Play: que la misma opinion llegue tambien a Google. En la prueba, a los comentarios privados
+      // (los ve Google para aprobar la app); ya publicada (window.puentePlay, de instalar.js), como reseña, y solo si le
+      // puso 4 o 5 estrellas. Se copia y se abre la pagina de la app en Play para pegarla
+      const publicada = !!(window.puentePlay && window.puentePlay.publicada);
+      if (ses('puente_app_play') && (!publicada || puntaje >= 4)) setTimeout(() => enPlay(texto, publicada), 600);
     });
     document.body.appendChild(fondo);
     setTimeout(() => t.focus(), 50);
   }
   const PLAY = 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat';
-  function enPlay(texto) {
+  function enPlay(texto, publicada) {
     const fondo = el('div', 'pop-fondo');
     const caja = el('div', 'pop-caja'); caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true');
-    caja.append(el('div', 'pop-t', '¿Nos ayudás con la app de CV Chat?'),
-      el('div', 'pop-s', 'Google aprueba la app según las opiniones que los testers dejan en Google Play. Copiamos lo que escribiste: pegalo en la página de la app, en "Comentarios privados para el desarrollador".'));
+    caja.append(el('div', 'pop-t', publicada ? '¿Nos dejás tu reseña en Google Play?' : '¿Nos ayudás con la app de CV Chat?'),
+      el('div', 'pop-s', publicada ? 'Nos ayuda un montón a que la encuentre más gente. Copiamos lo que escribiste: pegalo en tu reseña.'
+        : 'Google aprueba la app según las opiniones que los testers dejan en Google Play. Copiamos lo que escribiste: pegalo en la página de la app, en "Comentarios privados para el desarrollador".'));
     const acc = el('div', 'pop-acc');
     const no = el('button', 'pop-btn', 'Ahora no'); no.type = 'button';
-    const si = el('button', 'pop-btn pop-si', 'Pegarla en Google Play'); si.type = 'button';
+    const si = el('button', 'pop-btn pop-si', publicada ? 'Dejar mi reseña' : 'Pegarla en Google Play'); si.type = 'button';
     acc.append(no, si); caja.appendChild(acc); fondo.appendChild(caja);
     const fin = () => fondo.remove();
     no.addEventListener('click', fin);

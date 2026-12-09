@@ -22,6 +22,9 @@
   </section>
 </div>
 <script>
+// Con la app ya publicada en Google Play (lo sabe el chat: tester-play.js), esta pagina de la prueba lleva directo a Play
+fetch('https://chat.circulovicioso.club/puente/api/app-play', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (d) { if (d && d.publicada && /^https:\/\/play\.google\.com\//.test(d.url || '')) location.replace(d.url); }).catch(function () {});
 // Un solo boton que va guiando: cada toque abre la pagina de Google de ese paso (en otra pestaña) y, al volver,
 // el boton ya es el del paso siguiente. El paso se recuerda en este navegador.
 (function () {

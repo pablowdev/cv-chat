@@ -234,8 +234,8 @@ cvTemprano('configuracion', function () {
       const valor = em && em.email ? em.email + (em.confirmado ? ' · confirmado' : ' · sin confirmar') : 'Sin email · para recuperar la contraseña';
       row(null, '✉️', 'Email de recuperación', valor, !!(em && em.confirmado), em && em.email ? 'Cambiar' : 'Agregar', () => window.puenteEmail.open());
     }
-    // La app de Android esta en prueba: "Mandar mi opinión" (opiniones.js)
-    if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', 'App de Android (en prueba)', 'Contanos qué anda mal o qué mejorar', true, 'Opinar', () => window.puenteOpinion.abrir());
+    // La app de Android (en prueba hasta que sale en Google Play: window.puentePlay, de instalar.js): "Mandar mi opinión" (opiniones.js)
+    if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', window.puentePlay && window.puentePlay.publicada ? 'App de Android' : 'App de Android (en prueba)', 'Contanos qué anda mal o qué mejorar', true, 'Opinar', () => window.puenteOpinion.abrir());
     box.appendChild(caja);
     // Lo que alguien escribio en el foro viejo con otro mail (con el mismo, se sumo solo): sumarlo con un codigo que
     // llega a ese mail (clave.js). No es una cuenta aparte: es traer esos mensajes a esta

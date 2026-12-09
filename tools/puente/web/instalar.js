@@ -36,6 +36,10 @@
 
 (function () {
   'use strict';
+  // La app de Android ya publicada en Google Play (tester-play.js: vincular.js escribe el dato al servir este
+  // archivo): el cartel de Android lleva directo a Play, sin los pasos de la prueba. Queda para el resto del chat.
+  const PLAY_LISTA = /*__PUENTE_PLAY__*/false;
+  try { window.puentePlay = { publicada: PLAY_LISTA === true }; } catch { /* sin window */ }
   const TITLE = '__PUENTE_TITULO__';
   if (!TITLE || TITLE.indexOf('__PUENTE') === 0) return;
   let NEVER_KEY = 'puente_instalar_nunca'; // (en Android, el de la prueba de Play: mas abajo)
@@ -82,7 +86,8 @@
   // En Android y Windows hay app para descargar (pagina /puente/descargar)
   const descarga = !isIOS && /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' : null;
   // Android: mientras la app esta en prueba en Google Play, el cartel invita a sumarse a la prueba, con los 3 pasos
-  // a mano (cada uno su boton). Tiene su propio "No mostrar de nuevo": a quien habia cerrado el de antes le aparece
+  // a mano (cada uno su boton); ya publicada (PLAY_LISTA), un solo boton a Google Play (buildPlayPublicada).
+  // Tiene su propio "No mostrar de nuevo": a quien habia cerrado el de antes le aparece
   if (descarga === 'Android') NEVER_KEY = 'puente_play_nunca';
   const GRUPO = 'https://groups.google.com/g/cv-chat-testers/about';
   const PRUEBA = 'https://play.google.com/apps/testing/club.circulovicioso.chat';
@@ -99,6 +104,7 @@
     img.style.cssText = 'width:100%;height:100%;border-radius:22%;display:block';
     icon.style.background = 'none';
     icon.appendChild(img);
+    if (PLAY_LISTA) return buildPlayPublicada(card, icon);
     const badge = el('span', 'android-beta-promo-badge', 'APP DE ANDROID · EN PRUEBA');
     badge.style.background = 'var(--accent-bright,#5865f2)';
     const title = el('h3', 'android-beta-promo-title', 'Probá la app de ' + TITLE + ' para Android');
@@ -139,6 +145,36 @@
     check.addEventListener('change', () => store('l', s => check.checked ? s.setItem(NEVER_KEY, '1') : s.removeItem(NEVER_KEY)));
     label.append(check, document.createTextNode(' No mostrar de nuevo'));
     card.append(icon, badge, title, sub, pasos, nota, actions, label);
+    overlay.appendChild(card);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    return overlay;
+  }
+
+  // Con la app ya publicada en Google Play: un solo boton a su pagina de Play (mismo cartel, sin la prueba)
+  function buildPlayPublicada(card, icon) {
+    const badge = el('span', 'android-beta-promo-badge', 'APP DE ANDROID');
+    badge.style.background = 'var(--accent-bright,#5865f2)';
+    const title = el('h3', 'android-beta-promo-title', 'Instalá la app de ' + TITLE + ' para Android');
+    const sub = el('p', 'android-beta-promo-subtitle', 'Ya está en Google Play: tené el chat en tu celular, con avisos cuando te escriben.');
+    const accion = el('div', 'android-beta-form');
+    const a = el('a', 'btn btn-accent android-beta-submit', 'Descargar en Google Play');
+    a.href = PLAY; a.target = '_blank'; a.rel = 'noopener';
+    a.style.cssText = 'display:block;text-align:center;text-decoration:none';
+    a.addEventListener('click', () => { store('l', s => s.setItem(NEVER_KEY, '1')); setTimeout(close, 400); });
+    accion.appendChild(a);
+    const nota = el('p', 'android-beta-promo-subtitle', 'Si tenés la app que se baja de la página, desinstalala antes: es la misma, pero Play no la deja instalar encima.');
+    nota.style.cssText = 'font-size:.8125rem;margin-top:.75rem';
+    const actions = el('div', 'android-beta-promo-actions');
+    const later = el('button', 'btn android-beta-promo-later', 'Más tarde');
+    later.type = 'button';
+    later.addEventListener('click', close);
+    actions.appendChild(later);
+    const label = el('label', 'android-beta-promo-dismiss-label');
+    const check = el('input');
+    check.type = 'checkbox';
+    check.addEventListener('change', () => store('l', s => check.checked ? s.setItem(NEVER_KEY, '1') : s.removeItem(NEVER_KEY)));
+    label.append(check, document.createTextNode(' No mostrar de nuevo'));
+    card.append(icon, badge, title, sub, accion, nota, actions, label);
     overlay.appendChild(card);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     return overlay;
