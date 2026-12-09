@@ -90,7 +90,7 @@ function limpiar(f, archivo) {
   const jugadores = f.jugadores === 2 ? 2 : 'varios';
   // sin cuenta: si se puede jugar como invitado (la entrada de invitado, login.js) y su lugar en la pagina publica
   // de los juegos (juegos.html, donde estan todos: primero los que tienen "pagina", en ese orden, y despues los demas
-  // por "orden"; los que no son para invitados, con el cartel "Solo usuarios")
+  // por "orden"; los que no son para invitados, con el boton que dice "Solo usuarios")
   const invitados = f.invitados === true;
   const pagina = Number.isInteger(f.pagina) && f.pagina > 0 && f.pagina < 1000 ? f.pagina : null;
   // el nombre de sus mesas segun su modo (WORGS: { "": "WORGS: Shoppa", "normal": "WORGS: Normal" })
