@@ -232,6 +232,10 @@ function atender(req, res, next) {
   // (la app de codigos muestra "CV Chat: usuario" con el logo: haven/src/auth.js, /totp/setup)
   // (iniciar sesion, crearse la cuenta y el codigo por email en un dispositivo nuevo: haven/src/auth.js, con
   // usuarioParaEntrar, antesDeRegistrar y sesionNueva, mas abajo)
+  if (url === '/historia2026' || url.startsWith('/historia2026?') || url.startsWith('/h/')) {
+    handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
+    return;
+  }
   if (url.startsWith('/puente/')) {
     handle(req, res).catch(err => { warn('error en', url, err.message); send(res, 500, 'text/plain', 'Error interno'); });
     return;
@@ -760,6 +764,11 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
+  if (p === '/puente/conejo-cvcoin.webp' && req.method === 'GET') {
+    const file = path.join(STATIC, 'conejo-cvcoin.webp');
+    if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin dibujo');
+    return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
+  }
   if (p === '/puente/logo-carga.png' && req.method === 'GET') {
     const file = path.join(STATIC, 'logo-carga.png');
     if (!fs.existsSync(file)) { res.writeHead(302, { Location: '/puente/icono-512.png' }); return res.end(); }
@@ -1679,7 +1688,7 @@ async function handle(req, res) {
     const r = await foro.handle(req, res, p, u);
     if (r !== false) return;
   }
-  if (p.startsWith('/puente/api/logros/')) {
+  if (p.startsWith('/puente/api/logros/') || p === '/historia2026' || p.startsWith('/h/')) {
     const r = await require('./logros.js').handle(req, res, p, u, { sessionUser, json });
     if (r !== false) return;
   }
