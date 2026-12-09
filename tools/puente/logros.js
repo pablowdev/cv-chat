@@ -16,6 +16,89 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const TARJETAS_DIR = process.env.PUENTE_TARJETAS_DIR || '/data/uploads/puente-tarjetas';
 const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ── Lo que se sube para compartir la historia (TARJETAS_DIR) ──
+// Las tarjetas (jpg/png) y los videos (mp4/webm). Cada uno lleva al lado un <id>.json con quien lo subio. Limites
+// (9/12/2026: antes la pagina subia sola un video HD de 12 a 21 MB a cada persona que la abria, sin revisar nada):
+//  - los videos tienen que ser mp4 o webm de verdad (se mira el principio del archivo) y van directo al disco;
+//  - cada persona sube hasta 20 tarjetas y 4 videos por dia, y de sus videos queda solo el ultimo sin publicar
+//    (los publicados en #cosas quedan siempre: el mensaje los muestra);
+//  - si la carpeta pasa de 1,5 GB no se acepta nada mas (y se avisa en el registro);
+//  - cada hora se borran los videos sin publicar de mas de 2 dias y las tarjetas de mas de 30.
+const TOPE_CARPETA = 1.5 * 1024 ** 3;
+const subidasHoy = new Map();
+function contarSubida(uid, tipo, max) {
+  const k = `${uid}:${tipo}:${new Date().toISOString().slice(0, 10)}`;
+  const n = (subidasHoy.get(k) || 0) + 1;
+  if (n > max) return false;
+  if (subidasHoy.size > 5000) subidasHoy.clear();
+  subidasHoy.set(k, n);
+  return true;
+}
+function tamCarpeta() {
+  let t = 0;
+  try { for (const f of fs.readdirSync(TARJETAS_DIR)) { try { t += fs.statSync(path.join(TARJETAS_DIR, f)).size; } catch { /* se borro */ } } } catch { /* sin carpeta */ }
+  return t;
+}
+const metaDe = (id) => { try { return JSON.parse(fs.readFileSync(path.join(TARJETAS_DIR, `${id}.json`), 'utf8')); } catch { return null; } };
+const guardarMeta = (id, m) => fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify(m));
+const borrarSubida = (id, ext) => {
+  try { fs.unlinkSync(path.join(TARJETAS_DIR, `${id}.${ext}`)); } catch { /* ya no estaba */ }
+  try { fs.unlinkSync(path.join(TARJETAS_DIR, `${id}.json`)); } catch { /* sin datos */ }
+};
+// De los videos de alguien queda solo el ultimo que no publico
+function borrarVideosSinPublicar(uid) {
+  let archivos = [];
+  try { archivos = fs.readdirSync(TARJETAS_DIR); } catch { return; }
+  for (const f of archivos) {
+    const m = /^([a-f0-9]{8,12})\.json$/.exec(f);
+    if (!m) continue;
+    const meta = metaDe(m[1]);
+    if (meta && meta.video && meta.u === uid && !meta.publicado) borrarSubida(m[1], meta.ext);
+  }
+}
+function limpiarTarjetas() {
+  let archivos = [];
+  try { archivos = fs.readdirSync(TARJETAS_DIR); } catch { return; }
+  const ahora = Date.now();
+  // Los videos de antes de esto no tienen sus datos: los que estan en algun mensaje de #cosas quedan como publicados
+  const sinDatos = archivos.filter((f) => /^[a-f0-9]{8,12}\.(mp4|webm)$/.test(f) && !archivos.includes(f.replace(/\.\w+$/, '.json')));
+  if (sinDatos.length && db) {
+    let enCosas = '';
+    try {
+      const ch = db.prepare("SELECT id FROM channels WHERE LOWER(name) = 'cosas' AND COALESCE(is_dm, 0) = 0 LIMIT 1").get();
+      if (ch) enCosas = db.prepare("SELECT GROUP_CONCAT(content, ' ') t FROM messages WHERE channel_id = ? AND created_at >= '2026-12-06' AND content LIKE '%/uploads/puente-tarjetas/%'").get(ch.id).t || '';
+    } catch { /* sin la tabla */ }
+    for (const f of sinDatos) {
+      const [id, ext] = f.split('.');
+      let st = null; try { st = fs.statSync(path.join(TARJETAS_DIR, f)); } catch { continue; }
+      try { guardarMeta(id, { u: null, ext, at: Math.round(st.mtimeMs), video: true, publicado: enCosas.includes(`/uploads/puente-tarjetas/${f}`) }); } catch { /* sin lugar */ }
+    }
+  }
+  for (const f of archivos) {
+    const sube = /\.subiendo$/.test(f);
+    const m = /^([a-f0-9]{8,12})\.(jpg|png|mp4|webm)$/.exec(f);
+    if (!m && !sube) continue;
+    let st = null; try { st = fs.statSync(path.join(TARJETAS_DIR, f)); } catch { continue; }
+    if (sube) { if (ahora - st.mtimeMs > 3600e3) { try { fs.unlinkSync(path.join(TARJETAS_DIR, f)); } catch { /* ya no estaba */ } } continue; }
+    const video = m[2] === 'mp4' || m[2] === 'webm', meta = metaDe(m[1]);
+    const vence = video ? (meta && meta.publicado ? Infinity : 2 * 864e5) : 30 * 864e5;
+    if (ahora - st.mtimeMs > vence) borrarSubida(m[1], m[2]);
+  }
+}
+// El texto que acompaña la historia en #cosas: sin menciones que avisen ni enlaces armados
+function limpiarTexto(s) {
+  return String(s || '')
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/@/g, '@\u200b')
+    .replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+// Un silencio de moderacion vigente (el mismo aviso que le da Haven al mandar un mensaje), o null
+function silencio(uid) {
+  try { const mp = require('/app/src/db/messagePosting.js'); return mp.muteNotice(mp.getActiveMute(db, uid)) || null; } catch { return null; }
+}
+const publicadas = new Map(); // persona -> cuando compartio su historia en #cosas (una vez cada 6 horas)
 let db, api, apiFiles, log, warn, getGuildId, appName, community, publicUrl, postInHaven, locked;
 const ZONE_H = Number(process.env.PUENTE_ZONA_HORAS || -3);   // Argentina
 const SUMMARY_CHANNEL = String(process.env.PUENTE_RESUMEN_CANAL || 'que-paso');
@@ -60,6 +143,9 @@ function setup(ctx) {
   setTimeout(() => { anunciarHistoria2026().catch(err => warn('logros: anuncio 2026:', err.message)); }, 25 * 1000).unref();
   setInterval(() => { try { updateDays(); } catch (err) { warn('logros: dias:', err.message); } }, 2 * 60 * 1000);
   setInterval(() => { maybePostSummary().catch(err => warn('logros: resumen:', err.message)); }, 10 * 60 * 1000);
+  // lo que se subio para compartir la historia: los videos sin publicar de mas de 2 dias, las tarjetas de mas de 30
+  setTimeout(() => { try { limpiarTarjetas(); } catch (err) { warn('logros: limpiar historias:', err.message); } }, 90 * 1000).unref();
+  setInterval(() => { try { limpiarTarjetas(); } catch (err) { warn('logros: limpiar historias:', err.message); } }, 3600 * 1000).unref();
   setInterval(() => { maybePostMemory().catch(err => warn('logros: recuerdo:', err.message)); }, 10 * 60 * 1000);
   // Rehacer recuerdos editandolos (para el admin del servidor): un archivo
   // /opt/haven/haven-data/puente-recuerdo-editar (en el contenedor /data/...) con
@@ -160,17 +246,20 @@ function streaks(havenId) {
 }
 
 // ── Mensajes de una persona ──────────────────────────────────────────────
-function personMessages(havenId) {
+function personMessages(havenId, yr = null) {
   const l = linkOf(havenId);
   const cols = 'm.id, m.channel_id, m.created_at, m.content, m.reply_to';
-  const discord = l ? db.prepare(`SELECT ${cols}, 0 h FROM puente_autores pa JOIN messages m ON m.id = pa.message_id WHERE pa.discord_user_id = ?`).all(String(l.discord_user_id)) : [];
-  const haven = db.prepare(`SELECT ${cols}, 1 h FROM messages m WHERE m.user_id = ? AND ${FROM_HAVEN}`).all(havenId);
+  // De un año: solo los de ese año (con un dia de margen de cada lado por la hora de Argentina; despues se filtra
+  // exacto). yr ya viene validado (un entero entre 2020 y 2035)
+  const rango = Number.isInteger(yr) ? ` AND m.created_at >= '${yr - 1}-12-31' AND m.created_at < '${yr + 1}-01-02'` : '';
+  const discord = l ? db.prepare(`SELECT ${cols}, 0 h FROM puente_autores pa JOIN messages m ON m.id = pa.message_id WHERE pa.discord_user_id = ?${rango}`).all(String(l.discord_user_id)) : [];
+  const haven = db.prepare(`SELECT ${cols}, 1 h FROM messages m WHERE m.user_id = ? AND ${FROM_HAVEN}${rango}`).all(havenId);
   return { link: l, rows: discord.concat(haven) };
 }
 
 const channelMap = () => {
   const m = new Map();
-  for (const c of db.prepare('SELECT id, name, code, is_dm, discord_channel_id, parent_channel_id FROM channels').all()) m.set(c.id, c);
+  for (const c of db.prepare('SELECT id, name, code, is_dm, is_forum, discord_channel_id, parent_channel_id FROM channels').all()) m.set(c.id, c);
   return m;
 };
 // Canales que cualquiera puede ver: ni mensajes directos ni privados
@@ -183,7 +272,8 @@ function ranking() {
   const counts = new Map();
   for (const r of db.prepare('SELECT discord_user_id d, COUNT(*) n FROM puente_autores GROUP BY 1').all()) counts.set('d' + r.d, r.n);
   const links = new Map(db.prepare('SELECT haven_user_id h, discord_user_id d FROM puente_vinculos').all().map(r => [r.h, r.d]));
-  for (const r of db.prepare(`SELECT m.user_id u, COUNT(*) n FROM messages m WHERE m.user_id IS NOT NULL AND m.user_id != ? AND ${FROM_HAVEN} GROUP BY 1`).all(ghost())) {
+  // (los escritos desde Haven, de puente_dias: los mismos que contaba recorrer los 1,6 millones de mensajes, en 1 ms)
+  for (const r of db.prepare('SELECT haven_user_id u, SUM(n) n FROM puente_dias WHERE haven_user_id != ? GROUP BY 1').all(ghost())) {
     const k = links.has(r.u) ? 'd' + links.get(r.u) : 'h' + r.u;
     counts.set(k, (counts.get(k) || 0) + r.n);
   }
@@ -191,7 +281,27 @@ function ranking() {
   rankCache = { at: Date.now(), sorted, counts, total: sorted.length };
   return rankCache;
 }
-const placeOf = n => { const r = ranking(); let lo = 0; while (lo < r.sorted.length && r.sorted[lo] > n) lo++; return { puesto: lo + 1, de: r.total }; };
+const placeOf = (n, r = ranking()) => { let lo = 0; while (lo < r.sorted.length && r.sorted[lo] > n) lo++; return { puesto: lo + 1, de: r.total }; };
+// El puesto de un año ("#5 de las 600 personas que escribieron en 2026"): como ranking(), con los mensajes de ese año. Solo
+// en el hilo aparte (recorre los ~70.000 mensajes del año, unos 150 ms); queda guardado 6 horas
+const rankAnio = new Map();
+function rankingAnio(yr) {
+  const hit = rankAnio.get(yr);
+  if (hit && Date.now() - hit.at < 6 * 3600e3) return hit;
+  const counts = new Map();
+  const desde = `${yr}-01-01 03:00:00`, hasta = `${yr + 1}-01-01 03:00:00`; // (el año de Argentina, en UTC)
+  // (CROSS JOIN: primero los mensajes del año y despues su autor de Discord; al reves recorre 1,5 millones)
+  for (const r of db.prepare('SELECT pa.discord_user_id d, COUNT(*) n FROM messages m CROSS JOIN puente_autores pa ON pa.message_id = m.id WHERE m.created_at >= ? AND m.created_at < ? GROUP BY 1').all(desde, hasta)) counts.set('d' + r.d, r.n);
+  const links = new Map(db.prepare('SELECT haven_user_id h, discord_user_id d FROM puente_vinculos').all().map(r => [r.h, r.d]));
+  for (const r of db.prepare('SELECT haven_user_id u, SUM(n) n FROM puente_dias WHERE dia >= ? AND dia <= ? AND haven_user_id != ? GROUP BY 1').all(`${yr}-01-01`, `${yr}-12-31`, ghost())) {
+    const k = links.has(r.u) ? 'd' + links.get(r.u) : 'h' + r.u;
+    counts.set(k, (counts.get(k) || 0) + r.n);
+  }
+  const sorted = [...counts.values()].sort((a, b) => b - a);
+  const out = { at: Date.now(), sorted, counts, total: sorted.length };
+  rankAnio.set(yr, out);
+  return out;
+}
 
 // Emojis personalizados de Haven: nombre -> imagen, y el id de Discord de los importados -> nombre
 let customCache = null;
@@ -219,37 +329,43 @@ function messageUrl(m, channels) {
 }
 
 // ── Tu historia ──────────────────────────────────────────────────────────
-function historia(havenId, anio = null) {
-  const yr = Number.isInteger(anio) && anio >= 2020 && anio <= 2035 ? anio : null;
-  const ck = (yr ? `h${yr}_` : 'h') + havenId;
-  const hit = cache.get(ck);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+// Lo que sale de recorrer los mensajes de una persona, de un año o de siempre. Es lo pesado (hasta 100.000 mensajes
+// en las cuentas de Discord mas viejas): corre en el hilo aparte (logros-calculo.js, con su conexion de solo lectura),
+// nunca en el del chat. lockedIds: los canales privados (los manda el hilo del chat con cada pedido).
+function agregadosDe(havenId, yr, lockedIds) {
   const u = userRow(havenId);
   if (!u) return null;
-  const { link, rows } = personMessages(havenId);
-  const channels = channelMap(), lockedIds = locked();
+  const { link, rows } = personMessages(havenId, yr);
+  const channels = channelMap();
   const pubAll = rows.filter(m => publicChannel(channels.get(m.channel_id), lockedIds)).sort((a, b) => a.id - b.id);
   const pub = yr ? pubAll.filter(m => { const ms = parseTs(m.created_at); return Number.isFinite(ms) && local(ms).getUTCFullYear() === yr; }) : pubAll;
   const byTime = pub.slice().sort((a, b) => parseTs(a.created_at) - parseTs(b.created_at));
   const perChannel = new Map(), perYear = new Map(), hours = new Array(24).fill(0), weekdays = new Array(7).fill(0), emojis = new Map();
   const custom = customEmojis();
-  let words = 0, fromHaven = 0;
+  let words = 0, fromHaven = 0, foroPosts = 0;
+  const dias = new Set(), porMes = new Map(), porDia = new Map();
+  const topDe = (map) => { let k = null, n = 0; for (const [kk, nn] of map) if (nn > n) { k = kk; n = nn; } return k === null ? null : { k, n }; };
   for (const m of pub) {
     const ms = parseTs(m.created_at);
     if (!Number.isFinite(ms)) continue;
     const l = local(ms);
     hours[l.getUTCHours()]++; weekdays[l.getUTCDay()]++;
     perYear.set(l.getUTCFullYear(), (perYear.get(l.getUTCFullYear()) || 0) + 1);
+    const dia = l.toISOString().slice(0, 10);
+    dias.add(dia);
+    porDia.set(dia, (porDia.get(dia) || 0) + 1);
+    porMes.set(l.getUTCMonth(), (porMes.get(l.getUTCMonth()) || 0) + 1);
     const c = channels.get(m.channel_id);
     // Los hilos cuentan para su canal
     perChannel.set(c.id, (perChannel.get(c.id) || 0) + 1);
+    if (c.is_forum) foroPosts++;
     if (m.h) fromHaven++;
     const text = String(m.content || '');
     words += (text.replace(/!?\[[^\]]*\]\([^)]*\)/g, '').match(/[\p{L}\p{N}]+/gu) || []).length;
     for (const e of text.match(/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/gu) || []) emojis.set(e, (emojis.get(e) || 0) + 1);
     // Los personalizados (:nombre:, o <:nombre:id> en mensajes viejos de Discord)
-    for (const m of text.matchAll(/<a?:\w+:(\d+)>|:([\w~-]+):/g)) {
-      const name = m[1] ? custom.byDiscord.get(m[1]) : m[2];
+    for (const x of text.matchAll(/<a?:\w+:(\d+)>|:([\w~-]+):/g)) {
+      const name = x[1] ? custom.byDiscord.get(x[1]) : x[2];
       if (name && custom.url.has(name)) emojis.set(':' + name, (emojis.get(':' + name) || 0) + 1);
     }
   }
@@ -276,81 +392,16 @@ function historia(havenId, anio = null) {
     for (const r of rs) { reactions += r.n; if (!best || r.n > best.n) best = r; }
   }
   const bestMsg = best ? pub.find(m => m.id === best.id) : null;
-  const total = pub.length;
-  let resumenAnio = null;
-  if (yr) {
-    const ini = Date.parse(`${yr}-01-01T00:00:00-03:00`), fin = Date.parse(`${yr + 1}-01-01T00:00:00-03:00`);
-    const diasUnicos = new Set(pub.map(m => { const ms = parseTs(m.created_at); return Number.isFinite(ms) ? local(ms).toISOString().slice(0, 10) : null; }).filter(Boolean)).size;
-  let partidas = 0, ganadas = 0, monedasGanadas = 0, monedasGastadas = 0, monedasMovs = 0, monedasSaldo = 0, monedasTopOrigen = null, foroPosts = 0;
-    const juegos = [];
-    const addJuego = (slug, nombre, tapa, n, g, ms) => {
-      if (!n && !ms) return;
-      partidas += n; ganadas += g;
-      juegos.push({ slug, nombre, tapa, partidas: n, ganadas: g, minutos: Math.max(1, Math.round(ms / 60000)) });
-    };
-    for (const [tbl, slug, nombre, tapa, c1, c2] of [
-      ['puente_truco_partidas', 'truco', 'Truco', 'truco', 'j1', 'j2'],
-      ['puente_pool_partidas', 'pool', 'Pool', 'pool', 'j1', 'j2'],
-      ['puente_funball_partidas', 'funball', 'Funball', 'funball', 'j1', 'j2'],
-      ['puente_curveball_partidas', 'curveball', 'Curveball', 'curveball', 'j1', 'j2'],
-      ['puente_ajedrez_partidas', 'ajedrez', 'Ajedrez', 'ajedrez', 'blancas', 'negras'],
-    ]) {
-      try {
-        const r = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN ganador = ? THEN 1 ELSE 0 END) g, COALESCE(SUM(CASE WHEN inicio > 0 AND fin > inicio AND (fin - inicio) < 14400000 THEN (fin - inicio) ELSE 300000 END), 0) ms FROM ${tbl} WHERE (${c1} = ? OR ${c2} = ?) AND fin >= ? AND fin < ?`).get(havenId, havenId, havenId, ini, fin);
-        addJuego(slug, nombre, tapa, Number(r && r.n) || 0, Number(r && r.g) || 0, Number(r && r.ms) || 0);
-      } catch { /* sin tabla */ }
-    }
-    for (const [tbl, slug, nombre, tapa] of [
-      ['puente_mr_partidas', 'globalsiege', 'GlobalSiege', 'globalsiege'],
-      ['puente_worgs_partidas', 'worgs', 'Worgs', 'worgs'],
-    ]) {
-      try {
-        const rows = db.prepare(`SELECT jugadores, ganador, inicio, fin FROM ${tbl} WHERE fin >= ? AND fin < ?`).all(ini, fin);
-        let n = 0, g = 0, ms = 0;
-        const tok = String(havenId);
-        for (const rw of rows) {
-          const js = String(rw.jugadores || '');
-          if (!new RegExp(`(?:^|[^0-9])${tok}(?:[^0-9]|$)`).test(js)) continue;
-          n++; if (Number(rw.ganador) === havenId) g++;
-          const d = (rw.inicio > 0 && rw.fin > rw.inicio && (rw.fin - rw.inicio) < 14400000) ? (rw.fin - rw.inicio) : 420000;
-          ms += d;
-        }
-        addJuego(slug, nombre, tapa, n, g, ms);
-      } catch { /* sin tabla */ }
-    }
-    try {
-      const r = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN ultimo > inicio AND (ultimo - inicio) < 14400000 THEN (ultimo - inicio) ELSE 180000 END), 0) ms FROM puente_hanzi_sesiones WHERE user_id = ? AND inicio >= ? AND inicio < ?').get(havenId, ini, fin);
-      addJuego('hanzi', 'Hanzi Quest', 'hanzi', Number(r && r.n) || 0, 0, Number(r && r.ms) || 0);
-    } catch { /* sin tabla */ }
-    juegos.sort((a, b) => (b.minutos - a.minutos) || (b.partidas - a.partidas));
-    const minutosJuegos = juegos.reduce((a, j) => a + j.minutos, 0);
-    try {
-      const r = db.prepare('SELECT COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0) g, COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0) s, COUNT(*) n FROM puente_monedas_mov WHERE user_id = ? AND t >= ? AND t < ?').get(havenId, ini, fin);
-      monedasGanadas = Number(r && r.g) || 0;
-      monedasGastadas = Number(r && r.s) || 0;
-      monedasMovs = Number(r && r.n) || 0;
-      const top = db.prepare('SELECT origen, SUM(delta) s FROM puente_monedas_mov WHERE user_id = ? AND delta > 0 AND t >= ? AND t < ? GROUP BY origen ORDER BY s DESC LIMIT 1').get(havenId, ini, fin);
-      if (top && top.origen) monedasTopOrigen = { origen: top.origen, total: Number(top.s) || 0 };
-      const sal = db.prepare('SELECT saldo FROM puente_monedas WHERE user_id = ?').get(havenId);
-      monedasSaldo = Number(sal && sal.saldo) || 0;
-    } catch { /* sin tabla */ }
-    for (const m of pub) { const c = channels.get(m.channel_id); if (c && c.is_forum) foroPosts++; }
-    const mad = hours.slice(0, 6).reduce((a, b) => a + b, 0);
-    const arquetipo = partidas >= 10 ? { emoji: '🃏', titulo: `Jugador de ${yr}` }
-      : foroPosts >= 5 ? { emoji: '📝', titulo: `Pluma del Foro ${yr}` }
-      : total > 0 && mad / total >= 0.3 ? { emoji: '🦉', titulo: `Búho de ${yr}` }
-      : diasUnicos >= 30 ? { emoji: '🔥', titulo: `Presencia Fija ${yr}` }
-      : { emoji: '✨', titulo: `Parte del Club ${yr}` };
-    resumenAnio = { anio: yr, diasActivos: diasUnicos, partidas, ganadas, juegos, minutosJuegos, monedasGanadas, monedasGastadas, monedasMovs, monedasSaldo, monedasTopOrigen, foroPosts, arquetipo };
-  }
-  const data = {
-    anio: yr, resumenAnio,
-    nombre: u.nombre, usuario: u.username, avatar: u.avatar || null, app: appName(), comunidad: community(),
-    vinculado: !!link,
+  const out = {
+    nombre: u.nombre, usuario: u.username, avatar: u.avatar || null, vinculado: !!link,
     desde: first ? first.created_at : null,
     primero: first ? { texto: excerpt(first.content, 200), canal: (channels.get(first.channel_id) || {}).name, url: messageUrl(first, channels), fecha: first.created_at } : null,
-    mensajes: total, desdeApp: fromHaven, palabras: words,
-    ...placeOf(ranking().counts.get(link ? 'd' + link.discord_user_id : 'h' + havenId) || total),
+    mensajes: pub.length, desdeApp: fromHaven, palabras: words,
+    // (el puesto: de ese año si es la historia de un año; si no, de siempre)
+    ...(yr ? placeOf(rankingAnio(yr).counts.get(link ? 'd' + link.discord_user_id : 'h' + havenId) || pub.length, rankingAnio(yr))
+      : placeOf(ranking().counts.get(link ? 'd' + link.discord_user_id : 'h' + havenId) || pub.length)),
+    // el mes y el dia en que mas escribio (de la historia de un año)
+    mesTop: yr ? topDe(porMes) : null, diaTop: yr ? topDe(porDia) : null,
     canales: top(perChannel, 3).map(([id, n]) => ({ nombre: channels.get(id).name, n })),
     anios: [...perYear.entries()].sort((a, b) => a[0] - b[0]).map(([anio, n]) => ({ anio, n })),
     horas: hours, dias: weekdays,
@@ -358,17 +409,204 @@ function historia(havenId, anio = null) {
     respuestas: top(repliedTo, 3).map(([nombre, n]) => ({ nombre, n })),
     reacciones: reactions,
     masReaccionado: bestMsg ? { texto: excerpt(bestMsg.content, 160), n: best.n, canal: (channels.get(bestMsg.channel_id) || {}).name, url: messageUrl(bestMsg, channels) } : null,
-    racha: streaks(havenId),
-    medallas: medallas(havenId, { total, first, hours }),
+    diasActivos: dias.size, foroPosts,
+    resumenAnio: yr ? resumenDelAnio(havenId, yr) : null,
   };
   // Las imagenes de los emojis personalizados que aparecen en las citas
-  data.personalizados = {};
-  for (const t of [data.primero && data.primero.texto, data.masReaccionado && data.masReaccionado.texto]) {
-    for (const m of String(t || '').matchAll(/:([\w~-]+):/g)) if (custom.url.has(m[1])) data.personalizados[m[1]] = custom.url.get(m[1]);
+  out.personalizados = {};
+  for (const t of [out.primero && out.primero.texto, out.masReaccionado && out.masReaccionado.texto]) {
+    for (const x of String(t || '').matchAll(/:([\w~-]+):/g)) if (custom.url.has(x[1])) out.personalizados[x[1]] = custom.url.get(x[1]);
   }
-  cache.set(ck, { at: Date.now(), data });
+  return out;
+}
+
+// Lo del año que no son mensajes: juegos, monedas (tambien en el hilo aparte; son lecturas)
+function resumenDelAnio(havenId, yr) {
+  const ini = Date.parse(`${yr}-01-01T00:00:00-03:00`), fin = Date.parse(`${yr + 1}-01-01T00:00:00-03:00`);
+  let partidas = 0, ganadas = 0, monedasGanadas = 0, monedasGastadas = 0, monedasMovs = 0, monedasSaldo = 0, monedasTopOrigen = null;
+  const juegos = [];
+  const addJuego = (slug, nombre, tapa, n, g, ms) => {
+    if (!n && !ms) return;
+    partidas += n; ganadas += g;
+    juegos.push({ slug, nombre, tapa, partidas: n, ganadas: g, minutos: Math.max(1, Math.round(ms / 60000)) });
+  };
+  for (const [tbl, slug, nombre, tapa, c1, c2] of [
+    ['puente_truco_partidas', 'truco', 'Truco', 'truco', 'j1', 'j2'],
+    ['puente_pool_partidas', 'pool', 'Pool', 'pool', 'j1', 'j2'],
+    ['puente_funball_partidas', 'funball', 'Funball', 'funball', 'j1', 'j2'],
+    ['puente_curveball_partidas', 'curveball', 'Curveball', 'curveball', 'j1', 'j2'],
+    ['puente_ajedrez_partidas', 'ajedrez', 'Ajedrez', 'ajedrez', 'blancas', 'negras'],
+  ]) {
+    try {
+      const r = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN ganador = ? THEN 1 ELSE 0 END) g, COALESCE(SUM(CASE WHEN inicio > 0 AND fin > inicio AND (fin - inicio) < 14400000 THEN (fin - inicio) ELSE 300000 END), 0) ms FROM ${tbl} WHERE (${c1} = ? OR ${c2} = ?) AND fin >= ? AND fin < ?`).get(havenId, havenId, havenId, ini, fin);
+      addJuego(slug, nombre, tapa, Number(r && r.n) || 0, Number(r && r.g) || 0, Number(r && r.ms) || 0);
+    } catch { /* sin tabla */ }
+  }
+  for (const [tbl, slug, nombre, tapa] of [
+    ['puente_mr_partidas', 'globalsiege', 'GlobalSiege', 'globalsiege'],
+    ['puente_worgs_partidas', 'worgs', 'Worgs', 'worgs'],
+  ]) {
+    try {
+      const rows = db.prepare(`SELECT jugadores, ganador, inicio, fin FROM ${tbl} WHERE fin >= ? AND fin < ?`).all(ini, fin);
+      let n = 0, g = 0, ms = 0;
+      const tok = String(havenId);
+      for (const rw of rows) {
+        const js = String(rw.jugadores || '');
+        if (!new RegExp(`(?:^|[^0-9])${tok}(?:[^0-9]|$)`).test(js)) continue;
+        n++; if (Number(rw.ganador) === havenId) g++;
+        const d = (rw.inicio > 0 && rw.fin > rw.inicio && (rw.fin - rw.inicio) < 14400000) ? (rw.fin - rw.inicio) : 420000;
+        ms += d;
+      }
+      addJuego(slug, nombre, tapa, n, g, ms);
+    } catch { /* sin tabla */ }
+  }
+  try {
+    const r = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN ultimo > inicio AND (ultimo - inicio) < 14400000 THEN (ultimo - inicio) ELSE 180000 END), 0) ms FROM puente_hanzi_sesiones WHERE user_id = ? AND inicio >= ? AND inicio < ?').get(havenId, ini, fin);
+    addJuego('hanzi', 'Hanzi Quest', 'hanzi', Number(r && r.n) || 0, 0, Number(r && r.ms) || 0);
+  } catch { /* sin tabla */ }
+  juegos.sort((a, b) => (b.minutos - a.minutos) || (b.partidas - a.partidas));
+  const minutosJuegos = juegos.reduce((a, j) => a + j.minutos, 0);
+  try {
+    const r = db.prepare('SELECT COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0) g, COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0) s, COUNT(*) n FROM puente_monedas_mov WHERE user_id = ? AND t >= ? AND t < ?').get(havenId, ini, fin);
+    monedasGanadas = Number(r && r.g) || 0;
+    monedasGastadas = Number(r && r.s) || 0;
+    monedasMovs = Number(r && r.n) || 0;
+    const topO = db.prepare('SELECT origen, SUM(delta) s FROM puente_monedas_mov WHERE user_id = ? AND delta > 0 AND t >= ? AND t < ? GROUP BY origen ORDER BY s DESC LIMIT 1').get(havenId, ini, fin);
+    if (topO && topO.origen) monedasTopOrigen = { origen: topO.origen, total: Number(topO.s) || 0 };
+    const sal = db.prepare('SELECT saldo FROM puente_monedas WHERE user_id = ?').get(havenId);
+    monedasSaldo = Number(sal && sal.saldo) || 0;
+  } catch { /* sin tabla */ }
+  return { anio: yr, partidas, ganadas, juegos, minutosJuegos, monedasGanadas, monedasGastadas, monedasMovs, monedasSaldo, monedasTopOrigen };
+}
+
+// Para las medallas: cuantos mensajes escribio (sin los directos), el primero y a que hora escribe. Tambien en el hilo
+// aparte; sin el contenido de los mensajes (no hace falta)
+function baseDe(havenId) {
+  const u = userRow(havenId);
+  if (!u || u.username === 'discord-historial') return null;
+  const l = linkOf(havenId);
+  const discord = l ? db.prepare('SELECT m.channel_id, m.created_at FROM puente_autores pa JOIN messages m ON m.id = pa.message_id WHERE pa.discord_user_id = ?').all(String(l.discord_user_id)) : [];
+  const haven = db.prepare(`SELECT m.channel_id, m.created_at FROM messages m WHERE m.user_id = ? AND ${FROM_HAVEN}`).all(havenId);
+  const channels = channelMap();
+  const hours = new Array(24).fill(0);
+  let total = 0, first = null;
+  for (const m of discord.concat(haven)) {
+    const c = channels.get(m.channel_id);
+    if (!c || c.is_dm) continue;
+    total++;
+    const ms = parseTs(m.created_at);
+    if (!Number.isFinite(ms)) continue;
+    hours[local(ms).getUTCHours()]++;
+    if (first === null || ms < first) first = ms;
+  }
+  return { total, first: first === null ? null : new Date(first).toISOString(), hours };
+}
+
+// "Tu historia" (GET /puente/api/logros/historia, la de la sesion): lo pesado en el hilo aparte; aca, lo liviano
+// (la racha y las medallas, que preguntan a otros modulos del puente)
+async function historiaAsync(havenId, anio = null) {
+  const yr = Number.isInteger(anio) && anio >= 2020 && anio <= 2035 ? anio : null;
+  const ck = (yr ? `h${yr}_` : 'h') + havenId;
+  const hit = cache.get(ck);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  const ag = await calcular(havenId, yr, 'historia');
+  if (!ag) return null;
+  let resumenAnio = null;
+  if (yr && ag.resumenAnio) {
+    const mad = ag.horas.slice(0, 6).reduce((a, b) => a + b, 0), total = ag.mensajes, ra = ag.resumenAnio;
+    const arquetipo = ra.partidas >= 10 ? { emoji: '🃏', titulo: `Jugador de ${yr}` }
+      : ag.foroPosts >= 5 ? { emoji: '📝', titulo: `Pluma del Foro ${yr}` }
+      : total > 0 && mad / total >= 0.3 ? { emoji: '🦉', titulo: `Búho de ${yr}` }
+      : ag.diasActivos >= 30 ? { emoji: '🔥', titulo: `Presencia Fija ${yr}` }
+      : { emoji: '✨', titulo: `Parte del Club ${yr}` };
+    resumenAnio = { ...ra, diasActivos: ag.diasActivos, foroPosts: ag.foroPosts, arquetipo };
+  }
+  const { diasActivos, foroPosts, resumenAnio: _ra, ...resto } = ag;
+  void diasActivos; void foroPosts; void _ra;
+  const data = {
+    anio: yr, resumenAnio, ...resto, app: appName(), comunidad: community(),
+    racha: streaks(havenId),
+    medallas: medallas(havenId, { total: ag.mensajes, first: ag.desde ? { created_at: ag.desde } : null, hours: ag.horas }),
+  };
+  guardarEnCache(ck, data);
   return data;
 }
+
+// Las medallas de alguien (GET /puente/api/logros/medallas?u=, el perfil completo): lo pesado en el hilo aparte
+async function medallasAsync(havenId) {
+  const key = 'm' + havenId, hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  const u = userRow(havenId);
+  if (!u || u.username === 'discord-historial') return [];
+  const b = await calcular(havenId, null, 'base');
+  if (!b) return [];
+  const data = medallas(havenId, { total: b.total, first: b.first ? { created_at: b.first } : null, hours: b.hours });
+  guardarEnCache(key, data);
+  return data;
+}
+function guardarEnCache(k, data) {
+  cache.set(k, { at: Date.now(), data });
+  if (cache.size > 3000) for (const [kk, v] of cache) { if (Date.now() - v.at >= CACHE_MS || cache.size > 2500) cache.delete(kk); else break; }
+}
+
+// ── El hilo aparte (logros-calculo.js) ──────────────────────────────────────
+// Uno solo, con una cola (dos pedidos iguales esperan el mismo calculo); se apaga solo tras 5 minutos sin pedidos. Si no
+// anda, el pedido falla (el usuario ve "probá en un rato"): nunca se calcula en el hilo del chat, que frenaria a todos.
+const { Worker } = require('node:worker_threads');
+let hilo = null, hiloSeq = 0, hiloApagar = null;
+const enCurso = new Map();
+const urlBase = () => String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
+function nuevoHilo() {
+  const w = new Worker(path.join(__dirname, 'logros-calculo.js'), {
+    workerData: { archivo: db.name, cfg: { app: appName(), comunidad: community(), url: urlBase() } },
+    resourceLimits: { maxOldGenerationSizeMb: 384 },
+  });
+  w.pend = new Map();
+  const caer = (err) => {
+    for (const q of w.pend.values()) { clearTimeout(q.t); q.mal(err || new Error('el cálculo se cortó')); }
+    w.pend.clear();
+    if (hilo === w) hilo = null;
+  };
+  w.on('message', (m) => {
+    const q = w.pend.get(m.id);
+    if (!q) return;
+    w.pend.delete(m.id); clearTimeout(q.t);
+    if (m.ok) q.ok(m.datos); else q.mal(new Error(m.error || 'error'));
+  });
+  w.on('error', (err) => { warn('logros: hilo de cálculo:', err.message); caer(err); });
+  w.on('exit', () => caer());
+  w.unref();
+  return w;
+}
+function calcular(uid, anio, tipo) {
+  const clave = `${tipo}:${uid}:${anio || ''}`;
+  if (enCurso.has(clave)) return enCurso.get(clave);
+  const p = new Promise((ok, mal) => {
+    if (!hilo) { try { hilo = nuevoHilo(); } catch (err) { return mal(err); } }
+    const w = hilo, id = ++hiloSeq;
+    const t = setTimeout(() => { w.pend.delete(id); mal(new Error('el cálculo tardó demasiado')); }, 60e3);
+    w.pend.set(id, { ok, mal, t });
+    w.postMessage({ id, uid, anio, tipo, locked: [...locked()] });
+    clearTimeout(hiloApagar);
+    hiloApagar = setTimeout(() => { if (hilo && !hilo.pend.size) { const v = hilo; hilo = null; v.terminate().catch(() => {}); } }, 5 * 60e3);
+    hiloApagar.unref();
+  });
+  const fin = p.finally(() => enCurso.delete(clave));
+  enCurso.set(clave, fin);
+  return fin;
+}
+
+// Para logros-calculo.js: el mismo codigo con la conexion de solo lectura del hilo, sin arrancar nada de setup()
+function _paraCalcular(cfg) {
+  db = cfg.db;
+  const app = String(cfg.app || 'CV Chat'), com = String(cfg.comunidad || 'Círculo Vicioso');
+  appName = () => app; community = () => com; publicUrl = String(cfg.url || '');
+  log = () => {}; warn = () => {};
+  locked = () => new Set();
+}
+const _agregados = (uid, anio, lockedIds) => agregadosDe(Number(uid), Number.isInteger(anio) ? anio : null, lockedIds || new Set());
+const _base = (uid) => baseDe(Number(uid));
+
 function nameOf(p) {
   if (p.d) {
     const l = db.prepare('SELECT u.display_name, u.username FROM puente_vinculos v JOIN users u ON u.id = v.haven_user_id WHERE v.discord_user_id = ?').get(p.d);
@@ -797,7 +1035,8 @@ async function handle(req, res, p, u, h) {
     const user = h.sessionUser(req);
     if (!user) return h.json(res, 401, { error: 'sin sesion' });
     const anio = Number(u && u.searchParams.get('anio')) || null;
-    return h.json(res, 200, historia(user.id, anio));
+    try { return h.json(res, 200, await historiaAsync(user.id, anio)); }
+    catch (err) { warn('logros: historia:', err.message); return h.json(res, 503, { error: 'No se pudo armar tu historia ahora. Probá de nuevo en un rato.' }); }
   }
   if (p === '/puente/api/logros/medallas' && req.method === 'GET') {
     const user = h.sessionUser(req);
@@ -807,7 +1046,9 @@ async function handle(req, res, p, u, h) {
     const target = userRow(id);
     if (!target || target.username === 'discord-historial') return h.json(res, 200, { medallas: [], racha: null });
     const s = streaks(id);
-    return h.json(res, 200, { medallas: medallas(id), racha: s.actual >= 2 ? s.actual : 0 });
+    let lista = [];
+    try { lista = await medallasAsync(id); } catch (err) { warn('logros: medallas:', err.message); }
+    return h.json(res, 200, { medallas: lista, racha: s.actual >= 2 ? s.actual : 0 });
   }
   if (p === '/historia2026' && (req.method === 'GET' || req.method === 'HEAD')) {
     res.writeHead(302, { Location: '/puente/historia?anio=2026' });
@@ -827,6 +1068,8 @@ async function handle(req, res, p, u, h) {
     try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
     const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.img || body.png || ''));
     if (!m) return h.json(res, 400, { error: 'imagen invalida' });
+    if (!contarSubida(user.id, 'tarjeta', 20)) return h.json(res, 429, { error: 'Ya compartiste muchas tarjetas hoy. Probá mañana.' });
+    if (tamCarpeta() > TOPE_CARPETA) { warn('logros: la carpeta de las historias pasó de 1,5 GB: no acepto más'); return h.json(res, 507, { error: 'No hay lugar ahora. Probá más tarde.' }); }
     const ext = m[1] === 'jpeg' ? 'jpg' : 'png';
     const buf = Buffer.from(m[2], 'base64');
     const esPng = ext === 'png' && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
@@ -839,84 +1082,101 @@ async function handle(req, res, p, u, h) {
     const titulo = String(body.titulo || `Mi 2026 en ${community()}`).slice(0, 140);
     const desc = String(body.descripcion || `Mirá mi Resumen 2026 en ${community()}.`).slice(0, 240);
     fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
-    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify({ titulo, desc, ext, at: Date.now() }));
-    try {
-      const cut = Date.now() - 30 * 86400 * 1000;
-      for (const f of fs.readdirSync(TARJETAS_DIR)) {
-        const fp = path.join(TARJETAS_DIR, f);
-        try { if (fs.statSync(fp).mtimeMs < cut) fs.unlinkSync(fp); } catch { /* sigue */ }
-      }
-    } catch { /* sigue */ }
+    // (las viejas las borra limpiarTarjetas, cada hora)
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify({ titulo, desc, ext, at: Date.now(), u: user.id }));
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
     return h.json(res, 200, { ok: true, id, url: `${base}/h/${id}`, shortHome: `${base}/historia2026`, img: `${base}/h/${id}.${ext}` });
   }
   if (p === '/puente/api/logros/video' && req.method === 'POST') {
-     const user = h.sessionUser(req);
+    // El video de la historia, solo cuando la persona lo pide (para #cosas, o para bajarlo donde el navegador no puede
+    // guardarlo directo). Va directo al disco (sin juntarlo en memoria) y tiene que ser un mp4 o webm de verdad
+    const user = h.sessionUser(req);
     if (!user) return h.json(res, 401, { error: 'sin sesion' });
-    const ctIn = String(req.headers['content-type'] || '').toLowerCase();
-    const ext = ctIn.includes('mp4') ? 'mp4' : 'webm';
-    const chunks = []; let lim = 0;
-    for await (const chunk of req) {
-      lim += chunk.length;
-      if (lim > 22 * 1024 * 1024) return h.json(res, 413, { error: 'video muy grande' });
-      chunks.push(chunk);
-    }
-    const buf = Buffer.concat(chunks);
-    if (buf.length < 1024) return h.json(res, 400, { error: 'video invalido' });
+    const quien = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id);
+    if (!quien || quien.is_guest) return h.json(res, 403, { error: 'Solo con cuenta.' });
+    if (!contarSubida(user.id, 'video', 4)) return h.json(res, 429, { error: 'Ya subiste muchos videos hoy. Probá mañana.' });
+    if (tamCarpeta() > TOPE_CARPETA) { warn('logros: la carpeta de las historias pasó de 1,5 GB: no acepto más'); return h.json(res, 507, { error: 'No hay lugar para más videos ahora. Probá más tarde.' }); }
     fs.mkdirSync(TARJETAS_DIR, { recursive: true });
     const id = crypto.randomBytes(5).toString('hex');
-    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
-    const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
+    const tmp = path.join(TARJETAS_DIR, `${id}.subiendo`);
+    const out = fs.createWriteStream(tmp, { flags: 'wx' });
+    let tam = 0, cabeza = Buffer.alloc(0), grande = false, cortado = false;
+    try {
+      for await (const chunk of req) {
+        tam += chunk.length;
+        if (tam > 22 * 1024 * 1024) { grande = true; break; }
+        if (cabeza.length < 16) cabeza = Buffer.concat([cabeza, chunk.subarray(0, 16 - cabeza.length)]);
+        if (!out.write(chunk)) await new Promise((ok) => out.once('drain', ok));
+      }
+    } catch { cortado = true; /* se corto la subida */ }
+    await new Promise((ok) => out.end(ok));
+    const ext = cabeza.length >= 12 && cabeza.toString('latin1', 4, 8) === 'ftyp' ? 'mp4'
+      : cabeza.length >= 4 && cabeza.readUInt32BE(0) === 0x1a45dfa3 ? 'webm' : null;
+    if (grande || cortado || tam < 1024 || !ext) {
+      try { fs.unlinkSync(tmp); } catch { /* ya no estaba */ }
+      return h.json(res, grande ? 413 : 400, { error: grande ? 'video muy grande' : 'video invalido' });
+    }
+    borrarVideosSinPublicar(user.id);
+    fs.renameSync(tmp, path.join(TARJETAS_DIR, `${id}.${ext}`));
+    guardarMeta(id, { u: user.id, ext, at: Date.now(), video: true, publicado: false });
+    const base = urlBase();
     return h.json(res, 200, { ok: true, id, ext, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
   }
+  // Compartir la historia en #cosas: un mensaje de la persona con su video. Con las mismas reglas que cualquier mensaje
+  // (como los programados de Haven): de su cuenta (no invitado), miembro de #cosas, sin ban ni silencio, con el canal
+  // abierto a escribir y a archivos; solo su propio video recien subido, una vez por video y como mucho cada 6 horas.
+  // El texto, sin menciones que avisen ni enlaces armados.
   if (p === '/puente/api/logros/publicar-chat' && req.method === 'POST') {
     const user = h.sessionUser(req);
-if (!user) return h.json(res, 401, { error: 'sin sesion' });
+    if (!user) return h.json(res, 401, { error: 'sin sesion' });
     let raw = '', lim = 0;
-for await (const chunk of req) {
-lim += chunk.length;
-if (lim > 16 * 1024) return h.json(res, 413, { error: 'muy grande' });
-raw += chunk.toString('utf8');
-}
+    for await (const chunk of req) {
+      lim += chunk.length;
+      if (lim > 16 * 1024) return h.json(res, 413, { error: 'muy grande' });
+      raw += chunk.toString('utf8');
+    }
     let body;
-try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
-const vidId = String(body.videoId || '');
-const ext = body.ext === 'webm' ? 'webm' : 'mp4';
-if (!/^[a-f0-9]{8,12}$/.test(vidId)) return h.json(res, 400, { error: 'videoId invalido' });
-const fp = path.join(TARJETAS_DIR, `${vidId}.${ext}`);
-if (!fs.existsSync(fp)) return h.json(res, 404, { error: 'video no encontrado' });
-const ch = db.prepare("SELECT id, code, name FROM channels WHERE LOWER(name) = 'cosas' AND COALESCE(is_dm, 0) = 0 LIMIT 1").get();
-if (!ch) return h.json(res, 404, { error: 'canal #cosas no encontrado' });
-const uRow = db.prepare('SELECT id, username, display_name, avatar, avatar_shape FROM users WHERE id = ?').get(user.id);
-if (!uRow) return h.json(res, 404, { error: 'usuario no encontrado' });
-const st = fs.statSync(fp);
-const sizeTxt = st.size >= 1048576 ? (st.size / 1048576).toFixed(1) + ' MB' : Math.round(st.size / 1024) + ' KB';
-const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
-    const texto = String(body.texto || `Mirá mi #CVChat2026 en ${community()} 🐰⭕`).slice(0, 240);
-    const content = `${texto}\n${base}/historia2026\n[file:mi-2026-circulo-vicioso.${ext}](/uploads/puente-tarjetas/${vidId}.${ext}|${sizeTxt})`;
-const info = db.prepare('INSERT INTO messages (channel_id, user_id, content) VALUES (?, ?, ?)').run(ch.id, user.id, content);
-const msgRow = db.prepare('SELECT id, content, created_at FROM messages WHERE id = ?').get(info.lastInsertRowid);
-if (h.io && msgRow) {
-const createdUtc = String(msgRow.created_at || '').includes('T') ? msgRow.created_at : String(msgRow.created_at || '').replace(' ', 'T') + 'Z';
-h.io.to(`channel:${ch.code}`).emit('new-message', {
-channelCode: ch.code,
-message: {
-id: msgRow.id,
-content: msgRow.content,
-created_at: createdUtc,
-username: uRow.username,
-display_name: uRow.display_name || uRow.username,
-user_id: uRow.id,
-avatar: uRow.avatar || null,
-avatar_shape: uRow.avatar_shape || 'circle',
-reactions: [],
-edited_at: null,
-thread: null,
-},
-});
-}
-log(`logros: ${uRow.username} compartió su Historia 2026 con video en #${ch.name} (msg ${info.lastInsertRowid})`);
-return h.json(res, 200, { ok: true, channel: ch.name, channelCode: ch.code, messageId: info.lastInsertRowid, url: `/app?channel=${ch.code}&message=${info.lastInsertRowid}` });
+    try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
+    const vidId = String(body.videoId || '');
+    if (!/^[a-f0-9]{8,12}$/.test(vidId)) return h.json(res, 400, { error: 'videoId invalido' });
+    const meta = metaDe(vidId);
+    if (!meta || !meta.video || meta.u !== user.id) return h.json(res, 403, { error: 'Ese video no es tuyo.' });
+    if (meta.publicado) return h.json(res, 409, { error: 'Ese video ya está en #cosas.' });
+    const fp = path.join(TARJETAS_DIR, `${vidId}.${meta.ext}`);
+    if (!fs.existsSync(fp)) return h.json(res, 404, { error: 'video no encontrado' });
+    const ch = db.prepare("SELECT id, code, name, read_only, text_enabled, media_enabled FROM channels WHERE LOWER(name) = 'cosas' AND COALESCE(is_dm, 0) = 0 LIMIT 1").get();
+    if (!ch) return h.json(res, 404, { error: 'canal #cosas no encontrado' });
+    const uRow = db.prepare('SELECT id, username, display_name, avatar, avatar_shape, border, animate_profile, is_admin, is_guest FROM users WHERE id = ?').get(user.id);
+    if (!uRow || uRow.is_guest) return h.json(res, 403, { error: 'Solo con cuenta.' });
+    if (!db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, uRow.id)) return h.json(res, 403, { error: 'No estás en #cosas.' });
+    const mute = silencio(uRow.id);
+    if (mute) return h.json(res, 403, { error: mute });
+    if (!uRow.is_admin && (ch.read_only === 1 || ch.text_enabled === 0 || ch.media_enabled === 0)) return h.json(res, 403, { error: 'En #cosas no se puede publicar esto ahora.' });
+    if (Date.now() - (publicadas.get(uRow.id) || 0) < 6 * 3600e3) return h.json(res, 429, { error: 'Ya compartiste tu historia hace poco.' });
+    publicadas.set(uRow.id, Date.now());
+    const st = fs.statSync(fp);
+    const sizeTxt = st.size >= 1048576 ? (st.size / 1048576).toFixed(1) + ' MB' : Math.round(st.size / 1024) + ' KB';
+    const base = urlBase();
+    const texto = limpiarTexto(body.texto) || `Mirá mi #CVChat2026 en ${community()} 🐰⭕`;
+    const content = `${texto}\n${base}/historia2026\n[file:mi-2026-circulo-vicioso.${meta.ext}](/uploads/puente-tarjetas/${vidId}.${meta.ext}|${sizeTxt})`;
+    let info;
+    try { info = db.prepare('INSERT INTO messages (channel_id, user_id, content) VALUES (?, ?, ?)').run(ch.id, uRow.id, content); }
+    catch (err) { publicadas.delete(uRow.id); warn('logros: publicar historia:', err.message); return h.json(res, 500, { error: 'No se pudo publicar. Probá de nuevo.' }); }
+    try { guardarMeta(vidId, { ...meta, publicado: true, mensaje: Number(info.lastInsertRowid) }); } catch (err) { warn('logros: datos del video:', err.message); }
+    if (h.io) {
+      h.io.to(`channel:${ch.code}`).emit('new-message', {
+        channelCode: ch.code,
+        message: {
+          id: info.lastInsertRowid, content, created_at: new Date().toISOString(),
+          username: uRow.display_name || uRow.username, user_id: uRow.id,
+          avatar: uRow.avatar || null, avatar_shape: uRow.avatar_shape || 'circle',
+          border: uRow.border || null, animateProfile: uRow.animate_profile || 'trigger',
+          reply_to: null, replyContext: null, reactions: [], edited_at: null, thread: null,
+        },
+      });
+    }
+    log(`logros: ${uRow.username} compartió su Historia 2026 con video en #${ch.name} (msg ${info.lastInsertRowid})`);
+    return h.json(res, 200, { ok: true, channel: ch.name, channelCode: ch.code, messageId: info.lastInsertRowid, url: `/app?channel=${ch.code}&message=${info.lastInsertRowid}` });
   }
   const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png|mp4|webm)$/.exec(p);
   if (mImg && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -957,4 +1217,5 @@ return h.json(res, 200, { ok: true, channel: ch.name, channelCode: ch.code, mess
   return false;
 }
 
-module.exports = { setup, handle, _test: { updateDays, streaks, historia, medallas, weekSummary, summaryText, weekStartArt, maybePostSummary, memoryPick, memoryText, maybePostMemory } };
+module.exports = { setup, handle, historiaAsync, medallasAsync, _paraCalcular, _agregados, _base,
+  _test: { updateDays, streaks, agregadosDe, baseDe, medallas, weekSummary, summaryText, weekStartArt, maybePostSummary, memoryPick, memoryText, maybePostMemory } };

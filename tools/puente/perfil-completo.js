@@ -23,8 +23,9 @@ async function handle(req, res, p, u, h) {
   if (!quien) return h.json(res, 404, { error: 'No está.' });
   const out = { id: quien.id, usuario: String(quien.username).toLowerCase(), desde: quien.created_at || null, medallas: [], racha: 0, juegos: { juegos: [], total: 0 }, yo: yo.id === quien.id };
   try {
-    const l = require('./logros.js')._test;
-    out.medallas = (l.medallas(quien.id) || []).map((m) => ({ emoji: m.emoji, nombre: m.nombre, detalle: m.detalle }));
+    // (las medallas recorren todos sus mensajes: en el hilo aparte de logros.js, sin frenar el chat)
+    const logros = require('./logros.js'), l = logros._test;
+    out.medallas = ((await logros.medallasAsync(quien.id)) || []).map((m) => ({ emoji: m.emoji, nombre: m.nombre, detalle: m.detalle }));
     const s = l.streaks(quien.id);
     out.racha = s && s.actual >= 2 ? s.actual : 0;
   } catch (err) { if (h.warn) h.warn('perfil completo: medallas:', err.message); }

@@ -141,7 +141,7 @@
     const big = el('div', 'grande'); big.append(num(d.mensajes) + ' ', el('small', null, 'mensajes')); c.appendChild(big);
     const cifras = el('div', 'cifras');
     const cifra = (b, s) => { const x = el('div', 'cifra'); x.append(el('b', null, b), el('span', null, s)); cifras.appendChild(x); };
-    cifra(`#${num(d.puesto)}`, `de ${num(d.de)} personas que escribieron`);
+    cifra(`#${num(d.puesto)}`, `de ${num(d.de)} personas que escribieron${ra ? ' en ' + ra.anio : ''}`);
     cifra(num(d.palabras), 'palabras');
     cifra(num(d.reacciones), 'reacciones que recibiste');
     if (d.desdeApp) cifra(num(d.desdeApp), `desde ${APP}`);
@@ -188,6 +188,12 @@
       bars.appendChild(b); axis.appendChild(el('span', null, h % 6 === 0 ? String(h) : ''));
     });
     c.append(bars, axis);
+    if (d.mesTop || d.diaTop) {
+      const bits = [];
+      if (d.mesTop) bits.push(`Tu mes más activo: ${MESES[d.mesTop.k]} (${num(d.mesTop.n)} mensajes)`);
+      if (d.diaTop) { const p = d.diaTop.k.split('-').map(Number); bits.push(`tu día récord: ${p[2]} de ${MESES[p[1] - 1]} (${num(d.diaTop.n)} mensajes)`); }
+      c.appendChild(el('p', 'meta', bits.join(' · ') + '.'));
+    }
 
     // Con quien
     if (d.respuestas.length) {
@@ -256,6 +262,27 @@
     linkCache.set(blob, j);
     return j;
   }
+  // El video HD se sube recien cuando hace falta (9/12/2026: antes se armaba y se subia solo al abrir la historia, 12 a
+  // 21 MB de datos y bateria por persona): para publicarlo en #cosas, o para bajarlo dentro de la app de Android (su
+  // navegador interno, "; wv", no guarda los blob:, hace falta la direccion del servidor)
+  const enWebView = /; wv\)/.test(navigator.userAgent);
+  async function subirVideo(v) {
+    if (v.id) return v;
+    const up = await fetch('/puente/api/logros/video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': (v.file && v.file.type) || 'video/mp4' },
+      body: v.blob,
+    });
+    const uj = await up.json().catch(() => ({}));
+    if (!up.ok || !uj.id) throw new Error(uj.error || 'No se pudo subir el video');
+    v.id = uj.id; v.ext = uj.ext || v.ext; v.dlUrl = uj.dlUrl || '';
+    return v;
+  }
+  async function urlParaBajar(v) {
+    if (v.dlUrl) return v.dlUrl;
+    if (enWebView) return (await subirVideo(v)).dlUrl || URL.createObjectURL(v.blob);
+    return URL.createObjectURL(v.blob);
+  }
 
   const ICO_COMP = {
     share: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>',
@@ -299,7 +326,7 @@
         b.addEventListener('click', async () => {
           b.disabled = true;
           try { await fn(); cerrar(); }
-          catch { say('No se pudo compartir: probá con "Descargar imagen".'); }
+          catch (err) { const m = err && err.message; say(m && !/fetch|network|json|failed/i.test(m) ? m : 'No se pudo compartir: probá con "Descargar imagen".'); }
           finally { b.disabled = false; setBusy(''); }
         });
         hoja.appendChild(b);
@@ -309,26 +336,16 @@
          const meta = getMeta();
         setBusy(getVideo.listo() ? 'Publicando tu video en #cosas…' : 'Preparando tu video HD para #cosas…');
         const v = await getVideo();
-        let vidId = v.id, vExt = v.ext || (v.fname.endsWith('.webm') ? 'webm' : 'mp4');
-        if (!vidId) {
-          setBusy('Subiendo tu video HD a CV Chat…');
-          const up = await fetch('/puente/api/logros/video', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + token, 'Content-Type': v.file.type || 'video/mp4' },
-            body: v.blob,
-          });
-          const uj = await up.json();
-          if (!up.ok || !uj.id) throw new Error(uj.error || 'No se pudo subir el video');
-          vidId = uj.id; vExt = uj.ext || vExt; v.id = vidId; v.ext = vExt;
-        }
-         setBusy('Publicando en #cosas…');
+        if (!v.id) setBusy('Subiendo tu video HD a CV Chat…');
+        await subirVideo(v);
+        setBusy('Publicando en #cosas…');
         const r = await fetch('/puente/api/logros/publicar-chat', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ videoId: vidId, ext: vExt, texto: meta.texto }),
+          body: JSON.stringify({ videoId: v.id, ext: v.ext, texto: meta.texto }),
         });
-        const j = await r.json();
-        if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo publicar en #cosas');
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) { say(j.error || 'No se pudo publicar en #cosas'); throw new Error(j.error || 'No se pudo publicar en #cosas'); }
         setBusy('¡Publicado! Llevándote a #cosas…');
          if (typeof stopStory === 'function') stopStory();
          if (j.url) {
@@ -342,8 +359,8 @@
         if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace corto copiado con vista previa!'); }
         else say(up.url);
       });
-      const bajarVid = (v) => {
-        const a = el('a'); a.href = v.dlUrl || URL.createObjectURL(v.blob); a.download = v.fname;
+      const bajarVid = async (v) => {
+        const a = el('a'); a.href = await urlParaBajar(v); a.download = v.fname;
         document.body.appendChild(a); a.click(); a.remove();
       };
       addIt('#000000', ICO_COMP.x, 'Compartir en X', async () => {
@@ -357,7 +374,7 @@
             try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }
           }
-          bajarVid(v);
+          await bajarVid(v);
           say('Video HD guardado: adjuntalo en X.');
           window.open(`https://x.com/intent/post?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(link)}`, '_blank', 'noopener,noreferrer');
           return;
@@ -375,7 +392,7 @@
             try { await navigator.share({ files: [v.file], title: meta.titulo, text: `${meta.texto} ${link}` }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }
           }
-          bajarVid(v);
+          await bajarVid(v);
           say('Video HD guardado: adjuntalo en WhatsApp.');
           window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + link)}`, '_blank', 'noopener,noreferrer');
           return;
@@ -481,7 +498,7 @@
         [num(d.palabras), 'palabras escritas'],
         [num(d.reacciones), 'reacciones recibidas'],
         [`${promPal} pal.`, 'promedio por mensaje'],
-        [`#${num(d.puesto)}`, `Top ${topTxt}% del club`],
+        [`#${num(d.puesto)}`, `Top ${topTxt}% en ${yr}`],
       ],
       quirk: `📖 Equivale a escribir un libro de ~${num(paginas)} páginas`,
       colors: ['#0b1613', '#0f261e', '#14d66b'],
@@ -810,21 +827,8 @@
           if (cancelado) throw new Error('cancelado');
           const fname = `mi-${yr}-circulo-vicioso.${ext}`;
           const file = new File([vBlob], fname, { type: cleanMime });
-          let dlUrl = '', vidId = '', vExt = ext;
-          try {
-            const up = await fetch('/puente/api/logros/video', {
-              method: 'POST',
-              headers: { Authorization: 'Bearer ' + token, 'Content-Type': cleanMime },
-              body: vBlob,
-            });
-            const uj = await up.json();
-            if (up.ok) {
-              if (uj.dlUrl) dlUrl = uj.dlUrl;
-              if (uj.id) vidId = uj.id;
-              if (uj.ext) vExt = uj.ext;
-            }
-          } catch { /* fallback a blob */ }
-          videoCache = { blob: vBlob, file, fname, dlUrl, id: vidId, ext: vExt };
+          // (no se sube solo: recien si la persona lo comparte en #cosas o lo baja en la app de Android: subirVideo)
+          videoCache = { blob: vBlob, file, fname, dlUrl: '', id: '', ext };
           return videoCache;
         } finally {
           try { vEl.pause(); vEl.removeAttribute('src'); } catch { /* limpio */ }
@@ -851,7 +855,7 @@
           try { await navigator.share({ files: [v.file], title: textoShare, text: `${textoShare} ${linkShare}` }); share.note.textContent = '¡Video HD listo!'; return; }
           catch (e) { if (e && e.name === 'AbortError') { share.note.textContent = ''; return; } }
         }
-        const a = el('a'); a.href = v.dlUrl || URL.createObjectURL(v.blob); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
+        const a = el('a'); a.href = await urlParaBajar(v); a.download = v.fname; document.body.appendChild(a); a.click(); a.remove();
         share.note.textContent = `¡Video HD guardado (${v.fname})!`;
       } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; }
       finally { share.note.classList.remove('busy'); bVid.disabled = false; bVid.textContent = origTxt; }
@@ -966,7 +970,6 @@
     main.appendChild(wrap);
     syncAudio();
     go(0);
-    setTimeout(() => { if (!cancelado) generarVideoHistoria().catch(() => {}); }, 800);
   }
   async function drawSlideOverlay(d, spec, idxSlide, totalSlides) {
     const W = 720, H = 1280, cv = document.createElement('canvas');
