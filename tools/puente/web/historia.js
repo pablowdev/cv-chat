@@ -389,7 +389,7 @@
     const paginas = Math.max(1, Math.round(d.palabras / 250));
     const topPct = Math.max(0.1, (d.puesto / Math.max(1, d.de)) * 100);
     slides.push({
-      pal: 'pal-1', bg: '/puente/ingeniero.webp', vid: '/puente/ingeniero.mp4', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
+      pal: 'pal-1', bg: '/puente/ingeniero.webp?v=hd2', vid: '/puente/ingeniero.mp4?v=hd2', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
       titulo: `${num(d.mensajes)} mensajes y ${num(d.palabras)} palabras (~${num(paginas)} páginas)`,
       sub: `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}% del club.`,
       render(box) {
@@ -400,7 +400,7 @@
         st(`${promPal} pal.`, 'promedio por msg'); st(`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`);
         box.append(g, el('div', 'st-quirk', `📖 Escribiste lo equivalente a un libro de ~${num(paginas)} páginas`));
       },
-      pngLines: () => ({ bg: '/puente/ingeniero.webp', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
+      pngLines: () => ({ bg: '/puente/ingeniero.webp?v=hd2', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
     });
     // 3. Top canales y horario (logo oficial CV)
     if (d.canales && d.canales.length) {
@@ -428,7 +428,7 @@
     if ((d.respuestas && d.respuestas.length) || (d.emojis && d.emojis.length)) {
       const topR = (d.respuestas || []).slice(0, 3);
       slides.push({
-        pal: 'pal-3', bg: '/puente/monos-tribu.webp', vid: '/puente/monos-tribu.mp4', kicker: `TU TRIBU EN ${yr}`,
+        pal: 'pal-3', bg: '/puente/monos-tribu.webp?v=hd2', vid: '/puente/monos-tribu.mp4?v=hd2', kicker: `TU TRIBU EN ${yr}`,
         titulo: topR.length ? `Mi dupla oficial de ${yr}: ${topR[0].nombre} (${num(topR[0].n)} resp.)` : `Mis emojis favoritos de ${yr}`,
         sub: topR.length ? `A quien más le respondí en ${d.comunidad}.` : `Mis reacciones firma en ${d.comunidad}.`,
         render(box) {
@@ -450,7 +450,7 @@
           }
           if (topR.length) box.appendChild(el('div', 'st-quirk', `🐒 Tu dupla oficial de ${yr}: ${num(topR[0].n)} ida y vuelta`));
         },
-        pngLines: () => ({ bg: '/puente/monos-tribu.webp', accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
+        pngLines: () => ({ bg: '/puente/monos-tribu.webp?v=hd2', accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
       });
     }
     // 5. Economía y CV Coins (conejo blanco místico con moneda 3D CV en el bosque de Oregon)
@@ -462,7 +462,7 @@
         : ahorro >= 40 ? `🏦 Perfil ahorrista: conservaste el ${ahorro}% de lo ganado`
         : `🪙 Tu mayor mina de oro en ${yr} fue: ${fuente}`;
       slides.push({
-        pal: 'pal-4', bg: '/puente/conejo-cvcoin.webp', vid: '/puente/conejo-cvcoin.mp4', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
+        pal: 'pal-4', bg: '/puente/conejo-cvcoin.webp?v=hd2', vid: '/puente/conejo-cvcoin.mp4?v=hd2', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
         titulo: `Gané ${num(ra.monedasGanadas)} CV Coins en ${yr} (saldo: ${num(ra.monedasSaldo)})`,
         sub: `Fuente #1: ${fuente}.`,
         render(box) {
@@ -475,7 +475,7 @@
           st(num(ra.monedasMovs || 0), 'movimientos');
           box.append(g, el('div', 'st-quirk', datoEco));
         },
-        pngLines: () => ({ bg: '/puente/conejo-cvcoin.webp', accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
+        pngLines: () => ({ bg: '/puente/conejo-cvcoin.webp?v=hd2', accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
       });
     }
     // 6. Tiempo en juegos de CV Chat (con la tapa oficial de tu juego #1)
@@ -505,7 +505,7 @@
       const promReac = d.reacciones / Math.max(1, d.mensajes);
       const mult = promReac > 0 ? Math.max(2, Math.round(d.masReaccionado.n / promReac)) : d.masReaccionado.n;
       slides.push({
-        pal: 'pal-5', bg: '/puente/lagarto-overo.webp', vid: '/puente/lagarto-overo.mp4', kicker: `TU MENSAJE MÁS REACCIONADO`,
+        pal: 'pal-5', bg: '/puente/lagarto-overo.webp?v=hd2', vid: '/puente/lagarto-overo.mp4?v=hd2', kicker: `TU MENSAJE MÁS REACCIONADO`,
         titulo: `Mi mensaje viral del ${yr}: ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
         sub: `${mult}× más reacciones que mi promedio.`,
         render(box) {
@@ -513,7 +513,7 @@
             rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
             el('div', 'st-quirk', `🦎 ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal} (${mult}× tu promedio)`));
         },
-        pngLines: () => ({ bg: '/puente/lagarto-overo.webp', accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
+        pngLines: () => ({ bg: '/puente/lagarto-overo.webp?v=hd2', accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
       });
     }
     // 8. Tarjeta resumen final
@@ -544,7 +544,7 @@
     const body = el('div', 'st-body');
     const tapL = el('button', 'st-tap-l'); tapL.type = 'button'; tapL.setAttribute('aria-label', 'Anterior');
     const tapR = el('button', 'st-tap-r'); tapR.type = 'button'; tapR.setAttribute('aria-label', 'Siguiente');
-    const bgWrap = el('div', 'st-bg-wrap'); const bgImg = el('img', 'st-bg-img'); bgImg.alt = ''; const bgVid = el('video', 'st-bg-vid'); bgVid.muted = true; bgVid.loop = true; bgVid.playsInline = true; bgVid.autoplay = true; bgVid.hidden = true; bgVid.addEventListener('error', () => { bgVid.hidden = true; }); bgVid.addEventListener('canplay', () => { bgVid.hidden = false; bgVid.play().catch(() => {}); }); bgWrap.append(bgImg, bgVid); const scrim = el('div', 'st-scrim'); stage.append(bgWrap, scrim, bars, top, body, tapL, tapR);
+    const bgWrap = el('div', 'st-bg-wrap'); const bgImg = el('img', 'st-bg-img'); bgImg.alt = ''; const bgVid = el('video', 'st-bg-vid'); bgVid.muted = true; bgVid.loop = false; bgVid.playsInline = true; bgVid.autoplay = true; bgVid.preload = 'auto'; bgVid.style.opacity = '0'; bgVid.style.transition = 'opacity .18s ease'; bgVid.addEventListener('error', () => { bgVid.style.opacity = '0'; }); bgVid.addEventListener('playing', () => { bgVid.style.opacity = '1'; }); bgWrap.append(bgImg, bgVid); const scrim = el('div', 'st-scrim'); stage.append(bgWrap, scrim, bars, top, body, tapL, tapR);
 
     const DUR = 6500;
     let idx = 0, pausado = false, holding = false, tmr = null, rem = DUR, t0 = 0;
@@ -567,7 +567,7 @@
     };
     const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`);
 
-    const bVid = el('button', 'st-sbtn vid', '🎬 Video'); bVid.type = 'button'; bVid.addEventListener('click', async () => { if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { share.note.textContent = 'Tu navegador no soporta exportar video: probá desde Chrome o Safari actualizado.'; return; } bVid.disabled = true; const origTxt = bVid.textContent; bVid.textContent = 'Armando video…'; share.note.textContent = 'Generando tu video 2026 (tarda unos segundos)…'; try { const blobs = []; for (let i = 0; i < slides.length; i++) { const sl = slides[i]; blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines()))); } const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b))); const VW = 540, VH = 960, vc = document.createElement('canvas'); vc.width = VW; vc.height = VH; const vx = vc.getContext('2d'); const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || ''; const ext = mime.includes('mp4') ? 'mp4' : 'webm'; const rec = new MediaRecorder(vc.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 2400000 } : undefined); const chunks = []; rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); }; const done = new Promise((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: mime || 'video/webm' })); }); rec.start(); const msPorSlide = 2100; for (let i = 0; i < imgs.length; i++) { const tIni = performance.now(); const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null; while (true) { const dt = performance.now() - tIni; if (dt >= msPorSlide) break; const p = dt / msPorSlide; const sc = 1 + p * 0.05; vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH); vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore(); if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); } await new Promise((r) => requestAnimationFrame(r)); } } rec.stop(); const vBlob = await done; imgs.forEach((im) => im.close && im.close()); const fname = `mi-${yr}-circulo-vicioso.${ext}`; const file = new File([vBlob], fname, { type: vBlob.type }); if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${yr} en ${d.comunidad}`, text: `Mirá mi #CVChat${yr} en ${d.comunidad} 🐰✨ Armá el tuyo en ${location.origin}/historia${yr}` }); share.note.textContent = '¡Video listo!'; return; } catch (e) { if (e && e.name === 'AbortError') { share.note.textContent = ''; return; } } } const a = el('a'); a.href = URL.createObjectURL(vBlob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); share.note.textContent = `¡Video descargado (${fname})!`; } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; } finally { bVid.disabled = false; bVid.textContent = origTxt; } }); share.row.appendChild(bVid); const syncPausa = () => stage.classList.toggle('pausa', pausado || holding);
+    const bVid = el('button', 'st-sbtn vid', '🎬 Video'); bVid.type = 'button'; bVid.addEventListener('click', async () => { if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { share.note.textContent = 'Tu navegador no soporta exportar video: probá desde Chrome o Safari actualizado.'; return; } bVid.disabled = true; const origTxt = bVid.textContent; bVid.textContent = 'Armando video…'; share.note.textContent = 'Generando tu video 2026 (tarda unos segundos)…'; try { const blobs = []; for (let i = 0; i < slides.length; i++) { const sl = slides[i]; blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines()))); } const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b))); const VW = 540, VH = 960, vc = document.createElement('canvas'); vc.width = VW; vc.height = VH; const vx = vc.getContext('2d'); const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) || ''; const ext = mime.includes('mp4') ? 'mp4' : 'webm'; const rec = new MediaRecorder(vc.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 2400000 } : undefined); const chunks = []; rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); }; const done = new Promise((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: mime || 'video/webm' })); }); rec.start(); const msPorSlide = 2100; for (let i = 0; i < imgs.length; i++) { const tIni = performance.now(); const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null; while (true) { const dt = performance.now() - tIni; if (dt >= msPorSlide) break; const p = dt / msPorSlide; const sc = 1 + p * 0.05; vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH); vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore(); if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); } await new Promise((r) => requestAnimationFrame(r)); } } rec.stop(); const vBlob = await done; imgs.forEach((im) => im.close && im.close()); const fname = `mi-${yr}-circulo-vicioso.${ext}`; const file = new File([vBlob], fname, { type: vBlob.type }); if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Mi ${yr} en ${d.comunidad}`, text: `Mirá mi #CVChat${yr} en ${d.comunidad} 🐰✨ Armá el tuyo en ${location.origin}/historia${yr}` }); share.note.textContent = '¡Video listo!'; return; } catch (e) { if (e && e.name === 'AbortError') { share.note.textContent = ''; return; } } } const a = el('a'); a.href = URL.createObjectURL(vBlob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); share.note.textContent = `¡Video descargado (${fname})!`; } catch { share.note.textContent = 'No se pudo armar el video en este navegador.'; } finally { bVid.disabled = false; bVid.textContent = origTxt; } }); share.row.appendChild(bVid); const syncPausa = () => { const p = pausado || holding; stage.classList.toggle('pausa', p); if (bgVid.src) { if (p) bgVid.pause(); else bgVid.play().catch(() => {}); } };
     const frenar = () => {
       if (tmr) { clearTimeout(tmr); tmr = null; rem = Math.max(200, rem - (Date.now() - t0)); }
     };
@@ -584,7 +584,7 @@
       idx = Math.max(0, Math.min(slides.length - 1, n));
       rem = DUR;
       const s = slides[idx];
-      stage.className = 'st-stage ' + s.pal + (s.bg ? ' has-bg' : '') + ((pausado || holding) ? ' pausa' : ''); if (s.bg) { bgImg.src = s.bg; bgImg.hidden = false; } else { bgImg.hidden = true; } bgVid.hidden = true; if (s.vid) { bgVid.src = s.vid; bgVid.load(); } else { bgVid.removeAttribute('src'); }
+      stage.className = 'st-stage ' + s.pal + (s.bg ? ' has-bg' : '') + ((pausado || holding) ? ' pausa' : ''); if (s.bg) { bgImg.src = s.bg; bgImg.hidden = false; bgImg.style.animation = s.vid ? 'none' : ''; } else { bgImg.hidden = true; } bgVid.style.opacity = '0'; if (s.vid) { bgVid.poster = s.bg || ''; bgVid.src = s.vid; bgVid.currentTime = 0; bgVid.load(); if (!(pausado || holding)) bgVid.play().catch(() => {}); } else { bgVid.pause(); bgVid.removeAttribute('src'); bgVid.removeAttribute('poster'); }
       topLbl.textContent = `${String(d.comunidad).toUpperCase()} // ${yr} · ${idx + 1}/${slides.length}`;
       barEls.forEach((b, i) => {
         b.className = 'st-bar' + (i < idx ? ' done' : i === idx ? ' act' : '');
