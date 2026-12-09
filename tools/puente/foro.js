@@ -67,13 +67,17 @@ function setup(ctx) {
       vinculado TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  if (on()) log(`cuentas del foro: listo (${foroUrl})`);
-  else if (foroUrl || secret) warn('cuentas del foro: falta FORO_URL o FORO_PUENTE_SECRETO');
+  log('cuentas del foro: el foro viejo esta apagado; las cuentas del foro se habilitan con un codigo a su mail (clave.js)');
 }
-const on = () => !!(foroUrl && secret.length >= 32 && h.canLogin());
+// Desde el 10/12/2026 el foro viejo (vBulletin) esta apagado para siempre: todo lo de aca que pasaba por el (entrar,
+// crear o vincular con su cuenta, la cuenta unica, su panel) queda apagado, y nada firmado con su clave sirve. Las cuentas
+// del foro se habilitan en el foro de CV Chat con un codigo a su mail (clave.js, haven/src/foro.js habilitar); las ya
+// unidas siguen en puente_foro (sus privados viejos se leen de la copia guardada, foro-servicio.js).
+const on = () => false;
 
 const sign = (text) => crypto.createHmac('sha256', secret).update(text).digest('hex');
 function signedOk(text, sig) {
+  if (!on()) return false;
   const a = Buffer.from(sign(text)), b = Buffer.from(String(sig || ''));
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
