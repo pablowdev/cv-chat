@@ -713,12 +713,12 @@
           const sl = slides[i];
           if (sl.isSummary) {
             const sb = await summaryReady;
-            items.push({ isSummary: true, img: await createImageBitmap(sb), dur: 2400 });
+            items.push({ isSummary: true, img: await createImageBitmap(sb), dur: 3800 });
           } else {
             const spec = sl.pngLines();
             const ov = await drawSlideOverlay(d, spec, i, slides.length);
             const bgI = sl.bg ? await load(sl.bg) : null;
-            items.push({ vid: sl.vid || null, bgI, ov, dur: sl.vid ? 3200 : 2200 });
+            items.push({ vid: sl.vid || null, bgI, ov, dur: sl.vid ? 5200 : 3500 });
           }
         }
         let actx = null, srcNode = null, audioTracks = [];
