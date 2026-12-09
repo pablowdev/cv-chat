@@ -389,7 +389,7 @@
     const paginas = Math.max(1, Math.round(d.palabras / 250));
     const topPct = Math.max(0.1, (d.puesto / Math.max(1, d.de)) * 100);
     slides.push({
-      pal: 'pal-1', bg: '/puente/bosque-oregon.webp', vid: '/puente/bosque-oregon.mp4', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
+      pal: 'pal-1', bg: '/puente/ingeniero.webp', vid: '/puente/ingeniero.mp4', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
       titulo: `${num(d.mensajes)} mensajes y ${num(d.palabras)} palabras (~${num(paginas)} páginas)`,
       sub: `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}% del club.`,
       render(box) {
@@ -400,7 +400,7 @@
         st(`${promPal} pal.`, 'promedio por msg'); st(`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`);
         box.append(g, el('div', 'st-quirk', `📖 Escribiste lo equivalente a un libro de ~${num(paginas)} páginas`));
       },
-      pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
+      pngLines: () => ({ bg: '/puente/ingeniero.webp', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
     });
     // 3. Top canales y horario (logo oficial CV)
     if (d.canales && d.canales.length) {
@@ -484,11 +484,11 @@
       const winPct = ra.partidas ? Math.round((ra.ganadas / ra.partidas) * 100) : 0;
       const promPart = ra.partidas ? Math.max(1, Math.round((ra.minutosJuegos || 0) / ra.partidas)) : 0;
       slides.push({
-        pal: 'pal-2', bg: `/puente/tapas/${topJ.tapa}.jpg`, kicker: `TUS JUEGOS EN ${yr}`,
+        pal: 'pal-2', bg: '/puente/bosque-oregon.webp', kicker: `TUS JUEGOS EN ${yr}`,
         titulo: `Pasé ${fmtMin(ra.minutosJuegos)} jugando en CV Chat · #1 ${topJ.nombre}`,
         sub: `${num(ra.partidas)} partidas (${winPct}% de victorias).`,
         render(box) {
-          box.append(el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
+          box.append(artEl(`/puente/tapas/${topJ.tapa}.jpg`, topJ.nombre, true), el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
           const ul = el('ol', 'st-rank');
           ra.juegos.slice(0, 3).forEach((j, i) => {
             const li = el('li');
@@ -497,7 +497,7 @@
           });
           box.append(ul, el('div', 'st-quirk', `🎮 ${winPct}% de victorias · ~${promPart} min por partida · 🔥 racha ${d.racha.mejor}d`));
         },
-        pngLines: () => ({ bg: `/puente/tapas/${topJ.tapa}.jpg`, accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
       });
     }
     // 7. Mensaje mas reaccionado (lagarto rojo overo místico estilo Magaiba en Oregon)
