@@ -764,12 +764,13 @@ async function handle(req, res) {
     return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
   }
 
-  const arteHist = req.method === 'GET' && /^\/puente\/(conejo-cvcoin|monos-tribu|lagarto-overo|bosque-oregon)\.(webp|mp4)$/.exec(p);
+  const arteHist = (req.method === 'GET' || req.method === 'HEAD') && /^\/puente\/(conejo-cvcoin|monos-tribu|lagarto-overo|bosque-oregon|ingeniero)\.(webp|mp4)$/.exec(p);
     if (arteHist) {
       const file = path.join(STATIC, arteHist[1] + '.' + arteHist[2]);
     if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin arte');
     const ct = arteHist[2] === 'mp4' ? 'video/mp4' : 'image/webp';
-      return send(res, 200, ct, fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
+    const buf = fs.readFileSync(file);
+      return send(res, 200, ct, req.method === 'HEAD' ? Buffer.alloc(0) : buf, { 'Cache-Control': 'public, max-age=604800', 'Content-Length': String(buf.length) });
   }
   if (p === '/puente/logo-carga.png' && req.method === 'GET') {
     const file = path.join(STATIC, 'logo-carga.png');
