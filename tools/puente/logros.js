@@ -251,16 +251,58 @@ function historia(havenId, anio = null) {
   if (yr) {
     const ini = Date.parse(`${yr}-01-01T00:00:00-03:00`), fin = Date.parse(`${yr + 1}-01-01T00:00:00-03:00`);
     const diasUnicos = new Set(pub.map(m => { const ms = parseTs(m.created_at); return Number.isFinite(ms) ? local(ms).toISOString().slice(0, 10) : null; }).filter(Boolean)).size;
-    let partidas = 0, ganadas = 0, monedasGanadas = 0, foroPosts = 0;
-    for (const tbl of ['puente_truco_partidas', 'puente_pool_partidas', 'puente_ajedrez_partidas']) {
+  let partidas = 0, ganadas = 0, monedasGanadas = 0, monedasGastadas = 0, monedasMovs = 0, monedasSaldo = 0, monedasTopOrigen = null, foroPosts = 0;
+    const juegos = [];
+    const addJuego = (slug, nombre, tapa, n, g, ms) => {
+      if (!n && !ms) return;
+      partidas += n; ganadas += g;
+      juegos.push({ slug, nombre, tapa, partidas: n, ganadas: g, minutos: Math.max(1, Math.round(ms / 60000)) });
+    };
+    for (const [tbl, slug, nombre, tapa, c1, c2] of [
+      ['puente_truco_partidas', 'truco', 'Truco', 'truco', 'j1', 'j2'],
+      ['puente_pool_partidas', 'pool', 'Pool', 'pool', 'j1', 'j2'],
+      ['puente_funball_partidas', 'funball', 'Funball', 'funball', 'j1', 'j2'],
+      ['puente_curveball_partidas', 'curveball', 'Curveball', 'curveball', 'j1', 'j2'],
+      ['puente_ajedrez_partidas', 'ajedrez', 'Ajedrez', 'ajedrez', 'blancas', 'negras'],
+    ]) {
       try {
-        const r = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN ganador = ? THEN 1 ELSE 0 END) g FROM ${tbl} WHERE (j1 = ? OR j2 = ?) AND fin >= ? AND fin < ?`).get(havenId, havenId, havenId, ini, fin);
-        partidas += Number(r && r.n) || 0; ganadas += Number(r && r.g) || 0;
+        const r = db.prepare(`SELECT COUNT(*) n, SUM(CASE WHEN ganador = ? THEN 1 ELSE 0 END) g, COALESCE(SUM(CASE WHEN inicio > 0 AND fin > inicio AND (fin - inicio) < 14400000 THEN (fin - inicio) ELSE 300000 END), 0) ms FROM ${tbl} WHERE (${c1} = ? OR ${c2} = ?) AND fin >= ? AND fin < ?`).get(havenId, havenId, havenId, ini, fin);
+        addJuego(slug, nombre, tapa, Number(r && r.n) || 0, Number(r && r.g) || 0, Number(r && r.ms) || 0);
+      } catch { /* sin tabla */ }
+    }
+    for (const [tbl, slug, nombre, tapa] of [
+      ['puente_mr_partidas', 'globalsiege', 'GlobalSiege', 'globalsiege'],
+      ['puente_worgs_partidas', 'worgs', 'Worgs', 'worgs'],
+    ]) {
+      try {
+        const rows = db.prepare(`SELECT jugadores, ganador, inicio, fin FROM ${tbl} WHERE fin >= ? AND fin < ?`).all(ini, fin);
+        let n = 0, g = 0, ms = 0;
+        const tok = String(havenId);
+        for (const rw of rows) {
+          const js = String(rw.jugadores || '');
+          if (!new RegExp(`(?:^|[^0-9])${tok}(?:[^0-9]|$)`).test(js)) continue;
+          n++; if (Number(rw.ganador) === havenId) g++;
+          const d = (rw.inicio > 0 && rw.fin > rw.inicio && (rw.fin - rw.inicio) < 14400000) ? (rw.fin - rw.inicio) : 420000;
+          ms += d;
+        }
+        addJuego(slug, nombre, tapa, n, g, ms);
       } catch { /* sin tabla */ }
     }
     try {
-      const r = db.prepare('SELECT COALESCE(SUM(delta), 0) s FROM puente_monedas_movs WHERE user_id = ? AND delta > 0 AND t >= ? AND t < ?').get(havenId, ini, fin);
-      monedasGanadas = Number(r && r.s) || 0;
+      const r = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN ultimo > inicio AND (ultimo - inicio) < 14400000 THEN (ultimo - inicio) ELSE 180000 END), 0) ms FROM puente_hanzi_sesiones WHERE user_id = ? AND inicio >= ? AND inicio < ?').get(havenId, ini, fin);
+      addJuego('hanzi', 'Hanzi Quest', 'hanzi', Number(r && r.n) || 0, 0, Number(r && r.ms) || 0);
+    } catch { /* sin tabla */ }
+    juegos.sort((a, b) => (b.minutos - a.minutos) || (b.partidas - a.partidas));
+    const minutosJuegos = juegos.reduce((a, j) => a + j.minutos, 0);
+    try {
+      const r = db.prepare('SELECT COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0) g, COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0) s, COUNT(*) n FROM puente_monedas_mov WHERE user_id = ? AND t >= ? AND t < ?').get(havenId, ini, fin);
+      monedasGanadas = Number(r && r.g) || 0;
+      monedasGastadas = Number(r && r.s) || 0;
+      monedasMovs = Number(r && r.n) || 0;
+      const top = db.prepare('SELECT origen, SUM(delta) s FROM puente_monedas_mov WHERE user_id = ? AND delta > 0 AND t >= ? AND t < ? GROUP BY origen ORDER BY s DESC LIMIT 1').get(havenId, ini, fin);
+      if (top && top.origen) monedasTopOrigen = { origen: top.origen, total: Number(top.s) || 0 };
+      const sal = db.prepare('SELECT saldo FROM puente_monedas WHERE user_id = ?').get(havenId);
+      monedasSaldo = Number(sal && sal.saldo) || 0;
     } catch { /* sin tabla */ }
     for (const m of pub) { const c = channels.get(m.channel_id); if (c && c.is_forum) foroPosts++; }
     const mad = hours.slice(0, 6).reduce((a, b) => a + b, 0);
@@ -269,7 +311,7 @@ function historia(havenId, anio = null) {
       : total > 0 && mad / total >= 0.3 ? { emoji: '🦉', titulo: `Búho de ${yr}` }
       : diasUnicos >= 30 ? { emoji: '🔥', titulo: `Presencia Fija ${yr}` }
       : { emoji: '✨', titulo: `Parte del Club ${yr}` };
-    resumenAnio = { anio: yr, diasActivos: diasUnicos, partidas, ganadas, monedasGanadas, foroPosts, arquetipo };
+    resumenAnio = { anio: yr, diasActivos: diasUnicos, partidas, ganadas, juegos, minutosJuegos, monedasGanadas, monedasGastadas, monedasMovs, monedasSaldo, monedasTopOrigen, foroPosts, arquetipo };
   }
   const data = {
     anio: yr, resumenAnio,
@@ -737,6 +779,11 @@ async function handle(req, res, p, u, h) {
     const s = streaks(id);
     return h.json(res, 200, { medallas: medallas(id), racha: s.actual >= 2 ? s.actual : 0 });
   }
+  if (p === '/historia2026' && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.writeHead(302, { Location: '/puente/historia?anio=2026' });
+    res.end();
+    return true;
+  }
   if (p === '/puente/api/logros/compartir' && req.method === 'POST') {
     const user = h.sessionUser(req);
     if (!user) return h.json(res, 401, { error: 'sin sesion' });
@@ -748,19 +795,21 @@ async function handle(req, res, p, u, h) {
     }
     let body;
     try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
-    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png || ''));
-    if (!m) return h.json(res, 400, { error: 'png invalido' });
-    const buf = Buffer.from(m[1], 'base64');
-    if (buf.length < 100 || buf.length > 2.5 * 1024 * 1024 || buf.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
-      return h.json(res, 400, { error: 'png invalido' });
+    const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(body.img || body.png || ''));
+    if (!m) return h.json(res, 400, { error: 'imagen invalida' });
+    const ext = m[1] === 'jpeg' ? 'jpg' : 'png';
+    const buf = Buffer.from(m[2], 'base64');
+    const esPng = ext === 'png' && buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+    const esJpg = ext === 'jpg' && buf[0] === 0xff && buf[1] === 0xd8;
+    if (buf.length < 100 || buf.length > 2.5 * 1024 * 1024 || (!esPng && !esJpg)) {
+      return h.json(res, 400, { error: 'imagen invalida' });
     }
     fs.mkdirSync(TARJETAS_DIR, { recursive: true });
-    const id = crypto.randomBytes(6).toString('hex');
+    const id = crypto.randomBytes(4).toString('hex');
     const titulo = String(body.titulo || `Mi 2026 en ${community()}`).slice(0, 140);
-    const desc = String(body.descripcion || `Resumen 2026 en ${community()}`).slice(0, 240);
-    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.png`), buf);
-    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify({ titulo, desc, at: Date.now() }));
-    // Limpieza liviana de tarjetas viejas (> 30 dias)
+    const desc = String(body.descripcion || `Mirá mi Resumen 2026 en ${community()}.`).slice(0, 240);
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.json`), JSON.stringify({ titulo, desc, ext, at: Date.now() }));
     try {
       const cut = Date.now() - 30 * 86400 * 1000;
       for (const f of fs.readdirSync(TARJETAS_DIR)) {
@@ -769,36 +818,43 @@ async function handle(req, res, p, u, h) {
       }
     } catch { /* sigue */ }
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
-    return h.json(res, 200, { ok: true, id, url: `${base}/puente/api/logros/t/${id}`, img: `${base}/puente/api/logros/t/${id}.png` });
+    return h.json(res, 200, { ok: true, id, url: `${base}/h/${id}`, shortHome: `${base}/historia2026`, img: `${base}/h/${id}.${ext}` });
   }
-  const mImg = /^\/puente\/api\/logros\/t\/([a-f0-9]{12})\.png$/.exec(p);
-  if (mImg && req.method === 'GET') {
-    const fp = path.join(TARJETAS_DIR, `${mImg[1]}.png`);
+  const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png)$/.exec(p);
+  if (mImg && (req.method === 'GET' || req.method === 'HEAD')) {
+    const fp = path.join(TARJETAS_DIR, `${mImg[1]}.${mImg[2]}`);
     if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
-    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    const st = fs.statSync(fp);
+    res.writeHead(200, {
+      'Content-Type': mImg[2] === 'jpg' ? 'image/jpeg' : 'image/png',
+      'Content-Length': st.size,
+      'Cache-Control': 'public, max-age=86400',
+    });
+    if (req.method === 'HEAD') { res.end(); return true; }
     fs.createReadStream(fp).pipe(res);
     return true;
   }
-  const mPag = /^\/puente\/api\/logros\/t\/([a-f0-9]{12})$/.exec(p);
-  if (mPag && req.method === 'GET') {
-    const id = mPag[1], fp = path.join(TARJETAS_DIR, `${id}.png`);
-    if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
-    let meta = { titulo: `Mi 2026 en ${community()}`, desc: `Resumen 2026 en ${community()}` };
-    try { meta = JSON.parse(fs.readFileSync(path.join(TARJETAS_DIR, `${id}.json`), 'utf8')); } catch { /* default */ }
+  const mPag = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})$/.exec(p);
+  if (mPag && (req.method === 'GET' || req.method === 'HEAD')) {
+    const id = mPag[1];
+    let meta = { titulo: `Mi 2026 en ${community()}`, desc: `Mirá mi Resumen 2026 en ${community()}.`, ext: 'jpg' };
+    try { meta = { ...meta, ...JSON.parse(fs.readFileSync(path.join(TARJETAS_DIR, `${id}.json`), 'utf8')) }; } catch { /* default */ }
+    const ext = fs.existsSync(path.join(TARJETAS_DIR, `${id}.jpg`)) ? 'jpg' : (fs.existsSync(path.join(TARJETAS_DIR, `${id}.png`)) ? 'png' : null);
+    if (!ext) { res.writeHead(404); res.end('No encontrado'); return true; }
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
-    const url = `${base}/puente/api/logros/t/${id}`, img = `${url}.png`;
+    const url = `${base}/h/${id}`, img = `${base}/h/${id}.${ext}`, mime = ext === 'jpg' ? 'image/jpeg' : 'image/png';
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escHtml(meta.titulo)}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="${escHtml(community())}">
 <meta property="og:title" content="${escHtml(meta.titulo)}"><meta property="og:description" content="${escHtml(meta.desc)}">
-<meta property="og:url" content="${escHtml(url)}"><meta property="og:image" content="${escHtml(img)}">
+<meta property="og:url" content="${escHtml(url)}"><meta property="og:image" content="${escHtml(img)}"><meta property="og:image:secure_url" content="${escHtml(img)}"><meta property="og:image:type" content="${mime}">
 <meta property="og:image:width" content="1080"><meta property="og:image:height" content="1920">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escHtml(meta.titulo)}">
 <meta name="twitter:description" content="${escHtml(meta.desc)}"><meta name="twitter:image" content="${escHtml(img)}">
-<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:#16171a;color:#f2f3f5;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box}img{max-width:min(380px,92vw);max-height:78vh;border-radius:18px;box-shadow:0 16px 50px rgba(0,0,0,.6)}a{padding:12px 22px;border-radius:999px;background:#ee2d6f;color:#fff;font-weight:700;text-decoration:none}</style>
-</head><body><img src="${escHtml(img)}" alt="${escHtml(meta.titulo)}"><a href="${escHtml(base)}/puente/historia?anio=2026">Mirá tu Resumen 2026 en ${escHtml(community())}</a></body></html>`;
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:#0d0e14;color:#f2f3f5;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box}img{max-width:min(380px,92vw);max-height:78vh;border-radius:18px;box-shadow:0 16px 50px rgba(0,0,0,.6)}a{padding:12px 22px;border-radius:999px;background:#ee2d6f;color:#fff;font-weight:700;text-decoration:none}</style>
+</head><body><img src="${escHtml(img)}" alt="${escHtml(meta.titulo)}"><a href="${escHtml(base)}/historia2026">Armá tu Resumen 2026 en ${escHtml(community())}</a></body></html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
-    res.end(html);
+    res.end(req.method === 'HEAD' ? undefined : html);
     return true;
   }
   return false;
