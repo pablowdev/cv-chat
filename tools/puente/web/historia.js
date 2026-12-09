@@ -224,18 +224,32 @@
   }
 
   const linkCache = new WeakMap();
+  async function aJpegDataUrl(blob) {
+    try {
+      const bmp = await createImageBitmap(blob);
+      const cv = document.createElement('canvas');
+      cv.width = bmp.width; cv.height = bmp.height;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#0d0e14'; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      return cv.toDataURL('image/jpeg', 0.85);
+    } catch {
+      return new Promise((ok, mal) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(String(fr.result || ''));
+        fr.onerror = () => mal(new Error('No se pudo leer la imagen'));
+        fr.readAsDataURL(blob);
+      });
+    }
+  }
   async function subirTarjeta(blob, titulo, descripcion) {
     if (linkCache.has(blob)) return linkCache.get(blob);
-    const png = await new Promise((ok, mal) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(String(fr.result || ''));
-      fr.onerror = () => mal(new Error('No se pudo leer la imagen'));
-      fr.readAsDataURL(blob);
-    });
+    const img = await aJpegDataUrl(blob);
     const r = await fetch('/puente/api/logros/compartir', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ png, titulo, descripcion }),
+      body: JSON.stringify({ img, titulo, descripcion }),
     });
     const j = await r.json();
     if (!r.ok || !j.url) throw new Error(j.error || 'No se pudo generar el enlace');
@@ -283,7 +297,7 @@
       };
       addIt('#2f3136', ICO_COMP.link, 'Copiar enlace', async () => {
         const { up } = await conLink();
-        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace copiado con vista previa!'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace corto copiado con vista previa!'); }
         else say(up.url);
       });
       addIt('#000000', ICO_COMP.x, 'Compartir en X', async () => {
@@ -291,7 +305,13 @@
         window.open(`https://x.com/intent/post?text=${encodeURIComponent(meta.texto)}&url=${encodeURIComponent(up.url)}`, '_blank', 'noopener,noreferrer');
       });
       addIt('#25d366', ICO_COMP.wa, 'WhatsApp', async () => {
-        const { meta, up } = await conLink();
+        const blob = await getBlob(), meta = getMeta();
+        const file = new File([blob], nombreFn(), { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: meta.titulo, text: meta.waTexto || meta.texto }); return; }
+          catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        const up = await subirTarjeta(blob, meta.titulo, meta.texto);
         window.open(`https://wa.me/?text=${encodeURIComponent(meta.texto + ' ' + up.url)}`, '_blank', 'noopener,noreferrer');
       });
       addIt('#229ed9', ICO_COMP.tg, 'Telegram', async () => {
@@ -313,7 +333,7 @@
           const blob = await getBlob(), meta = getMeta();
           const file = new File([blob], nombreFn(), { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try { await navigator.share({ files: [file], title: meta.titulo, text: meta.texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+            try { await navigator.share({ files: [file], title: meta.titulo, text: meta.waTexto || meta.texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
           }
           const up = await subirTarjeta(blob, meta.titulo, meta.texto);
           try { await navigator.share({ title: meta.titulo, text: meta.texto, url: up.url }); } catch { /* cancelado */ }
@@ -338,72 +358,81 @@
     row.append(bComp, bDl);
     return { row, note };
   }
-  const SVG_CONEJO = '<svg viewBox="0 0 80 80" width="68" height="68" aria-hidden="true"><g fill="none" stroke="#ff5fa2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M28 34 C23 18 25 9 31 10 C36 11 37 22 37 31"/><path d="M52 34 C57 18 55 9 49 10 C44 11 43 22 43 31"/><path d="M22 45 C22 34 30 29 40 29 C50 29 58 34 58 45 C58 55 50 61 40 61 C30 61 22 55 22 45 Z"/><circle cx="33" cy="43" r="2.2" fill="#ff5fa2"/><circle cx="47" cy="43" r="2.2" fill="#ff5fa2"/><path d="M37 49 L40 52 L43 49"/></g><rect x="29" y="64" width="22" height="9" rx="4.5" fill="#ee2d6f" stroke="#ffd1e6" stroke-width="1.4"/><line x1="40" y1="64" x2="40" y2="73" stroke="#ffd1e6" stroke-width="1.4"/></svg>';
-    const SVG_COIN = '<svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true"><defs><linearGradient id="cvcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0a8"/><stop offset="50%" stop-color="#f7c96e"/><stop offset="100%" stop-color="#c9851e"/></linearGradient></defs><circle cx="40" cy="40" r="34" fill="url(#cvcg)" stroke="#fff3c4" stroke-width="3"/><circle cx="40" cy="40" r="26" fill="none" stroke="#8f580a" stroke-width="2" stroke-dasharray="4 3"/><text x="40" y="48" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#4a2b04">CV</text></svg>';
+
+  const NOM_ORIGEN = { juegos: 'Juegos', chat: 'Charlar en el club', foro: 'Foro', mercado: 'Marketplace', racha: 'Racha diaria', hanzi: 'Hanzi Quest', regalo: 'Regalos', hotel: 'CV Hotel', admin: 'Premios del club', torneo: 'Torneos', capa2: 'Capa 2' };
+  const fmtMin = (m) => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`;
+  const logoEl = () => { const im = el('img', 'st-logo'); im.src = '/puente/logo-carga.png?w=240'; im.alt = 'Círculo Vicioso'; return im; };
+  const artEl = (src, alt, wide) => { const w = el('div', 'st-art' + (wide ? ' wide' : '')); const im = el('img'); im.src = src; im.alt = alt || ''; w.appendChild(im); return w; };
+
   function renderStories(d) {
     const ra = d.resumenAnio, yr = ra.anio;
     const summaryReady = drawCard(d);
     const slides = [];
-    // 1. Portada
+    const pctAnio = Math.min(100, Math.round((ra.diasActivos / 365) * 100));
+    // 1. Portada (logo oficial CV)
     slides.push({
       pal: 'pal-0', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`,
-      titulo: `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
-      sub: `Estuviste activo ${num(ra.diasActivos)} días en ${yr}.`,
+      titulo: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo} (${num(ra.diasActivos)} días en el club)`,
+      sub: `Estuviste presente el ${pctAnio}% del ${yr} en ${d.comunidad}.`,
       render(box) {
-           const emb = el('div', 'st-emblem'); emb.innerHTML = SVG_CONEJO; box.appendChild(emb);
-           box.appendChild(el('h1', 'st-h st-h-neon', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`));
-           const usr = el('div', 'st-pill');
-           if (d.avatar) { const im = el('img'); im.src = d.avatar; im.alt = ''; im.style.cssText = 'width:26px;height:26px;border-radius:50%;object-fit:cover;'; usr.appendChild(im); }
-           usr.appendChild(el('span', null, `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
-           box.append(usr, el('p', 'st-sub', `Estuviste presente ${num(ra.diasActivos)} ${ra.diasActivos === 1 ? 'día' : 'días'} durante ${yr} en ${d.comunidad}.`));
+        box.appendChild(logoEl());
+        box.appendChild(el('h1', 'st-h st-h-neon', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`));
+        const usr = el('div', 'st-pill');
+        if (d.avatar) { const im = el('img'); im.src = d.avatar; im.alt = ''; im.style.cssText = 'width:26px;height:26px;border-radius:50%;object-fit:cover;'; usr.appendChild(im); }
+        usr.appendChild(el('span', null, `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
+        box.append(usr, el('div', 'st-quirk', `📅 Estuviste presente el ${pctAnio}% del ${yr} (${num(ra.diasActivos)} días)`));
       },
-      pngLines: () => ({ accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), 'días activos'], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
+      pngLines: () => ({ accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), `días (${pctAnio}% del año)`], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
     });
-    // 2. Numeros en grande
+    // 2. Numeros en grande (logo oficial CV)
+    const promPal = Math.max(1, Math.round(d.palabras / Math.max(1, d.mensajes)));
+    const paginas = Math.max(1, Math.round(d.palabras / 250));
+    const topPct = Math.max(0.1, (d.puesto / Math.max(1, d.de)) * 100);
     slides.push({
       pal: 'pal-1', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
-      titulo: `${num(d.mensajes)} mensajes en ${yr}`,
-      sub: `${num(d.palabras)} palabras y ${num(d.reacciones)} reacciones recibidas.`,
+      titulo: `${num(d.mensajes)} mensajes y ${num(d.palabras)} palabras (~${num(paginas)} páginas)`,
+      sub: `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}% del club.`,
       render(box) {
-        const coin = el('div', 'st-coin'); coin.innerHTML = SVG_COIN; box.appendChild(coin);
-        box.append(el('div', 'st-kicker', `LO QUE ESCRIBISTE EN ${yr}`), el('div', 'st-big', num(d.mensajes)), el('p', 'st-sub', 'mensajes en el club'));
+        box.append(logoEl(), el('div', 'st-kicker', `LO QUE ESCRIBISTE EN ${yr}`), el('div', 'st-big', num(d.mensajes)), el('p', 'st-sub', 'mensajes en el club'));
         const g = el('div', 'st-grid');
         const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
         st(num(d.palabras), 'palabras'); st(num(d.reacciones), 'reacciones');
-        st(num(ra.diasActivos), 'días activos'); st(`#${num(d.puesto)}`, `de ${num(d.de)} personas`);
-        box.appendChild(g);
+        st(`${promPal} pal.`, 'promedio por msg'); st(`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`);
+        box.append(g, el('div', 'st-quirk', `📖 Escribiste lo equivalente a un libro de ~${num(paginas)} páginas`));
       },
-      pngLines: () => ({ accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: 'mensajes en el club', stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [num(ra.diasActivos), 'días activos'], [`#${num(d.puesto)}`, `de ${num(d.de)} personas`]], colors: ['#21101d', '#ee2d6f', '#f8715f'] }),
+      pngLines: () => ({ accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
     });
-    // 3. Top canales y horario
+    // 3. Top canales y horario (logo oficial CV)
     if (d.canales && d.canales.length) {
       const top5 = d.canales.slice(0, 5), ritmo = `${momento(d.horas)}, los ${DIAS[d.dias.indexOf(Math.max(...d.dias))]}`;
+      const horaPico = d.horas.indexOf(Math.max(...d.horas));
+      const pctTop = Math.round((top5[0].n / Math.max(1, d.mensajes)) * 100);
       slides.push({
         pal: 'pal-2', kicker: `TUS CANALES TOP DE ${yr}`,
-        titulo: `Mi canal #1 de ${yr}: #${top5[0].nombre}`,
-        sub: `Escribo más ${ritmo}.`,
+        titulo: `Mi canal #1 fue #${top5[0].nombre} (${pctTop}% de mis mensajes)`,
+        sub: `Hora pico: ${horaPico} hs · ${ritmo}.`,
         render(box) {
-          box.append(el('div', 'st-kicker', `TUS CANALES TOP DE ${yr}`), el('h2', 'st-h', `#${top5[0].nombre}`));
+          box.append(logoEl(), el('div', 'st-kicker', `TUS CANALES TOP DE ${yr}`), el('h2', 'st-h', `#${top5[0].nombre}`));
           const ul = el('ol', 'st-rank');
-          top5.forEach((c, i) => {
+          top5.slice(0, 4).forEach((c, i) => {
             const li = el('li');
             li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', '#' + c.nombre), el('span', 'rk-v', num(c.n)));
             ul.appendChild(li);
           });
-          box.append(ul, el('p', 'st-sub', `Tu horario: ${ritmo}.`));
+          box.append(ul, el('div', 'st-quirk', `⚡ ${pctTop}% de tu año en #${top5[0].nombre} · pico a las ${horaPico} hs`));
         },
-        pngLines: () => ({ accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `Tu horario: ${ritmo}`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#0d1d24', '#143d48', '#14d66b'] }),
+        pngLines: () => ({ accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
       });
     }
-    // 4. Tribu y emojis
+    // 4. Tribu y emojis (monos místicos en el bosque de hongos de Oregon)
     if ((d.respuestas && d.respuestas.length) || (d.emojis && d.emojis.length)) {
       const topR = (d.respuestas || []).slice(0, 3);
       slides.push({
         pal: 'pal-3', kicker: `TU TRIBU EN ${yr}`,
-        titulo: topR.length ? `A quien más le respondí: ${topR[0].nombre}` : `Mis emojis de ${yr}`,
-        sub: topR.length ? `${num(topR[0].n)} respuestas en ${yr}.` : `Mis reacciones favoritas en ${d.comunidad}.`,
+        titulo: topR.length ? `Mi dupla oficial de ${yr}: ${topR[0].nombre} (${num(topR[0].n)} resp.)` : `Mis emojis favoritos de ${yr}`,
+        sub: topR.length ? `A quien más le respondí en ${d.comunidad}.` : `Mis reacciones firma en ${d.comunidad}.`,
         render(box) {
-          box.append(el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
+          box.append(artEl('/puente/monos-tribu.webp', 'Tu tribu'), el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
           if (topR.length) {
             box.appendChild(el('h2', 'st-h', topR[0].nombre));
             const ul = el('ol', 'st-rank');
@@ -415,53 +444,83 @@
             box.appendChild(ul);
           }
           if (d.emojis && d.emojis.length) {
-            const row = el('div', 'emojis-fila'); row.style.justifyContent = 'center'; row.style.marginTop = '8px';
+            const row = el('div', 'emojis-fila'); row.style.justifyContent = 'center'; row.style.marginTop = '4px';
             for (const e of d.emojis.slice(0, 5)) row.appendChild(emojiEl(e));
             box.appendChild(row);
           }
+          if (topR.length) box.appendChild(el('div', 'st-quirk', `🐒 Tu dupla oficial de ${yr}: ${num(topR[0].n)} ida y vuelta`));
         },
-        pngLines: () => ({ accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'A quien más le respondiste' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#17162e', '#322f68', '#a0a0f4'] }),
+        pngLines: () => ({ accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
       });
     }
-    // 5. Juegos, Foro, Coins y Racha
-    if (ra.partidas || ra.monedasGanadas || ra.foroPosts || (d.racha && d.racha.mejor)) {
+    // 5. Economía y CV Coins (conejo blanco místico con moneda 3D CV en el bosque de Oregon)
+    if (ra.monedasGanadas || ra.monedasGastadas || ra.monedasSaldo) {
+      const fuente = ra.monedasTopOrigen ? (NOM_ORIGEN[ra.monedasTopOrigen.origen] || ra.monedasTopOrigen.origen) : 'El club';
+      const mesesClub = Math.floor((ra.monedasSaldo || 0) / 200);
+      const ahorro = ra.monedasGanadas > 0 ? Math.max(0, Math.round(((ra.monedasGanadas - (ra.monedasGastadas || 0)) / ra.monedasGanadas) * 100)) : 0;
+      const datoEco = mesesClub >= 1 ? `✨ Tu saldo te alcanza para ${mesesClub} ${mesesClub === 1 ? 'mes' : 'meses'} de CV Club`
+        : ahorro >= 40 ? `🏦 Perfil ahorrista: conservaste el ${ahorro}% de lo ganado`
+        : `🪙 Tu mayor mina de oro en ${yr} fue: ${fuente}`;
       slides.push({
-        pal: 'pal-4', kicker: `TU AÑO EN EL CLUB`,
-        titulo: `Mejor racha: ${d.racha.mejor} días · ${ra.partidas ? num(ra.partidas) + ' partidas' : num(ra.diasActivos) + ' días activos'}`,
-        sub: `Mi ${yr} en ${d.comunidad}.`,
+        pal: 'pal-4', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
+        titulo: `Gané ${num(ra.monedasGanadas)} CV Coins en ${yr} (saldo: ${num(ra.monedasSaldo)})`,
+        sub: `Fuente #1: ${fuente}.`,
         render(box) {
-          const coin = el('div', 'st-coin'); coin.innerHTML = SVG_COIN; box.appendChild(coin);
-          box.append(el('div', 'st-kicker', `TU ${yr} EN EL CLUB`), el('h2', 'st-h', `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
+          box.append(artEl('/puente/conejo-cvcoin.webp', 'CV Coins'), el('div', 'st-kicker', `ECONOMÍA & CV COINS ${yr}`), el('div', 'st-big', '+' + num(ra.monedasGanadas)));
           const g = el('div', 'st-grid');
           const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
-          st(`🔥 ${d.racha.mejor} d`, 'mejor racha');
-          if (ra.partidas) st(num(ra.partidas), `partidas (${num(ra.ganadas)} gan.)`);
-          if (ra.monedasGanadas) st('🪙 ' + num(ra.monedasGanadas), 'CV Coins ganadas');
-          if (ra.foroPosts) st(num(ra.foroPosts), 'aportes en el foro');
-          box.appendChild(g);
+          st(num(ra.monedasSaldo || 0), 'saldo actual');
+          st(num(ra.monedasGastadas || 0), 'gastaste');
+          st(fuente, 'tu mina #1');
+          st(num(ra.monedasMovs || 0), 'movimientos');
+          box.append(g, el('div', 'st-quirk', datoEco));
         },
-        pngLines: () => ({ accent: '#f7c96e', kicker: `TU ${yr} EN EL CLUB`, big: `🔥 ${d.racha.mejor} días`, sub: 'tu mejor racha seguida', stats: [[ra.partidas ? num(ra.partidas) : num(ra.diasActivos), ra.partidas ? `partidas (${num(ra.ganadas)} gan.)` : 'días activos'], [ra.monedasGanadas ? '🪙 ' + num(ra.monedasGanadas) : num(ra.foroPosts), ra.monedasGanadas ? 'CV Coins ganadas' : 'aportes en el foro']], colors: ['#24190d', '#543314', '#f7c96e'] }),
+        pngLines: () => ({ accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
       });
     }
-    // 6. Mensaje mas reaccionado
+    // 6. Tiempo en juegos de CV Chat (con la tapa oficial de tu juego #1)
+    if (ra.juegos && ra.juegos.length) {
+      const topJ = ra.juegos[0];
+      const winPct = ra.partidas ? Math.round((ra.ganadas / ra.partidas) * 100) : 0;
+      const promPart = ra.partidas ? Math.max(1, Math.round((ra.minutosJuegos || 0) / ra.partidas)) : 0;
+      slides.push({
+        pal: 'pal-2', kicker: `TUS JUEGOS EN ${yr}`,
+        titulo: `Pasé ${fmtMin(ra.minutosJuegos)} jugando en CV Chat · #1 ${topJ.nombre}`,
+        sub: `${num(ra.partidas)} partidas (${winPct}% de victorias).`,
+        render(box) {
+          box.append(artEl(`/puente/tapas/${topJ.tapa}.jpg`, topJ.nombre, true), el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
+          const ul = el('ol', 'st-rank');
+          ra.juegos.slice(0, 3).forEach((j, i) => {
+            const li = el('li');
+            li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', j.nombre), el('span', 'rk-v', `${fmtMin(j.minutos)} · ${j.partidas}p`));
+            ul.appendChild(li);
+          });
+          box.append(ul, el('div', 'st-quirk', `🎮 ${winPct}% de victorias · ~${promPart} min por partida · 🔥 racha ${d.racha.mejor}d`));
+        },
+        pngLines: () => ({ accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
+      });
+    }
+    // 7. Mensaje mas reaccionado (lagarto rojo overo místico estilo Magaiba en Oregon)
     if (d.masReaccionado) {
+      const promReac = d.reacciones / Math.max(1, d.mensajes);
+      const mult = promReac > 0 ? Math.max(2, Math.round(d.masReaccionado.n / promReac)) : d.masReaccionado.n;
       slides.push({
         pal: 'pal-5', kicker: `TU MENSAJE MÁS REACCIONADO`,
-        titulo: `${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
-        sub: String(d.masReaccionado.texto || '').slice(0, 120),
+        titulo: `Mi mensaje viral del ${yr}: ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
+        sub: `${mult}× más reacciones que mi promedio.`,
         render(box) {
-          box.append(el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
+          box.append(artEl('/puente/lagarto-overo.webp', 'Momento legendario'), el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
             rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
-            el('div', 'st-pill', `✨ ${num(d.masReaccionado.n)} reacciones · #${d.masReaccionado.canal}`));
+            el('div', 'st-quirk', `🦎 ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal} (${mult}× tu promedio)`));
         },
-        pngLines: () => ({ accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `reacciones en #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#161026', '#3b1b59', '#ee2d6f'] }),
+        pngLines: () => ({ accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
       });
     }
-    // 7. Tarjeta resumen final
+    // 8. Tarjeta resumen final
     slides.push({
       pal: 'pal-6', kicker: `TU TARJETA ${yr}`,
-      titulo: `Mi ${yr} en ${d.comunidad}`,
-      sub: `${num(d.mensajes)} mensajes, ${num(ra.diasActivos)} días activos · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
+      titulo: `${num(d.mensajes)} mensajes, ${num(ra.diasActivos)} días activos · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
+      sub: `Armá tu Resumen ${yr} en ${d.comunidad}.`,
       isSummary: true,
       render(box) {
         const im = el('img', 'st-prev'); im.alt = `Mi ${yr} en ${d.comunidad}`;
@@ -499,7 +558,12 @@
     };
     const currentMeta = () => {
       const s = slides[idx];
-      return { titulo: `Mi ${yr} en ${d.comunidad} · ${d.nombre}`, texto: `${s.titulo} — ${s.sub}` };
+      const base = location.origin;
+      return {
+        titulo: `Mi ${yr} en ${d.comunidad} · ${d.nombre}`,
+        texto: `Mirá mi #CVChat${yr} en ${d.comunidad} 🐰✨ ${s.titulo}.`,
+        waTexto: `Mirá mi #CVChat${yr} en ${d.comunidad} 🐰✨ ${s.titulo}. Armá el tuyo en ${base}/historia${yr}`,
+      };
     };
     const share = barraCompartir(currentBlob, currentMeta, () => slides[idx].isSummary ? `mi-${yr}-cv.png` : `mi-${yr}-cv-${idx + 1}.png`);
 
