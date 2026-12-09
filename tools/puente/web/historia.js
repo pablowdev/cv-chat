@@ -402,77 +402,102 @@
     const slides = [];
     const pctAnio = Math.min(100, Math.round((ra.diasActivos / 365) * 100));
     // 1. Portada (logo oficial CV)
+    const spec1 = {
+      bg: '/puente/bosque-oregon.webp', accent: '#ee2d6f', logo: true,
+      kicker: `TU RESUMEN ${yr}`,
+      big: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, bigSmall: true,
+      sub: 'Así fue tu año en el club',
+      pill: `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`,
+      pillAvatar: d.avatar || null,
+      quirk: `📅 Entraste ${num(ra.diasActivos)} días en ${yr} (${pctAnio}% del año)`,
+      colors: ['#1b1029', '#5b183a', '#e0a83a'],
+    };
     slides.push({
-      pal: 'pal-0', bg: '/puente/bosque-oregon.webp', vid: '/puente/bosque-oregon.mp4', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`,
-      titulo: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo} (${num(ra.diasActivos)} días en el club)`,
-      sub: `Estuviste presente el ${pctAnio}% del ${yr} en ${d.comunidad}.`,
+      pal: 'pal-0', bg: spec1.bg, kicker: spec1.kicker, titulo: spec1.big, sub: spec1.sub,
       render(box) {
-        box.appendChild(logoEl());
-        box.appendChild(el('h1', 'st-h st-h-neon', `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`));
+        box.append(logoEl(), el('div', 'st-kicker', spec1.kicker), el('h1', 'st-h st-h-neon', spec1.big), el('p', 'st-sub', spec1.sub));
         const usr = el('div', 'st-pill');
         if (d.avatar) { const im = el('img'); im.src = d.avatar; im.alt = ''; im.style.cssText = 'width:26px;height:26px;border-radius:50%;object-fit:cover;'; usr.appendChild(im); }
-        usr.appendChild(el('span', null, `${d.nombre} · ${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`));
-        box.append(usr, el('div', 'st-quirk', `📅 Estuviste presente el ${pctAnio}% del ${yr} (${num(ra.diasActivos)} días)`));
+        usr.appendChild(el('span', null, spec1.pill));
+        box.append(usr, el('div', 'st-quirk', spec1.quirk));
       },
-      pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#ee2d6f', kicker: `MI ${yr} EN ${String(d.comunidad).toUpperCase()}`, big: d.nombre, sub: `${ra.arquetipo.emoji} ${ra.arquetipo.titulo}`, stats: [[num(ra.diasActivos), `días (${pctAnio}% del año)`], [num(d.mensajes), 'mensajes']], colors: ['#1b1029', '#5b183a', '#e0a83a'] }),
+      pngLines: () => spec1,
     });
     // 2. Numeros en grande (logo oficial CV)
     const promPal = Math.max(1, Math.round(d.palabras / Math.max(1, d.mensajes)));
     const paginas = Math.max(1, Math.round(d.palabras / 250));
     const topPct = Math.max(0.1, (d.puesto / Math.max(1, d.de)) * 100);
+    const topTxt = topPct < 1 ? topPct.toFixed(1) : Math.round(topPct);
+    const spec2 = {
+      bg: '/puente/ingeniero.webp?v=hd2', accent: '#14d66b', logo: true,
+      kicker: `TODO LO QUE ESCRIBISTE EN ${yr}`,
+      big: num(d.mensajes),
+      sub: 'mensajes enviados en el club',
+      stats: [
+        [num(d.palabras), 'palabras escritas'],
+        [num(d.reacciones), 'reacciones recibidas'],
+        [`${promPal} pal.`, 'promedio por mensaje'],
+        [`#${num(d.puesto)}`, `Top ${topTxt}% del club`],
+      ],
+      quirk: `📖 Equivale a escribir un libro de ~${num(paginas)} páginas`,
+      colors: ['#0b1613', '#0f261e', '#14d66b'],
+    };
     slides.push({
-      pal: 'pal-1', bg: '/puente/ingeniero.webp?v=hd2', vid: '/puente/ingeniero.mp4?v=hd2', kicker: `LO QUE ESCRIBISTE EN ${yr}`,
-      titulo: `${num(d.mensajes)} mensajes y ${num(d.palabras)} palabras (~${num(paginas)} páginas)`,
-      sub: `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}% del club.`,
+      pal: 'pal-1', bg: spec2.bg, vid: '/puente/ingeniero.mp4?v=hd2', kicker: spec2.kicker, titulo: spec2.big, sub: spec2.sub,
       render(box) {
-        box.append(logoEl(), el('div', 'st-kicker', `LO QUE ESCRIBISTE EN ${yr}`), el('div', 'st-big', num(d.mensajes)), el('p', 'st-sub', 'mensajes en el club'));
+        box.append(logoEl(), el('div', 'st-kicker', spec2.kicker), el('div', 'st-big', spec2.big), el('p', 'st-sub', spec2.sub));
         const g = el('div', 'st-grid');
-        const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
-        st(num(d.palabras), 'palabras'); st(num(d.reacciones), 'reacciones');
-        st(`${promPal} pal.`, 'promedio por msg'); st(`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`);
-        box.append(g, el('div', 'st-quirk', `📖 Escribiste lo equivalente a un libro de ~${num(paginas)} páginas`));
+        for (const [b, s] of spec2.stats) { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); }
+        box.append(g, el('div', 'st-quirk', spec2.quirk));
       },
-      pngLines: () => ({ bg: '/puente/ingeniero.webp?v=hd2', accent: '#14d66b', kicker: `LO QUE ESCRIBISTE EN ${yr}`, big: num(d.mensajes), sub: `~${num(paginas)} páginas de un libro`, stats: [[num(d.palabras), 'palabras'], [num(d.reacciones), 'reacciones'], [`${promPal} pal.`, 'por mensaje'], [`#${num(d.puesto)}`, `Top ${topPct < 1 ? topPct.toFixed(1) : Math.round(topPct)}%`]], colors: ['#0b1613', '#0f261e', '#14d66b'] }),
+      pngLines: () => spec2,
     });
     // 3. Top canales y horario (logo oficial CV)
     if (d.canales && d.canales.length) {
-      const top5 = d.canales.slice(0, 5), ritmo = `${momento(d.horas)}, los ${DIAS[d.dias.indexOf(Math.max(...d.dias))]}`;
+      const top5 = d.canales.slice(0, 5);
       const horaPico = d.horas.indexOf(Math.max(...d.horas));
       const pctTop = Math.round((top5[0].n / Math.max(1, d.mensajes)) * 100);
+      const spec3 = {
+        bg: '/puente/canales-mono.webp?v=hd3', accent: '#c084fc', logo: true,
+        kicker: `DONDE MÁS CHARLASTE EN ${yr}`,
+        big: '#' + top5[0].nombre, bigSmall: true,
+        sub: `Tu canal #1 con ${num(top5[0].n)} mensajes`,
+        rank: top5.slice(0, 4).map((c, i) => [String(i + 1), '#' + c.nombre, `${num(c.n)} msg`]),
+        list: top5.slice(0, 4).map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`),
+        quirk: `⚡ El ${pctTop}% de tus mensajes fue acá · hora pico: ${horaPico} hs`,
+        colors: ['#130e22', '#241338', '#c084fc'],
+      };
       slides.push({
-        pal: 'pal-2', bg: '/puente/canales-mono.webp?v=hd3', vid: '/puente/canales-mono.mp4?v=hd3', kicker: `TUS CANALES TOP DE ${yr}`,
-        titulo: `Mi canal #1 fue #${top5[0].nombre} (${pctTop}% de mis mensajes)`,
-        sub: `Hora pico: ${horaPico} hs · ${ritmo}.`,
+        pal: 'pal-2', bg: spec3.bg, vid: '/puente/canales-mono.mp4?v=hd3', kicker: spec3.kicker, titulo: spec3.big, sub: spec3.sub,
         render(box) {
-          box.append(logoEl(), el('div', 'st-kicker', `TUS CANALES TOP DE ${yr}`), el('h2', 'st-h', `#${top5[0].nombre}`));
+          box.append(logoEl(), el('div', 'st-kicker', spec3.kicker), el('h2', 'st-h', spec3.big), el('p', 'st-sub', spec3.sub));
           const ul = el('ol', 'st-rank');
-          top5.slice(0, 4).forEach((c, i) => {
-            const li = el('li');
-            li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', '#' + c.nombre), el('span', 'rk-v', num(c.n)));
-            ul.appendChild(li);
-          });
-          box.append(ul, el('div', 'st-quirk', `⚡ ${pctTop}% de tu año en #${top5[0].nombre} · pico a las ${horaPico} hs`));
+          for (const [n, t, v] of spec3.rank) { const li = el('li'); li.append(el('span', 'rk-n', n), el('span', 'rk-t', t), el('span', 'rk-v', v)); ul.appendChild(li); }
+          box.append(ul, el('div', 'st-quirk', spec3.quirk));
         },
-        pngLines: () => ({ bg: '/puente/canales-mono.webp?v=hd3', accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => spec3,
       });
     }
     // 4. Tribu y emojis (monos místicos en el bosque de hongos de Oregon)
     if ((d.respuestas && d.respuestas.length) || (d.emojis && d.emojis.length)) {
       const topR = (d.respuestas || []).slice(0, 3);
+      const spec4 = {
+        bg: '/puente/monos-tribu.webp?v=hd2', accent: '#38bdf8',
+        kicker: `CON QUIÉN MÁS HABLASTE EN ${yr}`,
+        big: topR.length ? topR[0].nombre : 'Tus emojis favoritos', bigSmall: true,
+        sub: topR.length ? 'Tu dupla oficial en el club' : `Tus reacciones favoritas de ${yr}`,
+        rank: topR.map((r, i) => [String(i + 1), r.nombre, `${num(r.n)} resp.`]),
+        list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`),
+        quirk: topR.length ? `🐒 Se respondieron ${num(topR[0].n)} veces durante el año` : `✨ Tus emojis más usados de ${yr}`,
+        colors: ['#0d1526', '#182342', '#38bdf8'],
+      };
       slides.push({
-        pal: 'pal-3', bg: '/puente/monos-tribu.webp?v=hd2', vid: '/puente/monos-tribu.mp4?v=hd2', kicker: `TU TRIBU EN ${yr}`,
-        titulo: topR.length ? `Mi dupla oficial de ${yr}: ${topR[0].nombre} (${num(topR[0].n)} resp.)` : `Mis emojis favoritos de ${yr}`,
-        sub: topR.length ? `A quien más le respondí en ${d.comunidad}.` : `Mis reacciones firma en ${d.comunidad}.`,
+        pal: 'pal-3', bg: spec4.bg, vid: '/puente/monos-tribu.mp4?v=hd2', kicker: spec4.kicker, titulo: spec4.big, sub: spec4.sub,
         render(box) {
-          box.append(el('div', 'st-kicker', `TU TRIBU EN ${yr}`));
-          if (topR.length) {
-            box.appendChild(el('h2', 'st-h', topR[0].nombre));
+          box.append(el('div', 'st-kicker', spec4.kicker), el('h2', 'st-h', spec4.big), el('p', 'st-sub', spec4.sub));
+          if (spec4.rank.length) {
             const ul = el('ol', 'st-rank');
-            topR.forEach((r, i) => {
-              const li = el('li');
-              li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', r.nombre), el('span', 'rk-v', `${num(r.n)} resp.`));
-              ul.appendChild(li);
-            });
+            for (const [n, t, v] of spec4.rank) { const li = el('li'); li.append(el('span', 'rk-n', n), el('span', 'rk-t', t), el('span', 'rk-v', v)); ul.appendChild(li); }
             box.appendChild(ul);
           }
           if (d.emojis && d.emojis.length) {
@@ -480,9 +505,9 @@
             for (const e of d.emojis.slice(0, 5)) row.appendChild(emojiEl(e));
             box.appendChild(row);
           }
-          if (topR.length) box.appendChild(el('div', 'st-quirk', `🐒 Tu dupla oficial de ${yr}: ${num(topR[0].n)} ida y vuelta`));
+          box.appendChild(el('div', 'st-quirk', spec4.quirk));
         },
-        pngLines: () => ({ bg: '/puente/monos-tribu.webp?v=hd2', accent: '#38bdf8', kicker: `TU TRIBU EN ${yr}`, big: topR.length ? topR[0].nombre : 'Tus emojis', sub: topR.length ? 'Tu dupla oficial del año' : `Tus favoritos de ${yr}`, list: topR.map((r, i) => `${i + 1}. ${r.nombre}  (${num(r.n)} resp.)`), colors: ['#0d1526', '#182342', '#38bdf8'] }),
+        pngLines: () => spec4,
       });
     }
     // 5. Economía y CV Coins (conejo blanco místico con moneda 3D CV en el bosque de Oregon)
@@ -490,62 +515,80 @@
       const fuente = ra.monedasTopOrigen ? (NOM_ORIGEN[ra.monedasTopOrigen.origen] || ra.monedasTopOrigen.origen) : 'El club';
       const mesesClub = Math.floor((ra.monedasSaldo || 0) / 200);
       const ahorro = ra.monedasGanadas > 0 ? Math.max(0, Math.round(((ra.monedasGanadas - (ra.monedasGastadas || 0)) / ra.monedasGanadas) * 100)) : 0;
-      const datoEco = mesesClub >= 1 ? `✨ Tu saldo te alcanza para ${mesesClub} ${mesesClub === 1 ? 'mes' : 'meses'} de CV Club`
-        : ahorro >= 40 ? `🏦 Perfil ahorrista: conservaste el ${ahorro}% de lo ganado`
-        : `🪙 Tu mayor mina de oro en ${yr} fue: ${fuente}`;
+      const datoEco = mesesClub >= 1 ? `✨ Tu saldo alcanza para ${mesesClub} ${mesesClub === 1 ? 'mes' : 'meses'} de CV Club`
+        : ahorro >= 40 ? `🏦 Ahorraste el ${ahorro}% de las monedas que ganaste`
+        : `🪙 Donde más monedas ganaste: ${fuente}`;
+      const spec5 = {
+        bg: '/puente/conejo-cvcoin.webp?v=hd2', accent: '#f7c96e',
+        kicker: `TU ECONOMÍA EN CV COINS (${yr})`,
+        big: '+' + num(ra.monedasGanadas),
+        sub: 'CV Coins ganadas este año',
+        stats: [
+          [num(ra.monedasSaldo || 0), 'tu saldo actual'],
+          [num(ra.monedasGastadas || 0), 'monedas gastadas'],
+          [fuente, 'donde más ganaste'],
+          [num(ra.monedasMovs || 0), 'movimientos en el año'],
+        ],
+        quirk: datoEco,
+        colors: ['#1a130b', '#2e2010', '#f7c96e'],
+      };
       slides.push({
-        pal: 'pal-4', bg: '/puente/conejo-cvcoin.webp?v=hd2', vid: '/puente/conejo-cvcoin.mp4?v=hd2', kicker: `TU ECONOMÍA Y CV COINS ${yr}`,
-        titulo: `Gané ${num(ra.monedasGanadas)} CV Coins en ${yr} (saldo: ${num(ra.monedasSaldo)})`,
-        sub: `Fuente #1: ${fuente}.`,
+        pal: 'pal-4', bg: spec5.bg, vid: '/puente/conejo-cvcoin.mp4?v=hd2', kicker: spec5.kicker, titulo: spec5.big, sub: spec5.sub,
         render(box) {
-          box.append(el('div', 'st-kicker', `ECONOMÍA & CV COINS ${yr}`), el('div', 'st-big', '+' + num(ra.monedasGanadas)));
+          box.append(el('div', 'st-kicker', spec5.kicker), el('div', 'st-big', spec5.big), el('p', 'st-sub', spec5.sub));
           const g = el('div', 'st-grid');
-          const st = (b, s) => { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); };
-          st(num(ra.monedasSaldo || 0), 'saldo actual');
-          st(num(ra.monedasGastadas || 0), 'gastaste');
-          st(fuente, 'tu mina #1');
-          st(num(ra.monedasMovs || 0), 'movimientos');
-          box.append(g, el('div', 'st-quirk', datoEco));
+          for (const [b, s] of spec5.stats) { const c = el('div', 'st-stat'); c.append(el('b', null, b), el('span', null, s)); g.appendChild(c); }
+          box.append(g, el('div', 'st-quirk', spec5.quirk));
         },
-        pngLines: () => ({ bg: '/puente/conejo-cvcoin.webp?v=hd2', accent: '#f7c96e', kicker: `ECONOMÍA & CV COINS ${yr}`, big: `+${num(ra.monedasGanadas)} CV`, sub: `Fuente #1: ${fuente}`, stats: [[num(ra.monedasSaldo || 0), 'saldo actual'], [num(ra.monedasGastadas || 0), 'gastaste'], [fuente, 'tu mina #1'], [num(ra.monedasMovs || 0), 'movimientos']], colors: ['#1a130b', '#2e2010', '#f7c96e'] }),
+        pngLines: () => spec5,
       });
     }
     // 6. Tiempo en juegos de CV Chat (con la tapa oficial de tu juego #1)
     if (ra.juegos && ra.juegos.length) {
       const topJ = ra.juegos[0];
       const winPct = ra.partidas ? Math.round((ra.ganadas / ra.partidas) * 100) : 0;
-      const promPart = ra.partidas ? Math.max(1, Math.round((ra.minutosJuegos || 0) / ra.partidas)) : 0;
+      const spec6 = {
+        bg: '/puente/bosque-oregon.webp', accent: '#c084fc',
+        wideArt: `/puente/tapas/${topJ.tapa}.jpg`,
+        kicker: `TIEMPO JUGANDO EN CV CHAT (${yr})`,
+        big: fmtMin(ra.minutosJuegos), bigSmall: true,
+        sub: `Tu juego favorito fue ${topJ.nombre}`,
+        rank: ra.juegos.slice(0, 3).map((j, i) => [String(i + 1), j.nombre, `${fmtMin(j.minutos)} · ${j.partidas} part.`]),
+        list: ra.juegos.slice(0, 3).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)}`),
+        quirk: `🎮 Ganaste el ${winPct}% de tus partidas · mejor racha: ${d.racha.mejor} días`,
+        colors: ['#130e22', '#241338', '#c084fc'],
+      };
       slides.push({
-        pal: 'pal-2', bg: '/puente/bosque-oregon.webp', kicker: `TUS JUEGOS EN ${yr}`,
-        titulo: `Pasé ${fmtMin(ra.minutosJuegos)} jugando en CV Chat · #1 ${topJ.nombre}`,
-        sub: `${num(ra.partidas)} partidas (${winPct}% de victorias).`,
+        pal: 'pal-2', bg: spec6.bg, kicker: spec6.kicker, titulo: spec6.big, sub: spec6.sub,
         render(box) {
-          box.append(artEl(`/puente/tapas/${topJ.tapa}.jpg`, topJ.nombre, true), el('div', 'st-kicker', `TUS HORAS DE JUEGO EN ${yr}`), el('h2', 'st-h', fmtMin(ra.minutosJuegos)));
+          box.append(artEl(spec6.wideArt, topJ.nombre, true), el('div', 'st-kicker', spec6.kicker), el('h2', 'st-h', spec6.big), el('p', 'st-sub', spec6.sub));
           const ul = el('ol', 'st-rank');
-          ra.juegos.slice(0, 3).forEach((j, i) => {
-            const li = el('li');
-            li.append(el('span', 'rk-n', String(i + 1)), el('span', 'rk-t', j.nombre), el('span', 'rk-v', `${fmtMin(j.minutos)} · ${j.partidas}p`));
-            ul.appendChild(li);
-          });
-          box.append(ul, el('div', 'st-quirk', `🎮 ${winPct}% de victorias · ~${promPart} min por partida · 🔥 racha ${d.racha.mejor}d`));
+          for (const [n, t, v] of spec6.rank) { const li = el('li'); li.append(el('span', 'rk-n', n), el('span', 'rk-t', t), el('span', 'rk-v', v)); ul.appendChild(li); }
+          box.append(ul, el('div', 'st-quirk', spec6.quirk));
         },
-        pngLines: () => ({ bg: '/puente/bosque-oregon.webp', accent: '#c084fc', kicker: `TUS HORAS DE JUEGO EN ${yr}`, big: fmtMin(ra.minutosJuegos), sub: `Tu vicio #1: ${topJ.nombre} (${winPct}% victorias)`, list: ra.juegos.slice(0, 4).map((j, i) => `${i + 1}. ${j.nombre} — ${fmtMin(j.minutos)} (${j.partidas}p)`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => spec6,
       });
     }
     // 7. Mensaje mas reaccionado (lagarto rojo overo místico estilo Magaiba en Oregon)
     if (d.masReaccionado) {
       const promReac = d.reacciones / Math.max(1, d.mensajes);
       const mult = promReac > 0 ? Math.max(2, Math.round(d.masReaccionado.n / promReac)) : d.masReaccionado.n;
+      const spec7 = {
+        bg: '/puente/lagarto-overo.webp?v=hd2', accent: '#ee2d6f',
+        kicker: `TU MENSAJE MÁS FESTEJADO DE ${yr}`,
+        big: '', sub: '',
+        quote: d.masReaccionado.texto || '(una imagen o un archivo)',
+        quirk: `🦎 Recibió ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal} (${mult}× tu promedio)`,
+        colors: ['#150e24', '#2b1342', '#ee2d6f'],
+      };
       slides.push({
-        pal: 'pal-5', bg: '/puente/lagarto-overo.webp?v=hd2', vid: '/puente/lagarto-overo.mp4?v=hd2', kicker: `TU MENSAJE MÁS REACCIONADO`,
-        titulo: `Mi mensaje viral del ${yr}: ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal}`,
-        sub: `${mult}× más reacciones que mi promedio.`,
+        pal: 'pal-5', bg: spec7.bg, vid: '/puente/lagarto-overo.mp4?v=hd2', kicker: spec7.kicker, titulo: spec7.kicker, sub: spec7.quirk,
         render(box) {
-          box.append(el('div', 'st-kicker', 'TU MENSAJE MÁS REACCIONADO'),
-            rich(el('div', 'st-quote'), d.masReaccionado.texto || '(una imagen o un archivo)', d.personalizados),
-            el('div', 'st-quirk', `🦎 ${num(d.masReaccionado.n)} reacciones en #${d.masReaccionado.canal} (${mult}× tu promedio)`));
+          box.append(el('div', 'st-kicker', spec7.kicker),
+            rich(el('div', 'st-quote'), spec7.quote, d.personalizados),
+            el('div', 'st-quirk', spec7.quirk));
         },
-        pngLines: () => ({ bg: '/puente/lagarto-overo.webp?v=hd2', accent: '#ee2d6f', kicker: 'TU MENSAJE MÁS REACCIONADO', big: `✨ ${num(d.masReaccionado.n)}`, sub: `${mult}× tu promedio · #${d.masReaccionado.canal}`, quote: d.masReaccionado.texto || '(una imagen o un archivo)', colors: ['#150e24', '#2b1342', '#ee2d6f'] }),
+        pngLines: () => spec7,
       });
     }
     // 8. Tarjeta resumen final
@@ -702,6 +745,17 @@
                   drawCover(it.bgI, it.bgI.naturalWidth || it.bgI.width, it.bgI.naturalHeight || it.bgI.height, 1 + p * 0.05);
                 }
                 vx.drawImage(it.ov, 0, 0, VW, VH);
+              }
+              const bgap = 8, bw = (VW - 48 - bgap * (items.length - 1)) / items.length;
+              for (let k = 0; k < items.length; k++) {
+                const bx = 24 + k * (bw + bgap);
+                vx.fillStyle = 'rgba(255,255,255,.28)';
+                roundRect(vx, bx, 22, bw, 5, 3); vx.fill();
+                const fill = k < i ? 1 : k === i ? Math.min(1, p) : 0;
+                if (fill > 0) {
+                  vx.fillStyle = '#ffffff';
+                  roundRect(vx, bx, 22, Math.max(5, bw * fill), 5, 3); vx.fill();
+                }
               }
               await new Promise((r) => requestAnimationFrame(r));
             }
@@ -871,61 +925,135 @@
     const font = (w, s) => `normal ${w} ${s}px "gg sans",system-ui,"Haven Emoji","Segoe UI",Roboto,Arial,sans-serif`;
     const acc = spec.accent || '#ee2d6f';
     const vg = x.createLinearGradient(0, 0, 0, H);
-    vg.addColorStop(0, 'rgba(8,9,14,.58)');
-    vg.addColorStop(0.35, 'rgba(8,9,14,.16)');
-    vg.addColorStop(0.72, 'rgba(8,9,14,.30)');
-    vg.addColorStop(1, 'rgba(8,9,14,.84)');
+    vg.addColorStop(0, 'rgba(8,9,14,.62)');
+    vg.addColorStop(0.36, 'rgba(8,9,14,.22)');
+    vg.addColorStop(0.68, 'rgba(8,9,14,.62)');
+    vg.addColorStop(1, 'rgba(8,9,14,.88)');
     x.fillStyle = vg; x.fillRect(0, 0, W, H);
-    const barGap = 6, barW = (W - 44 - barGap * (totalSlides - 1)) / totalSlides;
-    for (let i = 0; i < totalSlides; i++) {
-      x.fillStyle = i <= idxSlide ? '#ffffff' : 'rgba(255,255,255,.28)';
-      roundRect(x, 22 + i * (barW + barGap), 22, barW, 4, 2); x.fill();
-    }
-    x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.88)'; x.font = font(700, 18);
+    x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.9)'; x.font = font(700, 20);
     x.fillText(`${String(d.comunidad).toUpperCase()} // ${d.anio || 2026} · ${idxSlide + 1}/${totalSlides}`, 24, 58);
+    // Medimos bloques de abajo hacia arriba para que quede alineado abajo igual que en la app
+    const logoImg = spec.logo ? await load('/puente/logo-carga.png?w=240') : null;
+    const wideImg = spec.wideArt ? await load(spec.wideArt) : null;
+    const avImg = spec.pillAvatar ? await load(spec.pillAvatar) : null;
+    const wrapLines = (txt, maxW, maxL, fnt) => {
+      x.font = fnt;
+      const words = String(txt || '').split(/\s+/), out = []; let cur = '';
+      for (const w of words) {
+        const t = cur ? cur + ' ' + w : w;
+        if (x.measureText(t).width > maxW && cur) { out.push(cur); cur = w; if (out.length >= maxL) break; }
+        else cur = t;
+      }
+      if (cur && out.length < maxL) out.push(cur);
+      return out;
+    };
+    const quirkLines = spec.quirk ? wrapLines(spec.quirk, W - 120, 2, font(700, 21)) : [];
+    const quoteLines = spec.quote ? wrapLines(spec.quote, W - 136, 5, font(600, 25)) : [];
+    const hQuirk = quirkLines.length ? (quirkLines.length * 28 + 26) : 0;
+    const hStats = (spec.stats && spec.stats.length) ? (Math.ceil(spec.stats.length / 2) * 116 + 14) : 0;
+    const hRank = (spec.rank && spec.rank.length) ? (spec.rank.length * 70 + 10) : 0;
+    const hQuote = quoteLines.length ? (quoteLines.length * 36 + 44) : 0;
+    const hPill = spec.pill ? 62 : 0;
+    const hSub = spec.sub ? 36 : 0;
+    const hBig = spec.big ? (spec.bigSmall ? 62 : 104) : 0;
+    const hKicker = spec.kicker ? 32 : 0;
+    const hLogo = logoImg ? 136 : 0;
+    const hWide = wideImg ? 206 : 0;
+    const totalH = hWide + hLogo + hKicker + hBig + hSub + hPill + hStats + hRank + hQuote + hQuirk + 48;
+    let y = Math.max(100, H - 38 - totalH);
     x.textAlign = 'center';
-    x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 16;
-    x.fillStyle = '#f7c96e'; x.font = font(800, 22); fitText(x, spec.kicker, W / 2, 165, W - 70);
-    x.fillStyle = '#ffffff'; x.font = font(900, 74); fitText(x, spec.big, W / 2, 260, W - 64);
-    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = font(600, 26); fitText(x, spec.sub, W / 2, 315, W - 80);
-    x.restore();
-    let y = 760;
+    if (wideImg) {
+      const aw = 340, ah = 190, ax = (W - aw) / 2;
+      x.save(); roundRect(x, ax, y, aw, ah, 22); x.clip();
+      const ir = wideImg.width / wideImg.height, cr = aw / ah;
+      let dw = aw, dh = ah, dx = ax, dy = y;
+      if (ir > cr) { dw = ah * ir; dx = ax + (aw - dw) / 2; } else { dh = aw / ir; dy = y + (ah - dh) / 2; }
+      x.drawImage(wideImg, dx, dy, dw, dh); x.restore();
+      x.strokeStyle = 'rgba(56,189,248,.75)'; x.lineWidth = 3; roundRect(x, ax, y, aw, ah, 22); x.stroke();
+      y += ah + 18;
+    }
+    if (logoImg) {
+      const r = 58, cx = W / 2, cy = y + r;
+      x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.closePath(); x.clip();
+      x.drawImage(logoImg, cx - r, cy - r, r * 2, r * 2); x.restore();
+      x.strokeStyle = acc; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+      y += r * 2 + 20;
+    }
+    if (spec.kicker) {
+      x.save(); x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 12;
+      x.fillStyle = '#f7c96e'; x.font = font(800, 21); fitText(x, spec.kicker, W / 2, y + 20, W - 76);
+      x.restore(); y += 34;
+    }
+    if (spec.big) {
+      x.save(); x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 16;
+      x.fillStyle = '#ffffff';
+      if (spec.bigSmall) { x.font = font(900, 48); fitText(x, spec.big, W / 2, y + 44, W - 72); y += 60; }
+      else { x.font = font(900, 92); fitText(x, spec.big, W / 2, y + 82, W - 72); y += 98; }
+      x.restore();
+    }
+    if (spec.sub) {
+      x.save(); x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 12;
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.font = font(600, 24); fitText(x, spec.sub, W / 2, y + 24, W - 80);
+      x.restore(); y += 38;
+    }
+    if (spec.pill) {
+      x.font = font(700, 23);
+      const tw = Math.min(W - 140, x.measureText(spec.pill).width);
+      const pw = tw + (avImg ? 82 : 48), ph = 52, px = (W - pw) / 2;
+      x.fillStyle = 'rgba(10,11,16,.72)'; roundRect(x, px, y, pw, ph, 26); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.24)'; x.lineWidth = 1.5; roundRect(x, px, y, pw, ph, 26); x.stroke();
+      if (avImg) {
+        x.save(); x.beginPath(); x.arc(px + 28, y + ph / 2, 18, 0, Math.PI * 2); x.closePath(); x.clip();
+        x.drawImage(avImg, px + 10, y + ph / 2 - 18, 36, 36); x.restore();
+        x.textAlign = 'left'; x.fillStyle = '#fff'; fitText(x, spec.pill, px + 56, y + 34, pw - 74); x.textAlign = 'center';
+      } else {
+        x.fillStyle = '#fff'; fitText(x, spec.pill, W / 2, y + 34, pw - 36);
+      }
+      y += ph + 16;
+    }
     if (spec.stats && spec.stats.length) {
-      const cw = 304, ch = 128, gap = 16, sx = (W - cw * 2 - gap) / 2;
+      const cw = 304, ch = 104, gap = 14, sx = (W - cw * 2 - gap) / 2;
       spec.stats.forEach((st, i) => {
         const cx = sx + (i % 2) * (cw + gap), cy = y + Math.floor(i / 2) * (ch + gap);
-        x.fillStyle = 'rgba(10,12,18,.62)'; roundRect(x, cx, cy, cw, ch, 20); x.fill();
-        x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.5; roundRect(x, cx, cy, cw, ch, 20); x.stroke();
-        x.fillStyle = '#fff'; x.font = font(800, 38); fitText(x, st[0], cx + cw / 2, cy + 62, cw - 24);
-        x.fillStyle = 'rgba(255,255,255,.80)'; x.font = font(500, 20); fitText(x, st[1], cx + cw / 2, cy + 98, cw - 24);
+        x.fillStyle = 'rgba(10,11,16,.72)'; roundRect(x, cx, cy, cw, ch, 18); x.fill();
+        x.strokeStyle = 'rgba(255,255,255,.15)'; x.lineWidth = 1.5; roundRect(x, cx, cy, cw, ch, 18); x.stroke();
+        x.fillStyle = '#fff'; x.font = font(800, 34); fitText(x, st[0], cx + cw / 2, cy + 50, cw - 24);
+        x.fillStyle = 'rgba(255,255,255,.82)'; x.font = font(500, 19); fitText(x, st[1], cx + cw / 2, cy + 82, cw - 24);
       });
-    } else if (spec.list && spec.list.length) {
-      const itemsL = spec.list.slice(0, 4);
-      y = 780;
-      x.textAlign = 'left';
-      itemsL.forEach((line, i) => {
-        const cy = y + i * 74;
-        x.fillStyle = 'rgba(10,12,18,.62)'; roundRect(x, 48, cy, W - 96, 62, 16); x.fill();
-        x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.5; roundRect(x, 48, cy, W - 96, 62, 16); x.stroke();
-        x.fillStyle = '#fff'; x.font = font(700, 25); fitText(x, line, 72, cy + 40, W - 144);
+      y += Math.ceil(spec.stats.length / 2) * (ch + gap) + 6;
+    }
+    if (spec.rank && spec.rank.length) {
+      const rCols = ['#ee2d6f', '#38bdf8', '#c084fc', '#f7c96e'];
+      const rw = W - 96, rh = 58, rx = 48;
+      spec.rank.forEach(([rn, rt, rv], i) => {
+        const cy = y + i * (rh + 10);
+        x.fillStyle = 'rgba(10,11,16,.72)'; roundRect(x, rx, cy, rw, rh, 15); x.fill();
+        x.strokeStyle = i < 3 ? rCols[i] + '88' : 'rgba(255,255,255,.15)'; x.lineWidth = 1.5; roundRect(x, rx, cy, rw, rh, 15); x.stroke();
+        x.textAlign = 'center'; x.fillStyle = rCols[i] || '#f7c96e'; x.font = font(900, 26); x.fillText(rn, rx + 30, cy + 38);
+        x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.82)'; x.font = font(600, 20);
+        const vw = Math.min(200, x.measureText(rv).width);
+        fitText(x, rv, rx + rw - 18, cy + 37, 200);
+        x.textAlign = 'left'; x.fillStyle = '#ffffff'; x.font = font(700, 24);
+        fitText(x, rt, rx + 58, cy + 38, rw - 88 - vw);
       });
       x.textAlign = 'center';
-    } else if (spec.quote) {
-      y = 790;
-      x.fillStyle = 'rgba(10,12,18,.68)'; roundRect(x, 48, y, W - 96, 260, 22); x.fill();
-      x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1.5; roundRect(x, 48, y, W - 96, 260, 22); x.stroke();
-      x.fillStyle = '#fff'; x.font = font(600, 25);
-      const words = String(spec.quote).slice(0, 190).split(/\s+/);
-      let line = '', ly = y + 58;
-      for (const w of words) {
-        const test = line ? line + ' ' + w : w;
-        if (x.measureText(test).width > W - 150) { x.fillText(line, W / 2, ly); line = w; ly += 38; if (ly > y + 225) break; }
-        else line = test;
-      }
-      if (line && ly <= y + 235) x.fillText(line, W / 2, ly);
+      y += spec.rank.length * (rh + 10) + 6;
     }
-    x.fillStyle = 'rgba(255,255,255,.72)'; x.font = font(600, 20);
-    x.fillText(`${d.nombre} · ${location.host}/historia${d.anio || 2026}`, W / 2, H - 44);
+    if (quoteLines.length) {
+      const qx = 48, qw = W - 96, qh = quoteLines.length * 36 + 38;
+      x.fillStyle = 'rgba(10,11,16,.76)'; roundRect(x, qx, y, qw, qh, 20); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1.5; roundRect(x, qx, y, qw, qh, 20); x.stroke();
+      x.fillStyle = '#ffffff'; x.font = font(600, 25);
+      quoteLines.forEach((ln, i) => x.fillText(ln, W / 2, y + 40 + i * 36));
+      y += qh + 14;
+    }
+    if (quirkLines.length) {
+      const qh = quirkLines.length * 28 + 24, qw = W - 84, qx = 42;
+      x.fillStyle = 'rgba(14,15,22,.82)'; roundRect(x, qx, y, qw, qh, 16); x.fill();
+      x.strokeStyle = 'rgba(247,201,110,.42)'; x.lineWidth = 1.5; roundRect(x, qx, y, qw, qh, 16); x.stroke();
+      x.fillStyle = '#fde6a8'; x.font = font(700, 21);
+      quirkLines.forEach((ln, i) => x.fillText(ln, W / 2, y + 32 + i * 28));
+    }
     x.strokeStyle = acc; x.lineWidth = 4; roundRect(x, 4, 4, W - 8, H - 8, 22); x.stroke();
     return cv;
   }
