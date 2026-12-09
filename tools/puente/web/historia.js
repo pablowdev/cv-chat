@@ -606,16 +606,34 @@
       if (videoProm) return videoProm;
       videoProm = (async () => {
         if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) throw new Error('Sin MediaRecorder');
-        const blobs = [];
-        for (let i = 0; i < slides.length; i++) {
-          if (cancelado) throw new Error('cancelado');
-          const sl = slides[i];
-          blobs.push(sl.isSummary ? await summaryReady : await (slideBlobs.get(i) || drawSlideCard(d, sl.pngLines())));
-        }
-        const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b)));
         const VW = 720, VH = 1280, vc = document.createElement('canvas');
         vc.width = VW; vc.height = VH;
         const vx = vc.getContext('2d');
+        const drawCover = (src, sw, sh, sc) => {
+          if (!src || !sw || !sh) return;
+          const ir = sw / sh, cr = VW / VH;
+          let dw = VW, dh = VH;
+          if (ir > cr) dw = VH * ir; else dh = VW / ir;
+          vx.save();
+          vx.translate(VW / 2, VH / 2);
+          if (sc && sc !== 1) vx.scale(sc, sc);
+          vx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+          vx.restore();
+        };
+        const items = [];
+        for (let i = 0; i < slides.length; i++) {
+          if (cancelado) throw new Error('cancelado');
+          const sl = slides[i];
+          if (sl.isSummary) {
+            const sb = await summaryReady;
+            items.push({ isSummary: true, img: await createImageBitmap(sb), dur: 2400 });
+          } else {
+            const spec = sl.pngLines();
+            const ov = await drawSlideOverlay(d, spec, i, slides.length);
+            const bgI = sl.bg ? await load(sl.bg) : null;
+            items.push({ vid: sl.vid || null, bgI, ov, dur: sl.vid ? 3200 : 2200 });
+          }
+        }
         let actx = null, srcNode = null, audioTracks = [];
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -634,49 +652,71 @@
             }
           }
         } catch { /* sin pista de audio: sigue con video HD */ }
-      const mime = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
-      ].find((t) => MediaRecorder.isTypeSupported(t)) || '';
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      const stream = new MediaStream([...vc.captureStream(30).getVideoTracks(), ...audioTracks]);
-      const opts = mime ? { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 5000000 };
-      const rec = new MediaRecorder(stream, opts);
-      const chunks = [];
-      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-      const done = new Promise((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: mime || 'video/webm' })); });
-      try {
-        if (srcNode) srcNode.start(0);
-        rec.start();
-        const msPorSlide = 2000;
-          for (let i = 0; i < imgs.length; i++) {
+        const mime = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+        ].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const cleanMime = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+        const stream = new MediaStream([...vc.captureStream(30).getVideoTracks(), ...audioTracks]);
+        const opts = mime ? { mimeType: mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 4500000 };
+        const rec = new MediaRecorder(stream, opts);
+        const chunks = [];
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        const done = new Promise((ok) => { rec.onstop = () => ok(new Blob(chunks, { type: cleanMime })); });
+        const vEl = document.createElement('video');
+        vEl.muted = true; vEl.playsInline = true; vEl.preload = 'auto'; vEl.crossOrigin = 'anonymous';
+        const loadVid = (url) => new Promise((ok) => {
+          let fin = false;
+          const listo = () => { if (fin) return; fin = true; ok(vEl.readyState >= 2); };
+          const to = setTimeout(listo, 1800);
+          vEl.onloadeddata = () => { clearTimeout(to); listo(); };
+          vEl.onerror = () => { clearTimeout(to); listo(); };
+          vEl.src = url; vEl.currentTime = 0; vEl.load();
+          vEl.play().catch(() => {});
+        });
+        try {
+          if (srcNode) srcNode.start(0);
+          rec.start();
+          for (let i = 0; i < items.length; i++) {
             if (cancelado) break;
+            const it = items[i];
+            let hasVid = false;
+            if (it.vid) { hasVid = await loadVid(it.vid); if (hasVid) vEl.play().catch(() => {}); }
             const tIni = performance.now();
-            const cur = imgs[i], prev = i > 0 ? imgs[i - 1] : null;
             while (!cancelado) {
               const dt = performance.now() - tIni;
-              if (dt >= msPorSlide) break;
-              const p = dt / msPorSlide, sc = 1 + p * 0.05;
+              if (dt >= it.dur) break;
+              const p = dt / it.dur;
               vx.fillStyle = '#0d0e14'; vx.fillRect(0, 0, VW, VH);
-              vx.save(); vx.translate(VW / 2, VH / 2); vx.scale(sc, sc); vx.drawImage(cur, -VW / 2, -VH / 2, VW, VH); vx.restore();
-              if (prev && dt < 280) { vx.save(); vx.globalAlpha = 1 - dt / 280; vx.drawImage(prev, 0, 0, VW, VH); vx.restore(); }
+              if (it.isSummary) {
+                drawCover(it.img, it.img.width, it.img.height, 1 + p * 0.04);
+              } else {
+                if (hasVid && vEl.readyState >= 2 && vEl.videoWidth) {
+                  drawCover(vEl, vEl.videoWidth, vEl.videoHeight, 1);
+                } else if (it.bgI) {
+                  drawCover(it.bgI, it.bgI.naturalWidth || it.bgI.width, it.bgI.naturalHeight || it.bgI.height, 1 + p * 0.05);
+                }
+                vx.drawImage(it.ov, 0, 0, VW, VH);
+              }
               await new Promise((r) => requestAnimationFrame(r));
             }
+            vEl.pause();
           }
           rec.stop();
           const vBlob = await done;
           if (cancelado) throw new Error('cancelado');
           const fname = `mi-${yr}-circulo-vicioso.${ext}`;
-          const file = new File([vBlob], fname, { type: vBlob.type });
+          const file = new File([vBlob], fname, { type: cleanMime });
           let dlUrl = '';
           try {
             const up = await fetch('/puente/api/logros/video', {
               method: 'POST',
-              headers: { Authorization: 'Bearer ' + token, 'Content-Type': vBlob.type || (ext === 'mp4' ? 'video/mp4' : 'video/webm') },
+              headers: { Authorization: 'Bearer ' + token, 'Content-Type': cleanMime },
               body: vBlob,
             });
             const uj = await up.json();
@@ -685,9 +725,10 @@
           videoCache = { blob: vBlob, file, fname, dlUrl };
           return videoCache;
         } finally {
+          try { vEl.pause(); vEl.removeAttribute('src'); } catch { /* limpio */ }
           try { if (srcNode) srcNode.stop(); } catch { /* ya parado */ }
           try { if (actx) await actx.close(); } catch { /* cerrado */ }
-          imgs.forEach((im) => im.close && im.close());
+          items.forEach((it) => { if (it.img && it.img.close) it.img.close(); });
         }
       })().catch((err) => { videoProm = null; throw err; });
       return videoProm;
@@ -823,7 +864,72 @@
     go(0);
     setTimeout(() => { if (!cancelado) generarVideoHistoria().catch(() => {}); }, 800);
   }
-
+  async function drawSlideOverlay(d, spec, idxSlide, totalSlides) {
+    const W = 720, H = 1280, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    const font = (w, s) => `normal ${w} ${s}px "gg sans",system-ui,"Haven Emoji","Segoe UI",Roboto,Arial,sans-serif`;
+    const acc = spec.accent || '#ee2d6f';
+    const vg = x.createLinearGradient(0, 0, 0, H);
+    vg.addColorStop(0, 'rgba(8,9,14,.58)');
+    vg.addColorStop(0.35, 'rgba(8,9,14,.16)');
+    vg.addColorStop(0.72, 'rgba(8,9,14,.30)');
+    vg.addColorStop(1, 'rgba(8,9,14,.84)');
+    x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    const barGap = 6, barW = (W - 44 - barGap * (totalSlides - 1)) / totalSlides;
+    for (let i = 0; i < totalSlides; i++) {
+      x.fillStyle = i <= idxSlide ? '#ffffff' : 'rgba(255,255,255,.28)';
+      roundRect(x, 22 + i * (barW + barGap), 22, barW, 4, 2); x.fill();
+    }
+    x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.88)'; x.font = font(700, 18);
+    x.fillText(`${String(d.comunidad).toUpperCase()} // ${d.anio || 2026} · ${idxSlide + 1}/${totalSlides}`, 24, 58);
+    x.textAlign = 'center';
+    x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 16;
+    x.fillStyle = '#f7c96e'; x.font = font(800, 22); fitText(x, spec.kicker, W / 2, 165, W - 70);
+    x.fillStyle = '#ffffff'; x.font = font(900, 74); fitText(x, spec.big, W / 2, 260, W - 64);
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = font(600, 26); fitText(x, spec.sub, W / 2, 315, W - 80);
+    x.restore();
+    let y = 760;
+    if (spec.stats && spec.stats.length) {
+      const cw = 304, ch = 128, gap = 16, sx = (W - cw * 2 - gap) / 2;
+      spec.stats.forEach((st, i) => {
+        const cx = sx + (i % 2) * (cw + gap), cy = y + Math.floor(i / 2) * (ch + gap);
+        x.fillStyle = 'rgba(10,12,18,.62)'; roundRect(x, cx, cy, cw, ch, 20); x.fill();
+        x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.5; roundRect(x, cx, cy, cw, ch, 20); x.stroke();
+        x.fillStyle = '#fff'; x.font = font(800, 38); fitText(x, st[0], cx + cw / 2, cy + 62, cw - 24);
+        x.fillStyle = 'rgba(255,255,255,.80)'; x.font = font(500, 20); fitText(x, st[1], cx + cw / 2, cy + 98, cw - 24);
+      });
+    } else if (spec.list && spec.list.length) {
+      const itemsL = spec.list.slice(0, 4);
+      y = 780;
+      x.textAlign = 'left';
+      itemsL.forEach((line, i) => {
+        const cy = y + i * 74;
+        x.fillStyle = 'rgba(10,12,18,.62)'; roundRect(x, 48, cy, W - 96, 62, 16); x.fill();
+        x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = 1.5; roundRect(x, 48, cy, W - 96, 62, 16); x.stroke();
+        x.fillStyle = '#fff'; x.font = font(700, 25); fitText(x, line, 72, cy + 40, W - 144);
+      });
+      x.textAlign = 'center';
+    } else if (spec.quote) {
+      y = 790;
+      x.fillStyle = 'rgba(10,12,18,.68)'; roundRect(x, 48, y, W - 96, 260, 22); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1.5; roundRect(x, 48, y, W - 96, 260, 22); x.stroke();
+      x.fillStyle = '#fff'; x.font = font(600, 25);
+      const words = String(spec.quote).slice(0, 190).split(/\s+/);
+      let line = '', ly = y + 58;
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (x.measureText(test).width > W - 150) { x.fillText(line, W / 2, ly); line = w; ly += 38; if (ly > y + 225) break; }
+        else line = test;
+      }
+      if (line && ly <= y + 235) x.fillText(line, W / 2, ly);
+    }
+    x.fillStyle = 'rgba(255,255,255,.72)'; x.font = font(600, 20);
+    x.fillText(`${d.nombre} · ${location.host}/historia${d.anio || 2026}`, W / 2, H - 44);
+    x.strokeStyle = acc; x.lineWidth = 4; roundRect(x, 4, 4, W - 8, H - 8, 22); x.stroke();
+    return cv;
+  }
+  
   async function drawSlideCard(d, spec) {
     const W = 1080, H = 1920, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
