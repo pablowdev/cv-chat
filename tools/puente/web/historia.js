@@ -440,7 +440,7 @@
       const horaPico = d.horas.indexOf(Math.max(...d.horas));
       const pctTop = Math.round((top5[0].n / Math.max(1, d.mensajes)) * 100);
       slides.push({
-        pal: 'pal-2', bg: '/puente/canales-mono.webp?v=hd2', vid: '/puente/canales-mono.mp4?v=hd2', kicker: `TUS CANALES TOP DE ${yr}`,
+        pal: 'pal-2', bg: '/puente/canales-mono.webp?v=hd3', vid: '/puente/canales-mono.mp4?v=hd3', kicker: `TUS CANALES TOP DE ${yr}`,
         titulo: `Mi canal #1 fue #${top5[0].nombre} (${pctTop}% de mis mensajes)`,
         sub: `Hora pico: ${horaPico} hs · ${ritmo}.`,
         render(box) {
@@ -453,7 +453,7 @@
           });
           box.append(ul, el('div', 'st-quirk', `⚡ ${pctTop}% de tu año en #${top5[0].nombre} · pico a las ${horaPico} hs`));
         },
-        pngLines: () => ({ bg: '/puente/canales-mono.webp?v=hd2', accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
+        pngLines: () => ({ bg: '/puente/canales-mono.webp?v=hd3', accent: '#c084fc', kicker: `TUS CANALES TOP DE ${yr}`, big: '#' + top5[0].nombre, sub: `${pctTop}% de tu año · pico ${horaPico} hs`, list: top5.map((c, i) => `${i + 1}. #${c.nombre}  (${num(c.n)})`), colors: ['#130e22', '#241338', '#c084fc'] }),
       });
     }
     // 4. Tribu y emojis (monos místicos en el bosque de hongos de Oregon)
