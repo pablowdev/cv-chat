@@ -744,7 +744,18 @@ const code = app.currentChannel;
 const ch = (app.channels || []).find(c => c && c.code === code);
 if (!ch || !ch.is_dm || ch.is_group || ch.is_self_dm || !ch.dm_target || !ch.dm_target.id) return;
 const my = ++dmSeq, target = ch.dm_target;
-const d = await api(`dm?u=${encodeURIComponent(target.id)}&code=${encodeURIComponent(code)}`);
+// Los mensajes directos van cifrados (el servidor no los puede leer): las publicaciones del Marketplace que se ven en
+// la conversacion, de los enlaces ya descifrados en pantalla (/app?mercado=<id>, marketplace.<dominio>/?id=<id>)
+const ids = new Set();
+const box = byId('messages');
+if (box) for (const a of box.querySelectorAll('a[href]')) {
+let x; try { x = new URL(a.href, location.href); } catch { continue; }
+const web = /^marketplace\./.test(x.hostname) || /\/marketplace\/?$/.test(x.pathname);
+const id = web ? x.searchParams.get('id') : (x.origin === location.origin ? x.searchParams.get('mercado') : null);
+if (id && /^\d{1,9}$/.test(id)) ids.add(id);
+if (ids.size >= 20) break;
+}
+const d = await api(`dm?u=${encodeURIComponent(target.id)}&code=${encodeURIComponent(code)}${ids.size ? '&ids=' + [...ids].join(',') : ''}`);
 if (my !== dmSeq || app.currentChannel !== code) return;
 const it = ((d && d.items) || []).find(x => !dmOcultos.has(`${code}:${x.id}`));
 if (!it) return;
@@ -769,7 +780,8 @@ dmBar.append(b, x);
 form.parentNode.insertBefore(dmBar, form);
 }
 cvAl('antes-de-cambiar', () => { close(); quitarDmBar(); });
-cvAl('cambio', (code, anterior, promesa) => { Promise.resolve(promesa).finally(() => setTimeout(revisarDm, 350)); });
+// (otra vez un rato despues: los mensajes directos se descifran y se dibujan de a poco)
+cvAl('cambio', (code, anterior, promesa) => { Promise.resolve(promesa).finally(() => { setTimeout(revisarDm, 350); setTimeout(() => { if (!dmBar && app.currentChannel === code) revisarDm(); }, 2500); }); });
 app.socket.on('dm-opened', () => setTimeout(revisarDm, 450));
     for (const id of ['home-server']) byId(id) && byId(id).addEventListener('click', close);
     document.addEventListener('click', (e) => {

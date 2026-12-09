@@ -833,17 +833,26 @@ try { require('./campana.js').registrar(v.vendedor_id, { origen: 'chat', titulo:
   if (p === '/puente/api/mercado/pendientes' && req.method === 'GET') return h.json(res, 200, pending(me));
   
 // Publicaciones activas del usuario mencionadas en un DM (para cerrar venta directo desde el DM)
+// La barra "Marcar como vendido" de un mensaje directo (cv-mercado.js): las publicaciones propias que se nombraron en
+// esa conversacion y que todavia no le vendio a la otra persona. Solo para los dos de esa conversacion (9/12/2026).
+// Los mensajes directos van cifrados (el servidor no los puede leer): el chat manda las publicaciones que ve en la
+// conversacion ya descifrada (?ids=1,2,3); si no manda ninguna, se buscan en los ultimos mensajes sin cifrar.
 if (p === '/puente/api/mercado/dm' && req.method === 'GET') {
 const other = Number(u.searchParams.get('u')) || 0;
 const code = clean(u.searchParams.get('code'), 32);
 if (!(other > 0) || other === me || !code) return h.json(res, 200, { items: [] });
 const ch = db.prepare('SELECT id FROM channels WHERE code = ? AND is_dm = 1').get(code);
 if (!ch) return h.json(res, 200, { items: [] });
-const msgs = db.prepare('SELECT content FROM messages WHERE channel_id = ? ORDER BY id DESC LIMIT 40').all(ch.id);
+if (db.prepare('SELECT COUNT(*) n FROM channel_members WHERE channel_id = ? AND user_id IN (?, ?)').get(ch.id, me, other).n < 2) return h.json(res, 200, { items: [] });
 const ids = new Set();
+const vistos = String(u.searchParams.get('ids') || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 20);
+for (const n of vistos) ids.add(n);
+if (!vistos.length) {
+const msgs = db.prepare('SELECT content FROM messages WHERE channel_id = ? ORDER BY id DESC LIMIT 40').all(ch.id);
 for (const m of msgs) {
 for (const re of [/[?&]mercado=(\d+)/g, /marketplace\.[^\s/]+\/\?id=(\d+)/gi, /\/marketplace\?id=(\d+)/gi]) {
 for (const hit of String(m.content || '').matchAll(re)) ids.add(Number(hit[1]));
+}
 }
 }
 if (!ids.size) return h.json(res, 200, { items: [] });
