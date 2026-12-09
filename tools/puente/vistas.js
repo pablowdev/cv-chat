@@ -514,42 +514,74 @@ async function renglon(partes, size, width) {
   const { data, info } = await sharp({ text: { text: t, font: `DejaVu Sans Bold ${size}`, width, rgba: true, dpi: 72, wrap: 'word' } }).png().toBuffer({ resolveWithObject: true });
   return { buf: data, h: info.height };
 }
+const TAPA_CHAT = path.join(__dirname, 'web', 'tapas', 'chat.jpg');
+async function fotoRedonda(buf, lado) {
+  const mask = svg(lado, lado, `<circle cx="${lado / 2}" cy="${lado / 2}" r="${lado / 2}" fill="#fff"/>`);
+  return sharp(buf).rotate().resize(lado, lado, { fit: 'cover' }).ensureAlpha()
+    .composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
+}
 async function holaJpg(u) {
   const foto = await fotoX(u);
+  const bgOscuro = '#15161b';
+  const base = fs.existsSync(TAPA_CHAT)
+    ? await sharp(TAPA_CHAT).resize(W, H, { fit: 'cover' }).png().toBuffer()
+    : svg(W, H, `<rect width="${W}" height="${H}" fill="${bgOscuro}"/>`);
   const capas = [];
-  // de fondo, la insignia grande en puntitos muy suaves (textura), cortada por los bordes
-  // (mas grande que la tarjeta: se recorta lo que se ve, porque una capa no puede salirse del borde)
-  try { capas.push({ input: await sharp(await insigniaPuntos(200, 980, { suave: '#2a2226' })).extract({ left: 250, top: 175, width: 730, height: H }).toBuffer(), left: 0, top: 0 }); } catch (err) { warn('vistas: hola: textura:', err.message); }
-  // la insignia, a la derecha, con la foto redonda en el lugar del conejo (y un anillo rosa punteado)
-  const L = 600, x0 = 585, y0 = 15, F = Math.round(L * 0.56);
-  try { capas.push({ input: await insigniaPuntos(220, L, { hueco: 0.62 }), left: x0, top: y0 }); } catch (err) { warn('vistas: hola: insignia:', err.message); }
-  const fx = x0 + Math.round((L - F) / 2), fy = y0 + Math.round((L - F) / 2);
+  // Cubrimos con degradé suave el lado izquierdo de chat.jpg para conservar intacto el brillo y la ventana 3D a la derecha
+  capas.push({
+    input: svg(W, H, `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${bgOscuro}" stop-opacity="1"/>
+      <stop offset="38%" stop-color="${bgOscuro}" stop-opacity="1"/>
+      <stop offset="44%" stop-color="${bgOscuro}" stop-opacity="0"/>
+    </linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`),
+    left: 0, top: 0,
+  });
+  // Arriba a la izquierda: insignia del club × foto circular del usuario de X con anillo rosa y puntito verde
+  const S = 94, yTop = 36, xLogo = 48, xAv = 188;
+  try {
+    const logoCirc = await sharp(INSIGNIA).resize(S, S, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    capas.push({ input: logoCirc, left: xLogo, top: yTop });
+  } catch (err) { warn('vistas: hola: logo:', err.message); }
+  capas.push({
+    input: svg(46, S, `<text x="23" y="${Math.round(S * 0.62)}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="${ROSA}">×</text>`),
+    left: xLogo + S, top: yTop,
+  });
   let conFoto = false;
-  if (foto) { try { capas.push({ input: await puntitos(foto, F, true), left: fx, top: fy }); conFoto = true; } catch { /* foto rota: la inicial */ } }
-  if (!conFoto) capas.push({ input: await avatar(null, u, F), left: fx, top: fy });
-  capas.push({ input: svg(L, L, `<circle cx="${L / 2}" cy="${L / 2}" r="${F / 2 + 5}" fill="none" stroke="${ROSA}" stroke-width="9" stroke-dasharray="3 7"/>`), left: x0, top: y0 });
-  // a la izquierda: el club arriba, el saludo grande y el boton abajo. Todo arriba de y=515: en el celular, X
-  // pone el titulo del enlace encima de la parte de abajo de la tarjeta
-  capas.push({ input: svg(600, 120, `<rect x="40" y="24" width="12" height="44" fill="${ROSA}"/>
-    <text x="68" y="59" font-family="DejaVu Sans" font-weight="bold" font-size="36" fill="${BLANCO}">Círculo Vicioso</text>
-    <text x="70" y="90" font-family="DejaVu Sans Mono" font-size="19" fill="${GRIS}">el club · chat, foro y juegos</text>`), left: 0, top: 0 });
-  let y = 116;
-  const grande = u.length > 12 ? 44 : u.length > 9 ? 52 : 62;
-  for (const [partes, size] of [[[['Che', BLANCO]], 62], [[['@' + u + ',', ROSA]], grande], [[['sumá ', BLANCO], ['PESO NETO', ROSA]], 50], [[['al club.', BLANCO]], 50]]) {
-    try { const r = await renglon(partes, size, 640); capas.push({ input: r.buf, left: 40, top: y }); y += r.h + 8; } catch { /* sin ese renglon */ }
+  if (foto) {
+    try { capas.push({ input: await fotoRedonda(foto, S), left: xAv, top: yTop }); conFoto = true; }
+    catch { /* foto rota: inicial */ }
   }
-  // y abajo, chico: que es el club
-  const cuerpo = await texto('El chat, el foro, los juegos y el Marketplace de Círculo Vicioso, todo en un lugar. Entrá y creá tu cuenta.', { size: 21, color: TEXTO, width: 560, renglones: 3 });
-  if (cuerpo) { const top = Math.min(y + 8, 436 - cuerpo.h); capas.push({ input: cuerpo.buf, left: 40, top }); y = top + cuerpo.h; }
-  const yb = Math.min(y + 16, 456);
-  capas.push({ input: svg(640, 80, `<rect x="40" y="0" width="580" height="56" rx="28" fill="${ROSA}"/>
-    <text x="330" y="37" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#ffffff">ENTRÁ ACÁ · ${esc(lugarChat())}</text>`), left: 0, top: yb });
-  return jpg(svg(W, H, `<rect width="${W}" height="${H}" fill="${FONDO}"/>`), capas);
+  if (!conFoto) capas.push({ input: await avatar(null, u, S), left: xAv, top: yTop });
+  capas.push({
+    input: svg(S + 16, S + 16, `<circle cx="${S / 2 + 8}" cy="${S / 2 + 8}" r="${S / 2 + 3}" fill="none" stroke="${ROSA}" stroke-width="4.5"/>
+      <circle cx="${S - 4}" cy="${S - 4}" r="11" fill="#23a55a" stroke="${bgOscuro}" stroke-width="4"/>`),
+    left: xAv - 8, top: yTop - 8,
+  });
+  // Saludo grande y limpio a la izquierda (todo arriba de y=525 para que X en celular no tape nada abajo)
+  let y = 152;
+  const tamU = u.length > 13 ? 34 : u.length > 10 ? 40 : 48;
+  for (const [partes, size] of [
+    [[['Che', '#ffffff']], 46],
+    [[['@' + u + ',', ROSA]], tamU],
+    [[['sumá ', '#ffffff'], ['PESO NETO', ROSA]], 40],
+    [[['en CV Chat.', '#ffffff']], 40],
+  ]) {
+    try { const r = await renglon(partes, size, 455); capas.push({ input: r.buf, left: 48, top: y }); y += r.h + 6; } catch { /* sigue */ }
+  }
+  const cuerpo = await texto('El chat, foro, juegos y Marketplace de Círculo Vicioso.', { size: 19, color: '#a8adb8', width: 430, renglones: 2 });
+  if (cuerpo) { const top = Math.min(y + 8, 438 - cuerpo.h); capas.push({ input: cuerpo.buf, left: 48, top }); y = top + cuerpo.h; }
+  const yb = Math.min(y + 18, 462);
+  capas.push({
+    input: svg(460, 64, `<rect x="0" y="0" width="420" height="54" rx="27" fill="${ROSA}"/>
+      <text x="210" y="35" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="21" fill="#ffffff">Entrá y sumá PESO NETO →</text>`),
+    left: 48, top: yb,
+  });
+  return jpg(base, capas);
 }
 // para vincular.js: las etiquetas de /app?hola=<usuario>
 function holaEnlace(s) {
   const u = usuarioX(s);
-  return u ? { usuario: u, title: `Che @${u}, sumá PESO NETO al club`, desc: 'El chat, el foro, los juegos y el Marketplace del club, todo en un lugar. Entrá y creá tu cuenta.', image: '/puente/vista/hola.jpg?u=' + encodeURIComponent(u) } : null;
+  return u ? { usuario: u, title: `Che @${u}, sumá PESO NETO al club`, desc: 'El chat, el foro, los juegos y el Marketplace del club, todo en un lugar. Entrá y creá tu cuenta.', image: '/puente/vista/hola.jpg?u=' + encodeURIComponent(u) + '&v=2' } : null;
 }
 const lugarChat = () => 'chat.' + (DOMINIO() || 'circulovicioso.club');
 
