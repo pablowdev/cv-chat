@@ -916,7 +916,7 @@ thread: null,
 });
 }
 log(`logros: ${uRow.username} compartió su Historia 2026 con video en #${ch.name} (msg ${info.lastInsertRowid})`);
-return h.json(res, 200, { ok: true, channel: ch.name, messageId: info.lastInsertRowid });
+return h.json(res, 200, { ok: true, channel: ch.name, channelCode: ch.code, messageId: info.lastInsertRowid, url: `/app?channel=${ch.code}&message=${info.lastInsertRowid}` });
   }
   const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png|mp4|webm)$/.exec(p);
   if (mImg && (req.method === 'GET' || req.method === 'HEAD')) {
