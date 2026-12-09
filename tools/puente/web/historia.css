@@ -156,3 +156,17 @@ html.embebida .volver { font-size: 15px; }
 .st-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 45%, transparent 55%, rgba(13,14,20,.45) 100%); }
 @keyframes st-breathe { 0%, 100% { transform: scale(1) translateY(0); filter: brightness(1); } 50% { transform: scale(1.065) translateY(-2px); filter: brightness(1.08); } }
 .st-quirk { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 12px; background: rgba(255,255,255,.09); border: 1px solid rgba(247,201,110,.32); font-size: 12.5px; font-weight: 700; color: #fde6a8; line-height: 1.3; max-width: 320px; }
+/* Fondo 9:16 a pantalla completa dentro de la tarjeta (imagen o video animado) */
+.st-bg-wrap { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.st-bg-img, .st-bg-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-bg-img { animation: st-kenburns 8s ease-in-out infinite; transform-origin: 50% 42%; }
+.st-bg-vid { z-index: 1; }
+.st-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8,9,14,.62) 0%, rgba(8,9,14,.26) 36%, rgba(8,9,14,.64) 68%, rgba(8,9,14,.88) 100%); }
+@keyframes st-kenburns { 0%, 100% { transform: scale(1.01) translateY(0); } 50% { transform: scale(1.09) translateY(-1.5%); } }
+.st-stage.has-bg::before { opacity: .28; }
+.st-stage.has-bg::after { opacity: .22; }
+.st-stage.has-bg .st-body { justify-content: flex-end; padding-bottom: 24px; gap: 10px; }
+.st-stage.has-bg .st-stat, .st-stage.has-bg .st-rank li, .st-stage.has-bg .st-quote, .st-stage.has-bg .st-pill { background: rgba(10,11,16,.66); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.st-stage.has-bg .st-quirk { background: rgba(14,15,22,.76); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.st-stage.has-bg .st-h, .st-stage.has-bg .st-big, .st-stage.has-bg .st-kicker, .st-stage.has-bg .st-sub { text-shadow: 0 2px 14px rgba(0,0,0,.85); }
+.st-sbtn.vid { background: linear-gradient(135deg, #7c3aed, #ee2d6f); }
