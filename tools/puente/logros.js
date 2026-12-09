@@ -850,16 +850,34 @@ async function handle(req, res, p, u, h) {
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
     return h.json(res, 200, { ok: true, id, url: `${base}/h/${id}`, shortHome: `${base}/historia2026`, img: `${base}/h/${id}.${ext}` });
   }
-  const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png)$/.exec(p);
+  if (p === '/puente/api/logros/video' && req.method === 'POST') {
+     const user = h.sessionUser(req);
+    if (!user) return h.json(res, 401, { error: 'sin sesion' });
+    const ctIn = String(req.headers['content-type'] || '').toLowerCase();
+    const ext = ctIn.includes('mp4') ? 'mp4' : 'webm';
+    const chunks = []; let lim = 0;
+    for await (const chunk of req) {
+      lim += chunk.length;
+      if (lim > 22 * 1024 * 1024) return h.json(res, 413, { error: 'video muy grande' });
+      chunks.push(chunk);
+    }
+    const buf = Buffer.concat(chunks);
+    if (buf.length < 1024) return h.json(res, 400, { error: 'video invalido' });
+    fs.mkdirSync(TARJETAS_DIR, { recursive: true });
+    const id = crypto.randomBytes(5).toString('hex');
+    fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
+    const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
+    return h.json(res, 200, { ok: true, id, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
+  }
+  const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png|mp4|webm)$/.exec(p);
   if (mImg && (req.method === 'GET' || req.method === 'HEAD')) {
     const fp = path.join(TARJETAS_DIR, `${mImg[1]}.${mImg[2]}`);
     if (!fs.existsSync(fp)) { res.writeHead(404); res.end('No encontrado'); return true; }
     const st = fs.statSync(fp);
-    res.writeHead(200, {
-      'Content-Type': mImg[2] === 'jpg' ? 'image/jpeg' : 'image/png',
-      'Content-Length': st.size,
-      'Cache-Control': 'public, max-age=86400',
-    });
+    const ctype = mImg[2] === 'jpg' ? 'image/jpeg' : mImg[2] === 'png' ? 'image/png' : mImg[2] === 'mp4' ? 'video/mp4' : 'video/webm';
+    const hdrs = { 'Content-Type': ctype, 'Content-Length': st.size, 'Cache-Control': 'public, max-age=86400' };
+    if (u.searchParams.get('dl') === '1') hdrs['Content-Disposition'] = `attachment; filename="mi-2026-circulo-vicioso.${mImg[2]}"`;
+    res.writeHead(200, hdrs);
     if (req.method === 'HEAD') { res.end(); return true; }
     fs.createReadStream(fp).pipe(res);
     return true;
