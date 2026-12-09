@@ -5,9 +5,10 @@
 #    aunque Haven este funcionando), comprimida con zstd.
 #  - Configuracion: docker-compose.yml, Caddyfile, .env, parches, herramientas, el tema,
 #    certificados de Caddy y archivos subidos a Haven.
-#  - Foro (/opt/foro, vBulletin) y sitio principal (/opt/sitio), si estan en este
-#    servidor: la base del foro en caliente (mariadb-dump) y su configuracion y codigo.
-# Guarda las 3 ultimas en el servidor y 30 dias en Google Drive.
+#  - Sitio principal (/opt/sitio) y la configuracion y el codigo del foro viejo (/opt/foro, vBulletin), en foro-config.
+#    El foro viejo quedo apagado para siempre el 10/12/2026: su base ya no se copia. Sus dos ultimas copias (la del
+#    29/11/2026 y la final del 9/12) estan cifradas en <remoto>/foro-archivo, que no se borra nunca.
+# Guarda las 3 ultimas en el servidor y 30 dias en Google Drive (menos uploads/ y foro-archivo/, que quedan).
 # Ademas, todos los archivos subidos (uploads/, con el historial de Discord) van a
 # <remoto>/uploads y se suman cada noche solo los nuevos: rclone copy, que nunca borra
 # alla lo que ya subio. La primera vez son unos 70 GB.
@@ -59,12 +60,11 @@ tar --zstd -cf "$OUT/haven-config_$STAMP.tar.zst" \
 # (patches: los parches viejos de Haven; desde el 4/12/2026 no estan, el codigo es todo propio, y por faltar esa carpeta la
 # copia del 5/12 fallo: por eso va solo si existe)
 
-if [ -f /opt/foro/.env ]; then
-  FORO_PWD=$(grep '^MARIADB_ROOT_PASSWORD=' /opt/foro/.env | cut -d= -f2-)
-  docker exec -e MYSQL_PWD="$FORO_PWD" foro-db mariadb-dump -uroot --single-transaction --quick --routines --triggers foro > "$OUT/foro-db_$STAMP.sql"
-  [ "$(wc -c < "$OUT/foro-db_$STAMP.sql")" -gt 1000000 ] || { echo "la copia del foro salio vacia"; exit 1; }
-  zstd -q -T0 -10 --rm "$OUT/foro-db_$STAMP.sql" -o "$OUT/foro-db_$STAMP.sql.zst"
-  tar --zstd -cf "$OUT/foro-config_$STAMP.tar.zst" -C /opt --exclude=foro/db --exclude=foro/paquete --exclude=foro/escribible foro sitio
+# (hasta el 9/12/2026 tambien la base del foro viejo, con mariadb-dump desde su contenedor foro-db; desde que esta apagado,
+# no: ver <remoto>/foro-archivo)
+if [ -d /opt/sitio ]; then
+  tar --zstd -cf "$OUT/foro-config_$STAMP.tar.zst" -C /opt --exclude=foro/db --exclude=foro/paquete --exclude=foro/escribible \
+    $( [ -d /opt/foro ] && echo foro ) sitio
 fi
 
 # Cifrar lo de hoy para Drive (age); si falta la clave publica, no se sube nada sin cifrar
@@ -87,12 +87,13 @@ ERROR1=""
 if [ -z "$CIFRADO" ]; then
   ERROR1="falta la clave publica para cifrar ($CLAVE_AGE): no se subio nada a Drive"
   echo "!! $ERROR1"
-elif ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db_*.age" --include "haven-config_*.age" --include "foro-db_*.age" --include "foro-config_*.age" \
+elif ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db_*.age" --include "haven-config_*.age" --include "foro-config_*.age" \
      --config "$RCLONE_CONF" --drive-chunk-size 16M --timeout 2m --retries 5; then
   ERROR1="la subida a Drive no termino (Google limito la cantidad de pedidos); lo que falto se sube la noche siguiente"
   echo "!! $ERROR1"
 fi
-rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --config "$RCLONE_CONF" || echo "!! no pude borrar las copias viejas de Drive"
+# (foro-archivo/: las ultimas copias del foro viejo, para siempre)
+rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --exclude "foro-archivo/**" --config "$RCLONE_CONF" || echo "!! no pude borrar las copias viejas de Drive"
 # Los archivos subidos (fotos, videos, el historial de Discord): solo los que faltan.
 # Mientras corre la subida inicial (cv-respaldo-inicial) no: dos copias a la vez duplican archivos en Drive
 if systemctl is-active -q cv-respaldo-inicial 2>/dev/null; then

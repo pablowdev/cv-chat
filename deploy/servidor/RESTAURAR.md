@@ -15,8 +15,8 @@ Además explica cómo probar, una vez por mes, que el respaldo sirve.
 |---|---|
 | `haven-db_<fecha>.db.zst.age` | La base de Haven. Están todas las cuentas, los mensajes, los canales y las monedas. También están los datos del puente y de los juegos que corren adentro del chat (CV Hotel, Truco, Pool, Hanzi Quest...). |
 | `haven-config_<fecha>.tar.zst.age` | Todo `/opt/haven` menos la base (detalle abajo). |
-| `foro-db_<fecha>.sql.zst.age` | La base del foro, en un volcado de MariaDB. |
-| `foro-config_<fecha>.tar.zst.age` | `/opt/foro` (sin la base) y `/opt/sitio`, la página principal. |
+| `foro-config_<fecha>.tar.zst.age` | `/opt/sitio`, la página principal, y `/opt/foro` (la configuración y el código del foro viejo, sin la base). |
+| `foro-archivo/` | Las últimas copias de la base del foro viejo (vBulletin), que está apagado para siempre desde el 10/12/2026: la del 29/11/2026 y la final (9/12/2026). No se borran nunca. Hasta el 9/12 cada noche subía también un `foro-db_<fecha>.sql.zst.age`. |
 | `uploads/` | Copia de `haven-data/uploads`: todo lo subido al chat, con el historial de Discord. Cada noche se suman solo los archivos nuevos y nunca se borra nada. Pesa unos 70 GB. |
 
 `haven-config` lleva lo siguiente:
@@ -116,7 +116,7 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
     sudo systemctl enable --now haven-backup.timer haven-vigia.timer haven-sync.timer haven-hilos.timer haven-auditoria.timer haven-aviso-disco.timer
     ```
 
-12. **Foro**: está apagado desde el 30/11/2026 por un problema de seguridad. Se restaura solo si se decide prenderlo, y nunca `foro-web` sin actualizar antes. Viene de `foro-config` (carpeta `foro/`) y de `foro-db`.
+12. **Foro**: el foro es el de CV Chat desde el 3/12/2026 (está adentro de la base del chat y de su imagen: no hay nada aparte que restaurar). El foro viejo (vBulletin) quedó apagado para siempre el 10/12/2026 y no se restaura; sus últimas copias están en `foro-archivo/` (ver arriba) por si alguna vez hace falta buscar algo.
 
 13. **Comprobar**:
     - entrar al chat, abrir un canal viejo y un juego;
