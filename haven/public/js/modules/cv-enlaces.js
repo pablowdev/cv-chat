@@ -12,6 +12,9 @@
 //  - Al entrar con un enlace de un mensaje de un hilo, se abre el hilo.
 //  Al pasar a Discord, el puente cambia los enlaces de CV Chat por los de alla.
 cvTemprano('enlaces-a-mensajes', function () {
+  // (la direccion con la que se entro, leida ya: Haven la limpia apenas abre el canal del enlace, antes de que esto
+  // termine de esperar al chat, y el hilo de un enlace a una respuesta no se abria; 10/12/2026)
+  const entrada = new URLSearchParams(location.search);
   const DISCORD = /^https?:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/(\d+|@me)\/(\d+)(?:\/(\d+))?\/?$/i;
   const cache = new Map();
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
@@ -94,7 +97,7 @@ cvTemprano('enlaces-a-mensajes', function () {
     if (app.currentChannel !== r.codigo) await switchAndWait(app, r.codigo);
     if (r.hilo) {
       app._jumpToMessage(r.hilo);
-      // (si va a una respuesta, el hilo entero: llegan de a 50 y puede estar mas atras; Haven la muestra y la marca)
+      // (si va a una respuesta, el hilo se abre en ella, con las de alrededor: app-threads.js, around; Haven la marca)
       if (r.mensaje && String(r.mensaje) !== String(r.hilo)) app._threadJumpTarget = Number(r.mensaje);
       if (typeof app._openThread === 'function') app._openThread(r.hilo);
       for (let i = 0; i < 40; i++) {
@@ -318,8 +321,7 @@ cvTemprano('enlaces-a-mensajes', function () {
     }).observe(document.body, { childList: true, subtree: true });
 
     // Entrar con el enlace de un mensaje de un hilo: Haven abre el canal; aca, el hilo
-    const sp = new URLSearchParams(location.search);
-    const th = sp.get('thread'), msg = sp.get('message');
+    const th = entrada.get('thread'), msg = entrada.get('message');
     if (th && msg && /^\d+$/.test(th) && /^\d+$/.test(msg)) {
       resolve({ key: 'm' + msg, q: 'id=' + msg }).then(async res => {
         const r = res.data;
