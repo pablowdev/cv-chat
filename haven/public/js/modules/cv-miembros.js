@@ -663,7 +663,7 @@ cvTemprano('miembros', function () {
     ['Activos por', 'uso'], ['Horas de actividad', 'uso'], ['Canales más activos', 'uso'], ['Dispositivo', 'uso'], ['Tiempo de uso', 'uso'],
     ['Uso de cada función', 'uso'], ['Búsquedas', 'uso'],
     ['¿Vuelven?', 'retencion'], ['Dejaron de venir', 'retencion'], ['¿Qué tan pegada', 'retencion'], ['Comparar grupos', 'retencion'],
-    ['Lo más visto', 'web'], ['Mails, notificaciones', 'web'],
+    ['Lo más visto', 'web'], ['Mails, notificaciones', 'web'], ['Visitas por día', 'web'],
     ['Errores y velocidad', 'tecnico'],
   ];
   let seccionEst = 'resumen';
@@ -1680,7 +1680,7 @@ cvTemprano('miembros', function () {
     const title = el('div', 'pm-titulo'); title.innerHTML = ICON;
     const tabs = el('div', 'pm-pestanas');
     for (const [v, label] of [['pendientes', 'Pendientes'], ['miembros', 'Miembros'], ['estadisticas', 'Estadísticas'], ['juegos', 'Juegos'], ['marketplace', 'Marketplace']]) {
-      const t = el('button', 'pm-pestana', label); t.type = 'button'; t.dataset.v = v;
+      const t = el('button', 'pm-pestana', label); t.type = 'button'; t.dataset.v = v; t.dataset.nombre = label;
       t.addEventListener('click', () => verVista(v));
       tabs.appendChild(t);
     }
@@ -1843,7 +1843,7 @@ cvTemprano('miembros', function () {
         const mover = (d) => { const o = bs.map(x => x.dataset.v); [o[i], o[i + d]] = [o[i + d], o[i]]; guardarOrden(o); ordenar(); dibujarOrden(); };
         const sube = el('button', null, '↑'); sube.type = 'button'; sube.disabled = i === 0; sube.setAttribute('aria-label', 'Subir ' + b.textContent); sube.addEventListener('click', () => mover(-1));
         const baja = el('button', null, '↓'); baja.type = 'button'; baja.disabled = i === bs.length - 1; baja.setAttribute('aria-label', 'Bajar ' + b.textContent); baja.addEventListener('click', () => mover(1));
-        fila.append(el('span', null, b.textContent), sube, baja);
+        fila.append(el('span', null, b.dataset.nombre || b.textContent), sube, baja);
         panelOrden.appendChild(fila);
       });
       const pie = el('div', 'pm-orden-pie');

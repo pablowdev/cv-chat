@@ -96,12 +96,12 @@ function datos(db) {
   grupo(() => {
     if (!tabla(db, 'puente_hotel_propuestas')) return null;
     const n = db.prepare("SELECT COUNT(*) AS n FROM puente_hotel_propuestas WHERE estado = 'votacion'").get().n;
-    return { clave: 'hotel-propuestas', titulo: 'Muebles propuestos en CV Hotel', n, color: 'verde', texto: 'Para revisar en Juegos → CV Hotel → Propuestas.', ir: { juego: 'hotel' } };
+    return { clave: 'hotel-propuestas', titulo: 'Muebles propuestos en CV Hotel', n, color: 'verde', texto: 'Para revisar en Juegos → Hotel → Propuestas.', ir: { juego: 'hotel' } };
   });
   grupo(() => {
     if (!tabla(db, 'puente_hotel_denuncias')) return null;
     const n = db.prepare('SELECT COUNT(*) AS n FROM puente_hotel_denuncias WHERE resuelta IS NULL').get().n;
-    return { clave: 'hotel-denuncias', titulo: 'Denuncias en CV Hotel', n, color: 'rojo', texto: 'Sin resolver, en Juegos → CV Hotel → Denuncias.', ir: { juego: 'hotel' } };
+    return { clave: 'hotel-denuncias', titulo: 'Denuncias en CV Hotel', n, color: 'rojo', texto: 'Sin resolver, en Juegos → Hotel → Denuncias.', ir: { juego: 'hotel' } };
   });
 
   // Avisos (no se cuentan en el total): el respaldo de la noche y las alertas de los ultimos dias (alertas.js)

@@ -27,7 +27,8 @@
     for (const x of lista) {
       const f = el('div', 'fila' + (gasto ? ' gasto' : ''));
       const top = el('div', 'fila-top');
-      top.append(el('b', null, x.nombre), el('span', null, fmt(x.n) + (total ? ' · ' + Math.round((x.n / total) * 100) + '%' : '')));
+      const pct = total ? Math.round((x.n / total) * 100) : null;
+      top.append(el('b', null, x.nombre), el('span', null, fmt(x.n) + (pct == null ? '' : ' · ' + (pct || !x.n ? pct + '%' : 'menos de 1%'))));
       const pista = el('div', 'pista'); const i = el('i'); i.style.width = Math.max(0.5, (x.n / max) * 100) + '%'; pista.appendChild(i);
       f.append(top, pista);
       caja.appendChild(f);
@@ -63,7 +64,7 @@
         fila.appendChild(el('div', 'cuando', 'Desde el ' + fecha(s.desde)));
         for (const [n, cls] of [[s.creadas, ''], [s.gastadas, ' g']]) {
           const l = el('div', 'linea' + cls);
-          const p = el('div', 'pista'); const i = el('i'); i.style.width = (n ? Math.max(0.5, (n / max) * 100) : 0) + '%'; p.appendChild(i);
+          const p = el('div', 'pista'); const i = el('i'); i.style.width = (n ? Math.max(0.5, (n / max) * 100) : 0) + '%'; if (!n) i.hidden = true; p.appendChild(i);
           l.append(p, el('span', null, fmt(n)));
           fila.appendChild(l);
         }

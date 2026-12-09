@@ -47,6 +47,8 @@ h1 { font-size: 28px; line-height: 1.15; margin: 4px 0 6px; }
 .semana .cuando { color: var(--suave); font-size: 14px; grid-row: span 2; }
 .semana .linea { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
 .semana .linea .pista { flex: 1; margin: 0; height: 6px; }
+.semana .linea span { min-width: 3.5rem; text-align: right; }
+.pista i[hidden] { display: none; }
 .semana .linea.g .pista i { background: var(--gasto); }
 .leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--suave); margin: 0 0 12px; }
 .leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--rosa); }
