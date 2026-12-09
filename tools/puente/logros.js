@@ -867,7 +867,56 @@ async function handle(req, res, p, u, h) {
     const id = crypto.randomBytes(5).toString('hex');
     fs.writeFileSync(path.join(TARJETAS_DIR, `${id}.${ext}`), buf);
     const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
-    return h.json(res, 200, { ok: true, id, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
+    return h.json(res, 200, { ok: true, id, ext,, url: `${base}/h/${id}.${ext}`, dlUrl: `${base}/h/${id}.${ext}?dl=1` });
+  }
+  if (p === '/puente/api/logros/publicar-chat' && req.method === 'POST') {
+    const user = h.sessionUser(req);
+if (!user) return h.json(res, 401, { error: 'sin sesion' });
+    let raw = '', lim = 0;
+for await (const chunk of req) {
+lim += chunk.length;
+if (lim > 16 * 1024) return h.json(res, 413, { error: 'muy grande' });
+raw += chunk.toString('utf8');
+}
+    let body;
+try { body = JSON.parse(raw || '{}'); } catch { return h.json(res, 400, { error: 'json' }); }
+const vidId = String(body.videoId || '');
+const ext = body.ext === 'webm' ? 'webm' : 'mp4';
+if (!/^[a-f0-9]{8,12}$/.test(vidId)) return h.json(res, 400, { error: 'videoId invalido' });
+const fp = path.join(TARJETAS_DIR, `${vidId}.${ext}`);
+if (!fs.existsSync(fp)) return h.json(res, 404, { error: 'video no encontrado' });
+const ch = db.prepare("SELECT id, code, name FROM channels WHERE LOWER(name) = 'cosas' AND COALESCE(is_dm, 0) = 0 LIMIT 1").get();
+if (!ch) return h.json(res, 404, { error: 'canal #cosas no encontrado' });
+const uRow = db.prepare('SELECT id, username, display_name, avatar, avatar_shape FROM users WHERE id = ?').get(user.id);
+if (!uRow) return h.json(res, 404, { error: 'usuario no encontrado' });
+const st = fs.statSync(fp);
+const sizeTxt = st.size >= 1048576 ? (st.size / 1048576).toFixed(1) + ' MB' : Math.round(st.size / 1024) + ' KB';
+const base = String((typeof publicUrl === 'function' ? publicUrl() : publicUrl) || '').replace(/\/+$/, '');
+    const texto = String(body.texto || `Mirá mi #CVChat2026 en ${community()} 🐰⭕`).slice(0, 240);
+    const content = `${texto}\n${base}/historia2026\n[file:mi-2026-circulo-vicioso.${ext}](/uploads/puente-tarjetas/${vidId}.${ext}|${sizeTxt})`;
+const info = db.prepare('INSERT INTO messages (channel_id, user_id, content) VALUES (?, ?, ?)').run(ch.id, user.id, content);
+const msgRow = db.prepare('SELECT id, content, created_at FROM messages WHERE id = ?').get(info.lastInsertRowid);
+if (h.io && msgRow) {
+const createdUtc = String(msgRow.created_at || '').includes('T') ? msgRow.created_at : String(msgRow.created_at || '').replace(' ', 'T') + 'Z';
+h.io.to(`channel:${ch.code}`).emit('new-message', {
+channelCode: ch.code,
+message: {
+id: msgRow.id,
+content: msgRow.content,
+created_at: createdUtc,
+username: uRow.username,
+display_name: uRow.display_name || uRow.username,
+user_id: uRow.id,
+avatar: uRow.avatar || null,
+avatar_shape: uRow.avatar_shape || 'circle',
+reactions: [],
+edited_at: null,
+thread: null,
+},
+});
+}
+log(`logros: ${uRow.username} compartió su Historia 2026 con video en #${ch.name} (msg ${info.lastInsertRowid})`);
+return h.json(res, 200, { ok: true, channel: ch.name, messageId: info.lastInsertRowid });
   }
   const mImg = /^\/(?:h|puente\/api\/logros\/t)\/([a-f0-9]{8,12})\.(jpg|png|mp4|webm)$/.exec(p);
   if (mImg && (req.method === 'GET' || req.method === 'HEAD')) {
