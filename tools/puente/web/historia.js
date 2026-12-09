@@ -265,6 +265,7 @@
     tg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2 1.8 11.7c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>',
     fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.6L17 8z"/></svg>',
     dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
+     cv: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>',
   };
 
   function barraCompartir(getBlob, getMeta, nombreFn, getVideo) {
@@ -295,6 +296,33 @@
         });
         hoja.appendChild(b);
       };
+     if (getVideo) {
+       addIt('#ee2d6f', ICO_COMP.cv, 'Compartir en #cosas (CV Chat)', async () => {
+         const meta = getMeta();
+        if (!getVideo.listo()) say('Terminando de preparar tu video HD para #cosas…');
+        else say('Publicando tu video en #cosas…');
+        const v = await getVideo();
+        let vidId = v.id, vExt = v.ext || (v.fname.endsWith('.webm') ? 'webm' : 'mp4');
+        if (!vidId) {
+          const up = await fetch('/puente/api/logros/video', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': v.file.type || 'video/mp4' },
+            body: v.blob,
+          });
+          const uj = await up.json();
+          if (!up.ok || !uj.id) throw new Error(uj.error || 'No se pudo subir el video');
+          vidId = uj.id; vExt = uj.ext || vExt; v.id = vidId; v.ext = vExt;
+        }
+        const r = await fetch('/puente/api/logros/publicar-chat', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ videoId: vidId, ext: vExt, texto: meta.texto }),
+        });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo publicar en #cosas');
+        say('¡Listo! Tu historia con video ya se publicó en #cosas 🎉');
+      });
+     }
       addIt('#2f3136', ICO_COMP.link, 'Copiar enlace', async () => {
         const { up } = await conLink();
         if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(up.url); say('¡Enlace corto copiado con vista previa!'); }
@@ -766,7 +794,7 @@
           if (cancelado) throw new Error('cancelado');
           const fname = `mi-${yr}-circulo-vicioso.${ext}`;
           const file = new File([vBlob], fname, { type: cleanMime });
-          let dlUrl = '';
+          let dlUrl = '', vidId = '', vExt = ext;
           try {
             const up = await fetch('/puente/api/logros/video', {
               method: 'POST',
@@ -774,9 +802,13 @@
               body: vBlob,
             });
             const uj = await up.json();
-            if (up.ok && uj.dlUrl) dlUrl = uj.dlUrl;
+            if (up.ok) {
+              if (uj.dlUrl) dlUrl = uj.dlUrl;
+              if (uj.id) vidId = uj.id;
+              if (uj.ext) vExt = uj.ext;
+            }
           } catch { /* fallback a blob */ }
-          videoCache = { blob: vBlob, file, fname, dlUrl };
+          videoCache = { blob: vBlob, file, fname, dlUrl, id: vidId, ext: vExt };
           return videoCache;
         } finally {
           try { vEl.pause(); vEl.removeAttribute('src'); } catch { /* limpio */ }
