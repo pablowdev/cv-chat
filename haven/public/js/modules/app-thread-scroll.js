@@ -20,10 +20,13 @@ _setupThreadScroll() {
   if (!box || !btn) return;
   this._threadUnseen = 0;
   box.addEventListener('scroll', () => {
-    if (this._threadGap(box) <= 40) this._threadUnseen = 0;
+    // (abierto en una parte vieja, abajo de lo cargado no es el final: las nuevas siguen esperando)
+    if (this._threadGap(box) <= 40 && !this._threadHasNewer) this._threadUnseen = 0;
     this._updateThreadJump();
     // CV Chat: cerca de arriba, las respuestas anteriores de un hilo largo (app-threads.js)
     if (box.scrollTop < 400) this._threadLoadOlder?.();
+    // y cerca de abajo, las que siguen, si se abrio en una respuesta vieja
+    if (this._threadGap(box) < 400) this._threadLoadNewer?.();
   }, { passive: true });
   btn.addEventListener('click', () => this._threadJumpToLatest());
 },
@@ -56,6 +59,13 @@ _resetThreadJump() {
 _threadJumpToLatest() {
   const box = document.getElementById('thread-messages');
   if (!box) return;
+  // CV Chat: abierto en una parte vieja, el final todavia no esta: se pide la ultima pagina (app-threads.js)
+  if (this._threadHasNewer && this._threadReloadLatest) {
+    this._threadReloadLatest();
+    this._threadUnseen = 0;
+    this._updateThreadJump();
+    return;
+  }
   box.scrollTop = box.scrollHeight;
   this._threadUnseen = 0;
   this._updateThreadJump();
@@ -67,7 +77,7 @@ _updateThreadJump() {
   const label = document.getElementById('thread-jump-count');
   if (!box || !btn) return;
   const n = this._threadUnseen || 0;
-  const show = n > 0 || this._threadGap(box) > JUMP_SHOW_PX;
+  const show = n > 0 || !!this._threadHasNewer || this._threadGap(box) > JUMP_SHOW_PX;
   btn.classList.toggle('visible', show);
   btn.classList.toggle('has-count', n > 0);
   const text = n > 0 ? t(n === 1 ? 'thread_runtime.new_replies_one' : 'thread_runtime.new_replies_other', { count: n > 99 ? '99+' : n }) : '';

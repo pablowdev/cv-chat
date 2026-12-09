@@ -279,11 +279,16 @@ _openThread(parentId) {
   if (this._channelBlocksPosting?.()) this._applyThreadClosed(false);
 
   // Request thread messages from server
-  // (CV Chat: de a una pagina; para ir a una respuesta que te nombro, el hilo entero, que puede estar mas atras)
+  // (CV Chat: de a una pagina; para ir a una respuesta (un enlace, un aviso que te nombro), la parte del hilo alrededor de
+  // ella, que puede estar muy atras: hasta el 10/12/2026 iba el hilo entero, y uno de miles de respuestas tardaba)
   this._threadHasMore = false;
   this._threadLoadingOlder = false;
+  this._threadHasNewer = false;
+  this._threadLoadingNewer = false;
   // (y un tema del foro, entero: se lee desde el principio)
-  this.socket.emit('get-thread-messages', this._threadJumpTarget || this._foroEsTema?.(parentId) ? { parentId } : { parentId, limit: THREAD_PAGE });
+  const jump = Number(this._threadJumpTarget) || 0;
+  this.socket.emit('get-thread-messages', this._foroEsTema?.(parentId) ? { parentId }
+    : jump ? { parentId, limit: THREAD_PAGE, around: jump } : { parentId, limit: THREAD_PAGE });
 
   // Update header
   const msgEl = document.querySelector(`[data-msg-id="${parentId}"]`);
@@ -585,6 +590,41 @@ _threadPrependOlder(messages) {
   const height = box.scrollHeight, top = box.scrollTop;
   box.prepend(...page.children);
   box.scrollTop = top + (box.scrollHeight - height);
+},
+
+// CV Chat: un hilo abierto en una respuesta vieja (_openThread, around) no llega hasta el final: abajo de todo, la pagina
+// que sigue (app-thread-scroll.js, al bajar)
+_threadLoadNewer() {
+  if (!this._threadHasNewer || this._threadLoadingNewer || !this._activeThreadParent) return;
+  const all = document.querySelectorAll('#thread-messages > .thread-message[data-msg-id]');
+  const last = all[all.length - 1];
+  if (!last) return;
+  this._threadLoadingNewer = true;
+  this.socket.emit('get-thread-messages', { parentId: this._activeThreadParent, limit: THREAD_PAGE, after: Number(last.dataset.msgId) });
+},
+
+// CV Chat: la pagina que sigue va abajo de lo que ya esta, sin mover lo que se esta leyendo (sin repetir las que ya estan)
+_threadAppendNewer(messages) {
+  const box = document.getElementById('thread-messages');
+  if (!box || !messages.length) return;
+  const top = box.scrollTop;
+  for (const msg of messages) {
+    if (box.querySelector(`.thread-message[data-msg-id="${Number(msg.id)}"]`)) continue;
+    this._appendThreadMessage(msg, { batch: true });
+  }
+  box.scrollTop = top;
+  this._updateThreadJump?.();
+},
+
+// CV Chat: ir al final de un hilo abierto en una parte vieja: se vuelve a pedir su ultima pagina (como al abrirlo)
+_threadReloadLatest() {
+  if (!this._activeThreadParent) return;
+  this._threadJumpTarget = null;
+  this._threadHasNewer = false;
+  this._threadLoadingNewer = false;
+  this._threadHasMore = false;
+  this._threadLoadingOlder = false;
+  this.socket.emit('get-thread-messages', { parentId: this._activeThreadParent, limit: THREAD_PAGE });
 },
 
 // Up in the empty reply box: edit your newest reply in the open thread,

@@ -18,7 +18,7 @@ const mediaGroup = require('../mediaGroup');
 const { sizeCeiling, sizeRefusal, isGroupEnvelope, editNeedsOriginalImage, FORO_MAX_CHARS, maxCharsFor } = require('../messageLimits');
 const { REPLY_CONTEXT_SELECT, insertMessage, getActiveMute, muteNotice, updateMessageContent } = require('../db/messagePosting');
 const { addReaction, removeReaction, reactionsForMessages, reactionsByMessage } = require('../db/messageReactions');
-const { threadParent, threadMessages, threadMessagesPage, threadReplyContexts, insertThreadReply, threadSummaries,
+const { threadParent, threadMessages, threadMessagesPage, threadMessagesAround, threadMessagesAfter, threadReplyContexts, insertThreadReply, threadSummaries,
         channelThreads, formatChannelThreads, formatThreadParent, formatThreadMessage } = require('../db/messageThreads');
 const { messageChannel, messageChannelMember, messageForAction, messageAuthor,
         ownDeleteOverride, deleteMessage, findPin, countPins, insertPin, deletePin, clearDestructAt,
@@ -2965,11 +2965,14 @@ module.exports = function register(socket, ctx) {
     // esa respuesta, al subir), asi uno largo abre al instante. Sin limit, o en un foro, va entero, como antes.
     const limit = isInt(data.limit) && data.limit > 0 && data.limit <= 200 && !parent.is_forum ? data.limit : null;
     const before = limit && isInt(data.before) ? data.before : null;
+    // (around: abrirlo en una respuesta, un enlace o un aviso, con las de alrededor; after: las que siguen, al bajar)
+    const around = limit && !before && isInt(data.around) ? data.around : null;
+    const after = limit && !before && !around && isInt(data.after) ? data.after : null;
 
     // Opening a thread marks every reply in it seen for this account, and the
     // person's other devices drop the unread dot too (#5641).
-    // (CV Chat: al abrirlo, no con cada pagina anterior)
-    if (!before) try {
+    // (CV Chat: al abrirlo, no con cada pagina anterior ni siguiente)
+    if (!before && !after) try {
       openThreadRead(db, socket.user.id, parentId);
       for (const [, s] of io.sockets.sockets) {
         if (s !== socket && s.user && s.user.id === socket.user.id) s.emit('thread-read', { channelCode: parent.channel_code, parentId });
@@ -2978,7 +2981,10 @@ module.exports = function register(socket, ctx) {
       console.error('Thread read error:', err);
     }
 
-    const page = limit ? threadMessagesPage(db, parentId, { before, limit }) : null;
+    // (si la respuesta de around no es de este hilo, la ultima pagina, como al abrirlo)
+    const alrededor = around ? threadMessagesAround(db, parentId, { around, limit }) : null;
+    const page = !limit ? null
+      : alrededor || (after ? threadMessagesAfter(db, parentId, { after, limit }) : threadMessagesPage(db, parentId, { before, limit }));
     const messages = page ? page.messages : threadMessages(db, parentId);
 
     // Enrich with reactions and reply context
@@ -3032,8 +3038,10 @@ module.exports = function register(socket, ctx) {
       // A closed forum topic: only moderators and admins may still reply.
       closed: !!(parent.is_forum && parent.closed),
       ...formatThreadParent(parent),
-      // CV Chat: de a una pagina, si quedan respuestas mas viejas y a que respuesta sigue esta (before)
-      ...(page ? { page: true, hasMore: page.hasMore, before } : {}),
+      // CV Chat: de a una pagina, si quedan respuestas mas viejas y a que respuesta sigue esta (before); abierto en una
+      // respuesta (around) o la pagina que sigue (after), tambien si quedan mas nuevas
+      ...(page ? { page: true, hasMore: !!page.hasMore, before, ...(alrededor ? { around, hasNewer: !!page.hasNewer } : {}),
+        ...(after ? { after, hasNewer: !!page.hasNewer } : {}) } : {}),
       messages: enriched
     }));
   });

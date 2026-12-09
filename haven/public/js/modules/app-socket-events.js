@@ -39,6 +39,17 @@ _listenFeatureEvents() {
       this._threadPrependOlder?.(data.messages || []);
       return;
     }
+    // CV Chat: la pagina que sigue de un hilo abierto en una respuesta vieja (al bajar, _threadLoadNewer) va abajo
+    if (data.page && data.after) {
+      if (String(data.parentId) !== String(this._activeThreadParent)) return;
+      if (data.messages && data.messages.length) {
+        try { await this._decryptMessages(data.messages, data.channelCode || this.currentChannel); } catch (err) { console.warn('[Thread] could not decrypt thread messages', err); }
+      }
+      this._threadHasNewer = !!data.hasNewer;
+      this._threadLoadingNewer = false;
+      this._threadAppendNewer?.(data.messages || []);
+      return;
+    }
     this._applyThreadClosed?.(!!data.closed);
     if (data.parentUsername) {
       this._setThreadParentHeader({
@@ -84,9 +95,12 @@ _listenFeatureEvents() {
         requestAnimationFrame(() => { if (container.isConnected && String(this._activeThreadParent) === String(data.parentId)) container.scrollTop = container.scrollHeight; });
       }
     }
-    // CV Chat: si quedan respuestas mas viejas, llegan al subir (de a una pagina)
+    // CV Chat: si quedan respuestas mas viejas, llegan al subir (de a una pagina); abierto en una respuesta vieja, las mas
+    // nuevas llegan al bajar
     this._threadHasMore = !!(data.page && data.hasMore);
     this._threadLoadingOlder = false;
+    this._threadHasNewer = !!(data.page && data.hasNewer);
+    this._threadLoadingNewer = false;
     this._forumBlogAfterLoad?.();
     this._resetThreadJump?.();
     this._threadJumpToMention?.();
@@ -99,6 +113,14 @@ _listenFeatureEvents() {
     if (data.channelCode !== this.currentChannel) return;
     // If this thread is open, append the message
     if (this._activeThreadParent === data.parentId) {
+      // CV Chat: abierto en una parte vieja de un hilo largo (las mas nuevas todavia no estan): abajo quedaria un hueco. La
+      // propia lleva al final (se pide la ultima pagina); las de los demas se cuentan en el boton de bajar
+      if (this._threadHasNewer) {
+        const mia = !!(data.message && this.user && data.message.user_id != null && data.message.user_id === this.user.id);
+        if (mia) this._threadReloadLatest?.();
+        else { this._threadUnseen = (this._threadUnseen || 0) + 1; this._updateThreadJump?.(); }
+        return;
+      }
       // E2E: decrypt before render for DM threads
       if (data.message) {
         try { await this._decryptMessages([data.message], data.channelCode); } catch (err) { console.warn('[Thread] could not decrypt the new thread message', err); }

@@ -56,6 +56,42 @@ function threadMessagesPage(db, parentId, { before = null, limit }) {
   return { messages: rows.slice(0, limit).reverse(), hasMore };
 }
 
+// CV Chat: un enlace o un aviso que lleva a una respuesta vieja de un hilo largo abre solo esa parte: `limit` respuestas
+// con esa en el medio (la mitad que llega hasta ella, y la otra mitad despues), si quedan mas viejas (hasMore) y si quedan
+// mas nuevas (hasNewer). null si esa respuesta no es de este hilo. Mismo orden que threadMessages.
+function threadMessagesAround(db, parentId, { around, limit }) {
+  const cursor = db.prepare('SELECT created_at, id FROM messages WHERE id = ? AND thread_id = ?').get(around, parentId);
+  if (!cursor) return null;
+  const hasta = Math.ceil(limit / 2), despues = limit - hasta;
+  const viejas = db.prepare(`${THREAD_MESSAGE_COLUMNS}
+    WHERE m.thread_id = ? AND (m.created_at < ? OR (m.created_at = ? AND m.id <= ?))
+    ORDER BY m.created_at DESC, m.id DESC
+    LIMIT ?
+  `).all(parentId, cursor.created_at, cursor.created_at, cursor.id, hasta + 1);
+  const nuevas = db.prepare(`${THREAD_MESSAGE_COLUMNS}
+    WHERE m.thread_id = ? AND (m.created_at > ? OR (m.created_at = ? AND m.id > ?))
+    ORDER BY m.created_at ASC, m.id ASC
+    LIMIT ?
+  `).all(parentId, cursor.created_at, cursor.created_at, cursor.id, despues + 1);
+  return {
+    messages: [...viejas.slice(0, hasta).reverse(), ...nuevas.slice(0, despues)],
+    hasMore: viejas.length > hasta, hasNewer: nuevas.length > despues,
+  };
+}
+
+// CV Chat: la pagina que sigue (al bajar en un hilo abierto en una parte vieja): las `limit` respuestas despues de la
+// respuesta `after`, y si quedan mas nuevas.
+function threadMessagesAfter(db, parentId, { after, limit }) {
+  const cursor = db.prepare('SELECT created_at, id FROM messages WHERE id = ? AND thread_id = ?').get(after, parentId);
+  if (!cursor) return { messages: [], hasNewer: false };
+  const rows = db.prepare(`${THREAD_MESSAGE_COLUMNS}
+    WHERE m.thread_id = ? AND (m.created_at > ? OR (m.created_at = ? AND m.id > ?))
+    ORDER BY m.created_at ASC, m.id ASC
+    LIMIT ?
+  `).all(parentId, cursor.created_at, cursor.created_at, cursor.id, limit + 1);
+  return { messages: rows.slice(0, limit), hasNewer: rows.length > limit };
+}
+
 function threadReplyContexts(db, ids, parentId, channelId) {
   if (!ids.length) return [];
   if (db.kind === 'postgres') {
@@ -187,6 +223,6 @@ function formatThreadMessage(message, reply, reactions) {
 }
 
 module.exports = {
-  threadHistoryVisible, threadParent, threadMessages, threadMessagesPage, threadReplyContexts, threadReplyTarget, insertThreadReply,
+  threadHistoryVisible, threadParent, threadMessages, threadMessagesPage, threadMessagesAround, threadMessagesAfter, threadReplyContexts, threadReplyTarget, insertThreadReply,
   threadSummaries, channelThreads, formatChannelThreads, formatThreadParent, formatThreadMessage,
 };
