@@ -1241,6 +1241,8 @@ cvTemprano('juegos', function () {
     const escH = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const tarjetas = () => {
       for (const l of document.querySelectorAll('.message-content a[href], .thread-msg-content a[href]')) {
+        // (lo mas barato primero: un enlace sin "juegos" no es de un juego; con % se mira entero, por si viene codificado)
+        { const h = l.href; if (h.indexOf('juegos') < 0 && h.indexOf('%') < 0) continue; }
         if (l.closest('.link-preview')) continue;
         { const msg = l.closest('[data-msg-id]'); if (msg && (msg.dataset.sinVista === '1' || (window.puenteVistaQuitada && window.puenteVistaQuitada(msg.dataset.msgId)))) continue; } // (le quitaron la vista previa)
         let u; try { u = new URL(l.href); } catch { continue; }
@@ -1266,9 +1268,21 @@ cvTemprano('juegos', function () {
         } catch (err) { console.warn('[puente] tarjeta del juego:', err); }
       }
     };
+    // Se revisa solo cuando llegan enlaces a los mensajes (o se va una de estas tarjetas, para volver a ponerla). Antes
+    // se revisaban todos los enlaces del chat con cualquier cambio de la pagina (el reloj de un juego cada segundo, la
+    // barra...) y en un celular lento eso trababa las animaciones de los juegos (el dueño, 10/12/2026)
+    const MENSAJE = '.message-content, .thread-msg-content', ENLACES = '.message-content a[href], .thread-msg-content a[href]';
+    const traeEnlace = (n) => n.nodeType === 1 && !n.classList.contains('jg-tarjeta-enlace') && (((n.matches('a[href]') || n.querySelector('a[href]')) && n.closest(MENSAJE)) || n.querySelector(ENLACES));
+    const sacaTarjeta = (n) => n.nodeType === 1 && (n.classList.contains('jg-tarjeta-enlace') || n.querySelector('.jg-tarjeta-enlace'));
     let tarjetasT = null;
-    new MutationObserver(() => { if (!tarjetasT) tarjetasT = setTimeout(() => { tarjetasT = null; tarjetas(); }, 150); })
-      .observe(document.body, { childList: true, subtree: true });
+    const revisar = () => { tarjetasT = setTimeout(() => { tarjetasT = null; tarjetas(); }, 150); };
+    new MutationObserver((cambios) => {
+      if (tarjetasT) return;
+      for (const c of cambios) {
+        for (const n of c.addedNodes) if (traeEnlace(n)) { revisar(); return; }
+        for (const n of c.removedNodes) if (sacaTarjeta(n)) { revisar(); return; }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
     tarjetas();
     fichas().then(tarjetas).catch(() => { /* sin fichas: sin vistas previas de los juegos */ });
     // Enlace a una mesa: se abre aca mismo
