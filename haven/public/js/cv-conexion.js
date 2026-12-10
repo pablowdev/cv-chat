@@ -14,6 +14,9 @@
     try { v = src ? new URL(src).searchParams.get('v') : null; } catch (e) { v = null; }
     window.__cvVersionPagina = v;
     if (location.pathname !== '/app' || typeof io !== 'function' || typeof io.Manager !== 'function') return;
+    // (con la llave de CV Chat puesta, solo si tambien va por Manager.socket, tools/puente/llave.js: si no, el servidor
+    // no la dejaria entrar; la app se conecta como siempre)
+    if (io.__puente && !(io.Manager.prototype && io.Manager.prototype.socket && io.Manager.prototype.socket.__puente)) return;
     var token = null, ya = null;
     try { token = localStorage.getItem('haven_token'); ya = localStorage.getItem('cv_conexion_version'); } catch (e) { return; }
     if (!token || !v || ya !== v) return;
