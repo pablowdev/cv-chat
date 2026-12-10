@@ -5,9 +5,10 @@
 #    aunque Haven este funcionando), comprimida con zstd.
 #  - Configuracion: docker-compose.yml, Caddyfile, .env, parches, herramientas, el tema,
 #    certificados de Caddy y archivos subidos a Haven.
-#  - Sitio principal (/opt/sitio) y la configuracion y el codigo del foro viejo (/opt/foro, vBulletin), en foro-config.
-#    El foro viejo quedo apagado para siempre el 10/12/2026: su base ya no se copia. Sus dos ultimas copias (la del
-#    29/11/2026 y la final del 9/12) estan cifradas en <remoto>/foro-archivo, que no se borra nunca.
+#  - Sitio principal (/opt/sitio), en foro-config (el nombre es de cuando tambien traia /opt/foro).
+#    El foro viejo (vBulletin) se apago el 9/12/2026 y se borro del servidor el 10/12/2026: lo que queda (las dos ultimas
+#    copias de su base y un archivo final con su codigo y sus archivos) esta cifrado en <remoto>/foro-archivo, que no se
+#    borra nunca.
 # Guarda las 3 ultimas en el servidor y 30 dias en Google Drive (menos uploads/ y foro-archivo/, que quedan).
 # Ademas, todos los archivos subidos (uploads/, con el historial de Discord) van a
 # <remoto>/uploads y se suman cada noche solo los nuevos: rclone copy, que nunca borra

@@ -15,8 +15,8 @@ Además explica cómo probar, una vez por mes, que el respaldo sirve.
 |---|---|
 | `haven-db_<fecha>.db.zst.age` | La base de Haven. Están todas las cuentas, los mensajes, los canales y las monedas. También están los datos del puente y de los juegos que corren adentro del chat (CV Hotel, Truco, Pool, Hanzi Quest...). |
 | `haven-config_<fecha>.tar.zst.age` | Todo `/opt/haven` menos la base (detalle abajo). |
-| `foro-config_<fecha>.tar.zst.age` | `/opt/sitio`, la página principal, y `/opt/foro` (la configuración y el código del foro viejo, sin la base). |
-| `foro-archivo/` | Las últimas copias de la base del foro viejo (vBulletin), que está apagado para siempre desde el 10/12/2026: la del 29/11/2026 y la final (9/12/2026). No se borran nunca. Hasta el 9/12 cada noche subía también un `foro-db_<fecha>.sql.zst.age`. |
+| `foro-config_<fecha>.tar.zst.age` | `/opt/sitio`, la página principal (el nombre es de cuando también traía la configuración del foro viejo). |
+| `foro-archivo/` | Lo que queda del foro viejo (vBulletin), apagado el 9/12/2026 y borrado del servidor el 10/12/2026: las dos últimas copias de su base (29/11 y la final del 9/12) y `foro-archivos-final_2026-12-10.tar.zst.age` (su código, sus archivos subidos y su configuración). No se borran nunca. Hasta el 9/12 cada noche subía también un `foro-db_<fecha>.sql.zst.age`. |
 | `uploads/` | Copia de `haven-data/uploads`: todo lo subido al chat, con el historial de Discord. Cada noche se suman solo los archivos nuevos y nunca se borra nada. Pesa unos 70 GB. |
 
 `haven-config` lleva lo siguiente:
@@ -45,7 +45,6 @@ El resultado de cada noche queda en `/var/log/haven/backup.log` y en `haven-data
 | Acceso de rclone a Drive (`/etc/haven/rclone.conf`) | Se vuelve a conectar con `rclone config`, con la cuenta de Google del dueño. |
 | Configuración del servidor | Docker, swap, la rotación de registros de Docker (`/etc/logrotate.d/docker-contenedores`), los puertos 80 y 443 abiertos y las claves SSH. |
 | DNS de los dominios | En el proveedor del dominio. |
-| Correo del foro (`foro-correo`): claves DKIM en volúmenes de Docker | Hacen falta solo si se vuelve a prender el foro: se generan claves nuevas y se cambia el DNS. |
 
 ## Desastre: armar todo en un servidor nuevo
 
@@ -78,11 +77,10 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
    sudo chown -R 1000:1000 /opt/haven/haven-data/uploads
    ```
 
-5. **Redes que espera `docker-compose.yml`**: normalmente las crea el foro. Si el foro no está, se crean a mano:
+5. **La red que espera `docker-compose.yml`**: `foro-frente`, por donde Caddy le llega a la página principal (`sitio-web`; el nombre es de cuando era la red del foro viejo). Se crea a mano:
 
    ```sh
    docker network create foro-frente
-   docker network create foro-lector
    ```
 
 6. **Capa 2**: instalar el código desde su repo, con su `desplegar.mjs`, en `/opt/haven/bacity`. Sin el código, el contenedor `bacity` no arranca, pero el chat sí.
@@ -116,7 +114,7 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
     sudo systemctl enable --now haven-backup.timer haven-vigia.timer haven-sync.timer haven-hilos.timer haven-auditoria.timer haven-aviso-disco.timer
     ```
 
-12. **Foro**: el foro es el de CV Chat desde el 3/12/2026 (está adentro de la base del chat y de su imagen: no hay nada aparte que restaurar). El foro viejo (vBulletin) quedó apagado para siempre el 10/12/2026 y no se restaura; sus últimas copias están en `foro-archivo/` (ver arriba) por si alguna vez hace falta buscar algo.
+12. **Foro**: el foro es el de CV Chat desde el 3/12/2026 (está adentro de la base del chat y de su imagen: no hay nada aparte que restaurar). El foro viejo (vBulletin) se apagó el 9/12/2026 y se borró del servidor el 10/12/2026 (contenedores, imágenes, redes y `/opt/foro`); no se restaura. Lo que queda está en `foro-archivo/` (ver arriba) por si alguna vez hace falta buscar algo.
 
 13. **Comprobar**:
     - entrar al chat, abrir un canal viejo y un juego;
