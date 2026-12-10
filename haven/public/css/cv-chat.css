@@ -4802,14 +4802,16 @@ html body #group-picker-modal > .modal.cv-gp > .modal-actions .gp-go:disabled { 
 /* ── El menu del celular sin la columna de la izquierda (lo pidio el dueño el 10/12/2026: "sacarla por completo, como en
    la PC") ── La columna (#puente-rail) ya no se ve: sus dos botones quedan escondidos porque otras partes del chat los usan
    para abrir los mensajes directos o volver a los canales (cv-menu-celu.js). El menu arranca desde el borde, arriba dice
-   "CV" (el nombre del club, como en la barra) y el sobre de los mensajes directos va entre las monedas y la campanita,
+   "CV Chat" como en la barra de la PC ("CV" en rosa) y el sobre de los mensajes directos va entre las monedas y la campanita,
    como en la barra de la PC (la opcion A que eligio el dueño), con el numero de mensajes nuevos. Los accesos directos se
    sacaron (eran de cv-club-2.js y tools/puente/atajos.js). */
 #puente-rail { display: none !important; }
 .puente-celu-dm { display: none; }
 @media (max-width: 768px) {
   html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text { font-size: 0 !important; }
-  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::before { content: "CV"; font-size: 1.375rem; }
+  /* (como en la barra de arriba de la PC: "CV" en rosa y bien grueso, y "Chat" en blanco; el dueño, 10/12/2026) */
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::before { content: "CV"; margin-right: 0.3125rem; color: var(--cv-texto-ee2d6f); font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::after { content: "Chat"; color: var(--cv-texto-fbfbfb); font-size: 1.375rem; font-weight: 700; }
   html body .sidebar-header .brand #puente-monedas-btn { order: 1; }
   html body .sidebar-header .brand #puente-campana-btn { order: 3; }
   html body .sidebar-header .brand .puente-celu-dm {
