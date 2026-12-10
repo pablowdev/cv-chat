@@ -272,7 +272,12 @@ function tuSemana(uid) {
     distrib = { en: ahora, ganados };
   }
   const g = distrib.ganados;
-  const mio = ganadoPorCuenta(ahora - 7 * DIA, ahora).get(Number(uid)) || 0;
+  // (lo de la cuenta, con su indice: no se recorre la semana de todos en cada pedido)
+  const R = reg();
+  let mio = 0;
+  for (const f of db.prepare(`SELECT origen, tipo, SUM(delta) AS s FROM puente_monedas_mov WHERE user_id = ? AND t >= ? AND delta > 0 GROUP BY origen, tipo`).all(Number(uid), ahora - 7 * DIA)) {
+    if (R.LUGARES.includes(f.origen) && !R.exento(f.tipo)) mio += f.s;
+  }
   const filas = db.prepare(`SELECT tipo, delta FROM puente_monedas_mov WHERE user_id = ? AND t >= ? AND origen != 'admin'`).all(Number(uid), ahora - 7 * DIA);
   let gastado = 0;
   for (const f of filas) { if (f.delta < 0) gastado += -f.delta; else if (esDevolucion(f.tipo)) gastado -= f.delta; }
