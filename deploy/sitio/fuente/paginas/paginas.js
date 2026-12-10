@@ -36,9 +36,10 @@ module.exports = {
     descripcion: 'El torneo de Pool de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
     imagen: 'https://circulovicioso.club/images/torneo-pool.jpg?v=1' },
   // La economia del club, en vivo y sin cuenta (economia-publica.js: /puente/api/economia/resumen): los numeros grandes y el
-  // semaforo; el panel completo esta en el chat (/puente/economia)
+  // semaforo; el panel completo esta en el chat (/puente/economia). La tarjeta (images/economia.jpg) esta solo en el servidor
   'economia.html': { fuente: 'economia.html', titulo: 'La economía del club - Círculo Vicioso Club', actual: null, canonica: '/economia', css: ['/css/paginas.css', '/css/economia.css'],
-    descripcion: 'Las CV Coins del club en vivo: cuántas hay, cuántas se crearon y se gastaron esta semana, y cómo está la economía.' },
+    descripcion: 'Las CV Coins del club en vivo: cuántas hay, cuántas se crearon y se gastaron esta semana, y cómo está la economía.',
+    imagen: 'https://circulovicioso.club/images/economia.jpg?v=1' },
   'borrar-cuenta.html': { fuente: 'borrar-cuenta.html', titulo: 'Borrar tu cuenta - Círculo Vicioso Club', actual: null, canonica: '/borrar-cuenta', css: ['/css/paginas.css'],
     descripcion: 'Cómo borrar tu cuenta de CV Chat, o solo algunos datos, y qué se borra.', imagen: `${CHAT}/puente/vista/web.jpg?p=borrar-cuenta` },
   'seguridad-infantil.html': { fuente: 'seguridad-infantil.html', titulo: 'Protección infantil - Círculo Vicioso Club', actual: null, canonica: '/seguridad-infantil', css: ['/css/paginas.css'],
