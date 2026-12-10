@@ -290,7 +290,7 @@ _fetchLinkPreviewsHaven(containerEl) {
       this._wireEmbedControls(wrapper, url);
       this._applyEmbedSpoiler(wrapper, link);
       const portada = wrapper.querySelector('.cv-yt-portada');
-      const reproducir = (e) => {
+      const reproducir = (e, arrancar = true) => {
         if (e) { e.preventDefault(); e.stopPropagation(); }
         if (!portada || portada.querySelector('iframe')) return;
         // referrerpolicy is set per-iframe on purpose. Haven's document-level
@@ -304,7 +304,7 @@ _fetchLinkPreviewsHaven(containerEl) {
         // enablejsapi lets the volume slider and the off-screen pause drive
         // the player (app-media-playback.js). (CV Chat: autoplay, porque ya se toco)
         const f = document.createElement('iframe');
-        f.src = `https://www.youtube.com/embed/${encodeURIComponent(ytVideoId)}?rel=0&enablejsapi=1&autoplay=1&origin=${encodeURIComponent(location.origin)}${ytStart ? `&start=${ytStart}` : ''}`;
+        f.src = `https://www.youtube.com/embed/${encodeURIComponent(ytVideoId)}?rel=0&enablejsapi=1${arrancar ? '&autoplay=1' : ''}&origin=${encodeURIComponent(location.origin)}${ytStart ? `&start=${ytStart}` : ''}`;
         f.width = '100%';
         f.height = '270';
         f.setAttribute('frameborder', '0');
@@ -318,8 +318,18 @@ _fetchLinkPreviewsHaven(containerEl) {
         this._wireYtVolume(wrapper);
       };
       if (portada) {
-        portada.addEventListener('click', reproducir);
+        portada.addEventListener('click', (e) => reproducir(e));
         portada.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') reproducir(e); });
+        // Los botones de arriba (volumen, repetir, seguir sonando, modo cine, pantalla completa) son del reproductor: si
+        // se tocan antes que la imagen, se pone el reproductor sin arrancar el video, como era antes, y el boton hace lo
+        // suyo (pointerdown y keydown llegan antes que el click que manejan app-media-playback.js y _wireYtVolume)
+        const cab = wrapper.querySelector('.lp-header');
+        const delReproductor = '.lp-volume, .media-loop, .media-keep, .media-theater-btn, .media-fullscreen-btn';
+        const antes = (e) => {
+          if (e.type === 'keydown' && !/^(Enter| |Arrow\w+|Home|End|PageUp|PageDown)$/.test(e.key)) return;
+          if (e.target && e.target.closest && e.target.closest(delReproductor)) reproducir(null, false);
+        };
+        if (cab) { cab.addEventListener('pointerdown', antes); cab.addEventListener('keydown', antes); }
       }
       msgContent.appendChild(wrapper);
       if (this._coupledToBottom) this._scrollToBottom(true);
