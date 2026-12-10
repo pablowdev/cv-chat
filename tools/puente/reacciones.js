@@ -287,4 +287,28 @@ async function onHavenReactions(payload, discordTargetFor) {
   }
 }
 
-module.exports = { setup, onDiscordReaction, onHavenReactions, expandReactions, refreshFromDiscord, reactorsOf, needsReview, emitReactions };
+// Las reacciones de un mensaje del historial, compactas, para las apps que las entienden (auth.cvReacciones; sockets.js
+// historial, y cv-cambio-rapido.js _cvReaccionesCompactas las vuelve a armar igual). Por tramos del mismo emoji y en el
+// mismo orden: [emoji, [user_id, username], ..., "username de Discord sin cuenta", ...]. Asi un historial de 80 mensajes
+// pasa de 262 a 140 KB (de 44 a 33 KB comprimido): la lista persona por persona repetia emoji, user_id y username en
+// cada una (10/12/2026). null si alguna no tiene una de las dos formas de siempre: ese mensaje va como esta
+function compactarReacciones(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const out = [];
+  let tramo = null;
+  for (const r of list) {
+    if (!r || typeof r !== 'object' || typeof r.emoji !== 'string') return null;
+    const k = Object.keys(r);
+    let e;
+    if (k.length === 3 && k[0] === 'emoji' && k[1] === 'user_id' && k[2] === 'username'
+      && Number.isInteger(r.user_id) && r.user_id > 0 && (typeof r.username === 'string' || r.username === null)) e = [r.user_id, r.username];
+    else if (k.length === 4 && k[0] === 'emoji' && k[1] === 'user_id' && k[2] === 'username' && k[3] === 'discord'
+      && r.discord === true && Number.isInteger(r.user_id) && r.user_id < 0 && typeof r.username === 'string') e = r.username;
+    else return null;
+    if (!tramo || tramo[0] !== r.emoji) { tramo = [r.emoji]; out.push(tramo); }
+    tramo.push(e);
+  }
+  return out;
+}
+
+module.exports = { setup, onDiscordReaction, onHavenReactions, expandReactions, refreshFromDiscord, reactorsOf, needsReview, emitReactions, compactarReacciones };

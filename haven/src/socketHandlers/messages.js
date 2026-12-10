@@ -561,7 +561,7 @@ module.exports = function register(socket, ctx) {
       lastReadMessageId,
       pinnedCount: db.prepare('SELECT COUNT(*) as cnt FROM pinned_messages WHERE channel_id = ? AND message_id > ?').get(channel.id, floor).cnt,
       ...(around ? { around } : {})
-    }, { pedido: data, inicio }));
+    }, { pedido: data, inicio, socket })); // (CV Chat: el socket, para las reacciones compactas de las apps que las entienden)
   });
 
   // ── Search messages (global FTS5 across the user's channels) ─────────────
@@ -3043,7 +3043,7 @@ module.exports = function register(socket, ctx) {
       ...(page ? { page: true, hasMore: !!page.hasMore, before, ...(alrededor ? { around, hasNewer: !!page.hasNewer } : {}),
         ...(after ? { after, hasNewer: !!page.hasNewer } : {}) } : {}),
       messages: enriched
-    }));
+    }, { socket })); // (CV Chat: el socket, para las reacciones compactas de las apps que las entienden)
   });
 
   // ── Send message to thread ──────────────────────────────

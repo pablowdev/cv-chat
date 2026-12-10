@@ -114,6 +114,21 @@ function historial(evento, payload, extra) {
   if (!payload.puentePrevias) {
     try { const p = previas.previasDe(payload.messages); if (p) payload = { ...payload, puentePrevias: p }; } catch (err) { warn('previas:', err.message); }
   }
+  // 5. Al final, para las apps que las entienden (app.js manda auth.cvReacciones; extra.socket): las reacciones compactas
+  // (reacciones.compactarReacciones), en cvr en vez de reactions. cv-cambio-rapido.js las vuelve a armar igual antes de
+  // que las vea el chat. Las demas, como siempre
+  const sk = extra && extra.socket;
+  if (sk && sk.handshake && sk.handshake.auth && sk.handshake.auth.cvReacciones === 1) {
+    try {
+      payload = { ...payload, messages: payload.messages.map((m) => {
+        if (!m || !Array.isArray(m.reactions) || !m.reactions.length) return m;
+        const cvr = reacciones.compactarReacciones(m.reactions);
+        if (!cvr) return m;
+        const { reactions, ...resto } = m; // eslint-disable-line no-unused-vars
+        return { ...resto, cvr };
+      }) };
+    } catch (err) { warn('reacciones compactas:', err.message); }
+  }
   return payload;
 }
 

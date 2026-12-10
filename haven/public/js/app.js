@@ -149,7 +149,7 @@ import './modules/cv-final.js?v=cv5171ee';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv0d5811';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
-import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvf5aabc';
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvc0204c';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915';
@@ -453,10 +453,13 @@ class HavenApp {
     // each other's connection.
     const tabId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
+    // CV Chat: las reacciones de los historiales compactas (cvReacciones; las vuelve a armar _cvReaccionesCompactas,
+    // cv-cambio-rapido.js, apenas se crea la conexion, antes de que llegue nada). Solo si esa parte esta
+    const cvReac = typeof this._cvReaccionesCompactas === 'function';
     this.socket = io({
       // presenceDeltas: this client merges member-list changes
       // (online-users-delta) instead of needing every list in full.
-      auth: { token: this.token, presenceDeltas: 1, tabId },
+      auth: { token: this.token, presenceDeltas: 1, tabId, ...(cvReac ? { cvReacciones: 1 } : {}) },
       // CV Chat: directo por WebSocket, sin empezar por HTTP y pasarse despues (al entrar, lo primero que llega, como la
       // lista de canales y los mensajes, iba por HTTP hasta terminar el cambio). Si el WebSocket no anda, prueba con HTTP
       // como antes (10/12/2026)
@@ -466,6 +469,7 @@ class HavenApp {
       reconnectionDelayMax: 10000,
       randomizationFactor: 0.4,
     });
+    if (cvReac) this._cvReaccionesCompactas();
     // CV Chat: lo primero que sale al conectar: los mensajes del canal con que se va a entrar (cv-cambio-rapido.js)
     this._cvPedirPrimero?.();
     this.voice = new VoiceManager(this.socket);

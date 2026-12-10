@@ -61,6 +61,50 @@ _cvPedirPrimero() {
   } catch { /* sin pedir de antemano */ }
 },
 
+// Las reacciones de los historiales llegan compactas (app.js manda auth.cvReacciones; tools/puente/sockets.js y
+// reacciones.compactarReacciones): en cvr, por tramos del mismo emoji y en el mismo orden, [emoji, [user_id, username],
+// ..., "username de Discord sin cuenta", ...]. Aca vuelven a ser las de siempre, en reactions ([{ emoji, user_id,
+// username }]; las de Discord sin cuenta con un numero inventado y discord: true, como las armaba el servidor), antes de
+// que las vea cualquier parte del chat: se envuelve onevent de la conexion recien creada, asi es lo primero que corre con
+// cada paquete (10/12/2026)
+_cvReaccionesCompactas() {
+  const s = this.socket;
+  if (!s || s.__cvReacciones || typeof s.onevent !== 'function') return;
+  s.__cvReacciones = true;
+  let falso = 0;
+  const armar = (cvr) => {
+    const out = [];
+    for (const tramo of cvr) {
+      if (!Array.isArray(tramo) || typeof tramo[0] !== 'string') continue;
+      const emoji = tramo[0];
+      for (let i = 1; i < tramo.length; i++) {
+        const e = tramo[i];
+        if (typeof e === 'string') out.push({ emoji, user_id: -(++falso), username: e, discord: true });
+        else if (Array.isArray(e)) out.push({ emoji, user_id: e[0], username: e[1] });
+      }
+    }
+    if (falso > 1e9) falso = 0;
+    return out;
+  };
+  const orig = s.onevent;
+  s.onevent = function (packet) {
+    try {
+      const d = packet && packet.data;
+      const p = d && (d[0] === 'message-history' || d[0] === 'thread-messages') && d[1];
+      if (p && Array.isArray(p.messages)) {
+        for (const m of p.messages) {
+          if (!m || !Array.isArray(m.cvr)) continue;
+          let r = [];
+          try { r = armar(m.cvr); } catch (err) { console.warn('[CV Chat] reacciones:', err); }
+          delete m.cvr;
+          m.reactions = r;
+        }
+      }
+    } catch (err) { console.warn('[CV Chat] reacciones compactas:', err); }
+    return orig.apply(this, arguments);
+  };
+},
+
 _setupCambioRapido() {
   if (typeof this.cvAl !== 'function') return;
   const dibujados = new Map(); // codigo -> { frag, en, fotos: Map<direccion, { w, h }>, firma }
