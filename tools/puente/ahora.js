@@ -34,8 +34,11 @@ function armarComun(db, io, warn) {
   const d = { conectados: 0, mensajesHoy: 0, partidas: 0, miembros: 0, foro: [], vis: [], mesas: [], porJuego: {}, juegos: [], mercado: [], wiki: [], chatPublico: null };
   try { d.vis = conectados(db, io); d.conectados = d.vis.length; } catch (err) { warn('ahora: conectados:', err.message); }
   try {
-    d.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM messages m JOIN channels c ON c.id = m.channel_id
-      WHERE m.created_at >= ? AND COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0 AND COALESCE(c.is_forum, 0) = 0`).get(desdeHoy()).n;
+    // Canal por canal, con el indice (idx_messages_channel: channel_id, created_at): menos de 1 ms. Hasta el 10/12/2026
+    // recorria todo el indice (1,67 millones de mensajes): ~110 ms con el chat trabado cada vez que se rearmaba esto
+    // (cada 20 segundos, con alguien en la portada, el foro o el chat). El CROSS JOIN deja a channels afuera. Da lo mismo
+    d.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM channels c CROSS JOIN messages m ON m.channel_id = c.id AND m.created_at >= ?
+      WHERE COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0 AND COALESCE(c.is_forum, 0) = 0`).get(desdeHoy()).n;
   } catch (err) { warn('ahora: mensajes:', err.message); }
   try { const m = require('./portada.js').mesas(db); d.partidas = m.jugando || 0; d.mesas = (m.abiertas || []).slice(0, 4); d.porJuego = m.porJuego || {}; } catch (err) { warn('ahora: mesas:', err.message); }
   try { d.foro = require('/app/src/foroWeb.js').recientes(db, 4); } catch (err) { warn('ahora: foro:', err.message); }

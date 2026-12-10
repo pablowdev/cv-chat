@@ -18,10 +18,12 @@ function setup(ctx) {
 
 const utc = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 function canalesVivos(ahora = Date.now()) {
-  const q = db.prepare(`SELECT c.code FROM messages m JOIN channels c ON c.id = m.channel_id
+  // (canal por canal, con el indice de channel_id y created_at: menos de 1 ms; hasta el 10/12/2026 recorria todos los
+  // mensajes, ~270 ms con el chat trabado. El CROSS JOIN deja a channels afuera. Da lo mismo)
+  const q = db.prepare(`SELECT c.code FROM channels c CROSS JOIN messages m ON m.channel_id = c.id AND m.created_at >= ?
     WHERE IFNULL(c.is_dm, 0) = 0 AND IFNULL(c.is_group, 0) = 0 AND IFNULL(c.is_self_dm, 0) = 0 AND IFNULL(c.read_only, 0) = 0
       AND IFNULL(c.is_forum, 0) = 0 AND IFNULL(c.text_enabled, 1) = 1
-      AND m.imported_from IS NULL AND IFNULL(m.is_webhook, 0) = 0 AND m.type = 'user' AND m.created_at >= ?
+      AND m.imported_from IS NULL AND IFNULL(m.is_webhook, 0) = 0 AND m.type = 'user'
     GROUP BY c.id ORDER BY COUNT(*) DESC, MAX(m.id) DESC LIMIT 8`);
   for (const ms of [3600e3, 24 * 3600e3]) {
     const r = q.all(utc(ahora - ms));

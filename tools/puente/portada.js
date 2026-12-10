@@ -100,8 +100,10 @@ async function armar(db, io, warn) {
   try {
     const ar = new Date(Date.now() - 3 * 3600e3);
     const desde = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()) + 3 * 3600e3).toISOString().replace('T', ' ').slice(0, 19);
-    datos.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM messages m JOIN channels c ON c.id = m.channel_id
-      WHERE m.created_at >= ? AND COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0`).get(desde).n;
+    // (canal por canal, con el indice: menos de 1 ms; hasta el 10/12/2026 recorria todos los mensajes, ~110 ms con el
+    // chat trabado. Como en club.js y ahora.js. Da lo mismo)
+    datos.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM channels c CROSS JOIN messages m ON m.channel_id = c.id AND m.created_at >= ?
+      WHERE COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0`).get(desde).n;
   } catch (err) { warn('portada: mensajes:', err.message); }
   // Las mesas
   try { const m = mesas(db); datos.partidas = m.jugando; datos.abiertas = m.abiertas; datos.porJuego = m.porJuego; } catch (err) { warn('portada: mesas:', err.message); }

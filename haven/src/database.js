@@ -320,6 +320,10 @@ function initDatabase() {
   // row when (started_at + burn_seconds) < now.
   addColumn('messages', 'burn_seconds', "INTEGER DEFAULT 0");
   addColumn('messages', 'burning_started_at', "DATETIME DEFAULT NULL");
+  // CV Chat: the sweep runs every 10 s (socketHandlers/messages.js) and looks only at messages that are burning. With
+  // no index it scanned every message: ~175 ms with the whole chat stalled, every 10 s, to find none (10/12/2026). This
+  // partial index holds only those messages (almost always none), so the sweep is instant. Same results
+  db.exec("CREATE INDEX IF NOT EXISTS idx_messages_burning ON messages(burning_started_at) WHERE burn_seconds > 0 AND burning_started_at IS NOT NULL");
 
   // ── Migration: break_chain flag on messages (#5393) ────
   // 1 = this message must not visually compact with the previous one

@@ -56,8 +56,11 @@ function armar(db, io, warn) {
     d.fotos = vis.slice(0, 60).map(u => ({ nombre: u.n, foto: u.avatar || null }));
   } catch (err) { warn('club: conectados:', err.message); }
   try {
-    d.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM messages m JOIN channels c ON c.id = m.channel_id
-      WHERE m.created_at >= ? AND COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0`).get(desde).n;
+    // Canal por canal, con el indice (idx_messages_channel: channel_id, created_at): menos de 1 ms. Hasta el 10/12/2026
+    // la consulta recorria todo el indice (1,67 millones de mensajes): ~110 ms con el chat trabado, para todos, cada vez
+    // que se rearmaba esto (cada 30 segundos con alguien entrando). El CROSS JOIN deja a channels afuera. Da lo mismo
+    d.mensajesHoy = db.prepare(`SELECT COUNT(*) n FROM channels c CROSS JOIN messages m ON m.channel_id = c.id AND m.created_at >= ?
+      WHERE COALESCE(c.is_dm, 0) = 0 AND COALESCE(c.is_group, 0) = 0`).get(desde).n;
   } catch (err) { warn('club: mensajes:', err.message); }
   try { d.cuentas = cuentas(db); } catch (err) { warn('club: cuentas:', err.message); }
   d.discord = enDiscord(db);
