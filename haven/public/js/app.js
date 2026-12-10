@@ -4,7 +4,7 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv3';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv7e90e0';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179';
@@ -149,7 +149,7 @@ import './modules/cv-final.js?v=cv5171ee';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv0d5811';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
-import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvcca61c';
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvf97bc6';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915';
@@ -579,6 +579,8 @@ class HavenApp {
     this._setupHeldUploadNotes();
     this._setupSettingsPages();
 
+    // CV Chat: salen apenas se conecta; la primera conexion ya no los vuelve a pedir (app-socket.js, 'connect')
+    this._inicioPidio = !this.socket.connected;
     this.socket.emit('get-channels');
     this.socket.emit('get-server-settings');
     this.socket.emit('get-preferences');

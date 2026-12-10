@@ -170,7 +170,9 @@ function locale(file) {
   // En español, con el vos de aca (voseo.js); si algo falla, quedan los de Haven
   if (path.basename(file) === 'es.json') { try { textos = require('./voseo.js').aplicar(textos); } catch (e) { console.warn('[puente] voseo:', e.message); } }
   const body = Buffer.from(JSON.stringify(textos), 'utf8');
-  localeCache.set(file, { mtime: st.mtimeMs, name: title(), body });
+  // (la huella, para que el navegador pregunte "¿cambio?" y reciba un 304 en vez de bajarlos enteros cada vez)
+  const etag = '"' + require('crypto').createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"';
+  localeCache.set(file, { mtime: st.mtimeMs, name: title(), body, etag });
   return body;
 }
 
@@ -185,7 +187,15 @@ function handle(db, req, res) {
     if (!fs.existsSync(file)) return false;
     let body;
     try { body = locale(file); } catch { return false; } // si algo falla, el de Haven tal cual
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-cache' });
+    // Con su huella (ETag): al abrir la app el navegador pregunta si cambiaron y, si no, recibe un 304 sin los textos
+    // (antes bajaba los dos idiomas enteros cada vez, ~550 KB, y la conexion del chat los esperaba)
+    const etag = (localeCache.get(file) || {}).etag;
+    if (etag && String(req.headers['if-none-match'] || '').split(/\s*,\s*/).some(t => t.replace(/^W\//, '') === etag)) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+      res.end();
+      return true;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-cache', ...(etag ? { ETag: etag } : {}) });
     res.end(req.method === 'HEAD' ? undefined : body);
     return true;
   }

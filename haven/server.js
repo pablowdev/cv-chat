@@ -3051,6 +3051,11 @@ const io = new Server(server, {
   // CV Chat: lo que se manda a una sala pasa por lo de CV Chat antes de salir (la copia a Discord, la campana...:
   // src/cvchat.js, Difusion)
   adapter: require('./src/cvchat').Difusion,
+  // CV Chat: lo grande va comprimido (el historial de un canal pesaba ~260 KB, la mitad las reacciones de Discord
+  // persona por persona, que se repiten mucho; la lista de canales ~66 KB). Al entrar a la app con poca señal eso eran
+  // segundos (10/12/2026). Lo chico (los mensajes en vivo, menos de 2 KB) sale como siempre, sin comprimir. Sin
+  // guardar el contexto entre mensajes: menos memoria por conexion
+  perMessageDeflate: { threshold: 2048, zlibDeflateOptions: { level: 3 }, serverNoContextTakeover: true, clientNoContextTakeover: true },
 });
 
 // Initialize

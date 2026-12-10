@@ -371,8 +371,14 @@ _listenSession() {
     this.socket.emit('visibility-change', { visible: !document.hidden });
     this.socket.emit('reply-ping', { on: this._replyPingOn?.() !== false });
     this.voice?.deferChannelGone?.(6000);
-    this.socket.emit('get-channels');
-    this.socket.emit('get-server-settings');
+    // CV Chat: en la primera conexion la lista de canales y los ajustes del servidor ya van en camino (los pidio el
+    // arranque, app.js, y salen apenas se conecta). Pedirlos de nuevo hacia que el servidor armara la lista dos veces y
+    // la app la dibujara dos veces al entrar (10/12/2026). En las reconexiones se piden como siempre
+    if (this._inicioPidio) this._inicioPidio = false;
+    else {
+      this.socket.emit('get-channels');
+      this.socket.emit('get-server-settings');
+    }
     // Your own theme, effects and other synced settings. Startup asks once;
     // when that first connection drops before the answer arrives (a server
     // still starting after a reboot), the app ran on defaults until a reload

@@ -142,9 +142,15 @@ _setupCambioRapido() {
 
   // Al abrir la app: los de actividad mas reciente
   let abiertos = false;
+  const empezo = Date.now();
   const alAbrir = () => {
     if (abiertos) return;
     if (!this.socket || !this.socket.connected || !(this.channels || []).length) { setTimeout(alAbrir, 1000); return; }
+    // (primero el canal que se ve: mientras no estan dibujados sus mensajes, pedir otros compite con el, en un celular
+    // con poca señal sobre todo; 10/12/2026. Un foro se dibuja como lista de temas. Como mucho se espera 20 segundos)
+    const ch = (this.channels || []).find((c) => c.code === this.currentChannel);
+    const visto = !this.currentChannel || (ch && ch.is_forum) || !!document.querySelector('#messages [data-msg-id]');
+    if (!visto && Date.now() - empezo < 20000) { setTimeout(alAbrir, 500); return; }
     abiertos = true;
     setTimeout(() => {
       const lista = (this.channels || []).filter((c) => sePide(c.code)).sort((a, b) => (b.latestMessageId || 0) - (a.latestMessageId || 0)).slice(0, AL_ABRIR);
