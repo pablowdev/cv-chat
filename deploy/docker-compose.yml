@@ -25,8 +25,7 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - FORCE_HTTP=true
-    # Tambien en la red del lector del foro (/opt/foro): solo le llega al lector, no al foro
-    networks: [default, foro-lector]
+    networks: [default]
     restart: unless-stopped
     # Registros: hasta 10 archivos de 100 MB (1 GB) por programa; recien ahi se borran los mas viejos
     logging:
@@ -48,7 +47,9 @@ services:
       - ./caddy-config:/config
     depends_on:
       - haven
-    # Tambien en la red del foro (/opt/foro), para llegarle a foro-web
+    # Tambien en la red foro-frente, para llegarle a la web (sitio-web, /opt/sitio). El nombre es de cuando era la red del
+    # foro viejo (vBulletin, borrado del servidor el 10/12/2026); la red quedo creada aparte (si faltara: docker network
+    # create foro-frente)
     networks: [default, foro-frente]
     restart: unless-stopped
     # Registros: hasta 10 archivos de 100 MB (1 GB) por programa; recien ahi se borran los mas viejos
@@ -81,6 +82,4 @@ services:
 
 networks:
   foro-frente:
-    external: true
-  foro-lector:
     external: true
