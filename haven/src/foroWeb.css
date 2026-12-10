@@ -151,6 +151,15 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .texto a.cita { color: inherit; text-decoration: none; }
 @media (hover: hover) { .texto a.cita:hover { color: inherit; text-decoration: none; } }
 .art-texto .cita-texto { font-size: 16px; }
+/* La cita del mensaje al que responde una respuesta ("Responder" en una respuesta; 10/12/2026): la misma cita, mas
+   chica, arriba del texto, con dos renglones del mensaje */
+.cita.cita-r { margin: 7px 0 8px; padding: 8px 12px 9px; border-radius: 12px; border-left-width: 3px; }
+.cita-r .cita-cab { gap: 4px 6px; }
+.cita-r .cita-cab b { font-size: 13.5px; }
+.cita-r .cita-av { width: 18px; height: 18px; }
+.cita-r .cita-av.letra { font-size: 9px; }
+.cita-r .cita-texto { display: -webkit-box; margin-top: 4px; color: var(--texto-2); font-size: 14px; line-height: 1.4; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cita-r.cita-cerrada .cita-texto { display: block; margin-top: 0; color: var(--apagado); font-style: italic; }
 .acciones { display: flex; align-items: center; gap: 2px; margin-top: 8px; color: var(--apagado); }
 .acc { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 0; border-radius: 999px; background: transparent; font-size: 14px; font-weight: 600; color: var(--apagado); cursor: pointer; }
 .acc svg { width: 19px; height: 19px; }

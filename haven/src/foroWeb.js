@@ -592,10 +592,34 @@ function temaDe(db, id) {
 
 function respuestasDe(db, temaId, pagina) {
   const total = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(temaId).n;
-  const filas = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
+  const filas = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, m.reply_to, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at, m.id LIMIT ? OFFSET ?`)
     .all(temaId, RESPUESTAS_POR_PAGINA, (pagina - 1) * RESPUESTAS_POR_PAGINA);
   return { total, filas };
+}
+
+// A quien le responde cada respuesta de una pagina ("Responder" en una respuesta: reply_to), para la cita de arriba de
+// su texto (el dueño, 10/12/2026: "debería verse una cita de ese mensaje para que se entienda que le estoy
+// respondiendo"): el autor, el principio del texto y la pagina del tema donde esta. No va si responde al tema mismo
+// (es una respuesta comun) ni si el mensaje es de otro tema; si ya no esta o no se muestra, va cerrada (sin el texto)
+function citasDe(db, temaId, filas) {
+  const out = new Map();
+  const ids = [...new Set(filas.map((r) => r.reply_to).filter((x) => Number.isInteger(x) && x > 0 && x !== temaId))];
+  if (!ids.length) return out;
+  const enPagina = new Set(filas.map((r) => r.id));
+  const citadas = new Map(db.prepare(`SELECT m.id, m.thread_id, m.content, m.created_at, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario,
+      (COALESCE(m.nsfw, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND COALESCE(m.is_archived, 0) = 0) AS visible
+    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((q) => [q.id, q]));
+  const antes = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ? AND (created_at < ? OR (created_at = ? AND id < ?))');
+  for (const id of ids) {
+    const q = citadas.get(id);
+    if (q && q.thread_id !== temaId) continue;
+    if (!q || !q.visible) { out.set(id, { cerrada: true }); continue; }
+    // (la pagina: 0 si esta en esta misma)
+    const pagina = enPagina.has(id) ? 0 : Math.floor(antes.get(temaId, q.created_at, q.created_at, id).n / RESPUESTAS_POR_PAGINA) + 1;
+    out.set(id, { id, autor: q.autor, avatar: q.avatar, pagina, texto: resumen(q.content, 220) || (fotosDe(q.content).length ? '📷 Foto' : '') });
+  }
+  return out;
 }
 
 function respuestaDe(db, temaId, respId) {
@@ -1314,11 +1338,23 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   const editadoHtml = (v, antes = '') => (v ? `<span class="editado" title="Última edición: ${esc(fechaHora(v))}">${antes}${esc(editado(v))}</span>` : '');
   const autores = new Map(filas.map((r) => [r.id, r.autor]));
   function rAutor(id) { return autores.get(id) || ''; }
+  // La cita del mensaje al que responde (si responde a otra respuesta): tocandola se va a ese mensaje, marcado
+  const citas = citasDe(db, t.id, filas);
+  const citaHtml = (r) => {
+    const c = r.reply_to ? citas.get(r.reply_to) : null;
+    if (!c) return '';
+    if (c.cerrada) return '<div class="cita cita-r cita-cerrada"><span class="cita-texto">Respondía a un mensaje que ya no se ve</span></div>';
+    const href = c.pagina ? `${dir}${c.pagina > 1 ? `?pagina=${c.pagina}` : ''}#r${c.id}` : `#r${c.id}`;
+    return `<a class="cita cita-r" href="${esc(href)}">
+        <span class="cita-cab"><span>Respondiendo a</span>${avatarHtml(c.avatar, c.autor, s, 'cita-av')}<b>${esc(c.autor)}</b></span>
+        ${c.texto ? `<span class="cita-texto">${esc(c.texto)}</span>` : ''}
+      </a>`;
+  };
   const respuesta = (r) => `<article class="resp" id="r${r.id}" data-msg="${r.id}">
     ${quienEnlace(r, avatarHtml(r.avatar, r.autor, s))}
     <div class="resp-c">
       <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? `<span class="h">· ${editadoHtml(r.edited_at)}</span>` : ''}</div>
-      <div class="resp-t texto">${textoHtml(r.content, s)}</div>
+      ${citaHtml(r)}<div class="resp-t texto">${textoHtml(r.content, s)}</div>
       ${reaccionesHtml(r)}
     </div>
   </article>`;
