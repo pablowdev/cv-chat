@@ -714,6 +714,11 @@ async function handle(req, res) {
         : appName().replace(/[\\'"`\r\n<>]/g, ''); // va dentro de un string de JS
       body = body.toString('utf8').replace(/__PUENTE_APP__/g, app);
     }
+    // El panel de la economia al compartir su enlace (WhatsApp, X, Telegram): su titulo, su texto y su tarjeta
+    if (file === 'economia.html') {
+      body = tarjetaEconomia(body.toString('utf8'));
+      const quien = lectorDe(req); if (quien) log(`tarjeta: ${quien} leyo ${String(req.url || '').slice(0, 120)}`);
+    }
     // La pagina de descargas: la app de Android, en prueba (los pasos de /tester) o ya publicada en Google Play
     // (tester-play.js: cambia sola el dia que sale; las .html se arman en cada pedido)
     if (file === 'descargar.html') {
@@ -815,10 +820,10 @@ async function handle(req, res) {
     return send(res, 200, 'font/woff2', buf, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
   }
 
-  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, y foro.jpg, la del foro), propias
-  // de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
+  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, foro.jpg, la del foro, y
+  // economia.jpg, la del panel de la economia), propias de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
   const tapa = req.method === 'GET' && /^\/puente\/tapas\/([a-z0-9-]{2,24})\.jpg$/.exec(p);
-  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || tapa[1] === 'foro' || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
+  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || tapa[1] === 'foro' || tapa[1] === 'economia' || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
     const file = path.join(STATIC, 'tapas', tapa[1] + '.jpg');
     const quien = lectorDe(req);
     if (!fs.existsSync(file)) { if (quien) warn(`tarjeta: ${quien} pidio ${p} y no esta`); return send(res, 404, 'text/plain; charset=utf-8', 'Sin imagen'); }
@@ -1739,6 +1744,25 @@ function enlaceBiblioteca() {
   const n = registro().lista().filter((j) => registro().tapaDe(j) && !j.tarjeta.aparte).map((j) => j.nombre);
   return { nombre: 'Juegos', desc: (n.length ? yNombres(n) + ' para jugar' : 'Juegos para jugar') + ' con la gente del chat.', tapa: 'juegos', param: null };
 }
+// El panel de la economia (/puente/economia, economia.html): la tarjeta apaisada es tapas/economia.jpg (1200x630, propia
+// de cada servidor, la misma de la pagina de la economia de la web); si no esta, el enlace va con titulo y texto, sin imagen
+function tarjetaEconomia(html) {
+  if (html.includes('property="og:title"')) return html;
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const row = db.prepare("SELECT value FROM server_settings WHERE key = 'server_name'").get();
+  const title = `La economía del club · ${appName()}`;
+  const desc = 'Las CV Coins de todas las cuentas juntas, en vivo: cuántas hay, de dónde salen, en qué se gastan y cómo se reparten.';
+  const image = fs.existsSync(path.join(STATIC, 'tapas', 'economia.jpg')) ? (publicUrl || '') + '/puente/tapas/economia.jpg?v=' + versionTapa('economia') : '';
+  const tags = `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}">` +
+    `<meta property="og:site_name" content="${esc(String((row && row.value) || '').trim() || appName())}"><meta property="og:description" content="${esc(desc)}">` +
+    `<meta name="description" content="${esc(desc)}">` +
+    (image ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` +
+      `<meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="${esc(title)}">` : '') +
+    `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">` +
+    (image ? `<meta name="twitter:image" content="${esc(image)}"><meta name="twitter:image:alt" content="${esc(title)}">` : '');
+  return html.replace('</head>', tags + '</head>');
+}
+
 function shareTags(html, url) {
   if (!process.env.PUENTE_TITULO || html.includes('property="og:title"')) return html;
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
