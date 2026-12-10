@@ -160,11 +160,29 @@ cvTemprano('menu-lateral-celu', function () {
     window.puenteAlServidor = () => { showDms(false); goTo(false); };
     followChannels(showDms);
 
-    // Mensajes directos sin leer: el numero tambien en el boton de la columna
+    // El sobre de los mensajes directos arriba del menu del celular, entre las monedas y la campanita, como en la barra de
+    // la PC: la columna de la izquierda ya no se ve (el dueño, 10/12/2026, la opcion A). Sus dos botones quedan escondidos
+    // porque otras partes los tocan para abrir los mensajes (.puente-rail-dm) o volver a los canales (.puente-rail-server)
+    const brand = sb.querySelector('.sidebar-header .brand');
+    let sobreBadge = null;
+    if (brand && !brand.querySelector('.puente-celu-dm')) {
+      const sobre = el('button', 'puente-celu-dm');
+      sobre.type = 'button';
+      sobre.title = 'Mensajes directos';
+      sobre.setAttribute('aria-label', 'Mensajes directos');
+      sobre.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>';
+      sobreBadge = el('span', 'puente-celu-dm-n');
+      sobreBadge.style.display = 'none';
+      sobre.appendChild(sobreBadge);
+      sobre.addEventListener('click', (e) => { e.stopPropagation(); showDms(true); });
+      brand.appendChild(sobre);
+    }
+
+    // Mensajes directos sin leer: el numero tambien en el sobre
     const src = document.getElementById('dm-unread-badge');
     const sync = () => {
       const n = src && src.style.display !== 'none' ? src.textContent.trim() : '';
-      for (const b of [dmBadge, pcBadge]) {
+      for (const b of [dmBadge, pcBadge, sobreBadge]) {
         if (!b) continue;
         b.textContent = n;
         b.style.display = n && n !== '0' ? '' : 'none';

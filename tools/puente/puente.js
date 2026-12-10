@@ -169,8 +169,6 @@ function start(deps) {
   require('./informe.js').setup({ db, log, warn, publicUrl });
   require('./actividad.js').setup({ db, io, log, warn });
   require('./guardados.js').setup({ db, io, log, warn });
-  // Los atajos de cada persona en la columna de la izquierda (atajos.js)
-  require('./atajos.js').setup({ db, io, log, warn });
   // Agregar emojis y pegatinas al club con CV Coins (agregar.js; reemplaza a las propuestas y a las pegatinas propias)
   try { require('./agregar.js').setup({ db, io, log, warn }); } catch (err) { warn('agregar:', err.message); }
   // Anuncios como "CV Chat" (el bot del club), solo desde adentro del servidor (anuncio.js)

@@ -1601,11 +1601,6 @@ async function handle(req, res) {
     const r = await campana.handle(req, res, p, u, { sessionUser, json, readJson, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin });
     if (r !== false) return;
   }
-  // Los atajos de la columna de la izquierda (atajos.js)
-  if (p === '/puente/api/atajos') {
-    const r = await require('./atajos.js').handle(req, res, p, u, { sessionUser, json, readJson });
-    if (r !== false) return;
-  }
   // Un anuncio como "CV Chat" en un canal: solo desde adentro del servidor (anuncio.js)
   if (p === '/puente/interno/anuncio') {
     const r = await require('./anuncio.js').handle(req, res, p, u, { json, readJson });

@@ -35,7 +35,6 @@ cvTemprano('atras-celu', function () {
     [() => !!(window.cvBarra && typeof window.cvBarra.abierto === 'function' && window.cvBarra.abierto()), () => window.cvBarra.atras()],
     conBoton('#puente-denunciar', '.puente-den-no'), // denunciar un mensaje
     conBoton('#puente-ver-reacciones', '.puente-vr-close'), // las reacciones de un mensaje (la ventana grande)
-    conBoton('.puente-at-fondo', '.puente-at-x'), // elegir los atajos de la columna
     [() => document.querySelector('.pop-fondo'), () => document.querySelector('.pop-fondo').click()], // mandar mi opinion (tocar el fondo la cierra)
     conBoton('#puente-campana-panel', '.pc-cerrar'), // la campanita
     conBoton('.puente-monedas-panel', '.pc-cerrar'), // tus CV Coins
