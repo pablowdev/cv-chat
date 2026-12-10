@@ -157,9 +157,12 @@ module.exports = function createChannelLists({ db, userHasPermission, roleGateAl
       const latestMap = {};
       const unknown = shared ? channelIds.filter(id => !shared.latest.has(id)) : channelIds;
       if (unknown.length) {
-        const latestRows = db.prepare(
-          `SELECT channel_id, MAX(id) as latest_id FROM messages WHERE channel_id IN (${unknown.map(() => '?').join(',')}) AND thread_id IS NULL GROUP BY channel_id`
-        ).all(...unknown);
+        // CV Chat: canal por canal, con el indice (idx_messages_channel_top: channel_id, id WHERE thread_id IS NULL) del
+        // mas nuevo para atras: menos de 1 ms para todos. El MAX(id) ... GROUP BY de antes recorria todos los mensajes de
+        // cada canal: ~105 ms en cada lista de canales, al entrar a la app (10/12/2026). Da lo mismo
+        const lastOf = db.prepare('SELECT id FROM messages WHERE channel_id = ? AND thread_id IS NULL ORDER BY id DESC LIMIT 1');
+        const latestRows = [];
+        for (const id of unknown) { const r = lastOf.get(id); if (r) latestRows.push({ channel_id: id, latest_id: r.id }); }
         if (shared) unknown.forEach(id => shared.latest.set(id, 0));
         latestRows.forEach(r => { latestMap[r.channel_id] = r.latest_id; if (shared) shared.latest.set(r.channel_id, r.latest_id); });
       }

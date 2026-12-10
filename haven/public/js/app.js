@@ -47,7 +47,7 @@ import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cvaf
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
 import MessageMethods  from './modules/app-messages.js?v=4.29.95-cvccbdc3';
-import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.119316266.44298397';
+import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.119316266.44298397.142893748';
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
 import UnthreadMethods from './modules/app-unthread.js?v=4.29.40';
@@ -127,7 +127,7 @@ import './modules/cv-menu-celu.js?v=cv4da78d';
 import './modules/cv-perfiles.js?v=cv6459a2';
 import './modules/cv-pc-edicion.js?v=cv557637';
 import './modules/cv-varios-1.js?v=cv1';
-import './modules/cv-entrada.js?v=cv39e4b3';
+import './modules/cv-entrada.js?v=cv083339';
 import './modules/cv-pc-mensajes.js?v=cv4e10e8';
 import './modules/cv-medallas.js?v=cv0a8459';
 import './modules/cv-canal-celu.js?v=cv6c12df';
@@ -149,7 +149,7 @@ import './modules/cv-final.js?v=cv5171ee';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv0d5811';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
-import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvf97bc6';
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvf5aabc';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915';
@@ -457,10 +457,17 @@ class HavenApp {
       // presenceDeltas: this client merges member-list changes
       // (online-users-delta) instead of needing every list in full.
       auth: { token: this.token, presenceDeltas: 1, tabId },
+      // CV Chat: directo por WebSocket, sin empezar por HTTP y pasarse despues (al entrar, lo primero que llega, como la
+      // lista de canales y los mensajes, iba por HTTP hasta terminar el cambio). Si el WebSocket no anda, prueba con HTTP
+      // como antes (10/12/2026)
+      transports: ['websocket', 'polling'],
+      tryAllTransports: true,
       reconnectionDelay: 1500,
       reconnectionDelayMax: 10000,
       randomizationFactor: 0.4,
     });
+    // CV Chat: lo primero que sale al conectar: los mensajes del canal con que se va a entrar (cv-cambio-rapido.js)
+    this._cvPedirPrimero?.();
     this.voice = new VoiceManager(this.socket);
     // Every call setting is read and changed through this (see call-settings.js).
     this.callSettings = createCallSettings({ getVoice: () => this.voice });

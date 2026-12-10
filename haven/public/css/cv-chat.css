@@ -2988,6 +2988,13 @@ html body .message-content .link-preview .link-preview-gallery-img { border-radi
 html body .message-content .link-preview .lp-stats { margin-top: 0.75rem; font-size: 0.8125rem; color: var(--cv-texto-b5bac1); }
 html body .message-content .link-preview--yt .link-preview-yt { max-width: 100% !important; margin-top: 1rem; border-radius: 0.25rem; overflow: hidden; }
 html body .message-content .link-preview--yt .link-preview-yt iframe { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; }
+/* La imagen del video con el boton de play hasta que se toca (app-link-previews.js; como .pe-video de las de Discord):
+   el reproductor de YouTube se carga recien ahi (10/12/2026) */
+html body .link-preview--yt .link-preview-yt.cv-yt-portada { position: relative; aspect-ratio: 16 / 9; background: var(--cv-fondo-000000); cursor: pointer; }
+html body .link-preview--yt .cv-yt-portada > .cv-yt-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+html body .link-preview--yt .cv-yt-portada > .cv-yt-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--cv-fondo-000000-60); color: var(--cv-texto-ffffff); pointer-events: none; }
+@media (hover: hover) { html body .link-preview--yt .cv-yt-portada:hover > .cv-yt-play { background: var(--cv-fondo-000000-80); } }
+html body .link-preview--yt .cv-yt-portada:focus-visible { outline: 2px solid var(--cv-borde-5865f2); outline-offset: 2px; }
 /* Modo cine (el boton de los videos desde Haven 4.31): el reproductor del ancho del chat y no mas alto que la ventana,
    como en Haven. Con los topes de arriba (27rem y 25rem) el boton no hacia nada (1/12/2026). */
 html body .message-content .link-preview.media-theater { max-width: none; }

@@ -45,11 +45,28 @@ function firmaDe(messages, lastRead) {
 
 export default {
 
+// Al abrir la app, los mensajes del canal con que se va a entrar: el ultimo que se vio, si era un canal comun (cv-ventana.js
+// lo abre; un mensaje directo o un foro no se piden de antemano). Lo llama app.js apenas crea la conexion, asi es lo
+// primero que sale al conectar, sin esperar la lista de canales; lo recibe _setupCambioRapido (el dueño, 10/12/2026:
+// "quiero que sea más rápido")
+_cvPedirPrimero() {
+  try {
+    if (window.__cvCambioRapidoApagado || this.currentChannel || !this.socket) return;
+    const q = new URLSearchParams(location.search);
+    if (q.get('channel') || q.get('invite')) return;
+    const ultimo = localStorage.getItem('puente_ultimo_canal');
+    if (!ultimo || ultimo !== localStorage.getItem('puente_ultimo_canal_comun') || !/^[\w-]{4,40}$/.test(ultimo)) return;
+    this.socket.emit('get-messages', { code: ultimo });
+    this._cvPrimero = { code: ultimo, en: Date.now() };
+  } catch { /* sin pedir de antemano */ }
+},
+
 _setupCambioRapido() {
   if (typeof this.cvAl !== 'function') return;
   const dibujados = new Map(); // codigo -> { frag, en, fotos: Map<direccion, { w, h }>, firma }
   const datos = new Map();     // codigo -> { messages, lastRead, en, firma, sucio }
   const pidiendo = new Map();  // codigo -> cuando se pidio
+  if (this._cvPrimero) pidiendo.set(this._cvPrimero.code, this._cvPrimero.en); // (lo pedido al crear la conexion, arriba)
   const cola = [];
   const precargadas = new Set(); // direcciones de fotos ya traidas (completas)
   const caja = () => document.getElementById('messages');
@@ -124,14 +141,20 @@ _setupCambioRapido() {
     }
   };
 
+  // Lo pedido al conectar (el canal con que se entra), si llego antes que la lista de canales: se guarda al abrirlo
+  let temprano = null;
   const enganchar = () => {
     if (!this.socket || typeof this.socket.on !== 'function') { setTimeout(enganchar, 500); return; }
     // Los historiales pedidos de antemano (Haven los ignora: no son del canal abierto)
     this.socket.on('message-history', (d) => {
       if (!d || !d.channelCode || !pidiendo.has(d.channelCode)) return;
       pidiendo.delete(d.channelCode);
+      if (!(this.channels || []).length) { temprano = { code: d.channelCode, messages: d.messages, lastRead: d.lastReadMessageId, previas: d.puentePrevias }; return; }
       guardarDatos(d.channelCode, d.messages, d.lastReadMessageId, d.puentePrevias);
     });
+    // (lo pedido al crear la conexion, _cvPedirPrimero, llega antes que la lista de canales: queda en "temprano" y al abrir
+    // ese canal se dibujan enseguida los ultimos, 'cambio:pedido'; lo que pide Haven despues, si es lo mismo, no se vuelve
+    // a dibujar)
     // Algo nuevo en un canal guardado: lo guardado sirve igual para dibujar enseguida, pero se vuelve a pedir
     for (const ev of ['new-message', 'message-edited', 'message-deleted', 'reactions-updated', 'message-pinned', 'message-unpinned',
       'messages-moved', 'messages-purged', 'channel-messages-cleared', 'messages-threaded', 'messages-unthreaded']) {
@@ -231,8 +254,14 @@ _setupCambioRapido() {
     }
     this._cvVisible = null;
   });
+  // El ultimo canal comun que se abrio (para pedirlo al conectar la proxima vez, arriba: un mensaje directo o un foro no
+  // se piden de antemano)
+  this.cvAl('antes-de-cambiar', (code) => {
+    try { if (code && sePide(code)) localStorage.setItem('puente_ultimo_canal_comun', String(code)); } catch { /* sin almacenamiento */ }
+  });
   // Haven ya vacio la lista y pidio el canal: lo dibujado de este canal, o si no lo pedido de antemano, enseguida
   this.cvAl('cambio:pedido', (code, box) => {
+    if (temprano) { const x = temprano; temprano = null; if (x.code === code) guardarDatos(x.code, x.messages, x.lastRead, x.previas); }
     if (apagado()) return;
     if (this.currentChannel === code && box && !box.firstChild) {
       const g = dibujados.get(code);

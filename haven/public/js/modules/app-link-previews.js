@@ -279,8 +279,20 @@ _fetchLinkPreviewsHaven(containerEl) {
       wrapper.className = 'link-preview link-preview--yt' + (ytCollapsed ? ' lp-collapsed' : '');
       wrapper.dataset.url = url;
       wrapper.style.setProperty('--lp-accent', '#ff0000');
+      // CV Chat: primero la imagen del video con el boton de play; el reproductor de YouTube (pesado, con todos sus
+      // scripts) recien al tocarla, como en las tarjetas de Discord (cv-imagenes.js). Antes se cargaba un reproductor por
+      // cada video a la vista apenas se abria la app (el dueño, 10/12/2026). La imagen va por el proxy, como las demas
       wrapper.innerHTML =
         this._embedHeaderHtml('YouTube', ytCollapsed, this._ytVolumeHtml(), this._mediaViewHtml()) +
+        `<div class="lp-content"><div class="link-preview-yt cv-yt-portada" role="button" tabindex="0" title="Reproducir" aria-label="Reproducir el video">` +
+        `<img class="cv-yt-img" ${this._imgSrcAttr(`https://i.ytimg.com/vi/${encodeURIComponent(ytVideoId)}/hqdefault.jpg`)} alt="" loading="lazy" decoding="async">` +
+        `<span class="cv-yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg></span></div></div>`;
+      this._wireEmbedControls(wrapper, url);
+      this._applyEmbedSpoiler(wrapper, link);
+      const portada = wrapper.querySelector('.cv-yt-portada');
+      const reproducir = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (!portada || portada.querySelector('iframe')) return;
         // referrerpolicy is set per-iframe on purpose. Haven's document-level
         // Referrer-Policy has defaulted to same-origin since 3.41.0, which
         // sends NOTHING cross-origin. YouTube's embed player treats a missing
@@ -290,11 +302,25 @@ _fetchLinkPreviewsHaven(containerEl) {
         // and still keeps invite codes out of the referrer, since those live
         // in the query string. That was the whole reason for same-origin.
         // enablejsapi lets the volume slider and the off-screen pause drive
-        // the player (app-media-playback.js).
-        `<div class="lp-content"><div class="link-preview-yt"><iframe src="https://www.youtube.com/embed/${this._escapeHtml(ytVideoId)}?rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${ytStart ? `&start=${ytStart}` : ''}" width="100%" height="270" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`;
-      this._wireEmbedControls(wrapper, url);
-      this._wireYtVolume(wrapper);
-      this._applyEmbedSpoiler(wrapper, link);
+        // the player (app-media-playback.js). (CV Chat: autoplay, porque ya se toco)
+        const f = document.createElement('iframe');
+        f.src = `https://www.youtube.com/embed/${encodeURIComponent(ytVideoId)}?rel=0&enablejsapi=1&autoplay=1&origin=${encodeURIComponent(location.origin)}${ytStart ? `&start=${ytStart}` : ''}`;
+        f.width = '100%';
+        f.height = '270';
+        f.setAttribute('frameborder', '0');
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+        f.allowFullscreen = true;
+        portada.classList.remove('cv-yt-portada');
+        for (const a of ['role', 'tabindex', 'title', 'aria-label']) portada.removeAttribute(a);
+        portada.replaceChildren(f);
+        // (el volumen y la pausa fuera de la vista andan con el reproductor: recien ahora)
+        this._wireYtVolume(wrapper);
+      };
+      if (portada) {
+        portada.addEventListener('click', reproducir);
+        portada.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') reproducir(e); });
+      }
       msgContent.appendChild(wrapper);
       if (this._coupledToBottom) this._scrollToBottom(true);
       return; // skip generic link preview for YouTube
