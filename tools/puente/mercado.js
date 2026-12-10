@@ -413,7 +413,11 @@ function paginaWeb(t, q) {
   const l = lista(new URLSearchParams(), 0);
   const url = `${sitio}/`;
   const v = vistaPortada();
-  cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
+  // (la imagen al compartir marketplace.<dominio>: la tarjeta del Marketplace, tapas/marketplace-tarjeta.jpg, propia de cada
+  // servidor, si esta; si no, la de las ultimas publicaciones. El enlace del chat, /app?mercado, sigue con esa)
+  let tarjeta = null;
+  try { const st = fs.statSync(path.join(__dirname, 'web', 'tapas', 'marketplace-tarjeta.jpg')); tarjeta = `${base}/puente/tapas/marketplace-tarjeta.jpg?v=${st.size.toString(36)}${Math.round(st.mtimeMs).toString(36)}`; } catch { /* no esta */ }
+  cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), tarjeta || v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
     itemListElement: l.items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${sitio}/?id=${c.id}`, name: c.titulo })) }));
   // (la foto achicada, miniaturas.js: 320 y 640, el navegador elige; igual que en marketplace.js de la pagina)
   const fotoTarjeta = (f) => { const m = /^\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i.exec(f); if (!m) return `src="${escHtml(base + f)}"`;

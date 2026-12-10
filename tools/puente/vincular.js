@@ -749,7 +749,12 @@ async function handle(req, res) {
       const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : ' solo'}" data-juego="${e(j.id)}" href="__CHAT__/app?juegos=${e(j.enlace.param)}"><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${j.invitados ? 'Jugar' : 'Solo usuarios'}</span></a>`).join('\n');
       // (la descripcion dice "sin registrarte": ahi van solo los que se juegan como invitado)
       const nombres = e(yNombres(pj.filter((j) => j.invitados).map((j) => j.nombre)));
-      body = body.toString('utf8').replace('__JUEGOS_LISTA__', () => lista).replace(/__JUEGOS_NOMBRES__/g, () => nombres).replace(/__CHAT__/g, chat).replace(/__ORIGEN__/g, chat.replace(/^(https?:\/\/)chat\./, '$1juegos.'));
+      // La vista previa de la pagina al compartirla: la tarjeta de CV Juegos (tapas/juegos-tarjeta.jpg, propia de cada
+      // servidor), si esta; si no, la de siempre (tapas/juegos.jpg, que sigue siendo la de los enlaces a Juegos del chat)
+      const tarjeta = fs.existsSync(path.join(STATIC, 'tapas', 'juegos-tarjeta.jpg')) ? '/puente/tapas/juegos-tarjeta.jpg?v=' + versionTapa('juegos-tarjeta') : null;
+      body = body.toString('utf8');
+      if (tarjeta) body = body.replace(/__ORIGEN__\/puente\/tapas\/juegos\.jpg(?=")/g, () => '__ORIGEN__' + tarjeta);
+      body = body.replace('__JUEGOS_LISTA__', () => lista).replace(/__JUEGOS_NOMBRES__/g, () => nombres).replace(/__CHAT__/g, chat).replace(/__ORIGEN__/g, chat.replace(/^(https?:\/\/)chat\./, '$1juegos.'));
     }
     if (clave) {
       const etag = '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"';
@@ -820,10 +825,11 @@ async function handle(req, res) {
     return send(res, 200, 'font/woff2', buf, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' });
   }
 
-  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, foro.jpg, la del foro, y
-  // economia.jpg, la del panel de la economia), propias de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
+  // Vista previa de los enlaces a los juegos (og:image): tools/puente/web/tapas/<juego>.jpg (y chat.jpg, la del chat, foro.jpg, la del foro,
+  // economia.jpg, la del panel de la economia, y <seccion>-tarjeta.jpg, la de una seccion al compartir su pagina: juegos-tarjeta.jpg,
+  // marketplace-tarjeta.jpg), propias de cada servidor (las arma tools/mazo-pixel/tapas-enlace.js); si no estan, va el logo
   const tapa = req.method === 'GET' && /^\/puente\/tapas\/([a-z0-9-]{2,24})\.jpg$/.exec(p);
-  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || tapa[1] === 'foro' || tapa[1] === 'economia' || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
+  if (tapa && (tapa[1] === 'juegos' || tapa[1] === 'chat' || tapa[1] === 'foro' || tapa[1] === 'economia' || /^[a-z0-9]+-tarjeta$/.test(tapa[1]) || registro().lista().some((j) => registro().tapaDe(j) === tapa[1]))) {
     const file = path.join(STATIC, 'tapas', tapa[1] + '.jpg');
     const quien = lectorDe(req);
     if (!fs.existsSync(file)) { if (quien) warn(`tarjeta: ${quien} pidio ${p} y no esta`); return send(res, 404, 'text/plain; charset=utf-8', 'Sin imagen'); }

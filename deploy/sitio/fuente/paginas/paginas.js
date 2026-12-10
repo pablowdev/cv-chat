@@ -1,20 +1,22 @@
 // Las paginas de la web: archivo -> titulo, la seccion del menu, estilos y scripts, y la imagen de la vista
-// previa del enlace (tools/puente/vistas.js: un pedacito de la pagina)
+// previa del enlace (tools/puente/vistas.js: un pedacito de la pagina; o la tarjeta de la seccion, images/<seccion>-tarjeta.jpg,
+// que esta solo en el servidor)
 const CHAT = 'https://chat.circulovicioso.club';
 module.exports = {
   // La portada del club (desde la unificacion): una tarjeta viva por seccion (js/portada.js, con /puente/api/ahora del chat)
   'index.html': { fuente: 'inicio.html', titulo: 'Círculo Vicioso Club', actual: 'inicio', canonica: '/', css: ['/css/portada.css'], js: ['/js/portada.js'], imagen: `${CHAT}/puente/vista/web.jpg?p=inicio`,
     descripcion: 'Círculo Vicioso: el club. CV Chat, CV Foro, CV Juegos, CV Marketplace, CV Podcast y CV Wiki, con una sola cuenta.' },
   // CV Podcast (lo que era el inicio): en su propio dominio, podcast.circulovicioso.club (el Caddy le da esta pagina)
-  'podcast.html': { fuente: 'podcast.html', titulo: 'CV Podcast - Círculo Vicioso Club', actual: 'podcast', canonica: 'https://podcast.circulovicioso.club/', css: ['/css/podcast.css'], imagen: `${CHAT}/puente/vista/web.jpg?p=inicio`,
+  'podcast.html': { fuente: 'podcast.html', titulo: 'CV Podcast - Círculo Vicioso Club', actual: 'podcast', canonica: 'https://podcast.circulovicioso.club/', css: ['/css/podcast.css'], imagen: 'https://circulovicioso.club/images/podcast-tarjeta.jpg?v=1',
     descripcion: 'Círculo Vicioso, el podcast: todos los episodios, el último y Full Fat Search para buscar lo que se dijo en el programa.' },
   'full-fat-search.html': { fuente: 'full-fat-search.html', titulo: 'Full Fat Search - Círculo Vicioso Club', actual: 'fullfat', canonica: '/full-fat-search', css: ['/css/ffs.css'],
     descripcion: 'Buscá cualquier palabra en todos los episodios de Círculo Vicioso y andá directo al momento del video.', imagen: `${CHAT}/puente/vista/web.jpg?p=full-fat-search` },
   'wiki.html': { fuente: 'wiki.html', titulo: 'Wiki - Círculo Vicioso Club', actual: 'wiki', css: [`${CHAT}/puente/wiki.css`], js: [`${CHAT}/puente/wiki.js`],
-    descripcion: 'La wiki de Círculo Vicioso: el lore, los efectos y los personajes del club, escrita por la comunidad.', imagen: `${CHAT}/puente/vista/web.jpg?p=wiki` },
+    descripcion: 'La wiki de Círculo Vicioso: el lore, los efectos y los personajes del club, escrita por la comunidad.', imagen: 'https://circulovicioso.club/images/wiki-tarjeta.jpg?v=1' },
   'marketplace.html': { fuente: 'marketplace.html', titulo: 'Marketplace - Círculo Vicioso Club', actual: 'marketplace', canonica: 'https://marketplace.circulovicioso.club/', css: ['/css/marketplace.css'], js: ['/js/marketplace.js'],
     descripcion: 'La compra, venta y servicios entre los miembros de Círculo Vicioso, sin comisiones: mirá lo que hay publicado.',
-    // la vista previa del enlace: las ultimas publicaciones (mercado.js, la portada)
+    // la vista previa del enlace: la escribe el chat (mercado.js: la tarjeta del Marketplace); esta, la de las ultimas
+    // publicaciones, queda solo para cuando el chat no contesta
     imagen: `${CHAT}/puente/api/mercado/portada.jpg` },
   'cuenta.html': { fuente: 'cuenta.html', titulo: 'Tu cuenta - Círculo Vicioso Club', actual: null, css: ['/css/paginas.css'], js: ['/js/cuenta.js'], sinIndice: true },
   'descargar.html': { fuente: 'descargar.html', titulo: 'Descargá la app - Círculo Vicioso Club', actual: null, canonica: '/descargar', css: ['/css/paginas.css'],
