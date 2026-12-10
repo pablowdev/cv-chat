@@ -284,8 +284,10 @@ module.exports = function register(socket, ctx) {
       'SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?'
     ).get(channel.id, socket.user.id);
     // Being the admin is no key to other people's DMs.
-    if (!member && (!socket.user.isAdmin || channel.is_dm)) return socket.emit('error-msg', 'Not a member of this channel');
-    if (!socket.user.isAdmin && !ctx.roleGateAllows(socket.user.id, channel)) return socket.emit('error-msg', 'This channel needs a role you do not hold');
+    // CV Chat: lo que la app pide de antemano al conectar (cvTemprano, cv-cambio-rapido.js: el ultimo canal que se vio)
+    // no avisa nada si ya no se puede entrar; el chat abre otro (10/12/2026)
+    if (!member && (!socket.user.isAdmin || channel.is_dm)) return data.cvTemprano ? undefined : socket.emit('error-msg', 'Not a member of this channel');
+    if (!socket.user.isAdmin && !ctx.roleGateAllows(socket.user.id, channel)) return data.cvTemprano ? undefined : socket.emit('error-msg', 'This channel needs a role you do not hold');
 
     const floor = groupHistoryFloor(db, channel, socket.user.id);
 

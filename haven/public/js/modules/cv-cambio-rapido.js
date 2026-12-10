@@ -56,21 +56,30 @@ _cvPedirPrimero() {
     if (q.get('channel') || q.get('invite')) return;
     const ultimo = localStorage.getItem('puente_ultimo_canal');
     if (!ultimo || ultimo !== localStorage.getItem('puente_ultimo_canal_comun') || !/^[\w-]{4,40}$/.test(ultimo)) return;
-    this.socket.emit('get-messages', { code: ultimo });
+    // (cvTemprano: si ya no se puede entrar a ese canal, el servidor no avisa nada; el chat abre otro, cv-ventana.js)
+    this.socket.emit('get-messages', { code: ultimo, cvTemprano: 1 });
     this._cvPrimero = { code: ultimo, en: Date.now() };
   } catch { /* sin pedir de antemano */ }
 },
 
-// Las reacciones de los historiales llegan compactas (app.js manda auth.cvReacciones; tools/puente/sockets.js y
-// reacciones.compactarReacciones): en cvr, por tramos del mismo emoji y en el mismo orden, [emoji, [user_id, username],
-// ..., "username de Discord sin cuenta", ...]. Aca vuelven a ser las de siempre, en reactions ([{ emoji, user_id,
-// username }]; las de Discord sin cuenta con un numero inventado y discord: true, como las armaba el servidor), antes de
-// que las vea cualquier parte del chat: se envuelve onevent de la conexion recien creada, asi es lo primero que corre con
-// cada paquete (10/12/2026)
-_cvReaccionesCompactas() {
+// Los historiales livianos (app.js manda auth.cvReacciones y auth.cvMismo; tools/puente/sockets.js historial). Se
+// envuelve onevent de la conexion recien creada, asi esto es lo primero que corre con cada paquete, antes que cualquier
+// parte del chat (10/12/2026):
+// - Las reacciones llegan compactas (reacciones.compactarReacciones): en cvr, por tramos del mismo emoji y en el mismo
+//   orden, [emoji, [user_id, username], ..., "username de Discord sin cuenta", ...]. Aca vuelven a ser las de siempre, en
+//   reactions ([{ emoji, user_id, username }]; las de Discord sin cuenta con un numero inventado y discord: true, como
+//   las armaba el servidor).
+// - Cuando el servidor iba a mandar el mismo historial que ya mando (la ultima pagina de un canal, con lo mismo
+//   adentro: al abrir la app, lo pedido de antemano y lo que pide el chat despues; o un canal pedido de antemano),
+//   manda solo { channelCode, cvMismo: <huella>, lastReadMessageId, pinnedCount }. Aca se pone el que ya llego (se
+//   guarda cada uno con su huella, cvHuella) con esos dos datos al dia, y sigue como si hubiera llegado entero. Si no
+//   esta (no deberia pasar), se pide entero otra vez (cvCompleto) y ese paquete no sigue.
+_cvHistorialesLivianos() {
   const s = this.socket;
-  if (!s || s.__cvReacciones || typeof s.onevent !== 'function') return;
-  s.__cvReacciones = true;
+  if (!s || s.__cvLiviano || typeof s.onevent !== 'function') return;
+  s.__cvLiviano = true;
+  const guardados = new Map(); // canal -> { h, texto } (el ultimo historial entero de cada uno, tal como llego)
+  const GUARDADOS = 12;        // (el servidor recuerda menos: 10)
   let falso = 0;
   const armar = (cvr) => {
     const out = [];
@@ -87,10 +96,36 @@ _cvReaccionesCompactas() {
     return out;
   };
   const orig = s.onevent;
-  s.onevent = function (packet) {
+  const envoltura = function (packet) {
     try {
       const d = packet && packet.data;
-      const p = d && (d[0] === 'message-history' || d[0] === 'thread-messages') && d[1];
+      let p = d && (d[0] === 'message-history' || d[0] === 'thread-messages') && d[1];
+      // "Es el mismo que ya tenes": el guardado, con lo leido y los fijados al dia
+      if (p && d[0] === 'message-history' && typeof p.cvMismo === 'string') {
+        const code = String(p.channelCode || '');
+        const g = guardados.get(code);
+        if (!g || g.h !== p.cvMismo) {
+          try { s.emit('get-messages', { code, cvCompleto: 1 }); } catch { /* sin pedir */ }
+          return undefined; // (llega entero enseguida)
+        }
+        const lleno = JSON.parse(g.texto);
+        lleno.lastReadMessageId = p.lastReadMessageId;
+        if (p.pinnedCount !== undefined) lleno.pinnedCount = p.pinnedCount;
+        guardados.delete(code); guardados.set(code, g); // (el mas reciente, al final)
+        s.__cvMismos = (s.__cvMismos || 0) + 1; // (cuantos se ahorraron, para medir)
+        d[1] = p = lleno;
+        // Si otra parte envolvio onevent despues (cv-varios-2.js: las vistas previas que vienen con el historial), ya vio
+        // solo el aviso: se manda otra vez desde arriba, ahora entero, para que lo vean todas
+        if (s.onevent !== envoltura) return s.onevent(packet);
+      } else if (p && d[0] === 'message-history' && typeof p.cvHuella === 'string' && p.channelCode) {
+        // Uno entero con su huella: se guarda tal como llego (antes de armar las reacciones)
+        const code = String(p.channelCode);
+        // (para medir: los que llegaron enteros; el que se vuelve a mandar desde arriba, arriba, tiene la misma huella)
+        if ((guardados.get(code) || {}).h !== p.cvHuella) s.__cvEnteros = (s.__cvEnteros || 0) + 1;
+        guardados.delete(code);
+        guardados.set(code, { h: p.cvHuella, texto: JSON.stringify(p) });
+        while (guardados.size > GUARDADOS) guardados.delete(guardados.keys().next().value);
+      }
       if (p && Array.isArray(p.messages)) {
         for (const m of p.messages) {
           if (!m || !Array.isArray(m.cvr)) continue;
@@ -100,9 +135,10 @@ _cvReaccionesCompactas() {
           m.reactions = r;
         }
       }
-    } catch (err) { console.warn('[CV Chat] reacciones compactas:', err); }
+    } catch (err) { console.warn('[CV Chat] historiales livianos:', err); }
     return orig.apply(this, arguments);
   };
+  s.onevent = envoltura;
 },
 
 _setupCambioRapido() {

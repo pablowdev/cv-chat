@@ -17,6 +17,21 @@ const I18n = (() => {
   let _loadVersion = 0;
   let _languageChangeBound = false;
 
+  // CV Chat: la huella de los textos de cada idioma (la pone el servidor en <meta name="cv-textos">, tools/puente/
+  // instalable.js). Pedidos con ella, el navegador los guarda sin volver a preguntar al abrir la app; antes eran dos idas
+  // y vueltas al servidor, una despues de la otra, antes de poder conectarse (10/12/2026)
+  const _huellas = (() => {
+    const h = {};
+    try {
+      const m = document.querySelector('meta[name="cv-textos"]');
+      for (const par of String((m && m.content) || '').split(';')) {
+        const [l, v] = par.split('=');
+        if (l && v && /^[\w-]{4,64}$/.test(v)) h[l] = v;
+      }
+    } catch { /* sin huellas: como antes */ }
+    return h;
+  })();
+
   // Locales available: add entries here as you create new locale files
   const SUPPORTED = ['en', 'fr', 'de', 'es', 'pl', 'ru', 'uk', 'zh', 'pt', 'fa', 'ja', 'ko'];
   const DEFAULT   = 'en';
@@ -51,19 +66,28 @@ const I18n = (() => {
     // Try server default. This only blocks for first-time visitors with no stored
     // choice (or an explicit Automatic choice), and uses a short timeout so a
     // slow/offline server can't hang init.
-    try {
-      const ctrl = new AbortController();
-      const timeout = setTimeout(() => ctrl.abort(), 1500);
-      const res = await fetch('/api/public-config', { signal: ctrl.signal });
-      clearTimeout(timeout);
-      if (res.ok) {
-        const cfg = await res.json();
-        if (cfg && typeof cfg.default_locale === 'string' && SUPPORTED.includes(cfg.default_locale)) {
-          return cfg.default_locale;
+    // CV Chat: the answer is kept (cv_locale_servidor; '' = the server has none) and used right away on the next opens,
+    // while it is asked again in the background for the one after: until 10/12/2026 every open of the app waited for
+    // this request before asking for the texts
+    const ask = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const timeout = setTimeout(() => ctrl.abort(), 1500);
+        const res = await fetch('/api/public-config', { signal: ctrl.signal });
+        clearTimeout(timeout);
+        if (res.ok) {
+          const cfg = await res.json();
+          const found = cfg && typeof cfg.default_locale === 'string' && SUPPORTED.includes(cfg.default_locale) ? cfg.default_locale : '';
+          try { localStorage.setItem('cv_locale_servidor', found); } catch { /* storage blocked: asked every time, as before */ }
+          return found || null;
         }
-      }
-    } catch { /* offline / not ready, fall through to browser detection */ }
-    return _browserLocale();
+      } catch { /* offline / not ready, fall through to browser detection */ }
+      return null;
+    })();
+    let kept = null;
+    try { kept = localStorage.getItem('cv_locale_servidor'); } catch { /* storage blocked */ }
+    if (kept !== null) return kept && SUPPORTED.includes(kept) ? kept : _browserLocale();
+    return (await ask) || _browserLocale();
   }
 
   // A locale file that failed to load once (the server restarting for an
@@ -75,7 +99,7 @@ const I18n = (() => {
     for (const wait of [0, 700, 2000]) {
       if (wait) await new Promise(r => setTimeout(r, wait));
       try {
-        const res = await fetch(`/locales/${locale}.json`);
+        const res = await fetch(`/locales/${locale}.json` + (_huellas[locale] ? `?h=${_huellas[locale]}` : ''));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
       } catch (err) {
@@ -108,16 +132,14 @@ const I18n = (() => {
   async function load(locale) {
     if (!SUPPORTED.includes(locale)) locale = DEFAULT;
     const version = ++_loadVersion;
+    // CV Chat: the English base is asked for together with the locale, not after it (10/12/2026: one round trip less)
+    const baseRequest = (locale !== DEFAULT && !_fallback)
+      ? _fetchLocale(DEFAULT).catch((err) => { console.warn('[i18n] English fallback unavailable, missing keys show as keys:', err.message); return null; })
+      : null;
     try {
       const translations = await _fetchLocale(locale);
       let fallback = _fallback;
-      if (locale !== DEFAULT && !fallback) {
-        try {
-          fallback = await _fetchLocale(DEFAULT);
-        } catch (err) {
-          console.warn('[i18n] English fallback unavailable, missing keys show as keys:', err.message);
-        }
-      }
+      if (baseRequest) fallback = (await baseRequest) || fallback;
       // A slower earlier request must never overwrite a newer language choice.
       if (version !== _loadVersion) return false;
       _translations = translations;

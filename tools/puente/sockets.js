@@ -129,6 +129,28 @@ function historial(evento, payload, extra) {
       }) };
     } catch (err) { warn('reacciones compactas:', err.message); }
   }
+  // 6. El mismo historial que esa app ya tiene (app.js manda auth.cvMismo): la ultima pagina de un canal, pedida como
+  // siempre, con lo mismo adentro. En vez de mandarlo otra vez va { channelCode, cvMismo: <huella>, lastReadMessageId,
+  // pinnedCount } y la app pone el que ya tiene (cv-cambio-rapido.js _cvHistorialesLivianos). Pasa al abrir la app (lo
+  // pedido de antemano y lo que pide el chat despues son el mismo: ~33 KB comprimidos menos) y al volver a un canal
+  // pedido de antemano. Los enteros van con su huella (cvHuella); cvCompleto: la app no lo tenia, va entero. Se recuerdan
+  // los ultimos 10 canales de cada conexion (la app guarda 12)
+  const pe = extra && extra.pedido;
+  if (evento === 'message-history' && sk && sk.handshake && sk.handshake.auth && sk.handshake.auth.cvMismo === 1 && payload.channelCode
+    && pe && typeof pe === 'object' && pe.before == null && pe.after == null && pe.around == null && pe.limit == null && pe.sort == null && pe.tags == null) {
+    try {
+      const { lastReadMessageId, pinnedCount, cvHuella, ...resto } = payload; // eslint-disable-line no-unused-vars
+      const h = require('crypto').createHash('sha1').update(JSON.stringify(resto)).digest('base64url').slice(0, 22);
+      const mapa = sk.__cvHistoriales || (sk.__cvHistoriales = new Map());
+      const code = String(payload.channelCode);
+      const ya = mapa.get(code) === h;
+      mapa.delete(code);
+      mapa.set(code, h);
+      while (mapa.size > 10) mapa.delete(mapa.keys().next().value);
+      if (ya && !pe.cvCompleto) return { channelCode: code, cvMismo: h, lastReadMessageId, ...(pinnedCount !== undefined ? { pinnedCount } : {}) };
+      payload = { ...payload, cvHuella: h };
+    } catch (err) { warn('historial mismo:', err.message); }
+  }
   return payload;
 }
 

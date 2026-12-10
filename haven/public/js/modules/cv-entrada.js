@@ -33,17 +33,18 @@ cvTemprano('pantalla-de-carga', function () {
     const hasMsgs = !!(msgs && msgs.querySelector('[data-msg-id]'));
     if (hasMsgs && !firstMsg) firstMsg = Date.now();
     const shown = !!(app && app.currentChannel && msgs && (hasMsgs || Date.now() - t0 > 3000));
-    // Quieto un momento, o como mucho 0,4 s despues de que aparecen los mensajes (las vistas
+    // Quieto un momento, o como mucho 0,2 s despues de que aparecen los mensajes (las vistas
     // previas de enlaces pueden seguir cargando, y no vale la pena hacer esperar mas; hasta el 10/12/2026
-    // eran 0,3 s quieto o 1,2 s: con los mensajes ya a la vista, el logo seguia girando)
-    const settled = Date.now() - last > 200 || (firstMsg && Date.now() - firstMsg > 400);
+    // eran 0,3 s quieto o 1,2 s, y despues 0,2 s o 0,4 s: con los mensajes ya a la vista, el logo seguia girando;
+    // el dueño, 10/12: "si hace eso")
+    const settled = Date.now() - last > 150 || (firstMsg && Date.now() - firstMsg > 200);
     // El invitado (jugar sin cuenta, login.js) no tiene canales: listo cuando ya estan los juegos
     const invitado = !!(app && app.user && app.user.isGuest) && fonts && (!!document.querySelector('.puente-jg') || Date.now() - t0 > 1500);
     if ((channels && shown && fonts && settled) || invitado) {
       requestAnimationFrame(() => requestAnimationFrame(done));
       return;
     }
-    setTimeout(check, 100);
+    setTimeout(check, 50); // (cada 50 ms: con 100, el logo se iba hasta 0,1 s tarde)
   })();
 });
 

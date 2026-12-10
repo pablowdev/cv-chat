@@ -288,7 +288,7 @@ async function onHavenReactions(payload, discordTargetFor) {
 }
 
 // Las reacciones de un mensaje del historial, compactas, para las apps que las entienden (auth.cvReacciones; sockets.js
-// historial, y cv-cambio-rapido.js _cvReaccionesCompactas las vuelve a armar igual). Por tramos del mismo emoji y en el
+// historial, y cv-cambio-rapido.js _cvHistorialesLivianos las vuelve a armar igual). Por tramos del mismo emoji y en el
 // mismo orden: [emoji, [user_id, username], ..., "username de Discord sin cuenta", ...]. Asi un historial de 80 mensajes
 // pasa de 262 a 140 KB (de 44 a 33 KB comprimido): la lista persona por persona repetia emoji, user_id y username en
 // cada una (10/12/2026). null si alguna no tiene una de las dos formas de siempre: ese mensaje va como esta

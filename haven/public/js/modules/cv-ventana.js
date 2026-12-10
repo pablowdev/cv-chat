@@ -114,10 +114,13 @@ _cvCanalAlEntrar() {
     if (destino) app.switchChannel(destino); else bienvenida();
   });
 
-  let intentos = 0;
+  const desde = Date.now();
   (function esperar() {
     if (!Array.isArray(app.channels) || !app.channels.length) {
-      if (++intentos < 300) setTimeout(esperar, 100); else bienvenida(); // 30 s sin canales
+      // 30 s sin canales: la bienvenida. Los primeros 5 s se mira cada 25 ms (con 100, el canal se abria hasta 0,1 s
+      // despues de que llegaba la lista; 10/12/2026), despues cada 100
+      const pasaron = Date.now() - desde;
+      if (pasaron < 30000) setTimeout(esperar, pasaron < 5000 ? 25 : 100); else bienvenida();
       return;
     }
     listo = true;

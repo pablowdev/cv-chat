@@ -48,15 +48,21 @@ function setup({ db, io, log, appName, publicUrl }) {
   log(Date.now() < hasta ? `llave: las conexiones sin llave entran hasta ${new Date(hasta).toISOString()}` : 'llave: solo entran las conexiones de CV Chat');
 }
 
-// Va en /puente/tema-fijo.js: cuando carga socket.io (window.io), cada conexion lleva la llave
+// Va en /puente/tema-fijo.js: cuando carga socket.io (window.io), cada conexion lleva la llave. Tambien las que se
+// arman con io.Manager(...).socket(...) (js/cv-conexion.js: la conexion que empieza al cargar la pagina, 10/12/2026):
+// se le pone en Manager.prototype.socket, por donde pasan las dos
 function script() {
   if (!llave) return '';
   return `(function(){var K=${JSON.stringify(llave)},real;` +
+    `function conLlave(o){o=o||{};var a=o.auth;` +
+      `if(typeof a==='function'){if(!a.__puente){var b=function(cb){a(function(d){d=d||{};d.puente=K;cb(d);});};b.__puente=1;o.auth=b;}}else{a=a||{};a.puente=K;o.auth=a;}` +
+      `return o;}` +
     `function envolver(f){if(typeof f!=='function'||f.__puente)return f;` +
-      `var w=function(u,o){if(u&&typeof u==='object'){o=u;u=undefined;}o=o||{};var a=o.auth;` +
-        `if(typeof a==='function'){o.auth=function(cb){a(function(d){d=d||{};d.puente=K;cb(d);});};}else{a=a||{};a.puente=K;o.auth=a;}` +
+      `var w=function(u,o){if(u&&typeof u==='object'){o=u;u=undefined;}o=conLlave(o);` +
         `return u===undefined?f(o):f(u,o);};` +
       `for(var k in f)w[k]=f[k];['Manager','Socket','io','connect','protocol'].forEach(function(k){if(f[k]!==undefined)w[k]=f[k];});` +
+      `try{var P=f.Manager&&f.Manager.prototype;if(P&&typeof P.socket==='function'&&!P.socket.__puente){var s0=P.socket;` +
+        `P.socket=function(n,o){return s0.call(this,n,conLlave(o));};P.socket.__puente=1;}}catch(e){}` +
       `w.__puente=1;return w;}` +
     `try{Object.defineProperty(window,'io',{configurable:true,get:function(){return real;},set:function(v){real=envolver(v);}});}catch(e){}})();`;
 }

@@ -127,7 +127,7 @@ import './modules/cv-menu-celu.js?v=cv4da78d';
 import './modules/cv-perfiles.js?v=cv6459a2';
 import './modules/cv-pc-edicion.js?v=cv557637';
 import './modules/cv-varios-1.js?v=cv1';
-import './modules/cv-entrada.js?v=cv083339';
+import './modules/cv-entrada.js?v=cv69d1d0';
 import './modules/cv-pc-mensajes.js?v=cv4e10e8';
 import './modules/cv-medallas.js?v=cv0a8459';
 import './modules/cv-canal-celu.js?v=cv6c12df';
@@ -146,10 +146,10 @@ import './modules/cv-varios-2.js?v=cva30387';
 import './modules/cv-club-2.js?v=cv281230';
 import './modules/cv-cotizaciones.js?v=cv1';
 import './modules/cv-final.js?v=cv5171ee';
-import CvVentanaMethods from './modules/cv-ventana.js?v=cv0d5811';
+import CvVentanaMethods from './modules/cv-ventana.js?v=cv572a45';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
-import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvc0204c';
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv6dbd0e';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915';
@@ -453,13 +453,19 @@ class HavenApp {
     // each other's connection.
     const tabId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-    // CV Chat: las reacciones de los historiales compactas (cvReacciones; las vuelve a armar _cvReaccionesCompactas,
-    // cv-cambio-rapido.js, apenas se crea la conexion, antes de que llegue nada). Solo si esa parte esta
-    const cvReac = typeof this._cvReaccionesCompactas === 'function';
-    this.socket = io({
-      // presenceDeltas: this client merges member-list changes
-      // (online-users-delta) instead of needing every list in full.
-      auth: { token: this.token, presenceDeltas: 1, tabId, ...(cvReac ? { cvReacciones: 1 } : {}) },
+    // CV Chat: los historiales livianos (cvReacciones: las reacciones compactas; cvMismo: "es el mismo que ya tenes" en
+    // vez de mandarlo otra vez). Los vuelve a armar _cvHistorialesLivianos (cv-cambio-rapido.js) apenas se crea la
+    // conexion, antes de que llegue nada. Solo si esa parte esta
+    const cvLiviano = typeof this._cvHistorialesLivianos === 'function';
+    // presenceDeltas: this client merges member-list changes
+    // (online-users-delta) instead of needing every list in full.
+    const auth = { token: this.token, presenceDeltas: 1, tabId, ...(cvLiviano ? { cvReacciones: 1, cvMismo: 1 } : {}) };
+    // CV Chat: la conexion que ya empezo al cargar la pagina (js/cv-conexion.js), si esta: es la misma de siempre, con las
+    // mismas opciones de abajo; aca solo se une el chat (10/12/2026). Si no, como siempre
+    const temprana = window.__cvConexion;
+    window.__cvConexion = null;
+    this.socket = (temprana && typeof temprana.socket === 'function') ? temprana.socket('/', { auth }) : io({
+      auth,
       // CV Chat: directo por WebSocket, sin empezar por HTTP y pasarse despues (al entrar, lo primero que llega, como la
       // lista de canales y los mensajes, iba por HTTP hasta terminar el cambio). Si el WebSocket no anda, prueba con HTTP
       // como antes (10/12/2026)
@@ -469,7 +475,9 @@ class HavenApp {
       reconnectionDelayMax: 10000,
       randomizationFactor: 0.4,
     });
-    if (cvReac) this._cvReaccionesCompactas();
+    // (esta version de la pagina ya abrio: la proxima vez la conexion puede empezar antes, cv-conexion.js)
+    try { if (window.__cvVersionPagina) localStorage.setItem('cv_conexion_version', window.__cvVersionPagina); } catch { /* sin almacenamiento */ }
+    if (cvLiviano) this._cvHistorialesLivianos();
     // CV Chat: lo primero que sale al conectar: los mensajes del canal con que se va a entrar (cv-cambio-rapido.js)
     this._cvPedirPrimero?.();
     this.voice = new VoiceManager(this.socket);

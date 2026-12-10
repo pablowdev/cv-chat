@@ -15,6 +15,7 @@ const path = require('path');
 const BG = [0x12, 0x12, 0x14]; // fondo del tema Discord+ (#121214)
 const BG_HEX = '#121214';
 const cache = new Map(); // "archivo|mtime|tam|maskable" -> Buffer PNG
+let avisoCv = null; // web/aviso-cv-96.png, el iconito de los avisos (abajo, /icon-192.svg)
 
 let PNG = null;
 try { PNG = require('/app/node_modules/pngjs').PNG; } catch { /* sin pngjs no hay iconos propios */ }
@@ -148,6 +149,20 @@ function pageHead(db, html) {
     html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="/puente/icono-192.png?v=2">' +
       '<link rel="apple-touch-icon" href="/puente/icono-maskable-512.png">');
   }
+  // La huella de los textos en español y en inglés (la de lo que se manda de verdad: con el nombre de la app y el vos),
+  // para que i18n.js los pida con ?h=<huella> y el navegador los guarde sin volver a preguntar (abajo, handle). Hasta el
+  // 10/12/2026 cada apertura de la app preguntaba por los dos, uno despues del otro, antes de poder conectarse
+  try {
+    const partes = [];
+    for (const l of ['es', 'en']) {
+      const f = path.join('/app/public/locales', l + '.json');
+      if (!fs.existsSync(f)) continue;
+      locale(f);
+      const e = (localeCache.get(f) || {}).etag;
+      if (e) partes.push(l + '=' + e.replace(/"/g, ''));
+    }
+    if (partes.length && html.includes('</head>')) html = html.replace('</head>', `<meta name="cv-textos" content="${partes.join(';')}"></head>`);
+  } catch { /* sin huellas: los textos se piden como antes */ }
   return html;
 }
 
@@ -190,12 +205,17 @@ function handle(db, req, res) {
     // Con su huella (ETag): al abrir la app el navegador pregunta si cambiaron y, si no, recibe un 304 sin los textos
     // (antes bajaba los dos idiomas enteros cada vez, ~550 KB, y la conexion del chat los esperaba)
     const etag = (localeCache.get(file) || {}).etag;
+    // Pedido con la huella de lo que hay ahora (?h=, la que pone pageHead en la pagina): eso no cambia nunca, se guarda
+    // para siempre. Con otra huella (una pagina vieja) o sin huella, como antes: que pregunte cada vez
+    let h = null;
+    try { h = new URL(req.url, 'http://x').searchParams.get('h'); } catch { h = null; }
+    const cache = (etag && h && h === etag.replace(/"/g, '')) ? 'public, max-age=31536000, immutable' : 'no-cache';
     if (etag && String(req.headers['if-none-match'] || '').split(/\s*,\s*/).some(t => t.replace(/^W\//, '') === etag)) {
-      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+      res.writeHead(304, { ETag: etag, 'Cache-Control': cache });
       res.end();
       return true;
     }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-cache', ...(etag ? { ETag: etag } : {}) });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': cache, ...(etag ? { ETag: etag } : {}) });
     res.end(req.method === 'HEAD' ? undefined : body);
     return true;
   }
@@ -212,7 +232,12 @@ function handle(db, req, res) {
   // de estado). Con el icono del servidor configurado: /icon-192.svg es su version para la
   // barra de estado (redonda, sin fondo) y /icon-512.svg el icono tal cual.
   if (p === '/icon-192.svg' || p === '/icon-512.svg') {
-    const png = p.includes('512') ? icon(db, 512, false) : badge(db, 96);
+    // CV Chat: el iconito de la barra de estado de los avisos del navegador (badge del sw.js) es "CV" con la letra del
+    // chat (Inter 900, blanco sobre transparente), como el de la app de Android (ic_notificacion.xml), desde el
+    // 10/12/2026 (el dueño: "un icono que diga CV con la tipografía que ya se usa en la app"). Antes, el escudo en blanco
+    let png = null;
+    if (!p.includes('512')) { try { png = avisoCv || (avisoCv = fs.readFileSync(path.join(__dirname, 'web', 'aviso-cv-96.png'))); } catch { png = null; } }
+    if (!png) png = p.includes('512') ? icon(db, 512, false) : badge(db, 96);
     if (!png) return false; // sin icono propio: el de Haven
     res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'public, max-age=3600' });
     res.end(req.method === 'HEAD' ? undefined : png);
