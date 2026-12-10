@@ -370,6 +370,21 @@ cvTemprano('mensajes-directos-celu', function () {
   }
 
   function header(app) {
+    // En la PC: "Mensajes directos" y el + arriba de la columna, en el cuadro de la cabecera que quedaba vacio en la vista
+    // de mensajes directos (lo pidio el dueño el 9/12/2026), en vez de la fila de abajo (cv-chat.css, #puente-dms-cab)
+    const cab = document.querySelector('[data-haven-region="navigation-sidebar"] .sidebar-header');
+    if (cab && !document.getElementById('puente-dms-cab')) {
+      const fila = el('div', 'puente-dms-cab');
+      fila.id = 'puente-dms-cab';
+      const mas = el('button', 'puente-dms-cab-mas');
+      mas.type = 'button';
+      mas.title = 'Nuevo mensaje';
+      mas.setAttribute('aria-label', 'Nuevo mensaje');
+      mas.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      mas.addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('new-group-dm-btn')?.click(); });
+      fila.append(el('h2', 'puente-dms-cab-titulo', 'Mensajes directos'), mas);
+      cab.appendChild(fila);
+    }
     const pane = document.getElementById('dm-pane');
     if (!pane || document.getElementById('puente-dm-new')) return;
     const plus = el('button', 'puente-dm-new', '+');

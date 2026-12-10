@@ -449,22 +449,102 @@ cvTemprano('crear-canal-categoria', function () {
 
 // El "+" de los mensajes directos (y de la ventanita de la web y del foro): con una persona abre el
 // mensaje directo con ella; con dos o mas, el grupo (lo de Haven). Haven pedia minimo dos.
+// La ventana (y la de "Agregar personas" a un grupo) con el aspecto del club: lo pidio el dueño el 9/12/2026 ("tiene un
+// estilo medio feo que no concuerda con el aspecto visual del resto de la app"). La ✕ arriba, la ayuda debajo del titulo,
+// el buscador con su lupa, cada persona con su foto (y su usuario, si se ve con otro nombre) y la casilla a la derecha,
+// el nombre del grupo debajo de la lista y el boton rosa (cv-chat.css, .cv-gp). Quienes estan elegidos y como se arma el
+// grupo siguen siendo lo de Haven.
 cvTemprano('mas-mensajes-directos', function () {
+  const AYUDA_UNO = 'Elegí a una persona para mandarle un mensaje directo (cifrado), o a varias para armar un grupo.';
+  const AYUDA_GRUPO = 'Los grupos van cifrados. Cada persona recibe una invitación y entra cuando la acepta.';
+  const AYUDA_SUMAR = 'Cada persona recibe una invitación y entra al grupo cuando la acepta.';
+  // (la primera letra que se ve, aunque sea un emoji)
+  const inicial = (s) => (Array.from(String(s || '').trim())[0] || '?').toUpperCase();
+
+  function vestir(app, modal, sumar) {
+    const caja = modal.querySelector('.group-picker');
+    if (!caja || caja.classList.contains('cv-gp')) return;
+    caja.classList.add('cv-gp');
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'cv-gp-x';
+    x.title = 'Cerrar';
+    x.setAttribute('aria-label', 'Cerrar');
+    x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    x.addEventListener('click', () => modal.remove());
+    caja.appendChild(x);
+    const hint = caja.querySelector('.gp-hint');
+    if (hint && sumar) hint.textContent = AYUDA_SUMAR;
+    const bus = caja.querySelector('.gp-search');
+    if (bus) bus.setAttribute('aria-label', bus.placeholder || 'Buscar personas');
+    // Las fotos: la lista de miembros (la misma que usa Haven para armar la lista) y los mensajes directos
+    const lista = caja.querySelector('.gp-list');
+    if (!lista) return;
+    const caras = new Map(); // el nombre que se ve -> { id, avatar, usuario }
+    const visto = (id, nombre) => (typeof app._getNickname === 'function' ? app._getNickname(id, nombre) : nombre);
+    const pintar = () => {
+      for (const row of lista.querySelectorAll('.gp-row')) {
+        let cara = row.querySelector('.cv-gp-cara');
+        if (!cara) {
+          const nom = row.querySelector('input ~ span');
+          row.dataset.nombre = nom ? nom.textContent : '';
+          if (nom) nom.classList.add('cv-gp-nombre');
+          cara = document.createElement('span');
+          cara.className = 'cv-gp-cara';
+          cara.setAttribute('aria-hidden', 'true');
+          cara.textContent = inicial(row.dataset.nombre);
+          row.insertBefore(cara, row.firstChild);
+        }
+        const p = caras.get(row.dataset.nombre);
+        if (!p || row.dataset.uid) continue;
+        row.dataset.uid = String(p.id);
+        if (p.avatar) { const i = document.createElement('img'); i.src = p.avatar; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; cara.textContent = ''; cara.appendChild(i); }
+        const nom = row.querySelector('.cv-gp-nombre');
+        if (nom && p.usuario && p.usuario.toLowerCase() !== row.dataset.nombre.toLowerCase()) {
+          const u = document.createElement('span');
+          u.className = 'cv-gp-usuario';
+          u.textContent = p.usuario;
+          nom.after(u);
+        }
+      }
+    };
+    // (Haven vuelve a armar las filas con cada letra del buscador)
+    new MutationObserver(pintar).observe(lista, { childList: true });
+    pintar();
+    const home = (app.channels || []).find(c => c.code === app.currentChannel && !c.is_dm) || (app.channels || []).find(c => !c.is_dm);
+    try {
+      app.socket.emit('get-all-members', home ? { channelCode: home.code } : {}, (d) => {
+        for (const u of (d && d.members) || []) {
+          const k = visto(u.id, u.displayName || u.username);
+          if (!caras.has(k)) caras.set(k, { id: u.id, avatar: u.avatar || null, usuario: u.username });
+        }
+        for (const ch of app.channels || []) {
+          const tg = ch && ch.is_dm && !ch.is_group && ch.dm_target;
+          if (!tg || !tg.id) continue;
+          const k = visto(tg.id, tg.username);
+          if (!caras.has(k)) caras.set(k, { id: tg.id, avatar: tg.avatar || null, usuario: tg.username });
+        }
+        if (modal.isConnected) pintar();
+      });
+    } catch { /* sin fotos: quedan las iniciales */ }
+  }
+
   let t = 0;
   (function esperar() {
     const app = window.app;
     if (!app || !app.socket || typeof app._openGroupPicker !== 'function') { if (++t < 120) setTimeout(esperar, 1000); return; }
     // (momento '_openGroupPicker:listo', cv-base.js)
     cvAl('_openGroupPicker:listo', function (r, opts) {
-      if (opts && opts.code) return; // sumar gente a un grupo: como siempre
       const modal = document.getElementById('group-picker-modal');
       if (!modal) return;
+      const sumar = !!(opts && opts.code);
+      try { vestir(app, modal, sumar); } catch { /* queda como estaba */ }
+      if (sumar) return; // sumar gente a un grupo: como siempre
       const q = (sel) => modal.querySelector(sel);
       const titulo = q('.gp-title'), nombre = q('.gp-name'), hint = q('.gp-hint'), viejo = q('.gp-go');
       if (!viejo) return;
-      const hintGrupo = hint ? hint.textContent : '';
       if (titulo) titulo.textContent = 'Nuevo mensaje';
-      if (nombre) nombre.placeholder = 'Nombre del grupo (opcional, con 2 o más)';
+      if (nombre) nombre.placeholder = 'Nombre del grupo (opcional)';
       // el boton propio: el de Haven tiene sus manejadores (exige dos)
       const go = viejo.cloneNode(true); viejo.replaceWith(go);
       const marcados = () => [...modal.querySelectorAll('.gp-list input[type=checkbox]:checked')];
@@ -473,7 +553,7 @@ cvTemprano('mas-mensajes-directos', function () {
         go.disabled = n < 1 || n > 49;
         go.textContent = n <= 1 ? 'Abrir mensaje' : 'Crear grupo';
         if (nombre) nombre.style.display = n >= 2 ? '' : 'none';
-        if (hint) hint.textContent = n >= 2 ? hintGrupo : 'Elegí a una persona para mandarle un mensaje directo (cifrado), o a varias para armar un grupo.';
+        if (hint) hint.textContent = n >= 2 ? AYUDA_GRUPO : AYUDA_UNO;
       };
       // despues del de Haven (que va en cada casilla): los cambios llegan aca por burbujeo
       q('.gp-list').addEventListener('change', pintar);
@@ -483,12 +563,13 @@ cvTemprano('mas-mensajes-directos', function () {
         const n = ids.length;
         if (n < 1) return;
         if (n === 1) {
-          // el id: la lista de Haven no lo guarda en la fila; se busca por el nombre
-          const nom = ids[0].querySelector('span') ? ids[0].querySelector('span').textContent : '';
-          app._groupCandidates().then((ps) => {
-            const p = ps.find(x => x.username === nom);
-            if (p) { app.socket.emit('start-dm', { targetUserId: p.id }); if (app._showToast) app._showToast('Abriendo el mensaje con ' + p.username, 'info'); }
-          });
+          // el id: la lista de Haven no lo guarda en la fila (vestir lo anota cuando llega la lista de miembros); si
+          // no, se busca por el nombre
+          const uid = Number(ids[0].dataset.uid || 0);
+          const nom = ids[0].dataset.nombre || ((ids[0].querySelector('input ~ span') || {}).textContent || '');
+          const abrir = (id, quien) => { app.socket.emit('start-dm', { targetUserId: id }); if (app._showToast) app._showToast('Abriendo el mensaje con ' + quien, 'info'); };
+          if (uid > 0) abrir(uid, nom);
+          else app._groupCandidates().then((ps) => { const p = ps.find(x => x.username === nom); if (p) abrir(p.id, p.username); });
           modal.remove();
           return;
         }
