@@ -343,7 +343,15 @@
         const top = el('div', 'cvb-monedas-saldo');
         const g = el('b'); g.innerHTML = moneda(24); g.appendChild(document.createTextNode(num(d.saldo)));
         top.append(g, el('small', null, 'Ganaste ' + num(d.ganado) + ' · gastaste ' + num(d.gastado)));
+        if (d.semana) top.appendChild(el('small', null, 'Tu semana: ganaste ' + num(d.semana.ganado) + ' por tu actividad y gastaste ' + num(d.semana.gastado)));
         lista.appendChild(top);
+        // La economia del club, en vivo (economia-publica.js), arriba de todo, como en Tus CV Coins del chat
+        const eco = el('a', 'cvb-monedas-eco');
+        eco.href = CHAT + '/puente/economia';
+        const et = el('span', 'cvb-monedas-eco-t');
+        et.append(el('b', null, 'La economía del club, en vivo'), el('small', null, 'Cuántas hay, de dónde salen y en qué se gastan'));
+        eco.append(el('span', 'cvb-monedas-eco-ico', '📊'), et, el('span', 'cvb-monedas-eco-ir', '›'));
+        lista.appendChild(eco);
         if (!d.movimientos || !d.movimientos.length) lista.appendChild(el('div', 'cvb-panel-vacio', 'Todavía no hay movimientos.'));
         for (const m of d.movimientos || []) {
           const it = el('div', 'cvb-monedas-mov');

@@ -1,0 +1,14 @@
+/* La economía del club, en vivo y sin cuenta (paginas/economia.html): el semáforo y los números grandes */
+.eco-sem { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .04); border-left: 4px solid #6d6f78; }
+.eco-sem--verde { border-left-color: #23a55a; }
+.eco-sem--amarillo { border-left-color: #f0b232; }
+.eco-sem--rojo { border-left-color: #f23f43; }
+.eco-sem__icono { display: inline-flex; flex: none; }
+.eco-sem .chico { display: block; margin: 0; }
+.eco-sem b { display: block; font-size: 22px; line-height: 1.2; }
+.eco-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.eco-cifra { padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .04); }
+.eco-cifra b { display: block; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.eco-cifra span { display: block; margin-top: 4px; color: #b5bac1; font-size: 14px; line-height: 1.35; }
+.economia .btn { margin-top: 6px; }
+@media (max-width: 480px) { .eco-cifra b { font-size: 22px; } }

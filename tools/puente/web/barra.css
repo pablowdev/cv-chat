@@ -143,6 +143,14 @@
 .cvb-monedas-saldo { display: flex; flex-direction: column; gap: 4px; padding: 4px 16px 14px; border-bottom: 1px solid var(--cvb-borde); }
 .cvb-monedas-saldo b { display: inline-flex; align-items: center; gap: 8px; color: #f0c35a; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cvb-monedas-saldo small { color: var(--cvb-texto-2); font-size: 13px; }
+/* La economía del club, en vivo: arriba de todo en el panel de las CV Coins (economia-publica.js) */
+.cvb-monedas-eco { display: flex; align-items: center; gap: 10px; margin: 10px 12px 6px; padding: 10px 12px; border: 1px solid rgba(238, 45, 111, .25); border-radius: 12px; background: rgba(238, 45, 111, .06); color: inherit; text-decoration: none; }
+.cvb-monedas-eco:hover { background: rgba(238, 45, 111, .12); }
+.cvb-monedas-eco-ico { flex: none; font-size: 20px; line-height: 1; }
+.cvb-monedas-eco-t { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.cvb-monedas-eco-t b { font-size: 14px; }
+.cvb-monedas-eco-t small { color: var(--cvb-texto-2); font-size: 12px; line-height: 1.3; }
+.cvb-monedas-eco-ir { flex: none; color: var(--cvb-texto-2); font-size: 20px; line-height: 1; }
 .cvb-monedas-mov { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #26272b; }
 .cvb-monedas-delta { flex: none; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 .cvb-monedas-delta.es-mas { color: #5ec27a; }

@@ -43,6 +43,10 @@ function setup(ctx) {
   log(`monedas: listas (modo ${modo()})`);
   // El regulador (regulador.js): cuanto paga cada lugar, que mira y ajusta cada lunes
   try { require('./regulador.js').setup({ db, log, warn }); } catch (err) { warn('regulador:', err.message); }
+  // Las Metas del club (metas.js): aportes entre todos para destrabar algo
+  try { require('./metas.js').setup({ db, log, warn }); } catch (err) { warn('metas:', err.message); }
+  // El informe del mes de la economía, en #que-paso (economia-informe.js)
+  try { require('./economia-informe.js').setup({ db, log, warn }); } catch (err) { warn('informe:', err.message); }
 }
 
 function modo() {
@@ -220,7 +224,11 @@ function mias(uid) {
     { id: 'bienvenida', texto: 'Confirmá tu email', monedas: 100, hecho: confirmado },
     ...PASOS.map((p) => ({ ...p, hecho: hechos.has(p.id) })),
   ];
-  return { visible: true, modo: modo(), ...c, pasos, movimientos: movimientos(uid, 50) };
+  // Tu semana (economia-publica.js): lo que ganó por su actividad y gastó en 7 días, comparado con las demás cuentas (solo
+  // la ve quien lo pide)
+  let semana = null;
+  try { const E = require('./economia-publica.js'); E.usar(db); semana = E.tuSemana(Number(uid)); } catch (err) { warn('monedas: tu semana:', err.message); }
+  return { visible: true, modo: modo(), ...c, pasos, movimientos: movimientos(uid, 50), semana };
 }
 // (los mismos que paga monedas-fuentes.js: REG.pasos)
 const PASOS = [

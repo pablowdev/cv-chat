@@ -123,3 +123,14 @@ details.ec-plegable[open] > summary { margin-bottom: 10px; }
 /* Regulador (regulador.js) */
 .er-cab { gap: 10px; margin: 0 0 10px; }
 .er-haria { margin-top: 10px; color: var(--texto2); }
+
+/* Metas del club (pestaña Metas): el formulario para armar un torneo especial */
+.em-form { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.em-form .c2-buscar { flex: none; width: 100%; max-width: none; height: 38px; min-height: 0; box-sizing: border-box; }
+.em-form textarea.c2-buscar { height: auto; min-height: 64px; resize: vertical; padding-top: 8px; font: inherit; line-height: 1.4; }
+.em-fila { display: grid; grid-template-columns: 64px minmax(0, 1fr) 84px minmax(0, 1fr); gap: 8px; }
+.em-fila .c2-buscar { flex: none; width: 100%; max-width: none; }
+.em-fila .em-icono { text-align: center; }
+.em-avisar { display: flex; align-items: center; gap: 8px; color: #b5bac1; font-size: 14px; }
+.em-pie { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 520px) { .em-fila { grid-template-columns: 64px minmax(0, 1fr); } }

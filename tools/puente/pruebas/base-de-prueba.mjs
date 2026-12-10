@@ -5,14 +5,21 @@ import { DatabaseSync } from 'node:sqlite';
 
 export function baseDePrueba() {
   const raw = new DatabaseSync(':memory:');
+  let nivel = 0;
   const db = {
     exec: (sql) => { raw.exec(sql); return db; },
     prepare: (sql) => {
       const st = raw.prepare(sql);
       return { run: (...a) => st.run(...a), get: (...a) => st.get(...a), all: (...a) => st.all(...a) };
     },
-    // como better-sqlite3: todo junto o nada
+    // como better-sqlite3: todo junto o nada; una adentro de otra va con un SAVEPOINT (como better-sqlite3), y si falla
+    // la de adentro se deshace solo lo suyo
     transaction: (fn) => (...a) => {
+      if (raw.isTransaction) {
+        const sp = 'sp' + (++nivel);
+        raw.exec('SAVEPOINT ' + sp);
+        try { const r = fn(...a); raw.exec('RELEASE ' + sp); return r; } catch (e) { raw.exec('ROLLBACK TO ' + sp); raw.exec('RELEASE ' + sp); throw e; } finally { nivel--; }
+      }
       raw.exec('BEGIN');
       try { const r = fn(...a); raw.exec('COMMIT'); return r; } catch (e) { raw.exec('ROLLBACK'); throw e; }
     },

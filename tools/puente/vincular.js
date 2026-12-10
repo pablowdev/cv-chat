@@ -1535,8 +1535,13 @@ async function handle(req, res) {
     if (r !== false) return;
   }
   // La economia del club: los numeros de todas las cuentas juntas, para todas (economia-publica.js; la pagina es /puente/economia)
-  if (p === '/puente/api/economia') {
+  if (p === '/puente/api/economia' || p === '/puente/api/economia/resumen') {
     const r = await require('./economia-publica.js').handle(req, res, p, u, { db, sessionUser, json });
+    if (r !== false) return;
+  }
+  // Las Metas del club: ver, aportar y (administradores) armarlas (metas.js)
+  if (p === '/puente/api/metas' || p === '/puente/api/metas/aportar' || p === '/puente/api/admin/metas') {
+    const r = await require('./metas.js').handle(req, res, p, u, { db, sessionUser, json, readJson });
     if (r !== false) return;
   }
   // Admin → Pendientes: lo que espera a un administrador, de todos lados (admin-pendientes.js)

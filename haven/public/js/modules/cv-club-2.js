@@ -661,7 +661,24 @@ cvTemprano('monedas', function () {
     if (datos.modo !== 'activo') cab.appendChild(el('p', 'pmo-nota', 'Modo sombra: solo lo ven los administradores. Se anota todo lo que ganás y queda para cuando se lance.'));
     else cab.appendChild(el('p', 'pmo-nota', 'Las CV Coins del club: las mismas en el chat, en CV Hotel y en Capa 2.'));
     cab.appendChild(el('p', 'pmo-nota', `Ganaste ${num(datos.ganado)} · gastaste ${num(datos.gastado)}`));
+    // Tu semana (economia-publica.js tuSemana): lo que ganaste por tu actividad y gastaste en 7 dias, al lado de la cuenta del
+    // medio (solo lo ves vos; sin nada de nadie en particular)
+    const sem = datos.semana;
+    if (sem) {
+      const t = el('p', 'pmo-semana');
+      t.appendChild(el('b', null, 'Tu semana: '));
+      t.appendChild(document.createTextNode(`ganaste ${num(sem.ganado)} por tu actividad y gastaste ${num(sem.gastado)}.` +
+        (sem.personas >= 5 ? ` La cuenta del medio ganó ${num(sem.mediana)}` + (sem.superaA != null && sem.superaA >= 1 ? `; ganaste más que el ${sem.superaA}% de las que ganaron algo.` : '.') : '')));
+      cab.appendChild(t);
+    }
     panel.appendChild(cab);
+    // La economia del club, en vivo (economia-publica.js): arriba de todo (la opcion A que eligio el dueño el 9/12/2026)
+    const eco = el('a', 'pmo-eco');
+    eco.href = '/puente/economia';
+    const ecoT = el('span', 'pmo-eco-t');
+    ecoT.append(el('b', null, 'La economía del club, en vivo'), el('span', null, 'Cuántas hay, de dónde salen, en qué se gastan y las Metas del club'));
+    eco.append(el('span', 'pmo-eco-ico', '📊'), ecoT, el('span', 'pmo-eco-ir', '›'));
+    panel.appendChild(eco);
     const lista = el('div', 'pmo-lista');
     // CV Club (cvclub.js): la suscripcion con monedas
     const club = el('div', 'pmo-bloque pmo-club');
@@ -773,10 +790,6 @@ cvTemprano('monedas', function () {
       '📨 Invitando amigos: 50 cuando confirman su cuenta, y más si se quedan.',
       '🛋️ Se gastan en muebles de CV Hotel y en todo lo de Capa 2.']) g.appendChild(el('p', 'pmo-ganar-p', t));
     lista.appendChild(g);
-    // La economia del club: los numeros de todas las cuentas juntas (tools/puente/economia-publica.js)
-    const eco = el('a', 'pmo-economia', '📊 La economía del club: cuántas hay, de dónde salen y en qué se gastan →');
-    eco.href = '/puente/economia';
-    lista.appendChild(eco);
     if (datos.movimientos && datos.movimientos.length) lista.appendChild(el('div', 'pmo-bloque-t pmo-movs-t', 'Movimientos'));
     if (!datos.movimientos || !datos.movimientos.length) lista.appendChild(el('div', 'pmo-vacio', 'Todavía no hay movimientos.'));
     for (const m of datos.movimientos || []) {

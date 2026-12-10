@@ -6,7 +6,7 @@
      Tocando un nombre se ven solo los de esa cuenta.
    - Saldos: el de cada cuenta, con buscador, filtros (CV Club, los que no cierran) y orden.
    - Por origen: de dónde salen y en qué se gastan, en 24 horas, 7 días, 30 días o desde el principio.
-   - Artículos: los del foro para aprobar. Regulador: cuánto paga cada lugar, cómo está y lo que decidió (regulador.js).
+   - Artículos: los del foro para aprobar. Metas: los torneos especiales que se juntan entre todos (metas.js). Regulador: cuánto paga cada lugar, cómo está y lo que decidió (regulador.js).
    Lo que se está mirando (la parte, los filtros, cuánto se muestra, lo desplegado y por dónde iba la página en cada
    parte) queda guardado en la pestaña del navegador: al volver está igual. Se actualiza sola cada 30 segundos mientras
    se ve, sin mover la página (lo nuevo no empuja lo que se está leyendo) ni borrar lo que se está escribiendo.
@@ -68,12 +68,12 @@
   })();
   function guardar() { try { sessionStorage.setItem(CLAVE, JSON.stringify(vista)); } catch (e) { /* sin almacenamiento */ } }
 
-  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen'], ['articulos', 'Artículos'], ['regulador', 'Regulador']];
+  var TABS = [['resumen', 'Resumen'], ['movimientos', 'Movimientos'], ['saldos', 'Saldos'], ['origen', 'Por origen'], ['articulos', 'Artículos'], ['metas', 'Metas'], ['regulador', 'Regulador']];
   function esTab(k) { return TABS.some(function (x) { return x[0] === k; }); }
   if (!esTab(vista.tab)) vista.tab = 'resumen';
 
   // ── Los datos: el resumen (siempre: tiene lo pendiente de las pestañas) y el de la parte que se mira ──
-  var datos = { res: null, mov: null, sal: null, ori: null, art: null, reg: null };
+  var datos = { res: null, mov: null, sal: null, ori: null, art: null, reg: null, meta: null };
   var cuando = 0, intento = 0, fallo = '', cargando = false, nMov = 0, nOri = 0;
   function pedir(ruta) {
     return fetch(ruta, { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' })
@@ -93,9 +93,10 @@
     if (k === 'origen') { var s2 = ++nOri; return pedir(API + '/origen?periodo=' + encodeURIComponent(vista.ori.periodo)).then(function (d) { if (s2 === nOri) datos.ori = d; }); }
     if (k === 'articulos') return pedir(ART).then(function (d) { datos.art = d; });
     if (k === 'regulador') return pedir(API + '/regulador').then(function (d) { datos.reg = d; });
+    if (k === 'metas') return pedir('/puente/api/admin/metas').then(function (d) { datos.meta = d; });
     return Promise.resolve();
   }
-  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : k === 'articulos' ? !!datos.art : k === 'regulador' ? !!datos.reg : !!datos.ori; }
+  function tiene(k) { return k === 'resumen' ? !!datos.res : k === 'movimientos' ? !!datos.mov : k === 'saldos' ? !!datos.sal : k === 'articulos' ? !!datos.art : k === 'regulador' ? !!datos.reg : k === 'metas' ? !!datos.meta : !!datos.ori; }
   function mensajeDe(e) { return e === 403 ? 'Solo para administradores.' : e === 401 ? 'Se cerró tu sesión: volvé a entrar.' : 'No se pudo actualizar.'; }
   // aMano: lo pidio quien mira (el boton Actualizar): se pinta aunque este en un campo
   function cargar(aMano) {
@@ -734,7 +735,83 @@
     return frag;
   }
 
-  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen, articulos: parteArticulos, regulador: parteRegulador };
+  // ═════════ Metas del club (metas.js): por ahora, torneos especiales que se hacen si entre todos juntan las CV Coins ═════════
+  var VACIA = function () { return { titulo: '', descripcion: '', premio: '', icono: '🏆', objetivo: '1000', dias: '7', tope: '', avisar: true, msj: '' }; };
+  var formMeta = VACIA(), confirmMeta = null;
+  var ESTADOS_META = { abierta: ['Abierta', 'club'], cumplida: ['Cumplida', ''], vencida: ['No se completó', 'rojo'], cerrada: ['Cerrada', 'rojo'] };
+  function postMeta(cuerpo, b) {
+    if (b) b.disabled = true;
+    return fetch('/puente/api/admin/metas', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { return r.ok && x.ok ? x : Promise.reject((x && x.error) || 'No se pudo.'); }); });
+  }
+  function campoMeta(k, texto, tipo) {
+    var i = el(tipo === 'area' ? 'textarea' : 'input', 'c2-buscar em-campo');
+    if (tipo !== 'area') i.type = tipo || 'text';
+    i.placeholder = texto; i.setAttribute('aria-label', texto); i.value = formMeta[k];
+    i.addEventListener('input', function () { formMeta[k] = i.value; });
+    return i;
+  }
+  function parteMetas() {
+    var d = datos.meta, frag = document.createDocumentFragment();
+    var s = seccion('Metas del club', 'torneos especiales entre todos');
+    frag.appendChild(s);
+    s.appendChild(el('p', 'ea-nota', 'Armás un torneo especial con cuántas CV Coins hacen falta y hasta cuándo. Las cuentas con 5 días o más aportan desde La economía del club (hasta el tope por cuenta) y lo aportado se gasta. Si se cumple, se avisa en #que-paso y aparece en Pendientes para que lo organices; si vence o lo cerrás, a cada uno se le devuelve lo suyo. El premio conviene que sea un trofeo, una medalla o un título: si son CV Coins, que sea mucho menos de lo que se junta.'));
+    var f = el('div', 'em-form');
+    f.append(campoMeta('titulo', 'Nombre (por ejemplo: Torneo especial de Truco)'), campoMeta('descripcion', 'De qué se trata (opcional)', 'area'), campoMeta('premio', 'Qué se gana (por ejemplo: trofeo y medalla de campeón)'));
+    var fila = el('div', 'em-fila');
+    var ic = campoMeta('icono', 'Ícono'); ic.classList.add('em-icono');
+    var ob = campoMeta('objetivo', 'CV Coins que hacen falta', 'number'); ob.min = '100'; ob.max = '100000';
+    var di = campoMeta('dias', 'Días', 'number'); di.min = '1'; di.max = '60';
+    var to = campoMeta('tope', 'Tope por cuenta (si no, un cuarto)', 'number'); to.min = '10';
+    fila.append(ic, ob, di, to);
+    f.appendChild(fila);
+    var av = el('label', 'em-avisar'), ch = el('input');
+    ch.type = 'checkbox'; ch.checked = formMeta.avisar; ch.addEventListener('change', function () { formMeta.avisar = ch.checked; });
+    av.append(ch, ' Avisar en #que-paso como CV Chat');
+    f.appendChild(av);
+    var pie = el('div', 'em-pie');
+    pie.append(boton('Crear la meta', 'c2-btn', function (e) {
+      var b = e.currentTarget;
+      formMeta.msj = '';
+      postMeta({ accion: 'crear', titulo: formMeta.titulo, descripcion: formMeta.descripcion, premio: formMeta.premio, icono: formMeta.icono,
+        objetivo: Number(formMeta.objetivo), dias: Number(formMeta.dias), tope: formMeta.tope ? Number(formMeta.tope) : undefined, avisar: formMeta.avisar }, b)
+        .then(function (x) { datos.meta = x; formMeta = VACIA(); formMeta.msj = 'Listo: la meta está abierta.'; pintar(true); },
+          function (err) { formMeta.msj = String(err).slice(0, 140); pintar(true); });
+    }), el('span', 'ec-l2 em-msj', formMeta.msj || ''));
+    f.appendChild(pie);
+    s.appendChild(f);
+
+    var s2 = seccion('Las metas', d ? String(d.metas.length) : '');
+    frag.appendChild(s2);
+    if (!d) { s2.appendChild(el('p', 'c2-sin', 'Cargando…')); return frag; }
+    var l = el('div', 'ec-filas');
+    if (!d.metas.length) l.appendChild(el('p', 'c2-sin', 'Todavía no hay ninguna.'));
+    d.metas.forEach(function (m) {
+      var fi = el('div', 'ec-fila'), izq = el('div', 'ec-fila-izq'), l1 = el('div', 'ec-l1');
+      var e2 = ESTADOS_META[m.estado] || ESTADOS_META.cerrada;
+      l1.append(el('span', null, (m.icono || '🏆') + ' ' + m.titulo), el('span', 'ec-chip ' + e2[1], m.estado === 'cumplida' && m.entregada ? 'Hecha' : e2[0]));
+      izq.appendChild(l1);
+      izq.appendChild(el('div', 'ec-l2', num(m.juntado) + ' de ' + num(m.objetivo) + ' CV Coins · ' + m.personas + (m.personas === 1 ? ' cuenta' : ' cuentas') +
+        ' · tope ' + num(m.tope) + ' por cuenta · ' + (m.estado === 'abierta' ? 'hasta el ' + fechaCorta(m.hasta) : 'desde el ' + fechaCorta(m.desde))));
+      if (m.premio) izq.appendChild(el('div', 'ec-l2', 'Premio: ' + m.premio));
+      var der = el('div', 'ec-fila-der');
+      if (m.estado === 'abierta') der.appendChild(boton(confirmMeta === 'c' + m.id ? 'Sí, cerrar y devolver' : 'Cerrar', 'ec-mini', function (e) {
+        var b = e.currentTarget;
+        if (confirmMeta !== 'c' + m.id) { confirmMeta = 'c' + m.id; pintar(true); return; }
+        confirmMeta = null;
+        postMeta({ accion: 'cerrar', id: m.id }, b).then(function (x) { datos.meta = x; pintar(true); }, function (err) { b.disabled = false; b.textContent = String(err).slice(0, 60); });
+      }, 'Cierra la meta y le devuelve a cada uno lo que puso'));
+      if (m.estado === 'cumplida' && !m.entregada) der.appendChild(boton('Ya se hizo', 'ec-mini', function (e) {
+        var b = e.currentTarget;
+        postMeta({ accion: 'entregada', id: m.id }, b).then(function (x) { datos.meta = x; pintar(true); }, function (err) { b.disabled = false; b.textContent = String(err).slice(0, 60); });
+      }, 'Marcarla como hecha (se va de Pendientes)'));
+      fi.append(izq, der); l.appendChild(fi);
+    });
+    s2.appendChild(l);
+    return frag;
+  }
+
+  var PARTES = { resumen: parteResumen, movimientos: parteMovimientos, saldos: parteSaldos, origen: parteOrigen, articulos: parteArticulos, metas: parteMetas, regulador: parteRegulador };
 
   cargar(false);
   // cada 30 segundos, si se esta mirando (la pestaña a la vista); al volver a la pestaña, enseguida

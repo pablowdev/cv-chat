@@ -104,6 +104,22 @@ function datos(db) {
     return { clave: 'hotel-denuncias', titulo: 'Denuncias en CV Hotel', n, color: 'rojo', texto: 'Sin resolver, en Juegos → Hotel → Denuncias.', ir: { juego: 'hotel' } };
   });
 
+  // Las Metas del club cumplidas que falta entregar (metas.js)
+  grupo(() => {
+    const l = require('./metas.js').paraEntregar();
+    return { clave: 'metas', titulo: 'Metas del club para entregar', n: l.length, color: 'verde',
+      texto: 'Se cumplieron: entregá lo que destraban y marcalas como entregadas en Economía → Metas.', ir: { vista: 'economia' },
+      lineas: l.map((m) => `${m.icono} ${m.titulo}` + (m.premio ? ` — ${m.premio}` : '')) };
+  });
+  // Ganancias raras de los ultimos 7 dias (economia-publica.js): solo para mirar, nunca se quita nada
+  grupo(() => {
+    const E = require('./economia-publica.js'); E.usar(db);
+    const l = E.rarezas();
+    return { clave: 'rarezas', titulo: 'Ganancias raras (7 días)', n: l.length, color: 'rojo',
+      texto: 'Cuentas que ganaron mucho más de lo normal. No se quita nada: si algo no cierra, mirá sus movimientos en Economía.', ir: { vista: 'economia' },
+      lineas: l.map((x) => `${x.nombre}${x.username && x.username !== x.nombre ? ' (@' + x.username + ')' : ''}: ${x.motivo}`) };
+  });
+
   // Avisos (no se cuentan en el total): el respaldo de la noche y las alertas de los ultimos dias (alertas.js)
   try {
     const r = JSON.parse(fs.readFileSync(RESPALDO, 'utf8'));

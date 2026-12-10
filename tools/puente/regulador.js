@@ -167,9 +167,11 @@ function publico() {
   if (!estado) return null;
   const ef = efectivo();
   const bajos = LUGARES.filter((l) => estado.mult[l] < 1).map((l) => ({ lugar: l, donde: DONDE[l], pct: Math.round(estado.mult[l] * 100) }));
-  const u = db.prepare('SELECT semana, motivo FROM puente_regulador_semanas ORDER BY semana DESC LIMIT 1').get();
+  // (lo ultimo que anoto, solo si ya lo aplico: mientras mira o esta apagado, lo que haria no se publica, para que nadie se
+  // adelante a un recorte)
+  const u = db.prepare('SELECT semana, estado, motivo FROM puente_regulador_semanas ORDER BY semana DESC LIMIT 1').get();
   return { estado: ef, desde: ef === 'mirando' ? estado.inicio + REGLAS.mirandoDias * DIA : null, bajos: ef === 'ajustando' ? bajos : [],
-    ultima: u ? { semana: u.semana, motivo: u.motivo } : null };
+    ultima: u ? { semana: u.semana, motivo: u.estado === 'ajustando' ? u.motivo : u.estado === 'mirando' ? 'Estuvo mirando: todavía no cambia nada.' : 'Estaba apagado: no cambió nada.' } : null };
 }
 
 let hoyCache = null;
@@ -202,4 +204,4 @@ async function handle(req, res, h) {
   });
 }
 
-module.exports = { setup, ajustar, publico, handle, _test: { medir, pensar, decidir, efectivo, exento, lunesDe, estado: () => estado, REGLAS, LUGARES } };
+module.exports = { setup, ajustar, publico, handle, medir, exento, REGLAS, LUGARES, _test: { medir, pensar, decidir, efectivo, exento, lunesDe, estado: () => estado, REGLAS, LUGARES } };

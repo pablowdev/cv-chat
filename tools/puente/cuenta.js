@@ -319,7 +319,7 @@ async function handle(req, res, p, u) {
     if (!user) return json(res, 401, { error: 'sin sesion' });
     const m = require('./monedas.js').mias(user.id);
     if (!m.visible) return json(res, 200, { visible: false });
-    return json(res, 200, { visible: true, saldo: m.saldo, ganado: m.ganado, gastado: m.gastado, movimientos: (m.movimientos || []).slice(0, 15) });
+    return json(res, 200, { visible: true, saldo: m.saldo, ganado: m.ganado, gastado: m.gastado, semana: m.semana || null, movimientos: (m.movimientos || []).slice(0, 15) });
   }
 
   // ── La campanita ──
