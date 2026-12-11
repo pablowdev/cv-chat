@@ -655,7 +655,10 @@ async function handle(req, res, p, u, h) {
 // d = { id, version, foro, titulo, autor, avatar, fecha, respuestas, resumen, foto }
 // DISENO_TEMA entra en la direccion de la imagen (foroWeb.js, versionTarjeta): al cambiar el diseño, cambiarlo, asi
 // WhatsApp y X piden la tarjeta nueva en vez de la que tienen guardada.
-const DISENO_TEMA = 'a2';
+const DISENO_TEMA = 'a3';
+// Lo que queda libre abajo del titulo: X pone su propio titulo en una pastilla abajo a la izquierda de la imagen y tapaba
+// la ultima linea (el dueño, 11/12/2026). En un celular esa pastilla ocupa mas o menos desde y=510 de los 630
+const ABAJO_TEMA = 125;
 // El titulo mas grande (de los tamaños dados, de mayor a menor) que entra entero en esos renglones; si ninguno, el mas
 // chico acortado con "…"
 async function tituloGrande(str, tamanos, width, renglones) {
@@ -706,7 +709,7 @@ function foroTemaJpg(d) {
       // bien oscuro donde empieza el primer renglon (con una foto toda blanca, gris oscuro) y, con un titulo corto, deja
       // ver mas foto
       const t = await tituloGrande(d.titulo || 'Tema', [66, 60, 54], W - 110, 3);
-      const y = H - 52 - (t ? t.h : 0);
+      const y = H - ABAJO_TEMA - (t ? t.h : 0);
       const empieza = Math.max(0.2, (y - 170) / H), arriba = Math.max(empieza + 0.05, (y - 12) / H);
       const capas = [{ input: svg(W, H, `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="${Math.min(0.2, empieza).toFixed(3)}" stop-color="#000" stop-opacity="0"/>
@@ -723,7 +726,7 @@ function foroTemaJpg(d) {
     const t = await tituloGrande(d.titulo || 'Tema', [76, 70, 62], W - 110, 4);
     const capas = [...(await marcaForo(false))];
     if (t) {
-      const y = Math.max(130, H - 60 - t.h);
+      const y = Math.max(130, H - ABAJO_TEMA - t.h);
       capas.push({ input: barra(), left: 52, top: y - 26 }, { input: t.buf, left: 52, top: y });
     }
     return jpg(svg(W, H, `<defs><radialGradient id="r" cx="0.85" cy="0.1" r="0.9"><stop offset="0" stop-color="${ROSA}" stop-opacity="0.35"/>
