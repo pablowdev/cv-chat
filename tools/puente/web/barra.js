@@ -68,6 +68,9 @@
     salir: svg('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l4-4-4-4"/><path d="M14 12H4"/>'),
     yo: svg('<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
     ajustes: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>'),
+    // (para las hojas que eligen de una lista: abrirLista)
+    tilde: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    globo: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/>'),
   };
   // Las secciones del club, en el orden de la barra. cv: se llama "CV <nombre>"; abajo: va en la barra de abajo del
   // celular (con su nombre corto); las otras, en "Más"
@@ -640,6 +643,38 @@
     requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
   }
   function cerrarMas() { if (hoja) { const h = hoja; hoja = null; h.classList.remove('es-abierta'); setTimeout(() => h.remove(), 200); } }
+  // Una hoja como "Más" para elegir una cosa de una lista: el idioma en Configuración del chat (i18n.js; el dueño eligió
+  // esa forma el 11/12/2026). op: { titulo, sub, filas: [{ t, sub, imagen (url) | icono (de ICO) | letras, actual,
+  // elegir() }] }. Es la misma hoja que "Más": atrás (cv-celu-atras.js), tocar afuera y bajarla con el dedo la cierran
+  function abrirLista(op) {
+    if (hoja) hoja.remove();
+    hoja = el('div', 'cvb-hoja cvb-hoja--lista'); hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-label', (op && op.titulo) || 'Elegir');
+    const caja = el('div', 'cvb-hoja-caja');
+    caja.appendChild(el('div', 'cvb-hoja-asa'));
+    if (op && op.titulo) caja.appendChild(el('div', 'cvb-hoja-tit', op.titulo));
+    if (op && op.sub) caja.appendChild(el('div', 'cvb-hoja-sub', op.sub));
+    let marcada = null;
+    for (const f of (op && op.filas) || []) {
+      const b = el('button', 'cvb-hoja-it' + (f.actual ? ' es-actual' : '')); b.type = 'button';
+      const i = el('span', 'cvb-hoja-ico');
+      if (f.imagen) { const im = el('img'); im.src = f.imagen; im.alt = ''; i.appendChild(im); } else if (f.icono && ICO[f.icono]) i.innerHTML = ICO[f.icono]; else if (f.letras) i.appendChild(el('span', 'cvb-hoja-letras', f.letras));
+      const tx = el('span', 'cvb-hoja-tx'); tx.appendChild(el('b', null, f.t)); if (f.sub) tx.appendChild(el('small', null, f.sub));
+      b.append(i, tx);
+      if (f.actual) { b.setAttribute('aria-current', 'true'); const tl = el('span', 'cvb-hoja-tilde'); tl.innerHTML = ICO.tilde; b.appendChild(tl); marcada = b; }
+      b.addEventListener('click', () => { cerrarMas(); if (!f.actual && typeof f.elegir === 'function') f.elegir(); });
+      caja.appendChild(b);
+    }
+    hoja.appendChild(caja);
+    hoja.addEventListener('click', (e) => { if (e.target === hoja) cerrarMas(); });
+    arrastrable(hoja, caja);
+    document.body.appendChild(hoja);
+    // (con muchas filas, la elegida a la vista: la hoja muestra hasta el 85% de la pantalla)
+    if (marcada) {
+      const dentro = marcada.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop;
+      if (dentro + marcada.offsetHeight > caja.clientHeight) caja.scrollTop = dentro - (caja.clientHeight - marcada.offsetHeight) / 2;
+    }
+    requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
+  }
   // El boton atras del celular en el chat (cv-celu-atras.js): lo de la barra que este abierto (la hoja "Más", el
   // buscador, los menus y paneles de arriba), de a uno. Con la app 1.1.3 atras no lo cerraba (6/12/2026)
   const menuAbierto = () => document.querySelector('.cvb-menu:not([hidden]), .cvb-panel:not([hidden])');
@@ -866,6 +901,6 @@
       }, true);
     }
   }
-  window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar, abierto: hayAbierto, atras: atrasBarra };
+  window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar, abierto: hayAbierto, atras: atrasBarra, lista: abrirLista };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

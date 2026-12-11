@@ -367,8 +367,46 @@ const I18n = (() => {
       });
     };
 
+    // CV Chat: en el celular, en Configuración, los idiomas se eligen en una hoja que sube desde abajo, como "Más" de la
+    // barra de CV (barra.js cvBarra.lista; el dueño eligió esa forma el 11/12/2026). En la compu, o sin esa barra, la lista
+    // de siempre
+    const enHoja = () => {
+      try {
+        return !!(window.cvBarra && typeof window.cvBarra.lista === 'function' && select.closest('#settings-modal')
+          && window.matchMedia('(max-width: 768px)').matches);
+      } catch { return false; }
+    };
+    const abrirHoja = () => {
+      // Lo que da "Automático": el idioma del club si el servidor tiene uno (cv_locale_servidor, de _detect), si no el del
+      // celular
+      let delClub = '';
+      try { delClub = localStorage.getItem('cv_locale_servidor') || ''; } catch { /* sin almacenamiento */ }
+      if (!SUPPORTED.includes(delClub)) delClub = '';
+      const da = options.find(o => o.value === (_preference === 'auto' ? _locale : (delClub || _browserLocale())));
+      const corto = da ? (da.label.split(' (')[0].trim() || da.label) : '';
+      const autoSub = !da ? null : _locale === 'es' ? `${corto}, el idioma ${delClub && da.value === delClub ? 'del club' : 'de tu celular'}` : corto;
+      window.cvBarra.lista({
+        titulo: t('settings.language_section.label'),
+        sub: t('settings.language_section.hint'),
+        filas: options.map(option => ({
+          imagen: option.flag ? `/emoji/flags/${option.flag}.svg` : null,
+          icono: option.automatic ? 'globo' : null,
+          letras: !option.flag && !option.automatic ? option.value.toUpperCase() : null,
+          t: option.label,
+          sub: option.automatic ? autoSub : null,
+          actual: option.value === select.value,
+          elegir: () => {
+            select.value = option.value;
+            sync();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }))
+      });
+    };
+
     button.addEventListener('click', event => {
       event.stopPropagation();
+      if (list.hidden && enHoja()) { abrirHoja(); return; }
       if (list.hidden) open(event.detail === 0); else close();
     });
     button.addEventListener('keydown', event => {
