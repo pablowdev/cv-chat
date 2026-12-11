@@ -6,6 +6,8 @@ const { youTubeVideoId } = require('../youtubeLink');
 const { absoluteHttpUrl, cleanPreviewUrls } = require('../previewUrls');
 // CV Chat: sus vistas previas, y las de Haven guardadas (../cvchat.js)
 const cvchat = require('../cvchat');
+// CV Chat: los meli.la de Mercado Libre, con el nombre del producto (../mercadoLibre.js)
+const mercadoLibre = require('../mercadoLibre');
 
 module.exports = function registerLinkPreview(deps) {
   const { app } = deps;
@@ -269,6 +271,17 @@ module.exports = function registerLinkPreview(deps) {
       // The page URL relative image links resolve against: the final URL
       // after redirects for the generic scrape, otherwise the link itself.
       let previewBase = null;
+
+      // CV Chat: un meli.la (el acortador de Mercado Libre; el dueño, 11/12/2026) se ve como los enlaces de sus
+      // productos: la bolsa amarilla y el nombre, de la pagina a la que lleva (../mercadoLibre.js). Si no es un
+      // producto (una lista, un perfil) o no contesta, sigue como cualquier pagina
+      if (mercadoLibre.esMeliLa(url)) {
+        const ml = await mercadoLibre.deMeliLa(url, { ua: PREVIEW_UA });
+        if (ml) {
+          linkPreviewCache.set(url, { data: ml, ts: Date.now() });
+          return contestar(ml);
+        }
+      }
 
       // ── Site-specific handlers ───────────────────────────
       // These call fixed public APIs, not the member's URL, so they skip

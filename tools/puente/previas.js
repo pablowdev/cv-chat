@@ -4,7 +4,8 @@
 // del enlace y la tarjeta aparecia un segundo despues que el mensaje. Ahora:
 //
 //  - Lo que contesta /api/link-preview se guarda en la base (puente_previas): 3 dias las tarjetas,
-//    6 horas cuando no hay nada para mostrar, 1 hora las del foro (cambian con las respuestas).
+//    6 horas cuando no hay nada para mostrar, 1 hora las del foro (cambian con las respuestas), un
+//    año las de Mercado Libre de los meli.la (el nombre no cambia y el foro las lee de aca).
 //    Se contesta desde ahi sin preguntarle a Haven.
 //  - Los mensajes que llegan (al abrir un canal o un hilo, y los nuevos) traen las tarjetas que ya
 //    estan guardadas (puentePrevias): web/aviso.js las pone en la memoria de Haven antes de que
@@ -16,7 +17,7 @@
 const http = require('http');
 
 const DIA = 864e5;
-const TTL = 3 * DIA, TTL_VACIA = 6 * 3600e3, TTL_FORO = 3600e3;
+const TTL = 3 * DIA, TTL_VACIA = 6 * 3600e3, TTL_FORO = 3600e3, TTL_ML = 365 * DIA;
 const MAX_FILAS = 20000;
 const URL_RE = /https?:\/\/[^\s<>()"'`]+/g;
 let db = null, warn = () => {}, generateToken = null;
@@ -59,7 +60,7 @@ function guardada(url) {
 }
 function guardar(url, d) {
   if (!qSet || !url || url.length > 2000) return;
-  let ttl = vacia(d) ? TTL_VACIA : TTL;
+  let ttl = vacia(d) ? TTL_VACIA : d.kind === 'mercadolibre' ? TTL_ML : TTL;
   try { if (/^foro\./i.test(new URL(url).hostname)) ttl = Math.min(ttl, TTL_FORO); } catch { return; }
   try { qSet.run(url, JSON.stringify(d), Date.now() + ttl); } catch (err) { warn('previas:', err.message); }
 }

@@ -316,12 +316,14 @@ function previaGuardada(url) {
 // "Ver el producto", sin pedirle nada a Mercado Libre (su pagina no se deja leer desde el servidor)
 const BOLSA_ML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
 function tarjetaEnlace(url) {
-  const ml = mercadoLibre.tarjeta(url);
+  // (la de un meli.la la guardo el chat al pedir su vista previa: src/routes/link-preview.js)
+  let ml = mercadoLibre.tarjeta(url);
+  const d = ml ? null : previaGuardada(url);
+  if (!ml && d && d.kind === 'mercadolibre' && d.title) ml = d;
   if (ml) {
     return `<a class="enlace-card ml-card" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc"><span class="ml-logo">${BOLSA_ML}</span>`
       + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span><span class="ml-ver">Ver el producto en Mercado Libre ›</span></span></a>`;
   }
-  const d = previaGuardada(url);
   if (!d) return null;
   let sitio = typeof d.siteName === 'string' ? d.siteName : '';
   if (!sitio) { try { sitio = new URL(url).hostname.replace(/^www\./, ''); } catch { /* sin sitio */ } }
