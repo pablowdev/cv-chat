@@ -526,21 +526,24 @@ cvTemprano('configuracion', function () {
     #settings-modal #recovery-e2e-warning { background: rgba(240,178,50,.1) !important; border-color: rgba(240,178,50,.45) !important; font-size: .875rem !important; line-height: 1.45; color: #dbdee1 !important; }
     #settings-modal #recovery-generate-area { display: flex; flex-direction: column; gap: .5rem; }
     #settings-modal #delete-account-btn { min-height: 2.5rem; font-size: .9375rem; }
+    /* La X redonda, como la del menu y la flecha de volver, sin el ⛶ de agrandar ni la marquita de estirar (el dueño
+       eligió la "B" el 11/12/2026 para el celular y pidió lo mismo en la compu) */
+    #settings-modal .modal.pas { resize: none; }
+    #settings-modal .modal-expand-btn { display: none; }
+    #settings-modal .settings-close-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; min-width: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: #303036; color: #efeff1; font-size: 0; }
+    #settings-modal .settings-close-btn::before { content: ''; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
+    /* Idioma (el dueño eligió la "A" el 11/12/2026, celular y compu): una fila con el idioma elegido y una flecha; al
+       tocarla, los idiomas en la hoja de "Más" (en la compu, en el medio de la pantalla: i18n.js + barra.js cvBarra.lista) */
+    #settings-modal #section-language > .select-row { min-height: 3rem; }
+    #settings-modal #section-language .lang-picker { min-width: 0; }
+    #settings-modal #section-language .lang-picker-btn { gap: .375rem; padding: .5rem 0 .5rem .5rem; border: 0; background: transparent; color: #b5bac1; justify-content: flex-end; }
+    #settings-modal #section-language .lang-picker-btn .lang-flag, #settings-modal #section-language .lang-picker-btn .lang-caret { display: none; }
+    #settings-modal #section-language .lang-picker-btn .lang-name { font-size: .9375rem !important; color: #b5bac1; }
+    #settings-modal #section-language .lang-picker-btn::after { content: ''; flex: none; width: 1.125rem; height: 1.125rem; background: #80848e; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
     @media (max-width: 768px) {
       /* (min-width 0: el ancho minimo de la ventana, 26.25rem, le ganaba al 100vw y en un celular de 360 px se cortaban el
          titulo, la flecha de volver y la X; 11/12/2026) */
       #settings-modal .modal.pas { width: 100vw; min-width: 0; height: 100%; border-radius: 0; border: 0; }
-      /* La X redonda, como la del menu y la flecha de volver (el dueño eligió la "B" el 11/12/2026; sin el ⛶: cv-chat.css) */
-      #settings-modal .settings-close-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; min-width: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: #303036; color: #efeff1; font-size: 0; }
-      #settings-modal .settings-close-btn::before { content: ''; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
-      /* Idioma (el dueño eligió la "A" el 11/12/2026): una fila con el idioma elegido y una flecha; al tocarla, los
-         idiomas en una hoja que sube desde abajo, como "Más" (i18n.js + barra.js cvBarra.lista) */
-      #settings-modal #section-language > .select-row { min-height: 3rem; }
-      #settings-modal #section-language .lang-picker { min-width: 0; }
-      #settings-modal #section-language .lang-picker-btn { gap: .375rem; padding: .5rem 0 .5rem .5rem; border: 0; background: transparent; color: #b5bac1; justify-content: flex-end; }
-      #settings-modal #section-language .lang-picker-btn .lang-flag, #settings-modal #section-language .lang-picker-btn .lang-caret { display: none; }
-      #settings-modal #section-language .lang-picker-btn .lang-name { font-size: .9375rem !important; color: #b5bac1; }
-      #settings-modal #section-language .lang-picker-btn::after { content: ''; flex: none; width: 1.125rem; height: 1.125rem; background: #80848e; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
       #settings-modal .pas-nav { flex: 1 1 auto; border-right: 0; background: #1a1a1e; padding: .5rem 1rem 1rem; }
       #settings-modal .pas-item { padding: .875rem .75rem; font-size: 1rem; background: #202024; border-radius: 0; border-bottom: 1px solid #1a1a1e; }
       #settings-modal .pas-flecha { display: inline; }

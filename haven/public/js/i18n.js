@@ -367,13 +367,12 @@ const I18n = (() => {
       });
     };
 
-    // CV Chat: en el celular, en Configuración, los idiomas se eligen en una hoja que sube desde abajo, como "Más" de la
-    // barra de CV (barra.js cvBarra.lista; el dueño eligió esa forma el 11/12/2026). En la compu, o sin esa barra, la lista
-    // de siempre
+    // CV Chat: en Configuración los idiomas se eligen en la hoja de "Más" de la barra de CV (barra.js cvBarra.lista): en
+    // el celular sube desde abajo y en la compu queda en el medio (el dueño eligió esa forma el 11/12/2026, y la pidió
+    // también en la compu). Sin esa barra, y en la pagina de entrar, la lista de siempre
     const enHoja = () => {
       try {
-        return !!(window.cvBarra && typeof window.cvBarra.lista === 'function' && select.closest('#settings-modal')
-          && window.matchMedia('(max-width: 768px)').matches);
+        return !!(window.cvBarra && typeof window.cvBarra.lista === 'function' && select.closest('#settings-modal'));
       } catch { return false; }
     };
     const abrirHoja = () => {

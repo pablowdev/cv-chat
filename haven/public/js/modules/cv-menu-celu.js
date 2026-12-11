@@ -213,6 +213,8 @@ cvTemprano('menu-lateral-celu', function () {
       info.append(el('b', '', st.miembros.toLocaleString('es-AR')), ' miembros');
       info.id = 'puente-server-info';
       brand.insertAdjacentElement('afterend', info);
+      // (para los administradores es un boton que abre Admin en "Miembros": cv-miembros.js, si ya sabe que es admin)
+      try { if (window.puenteAdmin && window.puenteAdmin.contador) window.puenteAdmin.contador(info); } catch { /* queda el texto */ }
     }
     const account = document.querySelector('[data-haven-region="account"]');
     if (account && !account.querySelector('.puente-account-avatar')) {

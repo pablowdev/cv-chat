@@ -674,6 +674,18 @@
       if (dentro + marcada.offsetHeight > caja.clientHeight) caja.scrollTop = dentro - (caja.clientHeight - marcada.offsetHeight) / 2;
     }
     requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
+    // Con teclado (en la compu va en el medio de la pantalla, barra.css): Escape la cierra a ella sola, antes que la
+    // ventana de atras (Configuracion tambien se cierra con Escape), y la elegida queda con el foco
+    const h = hoja;
+    const tecla = (e) => {
+      if (hoja !== h) { window.removeEventListener('keydown', tecla, true); return; }
+      if (e.key !== 'Escape') return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      window.removeEventListener('keydown', tecla, true);
+      cerrarMas();
+    };
+    window.addEventListener('keydown', tecla, true);
+    if (marcada && window.matchMedia('(min-width: 769px)').matches) { try { marcada.focus({ preventScroll: true }); } catch { /* nada */ } }
   }
   // El boton atras del celular en el chat (cv-celu-atras.js): lo de la barra que este abierto (la hoja "Más", el
   // buscador, los menus y paneles de arriba), de a uno. Con la app 1.1.3 atras no lo cerraba (6/12/2026)
