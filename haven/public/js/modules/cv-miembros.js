@@ -1898,17 +1898,9 @@ cvTemprano('miembros', function () {
       }).catch(() => { if (page) { rows.textContent = ''; rows.appendChild(el('div', 'pm-sin', 'No hay conexión.')); } });
   }
 
-  // El numero de miembros de arriba del menu (cv-menu-celu.js), para los administradores: un boton que abre Admin en
-  // "Miembros" (el dueño, 11/12/2026). Lo arma el que llega segundo: este modulo, cuando ya se sabe que es admin, o el
-  // menu, cuando ya tiene el numero (window.puenteAdmin.contador)
-  function botonMiembros(info) {
-    if (!info || info.tagName === 'BUTTON') return;
-    const b = el('button', (info.className ? info.className + ' ' : '') + 'es-boton');
-    b.type = 'button'; b.id = info.id; b.title = 'Ver la lista de miembros en Admin';
-    b.append(...info.childNodes);
-    b.addEventListener('click', () => { if (page) verVista('miembros'); else open('miembros'); });
-    info.replaceWith(b);
-  }
+  // El numero de miembros de arriba del menu, para los administradores: Admin en "Miembros" (el dueño, 11/12/2026). El
+  // boton lo arma cv-gente.js (a los demas les abre la lista de miembros para todos)
+  const verMiembros = () => { if (page) verVista('miembros'); else open('miembros'); };
 
   // "Admin" arriba de los canales (la pagina de miembros y estadisticas)
   function addEntry(app) {
@@ -1931,7 +1923,7 @@ cvTemprano('miembros', function () {
     const app = window.app;
     if (!app || !app.user || !document.getElementById('channel-list')) { if (++tries < 120) setTimeout(wait, 500); return; }
     addEntry(app);
-    if (app.user.isAdmin) { window.puenteAdmin = { contador: botonMiembros }; botonMiembros(document.getElementById('puente-server-info')); }
+    if (app.user.isAdmin) window.puenteAdmin = { miembros: verMiembros };
     // Al elegir un canal (o un mensaje directo) se vuelve al chat
     // (al elegir un canal o un mensaje directo se vuelve al chat: momento 'antes-de-cambiar', cv-base.js)
     cvAl('antes-de-cambiar', () => { close(); });

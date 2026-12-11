@@ -26,6 +26,7 @@ const foro = require('./foro');
 const { votesFor } = require('./forumVotes');
 const { utcStamp } = require('./socketHandlers/helpers');
 const buscador = require('./foroBuscar');
+const mercadoLibre = require('./mercadoLibre');
 
 const TEMAS_POR_PAGINA = 20;
 const RESPUESTAS_POR_PAGINA = 40;
@@ -311,7 +312,15 @@ function previaGuardada(url) {
     return d && (d.title || d.description || d.text) ? d : null;
   } catch { return null; } // (sin la tabla todavia)
 }
+// Mercado Libre (mercadoLibre.js; el dueño, 11/12/2026): la bolsa amarilla, el nombre del producto que dice el enlace y
+// "Ver el producto", sin pedirle nada a Mercado Libre (su pagina no se deja leer desde el servidor)
+const BOLSA_ML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
 function tarjetaEnlace(url) {
+  const ml = mercadoLibre.tarjeta(url);
+  if (ml) {
+    return `<a class="enlace-card ml-card" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc"><span class="ml-logo">${BOLSA_ML}</span>`
+      + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span><span class="ml-ver">Ver el producto en Mercado Libre ›</span></span></a>`;
+  }
   const d = previaGuardada(url);
   if (!d) return null;
   let sitio = typeof d.siteName === 'string' ? d.siteName : '';

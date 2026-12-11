@@ -12,6 +12,7 @@
 //  GET /puente/api/actividad/canal?code=         (sesion; hora pico del canal, si esta en el)
 //  GET /puente/api/actividad/perfil?u=ID         (sesion; para la tarjeta de perfil)
 //  GET /puente/api/actividad/anio?anio=YYYY      (sesion; "Tu año en CV Chat")
+//  GET /puente/api/actividad/miembros            (sesion, sin invitados; la lista de miembros para todos, cv-gente.js)
 // Los mensajes por persona y mes salen del resumen de panel-estadisticas.js (puente_est_u).
 
 const AR = 3 * 3600 * 1000; // Argentina, UTC-3
@@ -231,7 +232,36 @@ function anio(uid, a) {
   return datos;
 }
 
+// La lista de miembros para todos (el numero de miembros de arriba del menu, cv-gente.js; el dueño eligio la "A" el
+// 11/12/2026): solo lo que ya muestra el perfil de cada uno. El nombre, la foto, desde cuando tiene la cuenta, si es
+// admin y sus mensajes en los canales abiertos (los mismos de la tarjeta de perfil, perfil()). Sin invitados ni
+// baneados, sin emails ni ultima conexion. Unos minutos guardada: son unos cientos de cuentas
+function miembros() {
+  const c = cache.get('miembros');
+  if (c && Date.now() - c.at < 5 * 60 * 1000) return c.datos;
+  const pub = [...abiertos()];
+  const mensajes = new Map(pub.length ? db.prepare(`SELECT user_id, SUM(n) n FROM puente_est_u WHERE canal_id IN (${pub.join(',')}) GROUP BY user_id`).all().map(r => [r.user_id, r.n]) : []);
+  let baneados = new Set();
+  try { baneados = new Set(db.prepare('SELECT user_id FROM bans').all().map(r => r.user_id)); } catch { /* sin baneos */ }
+  const utc = s => (!s ? null : s.endsWith('Z') ? s : s.replace(' ', 'T') + 'Z');
+  const lista = db.prepare(`SELECT id, username, display_name, avatar, created_at, is_admin FROM users
+                            WHERE username != 'discord-historial' AND IFNULL(is_guest, 0) = 0`).all()
+    .filter(x => !baneados.has(x.id))
+    .map(x => ({ id: x.id, nombre: x.display_name || x.username, usuario: x.username, avatar: x.avatar || null, desde: utc(x.created_at), admin: !!x.is_admin, mensajes: mensajes.get(x.id) || 0 }));
+  const datos = { miembros: lista };
+  cache.set('miembros', { at: Date.now(), datos });
+  return datos;
+}
+
 async function handle(req, res, p, u, h) {
+  if (p === '/puente/api/actividad/miembros') {
+    if (req.method !== 'GET') return h.json(res, 405, { error: 'metodo' });
+    const user = h.sessionUser(req);
+    if (!user) return h.json(res, 401, { error: 'sin sesion' });
+    const yo = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id);
+    if (!yo || yo.is_guest) return h.json(res, 403, { error: 'Con una cuenta del club ves la lista de miembros.' });
+    try { return h.json(res, 200, miembros()); } catch (err) { warn('actividad:', err.message); return h.json(res, 500, { error: 'No se pudo cargar.' }); }
+  }
   if (p === '/puente/api/actividad/canal' || p === '/puente/api/actividad/perfil' || p === '/puente/api/actividad/anio' || p === '/puente/api/actividad/ultimos') {
     if (req.method !== 'GET') return h.json(res, 405, { error: 'metodo' });
     const user = h.sessionUser(req);

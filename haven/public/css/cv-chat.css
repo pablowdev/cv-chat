@@ -2508,6 +2508,35 @@ html body #right-sidebar #online-users .user-group-label.offline-label { margin-
 .pm-filtro { padding: 0.3125rem 0.75rem; border: 1px solid var(--cv-borde-2e2d32); border-radius: 999px; background: transparent; color: var(--cv-texto-b5bac1); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .pm-filtro:hover { background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); }
 .pm-filtro.actual { background: var(--cv-fondo-5865f2); border-color: var(--cv-borde-5865f2); color: var(--cv-sobre-acento-ffffff); }
+/* La lista de miembros para todos (cv-gente.js; el dueño eligió la "A" el 11/12/2026): un buscador, el orden en pastillas
+   (la elegida en rosa, como la barra de abajo) y una fila por persona */
+.puente-gente .pm-titulo .pg-total { font-size: 0.9375rem; font-weight: 600; color: var(--cv-texto-80848e); }
+.pg-barra { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.5rem; border-bottom: 1px solid var(--cv-borde-29292d); }
+.pm-celular .pg-barra { flex-direction: column; align-items: stretch; gap: 0.625rem; padding: 0.875rem 1rem 0.75rem; }
+.pg-buscar {
+  width: 22rem; max-width: 100%; height: 2.625rem; padding: 0 0.875rem 0 2.5rem; box-sizing: border-box; border: 1px solid var(--cv-borde-2e2d32); border-radius: 0.625rem;
+  background: var(--cv-fondo-121214) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2380848e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m20 20-4.6-4.6'/%3E%3C/svg%3E") no-repeat 0.75rem center / 1.125rem;
+  color: var(--cv-texto-dbdee1); font: inherit; font-size: 0.9375rem; outline: none; -webkit-appearance: none; appearance: none;
+}
+.pg-buscar::placeholder { color: var(--cv-texto-80848e); }
+.pg-buscar:focus { border-color: rgba(238, 45, 111, 0.6); }
+.pg-buscar::-webkit-search-cancel-button { -webkit-appearance: none; }
+.pm-celular .pg-buscar { width: 100%; }
+.pg-orden { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pg-chip { padding: 0.375rem 0.8125rem; border: 1px solid var(--cv-borde-2e2d32); border-radius: 999px; background: transparent; color: var(--cv-texto-b5bac1); font: inherit; font-size: 0.84375rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+@media (hover: hover) { .pg-chip:hover { background: var(--cv-fondo-2e2d32); color: var(--cv-texto-fbfbfb); } }
+.pg-chip.actual { background: rgba(238, 45, 111, 0.18); border-color: transparent; color: #ff5f95; }
+.pg-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cv-barra-3a3940) transparent; }
+.pg-lista { max-width: 47.5rem; padding: 0.625rem 1rem 1.5rem; }
+.pm-celular .pg-lista { padding: 0.375rem 0.5rem 1rem; }
+.pg-fila { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 0.625rem; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .pg-fila:hover { background: var(--cv-fondo-232228); } }
+.pg-fila:active, .pg-fila:focus-visible { background: var(--cv-fondo-232228); outline: none; }
+.pg-av { flex: none; display: flex; align-items: center; justify-content: center; width: 2.625rem; height: 2.625rem; border-radius: 50%; object-fit: cover; background: var(--cv-fondo-36353b); color: var(--cv-texto-fbfbfb); font-size: 1.0625rem; font-weight: 700; }
+.pg-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.pg-tx b { font-size: 0.96875rem; font-weight: 600; line-height: 1.25; color: var(--cv-texto-f2f3f5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-tx span { font-size: 0.8125rem; color: var(--cv-texto-96969e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-rol { flex: none; padding: 0.1875rem 0.5rem; border-radius: 0.375rem; background: rgba(238, 45, 111, 0.14); color: #ff8fb1; font-size: 0.71875rem; font-weight: 700; }
 .pm-ok-txt { color: var(--cv-texto-7fd6a2) !important; }
 .pm-senal.mal { background: var(--cv-fondo-f23f43-18); color: var(--cv-texto-f8a5a7); }
 .pm-celular .pm-resumen { padding: 0.75rem 0.75rem 0; }
@@ -3008,6 +3037,18 @@ html body .message-content .link-preview .lp-avatar { width: 1.5rem; height: 1.5
 html body .message-content .link-preview .lp-author-name { font-size: 0.875rem; font-weight: 600; color: var(--cv-texto-fbfbfb); }
 html body .message-content .link-preview .lp-author + .lp-text { margin-top: 0.5rem; }
 html body .message-content .link-preview .lp-handle { font-size: 0.875rem; color: var(--cv-texto-b5bac1); }
+/* Mercado Libre (app-link-previews.js; el dueño, 11/12/2026), como en el foro: la bolsa amarilla, el nombre del producto
+   que dice el enlace y "Ver el producto" */
+html body .message-content .link-preview--ml,
+html body .search-result-content .link-preview--ml { padding: 0.75rem 0.875rem; border-left-color: #ffe600; }
+html body .link-preview--ml .lp-ml { display: flex; align-items: center; gap: 0.875rem; color: inherit; text-decoration: none !important; }
+html body .link-preview--ml .lp-ml-logo { flex: none; display: flex; align-items: center; justify-content: center; width: 2.875rem; height: 2.875rem; border-radius: 0.625rem; background: #ffe600; color: #2d3277; }
+html body .link-preview--ml .lp-ml-logo svg { width: 1.5rem; height: 1.5rem; }
+html body .link-preview--ml .lp-ml-tx { min-width: 0; display: flex; flex-direction: column; gap: 0.1875rem; }
+html body .link-preview--ml .lp-ml-sitio { font-size: 0.75rem; font-weight: 600; color: var(--cv-texto-b5bac1); }
+html body .link-preview--ml .lp-ml-titulo { font-size: 0.9375rem; font-weight: 700; line-height: 1.3; color: var(--cv-texto-f2f3f5); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html body .link-preview--ml .lp-ml-ver { font-size: 0.8125rem; font-weight: 600; color: #3483fa; }
+@media (hover: hover) { html body .link-preview--ml .lp-ml:hover .lp-ml-ver { text-decoration: underline; } }
 html body .message-content .link-preview--rich .lp-media,
 html body .message-content .link-preview--rich .lp-video,
 html body .message-content .link-preview--rich .link-preview-gallery { max-width: 100% !important; margin-top: 1rem; border-radius: 0.25rem; }

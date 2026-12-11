@@ -44,7 +44,12 @@ function setup(ctx) {
 
 const vacia = (d) => !d || (!d.title && !d.description && !d.text);
 const permitida = (url) => { try { return require('/app/src/automod').previewAllowed(url); } catch { return true; } };
+// Los productos de Mercado Libre: con el nombre que dice el mismo enlace (/app/src/mercadoLibre.js; el dueño, 11/12/2026).
+// Su pagina no se deja leer desde el servidor (lo de antes, "Mercado Libre" a secas, queda tapado) y asi nunca se le pide
+let mercadoLibre = null;
+try { mercadoLibre = require('/app/src/mercadoLibre').tarjeta; } catch { /* una imagen sin ese archivo: como antes */ }
 function guardada(url) {
+  if (mercadoLibre) { try { const d = mercadoLibre(url); if (d) return d; } catch { /* sigue como siempre */ } }
   if (!qGet) return null;
   try {
     const r = qGet.get(url);

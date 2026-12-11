@@ -82,12 +82,13 @@ cvTemprano('atras-celu', function () {
     [() => [...document.querySelectorAll('.modal-overlay')].find(shown), () => { const m = [...document.querySelectorAll('.modal-overlay')].find(shown); if (m) m.style.display = 'none'; }],
     [() => shown(byId('search-panel')), () => { byId('search-panel').style.display = 'none'; }],
     [() => byId('puente-miembros'), () => byId('puente-miembros').querySelector('.pm-cerrar')?.click()],
+    conBoton('#puente-gente', '.pm-cerrar'), // la lista de miembros para todos (cv-gente.js)
     [() => rightOpen(), (app) => app._closeMobilePanels && app._closeMobilePanels()],
     [() => shown(byId('thread-panel')) && !drawerOpen(), (app) => app._closeThread && app._closeThread()],
   ];
   // La pagina "Miembros" del celular maneja su propio atras (aviso.js, mas arriba)
   // (y Actividad y Guardados, que son del mismo tipo: cv-actividad.js)
-  const membersPage = () => !!(byId('puente-miembros') || byId('puente-actividad') || byId('puente-guardados'));
+  const membersPage = () => !!(byId('puente-miembros') || byId('puente-actividad') || byId('puente-guardados') || byId('puente-gente'));
 
   function topLayer() { for (const l of LAYERS) { try { if (l[0]()) return l; } catch { /* sigue */ } } return null; }
 

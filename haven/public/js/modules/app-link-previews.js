@@ -349,6 +349,23 @@ _fetchLinkPreviewsHaven(containerEl) {
         const cvMsg = msgContent.closest && msgContent.closest('[data-msg-id]');
         if (cvMsg && cvMsg.querySelector('.puente-embeds')) return;
 
+        // CV Chat: Mercado Libre (tools/puente/previas.js con src/mercadoLibre.js; el dueño, 11/12/2026), como en el foro:
+        // la bolsa amarilla, el nombre del producto que dice el enlace y "Ver el producto en Mercado Libre"
+        if (data.kind === 'mercadolibre') {
+          const ml = document.createElement('div');
+          ml.className = 'link-preview link-preview--ml';
+          ml.dataset.url = url;
+          ml.innerHTML = `<a class="lp-ml" href="${this._escapeHtml(url)}" target="_blank" rel="noopener noreferrer nofollow">`
+            + '<span class="lp-ml-logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span>'
+            + `<span class="lp-ml-tx"><span class="lp-ml-sitio">Mercado Libre</span><b class="lp-ml-titulo">${this._escapeHtml(data.title || '')}</b>`
+            + '<span class="lp-ml-ver">Ver el producto en Mercado Libre ›</span></span></a>';
+          this._applyEmbedSpoiler(ml, link);
+          const abajo = this._coupledToBottom;
+          msgContent.appendChild(ml);
+          if (abajo) this._scrollToBottom(true);
+          return;
+        }
+
         // Unified rich embed card: social posts (Bluesky / X) gain an author
         // row, avatar and engagement stats; everything else renders the same
         // chrome (accent header, size toggle, collapse) with title/text/media.
