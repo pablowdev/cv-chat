@@ -722,7 +722,7 @@ app.use('/uploads', serveUploads(storage));
 
 // (CV Chat: aca se servian los complementos y los temas de Haven, con su lista (/api/plugins, /api/themes) y su
 // actualizador desde GitHub. No existen mas desde el 4/12/2026: el aspecto es css/cv-chat.css y los temas son los de
-// CV Chat, js/cv-temas.js. Queda plugins/AutoModQuarantine.plugin.js, que el AutoMod con IA carga en el servidor.)
+// CV Chat, js/cv-temas.js. El que quedaba, el del AutoMod con IA, salio el 12/12/2026.)
 
 // ── File uploads (DB-configurable limit, avatar max 5 MB) ──
 const uploadDir = UPLOADS_DIR;
@@ -2462,10 +2462,6 @@ app.get('/api/moderation/mutes', modLimiter, (req, res) => {
   `).all();
   res.json({ mutes });
 });
-const automod = require('./src/routes/automodRelay')({
-  app, getModUser, verifyToken, rateLimit,
-  isBanned: (userId) => !!require('./src/database').getDb().prepare('SELECT 1 FROM bans WHERE user_id = ?').get(userId),
-});
 
 
 // ═══════════════════════════════════════════════════════════
@@ -3045,7 +3041,6 @@ socketRuntime = setupSocketHandlers(io, db, {
   onReferrerPolicyChange: (v) => { if (VALID_REFERRER_POLICIES.includes(v)) currentReferrerPolicy = v; }
 });
 activityRef.engine = socketRuntime.activity;
-automod.attachSweep(io);
 require('./src/httpAudit').setAuditSink(socketRuntime.logAudit);
 require('./src/selfDestruct').start({ db, io, UPLOAD_PATH_RE, moveUploadToDeleted: storage.softDelete, removeUpload: storage.remove });
 
