@@ -500,7 +500,6 @@ _syncSettingsNav() {
     'section-bots':         ['manage_server', 'manage_webhooks'],
     'section-bot-accounts': ['manage_bots'],
     'section-custom-tos':   [],
-    'section-modmode':      ['manage_server'],
     'section-emojis':       ['manage_emojis'],
     'section-stickers':     ['manage_stickers'],
     'section-gifs':         ['manage_server'],

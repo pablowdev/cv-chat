@@ -32,11 +32,11 @@
   <link rel="stylesheet" href="/puente/barra.css">
   <script src="/puente/barra.js" defer></script>
 
-  <div id="app" data-haven-region="app-shell">
+  <div id="app" data-haven-region="app-shell" data-status-pos="bottom">
     <div id="app-body" data-haven-region="workspace">
 
       <!-- ─── Server Bar (far left, like Discord) ─────── -->
-      <nav class="server-bar" id="server-bar" data-haven-region="server-rail">
+      <nav class="server-bar" id="server-bar" data-haven-region="server-rail" data-panel-pos="left">
         <div class="server-icon home active" id="home-server" data-i18n-title="app.sidebar.this_server" title="This Server">
           <span class="server-icon-text">⬡</span>
           <span class="server-status-dot online"></span>
@@ -55,7 +55,7 @@
       </nav>
 
       <!-- ─── Left Sidebar ────────────────────────────── -->
-      <aside class="sidebar" data-haven-region="navigation-sidebar">
+      <aside class="sidebar" data-haven-region="navigation-sidebar" data-panel-pos="left">
         <div class="sidebar-resize-handle" id="sidebar-resize-handle"></div>
         <div class="sidebar-header">
           <div class="brand">
@@ -619,7 +619,7 @@
       <button id="sidebar-toggle-btn" class="sidebar-collapse-btn" data-i18n-title="app.actions.toggle_members_panel" data-i18n-aria-label="app.actions.toggle_members_panel" title="Toggle members panel" aria-label="Toggle members panel">&#x276F;</button>
 
       <!-- ─── Right Sidebar ───────────────────────────── -->
-      <aside class="right-sidebar" id="right-sidebar" data-haven-region="context-sidebar">
+      <aside class="right-sidebar" id="right-sidebar" data-haven-region="context-sidebar" data-panel-pos="right">
         <div class="right-sidebar-resize-handle" id="right-sidebar-resize-handle"></div>
         <!-- Search results overlay: sits over voice + member list, persists across
              channel switches, only closes on the X. (search-overhaul phase 1) -->
@@ -1355,7 +1355,6 @@
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_maintenance">Maintenance</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-backup" style="display:none">💾 <span data-i18n="settings.nav.backup">Backup</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-cleanup" style="display:none">🗑️ <span data-i18n="settings.nav.cleanup">Cleanup</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-modmode" style="display:none">🔧 <span data-i18n="settings.nav.mod_mode">Mod Mode</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-audit-log" style="display:none">📜 <span data-i18n="settings.nav.audit_log">Audit Log</span></div>
           </div>
         </nav>
@@ -3603,14 +3602,6 @@
           <button class="btn-sm btn-full btn-accent" id="run-cleanup-now-btn" style="margin-top:4px;">🧹 <span data-i18n="settings.admin.cleanup_run_btn">Run Cleanup Now</span></button>
         </div>
 
-        <!-- Mod Mode (Admin only) -->
-        <div class="admin-settings" id="section-modmode" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🔧 <span data-i18n="settings.admin.modmode_title">Mod Mode</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.modmode_hint">Rearrange sidebar sections and snap server/sidebar/status panels</small>
-          <button class="btn-sm btn-full" id="mod-mode-settings-toggle" style="margin-top:6px;">🔧 <span data-i18n="settings.admin.modmode_toggle_btn">Toggle Mod Mode</span></button>
-          <button class="btn-sm btn-full" id="mod-mode-reset" data-i18n="settings.admin.modmode_reset_btn" style="margin-top:6px;">↺ Reset Layout</button>
-        </div>
-
         <!-- Audit Log (Admin only) -->
         <div class="admin-settings" id="section-audit-log" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">📜 <span data-i18n="settings.admin.audit_log_title">Audit Log</span></h5>
@@ -5000,7 +4991,6 @@
   <script src="/js/servers.js?v=4.31.7437"></script>
   <script src="/js/voice-relay.js?v=4.29.76"></script>
   <script src="/js/voice.js?v=4.29.109"></script>
-  <script src="/js/modmode.js?v=4.21.0"></script>
   <script src="/js/e2e-group.js?v=4.21.0"></script>
   <script src="/js/e2e.js?v=4.21.0"></script>
   <!-- Shared with the server (src/automod.js requires the same file) so both

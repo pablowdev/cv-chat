@@ -990,7 +990,7 @@ _formatFileSize(bytes) {
 // ── Resizable Sidebars ─────────────────────────────────
 
 _setupResizableSidebars() {
-  // Left sidebar resize (delta-based so it works with mod-mode panel repositioning)
+  // Left sidebar resize (delta-based)
   const sidebar = document.querySelector('.sidebar');
   const leftHandle = document.getElementById('sidebar-resize-handle');
   if (sidebar && leftHandle) {

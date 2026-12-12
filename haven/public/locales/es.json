@@ -747,22 +747,6 @@
     "notice_left": "{{name}} salió del grupo",
     "notice_removed": "{{name}} quitó a {{names}} del grupo"
   },
-  "modmode": {
-    "enabled": "Modo Mod ACTIVADO: arrastrá secciones o controles de paneles para reorganizar",
-    "disabled": "Modo Mod DESACTIVADO: diseño guardado",
-    "drag_to_reposition": "Arrastrá para reposicionar {{panel}}",
-    "moved": "{{panel}} movido → {{position}}",
-    "reset": "Diseño restablecido al predeterminado",
-    "positions": {
-      "left": "Izquierda",
-      "right": "Derecha",
-      "top": "Arriba",
-      "bottom": "Abajo",
-      "float": "Flotante",
-      "right_panel": "En el panel derecho",
-      "left_panel": "En el panel izquierdo"
-    }
-  },
   "channels": {
     "arrange": {
       "button": "Ordenar mis canales",
@@ -1627,7 +1611,6 @@
       "bots": "Bots",
       "bot_accounts": "Bots",
       "import": "Importar",
-      "mod_mode": "Modo mod",
       "security": "Seguridad",
       "automod": "Automoderación",
       "guests": "Acceso de invitados",
@@ -2740,9 +2723,6 @@
       "bots_select_hint": "Seleccioná un bot para editar o crea uno nuevo",
       "import_title": "Importar de Discord",
       "import_btn": "Importar seleccionados",
-      "modmode_title": "Modo mod",
-      "modmode_toggle_btn": "Alternar modo mod",
-      "modmode_reset_btn": "↺ Restablecer diseño",
       "save_btn": "Guardar configuración",
       "save_hint": "Los cambios solo se aplican cuando hacés clic en Guardar. Cerrar (✕) para cancelar.",
       "save_notice": "Los cambios de abajo requieren hacer clic en <strong>Guardar configuración</strong> para aplicarse.",
@@ -2989,7 +2969,6 @@
       "channel_creator_role_hint": "Cuando alguien que no es admin y puede crear canales crea uno, recibe este rol dentro de ese canal para poder administrarlo. Los admins nunca se ven afectados.",
       "bots_hint": "Crear y administrar bots webhook que pueden publicar mensajes en canales.",
       "import_hint": "Importar canales y mensajes desde un archivo de exportación de Discord",
-      "modmode_hint": "Reorganizar secciones de la barra lateral y ajustar paneles de servidor/barra lateral/estado",
       "no_banned_users": "Sin usuarios baneados",
       "no_reason": "Sin motivo",
       "unban_btn": "Desbanear",

@@ -747,22 +747,6 @@
     "notice_left": "{{name}} left the group",
     "notice_removed": "{{name}} removed {{names}} from the group"
   },
-  "modmode": {
-    "enabled": "Mod Mode ON: drag sections or panel handles to rearrange",
-    "disabled": "Mod Mode OFF: layout saved",
-    "drag_to_reposition": "Drag to reposition {{panel}}",
-    "moved": "Moved {{panel}} → {{position}}",
-    "reset": "Layout reset to default",
-    "positions": {
-      "left": "Left",
-      "right": "Right",
-      "top": "Top",
-      "bottom": "Bottom",
-      "float": "Float",
-      "right_panel": "In right panel",
-      "left_panel": "In left panel"
-    }
-  },
   "channels": {
     "arrange": {
       "button": "Arrange my channels",
@@ -1627,7 +1611,6 @@
       "bots": "Webhooks",
       "bot_accounts": "Bots",
       "import": "Import",
-      "mod_mode": "Mod Mode",
       "security": "Security",
       "automod": "Auto-Mod",
       "guests": "Guest Access",
@@ -2740,9 +2723,6 @@
       "bots_select_hint": "Select a bot to edit, or create a new one",
       "import_title": "Discord Import",
       "import_btn": "Import Selected",
-      "modmode_title": "Mod Mode",
-      "modmode_toggle_btn": "Toggle Mod Mode",
-      "modmode_reset_btn": "↺ Reset Layout",
       "save_btn": "Save Settings",
       "save_hint": "Changes only apply when you click Save. Close (✕) to cancel.",
       "save_notice": "Changes below require clicking <strong>Save Settings</strong> to apply.",
@@ -2989,7 +2969,6 @@
       "channel_creator_role_hint": "When a non-admin who can create channels makes one, they are given this role inside that channel so they can manage it. Admins are never affected.",
       "bots_hint": "Create and manage webhooks that post messages to a channel.",
       "import_hint": "Import channels and messages from a Discord export file",
-      "modmode_hint": "Rearrange sidebar sections and snap server/sidebar/status panels",
       "no_banned_users": "No banned users",
       "no_reason": "No reason",
       "unban_btn": "Unban",

@@ -7,7 +7,7 @@
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv534ce3';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv6da499';
-import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703';
+import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
@@ -64,7 +64,7 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv550107';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.89737249';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19.28116592';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
@@ -134,7 +134,7 @@ import './modules/cv-juegos.js?v=cvacba3e';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cv28813b';
+import './modules/cv-configuracion.js?v=cvd07a9b';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cv94aae7';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -162,7 +162,7 @@ import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.35747569';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -505,8 +505,6 @@ class HavenApp {
     this._initPermMatrix();
     this._initServerBranding();
     this._setupResizableSidebars();
-    this.modMode = typeof ModMode === 'function' ? new ModMode() : null;
-    this.modMode?.init();
     this._setupDensityPicker();
     this._setupChannelScrollPicker();
     this._setupToggleStylePicker();
@@ -611,7 +609,6 @@ class HavenApp {
     const organizeBtn = document.getElementById('organize-channels-btn');
     if (organizeBtn) organizeBtn.style.display = '';
 
-    document.getElementById('mod-mode-settings-toggle')?.addEventListener('click', () => this.modMode?.toggle());
   }
 
   async _loadBotCommands() {

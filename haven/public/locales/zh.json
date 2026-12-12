@@ -702,22 +702,6 @@
     "notice_left": "{{name}} 退出了群组",
     "notice_removed": "{{name}} 将 {{names}} 移出了群组"
   },
-  "modmode": {
-    "enabled": "布局模式已开启：拖动区块或面板手柄重新排列",
-    "disabled": "布局模式已关闭：布局已保存",
-    "drag_to_reposition": "拖动以重新定位 {{panel}}",
-    "moved": "已将 {{panel}} 移动到 → {{position}}",
-    "reset": "布局已重置为默认",
-    "positions": {
-      "left": "左侧",
-      "right": "右侧",
-      "top": "顶部",
-      "bottom": "底部",
-      "float": "浮动",
-      "right_panel": "在右侧面板",
-      "left_panel": "在左侧面板"
-    }
-  },
   "channels": {
     "arrange": {
       "button": "整理我的频道",
@@ -1531,7 +1515,6 @@
       "tunnel": "隧道",
       "bots": "机器人",
       "import": "导入",
-      "mod_mode": "布局模式",
       "security": "安全",
       "automod": "自动管理",
       "guests": "访客访问",
@@ -2606,9 +2589,6 @@
       "bots_select_hint": "选择要编辑的机器人，或创建新的",
       "import_title": "Discord 导入",
       "import_btn": "导入选中项",
-      "modmode_title": "布局模式",
-      "modmode_toggle_btn": "切换布局模式",
-      "modmode_reset_btn": "↺ 重置布局",
       "save_btn": "保存设置",
       "save_hint": "更改仅在点击保存后生效。关闭（✕）以取消。",
       "save_notice": "下方更改需要点击<strong>保存设置</strong>才能生效。",
@@ -2828,7 +2808,6 @@
       "channel_creator_role_hint": "当能创建频道的非管理员创建频道时，会在该频道内获得此身份组以便管理。管理员不受影响。",
       "bots_hint": "创建和管理可向频道发消息的 Webhook 机器人。",
       "import_hint": "从 Discord 导出文件导入频道和消息",
-      "modmode_hint": "重新排列侧边栏区块并吸附服务器/侧边栏/状态面板",
       "no_banned_users": "没有被封禁的用户",
       "no_reason": "无原因",
       "unban_btn": "解封",

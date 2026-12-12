@@ -1107,7 +1107,6 @@
       "tunnel": "Tunnel",
       "bots": "Bots",
       "import": "Importieren",
-      "mod_mode": "Mod-Modus",
       "automod": "Automod",
       "guests": "Gastzugriff",
       "extension_updates": "Erweiterungsupdates",
@@ -1472,9 +1471,6 @@
       "bots_select_hint": "Einen Bot zum Bearbeiten auswählen oder einen neuen erstellen",
       "import_title": "Discord-Import",
       "import_btn": "Ausgewählte importieren",
-      "modmode_title": "Mod-Modus",
-      "modmode_toggle_btn": "Mod-Modus umschalten",
-      "modmode_reset_btn": "↺ Layout zurücksetzen",
       "save_btn": "Einstellungen speichern",
       "save_hint": "Änderungen werden erst übernommen, wenn du auf Speichern klickst. Schließen (✕) zum Abbrechen.",
       "login_title_hint": "Benutzerdefinierter Titel auf dem Anmeldebildschirm unter dem HAVEN-Logo.",
@@ -1507,7 +1503,6 @@
       "roles_hint": "Rollen erstellen und verwalten. Rollen über das Kontextmenü der Nutzerliste zuweisen.",
       "bots_hint": "Webhook-Bots erstellen und verwalten, die Nachrichten in Kanäle posten können.",
       "import_hint": "Kanäle und Nachrichten aus einer Discord-Exportdatei importieren",
-      "modmode_hint": "Seitenleisten-Abschnitte neu anordnen und Server-/Seitenleisten-/Status-Panels einrasten",
       "no_banned_users": "Keine gesperrten Nutzer",
       "no_reason": "Kein Grund",
       "unban_btn": "Entsperren",
@@ -3755,22 +3750,6 @@
     "notify_body": "{{name}} ruft dich an",
     "start": "📞 Anrufen",
     "join": "📞 Anruf beitreten"
-  },
-  "modmode": {
-    "enabled": "Modus „Layout bearbeiten“ AN – ziehe Bereiche oder Panelgriffe, um sie neu anzuordnen",
-    "disabled": "Modus „Layout bearbeiten“ AUS – Layout gespeichert",
-    "drag_to_reposition": "{{panel}} zum Verschieben ziehen",
-    "moved": "{{panel}} verschoben → {{position}}",
-    "reset": "Layout auf Standard zurückgesetzt",
-    "positions": {
-      "left": "Links",
-      "right": "Rechts",
-      "top": "Oben",
-      "bottom": "Unten",
-      "float": "Schwebend",
-      "right_panel": "Im rechten Panel",
-      "left_panel": "Im linken Panel"
-    }
   },
   "tags": {
     "attachment_tags": "Tags",

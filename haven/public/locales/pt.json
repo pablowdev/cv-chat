@@ -595,22 +595,6 @@
     "start": "📞 Ligar",
     "join": "📞 Entrar na chamada"
   },
-  "modmode": {
-    "enabled": "Modo de layout ATIVADO. Arraste seções ou alças dos painéis para reorganizar",
-    "disabled": "Modo de layout DESATIVADO. Disposição salva",
-    "drag_to_reposition": "Arraste para reposicionar {{panel}}",
-    "moved": "{{panel}} movido para {{position}}",
-    "reset": "Disposição redefinida para o padrão",
-    "positions": {
-      "left": "Esquerda",
-      "right": "Direita",
-      "top": "Em cima",
-      "bottom": "Embaixo",
-      "float": "Flutuante",
-      "right_panel": "No painel direito",
-      "left_panel": "No painel esquerdo"
-    }
-  },
   "channels": {
     "status_none": "Nenhum",
     "dm_status": "DM: {{name}}",
@@ -1397,7 +1381,6 @@
       "tunnel": "Túnel",
       "bots": "Bots",
       "import": "Importar",
-      "mod_mode": "Modo de layout",
       "security": "Segurança",
       "automod": "Moderação automática",
       "guests": "Acesso de convidados",
@@ -2338,9 +2321,6 @@
       "bots_select_hint": "Selecione um bot para editar ou crie um novo",
       "import_title": "Importar do Discord",
       "import_btn": "Importar selecionados",
-      "modmode_title": "Modo de layout",
-      "modmode_toggle_btn": "Alternar modo de layout",
-      "modmode_reset_btn": "↺ Redefinir disposição",
       "save_btn": "Salvar configurações",
       "save_hint": "As alterações só serão aplicadas quando você clicar em Salvar. Feche (✕) para cancelar.",
       "save_notice": "As alterações abaixo exigem que você clique em <strong>Salvar configurações</strong> para serem aplicadas.",
@@ -2529,7 +2509,6 @@
       "channel_creator_role_hint": "Quando alguém que não é administrador e pode criar canais cria um canal, recebe este cargo dentro dele para poder gerenciá-lo. Administradores nunca são afetados.",
       "bots_hint": "Crie e gerencie bots de webhook que podem publicar mensagens nos canais.",
       "import_hint": "Importe canais e mensagens de um arquivo de exportação do Discord",
-      "modmode_hint": "Reorganize seções da barra lateral e encaixe os painéis de servidor, barra lateral e status",
       "no_banned_users": "Nenhum usuário banido",
       "no_reason": "Sem motivo",
       "unban_btn": "Desbanir",

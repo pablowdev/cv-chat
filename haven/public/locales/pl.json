@@ -717,22 +717,6 @@
     "notice_left": "{{name}} opuścił(a) grupę",
     "notice_removed": "{{name}} usuwa z grupy: {{names}}"
   },
-  "modmode": {
-    "enabled": "Tryb modyfikacji WŁ.: przeciągaj sekcje lub uchwyty paneli, aby je przestawić",
-    "disabled": "Tryb modyfikacji WYŁ.: układ zapisany",
-    "drag_to_reposition": "Przeciągnij, aby zmienić położenie: {{panel}}",
-    "moved": "Przeniesiono {{panel}} → {{position}}",
-    "reset": "Układ przywrócony do domyślnego",
-    "positions": {
-      "left": "Lewo",
-      "right": "Prawo",
-      "top": "Góra",
-      "bottom": "Dół",
-      "float": "Pływający",
-      "right_panel": "W prawym panelu",
-      "left_panel": "W lewym panelu"
-    }
-  },
   "channels": {
     "arrange": {
       "button": "Ułóż moje kanały",
@@ -1547,7 +1531,6 @@
       "tunnel": "Tunel",
       "bots": "Boty",
       "import": "Import",
-      "mod_mode": "Tryb moderatora",
       "security": "Bezpieczeństwo",
       "automod": "Automoderacja",
       "guests": "Dostęp dla gości",
@@ -2622,9 +2605,6 @@
       "bots_select_hint": "Wybierz bota do edycji lub utwórz nowy",
       "import_title": "Import z Discord",
       "import_btn": "Importuj wybrane",
-      "modmode_title": "Tryb moderatora",
-      "modmode_toggle_btn": "Przełącz tryb moderatora",
-      "modmode_reset_btn": "↺ Resetuj układ",
       "save_btn": "Zapisz ustawienia",
       "save_hint": "Zmiany są stosowane dopiero po kliknięciu Zapisz. Zamknij (✕), aby anulować.",
       "save_notice": "Poniższe zmiany wymagają kliknięcia <strong>Zapisz ustawienia</strong>, aby zostały zastosowane.",
@@ -2862,7 +2842,6 @@
       "channel_creator_role_hint": "Gdy użytkownik niebędący administratorem, który może tworzyć kanały, utworzy kanał, dostaje w nim tę rolę, aby mógł nim zarządzać. Nie dotyczy administratorów.",
       "bots_hint": "Twórz i zarządzaj botami webhook, które mogą publikować wiadomości na kanałach.",
       "import_hint": "Importuj kanały i wiadomości z pliku eksportu Discord",
-      "modmode_hint": "Przestawiaj sekcje paska bocznego i przypinaj panele serwera/paska bocznego/statusu",
       "no_banned_users": "Brak zbanowanych użytkowników",
       "no_reason": "Brak powodu",
       "unban_btn": "Odbanuj",

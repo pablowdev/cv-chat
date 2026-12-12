@@ -1400,7 +1400,6 @@
       "tunnel": "터널",
       "bots": "봇",
       "import": "가져오기",
-      "mod_mode": "관리 모드",
       "whats_new": "새로운 기능"
     },
     "pages": {
@@ -1670,9 +1669,6 @@
       "bots_select_hint": "편집할 봇을 선택하거나 새로 만드세요",
       "import_title": "Discord 가져오기",
       "import_btn": "선택 항목 가져오기",
-      "modmode_title": "편집 모드",
-      "modmode_toggle_btn": "편집 모드 전환",
-      "modmode_reset_btn": "↺ 레이아웃 초기화",
       "save_btn": "설정 저장",
       "save_hint": "변경 사항은 저장을 클릭해야 적용됩니다. 취소하려면 닫기(✕)를 누르세요.",
       "save_notice": "아래 변경 사항을 적용하려면 <strong>설정 저장</strong>을 클릭해야 합니다.",
@@ -1705,7 +1701,6 @@
       "roles_hint": "모든 새 서버에는 Member, Mod, Admin(호스트) 역할이 기본으로 있습니다. 각 역할이 할 수 있는 일을 체크하거나, 사용자로 전환해 한 사람씩 편집하세요.",
       "bots_hint": "채널에 메시지를 게시할 수 있는 웹훅 봇을 만들고 관리합니다.",
       "import_hint": "Discord 내보내기 파일에서 채널과 메시지를 가져옵니다",
-      "modmode_hint": "사이드바 섹션을 재배치하고 서버/사이드바/상태 패널을 고정합니다",
       "no_banned_users": "차단된 사용자가 없습니다",
       "no_reason": "사유 없음",
       "unban_btn": "차단 해제",

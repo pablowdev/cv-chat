@@ -1400,7 +1400,6 @@
       "tunnel": "トンネル",
       "bots": "ボット",
       "import": "インポート",
-      "mod_mode": "モデレーターモード",
       "whats_new": "新着情報"
     },
     "pages": {
@@ -1670,9 +1669,6 @@
       "bots_select_hint": "編集する Bot を選択するか、新しく作成してください",
       "import_title": "Discord からのインポート",
       "import_btn": "選択項目をインポート",
-      "modmode_title": "モッドモード",
-      "modmode_toggle_btn": "モッドモードを切り替え",
-      "modmode_reset_btn": "↺ レイアウトをリセット",
       "save_btn": "設定を保存",
       "save_hint": "変更は「保存」をクリックしたときにのみ適用されます。キャンセルするには閉じる (✕) を押してください。",
       "save_notice": "以下の変更を適用するには <strong>設定を保存</strong> をクリックする必要があります。",
@@ -1705,7 +1701,6 @@
       "roles_hint": "Member、Mod、Admin(ホスト)はすべての新しいサーバーで最初から用意されています。各ロールにできることにチェックを入れるか、「ユーザー」に切り替えて個別に編集してください。",
       "bots_hint": "チャンネルにメッセージを投稿できる Webhook Bot を作成・管理します。",
       "import_hint": "Discord のエクスポートファイルからチャンネルとメッセージをインポートします",
-      "modmode_hint": "サイドバーのセクションを並べ替え、サーバー/サイドバー/ステータスのパネルを配置します",
       "no_banned_users": "BAN されたユーザーはいません",
       "no_reason": "理由なし",
       "unban_btn": "BAN 解除",

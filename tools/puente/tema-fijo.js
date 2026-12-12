@@ -22,7 +22,7 @@ const BLOCKED_PREFS = new Set(['theme', 'effects', 'channel_order']);
 
 // Opciones de diseño que Haven guarda en el navegador
 const UI_KEYS = [
-  'haven-layout', 'haven-layout-v2', 'haven-panel-layout', 'haven-density', 'haven-channel-scroll',
+  'haven-density', 'haven-channel-scroll',
   'haven-toggle-style', 'haven-emojisize', 'haven-role-display', 'haven-fontsize',
   'haven-embed-size', 'haven-image-mode', 'haven-toolbar-icons', 'haven-toolbar-order', 'haven-toolbar-visible-slots',
   'haven_animate_chat', 'haven_animate_pfp', 'haven_banner_header_mode', 'haven_banner_height', 'haven_banner_offset',

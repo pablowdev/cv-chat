@@ -819,34 +819,6 @@ html.reduce-motion .channel-voice-user .cvu-live { animation: none; }
 [data-fontsize="large"] .voice-user-item .user-item-name { font-size: 16px; }
 [data-fontsize="x-large"] .voice-user-item .user-item-name { font-size: 19px; }
 
-#voice-panel.mod-float {
-  position: fixed !important;
-  bottom: 80px; right: 24px;
-  width: 220px;
-  z-index: 600;
-  border-radius: 12px;
-  border: 1px solid var(--border-light);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  background: var(--bg-secondary);
-}
-
-#voice-panel.mod-voice-bottom {
-  position: fixed !important;
-  bottom: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 400px; max-width: 90vw;
-  z-index: 600;
-  border-radius: 12px 12px 0 0;
-  border: 1px solid var(--border-light);
-  border-bottom: none;
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.3);
-  background: var(--bg-secondary);
-}
-
-#voice-panel.mod-voice-left {
-  border-top: 1px solid var(--border);
-}
-
 @media (max-width: 600px) {
   .right-sidebar .voice-panel {
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);

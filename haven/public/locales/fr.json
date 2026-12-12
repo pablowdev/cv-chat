@@ -728,22 +728,6 @@
     "notice_left": "{{name}} a quitté le groupe",
     "notice_removed": "{{name}} a retiré {{names}} du groupe"
   },
-  "modmode": {
-    "enabled": "Mode Mod ACTIVÉ : faites glisser les sections ou les poignées de panneau pour les réorganiser",
-    "disabled": "Mode Mod DÉSACTIVÉ : disposition enregistrée",
-    "drag_to_reposition": "Faites glisser pour repositionner {{panel}}",
-    "moved": "{{panel}} déplacé → {{position}}",
-    "reset": "Disposition réinitialisée par défaut",
-    "positions": {
-      "left": "Gauche",
-      "right": "Droite",
-      "top": "Haut",
-      "bottom": "Bas",
-      "float": "Flottant",
-      "right_panel": "Dans le panneau de droite",
-      "left_panel": "Dans le panneau de gauche"
-    }
-  },
   "channels": {
     "arrange": {
       "button": "Organiser mes salons",
@@ -1558,7 +1542,6 @@
       "tunnel": "Tunnel",
       "bots": "Bots",
       "import": "Importer",
-      "mod_mode": "Mode mod",
       "security": "Sécurité",
       "automod": "Modération automatique",
       "guests": "Accès invité",
@@ -2635,9 +2618,6 @@
       "bots_select_hint": "Sélectionnez un bot à modifier ou créez-en un nouveau",
       "import_title": "Import Discord",
       "import_btn": "Importer la sélection",
-      "modmode_title": "Mode mod",
-      "modmode_toggle_btn": "Activer/désactiver le mode mod",
-      "modmode_reset_btn": "↺ Réinitialiser la disposition",
       "save_btn": "Sauvegarder les paramètres",
       "save_hint": "Les modifications s'appliquent uniquement après avoir cliqué sur Sauvegarder. Fermer (✕) pour annuler.",
       "save_notice": "Les modifications ci-dessous nécessitent de cliquer sur <strong>Enregistrer les paramètres</strong> pour s'appliquer.",
@@ -2875,7 +2855,6 @@
       "channel_creator_role_hint": "Quand un non-admin autorisé à créer des salons en crée un, il reçoit ce rôle dans ce salon pour pouvoir le gérer. Les admins ne sont jamais concernés.",
       "bots_hint": "Créez et gérez des bots webhook qui peuvent poster des messages dans les salons.",
       "import_hint": "Importez des salons et des messages depuis un export Discord",
-      "modmode_hint": "Réorganisez les sections de la barre latérale et ancrez les panneaux serveur/sidebar/statut",
       "no_banned_users": "Aucun utilisateur banni",
       "no_reason": "Aucune raison",
       "unban_btn": "Débannir",
