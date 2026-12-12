@@ -52,8 +52,7 @@ import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
 import UnthreadMethods from './modules/app-unthread.js?v=4.29.40';
 import UserMethods     from './modules/app-users.js?v=4.31.1.183978321';
 import BirthdayMethods from './modules/app-birthdays.js?v=4.23.11';
-import VoiceMethods    from './modules/app-voice.js?v=4.29.83';
-import PushToMuteMethods from './modules/app-push-to-mute.js?v=4.24.5';
+import VoiceMethods    from './modules/app-voice.js?v=4.29.83.67035502';
 import ScreenWebcamMethods from './modules/app-screen-webcam.js?v=4.29.90';
 import StreamTileMethods from './modules/app-stream-tiles.js?v=4.27.56';
 import MusicMethods from './modules/app-music.js?v=4.27.17';
@@ -760,7 +759,6 @@ Object.assign(HavenApp.prototype,
   UnthreadMethods,
   ChannelCategoryMethods,
   ChannelPersonalOrderMethods,
-  PushToMuteMethods,
   BadgeMethods,
   SilentMethods,
   ReplyPingMethods,

@@ -620,8 +620,6 @@
     "sharing_started": "{{who}} rozpoczął udostępnianie ekranu",
     "sharing_ended": "{{who}} nie udostępnia już ekranu",
     "status_muted": "Wyciszony",
-    "status_push_to_mute": "Wyciszony (naciśnij, aby wyciszyć)",
-    "push_to_mute_held": "Przytrzymujesz klawisz wyciszania. Mikrofon jest wyciszony, dopóki go nie puścisz.",
     "status_active": "Aktywny",
     "status_deafened": "Ogłuszony",
     "status_off": "Wyłączony",

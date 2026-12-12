@@ -631,8 +631,6 @@
     "sharing_started": "{{who}} a commencé à partager son écran",
     "sharing_ended": "{{who}} ne partage plus son écran",
     "status_muted": "Micro coupé",
-    "status_push_to_mute": "Micro coupé (appuyer pour couper)",
-    "push_to_mute_held": "Appuyer pour couper est maintenu. Votre micro est coupé jusqu'au relâchement.",
     "status_active": "Actif",
     "status_deafened": "Sourdine activée",
     "status_off": "Inactif",

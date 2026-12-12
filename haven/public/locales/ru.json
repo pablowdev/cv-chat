@@ -620,8 +620,6 @@
     "sharing_started": "{{who}} начал демонстрацию экрана",
     "sharing_ended": "{{who}} больше не показывает экран",
     "status_muted": "Микрофон выключен",
-    "status_push_to_mute": "Микрофон выключен (Push-to-Mute)",
-    "push_to_mute_held": "Push-to-Mute удерживается. Микрофон выключен, пока вы не отпустите клавишу.",
     "status_active": "Активен",
     "status_deafened": "Звук отключён",
     "status_off": "Выкл.",

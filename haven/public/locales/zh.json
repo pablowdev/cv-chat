@@ -627,9 +627,7 @@
       "listen_together": "一起听",
       "settings": "语音设置"
     },
-    "push_to_mute_held": "按住静音已生效。松开前你的麦克风保持静音。",
     "sharing_ended": "{{who}} 已不再共享屏幕",
-    "status_push_to_mute": "已静音（按住静音）",
     "music_file_platform": "音频文件",
     "music_file_listen": "为语音中的所有人播放",
     "music_file_join_voice": "加入语音频道后可为那里的所有人播放",

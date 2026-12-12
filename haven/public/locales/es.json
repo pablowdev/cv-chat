@@ -647,8 +647,6 @@
     "sharing_started": "{{who}} comenzó a compartir su pantalla",
     "sharing_ended": "{{who}} ya no está compartiendo su pantalla",
     "status_muted": "Silenciado",
-    "status_push_to_mute": "Silenciado (pulsar para silenciar)",
-    "push_to_mute_held": "Pulsar para silenciar está activo. Tu micrófono queda silenciado hasta que lo sueltes.",
     "status_active": "Activo",
     "status_deafened": "Ensordecido",
     "status_off": "Apagado",
