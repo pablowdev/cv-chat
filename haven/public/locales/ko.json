@@ -391,7 +391,6 @@
     "cleanup_triggered": "정리가 시작되었습니다. 결과는 서버 콘솔에서 확인하세요",
     "2fa_disabled": "2단계 인증이 비활성화되었습니다",
     "plugins_refreshing": "플러그인 및 테마 새로 고치는 중…",
-    "popup_blocked": "팝업이 차단되었습니다. 브라우저 설정을 확인하세요",
     "upload_failed": "업로드에 실패했습니다",
     "upload_cancelled": "업로드가 취소되었습니다",
     "privacy_gps_remains": "파일에 Haven이 제거하지 못한 GPS 데이터가 있습니다. 다시 시도하거나 GPS 데이터를 직접 제거하세요",
@@ -420,7 +419,6 @@
     "no_results_for": "\"{{query}}\"에 대한 결과가 없습니다",
     "loading_more": "더 불러오는 중…",
     "no_music_playing": "재생 중인 음악이 없습니다",
-    "record_set": "{{user}}님이 {{game}} 신기록을 세웠습니다: {{score}}!",
     "burn_armed": "🔥 읽은 후 삭제 켜짐: 다음 메시지는 확인 후 30초 뒤 자동 삭제됩니다",
     "burn_disarmed": "읽은 후 삭제가 해제되었습니다",
     "channel_hidden": "채널 \"{{name}}\"을(를) 숨겼습니다",
@@ -953,7 +951,6 @@
     "opening_dm": "{{name}}님과의 DM을 여는 중…",
     "direct_message": "다이렉트 메시지",
     "more_actions": "더 보기",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "나",
     "view_full_bio": "전체 소개 보기",
     "show_less": "간단히 보기",
@@ -1236,16 +1233,7 @@
       "unknown": "알 수 없는 오류",
       "key_fetch_failed": "푸시 키를 가져오는 중 서버 오류가 발생했습니다"
     },
-    "flash_not_installed": "Flash 게임이 설치되지 않았습니다 (약 37 MB 다운로드)",
-    "flash_download_btn": "Flash 게임 다운로드",
-    "flash_ask_admin": "서버 관리자에게 설치를 요청하세요",
-    "flash_downloading": "다운로드 중…",
     "flash_download_failed": "다운로드 실패",
-    "flash_install_result": "Flash 게임: {{installed}}개 설치됨, {{already}}개 이미 있음, {{errors}}개 실패",
-    "flash_install_failed": "Flash 게임: {{installed}}개 설치됨, {{errors}}개 실패. 원인: {{reason}}",
-    "flash_download_http": "다운로드 실패: 서버가 HTTP {{status}}(으)로 응답했습니다",
-    "flash_still_running": "다운로드가 아직 진행 중입니다. 몇 분 후 활동을 다시 열어 주세요.",
-    "flash_not_installed_label": "설치되지 않음",
     "hide_server_address": "서버 주소 숨기기",
     "show_server_address": "서버 주소 표시",
     "performance_hud": "FPS: {{fps}}  힙: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1285,15 +1273,6 @@
     "title": "{{channel}}의 {{sender}}",
     "burn_message": "🔥 사라지는 메시지를 보냈습니다",
     "sent_message": "메시지를 보냈습니다"
-  },
-  "activities_registry": {
-    "flappy": "컨테이너를 피하고 최고 점수에 도전하세요!",
-    "flight": "종이비행기를 최대한 멀리 날려 보세요!",
-    "learn_to_fly": "펭귄이 나는 법을 배우도록 도와주세요!",
-    "bubble_tanks": "버블 기반 아레나 슈팅 게임",
-    "tanks": "클래식 Armor Games 탱크 전투",
-    "super_smash": "팬메이드 스매시브라더스 플랫폼 격투 게임",
-    "io_games": "인기 .io 멀티플레이어 게임 둘러보기"
   },
   "status_bar": {
     "server": "서버",
@@ -2018,14 +1997,6 @@
       "new_role_btn": "+ 새 역할",
       "select_to_configure": "설정할 역할을 선택하세요"
     },
-    "activities": {
-      "title": "활동"
-    },
-    "game_overlay": {
-      "volume_label": "게임 음량",
-      "popout_btn": "팝아웃",
-      "close_btn": "✕ 닫기"
-    },
     "push_error": {
       "title": "푸시 알림을 사용할 수 없음",
       "recommendation": "<strong>권장:</strong> 데스크톱의 Google Chrome, Microsoft Edge 또는 Opera.<br>iOS에서는 Safari 16.4 이상에서 Haven을 홈 화면에 추가해야 합니다.",
@@ -2555,83 +2526,6 @@
       "saved": "저장했습니다! GIF를 불러오는 중…",
       "unavailable_title": "GIF 검색을 사용할 수 없음",
       "unavailable_desc": "GIF 검색을 사용하려면 관리자가 GIPHY API 키를 설정해야 합니다."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Haven으로 돌아가기",
-    "loading": "불러오는 중…",
-    "flash": {
-      "page_title": "Flash 게임 | Haven",
-      "default_title": "Flash 게임",
-      "loading": "불러오는 중…",
-      "volume": "볼륨",
-      "loading_emulator": "Ruffle Flash 에뮬레이터를 불러오는 중…",
-      "swf_failed": "SWF를 불러오지 못했습니다: {{error}}",
-      "swf_hint": ".swf 파일이 <code>/games/roms/</code>에 있는지 확인하세요",
-      "timeout": "Ruffle 초기화가 너무 오래 걸립니다. 새로 고쳐 보세요.",
-      "init_error": "Ruffle 초기화 오류: {{error}}",
-      "no_file": "지정된 SWF 파일이 없습니다",
-      "emulator_failed": "Ruffle Flash 에뮬레이터를 불러오지 못했습니다.",
-      "check_connection": "인터넷 연결을 확인하세요.",
-      "not_installed": "서버에 설치되어 있지 않을 수 있습니다. 서버 운영자가 Haven 폴더에서 npm install을 실행하면 추가할 수 있습니다."
-    },
-    "io": {
-      "page_title": ".io 게임 | Haven",
-      "title": ".io 게임",
-      "search": "게임 검색…",
-      "no_matches": "검색과 일치하는 게임이 없습니다",
-      "genre": {
-        "classic": "클래식",
-        "shooter": "슈팅",
-        "fps": "FPS",
-        "battle_royale": "배틀로얄",
-        "territory": "땅따먹기",
-        "casual": "캐주얼",
-        "party": "파티",
-        "survival": "생존",
-        "strategy": "전략",
-        "sandbox": "샌드박스"
-      },
-      "description": {
-        "agar": "세포를 먹고 더 크게 성장하세요",
-        "slither": "뱀 배틀로얄",
-        "diep": "업그레이드가 있는 탱크 슈팅",
-        "krunker": "빠른 템포의 FPS",
-        "surviv": "2D 배틀로얄",
-        "shell": "달걀 FPS 슈팅",
-        "zombs": "2D 배틀로얄",
-        "paper": "영역을 차지하세요",
-        "hole": "모든 것을 삼키세요",
-        "skribbl": "그림 그리고 단어 맞히기",
-        "mope": "동물 진화 게임",
-        "defly": "헬리콥터 땅따먹기",
-        "florr": "꽃 생존 게임",
-        "ev": "3D 아레나 슈팅",
-        "gulper": "뱀 스타일 멀티플레이",
-        "taming": "펫을 길들이고 기지를 지으세요",
-        "territorial": "지도를 정복하세요",
-        "yohoho": "해적 배틀로얄",
-        "narrow": "중세 궁술",
-        "bloxd": "블록 기반 멀티플레이",
-        "venge": "3D 팀 슈팅",
-        "bonk": "물리 멀티플레이",
-        "stabfish": "수중 전투",
-        "wormax": "지렁이 배틀 아레나"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "순위표",
-      "score": "점수:",
-      "best": "최고:",
-      "instructions": "클릭, 탭하거나 Space / ↑를 눌러 점프",
-      "plot": "Drew의 화물이 묶여 버렸습니다. Albany에서 온 그의 평상복을 찾도록 도와주세요.",
-      "no_scores": "아직 점수가 없습니다",
-      "start": "클릭하거나 Space를 눌러 시작",
-      "score_value": "점수: {{score}}",
-      "retry": "클릭하거나 Space를 눌러 다시 시도",
-      "new_best": "⭐ 신기록! ⭐"
     }
   },
   "poll": {

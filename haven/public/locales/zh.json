@@ -425,7 +425,6 @@
     "cleanup_triggered": "清理已触发。请查看服务器控制台结果",
     "2fa_disabled": "双重验证已关闭",
     "plugins_refreshing": "正在刷新插件与主题…",
-    "popup_blocked": "弹窗被拦截。请检查浏览器设置",
     "upload_failed": "上传失败",
     "upload_cancelled": "上传已取消",
     "privacy_gps_remains": "你的文件包含 Haven 无法删除的 GPS 数据。请重试，或手动删除 GPS 数据",
@@ -454,7 +453,6 @@
     "no_results_for": "没有“{{query}}”的结果",
     "loading_more": "加载更多…",
     "no_music_playing": "当前没有播放音乐",
-    "record_set": "{{user}} 创造了新的 {{game}} 记录：{{score}}！",
     "burn_armed": "🔥 阅后即焚已就绪：下一条消息将在查看后 30 秒自毁",
     "burn_disarmed": "阅读即焚已关闭",
     "channel_hidden": "频道“{{name}}”已隐藏",
@@ -1043,7 +1041,6 @@
     "opening_dm": "正在打开与 {{name}} 的私信…",
     "direct_message": "私信",
     "more_actions": "更多操作",
-    "flappy_score_title": "Flappy Container：{{score}}",
     "you_tag": "你",
     "view_full_bio": "查看完整简介",
     "show_less": "收起",
@@ -1336,16 +1333,7 @@
       "ssl_expired": "推送通知不可用，因为本服务器的 SSL 证书已过期。服务器管理员需要续期证书并重启 Haven。",
       "ssl_untrusted": "推送通知需要浏览器信任的证书，而本服务器的证书无法追溯到受信任的证书颁发机构。通常它是由私有或自建机构签发的，或证书文件中的证书顺序不对。\n\n服务器管理员应使用来自公共机构（如 Let's Encrypt，其 fullchain.pem 已是正确顺序）的证书，然后重启 Haven。"
     },
-    "flash_not_installed": "Flash 游戏未安装（约 37 MB 下载）",
-    "flash_download_btn": "下载 Flash 游戏",
-    "flash_ask_admin": "请服务器管理员安装",
-    "flash_downloading": "下载中…",
     "flash_download_failed": "下载失败",
-    "flash_install_result": "Flash 游戏：已安装 {{installed}}，已有 {{already}}，失败 {{errors}}",
-    "flash_install_failed": "Flash 游戏：已安装 {{installed}}，失败 {{errors}}。原因：{{reason}}",
-    "flash_download_http": "下载失败：服务器返回 HTTP {{status}}",
-    "flash_still_running": "下载仍在进行。请几分钟后再打开活动。",
-    "flash_not_installed_label": "未安装",
     "hide_server_address": "隐藏服务器地址",
     "show_server_address": "显示服务器地址",
     "performance_hud": "FPS：{{fps}}  堆：{{memory}} MB  DOM：{{dom}}{{rgb}}"
@@ -1385,15 +1373,6 @@
     "title": "{{sender}} 在 {{channel}}",
     "burn_message": "🔥 发送了一条阅后即焚消息",
     "sent_message": "发送了一条消息"
-  },
-  "activities_registry": {
-    "flappy": "躲避集装箱，冲击高分！",
-    "flight": "把纸飞机扔得尽可能远！",
-    "learn_to_fly": "帮企鹅学会飞行！",
-    "bubble_tanks": "泡泡主题竞技场射击",
-    "tanks": "经典 Armor Games 坦克对战",
-    "super_smash": "粉丝自制 Smash Bros 平台格斗",
-    "io_games": "浏览热门 .io 多人游戏"
   },
   "status_bar": {
     "server": "服务器",
@@ -1810,13 +1789,6 @@
       "title": "状态栏",
       "show": "显示状态栏",
       "hint": "在屏幕底部显示状态栏，包含服务器、延迟、频道和在线信息。"
-    },
-    "score_badges": {
-      "title": "分数徽章",
-      "hide_others": "隐藏其他玩家的分数徽章",
-      "hide_others_hint": "不在成员列表中其他用户旁显示 🚢 徽章。",
-      "hide_own": "在本服务器隐藏我的分数徽章",
-      "hide_own_hint": "其他用户（以及你自己）在本服务器任何地方都看不到你的 🚢 徽章，包括排行榜。"
     },
     "activity_section": {
       "title": "活动",
@@ -3384,17 +3356,6 @@
       "new_role_btn": "+ 新身份组",
       "select_to_configure": "选择要配置的身份组"
     },
-    "activities": {
-      "title": "活动"
-    },
-    "game_overlay": {
-      "game": "游戏",
-      "volume_label": "游戏音量",
-      "popout_btn": "弹出",
-      "popout_title": "在新窗口打开",
-      "close_btn": "✕ 关闭",
-      "close_title": "关闭游戏"
-    },
     "push_error": {
       "title": "推送通知不可用",
       "recommendation": "<strong>推荐：</strong>桌面上的 Google Chrome、Microsoft Edge 或 Opera。<br>iOS 需要 Safari 16.4+ 并将 Haven 添加到主屏幕。",
@@ -4033,83 +3994,6 @@
       "saved": "已保存！正在加载 GIF…",
       "unavailable_title": "GIF 搜索不可用",
       "unavailable_desc": "管理员需要先设置 GIPHY API 密钥，GIF 搜索才能使用。"
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "返回 Haven",
-    "loading": "加载中…",
-    "flash": {
-      "page_title": "Flash 游戏 | Haven",
-      "default_title": "Flash 游戏",
-      "loading": "加载中…",
-      "volume": "音量",
-      "loading_emulator": "正在加载 Ruffle Flash 模拟器…",
-      "swf_failed": "加载 SWF 失败：{{error}}",
-      "swf_hint": "请确认 .swf 文件位于 <code>/games/roms/</code>",
-      "timeout": "Ruffle 初始化耗时过长。请刷新重试。",
-      "init_error": "Ruffle 初始化错误：{{error}}",
-      "no_file": "未指定 SWF 文件",
-      "emulator_failed": "加载 Ruffle Flash 模拟器失败。",
-      "check_connection": "请检查网络连接。",
-      "not_installed": "服务器可能缺少它。服务器运营者可在 Haven 文件夹中运行 npm install 来添加。"
-    },
-    "io": {
-      "page_title": ".io 游戏 | Haven",
-      "title": ".io 游戏",
-      "search": "搜索游戏…",
-      "no_matches": "没有匹配的游戏",
-      "genre": {
-        "classic": "经典",
-        "shooter": "射击",
-        "fps": "FPS",
-        "battle_royale": "大逃杀",
-        "territory": "占领",
-        "casual": "休闲",
-        "party": "派对",
-        "survival": "生存",
-        "strategy": "策略",
-        "sandbox": "沙盒"
-      },
-      "description": {
-        "agar": "吞噬细胞，越长越大",
-        "slither": "贪吃蛇大逃杀",
-        "diep": "可升级的坦克射击",
-        "krunker": "快节奏 FPS",
-        "surviv": "2D 大逃杀",
-        "shell": "蛋蛋 FPS 射击",
-        "zombs": "2D 大逃杀",
-        "paper": "占领领地",
-        "hole": "吞噬一切",
-        "skribbl": "画画猜词",
-        "mope": "动物进化游戏",
-        "defly": "直升机占领",
-        "florr": "花朵生存",
-        "ev": "3D 竞技场射击",
-        "gulper": "贪吃蛇式多人",
-        "taming": "驯服宠物，建造基地",
-        "territorial": "征服地图",
-        "yohoho": "海盗大逃杀",
-        "narrow": "中世纪射箭",
-        "bloxd": "方块多人",
-        "venge": "3D 团队射击",
-        "bonk": "物理多人",
-        "stabfish": "水下战斗",
-        "wormax": "蠕虫竞技场"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "排行榜",
-      "score": "得分：",
-      "best": "最佳：",
-      "instructions": "点击、轻触或按空格 / ↑ 跳跃",
-      "plot": "Drew 的货被卡住了。帮他从奥尔巴尼找回休闲装。",
-      "no_scores": "暂无分数",
-      "start": "点击或按空格开始",
-      "score_value": "得分：{{score}}",
-      "retry": "点击或按空格重试",
-      "new_best": "⭐ 新纪录！⭐"
     }
   },
   "poll": {

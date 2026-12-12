@@ -26,18 +26,6 @@ _renderOnlineUsers(users) {
     return;
   }
 
-  // Build a score lookup from high scores data
-  const scoreLookup = {};
-  if (this.highScores.flappy) {
-    this.highScores.flappy.forEach(s => { scoreLookup[s.user_id] = s.score; });
-  }
-  // Also use highScore from server-sent user data
-  users.forEach(u => {
-    if (u.highScore && u.highScore > (scoreLookup[u.id] || 0)) {
-      scoreLookup[u.id] = u.highScore;
-    }
-  });
-
   // Sort: online first, then by role level, then alphabetically inside each
   // level. Straight alphabetical buried whoever is actually in charge somewhere
   // in the middle of the list, which is the opposite of what you want when you
@@ -117,20 +105,6 @@ _renderOnlineUsers(users) {
 
 _renderUserItem(u, scoreLookup) {
   const onlineClass = u.online === false ? ' offline' : '';
-  const score = scoreLookup[u.id] || 0;
-  // Per-device "hide other players' badges" preference. Only suppress badges
-  // for users other than self. Own badge stays visible to me unless the
-  // server-side "hide own from server" preference also stripped it.
-  const hideOthers = localStorage.getItem('haven_hide_other_scores') === 'true';
-  const hideOwn    = localStorage.getItem('haven_hide_own_score')    === 'true';
-  const isOwnUser  = u.id === this.user?.id;
-  // Show badge unless: hideOthers is on and this is someone else,
-  //                 OR hideOwn is on and this is the current user.
-  const showBadge = score > 0 && (!hideOthers || isOwnUser) && !(hideOwn && isOwnUser);
-  const scoreBadge = showBadge
-    ? `<span class="user-score-badge" title="${t('users.flappy_score_title', { score })}">🚢${score}</span>`
-    : '';
-
   // Status dot color
   const statusClass = this._statusDotClass(u);
 
@@ -233,7 +207,6 @@ _renderUserItem(u, scoreLookup) {
         </div>
         ${subLineHtml}
       </div>
-      ${scoreBadge}
       ${modBtns}
     </div>
   `;

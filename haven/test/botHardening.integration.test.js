@@ -1,7 +1,7 @@
 'use strict';
 
 // Bot and webhook hardening end to end: banned creators, creator permissions
-// for moderation bots, own-message deletes, avatar URLs, high scores, invite
+// for moderation bots, own-message deletes, avatar URLs, invite
 // links and the Discord emote cache.
 
 const assert = require('node:assert/strict');
@@ -150,17 +150,6 @@ test('bot and webhook hardening', async t => {
   assert.equal((await del(tokens.memberMod, bId)).status, 403);
   assert.equal((await fetch(`${base}/api/webhooks/${tokens.memberMod}/messages?limit=1`, { method: 'DELETE' })).status, 403);
   assert.ok(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(bId));
-
-  // High scores: safe integers under the ceiling only.
-  const score = value => fetch(`${base}/api/high-scores`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fixture.memberToken}` },
-    body: `{"game":"flappy","score":${value}}`
-  });
-  assert.equal((await score('1e300')).status, 400);
-  assert.equal((await score('9007199254740993')).status, 400);
-  assert.equal((await score('"12"')).status, 400);
-  assert.equal((await score('12')).status, 200);
 
   // Invite links redirect the same way whether or not the code exists.
   const invite = await fetch(`${base}/invite/nosuchcode`, { redirect: 'manual' });

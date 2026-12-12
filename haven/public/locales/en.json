@@ -463,7 +463,6 @@
     "cleanup_triggered": "Cleanup triggered. Check server console for results",
     "2fa_disabled": "Two-factor authentication disabled",
     "plugins_refreshing": "Refreshing plugins & themes…",
-    "popup_blocked": "Popup blocked. Check your browser settings",
     "upload_failed": "Upload failed",
     "upload_cancelled": "Upload cancelled",
     "privacy_gps_remains": "Your file contains GPS data that Haven failed to remove. Please try again or remove the GPS data manually",
@@ -492,7 +491,6 @@
     "no_results_for": "No results for \"{{query}}\"",
     "loading_more": "Loading more…",
     "no_music_playing": "No music playing",
-    "record_set": "{{user}} set a new {{game}} record: {{score}}!",
     "burn_armed": "🔥 Burn-after-read armed: next message will self-destruct 30s after viewing",
     "burn_disarmed": "Burn-after-read disabled",
     "channel_hidden": "Channel \"{{name}}\" hidden",
@@ -1124,7 +1122,6 @@
     "opening_dm": "Opening DM with {{name}}…",
     "direct_message": "Direct Message",
     "more_actions": "More Actions",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "you",
     "view_full_bio": "View Full Bio",
     "show_less": "Show Less",
@@ -1420,16 +1417,7 @@
       "unknown": "unknown error",
       "key_fetch_failed": "Server error while fetching the push key"
     },
-    "flash_not_installed": "Flash games not installed (~37 MB download)",
-    "flash_download_btn": "Download Flash Games",
-    "flash_ask_admin": "Ask a server admin to install them",
-    "flash_downloading": "Downloading…",
     "flash_download_failed": "Download failed",
-    "flash_install_result": "Flash games: {{installed}} installed, {{already}} already had, {{errors}} failed",
-    "flash_install_failed": "Flash games: {{installed}} installed, {{errors}} failed. Reason: {{reason}}",
-    "flash_download_http": "Download failed: the server answered HTTP {{status}}",
-    "flash_still_running": "The download is still going. Open Activities again in a few minutes.",
-    "flash_not_installed_label": "Not installed",
     "hide_server_address": "Hide server address",
     "show_server_address": "Show server address",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1469,15 +1457,6 @@
     "title": "{{sender}} in {{channel}}",
     "burn_message": "🔥 Sent a burn message",
     "sent_message": "Sent a message"
-  },
-  "activities_registry": {
-    "flappy": "Dodge containers, chase high scores!",
-    "flight": "Throw a paper plane as far as you can!",
-    "learn_to_fly": "Help a penguin learn to fly!",
-    "bubble_tanks": "Bubble-based arena shooter",
-    "tanks": "Classic Armor Games tank combat",
-    "super_smash": "Fan-made Smash Bros platform fighter",
-    "io_games": "Browse popular .io multiplayer games"
   },
   "status_bar": {
     "server": "Server",
@@ -1923,21 +1902,12 @@
       "show": "Show Status Bar",
       "hint": "Show the status bar at the bottom of the screen with server, ping, channel, and online info."
     },
-    "score_badges": {
-      "title": "Score Badges",
-      "hide_others": "Hide other players' score badges",
-      "hide_others_hint": "Don't show 🚢 badges next to other users in the member list.",
-      "hide_own": "Hide my score badge from this server",
-      "hide_own_hint": "Other users (and you) won't see your 🚢 badge anywhere on this server, including the leaderboard."
-    },
     "activity_section": {
       "title": "Activity",
       "share": "Share my activity",
       "share_hint": "Others can see what you're playing or listening to. Games and music only appear once you link an account below. Nothing is ever shared while your status is Invisible.",
       "show_games": "Show games",
       "show_music": "Show music",
-      "desktop_apps": "Show activity from apps on this computer",
-      "desktop_apps_hint": "Haven Desktop only. Games and music players that support rich presence, the kind that shows in Discord, appear as your activity on this server. Haven Desktop asks before switching it on, for each server separately. Nothing is looked up online, so there is no artwork, and it only works while Discord itself is closed.",
       "connections": "Connections",
       "connections_hint": "Haven's own music player needs no connection. It shares automatically while you're listening in a voice channel."
     },
@@ -3575,17 +3545,6 @@
       "new_role_btn": "+ New Role",
       "select_to_configure": "Select a role to configure"
     },
-    "activities": {
-      "title": "Activities"
-    },
-    "game_overlay": {
-      "game": "Game",
-      "volume_label": "Game Volume",
-      "popout_btn": "Pop Out",
-      "popout_title": "Open in new window",
-      "close_btn": "✕ Close",
-      "close_title": "Close game"
-    },
     "push_error": {
       "title": "Push Notifications Unavailable",
       "recommendation": "<strong>Recommended:</strong> Google Chrome, Microsoft Edge, or Opera on desktop.<br>iOS requires Safari 16.4+ with Haven added to your Home Screen.",
@@ -4334,83 +4293,6 @@
       "saved": "Saved! Loading GIFs…",
       "unavailable_title": "GIF Search Not Available",
       "unavailable_desc": "An admin needs to set a GIPHY API key before GIF search can work."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Back to Haven",
-    "loading": "Loading…",
-    "flash": {
-      "page_title": "Flash Game | Haven",
-      "default_title": "Flash Game",
-      "loading": "Loading…",
-      "volume": "Volume",
-      "loading_emulator": "Loading Ruffle Flash emulator…",
-      "swf_failed": "Failed to load SWF: {{error}}",
-      "swf_hint": "Make sure the .swf file exists in <code>/games/roms/</code>",
-      "timeout": "Ruffle took too long to initialize. Try refreshing.",
-      "init_error": "Ruffle initialization error: {{error}}",
-      "no_file": "No SWF file specified",
-      "emulator_failed": "Failed to load the Ruffle Flash emulator.",
-      "check_connection": "Check your internet connection.",
-      "not_installed": "The server may be missing it. Whoever runs the server can add it by running npm install in the Haven folder."
-    },
-    "io": {
-      "page_title": ".io Games | Haven",
-      "title": ".io Games",
-      "search": "Search games…",
-      "no_matches": "No games match your search",
-      "genre": {
-        "classic": "Classic",
-        "shooter": "Shooter",
-        "fps": "FPS",
-        "battle_royale": "Battle Royale",
-        "territory": "Territory",
-        "casual": "Casual",
-        "party": "Party",
-        "survival": "Survival",
-        "strategy": "Strategy",
-        "sandbox": "Sandbox"
-      },
-      "description": {
-        "agar": "Eat cells, grow bigger",
-        "slither": "Snake battle royale",
-        "diep": "Tank shooter with upgrades",
-        "krunker": "Fast-paced FPS",
-        "surviv": "2D battle royale",
-        "shell": "Egg FPS shooter",
-        "zombs": "2D battle royale",
-        "paper": "Claim territory",
-        "hole": "Consume everything",
-        "skribbl": "Draw and guess words",
-        "mope": "Animal evolution game",
-        "defly": "Helicopter territory",
-        "florr": "Flower survival",
-        "ev": "3D arena shooter",
-        "gulper": "Snake-like multiplayer",
-        "taming": "Tame pets, build bases",
-        "territorial": "Conquer the map",
-        "yohoho": "Pirate battle royale",
-        "narrow": "Medieval archery",
-        "bloxd": "Block-based multiplayer",
-        "venge": "3D team shooter",
-        "bonk": "Physics multiplayer",
-        "stabfish": "Underwater combat",
-        "wormax": "Worm battle arena"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "Leaderboard",
-      "score": "Score:",
-      "best": "Best:",
-      "instructions": "Click, tap, or press Space / ↑ to jump",
-      "plot": "Drew's shipment got hung up. Help him find his casual clothes from Albany.",
-      "no_scores": "No scores yet",
-      "start": "Click or press Space to start",
-      "score_value": "Score: {{score}}",
-      "retry": "Click or press Space to retry",
-      "new_best": "⭐ New Best! ⭐"
     }
   },
   "poll": {

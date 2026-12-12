@@ -5,9 +5,9 @@
 // ═══════════════════════════════════════════════════════════
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv4a11d2';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv6da499';
-import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cvf7bb7e';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cvb70cd9';
+import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
@@ -37,7 +37,7 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv271412';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
@@ -49,7 +49,7 @@ import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.1193162
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
 import UnthreadMethods from './modules/app-unthread.js?v=4.29.40';
-import UserMethods     from './modules/app-users.js?v=4.31.1.183978321.8028733';
+import UserMethods     from './modules/app-users.js?v=4.31.1.183978321.8028733.71134546';
 import BirthdayMethods from './modules/app-birthdays.js?v=4.23.11';
 import VoiceMethods    from './modules/app-voice.js?v=4.29.83.67035502';
 import ScreenWebcamMethods from './modules/app-screen-webcam.js?v=4.29.90';
@@ -192,7 +192,6 @@ class HavenApp {
     this.editingMsgId = null;      // message currently being edited
     this.serverSettings = {};      // server-wide settings
     this.adminActionTarget = null; // { userId, username, action } for modal
-    this.highScores = {};          // { flappy: [{user_id, username, score}] }
     this.userStatus = 'online';    // current user's status
     this.userStatusText = '';      // custom status text
     this.idleTimer = null;         // auto-away timer
@@ -575,7 +574,6 @@ class HavenApp {
     this.socket.emit('get-channels');
     this.socket.emit('get-server-settings');
     this.socket.emit('get-preferences');
-    this.socket.emit('get-high-scores', { game: 'flappy' });
 
     // ── Auto-start performance diagnostics after startup settles ──
     setTimeout(() => this._startPerfDiagnostics(), 30000);

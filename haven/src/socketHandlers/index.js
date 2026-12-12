@@ -67,7 +67,6 @@ const createRoleRefresh  = require('./roleRefresh');
 const registerGroupE2E   = require('./groupE2E');
 const registerTags       = require('./tags');
 const registerMemberDefaults = require('./memberDefaults');
-const registerGameActivity = require('./gameActivity');
 const registerMessageHighlights = require('./messageHighlights');
 const registerBotInteractions = require('./botInteractions');
 const registerBotAccounts = require('./botAccounts');
@@ -809,7 +808,7 @@ function setupSocketHandlers(io, db, opts = {}) {
   // members have no avatar, border or activity, so this cuts each entry to
   // about a third.
   const MEMBER_DEFAULTS = {
-    highScore: 0, statusText: '', avatar: null, avatarShape: 'circle', border: null,
+    statusText: '', avatar: null, avatarShape: 'circle', border: null,
     borderTransform: null, animateProfile: 'trigger', isGuest: false, bot: false, role: null, activity: null, birthday: null,
   };
   function slimMember(u) {
@@ -858,19 +857,6 @@ function setupSocketHandlers(io, db, opts = {}) {
   function buildOnlineUsers(code) {
     const visibility = db.prepare("SELECT value FROM server_settings WHERE key = 'member_visibility'").get();
     const mode = visibility ? visibility.value : 'online';
-
-    const scores = {};
-    try {
-      const scoreRows = db.prepare(`
-        SELECT hs.user_id, hs.score FROM high_scores hs
-        WHERE hs.game = ? AND hs.score > 0
-          AND NOT EXISTS (
-            SELECT 1 FROM user_preferences up
-            WHERE up.user_id = hs.user_id AND up.key = 'hide_score_badge' AND up.value = 'true'
-          )
-      `).all('flappy');
-      scoreRows.forEach(r => { scores[r.user_id] = r.score; });
-    } catch { /* score badges are decoration; the list still goes out without them */ }
 
     const statusMap = {};
     try {
@@ -925,7 +911,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       }
       users = allMembers.map(m => ({
         id: m.id, username: m.username, online: globalOnlineIds.has(m.id),
-        highScore: scores[m.id] || 0,
         status: statusMap[m.id]?.status || 'online',
         statusText: statusMap[m.id]?.statusText || '',
         avatar: statusMap[m.id]?.avatar || null,
@@ -947,7 +932,6 @@ function setupSocketHandlers(io, db, opts = {}) {
         if (s.user && !onlineMap.has(s.user.id) && memberIds.has(s.user.id)) {
           onlineMap.set(s.user.id, {
             id: s.user.id, username: s.user.displayName, online: true,
-            highScore: scores[s.user.id] || 0,
             status: statusMap[s.user.id]?.status || 'online',
             statusText: statusMap[s.user.id]?.statusText || '',
             avatar: statusMap[s.user.id]?.avatar || s.user.avatar || null,
@@ -2704,7 +2688,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerGroupE2E(socket, ctx);
     registerTags(socket, ctx);
     registerMemberDefaults(socket, ctx);
-    registerGameActivity(socket, ctx);
     registerMessageHighlights(socket, ctx);
     registerBotInteractions(socket, ctx);
     registerBotAccounts(socket, ctx);

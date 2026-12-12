@@ -200,7 +200,6 @@
           <!-- Bottom bar -->
           <div id="voice-bar" class="voice-bar" style="display:none"></div>
           <div class="sidebar-bottom-bar" data-haven-region="sidebar-actions">
-            <button class="sidebar-bottom-btn" id="activities-btn" data-i18n-title="modals.activities.title" title="Activities">🎮</button>
             <button class="sidebar-bottom-btn" id="sidebar-members-btn" data-i18n-title="modals.all_members.title" title="All Members" style="display:none">👥</button>
             <button id="mobile-settings-btn" class="sidebar-bottom-btn mobile-settings-btn" data-i18n-title="settings.title" title="Settings">⚙️</button>
             <span style="flex:1"></span>
@@ -2096,15 +2095,6 @@
           </label>
         </div>
 
-        <!-- Activity from apps on this computer (#5894): Haven Desktop only, app-desktop-activity.js -->
-        <div id="desktop-app-activity-row" style="display:none;margin-bottom:10px">
-          <label class="toggle-row">
-            <span data-i18n="settings.activity_section.desktop_apps">Show activity from apps on this computer</span>
-            <input type="checkbox" id="desktop-app-activity">
-          </label>
-          <small class="settings-hint" style="display:block" data-i18n="settings.activity_section.desktop_apps_hint">CV Chat Desktop only. Games and music players that support rich presence, the kind that shows in Discord, appear as your activity on this server. CV Chat Desktop asks before switching it on, for each server separately. Nothing is looked up online, so there is no artwork, and it only works while Discord itself is closed.</small>
-        </div>
-
         <h5 class="settings-section-title" style="margin-top:12px">🔗 <span data-i18n="settings.activity_section.connections">Connections</span></h5>
         <div id="connections-list">
           <small class="settings-hint" data-i18n="modals.common.loading">Loading…</small>
@@ -2129,19 +2119,8 @@
         </div>
       </div>
 
-      <!-- Game Score Badges -->
+      <!-- Contenido sensible (NSFW); era la seccion de las medallas de puntaje, que salieron el 12/12/2026 -->
       <div class="settings-section" id="section-score-badges" style="border-top: 1px solid var(--border-light); padding-top: 16px; margin-top: 8px;">
-        <h5 class="settings-section-title">🚢 <span data-i18n="settings.score_badges.title">Score Badges</span></h5>
-        <label class="toggle-row">
-          <span data-i18n="settings.score_badges.hide_others">Hide other players' score badges</span>
-          <input type="checkbox" id="hide-other-scores">
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.score_badges.hide_others_hint">Don't show 🚢 badges next to other users in the member list.</small>
-        <label class="toggle-row">
-          <span data-i18n="settings.score_badges.hide_own">Hide my score badge from this server</span>
-          <input type="checkbox" id="hide-own-score">
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.score_badges.hide_own_hint">Other users (and you) won't see your 🚢 badge anywhere on this server, including the leaderboard.</small>
         <label class="toggle-row">
           <span data-i18n="settings.nsfw.hide">Hide NSFW channels</span>
           <input type="checkbox" id="hide-nsfw-channels">
@@ -4632,35 +4611,6 @@
 
 
   <!-- Push Notification Error Modal (center-screen, requires acknowledgement) -->
-  <!-- Activities / Games Launcher Modal -->
-  <div class="modal-overlay" id="activities-modal" style="display:none">
-    <div class="modal modal-activities">
-      <div class="activities-header">
-        <h3>🎮 <span data-i18n="modals.activities.title">Activities</span></h3>
-        <button class="settings-close-btn" id="close-activities-btn" data-i18n-title="modals.common.close" title="Close">&times;</button>
-      </div>
-      <div class="activities-grid" id="activities-grid">
-        <!-- Populated dynamically by JS from GAMES_REGISTRY -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Iframe Game Container (fullscreen overlay) -->
-  <div class="game-iframe-overlay" id="game-iframe-overlay" style="display:none">
-    <div class="game-iframe-header">
-      <span class="game-iframe-title" id="game-iframe-title" data-i18n="modals.game_overlay.game">Game</span>
-      <div class="game-iframe-actions">
-        <label style="display:flex;align-items:center;gap:6px;color:var(--text-secondary);font-size:0.75rem;margin-right:8px;" data-i18n-title="modals.game_overlay.volume_label" title="Game Volume">
-          🔊 <input type="range" id="game-volume-slider" min="0" max="100" value="80" style="width:80px;accent-color:var(--accent);">
-          <span id="game-volume-pct" style="min-width:28px;font-size:0.6875rem;">80%</span>
-        </label>
-        <button class="btn-sm" id="game-iframe-popout" data-i18n-title="modals.game_overlay.popout_title" title="Open in new window">↗️ <span data-i18n="modals.game_overlay.popout_btn">Pop Out</span></button>
-        <button class="btn-sm btn-danger" id="game-iframe-close" data-i18n="modals.game_overlay.close_btn" data-i18n-title="modals.game_overlay.close_title" title="Close game">&times; Close</button>
-      </div>
-    </div>
-    <iframe id="game-iframe" class="game-iframe" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" allowfullscreen></iframe>
-  </div>
-
   <div class="modal-overlay" id="push-error-modal" style="display:none">
     <div class="modal" style="width:420px;text-align:center;padding:28px 24px;">
       <div style="font-size:3rem;margin-bottom:12px;">🔕</div>

@@ -463,7 +463,6 @@
     "cleanup_triggered": "Limpieza iniciada — revisá la consola del servidor",
     "2fa_disabled": "Autenticación de dos factores desactivada",
     "plugins_refreshing": "Actualizando plugins y temas…",
-    "popup_blocked": "Ventana emergente bloqueada. Revisá la configuración de tu navegador",
     "upload_failed": "Carga fallida",
     "upload_cancelled": "Subida cancelada",
     "privacy_gps_remains": "Tu archivo contiene datos GPS que CV Chat no pudo eliminar. Intentalo de nuevo o eliminá los datos GPS manualmente",
@@ -492,7 +491,6 @@
     "no_results_for": "Sin resultados para \"{{query}}\"",
     "loading_more": "Cargando más…",
     "no_music_playing": "No hay música reproduciéndose",
-    "record_set": "¡{{user}} estableció un nuevo récord en {{game}}: {{score}}!",
     "burn_armed": "🔥 Autodestrucción tras leer activada: el próximo mensaje se autodestruirá 30 s después de verse",
     "burn_disarmed": "Autodestrucción tras leer desactivada",
     "channel_hidden": "Canal \"{{name}}\" oculto",
@@ -1124,7 +1122,6 @@
     "opening_dm": "Abriendo DM con {{name}}…",
     "direct_message": "Mensaje directo",
     "more_actions": "Más acciones",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "vos",
     "view_full_bio": "Ver biografía completa",
     "show_less": "Mostrar menos",
@@ -1420,16 +1417,7 @@
       "unknown": "error desconocido",
       "key_fetch_failed": "Error del servidor al obtener la clave push"
     },
-    "flash_not_installed": "Juegos Flash no instalados (~37 MB de descarga)",
-    "flash_download_btn": "Descargar juegos Flash",
-    "flash_ask_admin": "Pedí a un admin del servidor que los instale",
-    "flash_downloading": "Descargando…",
     "flash_download_failed": "Falló la descarga",
-    "flash_install_result": "Juegos Flash: {{installed}} instalados, {{already}} ya tenían, {{errors}} fallaron",
-    "flash_install_failed": "Juegos Flash: {{installed}} instalados, {{errors}} fallidos. Motivo: {{reason}}",
-    "flash_download_http": "Falló la descarga: el servidor respondió HTTP {{status}}",
-    "flash_still_running": "La descarga sigue en curso. Volvé a abrir Actividades en unos minutos.",
-    "flash_not_installed_label": "No instalado",
     "hide_server_address": "Ocultar dirección del servidor",
     "show_server_address": "Mostrar dirección del servidor",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1469,15 +1457,6 @@
     "title": "{{sender}} en {{channel}}",
     "burn_message": "🔥 Envió un mensaje autodestructivo",
     "sent_message": "Envió un mensaje"
-  },
-  "activities_registry": {
-    "flappy": "¡Esquiva contenedores y persigue récords!",
-    "flight": "¡Lanza un avión de papel lo más lejos que puedas!",
-    "learn_to_fly": "¡Ayuda a un pingüino a aprender a volar!",
-    "bubble_tanks": "Juego de disparos en arena basado en burbujas",
-    "tanks": "Combate clásico de tanques de Armor Games",
-    "super_smash": "Juego de lucha de plataformas tipo Smash Bros hecho por fans",
-    "io_games": "Explora juegos multijugador .io populares"
   },
   "status_bar": {
     "server": "Servidor",
@@ -1923,21 +1902,12 @@
       "show": "Mostrar barra de estado",
       "hint": "Muestra la barra de estado en la parte inferior de la pantalla con información del servidor, el ping, el canal y los usuarios en línea."
     },
-    "score_badges": {
-      "title": "Insignias de puntuación",
-      "hide_others": "Ocultar las insignias de puntuación de otros jugadores",
-      "hide_others_hint": "No mostrar insignias 🚢 junto a otros usuarios en la lista de miembros.",
-      "hide_own": "Ocultar mi insignia de puntuación en este servidor",
-      "hide_own_hint": "Los demás usuarios (y vos) no verán tu insignia 🚢 en ningún lugar de este servidor, incluida la tabla de clasificación."
-    },
     "activity_section": {
       "title": "Actividad",
       "share": "Compartir mi actividad",
       "share_hint": "Los demás pueden ver a qué juegas o qué escuchás. Los juegos y la música solo aparecen una vez que vinculas una cuenta más abajo. Nunca se comparte nada mientras tu estado sea Invisible.",
       "show_games": "Mostrar juegos",
       "show_music": "Mostrar música",
-      "desktop_apps": "Mostrar la actividad de los programas de esta computadora",
-      "desktop_apps_hint": "Solo en la app de escritorio. Los juegos y reproductores de música que muestran lo que hacés (como en Discord) aparecen como tu actividad en este servidor. La app pregunta antes de prenderlo, en cada servidor. No se busca nada en internet, así que no hay imágenes, y solo anda mientras Discord está cerrado.",
       "connections": "Conexiones",
       "connections_hint": "El reproductor de música propio de CV Chat no necesita conexión. Se comparte automáticamente mientras escuchás en un canal de voz."
     },
@@ -3575,17 +3545,6 @@
       "new_role_btn": "+ Nuevo rol",
       "select_to_configure": "Seleccioná un rol para configurar"
     },
-    "activities": {
-      "title": "Actividades"
-    },
-    "game_overlay": {
-      "game": "Juego",
-      "volume_label": "Volumen del juego",
-      "popout_btn": "Abrir",
-      "popout_title": "Abrir en una ventana nueva",
-      "close_btn": "✕ Cerrar",
-      "close_title": "Cerrar juego"
-    },
     "push_error": {
       "title": "Notificaciones push no disponibles",
       "recommendation": "<strong>Recomendado:</strong> Google Chrome, Microsoft Edge u Opera en escritorio.<br>iOS requiere Safari 16.4+ con CV Chat agregado a tu pantalla de inicio.",
@@ -4334,83 +4293,6 @@
       "saved": "¡Guardado! Cargando GIFs…",
       "unavailable_title": "Búsqueda de GIFs no disponible",
       "unavailable_desc": "Un admin necesita configurar la clave API de GIPHY antes de que la búsqueda de GIFs pueda funcionar."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | CV Chat",
-    "back_to_haven": "Volver a CV Chat",
-    "loading": "Cargando…",
-    "flash": {
-      "page_title": "Juego Flash | CV Chat",
-      "default_title": "Juego Flash",
-      "loading": "Cargando…",
-      "volume": "Volumen",
-      "loading_emulator": "Cargando el emulador de Flash Ruffle…",
-      "swf_failed": "No se pudo cargar el SWF: {{error}}",
-      "swf_hint": "Asegurate de que el archivo .swf exista en <code>/games/roms/</code>",
-      "timeout": "Ruffle tardó demasiado en inicializarse. Probá a actualizar la página.",
-      "init_error": "Error de inicialización de Ruffle: {{error}}",
-      "no_file": "No se especificó ningún archivo SWF",
-      "emulator_failed": "No se pudo cargar el emulador de Flash Ruffle.",
-      "check_connection": "Revisá tu conexión a internet.",
-      "not_installed": "Puede que al servidor le falte. Quien lo administre puede añadirlo ejecutando npm install en la carpeta de CV Chat."
-    },
-    "io": {
-      "page_title": "Juegos .io | CV Chat",
-      "title": "Juegos .io",
-      "search": "Buscar juegos…",
-      "no_matches": "Ningún juego coincide con tu búsqueda",
-      "genre": {
-        "classic": "Clásico",
-        "shooter": "Disparos",
-        "fps": "FPS",
-        "battle_royale": "Battle Royale",
-        "territory": "Territorio",
-        "casual": "Casual",
-        "party": "Fiesta",
-        "survival": "Supervivencia",
-        "strategy": "Estrategia",
-        "sandbox": "Sandbox"
-      },
-      "description": {
-        "agar": "Come células y crece",
-        "slither": "Battle royale de serpientes",
-        "diep": "Tanques con mejoras",
-        "krunker": "FPS de ritmo rápido",
-        "surviv": "Battle royale en 2D",
-        "shell": "Shooter FPS de huevos",
-        "zombs": "Battle royale en 2D",
-        "paper": "Conquista territorio",
-        "hole": "Devóralo todo",
-        "skribbl": "Dibuja y adivina palabras",
-        "mope": "Juego de evolución animal",
-        "defly": "Territorio en helicóptero",
-        "florr": "Supervivencia de flores",
-        "ev": "Shooter de arena en 3D",
-        "gulper": "Multijugador estilo serpiente",
-        "taming": "Domestica mascotas, construye bases",
-        "territorial": "Conquista el mapa",
-        "yohoho": "Battle royale de piratas",
-        "narrow": "Tiro con arco medieval",
-        "bloxd": "Multijugador de bloques",
-        "venge": "Shooter por equipos en 3D",
-        "bonk": "Multijugador de físicas",
-        "stabfish": "Combate submarino",
-        "wormax": "Arena de batalla de gusanos"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | CV Chat",
-      "leaderboard": "Clasificación",
-      "score": "Puntos:",
-      "best": "Mejor:",
-      "instructions": "Hacé clic, toca o tocá Space / ↑ para saltar",
-      "plot": "El envío de Drew se quedó atascado. Ayúdalo a encontrar su ropa casual de Albany.",
-      "no_scores": "Aún no hay puntuaciones",
-      "start": "Hacé clic o tocá Space para empezar",
-      "score_value": "Puntos: {{score}}",
-      "retry": "Hacé clic o tocá Space para reintentar",
-      "new_best": "⭐ ¡Nuevo récord! ⭐"
     }
   },
   "poll": {

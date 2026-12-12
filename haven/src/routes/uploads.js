@@ -1,13 +1,10 @@
-// Attachments: image and file uploads for messages, and the Flash ROM pack
-// used by the built-in games.
+// Attachments: image and file uploads for messages.
 
 const fs = require('fs');
 const path = require('path');
 const { verifyToken } = require('../auth');
-const { GAMES_ROMS_DIR } = require('../paths');
 const storage = require('../storage');
 const { blockedUploadType } = require('../uploadBlocklist');
-const ROOT = path.join(__dirname, '..', '..');
 
 module.exports = function registerUploads(deps) {
   const { uploadDiskGuard, app, recordUploadOwnership, uploadScopeFromRequest, uploadCapMb, verifyAdminFromDb, userHasPermission, upload, fileUpload, uploadLimiter } = deps;
@@ -140,104 +137,6 @@ module.exports = function registerUploads(deps) {
     if (!token || !verifyToken(token)) return res.status(401).json({ error: 'Unauthorized' });
     const rel = String(req.query.path || '').replace(/^\/?uploads\//, '');
     res.json({ state: require('../privacyPass').heldState(rel) });
-  });
-
-  // ── Flash ROM status & download ──────────────────────────
-  // New downloads go to the data folder so they survive updates. Games
-  // installed before that, in the app's own folder, still count.
-  const ROMS_DIR = GAMES_ROMS_DIR;
-  const OLD_ROMS_DIR = path.join(ROOT, 'public', 'games', 'roms');
-  const romInstalled = (file) => fs.existsSync(path.join(ROMS_DIR, file)) || fs.existsSync(path.join(OLD_ROMS_DIR, file));
-  const FLASH_ROM_MANIFEST = [
-    { file: 'flight-759879f9.swf',    url: 'https://raw.githubusercontent.com/ancsemi/Haven/ccf21d874c5502eefccc7a46fe525a793e0bc603/public/games/roms/flight-759879f9.swf',    size: 8570000 },
-    { file: 'learn-to-fly-3.swf',     url: 'https://raw.githubusercontent.com/ancsemi/Haven/ccf21d874c5502eefccc7a46fe525a793e0bc603/public/games/roms/learn-to-fly-3.swf',     size: 17340000 },
-    { file: 'Bubble Tanks 3.swf',     url: 'https://raw.githubusercontent.com/ancsemi/Haven/ccf21d874c5502eefccc7a46fe525a793e0bc603/public/games/roms/Bubble%20Tanks%203.swf',  size: 3870000 },
-    { file: 'tanks.swf',              url: 'https://raw.githubusercontent.com/ancsemi/Haven/ccf21d874c5502eefccc7a46fe525a793e0bc603/public/games/roms/tanks.swf',               size: 32000 },
-    { file: 'SuperSmash.swf',         url: 'https://raw.githubusercontent.com/ancsemi/Haven/ccf21d874c5502eefccc7a46fe525a793e0bc603/public/games/roms/SuperSmash.swf',          size: 8830000 },
-  ];
-
-  app.get('/api/flash-rom-status', (req, res) => {
-    const status = FLASH_ROM_MANIFEST.map(rom => ({
-      file: rom.file,
-      installed: romInstalled(rom.file)
-    }));
-    const allInstalled = status.every(r => r.installed);
-    res.json({ allInstalled, roms: status });
-  });
-
-  // The download runs in the background and the page asks how it is going.
-  // The five files are about 37 MB, and one request held open that long was
-  // cut off by reverse proxies in front of the server (Cloudflare gives up
-  // after 100 seconds), which only ever said "Download failed".
-  const flashInstall = { running: false, results: null };
-
-  // Why a step failed, in words an admin can search for: a failed fetch keeps
-  // the useful part (ENOTFOUND, ECONNREFUSED, a certificate error) in its cause.
-  const reasonOf = (err) => {
-    const code = err && (err.cause?.code || err.code);
-    const msg = (err && (err.cause?.message || err.message)) || 'unknown error';
-    return code && !msg.includes(code) ? `${msg} (${code})` : msg;
-  };
-
-  async function installFlashRoms() {
-    try {
-      fs.mkdirSync(ROMS_DIR, { recursive: true });
-    } catch (err) {
-      console.warn(`[flash] cannot create ${ROMS_DIR}: ${reasonOf(err)}`);
-      return FLASH_ROM_MANIFEST.map(rom => ({ file: rom.file, status: 'error', error: `cannot create the games folder: ${reasonOf(err)}` }));
-    }
-    const results = [];
-    for (const rom of FLASH_ROM_MANIFEST) {
-      const dest = path.join(ROMS_DIR, rom.file);
-      if (romInstalled(rom.file)) { results.push({ file: rom.file, status: 'already-installed' }); continue; }
-      try {
-        const resp = await fetch(rom.url, { signal: AbortSignal.timeout(5 * 60 * 1000) });
-        if (!resp.ok) throw new Error(`the download answered HTTP ${resp.status}`);
-        const buffer = Buffer.from(await resp.arrayBuffer());
-        // Written under a temporary name first, so a write that fails part
-        // way never leaves a broken file that counts as installed.
-        const part = dest + '.part';
-        fs.writeFileSync(part, buffer);
-        fs.renameSync(part, dest);
-        results.push({ file: rom.file, status: 'installed' });
-      } catch (err) {
-        console.warn(`[flash] ${rom.file} failed: ${reasonOf(err)}`);
-        results.push({ file: rom.file, status: 'error', error: reasonOf(err) });
-      }
-    }
-    return results;
-  }
-
-  // Only admins can download the games or see how the download went.
-  function flashAdmin(req, res) {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) { res.status(401).json({ error: 'Unauthorized' }); return false; }
-    const { getDb } = require('../database');
-    const adminRow = getDb().prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id);
-    if (!adminRow || !adminRow.is_admin) { res.status(403).json({ error: 'Only admins can install flash games' }); return false; }
-    return true;
-  }
-
-  app.post('/api/install-flash-roms', (req, res) => {
-    if (!flashAdmin(req, res)) return;
-    if (!flashInstall.running) {
-      flashInstall.running = true;
-      flashInstall.results = null;
-      installFlashRoms()
-        .then((results) => { flashInstall.results = results; })
-        .catch((err) => {
-          console.warn(`[flash] install stopped: ${reasonOf(err)}`);
-          flashInstall.results = [{ file: '', status: 'error', error: reasonOf(err) }];
-        })
-        .finally(() => { flashInstall.running = false; });
-    }
-    res.status(202).json({ running: true });
-  });
-
-  app.get('/api/install-flash-roms', (req, res) => {
-    if (!flashAdmin(req, res)) return;
-    res.json({ running: flashInstall.running, results: flashInstall.results });
   });
 
 };

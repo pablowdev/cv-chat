@@ -391,7 +391,6 @@
     "cleanup_triggered": "クリーンアップを実行しました。結果はサーバーコンソールで確認してください",
     "2fa_disabled": "2段階認証を無効にしました",
     "plugins_refreshing": "プラグインとテーマを再読み込みしています…",
-    "popup_blocked": "ポップアップがブロックされました。ブラウザの設定を確認してください",
     "upload_failed": "アップロードに失敗しました",
     "upload_cancelled": "アップロードをキャンセルしました",
     "privacy_gps_remains": "ファイルにHavenが削除できなかったGPSデータが含まれています。もう一度試すか、GPSデータを手動で削除してください",
@@ -420,7 +419,6 @@
     "no_results_for": "「{{query}}」の結果はありません",
     "loading_more": "さらに読み込み中…",
     "no_music_playing": "再生中の音楽はありません",
-    "record_set": "{{user}} が {{game}} の新記録を達成しました：{{score}}！",
     "burn_armed": "🔥 閲覧後消去が有効：次のメッセージは閲覧から30秒後に消えます",
     "burn_disarmed": "閲覧後消去を無効にしました",
     "channel_hidden": "チャンネル「{{name}}」を非表示にしました",
@@ -953,7 +951,6 @@
     "opening_dm": "{{name}} とのDMを開いています…",
     "direct_message": "ダイレクトメッセージ",
     "more_actions": "その他の操作",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "あなた",
     "view_full_bio": "自己紹介をすべて表示",
     "show_less": "折りたたむ",
@@ -1236,16 +1233,7 @@
       "unknown": "不明なエラー",
       "key_fetch_failed": "プッシュキーの取得中にサーバーエラーが発生しました"
     },
-    "flash_not_installed": "Flash ゲームがインストールされていません（約 37 MB のダウンロード）",
-    "flash_download_btn": "Flash ゲームをダウンロード",
-    "flash_ask_admin": "サーバー管理者にインストールを依頼してください",
-    "flash_downloading": "ダウンロード中…",
     "flash_download_failed": "ダウンロードに失敗しました",
-    "flash_install_result": "Flash ゲーム: {{installed}} 件インストール、{{already}} 件は導入済み、{{errors}} 件失敗",
-    "flash_install_failed": "Flash ゲーム: {{installed}} 件インストール、{{errors}} 件失敗。理由: {{reason}}",
-    "flash_download_http": "ダウンロードに失敗しました: サーバーが HTTP {{status}} を返しました",
-    "flash_still_running": "ダウンロードはまだ続いています。数分後にもう一度アクティビティを開いてください。",
-    "flash_not_installed_label": "未インストール",
     "hide_server_address": "サーバーアドレスを隠す",
     "show_server_address": "サーバーアドレスを表示",
     "performance_hud": "FPS: {{fps}}  ヒープ: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1285,15 +1273,6 @@
     "title": "{{channel}} の {{sender}}",
     "burn_message": "🔥 自動消滅メッセージを送信しました",
     "sent_message": "メッセージを送信しました"
-  },
-  "activities_registry": {
-    "flappy": "コンテナを避けてハイスコアを目指そう！",
-    "flight": "紙飛行機をできるだけ遠くへ飛ばそう！",
-    "learn_to_fly": "ペンギンが空を飛べるように手伝おう！",
-    "bubble_tanks": "泡がテーマのアリーナシューティング",
-    "tanks": "Armor Games の定番戦車バトル",
-    "super_smash": "ファンメイドのスマブラ風対戦アクション",
-    "io_games": "人気の .io マルチプレイヤーゲームを見る"
   },
   "status_bar": {
     "server": "サーバー",
@@ -2018,14 +1997,6 @@
       "new_role_btn": "+ 新しいロール",
       "select_to_configure": "設定するロールを選択してください"
     },
-    "activities": {
-      "title": "アクティビティ"
-    },
-    "game_overlay": {
-      "volume_label": "ゲームの音量",
-      "popout_btn": "ポップアウト",
-      "close_btn": "✕ 閉じる"
-    },
     "push_error": {
       "title": "プッシュ通知を利用できません",
       "recommendation": "<strong>推奨:</strong> デスクトップの Google Chrome、Microsoft Edge、または Opera。<br>iOS では Safari 16.4 以降で、Haven をホーム画面に追加する必要があります。",
@@ -2555,83 +2526,6 @@
       "saved": "保存しました！GIFを読み込んでいます…",
       "unavailable_title": "GIF検索は利用できません",
       "unavailable_desc": "GIF検索を使うには、管理者がGIPHYのAPIキーを設定する必要があります。"
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Havenに戻る",
-    "loading": "読み込み中…",
-    "flash": {
-      "page_title": "Flashゲーム | Haven",
-      "default_title": "Flashゲーム",
-      "loading": "読み込み中…",
-      "volume": "音量",
-      "loading_emulator": "Ruffle Flashエミュレーターを読み込んでいます…",
-      "swf_failed": "SWFの読み込みに失敗しました: {{error}}",
-      "swf_hint": ".swf ファイルが <code>/games/roms/</code> にあることを確認してください",
-      "timeout": "Ruffleの初期化に時間がかかりすぎました。ページを再読み込みしてください。",
-      "init_error": "Ruffleの初期化エラー: {{error}}",
-      "no_file": "SWFファイルが指定されていません",
-      "emulator_failed": "Ruffle Flashエミュレーターの読み込みに失敗しました。",
-      "check_connection": "インターネット接続を確認してください。",
-      "not_installed": "サーバーにインストールされていない可能性があります。サーバーの運営者がHavenフォルダーで npm install を実行すると追加できます。"
-    },
-    "io": {
-      "page_title": ".io ゲーム | Haven",
-      "title": ".io ゲーム",
-      "search": "ゲームを検索…",
-      "no_matches": "検索に一致するゲームはありません",
-      "genre": {
-        "classic": "クラシック",
-        "shooter": "シューター",
-        "fps": "FPS",
-        "battle_royale": "バトルロイヤル",
-        "territory": "陣取り",
-        "casual": "カジュアル",
-        "party": "パーティー",
-        "survival": "サバイバル",
-        "strategy": "ストラテジー",
-        "sandbox": "サンドボックス"
-      },
-      "description": {
-        "agar": "細胞を食べて大きくなろう",
-        "slither": "ヘビのバトルロイヤル",
-        "diep": "強化できる戦車シューター",
-        "krunker": "スピーディーなFPS",
-        "surviv": "2Dバトルロイヤル",
-        "shell": "タマゴのFPSシューター",
-        "zombs": "2Dバトルロイヤル",
-        "paper": "陣地を広げよう",
-        "hole": "何でも飲み込もう",
-        "skribbl": "絵を描いて言葉を当てよう",
-        "mope": "動物進化ゲーム",
-        "defly": "ヘリコプターで陣取り",
-        "florr": "花のサバイバル",
-        "ev": "3Dアリーナシューター",
-        "gulper": "ヘビ系マルチプレイ",
-        "taming": "ペットを手なずけて拠点を作ろう",
-        "territorial": "マップを制覇しよう",
-        "yohoho": "海賊バトルロイヤル",
-        "narrow": "中世のアーチェリー",
-        "bloxd": "ブロック系マルチプレイ",
-        "venge": "3Dチームシューター",
-        "bonk": "物理演算マルチプレイ",
-        "stabfish": "水中バトル",
-        "wormax": "ワームのバトルアリーナ"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "ランキング",
-      "score": "スコア:",
-      "best": "ベスト:",
-      "instructions": "クリック、タップ、または Space / ↑ でジャンプ",
-      "plot": "ドリューの荷物が足止めされてしまいました。アルバニーから届くはずの普段着を探すのを手伝ってあげてください。",
-      "no_scores": "まだスコアがありません",
-      "start": "クリックまたは Space でスタート",
-      "score_value": "スコア: {{score}}",
-      "retry": "クリックまたは Space でリトライ",
-      "new_best": "⭐ ベスト更新！ ⭐"
     }
   },
   "poll": {

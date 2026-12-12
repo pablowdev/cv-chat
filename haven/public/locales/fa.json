@@ -384,7 +384,6 @@
     "cleanup_triggered": "پاکسازی آغاز شد: نتیجه را در کنسول سرور بررسی کنید",
     "2fa_disabled": "احراز هویت دومرحله‌ای غیرفعال شد",
     "plugins_refreshing": "در حال بازنشانی افزونه‌ها و پوسته‌ها…",
-    "popup_blocked": "پنجره بازشو مسدود شد. تنظیمات مرورگر خود را بررسی کنید",
     "upload_failed": "بارگذاری موفق نشد",
     "upload_cancelled": "بارگذاری لغو شد",
     "invalid_json_response": "پاسخ نامعتبر از سرور",
@@ -411,7 +410,6 @@
     "no_results_for": "هیچ نتیجه‌ای برای «{{query}}» یافت نشد",
     "loading_more": "در حال بارگذاری بیشتر…",
     "no_music_playing": "هیچ موسیقی‌ای در حال پخش نیست",
-    "record_set": "{{user}} رکورد جدیدی در {{game}} ثبت کرد: {{score}}!",
     "burn_armed": "🔥 حالت نابودی پس از خواندن فعال شد: پیام بعدی ۳۰ ثانیه پس از مشاهده به‌صورت خودکار نابود می‌شود",
     "burn_disarmed": "حالت نابودی پس از خواندن غیرفعال شد",
     "channel_hidden": "کانال «{{name}}» پنهان شد",
@@ -944,7 +942,6 @@
     "opening_dm": "در حال باز کردن پیام مستقیم DM با {{name}}…",
     "direct_message": "پیام مستقیم",
     "more_actions": "گزینه‌های بیشتر",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "شما",
     "view_full_bio": "مشاهده کامل بیوگرافی",
     "show_less": "نمایش کمتر",
@@ -1227,16 +1224,7 @@
       "unknown": "خطای ناشناخته",
       "key_fetch_failed": "خطای سرور هنگام دریافت کلید اعلانگری فوری"
     },
-    "flash_not_installed": "Flash games نصب نشده است (دانلود ~37 MB)",
-    "flash_download_btn": "دانلود flash games",
-    "flash_ask_admin": "از یکی از مدیران سرور بخواهید آن‌ها را نصب کند",
-    "flash_downloading": "در حال دانلود…",
     "flash_download_failed": "دانلود موفق نشد",
-    "flash_install_result": "Flash games: {{installed}} نصب شد، {{already}} قبلاً موجود بود، {{errors}} ناموفق",
-    "flash_install_failed": "بازی‌های Flash: {{installed}} نصب شد، {{errors}} ناموفق. علت: {{reason}}",
-    "flash_download_http": "دانلود موفق نشد: سرور با HTTP {{status}} پاسخ داد",
-    "flash_still_running": "دانلود هنوز در جریان است. چند دقیقه دیگر دوباره Activities را باز کنید.",
-    "flash_not_installed_label": "نصب نشده",
     "hide_server_address": "پنهان کردن نشانی سرور",
     "show_server_address": "نمایش نشانی سرور",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1276,15 +1264,6 @@
     "title": "{{sender}} در {{channel}}",
     "burn_message": "🔥 یک پیام نابودشونده فرستاد",
     "sent_message": "یک پیام فرستاد"
-  },
-  "activities_registry": {
-    "flappy": "از کانتینرها جاخالی بده و رکورد بزن!",
-    "flight": "یک هواپیمای کاغذی را تا جای ممکن دور پرتاب کن!",
-    "learn_to_fly": "به یک پنگوئن کمک کن پرواز را یاد بگیرد!",
-    "bubble_tanks": "بازی تیراندازی میدانی با حباب‌ها",
-    "tanks": "نبرد کلاسیک تانک‌ها از Armor Games",
-    "super_smash": "بازی مبارزه‌ای پلتفرمی طرفدارساخته Smash Bros",
-    "io_games": "مرور بازی‌های چندنفره محبوب .io"
   },
   "status_bar": {
     "server": "سرور",
@@ -2009,14 +1988,6 @@
       "new_role_btn": "#NAME?",
       "select_to_configure": "یک نقش برای پیکربندی انتخاب کنید"
     },
-    "activities": {
-      "title": "فعالیت‌ها"
-    },
-    "game_overlay": {
-      "volume_label": "حجم صدای بازی",
-      "popout_btn": "باز کردن در پنجره دیگر",
-      "close_btn": "✕ بستن"
-    },
     "push_error": {
       "title": "اعلانگری فوری در دسترس نیست",
       "recommendation": "<strong>پیشنهاد:</strong> Google Chrome، Microsoft Edge یا Opera روی دسکتاپ.<br>در iOS نیاز به Safari 16.4+ است و باید Haven به صفحه اصلی افزوده شود.",
@@ -2545,83 +2516,6 @@
       "saved": "ذخیره شد! در حال بارگذاری GIFها…",
       "unavailable_title": "جستجوی GIF در دسترس نیست",
       "unavailable_desc": "یک مدیر باید کلید API مربوط به GIPHY را تنظیم کند تا جستجوی GIF فعال شود."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "بازگشت به Haven",
-    "loading": "در حال بارگذاری…",
-    "flash": {
-      "page_title": "بازی Flash | Haven",
-      "default_title": "بازی Flash",
-      "loading": "در حال بارگذاری…",
-      "volume": "صدا",
-      "loading_emulator": "در حال بارگذاری شبیه‌ساز Ruffle Flash…",
-      "swf_failed": "بارگذاری فایل SWF موفق نشد: {{error}}",
-      "swf_hint": "مطمئن شوید فایل .swf در <code>/games/roms/</code> وجود دارد",
-      "timeout": "راه‌اندازی Ruffle بیش از حد طول کشید. صفحه را تازه‌سازی کنید.",
-      "init_error": "خطای راه‌اندازی Ruffle: {{error}}",
-      "no_file": "هیچ فایل SWF مشخص نشده است",
-      "emulator_failed": "بارگذاری شبیه‌ساز Ruffle Flash موفق نشد.",
-      "check_connection": "اتصال اینترنت خود را بررسی کنید.",
-      "not_installed": "ممکن است این شبیه‌ساز روی سرور نصب نباشد. کسی که سرور را اداره می‌کند می‌تواند با اجرای npm install در پوشه Haven آن را اضافه کند."
-    },
-    "io": {
-      "page_title": "بازی‌های .io | Haven",
-      "title": "بازی‌های .io",
-      "search": "جستجوی بازی‌ها…",
-      "no_matches": "هیچ بازی‌ای با جستجوی شما مطابقت ندارد",
-      "genre": {
-        "classic": "کلاسیک",
-        "shooter": "تیراندازی",
-        "fps": "FPS",
-        "battle_royale": "بتل رویال",
-        "territory": "قلمروگیری",
-        "casual": "سرگرمی",
-        "party": "گروهی",
-        "survival": "بقا",
-        "strategy": "استراتژی",
-        "sandbox": "سندباکس"
-      },
-      "description": {
-        "agar": "سلول بخور، بزرگ‌تر شو",
-        "slither": "بتل رویال مارها",
-        "diep": "تیراندازی با تانک و ارتقا",
-        "krunker": "FPS پرسرعت",
-        "surviv": "بتل رویال دوبعدی",
-        "shell": "تیراندازی FPS با تخم‌مرغ‌ها",
-        "zombs": "بتل رویال دوبعدی",
-        "paper": "قلمرو بگیر",
-        "hole": "همه‌چیز را ببلع",
-        "skribbl": "نقاشی کن و کلمه‌ها را حدس بزن",
-        "mope": "بازی تکامل حیوانات",
-        "defly": "قلمروگیری با هلیکوپتر",
-        "florr": "بقای گل‌ها",
-        "ev": "تیراندازی در میدان سه‌بعدی",
-        "gulper": "چندنفره شبیه بازی مار",
-        "taming": "حیوان اهلی کن، پایگاه بساز",
-        "territorial": "نقشه را فتح کن",
-        "yohoho": "بتل رویال دزدان دریایی",
-        "narrow": "تیراندازی با کمان قرون وسطایی",
-        "bloxd": "چندنفره بلوکی",
-        "venge": "تیراندازی تیمی سه‌بعدی",
-        "bonk": "چندنفره فیزیکی",
-        "stabfish": "نبرد زیر آب",
-        "wormax": "میدان نبرد کرم‌ها"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "جدول امتیازات",
-      "score": "امتیاز:",
-      "best": "بهترین:",
-      "instructions": "برای پریدن کلیک کنید، ضربه بزنید یا Space / ↑ را فشار دهید",
-      "plot": "محموله Drew گیر کرده است. کمکش کنید لباس‌های راحتی‌اش را از Albany پیدا کند.",
-      "no_scores": "هنوز امتیازی ثبت نشده",
-      "start": "برای شروع کلیک کنید یا Space را فشار دهید",
-      "score_value": "امتیاز: {{score}}",
-      "retry": "برای تلاش دوباره کلیک کنید یا Space را فشار دهید",
-      "new_best": "⭐ رکورد جدید! ⭐"
     }
   },
   "poll": {

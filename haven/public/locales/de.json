@@ -393,7 +393,6 @@
     "no_results_for": "Keine Ergebnisse für „{{query}}“",
     "loading_more": "Mehr laden…",
     "no_music_playing": "Keine Musik spielt",
-    "record_set": "{{user}} hat einen neuen {{game}}-Rekord aufgestellt: {{score}}!",
     "channel_hidden": "Channel \"{{name}}\" hidden",
     "ban_appeal_received": "{{username}} hat Einspruch gegen den Ausschluss eingelegt",
     "banned_user": "Ein ausgeschlossener Benutzer",
@@ -404,7 +403,6 @@
     "channel_link_copied": "Kanal-Link kopiert",
     "message_link_copied": "Nachrichten-Link kopiert",
     "channel_link_unavailable": "Kanal auf diesem Server nicht verfügbar",
-    "popup_blocked": "Popup blockiert – prüfe deine Browsereinstellungen",
     "upload_cancelled": "Upload abgebrochen",
     "privacy_gps_remains": "Deine Datei enthält GPS-Daten, die Haven nicht entfernen konnte. Bitte versuche es erneut oder entferne die GPS-Daten selbst",
     "privacy_failed": "Haven konnte diese Datei nicht verarbeiten. Bitte versuche es erneut oder lade eine andere Datei hoch.",
@@ -870,7 +868,6 @@
     "opening_dm": "DM mit {{name}} wird geöffnet…",
     "direct_message": "Direktnachricht",
     "more_actions": "Weitere Aktionen",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "du",
     "view_full_bio": "Vollständige Bio anzeigen",
     "show_less": "Weniger anzeigen",
@@ -996,11 +993,6 @@
     "push_disabled": "Deaktiviert",
     "push_blocked": "Blockiert",
     "push_permission_denied": "Berechtigung verweigert",
-    "flash_not_installed": "Flash-Spiele nicht installiert (~37 MB Download)",
-    "flash_download_btn": "Flash-Spiele herunterladen",
-    "flash_downloading": "Wird heruntergeladen…",
-    "flash_install_result": "Flash-Spiele: {{installed}} installiert, {{already}} bereits vorhanden, {{errors}} fehlgeschlagen",
-    "flash_not_installed_label": "Nicht installiert",
     "push_subscribing": "Anmeldung für Push-Benachrichtigungen läuft …",
     "push_error": {
       "secure": "Push-Benachrichtigungen erfordern eine sichere HTTPS-Verbindung. Hinweise zur SSL-Konfiguration findest du in der Haven-Einrichtungsanleitung.",
@@ -2372,13 +2364,6 @@
       "show": "Statusleiste anzeigen",
       "hint": "Statusleiste am unteren Bildschirmrand mit Server-, Ping-, Kanal- und Online-Informationen anzeigen."
     },
-    "score_badges": {
-      "title": "Punktzahl-Abzeichen",
-      "hide_others": "Punktzahl-Abzeichen anderer Spieler ausblenden",
-      "hide_others_hint": "🚢-Abzeichen anderer Benutzer in der Mitgliederliste ausblenden.",
-      "hide_own": "Eigenes Punktzahl-Abzeichen auf diesem Server ausblenden",
-      "hide_own_hint": "Andere Benutzer (und du selbst) sehen dein 🚢-Abzeichen auf diesem Server nirgends, auch nicht in der Rangliste."
-    },
     "activity_section": {
       "title": "Aktivität",
       "share": "Meine Aktivität teilen",
@@ -2710,17 +2695,6 @@
       "assign_btn": "Zuweisen",
       "new_role_btn": "+ Neue Rolle",
       "select_to_configure": "Rolle zur Konfiguration auswählen"
-    },
-    "activities": {
-      "title": "Aktivitäten"
-    },
-    "game_overlay": {
-      "volume_label": "Spiellautstärke",
-      "popout_btn": "Ausklappen",
-      "close_btn": "✕ Schließen",
-      "game": "Spiel",
-      "popout_title": "In neuem Fenster öffnen",
-      "close_title": "Spiel schließen"
     },
     "push_error": {
       "title": "Push-Benachrichtigungen nicht verfügbar",
@@ -3522,83 +3496,6 @@
       }
     }
   },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Zurück zu Haven",
-    "loading": "Wird geladen …",
-    "flash": {
-      "page_title": "Flash-Spiel | Haven",
-      "default_title": "Flash-Spiel",
-      "loading": "Wird geladen …",
-      "volume": "Lautstärke",
-      "loading_emulator": "Ruffle-Flash-Emulator wird geladen …",
-      "swf_failed": "SWF-Datei konnte nicht geladen werden: {{error}}",
-      "swf_hint": "Prüfe, ob die Datei .swf unter <code>/games/roms/</code> vorhanden ist",
-      "timeout": "Ruffle hat zu lange zum Initialisieren gebraucht. Versuche, die Seite neu zu laden.",
-      "init_error": "Fehler beim Initialisieren von Ruffle: {{error}}",
-      "no_file": "Keine SWF-Datei angegeben",
-      "emulator_failed": "Ruffle-Flash-Emulator konnte nicht geladen werden.",
-      "check_connection": "Prüfe deine Internetverbindung.",
-      "not_installed": "Möglicherweise fehlt die Datei auf dem Server. Der Serverbetreiber kann sie installieren, indem er im Haven-Ordner „npm install“ ausführt."
-    },
-    "io": {
-      "page_title": ".io-Spiele | Haven",
-      "title": ".io-Spiele",
-      "search": "Spiele suchen …",
-      "no_matches": "Keine Spiele entsprechen deiner Suche",
-      "genre": {
-        "classic": "Klassiker",
-        "shooter": "Shooter",
-        "fps": "Ego-Shooter",
-        "battle_royale": "Battle Royale",
-        "territory": "Territorium",
-        "casual": "Gelegenheitsspiel",
-        "party": "Party",
-        "survival": "Survival",
-        "strategy": "Strategie",
-        "sandbox": "Sandbox"
-      },
-      "description": {
-        "agar": "Zellen fressen und wachsen",
-        "slither": "Battle Royale mit Schlangen",
-        "diep": "Panzer-Shooter mit Verbesserungen",
-        "krunker": "Rasanter Ego-Shooter",
-        "surviv": "2D-Battle-Royale",
-        "shell": "Ego-Shooter mit Eiern",
-        "zombs": "2D-Battle-Royale",
-        "paper": "Territorium erobern",
-        "hole": "Alles verschlingen",
-        "skribbl": "Zeichnen und Wörter erraten",
-        "mope": "Evolutionsspiel mit Tieren",
-        "defly": "Territorium mit dem Helikopter erobern",
-        "florr": "Blumen-Survival",
-        "ev": "3D-Arena-Shooter",
-        "gulper": "Mehrspieler-Spiel ähnlich wie Snake",
-        "taming": "Tiere zähmen und Basen bauen",
-        "territorial": "Die Karte erobern",
-        "yohoho": "Piraten-Battle-Royale",
-        "narrow": "Mittelalterliches Bogenschießen",
-        "bloxd": "Blockbasiertes Mehrspielerspiel",
-        "venge": "3D-Team-Shooter",
-        "bonk": "Mehrspieler-Spiel mit Physik",
-        "stabfish": "Unterwasserkampf",
-        "wormax": "Wurm-Battle-Arena"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "Bestenliste",
-      "score": "Punktzahl:",
-      "best": "Rekord:",
-      "instructions": "Klicken, tippen oder Leertaste / ↑ drücken, um zu springen",
-      "plot": "Drews Lieferung steckt fest. Hilf ihm, seine legeren Klamotten aus Albany zu finden.",
-      "no_scores": "Noch keine Punktzahlen",
-      "start": "Zum Starten klicken oder Leertaste drücken",
-      "score_value": "Punktzahl: {{score}}",
-      "retry": "Zum erneuten Spielen klicken oder Leertaste drücken",
-      "new_best": "⭐ Neuer Rekord! ⭐"
-    }
-  },
   "forum": {
     "new_post": "Neuer Beitrag",
     "post": "Beitrag",
@@ -3758,15 +3655,6 @@
     "title": "{{sender}} in {{channel}}",
     "burn_message": "🔥 Nachricht mit Selbstzerstörung gesendet",
     "sent_message": "Nachricht gesendet"
-  },
-  "activities_registry": {
-    "flappy": "Weiche Containern aus und knacke den Highscore!",
-    "flight": "Wirf ein Papierflugzeug so weit du kannst!",
-    "learn_to_fly": "Hilf einem Pinguin fliegen zu lernen!",
-    "bubble_tanks": "Arena-Shooter mit Blasen",
-    "tanks": "Klassische Panzerschlachten von Armor Games",
-    "super_smash": "Von Fans entwickeltes Plattform-Kampfspiel im Stil von Smash Bros.",
-    "io_games": "Beliebte Mehrspieler-.io-Spiele entdecken"
   },
   "poll": {
     "multiple_votes": "Mehrfachauswahl",

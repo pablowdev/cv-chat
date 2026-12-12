@@ -382,7 +382,6 @@
     "cleanup_triggered": "Limpeza iniciada. Consulte o console do servidor para ver o resultado",
     "2fa_disabled": "Autenticação de dois fatores desativada",
     "plugins_refreshing": "Atualizando plugins e temas…",
-    "popup_blocked": "O pop-up foi bloqueado — verifique as configurações do navegador",
     "upload_failed": "Falha no envio",
     "upload_cancelled": "Envio cancelado",
     "privacy_gps_remains": "Seu arquivo contém dados de GPS que o Haven não conseguiu remover. Tente novamente ou remova os dados de GPS manualmente",
@@ -411,7 +410,6 @@
     "no_results_for": "Nenhum resultado para \"{{query}}\"",
     "loading_more": "Carregando mais…",
     "no_music_playing": "Nenhuma música está tocando",
-    "record_set": "{{user}} estabeleceu um novo recorde de {{game}}: {{score}}!",
     "burn_armed": "🔥 Autodestruição ativada. A próxima mensagem desaparecerá 30 s após ser visualizada",
     "burn_disarmed": "Autodestruição desativada",
     "channel_hidden": "Canal \"{{name}}\" oculto",
@@ -925,7 +923,6 @@
     "opening_dm": "Abrindo DM com {{name}}…",
     "direct_message": "Mensagem direta",
     "more_actions": "Mais ações",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "você",
     "view_full_bio": "Ver biografia completa",
     "show_less": "Mostrar menos",
@@ -1208,12 +1205,7 @@
       "unknown": "erro desconhecido",
       "key_fetch_failed": "Erro do servidor ao buscar a chave de notificações push"
     },
-    "flash_not_installed": "Jogos em Flash não instalados (download de aproximadamente 37 MB)",
-    "flash_download_btn": "Baixar jogos em Flash",
-    "flash_downloading": "Baixando…",
     "flash_download_failed": "Falha no download",
-    "flash_install_result": "Jogos em Flash: {{installed}} instalados, {{already}} já estavam instalados, {{errors}} falharam",
-    "flash_not_installed_label": "Não instalado",
     "hide_server_address": "Ocultar endereço do servidor",
     "show_server_address": "Mostrar endereço do servidor",
     "performance_hud": "FPS: {{fps}}  Memória: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1253,15 +1245,6 @@
     "title": "{{sender}} em {{channel}}",
     "burn_message": "🔥 Enviou uma mensagem efêmera",
     "sent_message": "Enviou uma mensagem"
-  },
-  "activities_registry": {
-    "flappy": "Desvie dos contêineres e bata recordes!",
-    "flight": "Arremesse um avião de papel o mais longe possível!",
-    "learn_to_fly": "Ajude um pinguim a aprender a voar!",
-    "bubble_tanks": "Tiro em arena com tanques de bolhas",
-    "tanks": "Combate clássico de tanques da Armor Games",
-    "super_smash": "Jogo de luta em plataforma inspirado em Smash Bros",
-    "io_games": "Explore jogos multijogador .io populares"
   },
   "status_bar": {
     "server": "Servidor",
@@ -1593,13 +1576,6 @@
       "title": "Barra de status",
       "show": "Mostrar barra de status",
       "hint": "Mostra a barra de status na parte inferior com informações do servidor, ping, canal e usuários online."
-    },
-    "score_badges": {
-      "title": "Emblemas de pontuação",
-      "hide_others": "Ocultar a pontuação dos outros jogadores",
-      "hide_others_hint": "Não mostra emblemas 🚢 ao lado dos outros usuários na lista de membros.",
-      "hide_own": "Ocultar minha pontuação neste servidor",
-      "hide_own_hint": "Os outros usuários e você não verão seu emblema 🚢 neste servidor, inclusive no placar."
     },
     "activity_section": {
       "title": "Atividade",
@@ -3094,17 +3070,6 @@
       "new_role_btn": "+ Novo cargo",
       "select_to_configure": "Selecione um cargo para configurar"
     },
-    "activities": {
-      "title": "Atividades"
-    },
-    "game_overlay": {
-      "game": "Jogo",
-      "volume_label": "Volume do jogo",
-      "popout_btn": "Destacar",
-      "popout_title": "Abrir em nova janela",
-      "close_btn": "✕ Fechar",
-      "close_title": "Fechar jogo"
-    },
     "push_error": {
       "title": "Notificações push indisponíveis",
       "recommendation": "<strong>Recomendado:</strong> Google Chrome, Microsoft Edge ou Opera no desktop.<br>O iOS requer Safari 16.4+ com o Haven adicionado à tela de início.",
@@ -3704,83 +3669,6 @@
       "saved": "Salvo! Carregando GIFs…",
       "unavailable_title": "Pesquisa de GIFs indisponível",
       "unavailable_desc": "Um administrador precisa configurar uma chave de API de um provedor de GIFs antes que a pesquisa possa funcionar."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Voltar ao Haven",
-    "loading": "Carregando…",
-    "flash": {
-      "page_title": "Jogo em Flash | Haven",
-      "default_title": "Jogo em Flash",
-      "loading": "Carregando…",
-      "volume": "Volume",
-      "loading_emulator": "Carregando o emulador de Flash Ruffle…",
-      "swf_failed": "Falha ao carregar o SWF: {{error}}",
-      "swf_hint": "Confirme que o arquivo .swf existe em <code>/games/roms/</code>",
-      "timeout": "O Ruffle demorou demais para iniciar. Tente atualizar a página.",
-      "init_error": "Erro ao iniciar o Ruffle: {{error}}",
-      "no_file": "Nenhum arquivo SWF foi especificado",
-      "emulator_failed": "Falha ao carregar o emulador de Flash Ruffle.",
-      "check_connection": "Verifique sua conexão com a internet.",
-      "not_installed": "Talvez falte isso no servidor. Quem roda o servidor resolve rodando npm install na pasta do Haven."
-    },
-    "io": {
-      "page_title": "Jogos .io | Haven",
-      "title": "Jogos .io",
-      "search": "Pesquisar jogos…",
-      "no_matches": "Nenhum jogo corresponde à pesquisa",
-      "genre": {
-        "classic": "Clássico",
-        "shooter": "Tiro",
-        "fps": "FPS",
-        "battle_royale": "Battle Royale",
-        "territory": "Território",
-        "casual": "Casual",
-        "party": "Festa",
-        "survival": "Sobrevivência",
-        "strategy": "Estratégia",
-        "sandbox": "Mundo aberto"
-      },
-      "description": {
-        "agar": "Coma células e fique maior",
-        "slither": "Battle royale de cobras",
-        "diep": "Tiro com tanques e melhorias",
-        "krunker": "FPS em ritmo acelerado",
-        "surviv": "Battle royale em 2D",
-        "shell": "FPS de ovos",
-        "zombs": "Battle royale em 2D",
-        "paper": "Conquiste territórios",
-        "hole": "Consuma tudo",
-        "skribbl": "Desenhe e adivinhe palavras",
-        "mope": "Jogo de evolução animal",
-        "defly": "Território com helicópteros",
-        "florr": "Sobrevivência com flores",
-        "ev": "Tiro em arena 3D",
-        "gulper": "Multijogador no estilo cobrinha",
-        "taming": "Dome animais e construa bases",
-        "territorial": "Conquiste o mapa",
-        "yohoho": "Battle royale de piratas",
-        "narrow": "Arquearia medieval",
-        "bloxd": "Multijogador baseado em blocos",
-        "venge": "Tiro em equipes 3D",
-        "bonk": "Multijogador com física",
-        "stabfish": "Combate subaquático",
-        "wormax": "Arena de batalha de minhocas"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "Classificação",
-      "score": "Pontuação:",
-      "best": "Recorde:",
-      "instructions": "Clique, toque ou pressione Espaço / ↑ para pular",
-      "plot": "A carga de Drew ficou presa. Ajude-o a encontrar suas roupas casuais de Albany.",
-      "no_scores": "Ainda não há pontuações",
-      "start": "Clique ou pressione Espaço para começar",
-      "score_value": "Pontuação: {{score}}",
-      "retry": "Clique ou pressione Espaço para tentar novamente",
-      "new_best": "⭐ Novo recorde! ⭐"
     }
   },
   "poll": {

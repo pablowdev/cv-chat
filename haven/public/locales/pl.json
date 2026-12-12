@@ -437,7 +437,6 @@
     "cleanup_triggered": "Czyszczenie uruchomione — sprawdź konsolę serwera",
     "2fa_disabled": "Uwierzytelnianie dwuskładnikowe wyłączone",
     "plugins_refreshing": "Odświeżanie wtyczek i motywów…",
-    "popup_blocked": "Wyskakujące okno zablokowane. Sprawdź ustawienia przeglądarki",
     "upload_failed": "Przesyłanie nie powiodło się",
     "upload_cancelled": "Przesyłanie anulowane",
     "privacy_gps_remains": "Twój plik zawiera dane GPS, których Haven nie udało się usunąć. Spróbuj ponownie lub usuń dane GPS ręcznie",
@@ -466,7 +465,6 @@
     "no_results_for": "Brak wyników dla \"{{query}}\"",
     "loading_more": "Ładowanie więcej…",
     "no_music_playing": "Żadna muzyka nie gra",
-    "record_set": "{{user}} pobił rekord w {{game}}: {{score}}!",
     "burn_armed": "🔥 Zniszczenie po przeczytaniu aktywne — następna wiadomość usunie się 30s po obejrzeniu",
     "burn_disarmed": "Zniszczenie po przeczytaniu wyłączone",
     "channel_hidden": "Channel \"{{name}}\" hidden",
@@ -1058,7 +1056,6 @@
     "opening_dm": "Otwieranie wiadomości prywatnej z {{name}}…",
     "direct_message": "Wiadomość prywatna",
     "more_actions": "Więcej akcji",
-    "flappy_score_title": "Flappy Container: {{score}}",
     "you_tag": "ty",
     "view_full_bio": "Wyświetl pełny opis",
     "show_less": "Pokaż mniej",
@@ -1351,16 +1348,7 @@
       "unknown": "nieznany błąd",
       "key_fetch_failed": "Błąd serwera podczas pobierania klucza push"
     },
-    "flash_not_installed": "Gry Flash nie są zainstalowane (do pobrania ok. 37 MB)",
-    "flash_download_btn": "Pobierz gry Flash",
-    "flash_ask_admin": "Poproś administratora serwera o ich instalację",
-    "flash_downloading": "Pobieranie…",
     "flash_download_failed": "Pobieranie nie powiodło się",
-    "flash_install_result": "Gry Flash: {{installed}} zainstalowanych, {{already}} już było, {{errors}} błędów",
-    "flash_install_failed": "Gry Flash: zainstalowano {{installed}}, niepowodzeń: {{errors}}. Przyczyna: {{reason}}",
-    "flash_download_http": "Pobieranie nie powiodło się: serwer odpowiedział HTTP {{status}}",
-    "flash_still_running": "Pobieranie wciąż trwa. Otwórz Aktywności ponownie za kilka minut.",
-    "flash_not_installed_label": "Niezainstalowane",
     "hide_server_address": "Ukryj adres serwera",
     "show_server_address": "Pokaż adres serwera",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1400,15 +1388,6 @@
     "title": "{{sender}} w {{channel}}",
     "burn_message": "🔥 Wysłano wiadomość samozniszczącą",
     "sent_message": "Wysłano wiadomość"
-  },
-  "activities_registry": {
-    "flappy": "Unikaj kontenerów i bij rekordy!",
-    "flight": "Rzuć papierowy samolot jak najdalej!",
-    "learn_to_fly": "Pomóż pingwinowi nauczyć się latać!",
-    "bubble_tanks": "Strzelanka arenowa z bąbelkami",
-    "tanks": "Klasyczne czołgowe walki z Armor Games",
-    "super_smash": "Fanowska platformowa bijatyka w stylu Smash Bros",
-    "io_games": "Przeglądaj popularne gry wieloosobowe .io"
   },
   "status_bar": {
     "server": "Serwer",
@@ -1825,13 +1804,6 @@
       "title": "Pasek stanu",
       "show": "Pokaż pasek stanu",
       "hint": "Pokaż u dołu ekranu pasek stanu z informacjami o serwerze, pingu, kanale i osobach online."
-    },
-    "score_badges": {
-      "title": "Odznaki wyników",
-      "hide_others": "Ukryj odznaki wyników innych graczy",
-      "hide_others_hint": "Nie pokazuj odznak 🚢 obok innych użytkowników na liście członków.",
-      "hide_own": "Ukryj moją odznakę wyniku na tym serwerze",
-      "hide_own_hint": "Inni użytkownicy (i Ty) nie zobaczą Twojej odznaki 🚢 nigdzie na tym serwerze, także w rankingu."
     },
     "activity_section": {
       "title": "Aktywność",
@@ -3410,17 +3382,6 @@
       "new_role_btn": "+ Nowa rola",
       "select_to_configure": "Wybierz rolę do konfiguracji"
     },
-    "activities": {
-      "title": "Aktywności"
-    },
-    "game_overlay": {
-      "game": "Gra",
-      "volume_label": "Głośność gry",
-      "popout_btn": "Wysuń",
-      "popout_title": "Otwórz w nowym oknie",
-      "close_btn": "✕ Zamknij",
-      "close_title": "Zamknij grę"
-    },
     "push_error": {
       "title": "Powiadomienia push są niedostępne",
       "recommendation": "<strong>Zaleca się korzystanie z:</strong> Google Chrome, Microsoft Edge lub Opera.<br>iOS wymaga Safari 16.4+ z Haven dodanym do ekranu głównego.",
@@ -4064,83 +4025,6 @@
       "saved": "Zapisano! Ładowanie GIF-ów…",
       "unavailable_title": "Wyszukiwanie GIF-ów niedostępne",
       "unavailable_desc": "Administrator musi skonfigurować klucz API GIPHY, zanim wyszukiwanie GIF-ów będzie działać."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Wróć do Haven",
-    "loading": "Ładowanie…",
-    "flash": {
-      "page_title": "Gra Flash | Haven",
-      "default_title": "Gra Flash",
-      "loading": "Ładowanie…",
-      "volume": "Głośność",
-      "loading_emulator": "Ładowanie emulatora Flash Ruffle…",
-      "swf_failed": "Nie udało się załadować pliku SWF: {{error}}",
-      "swf_hint": "Upewnij się, że plik .swf istnieje w <code>/games/roms/</code>",
-      "timeout": "Inicjalizacja Ruffle trwała zbyt długo. Spróbuj odświeżyć stronę.",
-      "init_error": "Błąd inicjalizacji Ruffle: {{error}}",
-      "no_file": "Nie podano pliku SWF",
-      "emulator_failed": "Nie udało się załadować emulatora Flash Ruffle.",
-      "check_connection": "Sprawdź połączenie z internetem.",
-      "not_installed": "Serwerowi może go brakować. Osoba prowadząca serwer może go dodać, uruchamiając npm install w folderze Haven."
-    },
-    "io": {
-      "page_title": "Gry .io | Haven",
-      "title": "Gry .io",
-      "search": "Szukaj gier…",
-      "no_matches": "Żadna gra nie pasuje do wyszukiwania",
-      "genre": {
-        "classic": "Klasyczne",
-        "shooter": "Strzelanki",
-        "fps": "FPS",
-        "battle_royale": "Battle Royale",
-        "territory": "Terytoria",
-        "casual": "Casualowe",
-        "party": "Imprezowe",
-        "survival": "Survival",
-        "strategy": "Strategie",
-        "sandbox": "Sandbox"
-      },
-      "description": {
-        "agar": "Zjadaj komórki i rośnij",
-        "slither": "Wąż w stylu battle royale",
-        "diep": "Strzelanka czołgowa z ulepszeniami",
-        "krunker": "Szybkie FPS",
-        "surviv": "Battle royale 2D",
-        "shell": "Strzelanka FPS z jajkiem",
-        "zombs": "Battle royale 2D",
-        "paper": "Zajmuj terytorium",
-        "hole": "Pochłoń wszystko",
-        "skribbl": "Rysuj i zgaduj słowa",
-        "mope": "Gra o ewolucji zwierząt",
-        "defly": "Terytorium na helikopterach",
-        "florr": "Przetrwanie jako kwiat",
-        "ev": "Strzelanka arenowa 3D",
-        "gulper": "Multiplayer w stylu węża",
-        "taming": "Oswajaj zwierzaki, buduj bazy",
-        "territorial": "Podbij mapę",
-        "yohoho": "Piracki battle royale",
-        "narrow": "Średniowieczne łucznictwo",
-        "bloxd": "Multiplayer z blokami",
-        "venge": "Drużynowa strzelanka 3D",
-        "bonk": "Multiplayer z fizyką",
-        "stabfish": "Walka pod wodą",
-        "wormax": "Arena walki robaków"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "Ranking",
-      "score": "Wynik:",
-      "best": "Rekord:",
-      "instructions": "Kliknij, dotknij lub naciśnij Space / ↑, aby skoczyć",
-      "plot": "Przesyłka Drew utknęła. Pomóż mu znaleźć jego codzienne ubrania z Albany.",
-      "no_scores": "Brak wyników",
-      "start": "Kliknij lub naciśnij Space, aby zacząć",
-      "score_value": "Wynik: {{score}}",
-      "retry": "Kliknij lub naciśnij Space, aby spróbować ponownie",
-      "new_best": "⭐ Nowy rekord! ⭐"
     }
   },
   "poll": {

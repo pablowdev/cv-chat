@@ -448,7 +448,6 @@
     "cleanup_triggered": "Nettoyage déclenché — vérifiez la console du serveur",
     "2fa_disabled": "Authentification à deux facteurs désactivée",
     "plugins_refreshing": "Actualisation des plugins & thèmes…",
-    "popup_blocked": "Pop-up bloquée. Vérifiez les paramètres de votre navigateur",
     "upload_failed": "Échec de l'envoi",
     "upload_cancelled": "Téléversement annulé",
     "privacy_gps_remains": "Votre fichier contient des données GPS que Haven n'a pas réussi à supprimer. Veuillez réessayer ou supprimer les données GPS manuellement",
@@ -477,7 +476,6 @@
     "no_results_for": "Aucun résultat pour \"{{query}}\"",
     "loading_more": "Chargement…",
     "no_music_playing": "Aucune musique en cours",
-    "record_set": "{{user}} a établi un nouveau record sur {{game}} : {{score}} !",
     "burn_armed": "🔥 Destruction après lecture activée : le prochain message s'autodétruira 30 s après avoir été vu",
     "burn_disarmed": "Destruction après lecture désactivée",
     "channel_hidden": "Channel \"{{name}}\" hidden",
@@ -1069,7 +1067,6 @@
     "opening_dm": "Ouverture d'un MP avec {{name}}…",
     "direct_message": "Message privé",
     "more_actions": "Plus d'actions",
-    "flappy_score_title": "Flappy Container : {{score}}",
     "you_tag": "vous",
     "view_full_bio": "Voir la bio complète",
     "show_less": "Réduire",
@@ -1362,16 +1359,7 @@
       "unknown": "erreur inconnue",
       "key_fetch_failed": "Erreur du serveur lors de la récupération de la clé push"
     },
-    "flash_not_installed": "Jeux Flash non installés (~37 Mo à télécharger)",
-    "flash_download_btn": "Télécharger les jeux Flash",
-    "flash_ask_admin": "Demandez à un admin du serveur de les installer",
-    "flash_downloading": "Téléchargement…",
     "flash_download_failed": "Échec du téléchargement",
-    "flash_install_result": "Jeux Flash : {{installed}} installés, {{already}} déjà présents, {{errors}} échecs",
-    "flash_install_failed": "Jeux Flash : {{installed}} installés, {{errors}} en échec. Raison : {{reason}}",
-    "flash_download_http": "Échec du téléchargement : le serveur a répondu HTTP {{status}}",
-    "flash_still_running": "Le téléchargement est toujours en cours. Rouvrez Activités dans quelques minutes.",
-    "flash_not_installed_label": "Non installé",
     "hide_server_address": "Masquer l'adresse du serveur",
     "show_server_address": "Afficher l'adresse du serveur",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
@@ -1411,15 +1399,6 @@
     "title": "{{sender}} dans {{channel}}",
     "burn_message": "🔥 A envoyé un message éphémère",
     "sent_message": "A envoyé un message"
-  },
-  "activities_registry": {
-    "flappy": "Esquivez les conteneurs, battez les records !",
-    "flight": "Lancez un avion en papier le plus loin possible !",
-    "learn_to_fly": "Aidez un pingouin à apprendre à voler !",
-    "bubble_tanks": "Jeu de tir en arène à base de bulles",
-    "tanks": "Combat de chars classique d'Armor Games",
-    "super_smash": "Jeu de combat de plateforme à la Smash Bros, fait par des fans",
-    "io_games": "Parcourez des jeux multijoueurs .io populaires"
   },
   "status_bar": {
     "server": "Serveur",
@@ -1836,13 +1815,6 @@
       "title": "Barre d'état",
       "show": "Afficher la barre d'état",
       "hint": "Affiche la barre d'état en bas de l'écran avec le serveur, le ping, le salon et les infos en ligne."
-    },
-    "score_badges": {
-      "title": "Badges de score",
-      "hide_others": "Masquer les badges de score des autres joueurs",
-      "hide_others_hint": "Ne pas afficher les badges 🚢 à côté des autres utilisateurs dans la liste des membres.",
-      "hide_own": "Masquer mon badge de score sur ce serveur",
-      "hide_own_hint": "Les autres utilisateurs (et vous) ne verront votre badge 🚢 nulle part sur ce serveur, classement compris."
     },
     "activity_section": {
       "title": "Activité",
@@ -3423,17 +3395,6 @@
       "new_role_btn": "+ Nouveau rôle",
       "select_to_configure": "Sélectionnez un rôle à configurer"
     },
-    "activities": {
-      "title": "Activités"
-    },
-    "game_overlay": {
-      "game": "Jeu",
-      "volume_label": "Volume du jeu",
-      "popout_btn": "Détacher",
-      "popout_title": "Ouvrir dans une nouvelle fenêtre",
-      "close_btn": "✕ Fermer",
-      "close_title": "Fermer le jeu"
-    },
     "push_error": {
       "title": "Notifications push indisponibles",
       "recommendation": "<strong>Recommandé :</strong> Google Chrome, Microsoft Edge ou Opera sur ordinateur.<br>iOS nécessite Safari 16.4+ avec Haven ajouté à votre écran d'accueil.",
@@ -4077,83 +4038,6 @@
       "saved": "Enregistré ! Chargement des GIFs…",
       "unavailable_title": "Recherche GIF non disponible",
       "unavailable_desc": "Un admin doit configurer la clé API GIPHY pour que la recherche GIF fonctionne."
-    }
-  },
-  "games": {
-    "page_title": "{{title}} | Haven",
-    "back_to_haven": "Retour à Haven",
-    "loading": "Chargement…",
-    "flash": {
-      "page_title": "Jeu Flash | Haven",
-      "default_title": "Jeu Flash",
-      "loading": "Chargement…",
-      "volume": "Volume",
-      "loading_emulator": "Chargement de l'émulateur Flash Ruffle…",
-      "swf_failed": "Échec du chargement du SWF : {{error}}",
-      "swf_hint": "Vérifiez que le fichier .swf existe dans <code>/games/roms/</code>",
-      "timeout": "Ruffle a mis trop de temps à s'initialiser. Essayez d'actualiser la page.",
-      "init_error": "Erreur d'initialisation de Ruffle : {{error}}",
-      "no_file": "Aucun fichier SWF spécifié",
-      "emulator_failed": "Échec du chargement de l'émulateur Flash Ruffle.",
-      "check_connection": "Vérifiez votre connexion Internet.",
-      "not_installed": "Il manque peut-être sur le serveur. La personne qui l'administre peut l'ajouter en exécutant npm install dans le dossier Haven."
-    },
-    "io": {
-      "page_title": "Jeux .io | Haven",
-      "title": "Jeux .io",
-      "search": "Rechercher des jeux…",
-      "no_matches": "Aucun jeu ne correspond à votre recherche",
-      "genre": {
-        "classic": "Classique",
-        "shooter": "Tir",
-        "fps": "FPS",
-        "battle_royale": "Battle Royale",
-        "territory": "Territoire",
-        "casual": "Décontracté",
-        "party": "Party",
-        "survival": "Survie",
-        "strategy": "Stratégie",
-        "sandbox": "Bac à sable"
-      },
-      "description": {
-        "agar": "Mangez des cellules, grandissez",
-        "slither": "Battle royale de serpents",
-        "diep": "Jeu de tir de chars avec améliorations",
-        "krunker": "FPS au rythme rapide",
-        "surviv": "Battle royale en 2D",
-        "shell": "FPS d'œufs",
-        "zombs": "Battle royale en 2D",
-        "paper": "Conquérez du territoire",
-        "hole": "Avalez tout",
-        "skribbl": "Dessinez et devinez des mots",
-        "mope": "Jeu d'évolution animale",
-        "defly": "Territoire en hélicoptère",
-        "florr": "Survie de fleurs",
-        "ev": "Jeu de tir d'arène en 3D",
-        "gulper": "Multijoueur façon serpent",
-        "taming": "Apprivoisez des animaux, bâtissez des bases",
-        "territorial": "Conquérez la carte",
-        "yohoho": "Battle royale de pirates",
-        "narrow": "Tir à l'arc médiéval",
-        "bloxd": "Multijoueur en blocs",
-        "venge": "Jeu de tir d'équipe en 3D",
-        "bonk": "Multijoueur physique",
-        "stabfish": "Combat sous-marin",
-        "wormax": "Arène de combat de vers"
-      }
-    },
-    "flappy": {
-      "page_title": "Shippy Container | Haven",
-      "leaderboard": "Classement",
-      "score": "Score :",
-      "best": "Meilleur :",
-      "instructions": "Cliquez, touchez ou appuyez sur Espace / ↑ pour sauter",
-      "plot": "L'envoi de Drew est resté bloqué. Aidez-le à retrouver ses vêtements décontractés d'Albany.",
-      "no_scores": "Aucun score pour le moment",
-      "start": "Cliquez ou appuyez sur Espace pour commencer",
-      "score_value": "Score : {{score}}",
-      "retry": "Cliquez ou appuyez sur Espace pour réessayer",
-      "new_best": "⭐ Nouveau record ! ⭐"
     }
   },
   "poll": {

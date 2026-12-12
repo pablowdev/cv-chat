@@ -22,9 +22,6 @@ Desktop.ini
 *~
 .vs/
 
-# Flash game ROMs (optional download  not shipped with Haven)
-public/games/roms/*.swf
-
 
 # Firebase service account keys (never commit these)
 *adminsdk*.json
