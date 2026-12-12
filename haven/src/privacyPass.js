@@ -37,8 +37,8 @@
 //
 // Files uploaded before this pass existed are cleaned once by a sweep when the
 // server starts (see start). What it cannot reach: copies people already
-// downloaded, copies Ferry already sent to Discord, the server's backups, and
-// encrypted DM attachments, which reach the server already encrypted.
+// downloaded, the server's backups, and encrypted DM attachments, which reach
+// the server already encrypted.
 
 const fs = require('fs');
 const path = require('path');

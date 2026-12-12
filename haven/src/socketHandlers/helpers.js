@@ -175,7 +175,6 @@ const VALID_ROLE_PERMS = [
   'manage_channel_settings',
   'create_channel', 'create_temp_channel', 'invite_users',
   'upload_files', 'use_voice', 'use_tts', 'send_self_destruct', 'manage_webhooks', 'manage_bots', 'mention_everyone', 'view_history',
-  'use_ferry',
   'view_all_members', 'view_all_channels', 'view_channel_members', 'manage_emojis', 'manage_stickers', 'manage_soundboard', 'manage_music_queue',
   'manage_tags', 'manage_badges',
   'promote_user', 'transfer_admin', 'manage_roles', 'manage_server', 'delete_channel', 'read_only_override',
@@ -271,11 +270,7 @@ function stripRoleMentions(content, roleNames) {
 // uploads were recorded that nothing points at; it need not be the caller's.
 function releasableUploads(db, relPaths, ownerIds, { ignoreMessagesAfter = null, anyOwner = false } = {}) {
   const owners = new Set((ownerIds || []).filter(id => Number.isInteger(id)));
-  // A message with no author (one Ferry carried from Discord) may take the
-  // files recorded with no owner: the copies Ferry made of that message's
-  // Discord files.
-  const authorless = (ownerIds || []).some(id => id === null);
-  if (!owners.size && !authorless && !anyOwner) return [];
+  if (!owners.size && !anyOwner) return [];
   const ownership = db.prepare('SELECT user_id, scope FROM upload_ownership WHERE rel_path = ?');
   const before = Number.isInteger(ignoreMessagesAfter) ? ignoreMessagesAfter : Number.MAX_SAFE_INTEGER;
   // A protected message keeps its files whenever it was posted.
@@ -298,7 +293,7 @@ function releasableUploads(db, relPaths, ownerIds, { ignoreMessagesAfter = null,
     if (typeof relPath !== 'string' || !relPath || out.length >= 200) continue;
     const own = ownership.get(relPath);
     if (own ? (own.scope !== 'channel' && own.scope !== 'dm') : !anyOwner) continue;
-    if (!anyOwner && (own.user_id === null ? !authorless : !owners.has(own.user_id))) continue;
+    if (!anyOwner && !owners.has(own.user_id)) continue;
     const ref = '/uploads/' + relPath;
     try {
       if (inMessages.get(ref, before)) continue;

@@ -230,11 +230,6 @@ test('moving messages into a thread', async (t) => {
     assert.deepStrictEqual(threadOf(topic).map((m) => m.content), ['second topic']);
     assert.equal(threadNotify.newCounts(db, admin.id, [{ id: topic, userId: admin.id }]).get(topic), 0, 'the topic author was caught up and stays so');
 
-    const paired = post(forum.id, bob.id, 'paired topic');
-    db.prepare(`INSERT INTO ferry_forum_threads (topic_message_id, channel_id, guild_id, discord_forum_id, discord_thread_id, origin)
-      VALUES (?, ?, 'g', 'f', 't1', 'haven')`).run(paired, forum.id);
-    assert.match((await move(A, forum.code, topic, [paired])).error || '', /Discord/);
-
     const blog = await makeChannel('journal', ['forum', 'forum_blog']);
     const post1 = post(blog.id, admin.id, 'a post');
     const post2 = post(blog.id, bob.id, 'another post');

@@ -5,10 +5,9 @@
 // setupSocketHandlers and shared by the settings screen (admin.js) and
 // server template imports, so neither leaves clients with a stale view.
 
-// Secrets are stored next to ordinary settings. The Discord bridge's bot
-// token goes to nobody, admins included: its settings screen only ever
-// shows a masked hint. The rest go to admins only, here and in every live
-// update below, and the audit log records that they changed, not the value.
+// Secrets are stored next to ordinary settings. The Discord bot token (ferry_bot_token, read by tools/puente/puente.js
+// and the Discord scripts in tools/) goes to nobody, admins included. The rest go to admins only, here and in every
+// live update below, and the audit log records that they changed, not the value.
 // import_authors_cleared and fcm_hide_default_applied are markers the server
 // keeps for itself (src/database.js; the first one is from Haven's Discord importer, gone in CV Chat since 4/12/2026).
 const NEVER_SENT_SETTINGS = new Set(['ferry_bot_token', 'import_authors_cleared', 'fcm_hide_default_applied']);

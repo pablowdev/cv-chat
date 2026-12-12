@@ -1,7 +1,5 @@
 // Background jobs and the admin routes that drive them: auto-cleanup of old
-// messages and files, scheduled backups, dynamic DNS and in-app updates.
-// `late` holds values server.js creates after this file is loaded (the
-// socket server, bot audio); they are read from it when a request needs them.
+// messages and files, scheduled backups and dynamic DNS.
 
 const fs = require('fs');
 const path = require('path');
@@ -23,7 +21,7 @@ const { takeTicket } = require('../adminReauth');
 const { getDdnsStatus, triggerDdnsNow } = require('../ddns');
 
 module.exports = function registerMaintenance(deps) {
-  const { app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted, verifyAdminFromDb, buildBackupFile, db, late } = deps;
+  const { app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted, verifyAdminFromDb, buildBackupFile, db } = deps;
   // ── Auto-cleanup interval (runs every 15 minutes) ───────
   async function runAutoCleanup() {
     try {

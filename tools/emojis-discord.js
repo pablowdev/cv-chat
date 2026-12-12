@@ -25,7 +25,7 @@ const API = 'https://discord.com/api/v10';
 const db = new Database(DB_PATH);
 db.pragma('busy_timeout = 60000');
 const token = (db.prepare("SELECT value FROM server_settings WHERE key = 'ferry_bot_token'").get() || {}).value;
-if (!token) { console.error('No hay token de Ferry.'); process.exit(1); }
+if (!token) { console.error('No hay token del bot de Discord.'); process.exit(1); }
 const H = { Authorization: `Bot ${token}` };
 const admin = db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(process.env.ADMIN_USERNAME || '');
 

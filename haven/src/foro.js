@@ -121,7 +121,7 @@ function donde(db, { mensaje, nodo, foro } = {}) {
 // Los de las cuentas unidas ya son me gusta y votos de verdad (forum_votes, reactions, poll_votes: los pone
 // tools/foro/importar.js y los pasa la habilitacion de una cuenta). Los demas quedan en foro_viejo_megusta y
 // foro_viejo_votos y se suman al mostrarlos: los me gusta de un tema, a su cuenta; los de una respuesta, como 👍 a nombre
-// de esa persona (como las reacciones de Discord de src/ferryReactions.js); los votos, a su opcion de la encuesta.
+// de esa persona; los votos, a su opcion de la encuesta.
 
 // Si estan las tablas del foro viejo (se mira de nuevo cada minuto: aparecen al pasar el foro)
 let tablasVistas = 0, hayTablas = false;
@@ -166,7 +166,7 @@ function megustaTemas(db, ids) {
 }
 
 // Los me gusta viejos sin cuenta de las respuestas, como reacciones 👍 en la lista de cada mensaje
-// (src/ferryReactions.js: el historial de un canal y de un hilo, y lo que se manda al reaccionar)
+// (src/socketHandlers/messages.js: el historial de un canal y de un hilo, y lo que se manda al reaccionar)
 function megustaEnReacciones(db, ids, reactionMap) {
   for (const [id, lista] of megustaViejos(db, ids, { temas: false })) {
     if (!reactionMap.has(id)) reactionMap.set(id, []);

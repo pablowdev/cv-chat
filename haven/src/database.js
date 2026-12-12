@@ -799,11 +799,6 @@ function initDatabase() {
   const personaMsgCols = [
     { name: 'persona_id',       sql: "ALTER TABLE messages ADD COLUMN persona_id INTEGER DEFAULT NULL REFERENCES user_personas(id) ON DELETE SET NULL" },
     { name: 'persona_username', sql: "ALTER TABLE messages ADD COLUMN persona_username TEXT DEFAULT NULL" },
-    // Ferry: which Discord destination this message was addressed to, as a
-    // display label ("MyServer#general") or the literal 'dm'. Null for the vast
-    // majority of messages. Stored so channel history can show where a message
-    // went instead of leaving the routing prefix in the body.
-    { name: 'ferry_target', sql: "ALTER TABLE messages ADD COLUMN ferry_target TEXT DEFAULT NULL" },
     { name: 'persona_avatar',   sql: "ALTER TABLE messages ADD COLUMN persona_avatar TEXT DEFAULT NULL" },
   ];
   for (const col of personaMsgCols) {
@@ -941,79 +936,6 @@ function initDatabase() {
   for (const col of webhookCallbackCols) {
     if (!hasColumn('webhooks', col.name)) db.exec(col.sql);
   }
-
-  // ── Migration: Ferry (Haven <-> Discord bridge) pairings ──
-  // One row per Haven channel paired with one Discord channel. A Haven channel
-  // may appear more than once (fan out to several Discord servers) and so may a
-  // Discord channel, so the uniqueness is on the pair.
-  //
-  //   direction  'both' | 'to_discord' | 'to_haven' (admin-selectable per pair)
-  //   out_mode   'all'     mirrors every message in the Haven channel
-  //              'command' only relays messages the author explicitly addressed
-  //
-  // webhook_id/webhook_token are the Discord channel webhook Ferry sends
-  // through. They are filled in lazily on first send, because creating one
-  // needs the bot to already be in that Discord server with Manage Webhooks.
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS ferry_links (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
-      guild_id TEXT NOT NULL,
-      guild_name TEXT,
-      discord_channel_id TEXT NOT NULL,
-      discord_channel_name TEXT,
-      direction TEXT NOT NULL DEFAULT 'both',
-      out_mode TEXT NOT NULL DEFAULT 'command',
-      webhook_id TEXT DEFAULT NULL,
-      webhook_token TEXT DEFAULT NULL,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      last_activity_at DATETIME DEFAULT NULL,
-      last_error TEXT DEFAULT NULL,
-      created_by INTEGER REFERENCES users(id),
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(channel_id, discord_channel_id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_ferry_links_channel ON ferry_links(channel_id);
-    CREATE INDEX IF NOT EXISTS idx_ferry_links_discord ON ferry_links(discord_channel_id);
-  `);
-  // The Discord channel's type at pairing time (0 text, 5 announcement, 15
-  // forum, 16 media). A forum only pairs with a forum, so the relay needs to
-  // know which kind it is talking to without asking Discord. Older rows are
-  // NULL, which means text: forums could not be paired before this column.
-  addColumn('ferry_links', 'discord_channel_type', 'INTEGER DEFAULT NULL');
-  // Which Haven message is which Discord message, for replies across the
-  // bridge (src/ferryReplies.js).
-  require('./ferryReplies').ensureSchema(db);
-  // Discord reactions on bridged messages (src/ferryReactions.js).
-  require('./ferryReactions').ensureSchema(db);
-
-  // ── Migration: Ferry forum posts ────────────────────────
-  // Which Haven forum topic is which Discord forum post, so replies keep
-  // landing in the right place after a restart. One topic can be carried to
-  // several Discord forums (a Haven forum paired more than once), and one
-  // Discord post into several Haven forums, so each side is unique only
-  // together with the other side's channel.
-  //
-  //   origin  'discord' the post started on Discord and Ferry made the topic
-  //           'haven'   the topic started in Haven and Ferry made the post
-  //
-  // Deleting the Haven topic (or its channel) removes the row through the
-  // foreign key. A post deleted on Discord removes it in src/ferry.js.
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS ferry_forum_threads (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      topic_message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
-      channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
-      guild_id TEXT NOT NULL,
-      discord_forum_id TEXT NOT NULL,
-      discord_thread_id TEXT NOT NULL,
-      origin TEXT NOT NULL DEFAULT 'discord',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(topic_message_id, discord_forum_id),
-      UNIQUE(discord_thread_id, channel_id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_ferry_forum_threads_thread ON ferry_forum_threads(discord_thread_id);
-  `);
 
   // ── Migration: mobile FCM push tokens ───────────────────
   db.exec(`
@@ -1220,9 +1142,8 @@ function initDatabase() {
   // Stores the original Discord snowflake ID so re-importing the same export
   // (or overlapping exports) is idempotent: duplicate snowflakes are skipped.
   addColumn('messages', 'discord_message_id', "TEXT DEFAULT NULL");
-  // Unique per channel (#5773): Ferry can carry one Discord message into
-  // several Haven channels, and each copy keeps its Discord id so a later
-  // import of the same history skips it instead of adding it twice.
+  // Unique per channel (#5773): each copy of a Discord message keeps its Discord
+  // id, so a later sync of the same history skips it instead of adding it twice.
   db.exec(`
     DROP INDEX IF EXISTS idx_messages_discord_id;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_discord_chan_id

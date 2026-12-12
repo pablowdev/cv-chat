@@ -22,9 +22,6 @@
 //                        o * para todos. Vacio = puente apagado.
 //   PUENTE_SIN_VINCULAR  marcar (por defecto) | bloquear
 //   PUBLIC_URL           URL publica de Haven (para avatares y archivos)
-//
-// Ferry (el puente que trae Haven) debe estar APAGADO: si no, ambos
-// publicarian lo mismo dos veces.
 
 const fs = require('fs');
 const path = require('path');
@@ -62,7 +59,7 @@ const log = (...a) => console.log('[puente]', ...a);
 const warn = (...a) => console.warn('[puente]', ...a);
 
 let db, io, token, publicUrl, allow, unlinkedPolicy;
-// Sin Discord (PUENTE_CANALES vacio, sin token o con Ferry encendido): todo lo del club anda igual (login, paginas,
+// Sin Discord (PUENTE_CANALES vacio o sin token): todo lo del club anda igual (login, paginas,
 // juegos, estadisticas...), pero no se copia nada con Discord: api() no llama a Discord y no hay gateway
 let sinDiscord = false;
 let botUserId = null;
@@ -91,9 +88,7 @@ function start(deps) {
   else {
     const row = db.prepare("SELECT value FROM server_settings WHERE key = 'ferry_bot_token'").get();
     token = row && row.value;
-    const ferryOn = db.prepare("SELECT value FROM server_settings WHERE key = 'ferry_enabled'").get();
-    if (!token) porque = 'no hay token de Ferry configurado';
-    else if (ferryOn && (ferryOn.value === 'true' || ferryOn.value === '1')) porque = 'Ferry esta encendido (apagalo en Settings -> Ferry, o los mensajes saldrian duplicados)';
+    if (!token) porque = 'no hay token del bot de Discord configurado';
   }
   if (porque) {
     sinDiscord = true; token = null; allow = new Set();
@@ -706,7 +701,7 @@ function onHavenEmit(event, p) {
   if (event === 'new-message' || event === 'new-thread-message') {
     const m = p.message;
     if (m && m.content) miniaturas.warmFromContent(m.content); // las imagenes livianas, listas antes de que las vean
-    if (!m || !m.id || !m.user_id || m.imported_from || m.is_webhook || m.from_discord || insertedByBridge.has(m.id)) return;
+    if (!m || !m.id || !m.user_id || m.imported_from || m.is_webhook || insertedByBridge.has(m.id)) return;
     setImmediate(() => outboundCreate(m.id));
   } else if (event === 'message-edited') {
     if (p.messageId) setImmediate(() => outboundEdit(p.messageId));

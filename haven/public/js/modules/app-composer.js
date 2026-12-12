@@ -11,15 +11,6 @@ _enterSends(e) {
 _bindComposer() {
   const msgInput = document.getElementById('message-input');
 
-  // A Discord emote whose picture cannot be fetched (bridge off, emote deleted,
-  // offline) shows its :name: instead of a broken image. Error events do not
-  // bubble, so this listens in the capture phase.
-  document.addEventListener('error', (e) => {
-    const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.classList.contains('discord-emote')) return;
-    img.replaceWith(document.createTextNode(img.alt || ''));
-  }, true);
-
   // Shorter placeholder on narrow screens to prevent wrapping
   if (window.innerWidth <= 480) {
     msgInput.placeholder = t('app.messages.placeholder_short');
@@ -108,21 +99,6 @@ _bindComposer() {
       if (e.key === 'Escape') { this._hidePersonaDropdown(); return; }
     }
 
-    // Ferry target dropdown takes the same keys as the persona one above.
-    const ferryDd = document.getElementById('ferry-dropdown');
-    if (ferryDd && ferryDd.style.display !== 'none') {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        this._navigateFerryDropdown(e.key === 'ArrowDown' ? 1 : -1);
-        return;
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        const active = ferryDd.querySelector('.mention-item.active');
-        if (active) { e.preventDefault(); active.click(); return; }
-      }
-      if (e.key === 'Escape') { this._hideFerryDropdown(); return; }
-    }
-
     // Lists: Shift+Enter continues one, Tab nests (app-composer-lists.js).
     if (this._composerListKey(e, msgInput)) return;
 
@@ -170,8 +146,6 @@ _bindComposer() {
     this._checkSlashTrigger();
     // Check for >>persona trigger (#86, #5349)
     this._checkPersonaTrigger();
-    // Check for =>Discord ferry target trigger
-    this._checkFerryTrigger();
   });
 
   // insert a markdown link when a link is pasted over selected text
@@ -412,19 +386,6 @@ _handleAutocompleteKeydown(e) {
       if (active) { e.preventDefault(); active.click(); return true; }
     }
     if (e.key === 'Escape') { this._hidePersonaDropdown(); return true; }
-  }
-  const ferryDd = document.getElementById('ferry-dropdown');
-  if (ferryDd && ferryDd.style.display !== 'none') {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      this._navigateFerryDropdown(e.key === 'ArrowDown' ? 1 : -1);
-      return true;
-    }
-    if (e.key === 'Enter' || e.key === 'Tab') {
-      const active = ferryDd.querySelector('.mention-item.active');
-      if (active) { e.preventDefault(); active.click(); return true; }
-    }
-    if (e.key === 'Escape') { this._hideFerryDropdown(); return true; }
   }
   return false;
 },

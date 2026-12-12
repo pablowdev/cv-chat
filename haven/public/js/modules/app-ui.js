@@ -313,7 +313,7 @@ _bindAppChrome() {
       '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
-      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #ferry-dropdown, #gif-slash-picker, ' +
+      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #gif-slash-picker, ' +
       '#dm-pip-panel, #thread-panel, #pins-pip-panel'
     )].some(el => el.getClientRects().length > 0);
     if (somethingOpen) return;
@@ -335,7 +335,7 @@ _bindAppChrome() {
       '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
-      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #ferry-dropdown, #gif-slash-picker'
+      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #gif-slash-picker'
     )].some(el => el.getClientRects().length > 0);
     if (inFront) return;
     this._closeThread?.();
@@ -831,7 +831,6 @@ async _uploadImage(file, targetCode, bundled = false, personaPrefix = '', spoile
       content: line,
       isImage: true,
       replyTo,
-      ...(opts.ferryDiscordUserId && { ferryDiscordUserId: opts.ferryDiscordUserId }),
       ...(bundled && { bundled: true }),
       ...this._destructField(file && file._destructAt),
       ...(file && file._tags && file._tags.length ? { attachmentTags: file._tags } : {})
@@ -862,7 +861,7 @@ _handleFileUpload(input) {
 },
 
 /** Upload any file via /api/upload-file (used by drag & drop, paste, and 📎 button) */
-_uploadGeneralFile(file, targetCode, { prefix = '', ferryDiscordUserId = null } = {}) {
+_uploadGeneralFile(file, targetCode) {
   const code = targetCode || this.currentChannel;
   if (!code) return this._showToast(t('media.select_channel_first'), 'error');
   // Block media uploads if disabled in this channel
@@ -906,8 +905,7 @@ _uploadGeneralFile(file, targetCode, { prefix = '', ferryDiscordUserId = null } 
       }
       this.socket.emit('send-message', {
         code,
-        content: prefix + content,
-        ...(ferryDiscordUserId && { ferryDiscordUserId }),
+        content,
         replyTo: (code === this.currentChannel && this.replyingTo) ? this.replyingTo.id : null,
         ...(file && file._tags && file._tags.length ? { attachmentTags: file._tags } : {}),
         ...this._destructField(file && file._destructAt)

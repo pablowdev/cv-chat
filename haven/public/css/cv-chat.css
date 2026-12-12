@@ -4519,7 +4519,7 @@ html body #puente-editando .reply-bar-text { color: var(--cv-texto-dbdee1); font
   html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.8125rem; }
 }
 
-/* -- Listas de sugerencias de @miembros, #canales, :emojis:, /comandos (y las de personas y ferry) -- */
+/* -- Listas de sugerencias de @miembros, #canales, :emojis:, /comandos (y las de personas) -- */
 html body :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
   padding: 0 0.5rem 0.5rem; background: var(--cv-fondo-1e1e22); border: 1px solid var(--cv-borde-29292d); border-radius: 0.5rem;
   box-shadow: 0 8px 24px var(--cv-sombra-000000-50); color: var(--cv-texto-dbdee1);

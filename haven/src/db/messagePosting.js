@@ -23,12 +23,12 @@ function muteNotice(row) {
 
 function insertMessage(db, {
   channelId, userId, content, replyTo = null, burnSeconds = 0,
-  personaId = null, personaUsername = null, personaAvatar = null, breakChain = 0, ferryLabel = null,
+  personaId = null, personaUsername = null, personaAvatar = null, breakChain = 0,
   topicTitle = null, topicTags = null, topicNsfw = 0, e2eFiles = null, destructAt = null, silent = 0,
 }) {
-  const sql = 'INSERT INTO messages (channel_id, user_id, content, reply_to, burn_seconds, persona_id, persona_username, persona_avatar, break_chain, ferry_target, title, tags, nsfw, e2e_files, destruct_at, silent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  const sql = 'INSERT INTO messages (channel_id, user_id, content, reply_to, burn_seconds, persona_id, persona_username, persona_avatar, break_chain, title, tags, nsfw, e2e_files, destruct_at, silent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const params = [channelId, userId, content, replyTo, burnSeconds, personaId, personaUsername, personaAvatar,
-    breakChain, ferryLabel, topicTitle, topicTags, topicNsfw, e2eFiles, destructAt, silent];
+    breakChain, topicTitle, topicTags, topicNsfw, e2eFiles, destructAt, silent];
   return db.prepare(sql).run(...params);
 }
 

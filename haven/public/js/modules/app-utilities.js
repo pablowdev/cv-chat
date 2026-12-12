@@ -459,7 +459,7 @@ _isImageUrl(str) {
 
 // Auto-link and markdown image handlers run after `_escapeHtml`, so query
 // strings arrive as `?ex=…&amp;is=…`. Feed those straight to the media proxy
-// and Discord (Ferry attachments) 404s. The phone client never HTML-escapes
+// and Discord attachments 404. The phone client never HTML-escapes
 // the URL, which is why the same photo shows on mobile and vanishes on desktop.
 // A control character means a renderer placeholder (colour, timestamp) ended
 // up inside the URL; restoring it there would put markup into the href.
@@ -584,21 +584,13 @@ _isEmojiOnly(str) {
   return total >= 1 && total <= 27;
 },
 
-// Markup for one Discord emote token. Haven's own emoji of that name is
-// preferred so a server carrying the same set shows its copy; the fallback is
-// the server-side emote cache, and a failed load turns back into the :name:
-// text (the capture-phase error listener in app-ui.js does that).
-_discordEmoteHtml(name, id, animated) {
+// Markup for one Discord emote token: the club's own emoji of that name, or
+// its :name: text.
+_discordEmoteHtml(name) {
   const label = this._escapeHtml(`:${name}:`);
   const own = this._findNamedEmoji(name);
   if (own) return `<img src="${this._escapeHtml(own.url)}" alt="${label}" title="${label}" class="custom-emoji">`;
-  // The emote cache answers only holders of a media token. Until it arrives the
-  // address waits in data-emote-src, and _flushPendingMedia fills it in.
-  const path = `/api/ferry/emote/${encodeURIComponent(id)}.${animated ? 'gif' : 'png'}`;
-  const src = this._mediaToken
-    ? `src="${path}?mt=${encodeURIComponent(this._mediaToken)}"`
-    : `data-emote-src="${path}"`;
-  return `<img ${src} alt="${label}" title="${label}" class="custom-emoji discord-emote">`;
+  return label;
 },
 
 // Resolve a `:name:` shortcode to an image emoji. Checks the bundled
@@ -670,7 +662,7 @@ _mentionsMyRole(content) {
 // One instant in the message, rendered in whatever timezone and locale the
 // person reading it is in, which is the whole point for scheduling across a
 // group. The syntax is deliberately Discord's: tokens survive a round trip
-// through Ferry in both directions, and the generators people already use
+// through Discord in both directions, and the generators people already use
 // keep working.
 
 /** Locale for date formatting: the reader's own regional locale when it speaks
@@ -1359,7 +1351,7 @@ _refreshMediaToken() {
 _startMediaTokenRefresh() {
   if (this._mediaTokenTimer) return;
   this._mediaTokenTimer = setInterval(() => {
-    // Refreshed with the proxy off too: Discord emotes need the token.
+    // Refreshed with the proxy off too.
     this._refreshMediaToken();
   }, 6 * 60 * 60 * 1000);
 },
@@ -1457,12 +1449,6 @@ _flushPendingMedia() {
     if (p === null) return;            // still not ready
     el.removeAttribute('data-mp-src');
     el.setAttribute('src', p);
-  });
-  if (!this._mediaToken) return;
-  document.querySelectorAll('img[data-emote-src]').forEach(el => {
-    const path = el.getAttribute('data-emote-src');
-    el.removeAttribute('data-emote-src');
-    if (path.startsWith('/api/ferry/emote/')) el.setAttribute('src', `${path}?mt=${encodeURIComponent(this._mediaToken)}`);
   });
 },
 

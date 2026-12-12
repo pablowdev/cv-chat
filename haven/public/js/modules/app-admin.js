@@ -757,7 +757,6 @@ _syncSettingsNav() {
     'section-large-server': [],   // admin only: the relay opens ports on the host
     'section-bots':         ['manage_server', 'manage_webhooks'],
     'section-bot-accounts': ['manage_bots'],
-    'section-ferry':        [],
     'section-custom-tos':   [],
     'section-modmode':      ['manage_server'],
     'section-emojis':       ['manage_emojis'],
@@ -954,13 +953,6 @@ _snapshotAdminSettings() {
   // Load webhooks list for admin preview
   if (this.user?.isAdmin || this._hasPerm('manage_webhooks')) {
     this.socket.emit('get-webhooks');
-  }
-  // Ferry holds a bot token for an account on another platform, so it is
-  // admin-only rather than following manage_webhooks like the section above.
-  const ferrySection = document.getElementById('section-ferry');
-  if (ferrySection) {
-    ferrySection.style.display = this.user?.isAdmin ? '' : 'none';
-    if (this.user?.isAdmin) this.socket.emit('ferry:get-config');
   }
   this._renderLargeServerSection?.();
 },

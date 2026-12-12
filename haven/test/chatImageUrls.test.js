@@ -1,7 +1,7 @@
 'use strict';
 
 // Desktop used to HTML-escape message content before turning image URLs into
-// <img src>, so Ferry's Discord CDN query strings (?ex=&is=&hm=) became
+// <img src>, so Discord CDN query strings (?ex=&is=&hm=) became
 // &amp; and the media proxy requested a URL Discord has never signed. Mobile
 // never escapes the URL, which is why the same photo showed there and not on
 // desktop. These tests lock the decode + filename regexes the client now uses.

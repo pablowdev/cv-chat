@@ -10,14 +10,13 @@ const { votesFor, pieceVotesFor } = require('../forumVotes');
 const forumBlog = require('../forumBlog');
 const highlights = require('../messageHighlights');
 const quotes = require('../messageQuotes');
-const ferryReactions = require('../ferryReactions');
 const forumUnread = require('../forumUnread');
 const threadNotify = require('../threadNotify');
 const protectedMessages = require('../protectedMessages');
 const mediaGroup = require('../mediaGroup');
 const { sizeCeiling, sizeRefusal, isGroupEnvelope, editNeedsOriginalImage, FORO_MAX_CHARS, maxCharsFor } = require('../messageLimits');
 const { REPLY_CONTEXT_SELECT, insertMessage, getActiveMute, muteNotice, updateMessageContent } = require('../db/messagePosting');
-const { addReaction, removeReaction, reactionsForMessages, reactionsByMessage } = require('../db/messageReactions');
+const { addReaction, removeReaction, listReactions, reactionsForMessages, reactionsByMessage } = require('../db/messageReactions');
 const { threadParent, threadMessages, threadMessagesPage, threadMessagesAround, threadMessagesAfter, threadReplyContexts, insertThreadReply, threadSummaries,
         channelThreads, formatChannelThreads, formatThreadParent, formatThreadMessage } = require('../db/messageThreads');
 const { messageChannel, messageChannelMember, messageForAction, messageAuthor,
@@ -39,10 +38,21 @@ const { mentionsMeCondition } = require('../mentionFilter');
 // CV Chat: el historial de un canal o de un hilo va con lo de CV Chat (../cvchat.js)
 const cvchat = require('../cvchat');
 
+// CV Chat: los me gusta del foro viejo de quien todavia no tiene cuenta, sumados a las reacciones (src/foro.js)
+function conMegustaViejos(db, msgIds, reactionMap) {
+  try { require('../foro').megustaEnReacciones(db, msgIds, reactionMap); } catch (err) { console.warn('[foro] me gusta viejos:', err.message); }
+  return reactionMap;
+}
+
+// Todas las reacciones de un mensaje, como las reciben los clientes
+function reaccionesDe(db, messageId) {
+  return conMegustaViejos(db, [messageId], new Map([[messageId, listReactions(db, messageId)]])).get(messageId);
+}
+
 module.exports = function register(socket, ctx) {
   const { io, db, state, userHasPermission, getUserEffectiveLevel, getChannelRoleChain,
           sendPushNotifications, fireWebhookCallbacks, fireWebhookEvent, processSlashCommand,
-          touchVoiceActivity, floodCheck, enforceAutomod, parseFerryTarget, ferryRelay, ferryRelayReply,
+          touchVoiceActivity, floodCheck, enforceAutomod,
           logAudit } = ctx;
   const { slowModeTracker } = state;
   const readPositions = createReadPositions(db);
@@ -182,7 +192,7 @@ module.exports = function register(socket, ctx) {
   // Likes minus dislikes, for the Most liked order (#5742).
   const FORUM_SCORE = '(SELECT COALESCE(SUM(v.value), 0) FROM forum_votes v WHERE v.message_id = m.id)';
   const FORUM_SELECT = `
-    SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.title, m.tags, m.closed, m.nsfw,
+    SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.title, m.tags, m.closed, m.nsfw,
            COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
            COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile,
            ${FORUM_ACTIVITY} AS activity_at, ${FORUM_SCORE} AS score
@@ -301,7 +311,7 @@ module.exports = function register(socket, ctx) {
       messages = forumHistory(channel.id, { before, after, around, limit, sort, tags, tagMode });
     } else if (before) {
       messages = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m INDEXED BY idx_messages_channel_feed LEFT JOIN users u ON m.user_id = u.id
@@ -310,7 +320,7 @@ module.exports = function register(socket, ctx) {
       `).all(channel.id, before, floor, limit);
     } else if (after) {
       messages = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m LEFT JOIN users u ON m.user_id = u.id
@@ -320,7 +330,7 @@ module.exports = function register(socket, ctx) {
     } else if (around) {
       const half = Math.floor(limit / 2);
       const beforeMsgs = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m INDEXED BY idx_messages_channel_feed LEFT JOIN users u ON m.user_id = u.id
@@ -328,14 +338,14 @@ module.exports = function register(socket, ctx) {
         ORDER BY m.created_at DESC, m.id DESC LIMIT ?
       `).all(channel.id, around, floor, half);
       const targetMsg = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m LEFT JOIN users u ON m.user_id = u.id
         WHERE m.channel_id = ? AND m.id = ? AND m.id > ?
       `).all(channel.id, around, floor);
       const afterMsgs = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m LEFT JOIN users u ON m.user_id = u.id
@@ -346,7 +356,7 @@ module.exports = function register(socket, ctx) {
       messages = [...beforeMsgs.reverse(), ...targetMsg, ...afterMsgs];
     } else {
       messages = db.prepare(`
-        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.ferry_target, m.type, m.silent, m.nsfw,
+        SELECT m.id, m.content, m.created_at, m.reply_to, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar, m.imported_from, m.is_archived, m.poll_data, m.burn_seconds, m.burning_started_at, m.destruct_at, m.persona_id, m.persona_username, m.persona_avatar, m.break_chain, m.type, m.silent, m.nsfw,
                COALESCE(u.display_name, u.username, '[Deleted User]') as real_username,
                COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id, u.avatar, COALESCE(u.avatar_shape, 'circle') as avatar_shape, u.border, u.border_transform, COALESCE(u.animate_profile, 'trigger') as animate_profile
         FROM messages m INDEXED BY idx_messages_channel_feed LEFT JOIN users u ON m.user_id = u.id
@@ -386,7 +396,7 @@ module.exports = function register(socket, ctx) {
         if (!reactionMap.has(r.message_id)) reactionMap.set(r.message_id, []);
         reactionMap.get(r.message_id).push({ emoji: r.emoji, user_id: r.user_id, username: r.username });
       });
-      ferryReactions.mergeInto(db, msgIds, reactionMap);
+      conMegustaViejos(db, msgIds, reactionMap);
 
       pinnedSet = new Set(
         db.prepare(`SELECT message_id FROM pinned_messages WHERE message_id IN (${ph})`)
@@ -1346,9 +1356,7 @@ module.exports = function register(socket, ctx) {
     // (optionally after a persona prefix) that follows the sender's own
     // counted message within a minute; set on anything, it skipped slow mode.
     const _bare = String(content || '').trim().replace(/^::\S+\s+/, '');
-    const _ferryTo = data.bundled === true && !channel.is_dm && parseFerryTarget(channel.id, _bare, data.ferryDiscordUserId);
-    const _media = _ferryTo ? _ferryTo.body : _bare;
-    const _mediaOnly = mediaGroup.isMediaOnly(_media) || (channel.is_dm && data.encrypted === true);
+    const _mediaOnly = mediaGroup.isMediaOnly(_bare) || (channel.is_dm && data.encrypted === true);
     const _lastCounted = slowModeTracker.get(`slow:${socket.user.id}:${channel.id}`) || 0;
     const _bundledOk = data.bundled === true && _mediaOnly && Date.now() - _lastCounted < 60000;
     if (channel.slow_mode_interval > 0 && !socket.user.isAdmin && getUserEffectiveLevel(socket.user.id, channel.id) < 25 && !_bundledOk) {
@@ -1505,27 +1513,6 @@ module.exports = function register(socket, ctx) {
       }
     }
 
-    // ── Ferry target (Discord bridge) ─────────────────────
-    // Runs after persona detection so the two prefixes compose: "::Alter
-    // =>Server#general hi" resolves the persona first and leaves the ferry
-    // prefix for this step. The target is stripped from what Haven stores and
-    // kept in ferry_target instead, so channel history reads as plain messages
-    // with a small destination badge rather than raw routing syntax.
-    let ferryTarget = null;
-    let ferryLabel = null;
-    if (!channel.is_dm) {
-      ferryTarget = parseFerryTarget(channel.id, finalContent, data.ferryDiscordUserId);
-      if (ferryTarget) {
-        finalContent = ferryTarget.body;
-        ferryLabel = ferryTarget.dm
-          ? 'dm'
-          : `${ferryTarget.link.guild_name || 'Discord'}#${ferryTarget.link.discord_channel_name || ''}`;
-        // An addressed message with nothing after the target is a typo, not a
-        // send. Bail before writing an empty row into channel history.
-        if (!finalContent) return socket.emit('error-msg', 'Add a message after the Discord target');
-      }
-    }
-
     // Encrypted DM files (#5699): the server cannot read an encrypted message
     // to find the file it points at, so the sender names it. Only files this
     // sender uploaded count, so nobody can get someone else's file removed.
@@ -1542,7 +1529,7 @@ module.exports = function register(socket, ctx) {
     try {
       const result = insertMessage(db, {
         channelId: channel.id, userId: socket.user.id, content: finalContent, replyTo, burnSeconds,
-        personaId, personaUsername, personaAvatar, breakChain, ferryLabel,
+        personaId, personaUsername, personaAvatar, breakChain,
         topicTitle, topicTags, topicNsfw, e2eFiles, destructAt, silent,
       });
       if (destructAt) selfDestruct.schedule(destructAt);
@@ -1620,7 +1607,6 @@ module.exports = function register(socket, ctx) {
         persona_avatar: personaAvatar || undefined,
         real_username: personaId ? socket.user.displayName : undefined,
         break_chain: breakChain || undefined,
-        ferry_target: ferryLabel || undefined,
         attachmentTags: appliedTags.length ? appliedTags : undefined,
         silent: silent ? true : undefined,
       };
@@ -1670,27 +1656,6 @@ module.exports = function register(socket, ctx) {
       sendPushNotifications(channel.id, code, channel.name, socket.user.id, pushDisplayName, pushContent,
         { replyToUserId: replyPing ? message.replyContext?.user_id : null, pingText: finalContent, silent: !!silent });
       fireWebhookCallbacks(channel.id, code, message);
-
-      // Deliberately after the broadcast: the Haven message is already sent and
-      // stored, so a slow or broken Discord never holds up the channel. A
-      // self-destructing message is not bridged: its Discord copy would stay.
-      if (!channel.is_dm && !destructAt) {
-        ferryRelay({
-          channelId: channel.id,
-          user: socket.user,
-          body: finalContent,
-          havenMessageId: Number(result.lastInsertRowid),
-          replyTo,
-          target: ferryTarget,
-          personaUsername, personaAvatar,
-          notify: (msg) => socket.emit('error-msg', msg),
-          // Every top-level message in a forum is a topic, and goes to a
-          // paired Discord forum as a new post.
-          topic: channel.is_forum
-            ? { id: result.lastInsertRowid, title: topicTitle, tags: topicTags ? JSON.parse(topicTags) : [], nsfw: !!topicNsfw }
-            : null,
-        });
-      }
 
       readPositions.advance(socket.user.id, channel.id, result.lastInsertRowid)
         .catch(() => { /* only the sender's own unread marker; it catches up on their next read */ });
@@ -2589,10 +2554,8 @@ module.exports = function register(socket, ctx) {
 
       addReaction(db, data.messageId, socket.user.id, data.emoji);
       ctx.applySelfRoleReaction?.(socket, data.messageId, data.emoji, true);
-      // On a message Ferry carried, the Discord copy gets the bot's reaction.
-      ctx.ferryReactionChanged?.({ messageId: data.messageId, channelId: msg.channel_id, emoji: data.emoji, added: true });
 
-      const reactions = ferryReactions.listFor(db, data.messageId);
+      const reactions = reaccionesDe(db, data.messageId);
 
       io.to(`channel:${code}`).emit('reactions-updated', {
         channelCode: code,
@@ -2634,9 +2597,8 @@ module.exports = function register(socket, ctx) {
 
       removeReaction(db, data.messageId, socket.user.id, data.emoji);
       ctx.applySelfRoleReaction?.(socket, data.messageId, data.emoji, false);
-      ctx.ferryReactionChanged?.({ messageId: data.messageId, channelId: msgRow.channel_id, emoji: data.emoji, added: false });
 
-      const reactions = ferryReactions.listFor(db, data.messageId);
+      const reactions = reaccionesDe(db, data.messageId);
 
       io.to(`channel:${code}`).emit('reactions-updated', {
         channelCode: code,
@@ -2990,7 +2952,7 @@ module.exports = function register(socket, ctx) {
 
     const replyMap = new Map(threadReplyContexts(db, replyIds).map(row => [row.id, row]));
     const reactionMap = reactionsByMessage(reactionsForMessages(db, msgIds));
-    if (msgIds.length > 0) ferryReactions.mergeInto(db, msgIds, reactionMap);
+    if (msgIds.length > 0) conMegustaViejos(db, msgIds, reactionMap);
 
     // Attachment tags on the replies' pictures, for their footers and the
     // Edit tags entry on the image menu (#5682).
@@ -3222,16 +3184,6 @@ module.exports = function register(socket, ctx) {
           participants: participants.map(p => ({ username: p.username, avatar: p.avatar, avatarShape: p.avatar_shape })),
           ...(blogMode ? forumBlog.threadExtras(db, channel.id, parentId) : {})
         }
-      });
-
-      // A reply in a forum topic follows the topic to its Discord post, after
-      // the broadcast so Discord never holds up the Haven side.
-      ferryRelayReply?.({
-        channelId: channel.id,
-        parentId,
-        user: socket.user,
-        body: safeContent,
-        notify: (msg) => socket.emit('error-msg', msg),
       });
 
       if (typeof callback === 'function') callback({ success: true });

@@ -261,7 +261,7 @@ _formatContentHaven(str, opts) {
     return `<img ${this._lazySrcAttr(`src="${this._escapeHtml(u)}"`)} class="chat-image" alt="image">`;
   }
 
-  // Remote image-only messages (Ferry Discord attachments, pasted CDN URLs).
+  // Remote image-only messages (Discord attachments, pasted CDN URLs).
   // Must run on the unescaped string so signed query params keep their `&`.
   {
     const u = str.trim();
@@ -314,16 +314,13 @@ _formatContentHaven(str, opts) {
   });
 
   // ── Discord custom emotes: <:name:id> / <a:name:id> ──
-  // Relayed by Ferry, or typed by someone who wants the emote to show on the
-  // Discord side of a bridge. Pulled out before escaping like the timestamps,
-  // and before the :name: pass below so the shortcode inside the token is not
-  // resolved on its own. A Haven emoji of the same name wins; otherwise the
-  // picture comes from the server's emote cache (/api/ferry/emote/), which
-  // answers 404 on a server without the bridge, and the :name: text stays.
+  // Pulled out before escaping like the timestamps, and before the :name: pass
+  // below so the shortcode inside the token is not resolved on its own. The
+  // club's emoji of the same name shows; otherwise the :name: text stays.
   const emotes = [];
   const withEmotes = withTimestamps.replace(/<(a?):([A-Za-z0-9_]{2,32}):(\d{15,25})>/g, (full, anim, name, id) => {
     const idx = emotes.length;
-    emotes.push(this._discordEmoteHtml(name, id, !!anim));
+    emotes.push(this._discordEmoteHtml(name));
     return ph('DEMOTE', idx);
   });
 

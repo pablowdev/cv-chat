@@ -139,7 +139,6 @@ webpush.setVapidDetails(vapidEmail, process.env.VAPID_PUBLIC_KEY, process.env.VA
 const { initDatabaseAsync } = require('./src/database');
 const { router: authRoutes, authLimiter, verifyToken } = require('./src/auth');
 const { setupSocketHandlers, sanitizeText, sanitizeSoundName, sanitizeBorderTransform, toReplyContext } = require('./src/socketHandlers');
-const { initFerry, stopFerry } = require('./src/ferry');
 const { threadExtras: forumBlogThreadExtras } = require('./src/forumBlog');
 const { canAccessVoiceChannel, getAccessibleVoiceChannels } = require('./src/botVoice');
 const { CREATOR_NOT_BANNED_SQL, tokenStillReaches } = require('./src/botAccess');
@@ -3126,214 +3125,15 @@ automod.attachSweep(io);
 require('./src/httpAudit').setAuditSink(socketRuntime.logAudit);
 require('./src/selfDestruct').start({ db, io, UPLOAD_PATH_RE, moveUploadToDeleted: storage.softDelete, removeUpload: storage.remove });
 
-// ── Ferry: Haven <-> Discord bridge ─────────────────────
-// Started after the socket layer so an inbound Discord message always has a
-// live io to broadcast on. Inserting the message is done here rather than
-// inside ferry.js so the bridge reuses the exact same row shape and event
-// payload as the existing bot webhook endpoint above, and Discord messages
-// render in every client with no client-side changes at all.
-initFerry({
-  db,
-  io,
-  sanitizeText,
-  // A Discord forum post arrives through here too, with a title and tags, and
-  // becomes a forum topic.
-  insertHavenMessage: ({ channelId, channelCode, username, avatarUrl, content, title = null, tags = null, discordMessageId = null, replyTo = null }) => {
-    // Topic titles get the same clean-up as titles typed in Haven.
-    title = typeof title === 'string' && title ? (sanitizeText(title) || null) : null;
-    // The Discord id is kept (#5773), so importing the same history later
-    // skips what Ferry already brought over instead of adding it twice.
-    const discordId = /^\d{5,25}$/.test(String(discordMessageId || '')) ? String(discordMessageId) : null;
-    if (discordId) {
-      const already = db.prepare('SELECT id FROM messages WHERE channel_id = ? AND discord_message_id = ?').get(channelId, discordId);
-      if (already) return already.id;
-    }
-    try {
-      const tagList = Array.isArray(tags) && tags.length ? tags : null;
-      // A Discord reply to a message Ferry carried answers that message here
-      // too (src/ferryReplies.js), in the same channel only.
-      const replyRow = Number.isInteger(replyTo) ? db.prepare(`
-        SELECT m.id, m.content, m.user_id, m.is_webhook, m.webhook_username, m.imported_from, m.persona_username,
-               COALESCE(u.display_name, u.username, '[Deleted User]') AS username
-        FROM messages m LEFT JOIN users u ON m.user_id = u.id WHERE m.id = ? AND m.channel_id = ?
-      `).get(replyTo, channelId) : null;
-      const result = db.prepare(
-        'INSERT INTO messages (channel_id, user_id, content, is_webhook, webhook_username, webhook_avatar, title, tags, discord_message_id, reply_to) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)'
-      ).run(channelId, null, content, username, avatarUrl || null, title || null, tagList ? JSON.stringify(tagList) : null, discordId, replyRow ? replyRow.id : null);
-      const replyContext = replyRow ? toReplyContext(replyRow) : null;
-
-      io.to(`channel:${channelCode}`).emit('new-message', {
-        channelCode,
-        message: {
-          id: result.lastInsertRowid,
-          content,
-          title: title || undefined,
-          tags: tagList || undefined,
-          created_at: new Date().toISOString(),
-          username: `[BOT] ${username}`,
-          user_id: null,
-          avatar: avatarUrl || null,
-          avatar_shape: 'square',
-          reply_to: replyRow ? replyRow.id : null,
-          replyContext,
-          reactions: [],
-          is_webhook: true,
-          webhook_name: username,
-          from_discord: true
-        }
-      });
-      // The Haven member it answers is told, on their phone too, the same as
-      // for a reply from someone in Haven.
-      if (replyRow && replyRow.user_id && socketRuntime?.sendPushNotifications) {
-        const ch = db.prepare('SELECT name FROM channels WHERE id = ?').get(channelId);
-        socketRuntime.sendPushNotifications(channelId, channelCode, ch ? ch.name : '', 0, username, content,
-          { onlyUserIds: [replyRow.user_id], replyToUserId: replyRow.user_id });
-      }
-      return result.lastInsertRowid;
-    } catch (err) {
-      console.error('Ferry could not store an inbound Discord message:', err.message);
-      return null;
-    }
-  },
-
-  // Applied when someone edits a Discord message Ferry already relayed. Reuses
-  // the same `message-edited` event a Haven edit emits, so every open client
-  // updates the message in place instead of showing a stale copy.
-  editHavenMessage: ({ havenMessageId, channelCode, content }) => {
-    try {
-      const info = db.prepare(
-        "UPDATE messages SET content = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ? AND is_webhook = 1 AND is_archived = 0"
-      ).run(content, havenMessageId);
-      if (!info.changes) return;
-
-      io.to(`channel:${channelCode}`).emit('message-edited', {
-        channelCode,
-        messageId: havenMessageId,
-        content,
-        editedAt: new Date().toISOString()
-      });
-    } catch (err) {
-      console.error('Ferry could not apply a Discord edit:', err.message);
-    }
-  },
-
-  // A message inside a Discord forum post becomes a reply in its Haven topic.
-  // Same events a Haven reply sends, so an open thread panel shows it and the
-  // topic's reply count and bump follow.
-  // The Haven message a Discord thread hangs from (#5773): the copy of the
-  // message it was started from, or, for a thread started on its own (or
-  // whose first message never came across), a line with its name.
-  findOrCreateThreadRoot({ channelId, channelCode, discordThreadId, name, username, avatarUrl }) {
-    const found = db.prepare(
-      'SELECT id FROM messages WHERE channel_id = ? AND discord_message_id = ? AND thread_id IS NULL'
-    ).get(channelId, String(discordThreadId));
-    if (found) return found.id;
-    return this.insertHavenMessage({
-      channelId, channelCode, username, avatarUrl,
-      content: `🧵 ${sanitizeText(String(name || '').slice(0, 100)) || 'Thread'}`,
-      discordMessageId: discordThreadId,
-    });
-  },
-
-  insertHavenThreadReply: ({ channelId, channelCode, parentId, username, avatarUrl, content }) => {
-    try {
-      const result = db.prepare(
-        'INSERT INTO messages (channel_id, user_id, content, thread_id, is_webhook, webhook_username, webhook_avatar) VALUES (?, ?, ?, ?, 1, ?, ?)'
-      ).run(channelId, null, content, parentId, username, avatarUrl || null);
-      const createdAt = new Date().toISOString();
-
-      io.to(`channel:${channelCode}`).emit('new-thread-message', {
-        channelCode,
-        parentId,
-        message: {
-          id: result.lastInsertRowid,
-          content,
-          created_at: createdAt,
-          // Marked like every relayed author in channel history, so a Discord
-          // nickname cannot pass for a Haven member's name. The stored and
-          // webhook_username copies stay bare, so the prefix is added once.
-          username: `[BOT] ${username}`,
-          user_id: null,
-          avatar: avatarUrl || null,
-          avatar_shape: 'square',
-          reply_to: null,
-          replyContext: null,
-          reactions: [],
-          edited_at: null,
-          is_webhook: 1,
-          webhook_username: username,
-          webhook_avatar: avatarUrl || null,
-          thread_id: parentId,
-          from_discord: true
-        },
-        followerIds: threadNotify.followerIds(db, parentId)
-      });
-
-      const count = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(parentId).n;
-      // Participants are Haven accounts only, the same as for a Haven reply,
-      // so a relayed Discord author never shows there under any name.
-      const participants = db.prepare(`
-        SELECT DISTINCT COALESCE(u.display_name, u.username) as username, u.avatar
-        FROM messages m JOIN users u ON m.user_id = u.id
-        WHERE m.thread_id = ? ORDER BY m.created_at DESC LIMIT 5
-      `).all(parentId);
-      io.to(`channel:${channelCode}`).emit('thread-updated', {
-        channelCode,
-        parentId,
-        thread: {
-          count,
-          lastReplyAt: createdAt,
-          lastReplyId: result.lastInsertRowid,
-          senderId: null,
-          participants: participants.map(p => ({ username: p.username, avatar: p.avatar }))
-        }
-      });
-      return result.lastInsertRowid;
-    } catch (err) {
-      console.error('Ferry could not store a Discord forum reply:', err.message);
-      return null;
-    }
-  },
-
-  // A Discord post was renamed, retagged, locked or unlocked. Reuses the
-  // `topic-updated` event a Haven edit of the topic sends. Only the fields
-  // given change.
-  updateHavenTopic: ({ messageId, channelCode, title, tags, closed }) => {
-    try {
-      if (typeof title === 'string' && title) {
-        const clean = sanitizeText(title);
-        if (clean) db.prepare('UPDATE messages SET title = ? WHERE id = ?').run(clean, messageId);
-      }
-      if (Array.isArray(tags)) db.prepare('UPDATE messages SET tags = ? WHERE id = ?').run(tags.length ? JSON.stringify(tags) : null, messageId);
-      if (typeof closed === 'boolean') db.prepare('UPDATE messages SET closed = ? WHERE id = ?').run(closed ? 1 : 0, messageId);
-      const row = db.prepare('SELECT title, tags, closed, nsfw FROM messages WHERE id = ?').get(messageId);
-      if (!row) return;
-      let tagList = [];
-      try { tagList = JSON.parse(row.tags || '[]'); } catch { tagList = []; }
-      io.to(`channel:${channelCode}`).emit('topic-updated', {
-        channelCode, messageId, title: row.title || null, tags: tagList, closed: !!row.closed, nsfw: !!row.nsfw
-      });
-    } catch (err) {
-      console.error('Ferry could not update a forum topic:', err.message);
-    }
-  }
-});
-
 // ── CV Chat ──────────────────────────────────────────────
 // El puente con Discord y todo lo demas de CV Chat (src/cvchat.js), con la misma base y los mismos sockets que Haven.
-// Arranca aca, justo despues de Ferry, como cuando se enganchaba desde afuera.
+// Arranca aca, despues de los sockets, como cuando se enganchaba desde afuera.
 require('./src/cvchat').arrancar({ db, io });
 
 }
 
-// Close the Discord socket deliberately on shutdown. Without this a container
-// restart leaves Discord holding a session it will keep feeding for a minute.
-for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => { try { stopFerry(); } catch { /* shutting down anyway; Discord drops the session on its own */ } });
-}
-
 // ── Auto-cleanup, auto-backup, dynamic DNS and updates: src/routes/maintenance.js ──
-require('./src/routes/maintenance')({ app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted: storage.softDelete, verifyAdminFromDb, buildBackupFile, db, late });
+require('./src/routes/maintenance')({ app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted: storage.softDelete, verifyAdminFromDb, buildBackupFile, db });
 
 // ── Catch-all: 404 ──────────────────────────────────────
 // Must be registered AFTER every app.get/post/etc. handler. Express
@@ -3607,11 +3407,6 @@ function gracefulShutdown(signal) {
 }
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-// The same shutdown for the admin's button in Settings (src/routes/maintenance.js).
-late.shutdown = (reason) => {
-  try { stopFerry(); } catch { /* shutting down anyway; Discord drops the session on its own */ }
-  gracefulShutdown(reason);
-};
 
 })().catch(err => {
   // The whole reason, for whoever has to fix it: a bare code such as

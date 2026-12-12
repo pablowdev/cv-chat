@@ -120,8 +120,7 @@ module.exports = function registerLinkPreview(deps) {
     const token = req.headers.authorization?.split(' ')[1];
     const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    // Issued even with the proxy off: Discord emotes from the Ferry bridge are
-    // served only to holders of a media token.
+    // The token is issued whether or not the proxy is on.
     try {
       res.json({ enabled: await mediaProxyEnabledAsync(), token: mediaProxy.issueToken(user.id, user.pwv) });
     } catch (err) {

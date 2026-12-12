@@ -376,7 +376,7 @@ _mediaGroupTakesText(content, payload) {
 // cleared by the DM check (`partner`); otherwise a DM that cannot be
 // encrypted asks first, and backing out keeps the queue. `textSent` says the
 // text went on its own, carrying the reply.
-async _flushComposerMedia({ payload, combine = false, partner = null, textSent = false, replyTo = null, prefix = '', ferryDiscordUserId = null, destructAt = null, silent = false }) {
+async _flushComposerMedia({ payload, combine = false, partner = null, textSent = false, replyTo = null, prefix = '', destructAt = null, silent = false }) {
   const { content: text, code, ...base } = payload;
   let to = partner;
   if (!combine) {
@@ -389,7 +389,7 @@ async _flushComposerMedia({ payload, combine = false, partner = null, textSent =
   this._fileQueue = [];
   this._renderImageQueue?.();
   await this._sendMediaGroups({
-    code, files, partner: to, prefix, ferryDiscordUserId, destructAt, silent,
+    code, files, partner: to, prefix, destructAt, silent,
     text: combine ? text : '',
     base: combine ? base : { replyTo: textSent ? null : replyTo },
     bundled: !combine && textSent,
@@ -398,12 +398,12 @@ async _flushComposerMedia({ payload, combine = false, partner = null, textSent =
 
 // Upload `files` and send them as messages of up to ten. The first carries
 // `text` and `base` (reply, quote, official mark and the like); the rest
-// follow as media sent with it. `prefix` (a persona or Discord target) goes
+// follow as media sent with it. `prefix` (a persona) goes
 // in front of a message that has no text of its own. In a thread the
 // messages are thread replies instead. The × on the progress bar stops the
 // batch: what is already uploaded still goes, with the text. `silent` keeps
 // every message of the batch silent (app-silent.js).
-async _sendMediaGroups({ code, files, text = '', base = {}, partner = null, prefix = '', bundled = false, ferryDiscordUserId = null, destructAt = null, thread = null, silent = false }) {
+async _sendMediaGroups({ code, files, text = '', base = {}, partner = null, prefix = '', bundled = false, destructAt = null, thread = null, silent = false }) {
   const ordered = this._mediaGroupOrder(files);
   if (!ordered.length && !text) return;
   const ch = code ? this.channels?.find(c => c.code === code) : null;
@@ -440,7 +440,6 @@ async _sendMediaGroups({ code, files, text = '', base = {}, partner = null, pref
         ...(first ? base : {}),
         ...(ownText ? {} : { isImage: true }),
         ...((!first || bundled) ? { bundled: true } : {}),
-        ...(ferryDiscordUserId ? { ferryDiscordUserId } : {}),
         ...this._destructField(destructAt),
         ...(mediaTags.length ? { mediaTags } : {}),
         ...(silent ? { silent: true } : {}),

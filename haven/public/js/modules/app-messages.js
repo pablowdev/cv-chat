@@ -143,12 +143,6 @@ async _sendMessageHaven() {
 
   content = this._autoEmoteWords(content);
   const payload = { code: this.currentChannel, content };
-  // Discord display names are not unique, so a "=>@Name" DM has to carry the
-  // resolved Discord user id rather than leaving the server to guess.
-  const ferryDm = this._ferryPendingDm?.(content);
-  if (ferryDm) payload.ferryDiscordUserId = ferryDm;
-  const ferryPrefix = (hasImages || hasFiles) ? (this._ferryPrefix?.(content) || '') : '';
-  const ferryOnly = !!ferryPrefix && !content.replace(/^::[^\s:]+[: ]\s*/, '').slice(ferryPrefix.length).trim();
   if (this.replyingTo) {
     payload.replyTo = this.replyingTo.id;
   }
@@ -172,7 +166,7 @@ async _sendMessageHaven() {
 
   // Pictures and files go out together, with the text when they can (#5799).
   const groupMedia = (hasImages || hasFiles) && this._mediaGroupOn(this.currentChannel);
-  const combine = groupMedia && !ferryOnly && this._mediaGroupTakesText(content, payload);
+  const combine = groupMedia && this._mediaGroupTakesText(content, payload);
   let groupPartner = null;
 
   // Clear UI immediately (before any async E2E work)
@@ -187,7 +181,7 @@ async _sendMessageHaven() {
   if (picker) picker.style.display = 'none';
 
   // Send text message if there is one
-  if (content && !ferryOnly) {
+  if (content) {
     // E2E: encrypt DM messages
     const ch = this.channels.find(c => c.code === this.currentChannel);
     const isDm = ch && ch.is_dm && (ch.dm_target || ch.is_group);
@@ -318,12 +312,12 @@ async _sendMessageHaven() {
       }
     }
     // Everything queued goes out together, ten to a message (#5799).
-    if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content && !ferryOnly, replyTo: imageReplyTo, prefix: personaPrefix + ferryPrefix, ferryDiscordUserId: ferryDm, destructAt, silent });
+    if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content, replyTo: imageReplyTo, prefix: personaPrefix, destructAt, silent });
     // (#5425) These were both inside `if (hasImages)`, so a non-image file
     // queued on its own (no image) never flushed and the attachment was stuck
     // in the queue forever. Flush each queue based on its own contents.
-    if (hasImages) this._flushImageQueue(!!content && !ferryOnly, personaPrefix + ferryPrefix, imageReplyTo, ferryDm);
-    if (hasFiles) this._flushFileQueue?.(ferryPrefix, ferryDm);
+    if (hasImages) this._flushImageQueue(!!content, personaPrefix, imageReplyTo);
+    if (hasFiles) this._flushFileQueue?.();
   }
 },
 
@@ -1288,13 +1282,6 @@ _createMessageEl(msg, prevMsg) {
     ? `<span class="persona-msg-badge" title="${this._escapeHtml(t('app.messages.via_persona', { name: msg.real_username || t('app.messages.real_account') }))}">${this._escapeHtml(t('app.messages.persona_badge'))}</span>`
     : '';
 
-  // Ferry badge: where this message was sent on Discord. The routing prefix
-  // is stripped before storage, so without this the channel would show people
-  // apparently talking to nobody.
-  const ferryBadge = msg.ferry_target
-    ? `<span class="ferry-badge" title="${this._escapeHtml(t('app.messages.relayed_to_discord'))}">🛶 ${this._escapeHtml(msg.ferry_target === 'dm' ? t('app.messages.discord_dm') : msg.ferry_target)}</span>`
-    : '';
-
   // (#5381) Guest badge, shown next to the username when the author is
   // an ephemeral guest account.
   const guestBadge = (onlineUser && onlineUser.isGuest)
@@ -1348,7 +1335,6 @@ _createMessageEl(msg, prevMsg) {
           ${msgRoleIconAfter}
           ${botBadge}
           ${personaBadge}
-          ${ferryBadge}
           ${guestBadge}
           ${msgRoleBadge}
           <span class="message-time"${this._timeAttr(msg.created_at)}>${this._formatTime(msg.created_at)}</span>

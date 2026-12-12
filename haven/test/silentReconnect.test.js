@@ -125,7 +125,6 @@ function clientApp() {
     voice: null,
     _setLed() {},
     _startPingMonitor() {},
-    _setupFerrySocket() {},
     _renderChannels() {},
     _updateReadOnlyNote() {},
     _updateTabTitle() {},

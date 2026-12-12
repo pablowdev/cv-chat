@@ -40,8 +40,6 @@
 //  - polls, role menus and messages sent as a persona stay where they are:
 //    a thread shows a reply as plain text under its account, so a poll could
 //    not be voted on, a menu would not work and a persona would lose its name
-//  - a forum topic paired with a Discord post through Ferry stays a topic,
-//    or replies from Discord would land under a message that is a reply
 //
 // Everything runs in one transaction, checked again inside it, so two moves
 // at once or a base deleted in the meantime leave nothing half done.
@@ -129,9 +127,6 @@ function plan(db, { from, to, rootId, ids }) {
   const tph = placeholders(topIds.length);
   if (db.prepare(`SELECT 1 FROM role_menus WHERE message_id IN (${tph}) LIMIT 1`).get(...topIds)) {
     return { error: 'Role menus cannot go into a thread' };
-  }
-  if (from.is_forum && db.prepare(`SELECT 1 FROM ferry_forum_threads WHERE topic_message_id IN (${tph}) LIMIT 1`).get(...topIds)) {
-    return { error: 'A topic linked to a Discord post cannot be moved into a thread' };
   }
   return { root, tops: topIds };
 }

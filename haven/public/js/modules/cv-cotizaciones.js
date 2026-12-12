@@ -1,7 +1,7 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// Las listas de sugerencias del cuadro de texto (menciones @, canales #, emojis :, comandos /, personas y Ferry, de
+// Las listas de sugerencias del cuadro de texto (menciones @, canales #, emojis :, comandos / y personas, de
 // Haven) se quedaban abiertas al mover el cursor sin escribir (con un clic, un toque o las flechas): Haven recordaba
 // donde estaba la @ y, al apretar Enter o Shift+Enter, "elegia" la sugerencia y reemplazaba todo el texto entre esa @ y
 // el cursor (se borraba medio mensaje). Arreglo, sin tocar Haven (va antes que sus teclas):
@@ -9,7 +9,7 @@
 //  - Mover el cursor sin escribir las cierra (se vuelven a abrir al escribir).
 //  - Enter o Tab solo eligen si lo que esta justo antes del cursor sigue siendo lo que se estaba buscando.
 cvTemprano('sugerencias', function () {
-  const LISTAS = ['mention-dropdown', 'channel-dropdown', 'emoji-dropdown', 'slash-dropdown', 'persona-dropdown', 'ferry-dropdown'];
+  const LISTAS = ['mention-dropdown', 'channel-dropdown', 'emoji-dropdown', 'slash-dropdown', 'persona-dropdown'];
   // lo que tiene que haber justo antes del cursor para que cada lista tenga sentido (las de Haven: app-autocomplete.js)
   const ANTES = { 'mention-dropdown': /@([^@\n]{0,30})$/, 'channel-dropdown': /#([^#\s]{0,40})$/, 'emoji-dropdown': /:([\w+-]{1,40})$/, 'slash-dropdown': /^\/\S*$/ };
   const abiertas = () => LISTAS.map((id) => document.getElementById(id)).filter((d) => d && d.style.display !== 'none');

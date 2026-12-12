@@ -273,12 +273,12 @@ _forumSendBlogParts(parentId, parts) {
 },
 
 // `bundled`: the text typed with the pictures was just sent and starts the post.
-async _forumFlushBlogImages(code, files, { bundled, personaPrefix, replyTo, ferryDiscordUserId }) {
+async _forumFlushBlogImages(code, files, { bundled, personaPrefix, replyTo }) {
   // Listening starts before anything is sent, so the post is never missed.
   const postId = this._forumNextOwnPost(code);
   let rest = files;
   if (!bundled) {
-    await this._uploadImage(files[0], code, false, personaPrefix, false, { replyTo, ferryDiscordUserId });
+    await this._uploadImage(files[0], code, false, personaPrefix, false, { replyTo });
     rest = files.slice(1);
   }
   const lines = [];

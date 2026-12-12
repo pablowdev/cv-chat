@@ -1,7 +1,7 @@
 // Sincroniza un servidor de Discord con Haven, solo en sentido Discord -> Haven.
 //
 //  - La primera vez importa todo el historial de todos los canales que el bot
-//    Ferry puede leer, con los hilos dentro de su canal (y las publicaciones de
+//    puede leer, con los hilos dentro de su canal (y las publicaciones de
 //    foro como temas del foro) y los canales privados ya marcados como privados.
 //  - Las siguientes veces trae solo los mensajes nuevos de cada canal e hilo.
 //
@@ -59,7 +59,7 @@ db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 60000');
 
 const tokenRow = db.prepare("SELECT value FROM server_settings WHERE key = 'ferry_bot_token'").get();
-if (!tokenRow || !tokenRow.value) { log('No hay token de Ferry configurado en Haven.'); process.exit(1); }
+if (!tokenRow || !tokenRow.value) { log('No hay token del bot de Discord configurado.'); process.exit(1); }
 const headers = { Authorization: `Bot ${tokenRow.value}`, 'User-Agent': 'DiscordBot (https://circulovicioso.club, 1.0) CVChat' };
 
 const adminName = process.env.ADMIN_USERNAME;
@@ -87,7 +87,7 @@ async function api(endpoint, attempt = 0) {
     if (attempt < 5) { await sleep(2000 * (attempt + 1)); return api(endpoint, attempt + 1); }
     throw err;
   }
-  if (res.status === 401) throw new Error('Discord rechazo el token del bot Ferry.');
+  if (res.status === 401) throw new Error('Discord rechazo el token del bot.');
   if (res.status === 429 && attempt < 8) {
     let wait = parseFloat(res.headers.get('retry-after') || '2');
     try { wait = (await res.json()).retry_after ?? wait; } catch { /* sin cuerpo */ }

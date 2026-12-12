@@ -51,8 +51,6 @@ const { ipBanRefusal } = require('../ipBanGuard');
 
 const { createActivity } = require('../activity');
 const createDmCalls = require('../dmCalls');
-const ferry = require('../ferry');
-const ferryReactions = require('../ferryReactions');
 
 const registerChannels   = require('./channels');
 const registerMessages   = require('./messages');
@@ -66,7 +64,6 @@ const registerRoles      = require('./roles');
 const registerAdmin      = require('./admin');
 const { createSettingEffects } = require('./settingEffects');
 const createRoleRefresh  = require('./roleRefresh');
-const registerFerry      = require('./ferry');
 const registerGroupE2E   = require('./groupE2E');
 const registerTags       = require('./tags');
 const registerChannelTypes = require('./channelTypes');
@@ -88,7 +85,6 @@ const registerForumPictureVotes = require('./forumPictureVotes');
 const registerBadges = require('./badges');
 const registerMoveToThread = require('./moveToThread');
 const registerChannelAddAll = require('./channelAddAll');
-const registerChannelMerge = require('./channelMerge');
 const registerMessageNsfw = require('./messageNsfw');
 const registerBlockedNames = require('./blockedNames');
 // CV Chat: la portada del foro y las direcciones del foro viejo (./foro.js)
@@ -1605,175 +1601,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     }
   }
 
-  // ══════════════════════════════════════════════════════
-  // Ferry: outbound relay to Discord
-  // ══════════════════════════════════════════════════════
-  // The pairings in ferry_links are the allowlist, not just a routing table.
-  // A Haven user can only reach Discord channels an admin explicitly paired
-  // with the channel they are standing in, so gaining `use_ferry` never means
-  // "post anywhere the bot can see".
-
-  function ferryLinksFor(channelId) {
-    try {
-      return db.prepare(`
-        SELECT id, channel_id, guild_id, guild_name, discord_channel_id, discord_channel_name,
-               direction, out_mode, webhook_id, webhook_token, discord_channel_type
-        FROM ferry_links
-        WHERE channel_id = ? AND is_active = 1 AND direction IN ('both', 'to_discord')
-      `).all(channelId);
-    } catch { return []; }
-  }
-
-  /**
-   * Wraps the pure resolver with this server's live settings and the pairings
-   * for one channel. Returns null when Ferry is off, so the prefix stays in the
-   * message body and the user can see their target did not take.
-   */
-  function parseFerryTarget(channelId, content, dmUserId) {
-    const cfg = ferry.getConfig();
-    if (!cfg.enabled) return null;
-    return ferry.resolveFerryTarget({
-      trigger: cfg.trigger,
-      links: ferryLinksFor(channelId),
-      content,
-      dmUserId,
-      allowDms: cfg.allowDms,
-    });
-  }
-
-  /**
-   * Only the sender's own uploads go to Discord (ferry.keepOwnUploads). The
-   * rest are taken out of what is sent, and the sender hears about it once
-   * per message rather than once per pairing it goes to.
-   */
-  function ownUploadsOnly(body, sender, notify) {
-    const own = ferry.keepOwnUploads(body, sender);
-    if (own.refused) {
-      notify(own.refused === 1
-        ? 'Only your own uploads go to Discord, so 1 file stayed in Haven'
-        : `Only your own uploads go to Discord, so ${own.refused} files stayed in Haven`);
-    }
-    return own.content;
-  }
-
-  /**
-   * Relays one just-sent Haven message onward. Fire and forget: a Discord
-   * outage must never fail or delay the Haven send that already succeeded,
-   * so failures land on the pairing's health row and in a toast to the
-   * author, never as a thrown error in the message path.
-   */
-  function ferryRelay({ channelId, user, body, target, personaUsername, personaAvatar, notify, topic = null, havenMessageId = null, replyTo = null }) {
-    const cfg = ferry.getConfig();
-    if (!cfg.enabled || !cfg.token) return;
-
-    const links = ferryLinksFor(channelId);
-    if (!links.length) return;
-
-    if (!user.isAdmin && !userHasPermission(user.id, 'use_ferry', channelId)) {
-      // Only complain when they actually aimed at Discord. Someone simply
-      // talking in a mirrored channel should not get a permission toast on
-      // every message.
-      if (target) notify("You don't have permission to send to Discord");
-      return;
-    }
-
-    // Personas are an admin decision: with them off, a relayed message always
-    // carries the author's real Haven name so a Discord server cannot be
-    // addressed by an untraceable alias.
-    const usePersona = cfg.allowPersonas && personaUsername;
-    const identity = {
-      username: usePersona ? personaUsername : user.displayName,
-      avatar: usePersona ? personaAvatar : (user.avatar || null),
-    };
-    const sender = { id: user.id, isAdmin: !!user.isAdmin };
-
-    if (target && target.dm) {
-      body = ownUploadsOnly(body, sender, notify);
-      if (!body.trim()) return;
-      // The recipient id comes from the client, so being offered in the
-      // autocomplete is not proof of anything. Confirm the person is actually
-      // in a guild this channel is paired with before sending.
-      const guildIds = [...new Set(links.map(l => l.guild_id))];
-      ferry.authorizeDmTarget(guildIds, target.discordUserId)
-        .then(allowed => {
-          if (!allowed) {
-            notify('That Discord user is not in a server this channel is linked to');
-            return null;
-          }
-          return ferry.sendDiscordDm(target.discordUserId, { fromName: identity.username, content: body, sender })
-            .then(() => notify('Sent to Discord'));
-        })
-        .catch(err => notify(err.message));
-      return;
-    }
-
-    // Mirror pairings carry everything. An explicitly addressed pairing is
-    // added on top, deduped so a message aimed at a mirror is not sent twice.
-    const destinations = links.filter(l => l.out_mode === 'all');
-    if (target && target.link && !destinations.some(l => l.id === target.link.id)) {
-      destinations.push(target.link);
-    }
-    if (!destinations.length) return;
-    body = ownUploadsOnly(body, sender, notify);
-    if (!body.trim()) return;
-
-    for (const link of destinations) {
-      // A topic in a Haven forum becomes a new post in a Discord forum. The
-      // send functions refuse a pairing of mismatched kinds and say so on it.
-      const send = topic
-        ? ferry.sendTopicToDiscord(link, { ...identity, content: body, sender, title: topic.title, tags: topic.tags, topicId: topic.id })
-        : ferry.sendToDiscord(link, { ...identity, content: body, sender, havenMessageId, replyTo });
-      Promise.resolve(send).catch(err => notify(`Discord relay failed: ${err.message}`));
-    }
-  }
-
-  /**
-   * A reaction on Haven changed on a message Ferry carried (src/ferryReactions.js).
-   * The bot can only react as itself, once per emoji, so it reacts while
-   * someone who may use Ferry in this channel has that emoji on the message,
-   * and stops when the last of them takes it off.
-   */
-  function ferryReactionChanged({ messageId, channelId, emoji, added }) {
-    const cfg = ferry.getConfig();
-    if (!cfg.enabled || !cfg.token || !ferryLinksFor(channelId).length) return;
-    try {
-      const adminRow = db.prepare('SELECT is_admin FROM users WHERE id = ?');
-      const mayUse = (uid) => !!adminRow.get(uid)?.is_admin || userHasPermission(uid, 'use_ferry', channelId);
-      const on = ferryReactions.botShouldReact(db, messageId, emoji, mayUse);
-      if (added && on) ferry.reactOnDiscord(messageId, emoji, true);
-      else if (!added && !on) ferry.reactOnDiscord(messageId, emoji, false);
-    } catch (err) {
-      console.warn('[ferry] reaction relay check failed:', err.message);
-    }
-  }
-
-  /**
-   * Relays one just-sent reply in a Haven forum topic into the Discord forum
-   * post that topic is linked to. Same rules as ferryRelay: Ferry on, the
-   * sender holds use_ferry, and only the channel's own pairings. A topic with
-   * no Discord post keeps its replies in Haven (see sendReplyToDiscord).
-   */
-  function ferryRelayReply({ channelId, parentId, user, body, notify }) {
-    const cfg = ferry.getConfig();
-    if (!cfg.enabled || !cfg.token) return;
-    const links = ferryLinksFor(channelId).filter(l => ferry.isForumType(l.discord_channel_type));
-    if (!links.length || !String(body || '').trim()) return;
-    const ch = db.prepare('SELECT is_forum FROM channels WHERE id = ?').get(channelId);
-    if (!ch || !ch.is_forum) return;
-    // Silent, like an untargeted message in a mirrored channel.
-    if (!user.isAdmin && !userHasPermission(user.id, 'use_ferry', channelId)) return;
-    const sender = { id: user.id, isAdmin: !!user.isAdmin };
-    body = ownUploadsOnly(body, sender, notify);
-    if (!body.trim()) return;
-
-    // Thread replies have no persona prefix, so the real name always goes.
-    const identity = { username: user.displayName, avatar: user.avatar || null };
-    for (const link of links) {
-      ferry.sendReplyToDiscord(link, { ...identity, content: body, sender, topicId: parentId })
-        .catch(err => notify(`Discord relay failed: ${err.message}`));
-    }
-  }
-
   function fireWebhookCallbacks(channelId, channelCode, message) {
     if (message && message.is_webhook) return;
     fireWebhookEvent(channelId, channelCode, 'message', {
@@ -2451,11 +2278,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       // Retroactive tag edits write to the DB and broadcast; infrequent by
       // nature, so a modest per-account cap is plenty. (#tagging phase 3)
       tagEdit: { max: 20, windowMs: 10000 },
-      // A Ferry member lookup is not a local query: each one fans out to up to
-      // five Discord REST calls. Discord bans tokens that generate a burst of
-      // 429s, so this is the cap that protects the bot, not the database. The
-      // composer debounces at 250ms, so typing cannot reach it.
-      ferrySearch: { max: 8, windowMs: 10000 },
       // Exempt from the general budget (they come in bursts during a call)
       // but each one is sent on to everyone in the call, so each socket gets
       // a ceiling of its own.
@@ -2834,8 +2656,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       broadcastStreamInfo, touchVoiceActivity, rotateChannelCode, rotatePrivateCodesAfterRemoval,
       // Push / webhooks
       sendPushNotifications, fireWebhookCallbacks, fireWebhookEvent, deliverBotInteraction, dmCalls,
-      // Ferry (Discord bridge)
-      ferry, ferryLinksFor, parseFerryTarget, ferryRelay, ferryRelayReply, ferryReactionChanged,
       // Slash commands
       processSlashCommand,
       // Music helpers
@@ -2884,7 +2704,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerRoles(socket, ctx);
     registerPermExceptions(socket, ctx);
     registerAdmin(socket, ctx);
-    registerFerry(socket, ctx);
     registerGroupE2E(socket, ctx);
     registerTags(socket, ctx);
     registerChannelTypes(socket, ctx);
@@ -2903,7 +2722,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerBadges(socket, ctx);
     registerMoveToThread(socket, ctx);
     registerChannelAddAll(socket, ctx);
-    registerChannelMerge(socket, ctx);
     registerMessageNsfw(socket, ctx);
     registerBlockedNames(socket, ctx);
     // CV Chat: el foro (./foro.js)

@@ -166,9 +166,4 @@ test('bot and webhook hardening', async t => {
   const invite = await fetch(`${base}/invite/nosuchcode`, { redirect: 'manual' });
   assert.equal(invite.status, 302);
   assert.equal(invite.headers.get('location'), '/app?invite=nosuchcode');
-
-  // The Discord emote cache answers members only.
-  assert.equal((await fetch(`${base}/api/ferry/emote/123456789012345678.png`)).status, 401);
-  const asMember = await fetch(`${base}/api/ferry/emote/123456789012345678.png`, { headers: { Authorization: `Bearer ${fixture.memberToken}` } });
-  assert.equal(asMember.status, 404, 'past the sign-in check; the bridge is off here');
 });

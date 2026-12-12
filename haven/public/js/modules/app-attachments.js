@@ -544,7 +544,7 @@ _makeSpoilerToggle(file, isPip = false) {
   return btn;
 },
 
-async _flushImageQueue(bundled = false, personaPrefix = '', replyTo = null, ferryDiscordUserId = null) {
+async _flushImageQueue(bundled = false, personaPrefix = '', replyTo = null) {
   if (!this._imageQueue || this._imageQueue.length === 0) return;
   // A DM that can't be encrypted asks first; backing out keeps the queue.
   if (!(await this._dmSendGate(this.currentChannel))) return;
@@ -554,7 +554,7 @@ async _flushImageQueue(bundled = false, personaPrefix = '', replyTo = null, ferr
   // In a blog forum, pictures sent together make one post (app-forum-blog.js).
   const code = this.currentChannel;
   if (this._forumBlogOn?.(code) && (bundled || files.length > 1)) {
-    await this._forumFlushBlogImages(code, files, { bundled, personaPrefix, replyTo, ferryDiscordUserId });
+    await this._forumFlushBlogImages(code, files, { bundled, personaPrefix, replyTo });
     return;
   }
   // When text and images are sent together, the text message carries the
@@ -563,7 +563,7 @@ async _flushImageQueue(bundled = false, personaPrefix = '', replyTo = null, ferr
   // one carries it, the rest follow without the banner.
   let reply = bundled ? null : replyTo;
   for (const file of files) {
-    await this._uploadImage(file, undefined, bundled, personaPrefix, false, { replyTo: reply, ferryDiscordUserId });
+    await this._uploadImage(file, undefined, bundled, personaPrefix, false, { replyTo: reply });
     reply = null;
     if (this._uploadsCancelled) break;   // × on the progress bar stops the batch
   }
@@ -599,13 +599,13 @@ _clearFileQueue() {
   this._renderImageQueue();
 },
 
-async _flushFileQueue(prefix = '', ferryDiscordUserId = null) {
+async _flushFileQueue() {
   if (!this._fileQueue || this._fileQueue.length === 0) return;
   if (!(await this._dmSendGate(this.currentChannel))) return;
   const files = [...this._fileQueue];
   this._clearFileQueue();
   for (const file of files) {
-    this._uploadGeneralFile(file, undefined, { prefix, ferryDiscordUserId });
+    this._uploadGeneralFile(file);
   }
 },
 

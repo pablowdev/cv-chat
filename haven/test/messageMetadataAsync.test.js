@@ -100,7 +100,6 @@ sockets.on('connection', socket => {
     ...permissions,
     automod: { newAccountWaitMinutes: () => 0 },
     floodCheck: () => false, touchVoiceActivity: () => {}, enforceAutomod: () => false,
-    parseFerryTarget: () => null, ferryRelay: () => {}, ferryRelayReply: () => {},
     sendPushNotifications: () => {}, fireWebhookCallbacks: () => {},
     processSlashCommand: (command, arg) => command === 'me' ? { content: '*alice ' + arg + '*' } : null,
   };

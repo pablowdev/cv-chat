@@ -259,7 +259,6 @@ test('live channel rotation invokes voice recovery with the old code', () => {
   const calls = [];
   const app = Object.assign({
     socket: { on: (event, handler) => handlers.set(event, handler), emit() {} },
-    _setupFerrySocket() {},
     user: { id: 7 },
     channels: [{ id: 1, code: '11111111', name: 'Voice' }],
     currentChannel: null,
