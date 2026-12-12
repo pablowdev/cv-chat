@@ -4168,6 +4168,30 @@ html body .puente-foro-fila { margin-top: 0.5rem; }
 html body .puente-foro-fila[hidden] { display: none; }
 html body .puente-foro-fila .puente-guia-punto { background: var(--cv-fondo-ee2d6f); }
 html body .puente-foro-fila.puente-guia-nuevo .puente-guia-sub { color: var(--cv-texto-dbdee1); }
+/* La Guía del club, un boton chico en la cabecera de la columna, al lado de "N miembros" (cv-club.js; el dueño, 12/12/2026,
+   eligio la opcion A de las fotos en lugar de la fila entera arriba de los canales). Va suelto contra la columna
+   (aside.sidebar, la que tiene posicion), para no cambiar como se arma la cabecera: su "top" sigue al renglon de los
+   miembros (celular: 1rem + la marca de 36 px + 12 px; PC: 7 px + la marca de 24 px + el renglon de 24 px). Si cambia la
+   cabecera, hay que mover el "top". Con algo nuevo en la bienvenida, las CV Coins o las reglas, el punto rosa */
+html body #puente-guia-btn { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 0.375rem; margin: 0; border: 0; border-radius: 999px; background: var(--cv-fondo-2b2d31); color: var(--cv-texto-dbdee1); font-family: inherit; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html body #puente-guia-btn:hover { background: var(--cv-fondo-35373c); color: var(--cv-texto-f2f3f5); }
+html body #puente-guia-btn:active { opacity: 0.7; }
+html body #puente-guia-btn[hidden], html body [data-haven-region="navigation-sidebar"].puente-ver-dms #puente-guia-btn, html body.cv-foro-seccion #puente-guia-btn { display: none !important; }
+html body #puente-guia-btn .puente-guia-icono { font-size: 1em; line-height: 1; }
+html body #puente-guia-btn .puente-guia-punto { width: 0.4375rem; height: 0.4375rem; background: var(--cv-fondo-ee2d6f); }
+html body #puente-guia-btn.puente-guia-nuevo { color: var(--cv-texto-fbfbfb); }
+html body #puente-guia-btn.puente-guia-nuevo .puente-guia-punto { display: block; }
+@media (max-width: 768px) {
+  html body #puente-guia-btn { top: calc(env(safe-area-inset-top, 0px) + 57px); right: 14px; height: 30px; padding: 0 12px 0 10px; font-size: 13.5px; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 7.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 769px) {
+  html body #puente-guia-btn { top: 35px; right: 16px; height: 20px; gap: 0.25rem; padding: 0 9px 0 7px; font-size: 12px; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 7.25rem); }
+}
+/* (sin la fila de la Guía, lo primero de arriba de los canales va sin espacio extra arriba) */
+html body .puente-club-arriba > .puente-club-tarjeta { margin-top: 0; }
+html body .puente-club-arriba > .puente-club-tarjeta[hidden] + .puente-foro-fila { margin-top: 0; }
 html body .puente-club-cab { display: flex; align-items: center; gap: 0.5rem; }
 html body .puente-club-titulo { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--cv-texto-949ba4); }
 html body .puente-club-n { display: inline-flex; flex: none; align-items: center; gap: 0.3125rem; margin-left: 0.5rem; font-size: 0.8125rem; color: var(--cv-texto-b5bac1); white-space: nowrap; }

@@ -1,12 +1,14 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// Arriba de la lista de canales: la "Guía del club" y la tarjeta "Ahora en el club" (club.js).
+// Arriba de la lista de canales: la tarjeta "Ahora en el club" (club.js) y CV Foro; la "Guía del club" es un boton chico
+// en la cabecera, al lado de "N miembros" (el dueño, 12/12/2026, eligio la opcion A de las fotos: la fila entera ocupaba
+// mucho para algo que casi no se vuelve a abrir).
 //  - #bienvenida y #das-deglas salen de la lista: sus mensajes se ven en la Guía, los mismos (con sus
 //    reacciones, que se pueden tocar como en el chat; el enlace al mensaje de las reglas con su
 //    tarjeta, que lleva al original). Los canales siguen existiendo: para cambiar la bienvenida o las
 //    reglas se edita el mensaje ahi (los administradores tienen el atajo en la Guía). Si hay algo
-//    nuevo en esos canales, la fila de la Guía lo marca con un puntito.
+//    nuevo en esos canales, el boton de la Guía lo marca con un puntito.
 //  - La Guía se abre sola la primera vez que alguien entra a CV Chat en ese dispositivo.
 //  - La categoria "SERVER STATS" (canales que solo mostraban un numero en el nombre) sale de la lista:
 //    la tarjeta muestra quienes estan conectados y alguna mesa esperando rival; tocandola se abre
@@ -58,17 +60,26 @@ cvTemprano('club', function () {
     if (!guia().length && !datos) return;
     if (!arriba) armarArriba();
     if (list.firstElementChild !== arriba) list.insertBefore(arriba, list.firstChild);
+    ponerGuia();
     // Algo nuevo en la bienvenida o las reglas: el puntito
     const nuevo = guia().some(g => (app.unreadCounts && app.unreadCounts[g.code]) > 0);
     fila.classList.toggle('puente-guia-nuevo', nuevo);
     fila.hidden = !guia().length;
   }
 
+  // El boton de la Guía va en la cabecera de la columna, justo despues de "N miembros" (#puente-server-info: lo pone
+  // cv-menu-celu.js cuando sabe cuantos son, y cv-gente.js lo cambia por un boton en el mismo lugar). Hasta que esta,
+  // espera (lo vuelve a probar el observador de la cabecera)
+  function ponerGuia() {
+    const info = document.getElementById('puente-server-info');
+    if (fila && info && info.nextElementSibling !== fila) info.after(fila);
+  }
+
   function armarArriba() {
     arriba = el('div', 'puente-club-arriba');
-    fila = el('button', 'puente-guia-fila');
-    fila.type = 'button';
-    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-sub', 'bienvenida, CV Coins y reglas'), el('span', 'puente-guia-punto'));
+    fila = el('button', 'puente-guia-btn');
+    fila.id = 'puente-guia-btn'; fila.type = 'button'; fila.title = 'Guía del club: bienvenida, CV Coins y reglas';
+    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-punto'));
     fila.addEventListener('click', abrirGuia);
     tarjeta = el('div', 'puente-club-tarjeta');
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
@@ -81,7 +92,7 @@ cvTemprano('club', function () {
     foroFila.type = 'button'; foroFila.hidden = true;
     foroFila.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
     foroFila.addEventListener('click', () => { if (window.puenteForo) window.puenteForo.abrir(); });
-    arriba.append(fila, tarjeta, foroFila);
+    arriba.append(tarjeta, foroFila);
     pedirForo();
     setInterval(() => { if (document.visibilityState === 'visible') pedirForo(); }, 120e3);
     document.addEventListener('cv-foro-visto', pintarForo);
@@ -551,6 +562,9 @@ cvTemprano('club', function () {
     const list = document.getElementById('channel-list');
     let pend = false;
     new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pintar(); }); } }).observe(list, { childList: true });
+    // (el boton de la Guía, cuando aparece "N miembros" en la cabecera, si llega despues que la lista)
+    const cab = document.querySelector('[data-haven-region="navigation-sidebar"] .sidebar-header');
+    if (cab) new MutationObserver(() => { if (fila && !fila.isConnected) ponerGuia(); }).observe(cab, { childList: true });
     // Los numeritos de sin leer cambian sin redibujar la lista
     // (momento '_updateBadge:listo', cv-base.js)
     cvAl('_updateBadge:listo', function () { try { if (fila) fila.classList.toggle('puente-guia-nuevo', guia().some(g => (this.unreadCounts && this.unreadCounts[g.code]) > 0)); } catch { /* sigue */ } });
