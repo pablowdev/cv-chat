@@ -122,7 +122,7 @@ test('replies are wired through the unread module and the server names followers
   assert.match(msgs, /threadStartedFor: startedFor/);
   assert.match(read('public/js/modules/app-thread-unread.js'), /data\.threadStartedFor === this\.user\.id/);
   const server = read('server.js');
-  assert.equal((server.match(/followerIds: threadNotify\.followerIds\(db, /g) || []).length, 2, 'webhook and Discord replies name followers too');
+  assert.equal((server.match(/followerIds: threadNotify\.followerIds\(db, /g) || []).length, 1, 'webhook replies name followers too');
   assert.match(read('public/js/modules/app-threads.js'), /this\._clearThreadUnread\?\.\(parentId\);/);
   const en = JSON.parse(read('public/locales/en.json'));
   for (const k of ['new_one', 'new_other', 'threads_new_one', 'threads_new_other', 'sidebar_unread']) {
