@@ -37,7 +37,7 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv271412';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
@@ -49,7 +49,7 @@ import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.1193162
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
 import UnthreadMethods from './modules/app-unthread.js?v=4.29.40';
-import UserMethods     from './modules/app-users.js?v=4.31.1.183978321';
+import UserMethods     from './modules/app-users.js?v=4.31.1.183978321.8028733';
 import BirthdayMethods from './modules/app-birthdays.js?v=4.23.11';
 import VoiceMethods    from './modules/app-voice.js?v=4.29.83.67035502';
 import ScreenWebcamMethods from './modules/app-screen-webcam.js?v=4.29.90';
@@ -62,13 +62,13 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv550107';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454.172483100';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454.21218332';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19.28116592';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
 import StatusMethods from './modules/app-status.js?v=4.29.2';
-import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084';
-import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451';
+import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084.246062826';
+import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451.75059907';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
 import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
@@ -78,7 +78,7 @@ import ForumVoteMethods from './modules/app-forum-votes.js?v=4.24.3';
 import ForumPictureVoteMethods from './modules/app-forum-picture-votes.js?v=4.24.3';
 import RoleToolMethods from './modules/app-role-tools.js?v=4.29.102.168923203';
 import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29.66';
-import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479';
+import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479.184662323';
 import CallMethods from './modules/app-calls.js?v=4.22.24.126859880';
 import ScalingMethods from './modules/app-scaling.js?v=4.14.3';
 import GroupMethods from './modules/app-groups.js?v=4.27.52-cva66540';
@@ -131,7 +131,7 @@ import './modules/cv-juegos.js?v=cvacba3e';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cvab10c6';
+import './modules/cv-configuracion.js?v=cv250cb5';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -155,11 +155,10 @@ import PermDraftMethods from './modules/app-perm-draft.js?v=4.26.1';
 import ThreadScrollMethods from './modules/app-thread-scroll.js?v=4.24.26-cv70106b';
 import ChannelCategoryMethods from './modules/app-channel-categories.js?v=4.22.2';
 import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js?v=4.22.23';
-import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -292,7 +291,7 @@ class HavenApp {
     this._hasAnyAdminSettingsAccess = () => this.user.isAdmin || !!this.user.botCreator || [
       'manage_emojis', 'manage_stickers', 'manage_soundboard', 'manage_roles',
       'manage_server', 'manage_webhooks', 'manage_bots', 'view_audit_log', 'invite_users',
-      'ban_user', 'kick_user', 'view_all_members', 'manage_badges'
+      'ban_user', 'kick_user', 'view_all_members'
     ].some(p => this._hasPerm(p));
     // Global-only variant: excludes permissions granted via a channel-scoped
     // role assignment, for gating UI that always performs a server-wide
@@ -526,7 +525,6 @@ class HavenApp {
     this._setupBotComponents();
     this._setupBotAccounts();
     this._setupModCases();
-    this._setupBadges();
     this._setupServerMute();
     this._setupForumUnread();
     // CV Chat: el foro (cv-foro.js)
@@ -757,7 +755,6 @@ Object.assign(HavenApp.prototype,
   UnthreadMethods,
   ChannelCategoryMethods,
   ChannelPersonalOrderMethods,
-  BadgeMethods,
   SilentMethods,
   ReplyPingMethods,
   SettingsPageMethods,

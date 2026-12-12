@@ -12,7 +12,7 @@ const SETTINGS_PAGES = {
   ],
   admin: [
     ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-custom-tos', 'section-presence']],
-    ['people', '👥', 'settings.pages.people', 'People & roles', ['section-members', 'section-roles', 'section-badges', 'section-guests', 'section-whitelist', 'section-invite']],
+    ['people', '👥', 'settings.pages.people', 'People & roles', ['section-members', 'section-roles', 'section-guests', 'section-whitelist', 'section-invite']],
     ['safety', '🛡️', 'settings.pages.safety', 'Safety', ['section-moderation', 'section-automod', 'section-security', 'section-audit-log']],
     ['content', '😎', 'settings.pages.content', 'Content', ['section-emojis', 'section-stickers', 'section-gifs', 'section-sounds-admin', 'section-tags-admin', 'section-uploads', 'section-cleanup']],
     ['network', '📡', 'settings.pages.network', 'Network & scale', ['section-connectivity', 'section-large-server']],

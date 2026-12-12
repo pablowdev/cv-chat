@@ -502,7 +502,6 @@ _syncSettingsNav() {
     'section-gifs':         ['manage_server'],
     'section-sounds-admin': ['manage_soundboard'],
     'section-roles':        ['manage_roles'],
-    'section-badges':       ['manage_badges'],
     'section-audit-log':    ['view_audit_log']
   };
   

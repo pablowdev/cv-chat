@@ -34,10 +34,10 @@ cvTemprano('configuracion', function () {
     'section-guests', 'section-whitelist',
     'section-large-server', 'section-sounds-admin', 'section-bots', 'section-tags-admin',
     // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
-    // probado), la voz (apagada en todos los canales), sus insignias (CV Chat tiene sus medallas), sus codigos
+    // probado), la voz (apagada en todos los canales), sus codigos
     // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor
     // de diseño (choca con el de CV Chat)
-    'section-connectivity', 'section-badges', 'section-invite', 'section-cleanup',
+    'section-connectivity', 'section-invite', 'section-cleanup',
     // Nuevas en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada) y las cuentas de bots. (Sus
     // "Novedades" ya no estan: se sacaron del chat el 4/12/2026)
     'section-call-settings', 'section-bot-accounts'];

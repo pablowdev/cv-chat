@@ -7,7 +7,6 @@ const { generateConnectToken } = require('../auth');
 const { setEnvValue, clearEnvValue, isWritableKey } = require('../envStore');
 const { saveFcmToken } = require('../fcm');
 const { validHighScore, isKnownGame } = require('../highScores');
-const { badgesForProfile } = require('../badges');
 const { MEDIA_GROUP_LAYOUTS } = require('../mediaGroup');
 const { cleanEmojiFavorites } = require('../builtinEmojis');
 const { nameRefusal } = require('../blockedNames');
@@ -305,20 +304,9 @@ module.exports = function register(socket, ctx) {
       }
       const card = profile.profileCard(row, socket.user.id, isOnline);
 
-      // Badges (#5632) are worked out here, when a card opens, and nowhere
-      // else, so member lists never pay for them. A card without its badges
-      // still beats no card.
-      let badges = [];
-      try {
-        badges = badgesForProfile(db, row.id, socket.user.id);
-      } catch (err) {
-        console.warn('[badges] profile badges failed:', err.message);
-      }
-
       socket.emit('user-profile', {
         ...card,
         roles: profile.visibleProfileRoles(roles, seesHidden),
-        badges,
         // Profile card shows game AND music on separate lines; the sidebar
         // collapses to one. Both read the same privacy-filtered object.
         activity: card.online && ctx.state?.activity

@@ -14,7 +14,6 @@ const { migrateForumVotes } = require('./forumVotes');
 const { migrateForumBlog } = require('./forumBlog');
 const { migrateMessageNsfw } = require('./messageNsfw');
 const { convertPermissionThresholds } = require('./permissionThresholds');
-const { migrateBadges } = require('./badges');
 const { installGuard: installProtectedGuard } = require('./protectedMessages');
 
 let db;
@@ -1633,8 +1632,6 @@ function initDatabase() {
   // mas desde el 4/12/2026: los mensajes de Discord de CV Chat tienen dueño a proposito, y una base restaurada sin la
   // marca import_authors_cleared los habria dejado sin dueño)
   forumUnread.ensureTable(db);
-  // Profile badges (#5632); needs forum_votes, made above.
-  migrateBadges(db);
 
   // ── Rich presence: linked external accounts ─────────────
   // One row per (user, provider). access_token / refresh_token are stored
