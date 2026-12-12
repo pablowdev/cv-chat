@@ -63,8 +63,8 @@ const TMP_MARK = '.privacy-tmp';
 const MAX_RETRIES = 3;
 
 const MESSAGES = {
-  PRIVACY_GPS_REMAINS: 'Your file contains GPS data that Haven failed to remove. Please try again or remove the GPS data manually',
-  PRIVACY_FAILED: "Haven couldn't process this file. Please try again or upload a different file.",
+  PRIVACY_GPS_REMAINS: 'Tu archivo tiene datos de ubicación (GPS) que no se pudieron sacar. Probá de nuevo o sacale la ubicación antes de subirlo.',
+  PRIVACY_FAILED: 'No se pudo procesar este archivo. Probá de nuevo o subí otro.',
 };
 
 class PrivacyError extends Error {

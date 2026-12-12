@@ -318,7 +318,7 @@ async function tweetPreview(req, res, target, pedida) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const r = await fetch(`https://api.fxtwitter.com/${m[1]}/status/${m[2]}`, {
-        signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; HavenBot/2.1; +https://github.com/ancsemi/Haven)' } });
+        signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CVChatBot/1.0; +https://circulovicioso.club)' } });
       const tw = r.ok ? (await r.json())?.tweet : null;
       if (tw) {
         const a = tw.author || {};

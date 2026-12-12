@@ -33,7 +33,7 @@ module.exports = function registerBackup(deps) {
     const has = (s) => include.includes(s);
     const mode = (has('messages') && has('files')) ? 'full' : 'partial';
     const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const filename = `haven-backup-${mode === 'full' ? 'full' : include.join('-')}-${ts}.zip`;
+    const filename = `cv-chat-respaldo-${mode === 'full' ? 'full' : include.join('-')}-${ts}.zip`;
     return { include, has, mode, filename };
   }
 
@@ -88,7 +88,7 @@ module.exports = function registerBackup(deps) {
         archive.pipe(destStream);
 
         const manifest = {
-          app: 'haven',
+          app: 'cv-chat',
           version: require('../../package.json').version,
           exportedAt: new Date().toISOString(),
           mode,
@@ -399,7 +399,7 @@ module.exports = function registerBackup(deps) {
       cleanupTmp();
       res.json({
         ok: true,
-        message: 'Backup staged. Server will restart in ~2 seconds to apply. If the server does not come back up, your hosting setup may not auto-restart; start Haven manually.',
+        message: 'Copia lista: el chat se reinicia en unos 2 segundos para aplicarla. Si no vuelve, hay que reiniciarlo a mano.',
         scheduled: true,
       });
 

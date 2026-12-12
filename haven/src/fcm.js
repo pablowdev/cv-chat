@@ -28,7 +28,7 @@ let adminEnabled = true;
 let hideContent = false;
 // CV Chat: el que arma los avisos antes de mandarlos (setFcmPreparar; tools/puente/avisos-app.js)
 let preparar = null;
-const SEALED_TITLE = 'Haven';
+const SEALED_TITLE = 'CV Chat';
 const SEALED_BODY = 'New message';
 const SEAL_PAD_BYTES = 512;
 const SEAL_MAX_CHARS = 3072;

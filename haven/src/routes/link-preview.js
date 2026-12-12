@@ -264,7 +264,7 @@ module.exports = function registerLinkPreview(deps) {
 
     // Use a real browser UA: many sites (Twitter/X, Instagram, etc.) serve
     // JS-only pages to unknown bots, omitting the OG meta tags we need.
-    const PREVIEW_UA = 'Mozilla/5.0 (compatible; HavenBot/2.1; +https://github.com/ancsemi/Haven)';
+    const PREVIEW_UA = 'Mozilla/5.0 (compatible; CVChatBot/1.0; +https://circulovicioso.club)';
 
     try {
       let data = null;

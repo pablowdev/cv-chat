@@ -10,10 +10,10 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: 'Haven', body: event.data.text() };
+    payload = { title: 'CV Chat', body: event.data.text() };
   }
 
-  const title = payload.title || 'Haven';
+  const title = payload.title || 'CV Chat';
   const options = {
     body: payload.body || '',
     icon: payload.icon || '/icon-192.svg',

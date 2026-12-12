@@ -4,7 +4,7 @@
 // fail explicitly instead of running synchronous SQLite handlers on promises.
 const { getDb } = require('../../database');
 const { verifyTokenAsync } = require('../../auth');
-const publicGets = new Set(['/api/health','/api/version','/api/public-config','/api/themes','/api/plugins','/api/donors','/api/games','/api/media-proxy','/api/auth/registration-info','/api/auth/guest-info']);
+const publicGets = new Set(['/api/health','/api/version','/api/public-config','/api/themes','/api/plugins','/api/games','/api/media-proxy','/api/auth/registration-info','/api/auth/guest-info']);
 const authPosts = new Set(['/api/auth/register','/api/auth/login']);
 const protectedGets = new Set(['/api/auth/validate','/api/auth/totp/status','/api/auth/recovery-codes/status','/api/auth/user-servers',
   '/api/sounds','/api/emojis','/api/stickers','/api/standard-emojis','/api/user-sound-prefs','/api/user/channel-prefs',

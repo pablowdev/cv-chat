@@ -1,4 +1,4 @@
-// Reads a Haven backup zip into a staged database file and uploads folder.
+// Reads a CV Chat backup zip (also the older ones) into a staged database file and uploads folder.
 // Used by the restore route and by the installer's restore option.
 
 const fs = require('fs');
@@ -48,7 +48,8 @@ function extractFullBackup(zipPath, stagedDb, stagedUploads, onProgress) {
           let manifest;
           try { manifest = JSON.parse((await readEntryBuffer(zipfile, manifestEntry)).toString('utf8')); }
           catch { throw bad('Invalid backup: corrupt manifest.json'); }
-          if (manifest.app !== 'haven') throw bad('Not a Haven backup file');
+          // (las copias de antes del 12/12/2026 dicen app 'haven'; las de ahora, 'cv-chat')
+          if (manifest.app !== 'cv-chat' && manifest.app !== 'haven') throw bad('No es una copia de CV Chat');
           // A backup made with Messages ticked carries the whole database and
           // can be restored whether or not Uploaded files was ticked too: the
           // database is swapped in, and the uploads folder is only replaced

@@ -6,8 +6,7 @@
 // as a link. A full http(s) link is checked wherever it sits, code or not, and
 // outside chat messages (profiles, topics, titles) nothing changes.
 //
-// Also: haven-app.com is on the starter allowlist, and existing servers get it
-// once without overriding an admin's own entry for it.
+// Also: the starter allowlist no longer adds the original project's site (CV Chat, 12/12/2026).
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -20,7 +19,7 @@ const rules = require('../public/js/automod-rules.js');
 
 const POLICY = {
   mode: 'allowlist',
-  allow: ['github.com', 'haven-app.com'].map(domain => ({ domain, includeSubdomains: true })),
+  allow: ['github.com', 'circulovicioso.club'].map(domain => ({ domain, includeSubdomains: true })),
   deny: [],
   blockIpUrls: true,
   blockPunycode: true,
@@ -42,9 +41,9 @@ test('a full link is still checked inside code', () => {
 });
 
 test('outside code nothing changes', () => {
-  assert.equal(blocked('grab it from ghcr.io/ancsemi/haven', chat).host, 'ghcr.io');
+  assert.equal(blocked('grab it from ghcr.io/owner/image', chat).host, 'ghcr.io');
   assert.equal(blocked('https://evil.example.com', chat).host, 'evil.example.com');
-  assert.equal(blocked('see haven-app.com/guide', chat), null);
+  assert.equal(blocked('see circulovicioso.club/guia', chat), null);
 });
 
 test('text that is not a chat message is checked in full, backticks or not', () => {
@@ -62,23 +61,9 @@ function run(dataDir, js) {
 const INIT = "require('./src/database').initDatabase();";
 const ROW = "const db=require('./src/database').getDb();const r=db.prepare(\"SELECT mode FROM automod_domains WHERE domain='haven-app.com'\").get();console.log(r?r.mode:'none');";
 
-test('haven-app.com is allowed once, and an admin entry for it is respected', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'haven-allow-'));
+test('the starter allowlist does not add the original project site', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-allow-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-  // A new server has it.
-  assert.equal(run(dir, INIT + ROW), 'allow');
-
-  // A server seeded before it existed gets it on the next start.
-  run(dir, INIT + "const db=require('./src/database').getDb();db.prepare(\"DELETE FROM automod_domains WHERE domain='haven-app.com'\").run();db.prepare(\"DELETE FROM server_settings WHERE key='automod_haven_site_v4170'\").run();");
-  assert.equal(run(dir, INIT + ROW), 'allow');
-
-  // An admin who blocked it keeps the block.
-  run(dir, INIT + "const db=require('./src/database').getDb();db.prepare(\"UPDATE automod_domains SET mode='deny' WHERE domain='haven-app.com'\").run();db.prepare(\"DELETE FROM server_settings WHERE key='automod_haven_site_v4170'\").run();");
-  assert.equal(run(dir, INIT + ROW), 'deny');
-
-  // An admin who removed it after the addition does not see it come back.
-  run(dir, INIT + "const db=require('./src/database').getDb();db.prepare(\"DELETE FROM automod_domains WHERE domain='haven-app.com'\").run();");
   assert.equal(run(dir, INIT + ROW), 'none');
 });
 

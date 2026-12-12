@@ -1141,26 +1141,6 @@ app.get('/games/flappy', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'games', 'flappy.html'));
 });
 
-// ── Donors / sponsors list (loaded from donors.json) ──
-app.get('/api/donors', (req, res) => {
-  try {
-    const donorsPath = path.join(__dirname, 'donors.json');
-    const data = JSON.parse(fs.readFileSync(donorsPath, 'utf-8'));
-    // Check for magnitude-sorted order file (gitignored, optional)
-    const orderPath = path.join(__dirname, 'donor-order.json');
-    if (fs.existsSync(orderPath)) {
-      try {
-        const ordered = JSON.parse(fs.readFileSync(orderPath, 'utf-8'));
-        data.featuredSponsors = ordered.sponsors || [];
-        data.featuredDonors = ordered.donors || [];
-      } catch { /* optional ordering file; the plain donors list still shows */ }
-    }
-    res.json(data);
-  } catch {
-    res.json({ sponsors: [], donors: [] });
-  }
-});
-
 require('./src/routes/health')({ app });
 
 // ── Version endpoint (for update checker, authenticated users only) ──

@@ -770,7 +770,7 @@ function setupSocketHandlers(io, db, opts = {}) {
     if (!ua || typeof ua !== 'string') return 'Unknown device';
     // The desktop app's user agent also names Chrome, so it is checked first.
     const browser =
-      /Haven|Electron/i.test(ua)                ? 'Haven Desktop'
+      /Electron/i.test(ua)                      ? 'App de CV Chat'
       : /\bEdg\//.test(ua)                      ? 'Edge'
       : /\bOPR\/|\bOpera\b/.test(ua)            ? 'Opera'
       : /\bFirefox\//.test(ua)                  ? 'Firefox'

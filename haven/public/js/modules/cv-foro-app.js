@@ -585,10 +585,10 @@ cvTemprano('mas-mensajes-directos', function () {
 });
 
 // Arriba de cada canal y mensaje directo, sin la fila de iconos de Haven (mensajes fijados, archivos, hilos,
-// cifrado, codigo del canal, mover mensajes) ni el aviso de "actualizacion disponible" de Haven (el puntito azul)
+// cifrado, codigo del canal, mover mensajes)
 cvTemprano('sin-iconos-arriba', function () {
   const st = document.createElement('style');
-  st.textContent = '#header-actions-box,#update-banner{display:none!important}';
+  st.textContent = '#header-actions-box{display:none!important}';
   document.head.appendChild(st);
 });
 

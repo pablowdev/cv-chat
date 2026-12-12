@@ -321,7 +321,6 @@ _setupModalExpand() {
       // header close button); they're not regular modals (#5352)
       if (modal.classList.contains('android-beta-promo') ||
           modal.classList.contains('desktop-promo') ||
-          modal.classList.contains('donors-modal-box') ||
           modal.classList.contains('media-gallery-modal')) return;
       // Idempotent: skip already-injected
       if (modal.dataset.modalControlsInjected === '1') return;
@@ -603,7 +602,7 @@ _suggestedImageFilename(src, blob) {
   name = String(name || '').replace(/[<>:"|?*\\]/g, '');
   if (!name || name === 'media-proxy' || name === 'proxy' || name.length > 80 || !/\.[a-z0-9]{2,5}$/i.test(name)) {
     const ext = ((blob?.type || 'image/png').split('/')[1] || 'png').replace('jpeg', 'jpg');
-    name = `haven-image.${ext}`;
+    name = `cv-chat-imagen.${ext}`;
   } else if (/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(blob?.type || '')) {
     // The name follows the bytes: a fallback copy is a PNG whatever the
     // picture was called, and a .gif name on PNG bytes opens as a broken file.

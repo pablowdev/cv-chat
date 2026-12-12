@@ -104,8 +104,6 @@ _initRoleManagement() {
   // Initialize centralized role assignment 3-pane modal
   this._initRoleAssignCenter();
 
-  // Donors "thank you" modal
-  this._initDonorsModal();
 },
 
 _loadRoles(cb) {

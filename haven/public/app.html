@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
-  <title>Haven</title>
+  <title>CV Chat</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDMgOTMsMjggOTMsNzIgNTAsOTcgNyw3MiA3LDI4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2YjRmZGIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjx0ZXh0IHg9IjUwIiB5PSI2MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSIzOCIgZmlsbD0iIzZiNGZkYiIgb3BhY2l0eT0iMC45NSI+SDwvdGV4dD48L3N2Zz4=">
   <link rel="stylesheet" href="/css/style.css?v=4.31.7441">
   <!-- CV Chat: la letra del aspecto del chat, pedida de entrada (el aspecto, css/cv-chat.css, va al principio del body) -->
@@ -25,7 +25,7 @@
 <body data-haven-page="app">
   <!-- CV Chat: el aspecto del chat. Va aca (y no en el head) para quedar despues de todos los estilos del head, tambien
        los que las partes del chat agregan al arrancar, como cuando era un tema de Haven -->
-  <link rel="stylesheet" href="/css/cv-chat.css?v=1.153930449.204437939.211253960.219745952.796511440.306188177.1593078.634805442.384643662.735105769.805520282.442230102.37149578.794344178.227603972.42822913.899015517.415097256.193991999.872317227.89805202.276032430.911236964.698028042.137306676.773729553.232125487.175678435.67421019.142379898.153295671.116143258.70643945.93511342.193861514.2212.200014987">
+  <link rel="stylesheet" href="/css/cv-chat.css?v=1.153930449.204437939.211253960.219745952.796511440.306188177.1593078.634805442.384643662.735105769.805520282.442230102.37149578.794344178.227603972.42822913.899015517.415097256.193991999.872317227.89805202.276032430.911236964.698028042.137306676.773729553.232125487.175678435.67421019.142379898.153295671.116143258.70643945.93511342.193861514.2212.200014987.230028010">
   <!-- (y los temas de CV Chat, solo colores: css/cv-temas.css) -->
   <link rel="stylesheet" href="/css/cv-temas.css?v=1">
   <!-- CV Chat: la barra de CV, la misma de todo el club (tools/puente/web/barra.js): arriba en la compu, abajo en el celular -->
@@ -204,7 +204,6 @@
             <button class="sidebar-bottom-btn" id="sidebar-members-btn" data-i18n-title="modals.all_members.title" title="All Members" style="display:none">👥</button>
             <button id="mobile-settings-btn" class="sidebar-bottom-btn mobile-settings-btn" data-i18n-title="settings.title" title="Settings">⚙️</button>
             <span style="flex:1"></span>
-            <button id="donors-btn" class="sidebar-bottom-btn donate-btn">❤️</button>
             <button id="voice-mute-btn" class="sidebar-bottom-btn voice-header-btn" data-i18n-title="voice.mute" title="Mute" style="display:none">🎙️</button>
             <button id="voice-deafen-btn" class="sidebar-bottom-btn voice-header-btn" data-i18n-title="voice.deafen" title="Deafen" style="display:none">🔊</button>
           </div>
@@ -299,11 +298,6 @@
               </div>
             </div>
           </div>
-          <!-- Update available banner -->
-          <a id="update-banner" class="update-banner" href="#" style="display:none" target="_blank" rel="noopener">
-            <span class="update-pulse"></span>
-            <span class="update-text" data-i18n="header.update_available">Update Available</span>
-          </a>
           <!-- Low disk warning (admins only, #5505) -->
           <span id="disk-low-banner" class="disk-low-banner" style="display:none" role="status">
             <span class="disk-low-dot"></span>
@@ -356,7 +350,7 @@
         <div id="no-channel-msg" class="welcome-screen" data-haven-region="welcome">
           <div class="welcome-content">
             <div class="welcome-icon">⬡</div>
-            <h2 data-i18n="welcome.title">Welcome to Haven</h2>
+            <h2 data-i18n="welcome.title">Welcome to CV Chat</h2>
             <p data-i18n="welcome.subtitle">Join a channel with a code from your friends,<br>
                or create one if you're the admin.</p>
           </div>
@@ -899,7 +893,7 @@
     <div class="modal modal-wizard">
       <div class="wizard-header">
         <span class="wizard-hex">⬡</span>
-        <h2 data-i18n="modals.wizard.title">Welcome to Haven</h2>
+        <h2 data-i18n="modals.wizard.title">Welcome to CV Chat</h2>
         <p class="wizard-subtitle" data-i18n="modals.wizard.subtitle">Let's get your server ready. This only takes a minute.</p>
       </div>
 
@@ -927,7 +921,7 @@
           </div>
           <div class="wizard-info-box">
             <strong data-i18n="modals.wizard.server_name_label">Your server name:</strong>
-            <input type="text" id="wizard-server-name" class="wizard-input" value="Haven" placeholder="e.g. My Server, The Hideout" data-i18n-placeholder="modals.wizard.server_name_placeholder">
+            <input type="text" id="wizard-server-name" class="wizard-input" value="CV Chat" placeholder="e.g. My Server, The Hideout" data-i18n-placeholder="modals.wizard.server_name_placeholder">
             <span class="wizard-hint" data-i18n="modals.wizard.server_name_hint">This is what your friends see in their server list.</span>
           </div>
         </div>
@@ -970,7 +964,7 @@
         <!-- Step 4: You're ready -->
         <div class="wizard-step" id="wizard-step-4" style="display:none">
           <h3>🎉 <span data-i18n="modals.wizard.step4_title">You're All Set!</span></h3>
-          <p data-i18n="modals.wizard.step4_desc">Haven is running and ready for your friends.</p>
+          <p data-i18n="modals.wizard.step4_desc">CV Chat is running and ready for your friends.</p>
           <div class="wizard-checklist">
             <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_configured">Server configured</span></div>
             <div class="wizard-check" id="wizard-summary-channel">✅ <span data-i18n="modals.wizard.check_channel_created">First channel created</span></div>
@@ -1042,7 +1036,7 @@
   <div class="modal-overlay" id="add-server-modal" style="display:none">
     <div class="modal">
       <h3 id="add-server-modal-title" data-i18n="modals.add_server.title">Add a Server</h3>
-      <p class="modal-desc" data-i18n="modals.add_server.desc_signin">Enter the address of another Haven server. You sign in there, or make an account, the first time you open it.</p>
+      <p class="modal-desc" data-i18n="modals.add_server.desc_signin">Enter the address of another CV Chat server. You sign in there, or make an account, the first time you open it.</p>
       <div class="form-group">
         <label data-i18n="modals.add_server.address_label">Server Address</label>
         <input type="text" id="server-url-input" data-i18n-placeholder="modals.add_server.address_placeholder" placeholder="e.g. https://192.168.1.5:3000" list="known-servers-datalist">
@@ -1199,7 +1193,7 @@
           <span data-i18n="modals.edit_profile.animate_learn_more">Learn more</span>
         </button>
         <div class="collapsible-section-body collapsed" id="animate-learn-more-body">
-          <small class="muted-text" style="display:block;margin-bottom:6px;opacity:0.6" data-i18n="modals.edit_profile.animate_note_intro">Controls how animations on your profile will appear for every user on Haven. This applies to both your avatar and border, assuming you upload an animated image such as a GIF or APNG.</small>
+          <small class="muted-text" style="display:block;margin-bottom:6px;opacity:0.6" data-i18n="modals.edit_profile.animate_note_intro">Controls how animations on your profile will appear for every user on CV Chat. This applies to both your avatar and border, assuming you upload an animated image such as a GIF or APNG.</small>
           <small class="muted-text" style="display:block;margin-bottom:4px;opacity:0.6" data-i18n="modals.edit_profile.animate_note_trigger">Trigger: Animations on your profile will loop when a user puts their cursor over your message, or opens your profile card.</small>
           <small class="muted-text" style="display:block;margin-bottom:8px;opacity:0.6" data-i18n="modals.edit_profile.animate_note_disabled">Disabled: Animations will be completely disabled for your profile. Existing animated images uploaded to your profile will remain untouched, however, only the first frame of the image will be displayed on your profile.</small>
         </div>
@@ -1645,7 +1639,7 @@
             <option value="system" data-i18n="settings.accessibility.emoji.system">Your device's emoji</option>
             <option value="twemoji" data-i18n="settings.accessibility.emoji.twemoji">Twemoji</option>
           </select>
-          <small class="settings-hint" style="display:block" data-i18n="settings.accessibility.emoji.hint">Twemoji draws emoji the same on every device, from a font Haven serves itself.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.accessibility.emoji.hint">Twemoji draws emoji the same on every device, from a font CV Chat serves itself.</small>
         </div>
         <div class="settings-subsection" id="a11y-motion-subsection">
           <small class="settings-group-label" id="reduce-motion-label">🌙 <span data-i18n="settings.accessibility.motion.title">Reduce Motion</span></small>
@@ -1954,7 +1948,7 @@
           <span data-i18n="settings.chat_behavior.mouse_nav">Mouse side buttons go back and forward</span>
           <input type="checkbox" id="mouse-nav-toggle" checked>
         </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.mouse_nav_hint">Back closes the thread or pop-out DM you opened, or returns to the channel you came from. Turn this off if a side button is your push to talk or a hotkey in another program: the side buttons then do nothing in Haven.</small>
+        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.mouse_nav_hint">Back closes the thread or pop-out DM you opened, or returns to the channel you came from. Turn this off if a side button is your push to talk or a hotkey in another program: the side buttons then do nothing in CV Chat.</small>
         <label class="select-row">
           <span data-i18n="settings.chat_behavior.official_style">Official messages</span>
           <select id="official-style-select" style="max-width:160px">
@@ -2094,7 +2088,7 @@
             <span data-i18n="settings.sounds_section.voice_action_cues">Mute / PTT Cues</span>
             <input type="checkbox" id="notif-voice-action-cues-enabled" checked>
           </label>
-          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.voice_action_cues_hint">Play short cue tones when muting, unmuting, deafening, or using push-to-talk in Haven Desktop.</small>
+          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.voice_action_cues_hint">Play short cue tones when muting, unmuting, deafening, or using push-to-talk in CV Chat Desktop.</small>
           <label class="volume-row">
             <span data-i18n="settings.sounds_section.volume">Volume</span>
             <input type="range" id="notif-volume" min="0" max="100" value="50" class="slider-sm">
@@ -2206,7 +2200,7 @@
             <input type="checkbox" id="push-notif-enabled">
           </label>
           <small class="settings-hint" id="push-notif-status" data-i18n="settings.push_section.checking">Checking...</small>
-          <small class="settings-hint" style="opacity:0.5" data-i18n="settings.push_section.hint">Receive notifications even when Haven is closed</small>
+          <small class="settings-hint" style="opacity:0.5" data-i18n="settings.push_section.hint">Receive notifications even when CV Chat is closed</small>
         </div>
       </div>
 
@@ -2236,21 +2230,21 @@
             <span data-i18n="settings.activity_section.desktop_apps">Show activity from apps on this computer</span>
             <input type="checkbox" id="desktop-app-activity">
           </label>
-          <small class="settings-hint" style="display:block" data-i18n="settings.activity_section.desktop_apps_hint">Haven Desktop only. Games and music players that support rich presence, the kind that shows in Discord, appear as your activity on this server. Haven Desktop asks before switching it on, for each server separately. Nothing is looked up online, so there is no artwork, and it only works while Discord itself is closed.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.activity_section.desktop_apps_hint">CV Chat Desktop only. Games and music players that support rich presence, the kind that shows in Discord, appear as your activity on this server. CV Chat Desktop asks before switching it on, for each server separately. Nothing is looked up online, so there is no artwork, and it only works while Discord itself is closed.</small>
         </div>
 
         <h5 class="settings-section-title" style="margin-top:12px">🔗 <span data-i18n="settings.activity_section.connections">Connections</span></h5>
         <div id="connections-list">
           <small class="settings-hint" data-i18n="modals.common.loading">Loading…</small>
         </div>
-        <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.activity_section.connections_hint">Haven's own music player needs no connection. It shares automatically while you're listening in a voice channel.</small>
+        <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.activity_section.connections_hint">CV Chat's own music player needs no connection. It shares automatically while you're listening in a voice channel.</small>
 
         <!-- Listening presence (any music player) -->
         <div id="listening-connection" style="margin-top:14px">
           <h5 class="settings-section-title">🎶 <span data-i18n="settings.listening.title">Listening Webhook</span></h5>
           <small class="settings-hint" style="display:block;margin-bottom:8px" data-i18n-html="settings.listening.note">Please refer to the <a href="https://github.com/ancsemi/Haven/blob/main/docs/listening-api.md" target="_blank" rel="noopener noreferrer">Listening API</a>.</small>
           <label class="toggle-row">
-            <span data-i18n="settings.listening.toggle">Show my music on Haven</span>
+            <span data-i18n="settings.listening.toggle">Show my music on CV Chat</span>
             <input type="checkbox" id="listening-enabled">
           </label>
           <div id="listening-url-row" hidden style="margin-top:8px">
@@ -2332,7 +2326,7 @@
       <!-- Active Sessions Section -->
       <div class="settings-section" id="section-sessions">
         <h5 class="settings-section-title">💻 <span data-i18n="settings.sessions_section.title">Active Sessions</span></h5>
-        <small class="settings-hint" data-i18n="settings.sessions_section.hint">Devices with Haven open right now. A device that is signed in but closed will not be listed, so sign out everywhere if you think someone else has your account.</small>
+        <small class="settings-hint" data-i18n="settings.sessions_section.hint">Devices with CV Chat open right now. A device that is signed in but closed will not be listed, so sign out everywhere if you think someone else has your account.</small>
         <div id="sessions-list" class="sessions-list"></div>
         <button class="btn-sm btn-full btn-danger" id="revoke-sessions-btn" data-i18n="settings.sessions_section.revoke_btn">Sign out all other devices</button>
         <small class="settings-hint" id="sessions-status"></small>
@@ -2438,7 +2432,7 @@
       <!-- Desktop Shortcuts Section (only shown in Haven Desktop) -->
       <div class="settings-section" id="section-desktop-shortcuts" style="display:none">
         <h5 class="settings-section-title">⌨️ <span data-i18n="settings.desktop_shortcuts_section.title">Desktop Shortcuts</span></h5>
-        <p class="settings-desc" data-i18n="settings.desktop_shortcuts_section.desc">Global keyboard shortcuts, active even when Haven is in the background. Click a row to rebind, or “Clear” to disable.</p>
+        <p class="settings-desc" data-i18n="settings.desktop_shortcuts_section.desc">Global keyboard shortcuts, active even when CV Chat is in the background. Click a row to rebind, or “Clear” to disable.</p>
         <div class="shortcut-table" id="shortcut-table">
           <div class="shortcut-row" id="shortcut-row-mute">
             <span class="shortcut-label" data-i18n="settings.desktop_shortcuts_section.mute_unmute">Mute / Unmute</span>
@@ -2482,20 +2476,20 @@
             </div>
           </div>
         </div>
-        <p class="settings-hint" id="shortcut-status" style="margin-top:8px" data-i18n="settings.desktop_shortcuts_section.binding_hint">Lone modifiers (Alt / Ctrl / Shift) and extra mouse buttons (Mouse4 / Mouse5) can be bound here. Some bindings require a recent Haven Desktop build to register at the OS level.</p>
+        <p class="settings-hint" id="shortcut-status" style="margin-top:8px" data-i18n="settings.desktop_shortcuts_section.binding_hint">Lone modifiers (Alt / Ctrl / Shift) and extra mouse buttons (Mouse4 / Mouse5) can be bound here. Some bindings require a recent CV Chat Desktop build to register at the OS level.</p>
       </div>
 
       <!-- Desktop App Settings Section (only shown in Haven Desktop) -->
       <div class="settings-section" id="section-desktop-app" style="display:none">
         <h5 class="settings-section-title">🖥️ <span data-i18n="settings.desktop_app_section.title">Desktop App</span></h5>
-        <p class="settings-desc" data-i18n="settings.desktop_app_section.desc">Settings specific to Haven Desktop.</p>
+        <p class="settings-desc" data-i18n="settings.desktop_app_section.desc">Settings specific to CV Chat Desktop.</p>
 
         <div class="desktop-pref-row">
           <label class="toggle-row">
             <input type="checkbox" id="pref-start-on-login">
             <span class="toggle-label" data-i18n="settings.desktop_app_section.start_on_login">Start on Login</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.start_on_login_hint">Launch Haven Desktop automatically when you log in to your computer.</p>
+          <p class="settings-hint" data-i18n="settings.desktop_app_section.start_on_login_hint">Launch CV Chat Desktop automatically when you log in to your computer.</p>
         </div>
 
         <div class="desktop-pref-row" id="pref-start-hidden-row" style="display:none">
@@ -2511,7 +2505,7 @@
             <input type="checkbox" id="pref-minimize-to-tray">
             <span class="toggle-label" data-i18n="settings.desktop_app_section.minimize_to_tray">Minimize to Tray on Close</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.minimize_to_tray_hint">Closing the window hides Haven to the system tray instead of quitting.</p>
+          <p class="settings-hint" data-i18n="settings.desktop_app_section.minimize_to_tray_hint">Closing the window hides CV Chat to the system tray instead of quitting.</p>
         </div>
 
         <div class="desktop-pref-row" id="pref-flash-taskbar-row" style="display:none">
@@ -2519,7 +2513,7 @@
             <input type="checkbox" id="pref-flash-taskbar">
             <span class="toggle-label" data-i18n="settings.desktop_app_section.flash_taskbar">Flash the Taskbar for Notifications</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.flash_taskbar_hint">While Haven is in the background, a notification also lights up its taskbar button until you open Haven. Turn this off to keep the taskbar quiet; notifications still show.</p>
+          <p class="settings-hint" data-i18n="settings.desktop_app_section.flash_taskbar_hint">While CV Chat is in the background, a notification also lights up its taskbar button until you open CV Chat. Turn this off to keep the taskbar quiet; notifications still show.</p>
         </div>
 
         <div class="desktop-pref-row">
@@ -2570,7 +2564,7 @@
             <input type="checkbox" id="pref-voice-listener-only">
             <span class="toggle-label" data-i18n="settings.debug_section.listener_only">Join voice without microphone (listener only)</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.listener_only_hint">Join voice channels without requesting microphone access. You'll hear everyone but won't be able to talk. Useful if you don't own a mic, can't grant mic permission right now, or just want to listen in. Haven will also fall back to listener-only automatically if the mic can't be opened for any reason. (#5380)</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.listener_only_hint">Join voice channels without requesting microphone access. You'll hear everyone but won't be able to talk. Useful if you don't own a mic, can't grant mic permission right now, or just want to listen in. CV Chat will also fall back to listener-only automatically if the mic can't be opened for any reason. (#5380)</p>
         </div>
 
         <div class="desktop-pref-row">
@@ -2594,7 +2588,7 @@
             <input type="checkbox" id="pref-debug-screen-audio-direct">
             <span class="toggle-label" data-i18n="settings.debug_section.screen_audio_webaudio">Web Audio mixing for screen-share audio</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.screen_audio_webaudio_hint">By default Haven plays incoming screen-share audio straight through the audio element, which keeps it in sync with the video over a TURN/relay connection. Turn this on to route it through Haven's Web Audio mixer instead, which unlocks the per-stream volume boost above 100% but can cause audio stutter and audio/video desync over a relay (it's fine on a local network). Leave it off if a screen share's audio stutters or drifts out of sync. (#5426)</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.screen_audio_webaudio_hint">By default CV Chat plays incoming screen-share audio straight through the audio element, which keeps it in sync with the video over a TURN/relay connection. Turn this on to route it through CV Chat's Web Audio mixer instead, which unlocks the per-stream volume boost above 100% but can cause audio stutter and audio/video desync over a relay (it's fine on a local network). Leave it off if a screen share's audio stutters or drifts out of sync. (#5426)</p>
         </div>
 
         <div class="settings-group">
@@ -2610,7 +2604,7 @@
             <input type="checkbox" id="pref-debug-recover-muted-streams">
             <span class="toggle-label" data-i18n="settings.debug_section.recover_muted_streams">Recover streams that freeze</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.recover_muted_streams_hint">Turn this on if someone's stream freezes for you while you can still hear them, and only leaving and rejoining fixes it. Haven then reloads the stream for you, and asks the person sharing to resend it if that doesn't help. It can also reload a stream that is only showing a still screen, so leave it off unless you see the freeze. Only the person watching needs it on.</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.recover_muted_streams_hint">Turn this on if someone's stream freezes for you while you can still hear them, and only leaving and rejoining fixes it. CV Chat then reloads the stream for you, and asks the person sharing to resend it if that doesn't help. It can also reload a stream that is only showing a still screen, so leave it off unless you see the freeze. Only the person watching needs it on.</p>
         </div>
 
         <div class="settings-group">
@@ -2626,7 +2620,7 @@
             <input type="checkbox" id="pref-debug-voice-glare-ice-fix">
             <span class="toggle-label" data-i18n="settings.debug_section.voice_glare_ice_fix">Repair voice audio after a reconnect (experimental)</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.voice_glare_ice_fix_hint">If you sometimes rejoin a voice call and still can't hear one or more people until you leave and rejoin, turn this on. When two people reconnect at the same moment their connections can collide mid-repair and one direction of audio stays dead; this makes Haven re-run the repair so the audio comes back on its own. Off by default while it's still being tested. (#5444)</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.voice_glare_ice_fix_hint">If you sometimes rejoin a voice call and still can't hear one or more people until you leave and rejoin, turn this on. When two people reconnect at the same moment their connections can collide mid-repair and one direction of audio stays dead; this makes CV Chat re-run the repair so the audio comes back on its own. Off by default while it's still being tested. (#5444)</p>
         </div>
 
         <!-- Desktop-only debug setting: shown when running in Haven Desktop -->
@@ -2644,7 +2638,7 @@
             <input type="checkbox" id="pref-disable-gpu-vsync">
             <span class="toggle-label" data-i18n="settings.debug_section.disable_gpu_vsync">Disable GPU vsync (Nvidia G-Sync fix)</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.disable_gpu_vsync_hint">Workaround for Nvidia G-Sync / VRR monitors where Haven Desktop drops to ~5 FPS after the window is minimized or hidden behind another window. Tells Chromium not to wait for the monitor's vsync signal before drawing frames. May cause visible tearing on monitors without variable refresh rate. Requires restart to take effect.</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.disable_gpu_vsync_hint">Workaround for Nvidia G-Sync / VRR monitors where CV Chat Desktop drops to ~5 FPS after the window is minimized or hidden behind another window. Tells Chromium not to wait for the monitor's vsync signal before drawing frames. May cause visible tearing on monitors without variable refresh rate. Requires restart to take effect.</p>
         </div>
 
         <div class="desktop-pref-row" id="pref-unlimit-frame-rate-row" style="display:none">
@@ -2660,7 +2654,7 @@
             <input type="checkbox" id="pref-linux-vaapi">
             <span class="toggle-label" data-i18n="settings.debug_section.linux_vaapi">Hardware video encoding on Linux (VA-API)</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.linux_vaapi_hint">Linux only. Lets Haven Desktop use your graphics card's VA-API video encoder for screen sharing even where Chromium's driver blocklist would not, including on Nvidia cards. It can lower CPU use while you share, but some drivers give black or broken video, so it is off by default. Requires restart to take effect.</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.linux_vaapi_hint">Linux only. Lets CV Chat Desktop use your graphics card's VA-API video encoder for screen sharing even where Chromium's driver blocklist would not, including on Nvidia cards. It can lower CPU use while you share, but some drivers give black or broken video, so it is off by default. Requires restart to take effect.</p>
         </div>
 
         <div class="desktop-pref-row" id="pref-linux-x11-row" style="display:none">
@@ -2668,7 +2662,7 @@
             <input type="checkbox" id="pref-linux-x11">
             <span class="toggle-label" data-i18n="settings.debug_section.linux_x11">Run in X11 mode on Linux</span>
           </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.linux_x11_hint">Linux only. Runs Haven Desktop through X11 (XWayland) instead of native Wayland. Try it if the window flickers, which some Nvidia cards do on Wayland. In this mode screen sharing may only list some windows. Requires restart to take effect.</p>
+          <p class="settings-hint" data-i18n="settings.debug_section.linux_x11_hint">Linux only. Runs CV Chat Desktop through X11 (XWayland) instead of native Wayland. Try it if the window flickers, which some Nvidia cards do on Wayland. In this mode screen sharing may only list some windows. Requires restart to take effect.</p>
         </div>
       </div>
 
@@ -2683,7 +2677,7 @@
         <!-- Server Updates -->
         <div class="admin-settings" id="section-update">
           <h5 class="settings-section-subtitle">⬆️ <span data-i18n="settings.admin.update_title">Server Updates</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.update_hint">Check for new Haven releases and apply them in place. The server will create a pre-update backup automatically and restart itself.</small>
+          <small class="settings-hint" data-i18n="settings.admin.update_hint">Check for new CV Chat releases and apply them in place. The server will create a pre-update backup automatically and restart itself.</small>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
             <button class="btn-sm btn-accent" id="update-check-btn" data-i18n="settings.admin.update_check_btn">Check for Updates</button>
             <button class="btn-sm" id="update-run-btn" disabled data-i18n="settings.admin.update_run_btn">Update Now</button>
@@ -2692,7 +2686,7 @@
           <div style="margin-top:10px">
             <button class="btn-sm danger" id="server-shutdown-btn" data-i18n="settings.admin.shutdown_btn">Shut Down Server</button>
           </div>
-          <small class="settings-hint" data-i18n="settings.admin.shutdown_hint">Stops Haven cleanly, the same as Ctrl+C. Start it again the way you usually do. If Docker or a service manager restarts Haven on its own, this restarts it instead.</small>
+          <small class="settings-hint" data-i18n="settings.admin.shutdown_hint">Stops CV Chat cleanly, the same as Ctrl+C. Start it again the way you usually do. If Docker or a service manager restarts CV Chat on its own, this restarts it instead.</small>
         </div>
 
         <!-- Server Branding -->
@@ -2796,7 +2790,7 @@
                 <option value="ko">한국어</option>
               </select>
             </label>
-            <small class="settings-hint" data-i18n="settings.admin.default_locale_hint">New users see Haven in this language on first visit. They can still pick their own.</small>
+            <small class="settings-hint" data-i18n="settings.admin.default_locale_hint">New users see CV Chat in this language on first visit. They can still pick their own.</small>
             <label class="select-row" style="margin-top:8px">
               <span data-i18n="settings.admin.welcome_message">Welcome Message</span>
               <input type="text" id="welcome-message-input" maxlength="500" class="settings-text-input" style="max-width:280px" data-i18n-placeholder="settings.admin.welcome_message_placeholder" placeholder="e.g. Welcome {user}!">
@@ -2817,7 +2811,7 @@
             <div class="member-defaults-actions">
               <button type="button" class="btn-sm" id="member-defaults-push" data-i18n="settings.admin.member_defaults.push">Apply once to everyone now</button>
             </div>
-            <small class="settings-hint" data-i18n="settings.admin.member_defaults.push_hint">Everyone gets the saved defaults once more at their next load, but only for settings they never changed: ones still at Haven's default or at the previous shared default.</small>
+            <small class="settings-hint" data-i18n="settings.admin.member_defaults.push_hint">Everyone gets the saved defaults once more at their next load, but only for settings they never changed: ones still at CV Chat's default or at the previous shared default.</small>
           </div>
 
         </div>
@@ -2853,14 +2847,14 @@
         <!-- Custom Terms of Service (Admin only) -->
         <div class="admin-settings" id="section-custom-tos" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">⚖️ <span data-i18n="settings.admin.custom_tos_title">Custom Terms of Service</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.custom_tos_hint">Add custom terms that appear before the default ToS on the login page. Supports plain text. Leave empty to show only the default Haven ToS.</small>
+          <small class="settings-hint" data-i18n="settings.admin.custom_tos_hint">Add custom terms that appear before the default ToS on the login page. Supports plain text. Leave empty to show only the default CV Chat ToS.</small>
           <textarea id="custom-tos-input" class="settings-textarea" rows="6" maxlength="50000" data-i18n-placeholder="settings.admin.custom_tos_placeholder" placeholder="Enter your custom terms of service..." style="margin-top:8px;width:100%;resize:vertical;min-height:80px;font-size:0.75rem;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-family:inherit;"></textarea>
         </div>
         
         <!-- Voice and Connectivity -->
         <div class="admin-settings" id="section-connectivity" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">📡 <span data-i18n="settings.admin.connectivity_title">Voice &amp; Connectivity</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.connectivity_hint">STUN/TURN servers let voice and screen share connect between users on different networks. Leave blank to use Haven's built-in STUN pool. If users outside your local network get stuck on "ICE: Connecting...", set your own servers here.</small>
+          <small class="settings-hint" data-i18n="settings.admin.connectivity_hint">STUN/TURN servers let voice and screen share connect between users on different networks. Leave blank to use CV Chat's built-in STUN pool. If users outside your local network get stuck on "ICE: Connecting...", set your own servers here.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.ice_disabled">Disable STUN/TURN (direct connections only)</span>
             <input type="checkbox" id="voice-ice-disabled">
@@ -2909,7 +2903,7 @@
               <label class="large-server-choice">
                 <input type="radio" name="voice-relay-mode" value="builtin">
                 <span><strong data-i18n="settings.admin.large_server.mode_builtin">Built-in relay</strong>
-                <small data-i18n="settings.admin.large_server.mode_builtin_hint">Runs inside Haven. Nothing else to install: open one port and switch it on. Recommended.</small></span>
+                <small data-i18n="settings.admin.large_server.mode_builtin_hint">Runs inside CV Chat. Nothing else to install: open one port and switch it on. Recommended.</small></span>
               </label>
               <label class="large-server-choice large-server-choice-disabled">
                 <input type="radio" name="voice-relay-mode" value="livekit" disabled>
@@ -2930,7 +2924,7 @@
                 <input type="text" id="voice-relay-address" class="settings-text-input" data-i18n-placeholder="settings.admin.large_server.address_placeholder" placeholder="Found automatically" style="flex:1">
                 <button type="button" class="btn-sm" id="voice-relay-detect" data-i18n="settings.admin.large_server.detect">Detect</button>
               </label>
-              <small class="settings-hint" data-i18n="settings.admin.large_server.address_hint">Where people connect to reach the relay: this server's public IP address or domain name. Leave it empty and Haven works it out when the relay starts. Everyone in a relayed call can see this address (and, so people on your own network connect directly, the server's local address), as with any voice server; a server hidden behind a proxy is not hidden from them.</small>
+              <small class="settings-hint" data-i18n="settings.admin.large_server.address_hint">Where people connect to reach the relay: this server's public IP address or domain name. Leave it empty and CV Chat works it out when the relay starts. Everyone in a relayed call can see this address (and, so people on your own network connect directly, the server's local address), as with any voice server; a server hidden behind a proxy is not hidden from them.</small>
               <label class="select-row" style="margin-top:8px">
                 <span data-i18n="settings.admin.large_server.workers">CPU cores</span>
                 <select id="voice-relay-workers">
@@ -2941,7 +2935,7 @@
               <small class="settings-hint" data-i18n="settings.admin.large_server.workers_hint">One core carries many calls. Add more when calls get very large or numerous; each extra core uses the next port up.</small>
             </div>
             <div class="large-server-install" id="voice-relay-install" style="display:none">
-              <small class="settings-hint" data-i18n="settings.admin.large_server.install_hint">The relay is not installed on this server yet. Installing it downloads about 10 MB, once; Haven updates keep it. It works on Windows, Linux (including Raspberry Pi and Docker) and Apple Silicon Macs.</small>
+              <small class="settings-hint" data-i18n="settings.admin.large_server.install_hint">The relay is not installed on this server yet. Installing it downloads about 10 MB, once; CV Chat updates keep it. It works on Windows, Linux (including Raspberry Pi and Docker) and Apple Silicon Macs.</small>
               <div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap">
                 <button type="button" class="btn-sm btn-accent" id="voice-relay-install-btn" data-i18n="settings.admin.large_server.install_btn">Install the relay</button>
                 <small class="muted-text" id="voice-relay-install-log"></small>
@@ -3018,16 +3012,6 @@
             <button class="btn-sm btn-accent" id="view-deleted-users-btn">🗑️ <span data-i18n="settings.admin.view_deleted_btn">View Deleted Users</span></button>
             <button class="btn-sm btn-accent" id="view-all-members-btn">👥 <span data-i18n="settings.admin.view_all_members_btn">View All Members</span></button>
           </div>
-          <label class="toggle-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.update_banner_label">Update banner (admins only)</span>
-            <input type="checkbox" id="update-banner-admin-only">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.update_banner_hint">When enabled, the "update available" banner is only shown to admins</small>
-          <label class="toggle-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.update_early_label">Early access updates</span>
-            <input type="checkbox" id="update-channel-early">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.update_early_hint">Offers new versions as soon as they are made, before they become a stable release (about once a week). You get fixes and features sooner, and sometimes a bug the stable release won't have. Docker: use the :beta image instead of :latest.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.allow_self_purge_label">Members can delete all their own messages</span>
             <input type="checkbox" id="allow-self-purge">
@@ -3147,7 +3131,7 @@
 
           <!-- (#12) SSO / OIDC -->
           <small class="settings-group-label" style="margin-top:8px;display:block">🔑 <span data-i18n="settings.admin.oidc_group">Single sign-on (OIDC)</span></small>
-          <small class="settings-hint" style="display:block" data-i18n-html="settings.admin.oidc_desc">Let members sign in with an account from your own identity provider (Authentik, Keycloak, Authelia, Auth0 and anything else that speaks OpenID Connect) instead of a Haven password. Fill in the issuer address and client ID here, then put the client secret in your .env file as OIDC_CLIENT_SECRET and restart. The secret is deliberately kept out of the database so your backups never carry it. Register this address with your provider as the redirect URI: <code>https://your-haven-address/api/auth/oidc/callback</code></small>
+          <small class="settings-hint" style="display:block" data-i18n-html="settings.admin.oidc_desc">Let members sign in with an account from your own identity provider (Authentik, Keycloak, Authelia, Auth0 and anything else that speaks OpenID Connect) instead of a CV Chat password. Fill in the issuer address and client ID here, then put the client secret in your .env file as OIDC_CLIENT_SECRET and restart. The secret is deliberately kept out of the database so your backups never carry it. Register this address with your provider as the redirect URI: <code>https://your-haven-address/api/auth/oidc/callback</code></small>
           <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.oidc_e2e_note">Encrypted DMs are unlocked by a key derived from what you type when you sign in, and an SSO member never types a password here. They are asked to set a separate encryption passphrase on their first sign-in, and for it again on each new device. Nobody, including you, can reset that passphrase for them.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.oidc_enabled_label">Enable SSO sign-in</span>
@@ -3170,18 +3154,18 @@
             <input type="text" class="settings-text-input" id="oidc-button-label" data-i18n-placeholder="settings.admin.oidc_button_placeholder" placeholder="Sign in with SSO" spellcheck="false" autocomplete="off" style="flex:1">
           </label>
           <label class="toggle-row" style="margin-top:6px">
-            <span data-i18n="settings.admin.oidc_create_users_label">Create a Haven account on first sign-in</span>
+            <span data-i18n="settings.admin.oidc_create_users_label">Create a CV Chat account on first sign-in</span>
             <input type="checkbox" id="oidc-create-users" checked>
           </label>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.oidc_create_users_hint">Off means only people who already have a Haven account linked to your provider can sign in this way. Since linking an existing account is not built yet, leaving this off will turn away everyone new.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.oidc_create_users_hint">Off means only people who already have a CV Chat account linked to your provider can sign in this way. Since linking an existing account is not built yet, leaving this off will turn away everyone new.</small>
           <div id="oidc-secret-warning" class="settings-hint" style="display:none;margin-top:6px;color:var(--warning,#e0a800)" data-i18n="settings.admin.oidc_secret_warning">OIDC_CLIENT_SECRET is not set in the server environment, so the sign-in button stays hidden until it is.</div>
 
           <small class="settings-group-label" style="margin-top:8px;display:block">🔗 <span data-i18n="settings.admin.referrer_policy_group">Referrer configuration</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.referrer_policy_desc">Sets the Referrer-Policy header Haven sends to browsers, which controls how much of the current page's address is shared when the browser loads resources or follows links to other sites. The recommended options cover almost every server; the advanced policies are standard browser values left to your discretion. Policies that would send the full page address to other sites are not offered, because Haven invite links live in that address.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.referrer_policy_desc">Sets the Referrer-Policy header CV Chat sends to browsers, which controls how much of the current page's address is shared when the browser loads resources or follows links to other sites. The recommended options cover almost every server; the advanced policies are standard browser values left to your discretion. Policies that would send the full page address to other sites are not offered, because CV Chat invite links live in that address.</small>
           <ul class="settings-hint" style="margin:6px 0 0;padding-left:20px">
             <li data-i18n-html="settings.admin.referrer_policy_opt_same"><strong>Same-Origin (default):</strong> within this server, shares the full address; to other sites, shares nothing.</li>
             <li style="margin-top:4px" data-i18n-html="settings.admin.referrer_policy_opt_none"><strong>No-Referrer:</strong> shares nothing anywhere, not even within this server.</li>
-            <li style="margin-top:4px" data-i18n-html="settings.admin.referrer_policy_opt_default"><strong>Strict-Origin-When-Cross-Origin:</strong> within this server, shares the full address; to other sites, shares only the origin. This was Haven's default before 3.41.0. Pick it to go back to the old behaviour.</li>
+            <li style="margin-top:4px" data-i18n-html="settings.admin.referrer_policy_opt_default"><strong>Strict-Origin-When-Cross-Origin:</strong> within this server, shares the full address; to other sites, shares only the origin. This was CV Chat's default before 3.41.0. Pick it to go back to the old behaviour.</li>
           </ul>
           <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.referrer_policy_note">Same-Origin and No-Referrer send nothing to other sites, so either one fixes embeds whose CDN rejects a cross-origin referrer, such as Twitter/X video. If an image or embed somewhere else stops loading after this change, that host wants a referrer: switch to Strict-Origin-When-Cross-Origin to restore the pre-3.41.0 behaviour.</small>
           <label class="select-row" style="margin-top:8px">
@@ -3190,7 +3174,7 @@
               <optgroup label="Recommended" data-i18n-label="settings.admin.referrer_recommended">
                 <option value="same-origin" data-i18n="settings.admin.referrer_same_origin">Same-Origin (default)</option>
                 <option value="no-referrer" data-i18n="settings.admin.referrer_no_referrer">No-Referrer</option>
-                <option value="strict-origin-when-cross-origin" data-i18n="settings.admin.referrer_strict_cross_origin">Strict-Origin-When-Cross-Origin (Haven's pre-3.41.0 default)</option>
+                <option value="strict-origin-when-cross-origin" data-i18n="settings.admin.referrer_strict_cross_origin">Strict-Origin-When-Cross-Origin (CV Chat's pre-3.41.0 default)</option>
               </optgroup>
               <optgroup label="Advanced: use at your own discretion" data-i18n-label="settings.admin.referrer_advanced">
                 <option value="strict-origin">Strict-Origin</option>
@@ -3200,26 +3184,26 @@
             </select>
           </label>
           <small class="settings-group-label" style="margin-top:14px;display:block">🖼️ <span data-i18n="settings.admin.media_proxy_group">Image privacy</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.media_proxy_desc">Haven fetches images from other sites itself and serves them from its own cache, so your members' browsers never contact those sites. With this off, anyone who posts an image link collects the IP address and browser details of everyone who scrolls past it, without a single click. It also means embeds keep working after the original link expires or the site goes down. Costs some bandwidth and disk on your server; each image is fetched once and cached for 30 days.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.media_proxy_desc">CV Chat fetches images from other sites itself and serves them from its own cache, so your members' browsers never contact those sites. With this off, anyone who posts an image link collects the IP address and browser details of everyone who scrolls past it, without a single click. It also means embeds keep working after the original link expires or the site goes down. Costs some bandwidth and disk on your server; each image is fetched once and cached for 30 days.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.media_proxy_label">Proxy and cache remote images</span>
             <input type="checkbox" id="media-proxy-enabled">
           </label>
           <div id="media-cache-stats" class="settings-hint" style="margin-top:4px"></div>
           <small class="settings-group-label" style="margin-top:14px;display:block">🎙️ <span data-i18n="settings.admin.voice_privacy_group">Voice privacy</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.voice_relay_desc">Haven voice is peer-to-peer, so by default everyone in a call can see everyone else's IP address. It is how the connection is made, it needs no clicking, and nobody is told it happened. Relay-only mode routes all voice through your TURN server instead, so participants only ever see the TURN server's address. This needs a TURN server configured under Voice &amp; Connectivity, and it uses your server's bandwidth for every call.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.voice_relay_desc">CV Chat voice is peer-to-peer, so by default everyone in a call can see everyone else's IP address. It is how the connection is made, it needs no clicking, and nobody is told it happened. Relay-only mode routes all voice through your TURN server instead, so participants only ever see the TURN server's address. This needs a TURN server configured under Voice &amp; Connectivity, and it uses your server's bandwidth for every call.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.voice_relay_label">Relay-only voice (hide member IPs)</span>
             <input type="checkbox" id="voice-force-relay">
           </label>
           <small class="settings-group-label" style="margin-top:14px;display:block">🔔 <span data-i18n="settings.admin.fcm_privacy_group">FCM Privacy</span></small>
-          <small class="settings-hint" style="display:block" data-i18n-html="settings.admin.fcm_desc">FCM (Firebase Cloud Messaging) is Google's system for delivering push notifications to Android phones. It's what wakes your phone when you receive a new message while Haven is closed. This means that all notifications (including your Haven username, channel name and message content) sent to your Android phone have to pass through Google's servers to reach your phone.<br><br>While this may be fine for most users, some may prefer to keep Google completely out of the equation. <a href="https://unifiedpush.org" target="_blank" rel="noopener">UnifiedPush</a> is a decentralized notification standard that supports several notification apps, and if a UnifiedPush compatible app is installed on your phone, Haven Mobile will prioritize it over FCM.</small>
-          <small class="settings-hint" style="display:block;margin-top:8px" data-i18n-html="settings.admin.fcm_note"><strong>Dangerous Action Warning: Before disabling this, please ensure every member in your Haven server including yourself has a UnifiedPush compatible app installed on their phone. Otherwise, some members of your server will not receive any mobile notifications.</strong></small>
+          <small class="settings-hint" style="display:block" data-i18n-html="settings.admin.fcm_desc">FCM (Firebase Cloud Messaging) is Google's system for delivering push notifications to Android phones. It's what wakes your phone when you receive a new message while CV Chat is closed. This means that all notifications (including your CV Chat username, channel name and message content) sent to your Android phone have to pass through Google's servers to reach your phone.<br><br>While this may be fine for most users, some may prefer to keep Google completely out of the equation. <a href="https://unifiedpush.org" target="_blank" rel="noopener">UnifiedPush</a> is a decentralized notification standard that supports several notification apps, and if a UnifiedPush compatible app is installed on your phone, CV Chat Mobile will prioritize it over FCM.</small>
+          <small class="settings-hint" style="display:block;margin-top:8px" data-i18n-html="settings.admin.fcm_note"><strong>Dangerous Action Warning: Before disabling this, please ensure every member in your CV Chat server including yourself has a UnifiedPush compatible app installed on their phone. Otherwise, some members of your server will not receive any mobile notifications.</strong></small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.fcm_enabled_label">Enable Google FCM Push Notifications</span>
             <input type="checkbox" id="fcm-enabled">
           </label>
-          <small class="settings-hint" style="display:block;margin-top:8px" data-i18n="settings.admin.fcm_hide_note">Updated Haven apps get encrypted pushes, so Google, Apple and the push relay only see a sealed blob. Older apps cannot read those, so with this on they only show "New message". Turn it off and older apps get the message text, which then passes through Google, Apple and the push relay.</small>
+          <small class="settings-hint" style="display:block;margin-top:8px" data-i18n="settings.admin.fcm_hide_note">Updated CV Chat apps get encrypted pushes, so Google, Apple and the push relay only see a sealed blob. Older apps cannot read those, so with this on they only show "New message". Turn it off and older apps get the message text, which then passes through Google, Apple and the push relay.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.fcm_hide_label">Hide message text in pushes to older apps</span>
             <input type="checkbox" id="fcm-hide-content">
@@ -3229,7 +3213,7 @@
         <!-- Auto-mod -->
         <div class="admin-settings" id="section-automod" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">🛡️ <span data-i18n="settings.admin.automod_title">Auto-Mod</span></h5>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.automod_desc">Checks the links in messages, edits, DMs, profiles and channel topics against a domain policy you control. Blocked content is rejected before it is saved, so it never reaches anyone else. This matters more than it sounds: Haven renders linked images and link previews directly from the other site, so a hostile link exposes the IP address of everyone who scrolls past it, not just whoever clicks.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.automod_desc">Checks the links in messages, edits, DMs, profiles and channel topics against a domain policy you control. Blocked content is rejected before it is saved, so it never reaches anyone else. This matters more than it sounds: CV Chat renders linked images and link previews directly from the other site, so a hostile link exposes the IP address of everyone who scrolls past it, not just whoever clicks.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.automod_enabled">Enabled</span>
             <input type="checkbox" id="automod-enabled">
@@ -3490,13 +3474,13 @@
             <button class="btn-sm btn-accent" id="open-emoji-manager-btn">⚙️ <span data-i18n="settings.admin.manage_emojis_btn">Manage Emojis</span></button>
           </div>
           <small class="settings-group-label" style="margin-top:14px;display:block">🔄 <span data-i18n="settings.admin.emoji_auto_update_group">Built-in emoji updates</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.emoji_auto_update_desc">Allow Haven to check Unicode.org for new emoji standards. This check is only performed at server boot, and only when the current standard file on disk was created over a month ago. If a new standard is available, Haven will automatically download the emoji pack and regenerate all your built-in emojis based on the new standard. This does not affect your custom emojis in any way.</small>
-          <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.emoji_auto_update_disk">When this setting is turned off, Haven will use the latest available standard on disk. If a standard was never downloaded before, Haven will default to Unicode standard 16.0 which is bundled with the server.</small>
+          <small class="settings-hint" style="display:block" data-i18n="settings.admin.emoji_auto_update_desc">Allow CV Chat to check Unicode.org for new emoji standards. This check is only performed at server boot, and only when the current standard file on disk was created over a month ago. If a new standard is available, CV Chat will automatically download the emoji pack and regenerate all your built-in emojis based on the new standard. This does not affect your custom emojis in any way.</small>
+          <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.emoji_auto_update_disk">When this setting is turned off, CV Chat will use the latest available standard on disk. If a standard was never downloaded before, CV Chat will default to Unicode standard 16.0 which is bundled with the server.</small>
           <label class="toggle-row" style="margin-top:8px">
             <span data-i18n="settings.admin.emoji_auto_update_label">Enable automatic Unicode.org upgrade</span>
             <input type="checkbox" id="unicode-emoji-auto-update">
           </label>
-          <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.emoji_auto_update_ps">PS: This feature has nothing to do with emoji styling. That is entirely dependent on your OS, and rendering will vary from machine to machine. This feature only guarantees you'll have the latest available emojis built into your Haven server.</small>
+          <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.emoji_auto_update_ps">PS: This feature has nothing to do with emoji styling. That is entirely dependent on your OS, and rendering will vary from machine to machine. This feature only guarantees you'll have the latest available emojis built into your CV Chat server.</small>
         </div>
 
         <!-- stickers -->
@@ -3639,7 +3623,7 @@
         <!-- Ferry: Haven <-> Discord bridge (Admin only) -->
         <div class="admin-settings" id="section-ferry" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">🛶 <span data-i18n="settings.admin.ferry_title">Ferry (Discord bridge)</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.ferry_hint">Relay messages between Haven channels and Discord channels. Needs your own Discord bot, which takes about two minutes to create.</small>
+          <small class="settings-hint" data-i18n="settings.admin.ferry_hint">Relay messages between CV Chat channels and Discord channels. Needs your own Discord bot, which takes about two minutes to create.</small>
           <div style="margin-top:8px;">
             <button class="btn-sm btn-full btn-accent" id="open-ferry-btn">🛶 <span data-i18n="settings.admin.manage_ferry_btn">Set up Ferry</span></button>
           </div>
@@ -3679,7 +3663,7 @@
               <small class="settings-hint restore-progress-label" id="restore-progress-label" data-i18n="header.uploading">Uploading…</small>
             </div>
             <small class="settings-hint" style="margin-top:6px;display:block" data-i18n="settings.admin.backup_restore_full_note">A backup can be restored here when it was made with Messages ticked: that is the whole database. Uploaded files is optional; when the backup has none, the uploads folder is left as it is. A channels/users/settings-only backup has no database to restore from.</small>
-            <small class="settings-hint" style="margin-top:6px;display:block;color:var(--danger,#e84a4a)" data-i18n-html="settings.admin.backup_restore_warning"><strong>Warning:</strong> Restoring overwrites the current server data. The server will restart automatically, so your hosting setup must support auto-restart (Docker, systemd, the Haven installer service, etc.). The previous database is preserved as <code>haven.db.pre-restore</code> for one cycle.</small>
+            <small class="settings-hint" style="margin-top:6px;display:block;color:var(--danger,#e84a4a)" data-i18n-html="settings.admin.backup_restore_warning"><strong>Warning:</strong> Restoring overwrites the current server data. The server will restart automatically, so your hosting setup must support auto-restart (Docker, systemd, the CV Chat installer service, etc.). The previous database is preserved as <code>haven.db.pre-restore</code> for one cycle.</small>
           </div>
           <div class="settings-group" style="margin-top:14px">
             <small class="settings-group-label" data-i18n="settings.admin.auto_backup_label">Automatic Backups</small>
@@ -5032,7 +5016,7 @@
       <p id="push-error-reason" style="color:var(--text-secondary);font-size:0.875rem;line-height:1.5;margin:0 0 16px;"></p>
       <p style="color:var(--text-muted);font-size:0.75rem;line-height:1.5;margin:0 0 20px;" data-i18n-html="modals.push_error.recommendation">
         <strong>Recommended:</strong> Google Chrome, Microsoft Edge, or Opera on desktop.<br>
-        iOS requires Safari 16.4+ with Haven added to your Home Screen.
+        iOS requires Safari 16.4+ with CV Chat added to your Home Screen.
       </p>
       <button class="btn-accent" id="push-error-dismiss-btn" style="width:100%;padding:10px;font-size:0.875rem;font-weight:600;" data-i18n="modals.push_error.got_it">Got It</button>
     </div>
@@ -5060,19 +5044,19 @@
     <div class="modal android-beta-promo">
       <div class="android-beta-promo-icon">📱</div>
       <span class="android-beta-promo-badge" data-i18n="modals.android_beta.badge" style="background:var(--accent-bright,#4caf50)">NOW AVAILABLE</span>
-      <h3 class="android-beta-promo-title"><span data-i18n="modals.android_beta.title">Amni-Haven Android</span></h3>
+      <h3 class="android-beta-promo-title"><span data-i18n="modals.android_beta.title">Amni-CV Chat Android</span></h3>
       <p class="android-beta-promo-subtitle" data-i18n="modals.android_beta.subtitle">A native Android app for Haven, built from the ground up by Amnibro!</p>
       <ul class="android-beta-promo-features">
         <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_native">Native Android experience</span></li>
         <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_push">Push notifications via Google Play</span></li>
         <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_chat">Full chat &amp; voice support</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_built">Built from the ground up for Haven</span></li>
+        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_built">Built from the ground up for CV Chat</span></li>
       </ul>
       <p class="android-beta-promo-note" data-i18n="modals.android_beta.note">Available now on Google Play:</p>
       <div class="android-beta-form">
         <a id="android-beta-submit" href="https://play.google.com/store/apps/details?id=com.havenapp.mobile&gl=US" target="_blank" rel="noopener" class="btn btn-accent android-beta-submit" style="text-decoration:none;display:inline-block">📲 <span data-i18n="modals.android_beta.request_btn">Get it on Google Play</span></a>
       </div>
-      <p class="android-beta-promo-credit" data-i18n-html="modals.android_beta.credit">Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-Haven Android app!</p>
+      <p class="android-beta-promo-credit" data-i18n-html="modals.android_beta.credit">Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-CV Chat Android app!</p>
       <div class="android-beta-promo-actions">
         <button id="android-beta-later" class="btn android-beta-promo-later" data-i18n="modals.android_beta.later_btn">Maybe later</button>
       </div>
@@ -5085,7 +5069,7 @@
   <div class="modal-overlay" id="desktop-promo-modal" style="display:none">
     <div class="modal desktop-promo">
       <div class="desktop-promo-icon">🖥️</div>
-      <h3 class="desktop-promo-title"><span data-i18n="modals.desktop_promo.title">Haven Desktop App</span> <span class="desktop-promo-badge" data-i18n="modals.desktop_promo.badge">BETA</span></h3>
+      <h3 class="desktop-promo-title"><span data-i18n="modals.desktop_promo.title">CV Chat Desktop App</span> <span class="desktop-promo-badge" data-i18n="modals.desktop_promo.badge">BETA</span></h3>
       <p class="desktop-promo-subtitle" data-i18n="modals.desktop_promo.subtitle">Now available for your platform!</p>
       <ul class="desktop-promo-features">
         <li><span class="promo-check">✓</span> <span data-i18n="modals.desktop_promo.feature_notifs">Native system notifications</span></li>
@@ -5095,45 +5079,12 @@
       </ul>
       <p class="desktop-promo-meta" id="desktop-promo-meta">Windows Installer</p>
       <div class="desktop-promo-actions">
-        <a id="desktop-promo-install" class="btn btn-accent desktop-promo-install" href="https://haven-app.com/#download" target="_blank" rel="noopener">⬇ <span data-i18n="modals.desktop_promo.install_btn">Install Haven</span></a>
+        <a id="desktop-promo-install" class="btn btn-accent desktop-promo-install" href="https://haven-app.com/#download" target="_blank" rel="noopener">⬇ <span data-i18n="modals.desktop_promo.install_btn">Install CV Chat</span></a>
         <button id="desktop-promo-later" class="btn desktop-promo-later" data-i18n="modals.desktop_promo.later_btn">Maybe later</button>
       </div>
       <label class="desktop-promo-dismiss-label">
         <input type="checkbox" id="desktop-promo-dismiss-check"> <span data-i18n="modals.desktop_promo.dont_show">Don't show this again</span>
       </label>
-    </div>
-  </div>
-
-  <!-- Donors Thank You Modal -->
-  <div class="modal-overlay" id="donors-modal" style="display:none">
-    <div class="modal donors-modal-box">
-      <button class="donors-close-btn" id="donors-close-btn" data-i18n-title="modals.common.close" title="Close">&times;</button>
-      <div class="donors-heart-icon">❤️</div>
-      <h2 class="donors-title" data-i18n="modals.donors.title">Thank You</h2>
-      <p class="donors-subtitle" data-i18n="modals.donors.subtitle">Haven is built with love and kept alive by the generosity of people like you. Every donation, big or small, means the world.</p>
-
-      <div class="donors-sort-toggle" id="donors-sort-toggle" style="display:none">
-        <button class="donors-sort-btn active" data-sort="chronological" data-i18n="modals.donors.sort_chronological">Early Believers</button>
-        <button class="donors-sort-btn" data-sort="featured" data-i18n="modals.donors.sort_featured">Biggest Thanks!</button>
-      </div>
-
-      <div class="donors-tiers" id="donors-tiers">
-        <div class="donors-tier">
-          <h3 class="donors-tier-title donors-sponsor-title">✨ <span data-i18n="modals.donors.sponsors_title">Monthly Supporters</span></h3>
-          <div class="donors-grid" id="sponsors-grid"></div>
-        </div>
-
-        <div class="donors-tier">
-          <h3 class="donors-tier-title donors-donor-title">💛 <span data-i18n="modals.donors.donors_title">Donors</span></h3>
-          <div class="donors-grid" id="donors-grid"></div>
-        </div>
-      </div>
-
-      <p class="donors-note" data-i18n="modals.donors.note">New donors will be added each release. If you've donated and don't see your name, it'll be in the next update!</p>
-
-      <a href="https://ko-fi.com/ancsemi" target="_blank" rel="noopener noreferrer" class="donors-kofi-btn">
-        <span>☕ <span data-i18n="modals.donors.kofi_btn">Support Haven on Ko-fi</span></span>
-      </a>
     </div>
   </div>
 

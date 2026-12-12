@@ -119,7 +119,7 @@ async function principio(resp, max) {
   return html;
 }
 
-const UA = 'Mozilla/5.0 (compatible; HavenBot/2.1; +https://github.com/ancsemi/Haven)';
+const UA = 'Mozilla/5.0 (compatible; CVChatBot/1.0; +https://circulovicioso.club)';
 async function resolverMeliLa(corto, ua, ms) {
   // 1) a donde lleva (sin seguir la redireccion)
   const r1 = await fetch(corto, { redirect: 'manual', signal: AbortSignal.timeout(ms), headers: { 'User-Agent': ua } });

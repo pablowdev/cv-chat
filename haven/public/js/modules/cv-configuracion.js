@@ -104,7 +104,6 @@ cvTemprano('configuracion', function () {
       const sp = lab.querySelector('span'); if (sp && nombre) sp.textContent = nombre;
       const h = ayuda(lab); if (h && explica) h.textContent = explica;
     };
-    poner('update-channel-early', 'Recibir las versiones nuevas antes', 'Llegan apenas salen, antes de ser estables (más o menos una vez por semana): tenés los arreglos antes, pero a veces con algún error.');
     poner('server-title-input', null, 'Se muestra en la pantalla para entrar, debajo del logo.');
     const tos = document.querySelector('#section-custom-tos .settings-hint');
     if (tos) tos.textContent = 'Los términos de CV Chat: se muestran al crear una cuenta, para aceptarlos. Texto sin formato; una línea en blanco separa los párrafos.';
@@ -140,9 +139,6 @@ cvTemprano('configuracion', function () {
     // Servidor: el banner ancho y los valores para miembros nuevos (los temas de Haven ya no existen)
     fuera(grupo('server-banner-file'));
     fuera(document.getElementById('member-defaults-group'));
-    // Miembros: las versiones nuevas de Haven
-    conAyuda(fila('update-banner-admin-only'));
-    conAyuda(fila('update-channel-early'));
     // Seguridad: inicio de sesion externo, referrer y privacidad de la voz
     bloque('settings.admin.oidc_group');
     bloque('settings.admin.referrer_policy_group');
