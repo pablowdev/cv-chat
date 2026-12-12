@@ -106,6 +106,20 @@ test('nada se paga dos veces aunque corra de nuevo', () => {
   assert.deepEqual(monedas.revisar(), []);
 });
 
+test('primer paso del foro: el primer tema que cobra paga 15 una vez; quien ya lo cobro por unir la cuenta vieja, no de nuevo', () => {
+  // (caro ya lo habia cobrado al unir su cuenta del foro viejo, antes del 12/12/2026)
+  monedas.dar(4, 15, { tipo: 'primer-paso', origen: 'sistema', clave: 'paso:foro:4', detalle: 'Uniste tu cuenta del foro' });
+  fuentes._liquidarPasoForo();
+  assert.equal(pago('paso:foro:2')?.delta, 15, 'ana: su primer tema cobro');
+  assert.equal(pago('paso:foro:3'), undefined, 'beto: ningun tema cobro (uno corto y uno borrado)');
+  assert.equal(pago('paso:foro:5'), undefined, 'la cuenta nueva solo respondio');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM puente_monedas_mov WHERE clave = 'paso:foro:4'").get().n, 1, 'caro: el de antes, una sola vez');
+  const antes = db.prepare('SELECT COUNT(*) n FROM puente_monedas_mov').get().n;
+  fuentes._liquidarPasoForo();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM puente_monedas_mov').get().n, antes, 'corriendo de nuevo no paga mas');
+  assert.deepEqual(monedas.revisar(), []);
+});
+
 test('articulos: el tema largo entra solo a la lista y nada se paga sin aprobar', () => {
   const l = articulos.lista(T0 + 50 * H);
   assert.deepEqual(l.articulos.map((a) => a.id), [articulo], 'solo el largo y nuevo (el viejo no entra solo)');

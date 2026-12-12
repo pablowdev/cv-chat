@@ -236,7 +236,7 @@ const PASOS = [
   { id: 'mensaje', texto: 'Escribí tu primer mensaje en un canal (llega al otro día)', monedas: 15 },
   { id: 'partida', texto: 'Jugá una partida contra otra persona', monedas: 20 },
   { id: 'sala', texto: 'Poné 3 muebles en una sala de CV Hotel', monedas: 20 },
-  { id: 'foro', texto: 'Uní tu cuenta del foro', monedas: 15 },
+  { id: 'foro', texto: 'Publicá tu primer tema en el foro (200 letras o una foto; se cobra al otro día)', monedas: 15 },
   { id: 'mercado', texto: 'Publicá algo en el Marketplace (con foto; se cobra al otro día)', monedas: 15 },
 ];
 

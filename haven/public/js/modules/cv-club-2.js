@@ -502,14 +502,17 @@ cvTemprano('monedas', function () {
     }
     const g = el('details', 'pmo-bloque pmo-ganar');
     g.appendChild(el('summary', 'pmo-bloque-t', '¿Cómo gano más?'));
-    for (const t of ['🎮 Jugando partidas contra otras personas: Truco, Pool, Ajedrez, Funball, Curveball y GlobalSiege (contra la compu, un poco).',
-      '💬 Charlando en los canales y entrando seguido: cada día activo suma, y cada 7 días seguidos, más.',
-      '🏨 Estando en CV Hotel, y 🌆 trabajando en Capa 2 (taxi, delivery, colectivo, carreras).',
-      '📝 Escribiendo en el foro (con tu cuenta del foro unida): temas y respuestas, y más cuando otros te responden o les gusta lo que escribiste.',
+    // (lo mismo que explica la Guía del club, en #monedas, mas corto; el dueño, 12/12/2026: al dia con todo lo nuevo)
+    for (const t of ['💬 Charlando y entrando seguido: 10 por cada día activo (un mensaje, una partida o 10 minutos en CV Chat) y 30 más cada 7 días seguidos. Cada semana, más por los días que escribiste y las reacciones que recibiste, y premios para los 3 que más participaron.',
+      '🎮 Jugando partidas contra otras personas: Truco, Pool, Ajedrez, Funball, Curveball y GlobalSiege (contra la compu, un poco).',
+      '🏆 En el torneo de los sábados (de 21 a 23): 100 más el pozo para el primero, 50 para el segundo y 25 para el tercero.',
+      '🎯 Con los premios de cada semana en Cstrike y Hanzi Quest, y 100 por salir primero en el ranking de Curveball (una vez por mes).',
+      '🏨 Estando en CV Hotel, y 🌆 trabajando en Capa 2 (taxi, delivery, colectivo, carreras) o con la renta de tus negocios.',
+      '📝 Escribiendo en el foro: temas y respuestas, y más cuando otros te responden o les gusta tu tema. Un artículo útil puede llevarse 300, 500 o 1000.',
       '🛍️ Usando el Marketplace: publicando (con foto), vendiendo y comprando (cuando se confirma la venta) y dejando tu opinión.',
-      '🏆 Saliendo primero en el ranking de Curveball: 100 (una vez por mes).',
       '📨 Invitando amigos: 50 cuando confirman su cuenta, y más si se quedan.',
-      '🛋️ Se gastan en muebles de CV Hotel y en todo lo de Capa 2.']) g.appendChild(el('p', 'pmo-ganar-p', t));
+      '🛋️ Se gastan en CV Club o el color de tu nombre, regalos para otros, emojis y pegatinas para todo el club, muebles de CV Hotel, todo lo de Capa 2, destacar en el Marketplace, el torneo y las Metas del club.',
+      '📖 Todo explicado en la Guía del club, arriba de los canales, al lado de los miembros.']) g.appendChild(el('p', 'pmo-ganar-p', t));
     lista.appendChild(g);
     if (datos.movimientos && datos.movimientos.length) lista.appendChild(el('div', 'pmo-bloque-t pmo-movs-t', 'Movimientos'));
     if (!datos.movimientos || !datos.movimientos.length) lista.appendChild(el('div', 'pmo-vacio', 'Todavía no hay movimientos.'));

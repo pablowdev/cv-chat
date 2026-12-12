@@ -27,7 +27,8 @@
 //    semanas y 100 si sigue (2 dias entre la semana 3 y la 5).
 //  - Marketplace: monedas-mercado.js (publicaciones, ventas confirmadas y opiniones, con señales contra lo falso).
 //  - Foro (desde el 27/11/2026, aprobado por el dueño; solo cuentas del foro unidas a CV Chat, con el lector del foro):
-//    unir la cuenta del foro 15 (primer paso); tema nuevo 10 (200 letras sin las citas, o una foto; hasta 2 por dia);
+//    unir la cuenta del foro 15 (primer paso; desde el 12/12/2026 es el primer tema que cobra, ver liquidarPasoForo);
+//    tema nuevo 10 (200 letras sin las citas, o una foto; hasta 2 por dia);
 //    respuesta 3 (80 letras; hasta 5 por dia); cada persona distinta que responde tu tema 5 (hasta 10 por tema);
 //    cada persona distinta a la que le gusta algo tuyo 5 (hasta 10 por semana); las dos ultimas, solo de cuentas del
 //    foro de 7 dias o mas y nunca de uno mismo. Tema fijado por un moderador: 50, una vez. Se paga a las 24 h y solo si
@@ -489,10 +490,14 @@ async function liquidarForo(ahora) {
     if (h) pagar(h, RF.destacado, 'foro-destacado', 'foro', 'foro-destacado:' + x.id, 'Tu tema quedó destacado en el foro');
   }
 }
-// El primer paso de unir la cuenta del foro (no depende del lector)
+// El primer paso del foro: tu primer tema en el foro de CV Chat, cuando cobra (a las 24 h, si sigue publicado y tiene
+// 200 letras o una foto). Hasta el 12/12/2026 era unir la cuenta del foro viejo, que ya no existe (el dueño: "Publicá tu
+// primer tema en el foro", los mismos 15); quienes la unieron ya lo cobraron y no se les paga de nuevo (la misma clave).
+// Tambien le llega a quien ya habia publicado un tema que cobro.
 function liquidarPasoForo() {
-  for (const r of db.prepare(`SELECT haven_user_id u FROM puente_foro f WHERE NOT EXISTS (SELECT 1 FROM puente_monedas_mov v WHERE v.clave = 'paso:foro:' || f.haven_user_id)`).all()) {
-    pagar(r.u, REG.foro.paso, 'primer-paso', 'sistema', 'paso:foro:' + r.u, 'Uniste tu cuenta del foro');
+  for (const r of db.prepare(`SELECT DISTINCT m.user_id u FROM puente_monedas_mov m WHERE m.tipo = 'foro-tema'
+      AND NOT EXISTS (SELECT 1 FROM puente_monedas_mov v WHERE v.clave = 'paso:foro:' || m.user_id)`).all()) {
+    pagar(r.u, REG.foro.paso, 'primer-paso', 'sistema', 'paso:foro:' + r.u, 'Tu primer tema en el foro');
   }
 }
 
