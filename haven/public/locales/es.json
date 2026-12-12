@@ -2000,7 +2000,7 @@
     },
     "listening": {
       "title": "Webhook de escucha",
-      "note": "Consulta la <a href=\"https://github.com/ancsemi/CV Chat/blob/main/docs/listening-api.md\" target=\"_blank\" rel=\"noopener noreferrer\">Listening API</a>.",
+      "note": "Consulta la <a href=\"https://github.com/ancsemi/Haven/blob/main/docs/listening-api.md\" target=\"_blank\" rel=\"noopener noreferrer\">Listening API</a>.",
       "toggle": "Mostrar mi música en CV Chat",
       "url_label": "Tu URL de webhook",
       "url_hint": "Apunta el plugin o script de tu reproductor a esta URL. Mantenla en secreto; cualquiera que la tenga puede publicar en tu perfil."

@@ -298,7 +298,7 @@ test('group DM rules', async (t) => {
       const r = next(A, ['error-msg'], 1500);
       const leak = next(B, ['new-message'], 1500);
       A.emit('send-message', { code, content });
-      assert.match(String((await r).data), /end-to-end encrypted/);
+      assert.match(String((await r).data), /tienen que ir cifrados/);
       assert.strictEqual((await leak).event, null, 'nothing reached the other members');
     }
   });
@@ -310,7 +310,7 @@ test('group DM rules', async (t) => {
     assert.strictEqual(data?.message?.content, env);
     const bad = next(A, ['error-msg'], 1500);
     A.emit('edit-message', { messageId: data.message.id, content: 'edited in the clear', channelCode: code });
-    assert.match(String((await bad).data), /end-to-end encrypted/);
+    assert.match(String((await bad).data), /tienen que ir cifrados/);
   });
   await t.test('only members can invite, and invitees see it on reconnect', async () => {
     const denied = next(D, ['error-msg']);
