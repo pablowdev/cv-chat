@@ -38,9 +38,9 @@ cvTemprano('configuracion', function () {
     // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor
     // de diseño (choca con el de CV Chat)
     'section-connectivity', 'section-badges', 'section-invite', 'section-cleanup',
-    // Nuevas en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada), los tipos de canal y las cuentas de
-    // bots. (Sus "Novedades" ya no estan: se sacaron del chat el 4/12/2026)
-    'section-call-settings', 'section-channel-types', 'section-bot-accounts'];
+    // Nuevas en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada) y las cuentas de bots. (Sus
+    // "Novedades" ya no estan: se sacaron del chat el 4/12/2026)
+    'section-call-settings', 'section-bot-accounts'];
   const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
   let built = false, current = null, refs = {};
   // Haven 4.31 arma sus propias paginas en Configuracion (app-settings-pages.js): esconde las secciones que no son de

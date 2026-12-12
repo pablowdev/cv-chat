@@ -11,7 +11,7 @@ const SETTINGS_PAGES = {
     ['advanced', '🧩', 'settings.pages.advanced', 'Plugins & advanced', ['section-debug']]
   ],
   admin: [
-    ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-channel-types', 'section-custom-tos', 'section-presence']],
+    ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-custom-tos', 'section-presence']],
     ['people', '👥', 'settings.pages.people', 'People & roles', ['section-members', 'section-roles', 'section-badges', 'section-guests', 'section-whitelist', 'section-invite']],
     ['safety', '🛡️', 'settings.pages.safety', 'Safety', ['section-moderation', 'section-automod', 'section-security', 'section-audit-log']],
     ['content', '😎', 'settings.pages.content', 'Content', ['section-emojis', 'section-stickers', 'section-gifs', 'section-sounds-admin', 'section-tags-admin', 'section-uploads', 'section-cleanup']],

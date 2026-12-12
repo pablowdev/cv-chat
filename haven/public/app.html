@@ -1308,7 +1308,6 @@
           <div class="settings-nav-admin-group" style="display:none">
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_server">Server</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-branding" style="display:none">🏠 <span data-i18n="settings.nav.branding">Branding</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-channel-types" style="display:none">🏷️ <span data-i18n="settings.nav.channel_types">Channel Types</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-presence" style="display:none">🟢 <span data-i18n="settings.nav.presence">Presence &amp; Activity</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-custom-tos" style="display:none">⚖️ <span data-i18n="settings.nav.tos">Terms of Service</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-connectivity" style="display:none">📡 <span data-i18n="settings.nav.connectivity">Voice &amp; Connectivity</span></div>
@@ -2573,14 +2572,6 @@
             <small class="settings-hint" data-i18n="settings.admin.member_defaults.push_hint">Everyone gets the saved defaults once more at their next load, but only for settings they never changed: ones still at CV Chat's default or at the previous shared default.</small>
           </div>
 
-        </div>
-
-        <!-- Channel types (app-channel-types.js) -->
-        <div class="admin-settings" id="section-channel-types" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🏷️ <span data-i18n="channel_types.title">Channel Types</span></h5>
-          <small class="settings-hint" data-i18n="channel_types.hint">A channel type is a set of Channel Functions with its own icon. Right-click a channel and pick Channel Type: it gets those functions, and the sidebar shows the type's icon instead of separate ones. Editing a type updates every channel that has it.</small>
-          <button type="button" class="btn-sm btn-accent ct-new-btn" id="channel-type-new-btn">＋ <span data-i18n="channel_types.new_btn">New channel type</span></button>
-          <div id="channel-type-list" class="ct-list"></div>
         </div>
 
         <!-- Presence & Activity -->

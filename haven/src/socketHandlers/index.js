@@ -66,7 +66,6 @@ const { createSettingEffects } = require('./settingEffects');
 const createRoleRefresh  = require('./roleRefresh');
 const registerGroupE2E   = require('./groupE2E');
 const registerTags       = require('./tags');
-const registerChannelTypes = require('./channelTypes');
 const registerMemberDefaults = require('./memberDefaults');
 const registerGameActivity = require('./gameActivity');
 const registerMessageHighlights = require('./messageHighlights');
@@ -2705,7 +2704,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerAdmin(socket, ctx);
     registerGroupE2E(socket, ctx);
     registerTags(socket, ctx);
-    registerChannelTypes(socket, ctx);
     registerMemberDefaults(socket, ctx);
     registerGameActivity(socket, ctx);
     registerMessageHighlights(socket, ctx);

@@ -38,9 +38,8 @@ import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
 import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448';
-import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc7b4d5';
-import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165';
-import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
+import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv271412';
+import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cv213616';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
@@ -63,7 +62,7 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv550107';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19.28116592';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
@@ -132,7 +131,7 @@ import './modules/cv-juegos.js?v=cvacba3e';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cv9b8daf';
+import './modules/cv-configuracion.js?v=cvab10c6';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -160,7 +159,7 @@ import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -473,7 +472,6 @@ class HavenApp {
     this._setupBannerEditor();
 
     this._setupSocketListeners();
-    this._setupChannelTypes();
     this._initLinkPolicy?.();
     this._setupUI();
     this._setupServerBar();
@@ -763,7 +761,6 @@ Object.assign(HavenApp.prototype,
   SilentMethods,
   ReplyPingMethods,
   SettingsPageMethods,
-  ChannelTypeMethods,
   MentionsMethods,
 );
 
