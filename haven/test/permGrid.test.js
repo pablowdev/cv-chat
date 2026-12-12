@@ -113,21 +113,21 @@ test('permissions grid: defaults, chips, and per-user ticks', async (t) => {
     let res = await ask(A, 'set-user-server-perms', { userId: bob.user.id, permissions: ['transfer_admin'], known: ['transfer_admin'] });
     assert.ok(res.success && res.permissions.includes('transfer_admin'), 'admin granted transfer_admin as an override');
 
-    // Now tick use_tts off with a grid that never mentioned transfer_admin.
-    res = await ask(A, 'set-user-server-perms', { userId: bob.user.id, permissions: [], known: ['use_tts'] });
+    // Now tick use_voice off with a grid that never mentioned transfer_admin.
+    res = await ask(A, 'set-user-server-perms', { userId: bob.user.id, permissions: [], known: ['use_voice'] });
     assert.ok(res.success, 'save ok');
-    assert.ok(!res.permissions.includes('use_tts'), 'use_tts is off');
+    assert.ok(!res.permissions.includes('use_voice'), 'use_voice is off');
     assert.ok(res.permissions.includes('transfer_admin'), 'transfer_admin survived a save that did not list it');
     assert.ok(res.permissions.includes('view_history'), 'a Member perm the grid did not list is untouched');
 
     // Ticking it back on works too.
-    res = await ask(A, 'set-user-server-perms', { userId: bob.user.id, permissions: ['use_tts'], known: ['use_tts'] });
-    assert.ok(res.permissions.includes('use_tts') && res.permissions.includes('transfer_admin'));
+    res = await ask(A, 'set-user-server-perms', { userId: bob.user.id, permissions: ['use_voice'], known: ['use_voice'] });
+    assert.ok(res.permissions.includes('use_voice') && res.permissions.includes('transfer_admin'));
 
     const log = await ask(A, 'get-audit-log', { action: 'user_perms_update' });
     assert.ok(log.rows && log.rows.length >= 3, 'each save wrote an audit entry');
     const last = JSON.parse(log.rows[0].details);
-    assert.deepStrictEqual(last.granted, ['use_tts']);
+    assert.deepStrictEqual(last.granted, ['use_voice']);
     assert.strictEqual(log.rows[0].target_id, bob.user.id);
   });
 
@@ -140,7 +140,7 @@ test('permissions grid: defaults, chips, and per-user ticks', async (t) => {
     assert.ok(res.permissions.includes('ban_user'));
     await wait(200);
 
-    res = await ask(C, 'set-user-server-perms', { userId: bob.user.id, permissions: [], known: ['ban_user', 'view_history', 'use_tts'] });
+    res = await ask(C, 'set-user-server-perms', { userId: bob.user.id, permissions: [], known: ['ban_user', 'view_history', 'use_voice'] });
     assert.ok(res.success, `cara can save: ${res.error || ''}`);
     assert.ok(res.permissions.includes('ban_user'), 'ban_user stays: cara does not hold it');
     assert.ok(res.permissions.includes('transfer_admin'), 'admin-only override stays');

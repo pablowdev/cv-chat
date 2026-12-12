@@ -45,7 +45,7 @@ async _sendMessageHaven() {
   // Backing out leaves the text, the attachments and the toggle as they were.
   // Commands that never post a message are left alone.
   let destructAt = null;
-  const postsNothing = !hasImages && !hasFiles && /^\/(clear|nick|play|gif|time|schedule|poll|tts:stop)(\s|$)/i.test(content);
+  const postsNothing = !hasImages && !hasFiles && /^\/(gif|poll)(\s|$)/i.test(content);
   if (this._selfDestructArmed && !postsNothing) {
     const code = this.currentChannel;
     const ms = await this._askSelfDestruct();

@@ -407,7 +407,6 @@
     "display_name_changed": "显示名称已改为“{{name}}”",
     "channel_auto_cleared": "🧹 频道消息已自动清除",
     "message_not_connected": "未连接，消息未发送",
-    "tts_stopped": "TTS 已停止",
     "dm_link_blocked": "{{message}} 对方会看到该内容被屏蔽。",
     "channel_code_copied": "频道代码已复制！",
     "channel_link_copied": "频道链接已复制",
@@ -509,7 +508,6 @@
     "yesterday_at": "昨天 {{time}}"
   },
   "commands": {
-    "play_usage": "用法：/play <歌名> 或 /play <网址>",
     "gif_usage": "用法：/gif <搜索词>",
     "time_usage": "用法：/time 8pm、/time 20:30、/time 2026-09-06 20:30、/time tomorrow 9am、/time +2h。可加一个字母指定样式，例如 /time 8pm R",
     "bot_command": "机器人指令",
@@ -518,12 +516,8 @@
       "optional_text": "[文本]",
       "action": "<动作>",
       "text": "<文本>",
-      "message": "<消息>",
-      "name": "<名称>",
-      "name_or_url": "<名称或网址>",
       "query": "<搜索词>",
-      "optional_question": "[问题]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[问题]"
     },
     "description": {
       "shrug": "附加 ¯\\_(ツ)_/¯",
@@ -533,22 +527,12 @@
       "disapprove": "ಠ_ಠ 不赞同的表情",
       "me": "斜体动作消息",
       "spoiler": "隐藏剧透文本",
-      "tts": "文字转语音消息",
-      "tts_stop": "停止所有 TTS 播放",
-      "break": "强制新消息分组（不与上一条合并）",
-      "bbs": "宣布你很快回来",
-      "brb": "宣布你马上回来",
-      "afk": "离开键盘",
-      "nick": "修改你的用户名",
-      "clear": "清除你的聊天视图",
       "flip": "抛硬币：正面或反面",
       "roll": "掷骰子（例如 /roll 2d6）",
       "hug": "给某人一个拥抱",
       "wave": "向聊天挥手 👋",
-      "play": "搜索并播放音乐（例如 /play Cut Your Teeth Kygo）",
       "gif": "搜索并内联发送 GIF（例如 /gif thumbs up）",
       "poll": "打开投票创建器",
-      "schedule": "在你选定的时间稍后发送此消息",
       "time": "插入每个人按自己时区看到的时间"
     },
     "output": {
@@ -881,7 +865,6 @@
     "invite_users": "邀请用户",
     "upload_files": "上传文件",
     "use_voice": "使用语音聊天",
-    "use_tts": "使用文字转语音",
     "send_self_destruct": "发送自毁消息",
     "manage_music_queue": "管理音乐队列",
     "manage_tags": "管理标签",

@@ -374,7 +374,6 @@
     "display_name_changed": "표시 이름이 \"{{name}}\"(으)로 변경되었습니다",
     "channel_auto_cleared": "🧹 채널 메시지가 자동으로 정리되었습니다",
     "message_not_connected": "연결되지 않아 메시지를 보내지 못했습니다",
-    "tts_stopped": "TTS 중지됨",
     "dm_link_blocked": "{{message}} 상대방에게는 차단된 것으로 표시됩니다.",
     "channel_code_copied": "채널 코드가 복사되었습니다!",
     "channel_link_copied": "채널 링크가 복사되었습니다",
@@ -449,7 +448,6 @@
     "yesterday_at": "어제 {{time}}"
   },
   "commands": {
-    "play_usage": "사용법: /play <노래 제목> 또는 /play <url>",
     "gif_usage": "사용법: /gif <검색어>",
     "time_usage": "사용법: /time 8pm, /time 20:30, /time 2026-09-06 20:30, /time tomorrow 9am, /time +2h. 스타일을 지정하려면 문자를 추가하세요. 예: /time 8pm R",
     "bot_command": "봇 명령어",
@@ -458,12 +456,8 @@
       "optional_text": "[텍스트]",
       "action": "<동작>",
       "text": "<텍스트>",
-      "message": "<메시지>",
-      "name": "<이름>",
-      "name_or_url": "<이름 또는 URL>",
       "query": "<검색어>",
-      "optional_question": "[질문]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[질문]"
     },
     "description": {
       "shrug": "¯\\_(ツ)_/¯ 붙이기",
@@ -473,22 +467,12 @@
       "disapprove": "ಠ_ಠ 못마땅한 표정",
       "me": "기울임꼴 행동 메시지",
       "spoiler": "숨겨진 스포일러 텍스트",
-      "tts": "텍스트 음성 변환(TTS) 메시지",
-      "tts_stop": "모든 TTS 재생 중지",
-      "break": "새 메시지 그룹 강제 시작 (이전 메시지와 묶지 않음)",
-      "bbs": "곧 돌아온다고 알리기",
-      "brb": "금방 돌아온다고 알리기",
-      "afk": "자리 비움",
-      "nick": "사용자 이름 변경",
-      "clear": "내 채팅 화면 지우기",
       "flip": "동전 던지기: 앞면 또는 뒷면",
       "roll": "주사위 굴리기 (예: /roll 2d6)",
       "hug": "누군가에게 포옹 보내기",
       "wave": "채팅방에 손 흔들기 👋",
-      "play": "음악 검색 및 재생 (예: /play Cut Your Teeth Kygo)",
       "gif": "GIF를 검색해 바로 보내기 (예: /gif thumbs up)",
       "poll": "투표 만들기 열기",
-      "schedule": "이 메시지를 원하는 시간에 나중에 보내기",
       "time": "모두가 각자의 시간대로 보는 시간 삽입"
     },
     "output": {
@@ -777,7 +761,6 @@
     "create_temp_channel": "임시 채널 만들기",
     "upload_files": "파일 업로드",
     "use_voice": "음성 채팅 사용",
-    "use_tts": "텍스트 음성 변환 사용",
     "manage_music_queue": "음악 대기열 관리",
     "manage_webhooks": "웹후크 관리",
     "mention_everyone": "@everyone 멘션",

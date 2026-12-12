@@ -374,7 +374,6 @@
     "display_name_changed": "表示名を「{{name}}」に変更しました",
     "channel_auto_cleared": "🧹 チャンネルのメッセージが自動消去されました",
     "message_not_connected": "未接続のため、メッセージは送信されませんでした",
-    "tts_stopped": "読み上げを停止しました",
     "dm_link_blocked": "{{message}} 相手にはブロック済みとして表示されます。",
     "channel_code_copied": "チャンネルコードをコピーしました！",
     "channel_link_copied": "チャンネルリンクをコピーしました",
@@ -449,7 +448,6 @@
     "yesterday_at": "昨日 {{time}}"
   },
   "commands": {
-    "play_usage": "使い方：/play <曲名> または /play <URL>",
     "gif_usage": "使い方：/gif <検索ワード>",
     "time_usage": "使い方：/time 8pm、/time 20:30、/time 2026-09-06 20:30、/time tomorrow 9am、/time +2h。表示スタイルは末尾に文字を追加します（例：/time 8pm R）",
     "bot_command": "ボットコマンド",
@@ -458,12 +456,8 @@
       "optional_text": "[テキスト]",
       "action": "<アクション>",
       "text": "<テキスト>",
-      "message": "<メッセージ>",
-      "name": "<名前>",
-      "name_or_url": "<名前または URL>",
       "query": "<検索ワード>",
-      "optional_question": "[質問]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[質問]"
     },
     "description": {
       "shrug": "¯\\_(ツ)_/¯ を末尾に追加",
@@ -473,22 +467,12 @@
       "disapprove": "ಠ_ಠ 不満げな顔",
       "me": "斜体のアクションメッセージ",
       "spoiler": "隠されたネタバレテキスト",
-      "tts": "読み上げメッセージ",
-      "tts_stop": "すべての読み上げを停止",
-      "break": "新しいメッセージグループを強制的に開始（前のメッセージとまとめない）",
-      "bbs": "もうすぐ戻ることを知らせる",
-      "brb": "すぐ戻ることを知らせる",
-      "afk": "離席中",
-      "nick": "ユーザー名を変更",
-      "clear": "チャット表示をクリア",
       "flip": "コイントス：表か裏か",
       "roll": "サイコロを振る（例：/roll 2d6）",
       "hug": "誰かにハグを送る",
       "wave": "チャットに手を振る 👋",
-      "play": "音楽を検索して再生（例：/play Cut Your Teeth Kygo）",
       "gif": "GIF を検索してその場で送信（例：/gif thumbs up）",
       "poll": "投票作成画面を開く",
-      "schedule": "このメッセージを指定した時刻に後で送信",
       "time": "全員がそれぞれのタイムゾーンで見られる時刻を挿入"
     },
     "output": {
@@ -777,7 +761,6 @@
     "create_temp_channel": "一時チャンネルを作成",
     "upload_files": "ファイルをアップロード",
     "use_voice": "ボイスチャットを使用",
-    "use_tts": "読み上げ (TTS) を使用",
     "manage_music_queue": "音楽キューを管理",
     "manage_webhooks": "Webhookを管理",
     "mention_everyone": "@everyone をメンション",

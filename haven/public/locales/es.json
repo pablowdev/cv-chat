@@ -444,7 +444,6 @@
     "display_name_changed": "Nombre visible cambiado a \"{{name}}\"",
     "channel_auto_cleared": "🧹 Los mensajes del canal se borraron automáticamente",
     "message_not_connected": "Sin conexión, mensaje no enviado",
-    "tts_stopped": "TTS detenido",
     "dm_link_blocked": "{{message}} Se mostrará como bloqueado para esa persona.",
     "channel_code_copied": "¡Código del canal copiado!",
     "channel_link_copied": "Enlace del canal copiado",
@@ -549,7 +548,6 @@
     "yesterday_at": "Ayer a las {{time}}"
   },
   "commands": {
-    "play_usage": "Uso: /play <nombre de canción> o /play <url>",
     "gif_usage": "Uso: /gif <búsqueda>",
     "time_usage": "Uso: /time 8pm, /time 20:30, /time 2026-09-06 20:30, /time tomorrow 9am, /time +2h. Añade una letra para el estilo, p. ej. /time 8pm R",
     "bot_command": "Comando de bot",
@@ -558,12 +556,8 @@
       "optional_text": "[texto]",
       "action": "<acción>",
       "text": "<texto>",
-      "message": "<mensaje>",
-      "name": "<nombre>",
-      "name_or_url": "<nombre o URL>",
       "query": "<búsqueda>",
-      "optional_question": "[pregunta]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[pregunta]"
     },
     "description": {
       "shrug": "Añade ¯\\_(ツ)_/¯",
@@ -573,22 +567,12 @@
       "disapprove": "ಠ_ಠ mirada de desaprobación",
       "me": "Mensaje de acción en cursiva",
       "spoiler": "Texto de spoiler oculto",
-      "tts": "Mensaje de texto a voz",
-      "tts_stop": "Detener toda la reproducción de TTS",
-      "break": "Forzar un nuevo grupo de mensajes (sin agrupar con el anterior)",
-      "bbs": "Avisar que volverás pronto",
-      "brb": "Avisar que volvés enseguida",
-      "afk": "Lejos del teclado",
-      "nick": "Cambiar tu nombre de usuario",
-      "clear": "Limpiar tu vista del chat",
       "flip": "Lanzar una moneda: cara o cruz",
       "roll": "Tirar dados (p. ej. /roll 2d6)",
       "hug": "Enviar un abrazo a alguien",
       "wave": "Saludar al chat 👋",
-      "play": "Buscar y reproducir música (p. ej. /play Cut Your Teeth Kygo)",
       "gif": "Buscar y enviar un GIF en el chat (p. ej. /gif thumbs up)",
       "poll": "Abrir el creador de encuestas",
-      "schedule": "Enviar este mensaje más tarde, a la hora que elijas",
       "time": "Insertar una hora que todos ven en su propia zona horaria"
     },
     "output": {
@@ -958,7 +942,6 @@
     "invite_users": "Invitar usuarios",
     "upload_files": "Subir archivos",
     "use_voice": "Usar chat de voz",
-    "use_tts": "Usar texto a voz",
     "send_self_destruct": "Enviar mensajes autodestructivos",
     "manage_music_queue": "Administrar cola de música",
     "manage_tags": "Administrar etiquetas",

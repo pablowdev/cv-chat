@@ -1,8 +1,6 @@
 (async () => {
 // ── Resolve data directory BEFORE loading .env ────────────
-const { DATA_DIR, DB_PATH, ENV_PATH, CERTS_DIR, UPLOADS_DIR, DELETED_ATTACHMENTS_DIR, GAMES_ROMS_DIR } = require('./src/paths');
-const { purgeDeletedAttachments, resolveDeletedRetentionDays } = require('./src/deletedAttachments');
-const { trimUploadsToLimit } = require('./src/uploadsTrim');
+const { DATA_DIR, ENV_PATH, CERTS_DIR, UPLOADS_DIR, GAMES_ROMS_DIR } = require('./src/paths');
 
 // ── Node.js version guard ─────────────────────────────────
 const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
@@ -137,8 +135,8 @@ const vapidEmail = process.env.VAPID_EMAIL || 'https://circulovicioso.club';
 webpush.setVapidDetails(vapidEmail, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 
 const { initDatabaseAsync } = require('./src/database');
-const { router: authRoutes, authLimiter, verifyToken } = require('./src/auth');
-const { setupSocketHandlers, sanitizeText, sanitizeSoundName, sanitizeBorderTransform, toReplyContext } = require('./src/socketHandlers');
+const { router: authRoutes, verifyToken } = require('./src/auth');
+const { setupSocketHandlers, sanitizeText, toReplyContext } = require('./src/socketHandlers');
 const { threadExtras: forumBlogThreadExtras } = require('./src/forumBlog');
 const { canAccessVoiceChannel, getAccessibleVoiceChannels } = require('./src/botVoice');
 const { CREATOR_NOT_BANNED_SQL, tokenStillReaches } = require('./src/botAccess');
@@ -150,7 +148,6 @@ const {
   inspectAudioFile,
   MAX_AUDIO_BYTES
 } = require('./src/botAudio');
-const { startDdns, getDdnsStatus, triggerDdnsNow } = require('./src/ddns');
 const { initFcm, setFcmAdminEnabled, setFcmHideContent } = require('./src/fcm');
 const threadNotify = require('./src/threadNotify');
 const { takeSilent } = require('./src/silentMessages');
@@ -2821,7 +2818,7 @@ app.post('/api/webhooks/:token/commands', webhookLimiter, express.json({ limit: 
   if (!cmd) return res.status(400).json({ error: 'Invalid command name' });
 
   // Reject built-in command names
-  const builtIn = ['shrug','tableflip','unflip','lenny','disapprove','bbs','boobs','butt','brb','afk','me','spoiler','tts','flip','roll','hug','wave','play','gif','poll'];
+  const builtIn = ['shrug','tableflip','unflip','lenny','disapprove','me','spoiler','flip','roll','hug','wave','gif','poll'];
   if (builtIn.includes(cmd)) return res.status(409).json({ error: `/${cmd} is a built-in command` });
 
   const desc = typeof description === 'string' ? description.trim().slice(0, 100) : '';
@@ -3366,8 +3363,6 @@ ${row('Admin:', process.env.ADMIN_USERNAME || 'admin')}
   if (lanIps.length > 1) {
     console.log(`  Also reachable on: ${lanIps.slice(1).map(ip => `${protocol}://${ip}:${PORT}`).join(', ')}`);
   }
-  // Dynamic DNS auto-updater (kicks in only if DDNS_PROVIDER is set in .env)
-  try { startDdns(); } catch (err) { console.warn('[ddns] failed to start:', err && err.message); }
 }
 
 // Storage has to answer before anything is served. One that cannot be used

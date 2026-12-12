@@ -1440,7 +1440,6 @@ module.exports = function register(socket, ctx) {
           destruct_at: destructAt || undefined,
           silent: silent ? true : undefined
         };
-        if (slashResult.tts) message.tts = true;
 
         io.to(`channel:${code}`).emit('new-message', { channelCode: code, message });
         sendPushNotifications(channel.id, code, channel.name, socket.user.id, socket.user.displayName,

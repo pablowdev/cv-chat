@@ -444,7 +444,6 @@
     "display_name_changed": "Display name changed to \"{{name}}\"",
     "channel_auto_cleared": "🧹 Channel messages were auto-cleared",
     "message_not_connected": "Not connected, message not sent",
-    "tts_stopped": "TTS stopped",
     "dm_link_blocked": "{{message}} It will show as blocked for them.",
     "channel_code_copied": "Channel code copied!",
     "channel_link_copied": "Channel link copied",
@@ -549,7 +548,6 @@
     "yesterday_at": "Yesterday at {{time}}"
   },
   "commands": {
-    "play_usage": "Usage: /play <song name> or /play <url>",
     "gif_usage": "Usage: /gif <search query>",
     "time_usage": "Usage: /time 8pm, /time 20:30, /time 2026-09-06 20:30, /time tomorrow 9am, /time +2h. Add a letter for the style, e.g. /time 8pm R",
     "bot_command": "Bot command",
@@ -558,12 +556,8 @@
       "optional_text": "[text]",
       "action": "<action>",
       "text": "<text>",
-      "message": "<message>",
-      "name": "<name>",
-      "name_or_url": "<name or URL>",
       "query": "<query>",
-      "optional_question": "[question]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[question]"
     },
     "description": {
       "shrug": "Appends ¯\\_(ツ)_/¯",
@@ -573,22 +567,12 @@
       "disapprove": "ಠ_ಠ look of disapproval",
       "me": "Italic action message",
       "spoiler": "Hidden spoiler text",
-      "tts": "Text-to-speech message",
-      "tts_stop": "Stop all TTS playback",
-      "break": "Force a new message group (no compacting with previous)",
-      "bbs": "Announce you'll be back soon",
-      "brb": "Announce you'll be right back",
-      "afk": "Away from keyboard",
-      "nick": "Change your username",
-      "clear": "Clear your chat view",
       "flip": "Flip a coin: heads or tails",
       "roll": "Roll dice (e.g. /roll 2d6)",
       "hug": "Send a hug to someone",
       "wave": "Wave at the chat 👋",
-      "play": "Search & play music (e.g. /play Cut Your Teeth Kygo)",
       "gif": "Search & send a GIF inline (e.g. /gif thumbs up)",
       "poll": "Open the poll creator",
-      "schedule": "Send this message later, at a time you pick",
       "time": "Insert a time everyone sees in their own timezone"
     },
     "output": {
@@ -958,7 +942,6 @@
     "invite_users": "Invite Users",
     "upload_files": "Upload Files",
     "use_voice": "Use Voice Chat",
-    "use_tts": "Use Text-to-Speech",
     "send_self_destruct": "Send Self-Destructing Messages",
     "manage_music_queue": "Manage Music Queue",
     "manage_tags": "Manage Tags",

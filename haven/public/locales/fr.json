@@ -430,7 +430,6 @@
     "display_name_changed": "Pseudo changé en \"{{name}}\"",
     "channel_auto_cleared": "🧹 Les messages du salon ont été effacés automatiquement",
     "message_not_connected": "Non connecté, message non envoyé",
-    "tts_stopped": "Synthèse vocale arrêtée",
     "dm_link_blocked": "{{message}} Il apparaîtra comme bloqué pour cette personne.",
     "channel_code_copied": "Code du salon copié !",
     "channel_link_copied": "Lien du salon copié",
@@ -534,7 +533,6 @@
     "yesterday_at": "Hier à {{time}}"
   },
   "commands": {
-    "play_usage": "Utilisation : /play <nom de la chanson> ou /play <url>",
     "gif_usage": "Utilisation : /gif <recherche>",
     "time_usage": "Usage : /time 8pm, /time 20:30, /time 2026-09-06 20:30, /time tomorrow 9am, /time +2h. Ajoutez une lettre pour le style, par ex. /time 8pm R",
     "bot_command": "Commande de bot",
@@ -543,12 +541,8 @@
       "optional_text": "[texte]",
       "action": "<action>",
       "text": "<texte>",
-      "message": "<message>",
-      "name": "<nom>",
-      "name_or_url": "<nom ou URL>",
       "query": "<recherche>",
-      "optional_question": "[question]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[question]"
     },
     "description": {
       "shrug": "Ajoute ¯\\_(ツ)_/¯",
@@ -558,22 +552,12 @@
       "disapprove": "ಠ_ಠ regard désapprobateur",
       "me": "Message d'action en italique",
       "spoiler": "Texte spoiler masqué",
-      "tts": "Message en synthèse vocale",
-      "tts_stop": "Arrêter toute lecture en synthèse vocale",
-      "break": "Forcer un nouveau groupe de messages (sans regroupement avec le précédent)",
-      "bbs": "Annoncer que vous serez bientôt de retour",
-      "brb": "Annoncer que vous revenez tout de suite",
-      "afk": "Absent du clavier",
-      "nick": "Changer votre nom d'utilisateur",
-      "clear": "Vider votre vue du chat",
       "flip": "Lancer une pièce : pile ou face",
       "roll": "Lancer des dés (par ex. /roll 2d6)",
       "hug": "Envoyer un câlin à quelqu'un",
       "wave": "Faire coucou au chat 👋",
-      "play": "Rechercher et lire de la musique (par ex. /play Cut Your Teeth Kygo)",
       "gif": "Rechercher et envoyer un GIF directement (par ex. /gif thumbs up)",
       "poll": "Ouvrir le créateur de sondage",
-      "schedule": "Envoyer ce message plus tard, à l'heure de votre choix",
       "time": "Insérer une heure que chacun voit dans son propre fuseau horaire"
     },
     "output": {
@@ -907,7 +891,6 @@
     "invite_users": "Inviter des utilisateurs",
     "upload_files": "Envoyer des fichiers",
     "use_voice": "Utiliser la voix",
-    "use_tts": "Utiliser la synthèse vocale",
     "send_self_destruct": "Envoyer des messages autodestructeurs",
     "manage_music_queue": "Gérer la file musicale",
     "manage_tags": "Gérer les tags",

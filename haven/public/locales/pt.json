@@ -365,7 +365,6 @@
     "display_name_changed": "Nome de exibição alterado para \"{{name}}\"",
     "channel_auto_cleared": "🧹 As mensagens do canal foram limpas automaticamente",
     "message_not_connected": "Sem conexão — a mensagem não foi enviada",
-    "tts_stopped": "Leitura em voz alta interrompida",
     "dm_link_blocked": "{{message}} Ele aparecerá como bloqueado para a outra pessoa.",
     "channel_code_copied": "Código do canal copiado!",
     "channel_link_copied": "Link do canal copiado",
@@ -454,7 +453,6 @@
     "yesterday_at": "Ontem às {{time}}"
   },
   "commands": {
-    "play_usage": "Uso: /play <nome da música> ou /play <URL>",
     "gif_usage": "Uso: /gif <termo de pesquisa>",
     "time_usage": "Uso: /time 8pm, /time 20:30, /time 2026-09-06 20:30, /time tomorrow 9am, /time +2h. Adicione uma letra para o estilo, ex.: /time 8pm R",
     "bot_command": "Comando de bot",
@@ -463,12 +461,8 @@
       "optional_text": "[texto]",
       "action": "<ação>",
       "text": "<texto>",
-      "message": "<mensagem>",
-      "name": "<nome>",
-      "name_or_url": "<nome ou URL>",
       "query": "<pesquisa>",
-      "optional_question": "[pergunta]",
-      "time": "<8pm | tomorrow 9am | +2h>"
+      "optional_question": "[pergunta]"
     },
     "description": {
       "shrug": "Adiciona ¯\\_(ツ)_/¯",
@@ -478,22 +472,12 @@
       "disapprove": "Olhar de desaprovação ಠ_ಠ",
       "me": "Mensagem de ação em itálico",
       "spoiler": "Texto oculto como spoiler",
-      "tts": "Mensagem de texto para fala",
-      "tts_stop": "Interrompe toda reprodução de texto para fala",
-      "break": "Força um novo grupo de mensagens, sem agrupar com a anterior",
-      "bbs": "Avisa que você volta em breve",
-      "brb": "Avisa que você volta logo",
-      "afk": "Ausente do teclado",
-      "nick": "Altera seu nome de usuário",
-      "clear": "Limpa sua visualização do chat",
       "flip": "Joga uma moeda: cara ou coroa",
       "roll": "Rola dados (por exemplo, /roll 2d6)",
       "hug": "Envia um abraço para alguém",
       "wave": "Acena para o chat 👋",
-      "play": "Pesquisa e reproduz música (por exemplo, /play Cut Your Teeth Kygo)",
       "gif": "Pesquisa e envia um GIF no chat (por exemplo, /gif joinha)",
       "poll": "Abre o criador de enquete",
-      "schedule": "Envia esta mensagem depois, no horário que você escolher",
       "time": "Insere um horário que cada um vê no próprio fuso"
     },
     "output": {
@@ -764,7 +748,6 @@
     "invite_users": "Convidar usuários",
     "upload_files": "Enviar arquivos",
     "use_voice": "Usar chamada de voz",
-    "use_tts": "Usar conversão de texto em fala",
     "manage_music_queue": "Gerenciar fila de músicas",
     "manage_tags": "Gerenciar tags",
     "manage_webhooks": "Gerenciar webhooks",

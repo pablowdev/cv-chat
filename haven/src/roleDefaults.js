@@ -5,7 +5,7 @@
 
 const MEMBER_PERMS = [
   'edit_own_messages', 'delete_own_messages', 'send_self_destruct', 'upload_files',
-  'use_voice', 'use_tts', 'view_history', 'view_channel_members',
+  'use_voice', 'view_history', 'view_channel_members',
 ];
 
 const MOD_PERMS = [

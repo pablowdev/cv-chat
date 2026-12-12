@@ -135,31 +135,6 @@ class NotificationManager {
     } catch { /* audio not available */ }
   }
 
-  // ── Text-to-Speech ──────────────────────────────────────
-  speak(text) {
-    // TTS is sender-initiated (someone deliberately ran /tts), so don't
-    // gate it behind the listener's master notification toggle. Volume
-    // still applies via utter.volume below; setting volume to 0 mutes it.
-    try {
-      // Cancel any ongoing speech first to prevent overlap/queuing
-      speechSynthesis.cancel();
-      // Cap TTS length to prevent long messages from speaking forever
-      const maxLen = 500;
-      let cleaned = text.length > maxLen ? text.slice(0, maxLen) + '... message truncated' : text;
-      // Strip @mentions so TTS doesn't read "at username"
-      cleaned = cleaned.replace(/@(\w+)/g, '$1');
-      const utter = new SpeechSynthesisUtterance(cleaned);
-      utter.volume = this._level();
-      utter.rate = 1;
-      utter.pitch = 1;
-      speechSynthesis.speak(utter);
-    } catch { /* speech synthesis not available */ }
-  }
-
-  stopTTS() {
-    try { speechSynthesis.cancel(); } catch { /* not available */ }
-  }
-
   // ── Public API ──────────────────────────────────────────
 
   play(event, opts) {

@@ -400,7 +400,6 @@
     "unmuted": "Deine Stummschaltung wurde aufgehoben",
     "channel_auto_cleared": "🧹 Kanalnachrichten wurden automatisch gelöscht",
     "message_not_connected": "Nicht verbunden – Nachricht nicht gesendet",
-    "tts_stopped": "Sprachausgabe gestoppt",
     "dm_link_blocked": "{{message}} Der Link wird der anderen Person als blockiert angezeigt.",
     "channel_link_copied": "Kanal-Link kopiert",
     "message_link_copied": "Nachrichten-Link kopiert",
@@ -430,7 +429,6 @@
     "yesterday_at": "Gestern um {{time}}"
   },
   "commands": {
-    "play_usage": "Verwendung: /play <Songname> oder /play <URL>",
     "gif_usage": "Verwendung: /gif <Suchbegriff>",
     "time_usage": "Verwendung: /time 20:00, /time 20:30, /time 2026-09-06 20:30, /time morgen 9:00, /time +2h. Für einen Stil einen Buchstaben anhängen, z. B. /time 20:00 R",
     "bot_command": "Bot-Befehl",
@@ -439,12 +437,8 @@
       "optional_text": "[Text]",
       "action": "<Aktion>",
       "text": "<Text>",
-      "message": "<Nachricht>",
-      "name": "<Name>",
-      "name_or_url": "<Name oder URL>",
       "query": "<Suchbegriff>",
-      "optional_question": "[Frage]",
-      "time": "<20:00 | morgen 9:00 | +2h>"
+      "optional_question": "[Frage]"
     },
     "description": {
       "shrug": "Fügt ¯\\_(ツ)_/¯ ein",
@@ -454,22 +448,12 @@
       "disapprove": "ಠ_ಠ missbilligend schauen",
       "me": "Kursive Aktionsnachricht",
       "spoiler": "Verborgener Spoilertext",
-      "tts": "Text-zu-Sprache-Nachricht",
-      "tts_stop": "Gesamte Sprachausgabe stoppen",
-      "break": "Eine neue Nachrichtengruppe erzwingen (nicht mit der vorherigen zusammenfassen)",
-      "bbs": "Ankündigen, dass du bald zurück bist",
-      "brb": "Ankündigen, dass du gleich zurück bist",
-      "afk": "Nicht am Rechner",
-      "nick": "Deinen Benutzernamen ändern",
-      "clear": "Chatansicht leeren",
       "flip": "Münze werfen: Kopf oder Zahl",
       "roll": "Würfeln (z. B. /roll 2d6)",
       "hug": "Jemanden umarmen",
       "wave": "Dem Chat zuwinken 👋",
-      "play": "Musik suchen und abspielen (z. B. /play Cut Your Teeth Kygo)",
       "gif": "GIF suchen und direkt senden (z. B. /gif Daumen hoch)",
       "poll": "Umfrageerstellung öffnen",
-      "schedule": "Diese Nachricht zu einem von dir gewählten Zeitpunkt senden",
       "time": "Zeit einfügen, die alle in ihrer jeweiligen Zeitzone sehen"
     },
     "output": {
@@ -687,7 +671,6 @@
     "create_channel": "Kanäle erstellen",
     "upload_files": "Dateien hochladen",
     "use_voice": "Sprachchat nutzen",
-    "use_tts": "Text-zu-Sprache nutzen",
     "manage_music_queue": "Musikwarteschlange verwalten",
     "manage_webhooks": "Webhooks verwalten",
     "mention_everyone": "@everyone erwähnen",

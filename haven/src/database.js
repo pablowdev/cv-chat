@@ -1352,12 +1352,6 @@ function initDatabase() {
     console.error('Migration send_self_destruct failed:', err.message);
   }
 
-  // ── Migration: grant use_tts to all auto-assign roles (default ON) ──
-  db.prepare(`
-    INSERT OR IGNORE INTO role_permissions (role_id, permission, allowed)
-    SELECT id, 'use_tts', 1 FROM roles WHERE auto_assign = 1
-  `).run();
-
   // ── Migration: role icon column ─────────────────────────
   addColumn('roles', 'icon', "TEXT DEFAULT NULL");
 

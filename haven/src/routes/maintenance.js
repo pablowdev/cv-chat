@@ -1,5 +1,5 @@
 // Background jobs and the admin routes that drive them: auto-cleanup of old
-// messages and files, scheduled backups and dynamic DNS.
+// messages and files, and scheduled backups.
 
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +18,6 @@ const { releasableUploads } = require('../socketHandlers/helpers');
 const CLEANABLE = `${protectedMessages.deletableSql('m')} AND m.id NOT IN (SELECT message_id FROM pinned_messages) AND m.channel_id NOT IN (SELECT id FROM channels WHERE cleanup_exempt = 1)`;
 const { verifyToken } = require('../auth');
 const { takeTicket } = require('../adminReauth');
-const { getDdnsStatus, triggerDdnsNow } = require('../ddns');
 
 module.exports = function registerMaintenance(deps) {
   const { app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted, verifyAdminFromDb, buildBackupFile, db } = deps;
@@ -409,31 +408,4 @@ module.exports = function registerMaintenance(deps) {
       res.status(500).json({ error: 'Could not read storage' });
     }
   });
-
-  // ── Admin: dynamic DNS status + force-refresh ─────────────
-  // Returns the last DDNS update result (provider, IP, ok/error, timestamp).
-  // POST forces an immediate update, useful if the user just changed their
-  // .env or believes the cached IP is stale (ISP rotation, VPN toggle, etc.).
-  app.get('/api/admin/ddns/status', (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    if (!verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-    res.json(getDdnsStatus());
-  });
-
-  app.post('/api/admin/ddns/refresh', async (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    if (!verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-    try {
-      const status = await triggerDdnsNow();
-      res.json(status);
-    } catch (err) {
-      res.status(500).json({ error: (err && err.message) || 'Failed to refresh DDNS' });
-    }
-  });
-
-
 };

@@ -514,10 +514,6 @@ _listenChannelsAndMessages() {
           if (!isActivelyViewing) this._mentionsCount?.(data.message, data.channelCode);
         }
       }
-      // TTS: speak the message aloud for all listeners
-      if (data.message.tts) {
-        this.notifications.speak(`${this._getNickname(data.message.user_id, data.message.username)} says: ${data.message.content}`);
-      }
     } else {
       const _mutedChs2 = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
       // Muting the server quiets notifications, not the unread counts in your
