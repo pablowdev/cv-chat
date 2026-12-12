@@ -2712,6 +2712,13 @@ module.exports = function register(socket, ctx) {
       }
       if (refuseYoungAccount(channel.id)) return;
       if (enforceAutomod([question, ...cleanOptions].join('\n'), { surface: 'message', channelId: channel.id })) return;
+      // A poll in a forum is a topic too: its title and its text get the same
+      // checks as a topic sent with send-message (auto-mod on both, and in the
+      // text @everyone / @here / @Role only from those allowed to ping them).
+      const forumTitle = channel.is_forum && typeof data.title === 'string' ? sanitizeText(data.title.trim()).slice(0, 120) : null;
+      const forumBodyRaw = channel.is_forum && typeof data.body === 'string' ? data.body.trim() : '';
+      if (forumTitle && enforceAutomod(forumTitle, { surface: 'message', channelId: channel.id })) return;
+      if (forumBodyRaw && enforceAutomod(forumBodyRaw, { surface: 'message', channelId: channel.id, markdown: true })) return;
       const pollSlow = slowModeRefusal(channel.id);
       if (pollSlow) return socket.emit('error-msg', pollSlow);
       for (let i = 0; i < cleanOptions.length; i++) cleanOptions[i] = pingSafe(cleanOptions[i], socket.user.id, channel.id);
@@ -2720,8 +2727,7 @@ module.exports = function register(socket, ctx) {
       if (!safeQuestion) return;
 
       const pollData = JSON.stringify({ question: safeQuestion, options: cleanOptions, multiVote, anonymous, ...(hasImages && { images }), ...(columns > 1 && { columns }) });
-      const forumTitle = channel.is_forum && typeof data.title === 'string' ? sanitizeText(data.title.trim()).slice(0, 120) : null;
-      const forumBody = channel.is_forum && typeof data.body === 'string' ? sanitizeText(data.body.trim()).slice(0, 50000) : '';
+      const forumBody = forumBodyRaw ? sanitizeText(pingSafe(forumBodyRaw, socket.user.id, channel.id)).slice(0, 50000) : '';
       const content = forumTitle ? (forumBody || safeQuestion) : `📊 Poll: ${safeQuestion}`;
       const result = db.prepare(
         'INSERT INTO messages (channel_id, user_id, title, content, poll_data) VALUES (?, ?, ?, ?, ?)'

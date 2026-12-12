@@ -673,7 +673,33 @@
       // (la foto lleva a su perfil del foro)
       const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()), title: 'Tu perfil del foro', 'aria-label': 'Tu perfil del foro' }, avatar(yo)) : avatar(yo);
       const btnEnc = el('button', { class: 'ico', type: 'button', title: 'Agregar encuesta', 'aria-label': 'Agregar encuesta', onclick: () => { encOn = !encOn; encBox.hidden = !encOn; btnEnc.classList.toggle('activo', encOn); if (encOn) { abrir(); encOps.querySelector('input').focus(); } listo(); } }, '📊');
-      caja.append(miFoto, el('div', { class: 'comp-der' }, titulo, texto, encBox, vistas, cajaFotos,
+      // "Editor completo" (el dueño, 12/12/2026: desde este cuadro nadie se enteraba de que hay un editor con mas formatos y
+      // opciones): lo escrito aca (titulo, categoria, texto, fotos y encuesta) pasa al editor grande, queda como borrador
+      // y el cuadro se vacia. Con el cuadro vacio es lo mismo que "Crear publicación" (ofrece seguir el ultimo borrador)
+      const vaciar = () => {
+        // (primero las fotos: pintarlas abre el cuadro, que despues se cierra)
+        fotos.splice(0); sel.pintar();
+        titulo.value = ''; texto.value = ''; texto.style.height = ''; texto.hidden = true; ver('');
+        encOn = false; encBox.hidden = true; btnEnc.classList.remove('activo');
+        encPreg.value = ''; encMulti.checked = false; encOps.textContent = ''; addOp(1); addOp(2); btnMasOp.hidden = false;
+        cat.value = C.categoria || '';
+        msg.className = 'comp-aviso'; msg.textContent = '';
+        cancelar.hidden = true;
+        listo();
+      };
+      const completo = el('button', { class: 'comp-completo', type: 'button', title: 'Portada, títulos, negritas, colores, listas, encuestas y más', html: ICO.agrandar + '<span>Editor completo</span>' });
+      completo.addEventListener('click', () => {
+        if (publicando) return;
+        const opciones = Array.from(encOps.querySelectorAll('input')).map((i) => i.value);
+        if (!titulo.value.trim() && !texto.value.trim() && !fotos.length && !encOn) { abrirCompositor(); return; }
+        abrirEditor({ desdeCuadro: {
+          titulo: titulo.value.trim(), categoria: cat.value, texto: texto.value,
+          encuesta: encOn ? { pregunta: encPreg.value.trim(), opciones, multi: encMulti.checked } : null,
+          tomarFotos: () => { const p = fotos.splice(0); sel.pintar(); return p; },
+          alGuardar: vaciar,
+        } });
+      });
+      caja.append(miFoto, el('div', { class: 'comp-der' }, el('div', { class: 'comp-tit' }, titulo, completo), texto, encBox, vistas, cajaFotos,
         el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };

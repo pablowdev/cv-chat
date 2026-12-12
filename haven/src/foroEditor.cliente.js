@@ -2,7 +2,8 @@
 // pero mas ancha, que se agranda a toda la pantalla con un boton (en el celular ya ocupa toda la pantalla), para
 // escribir un articulo largo: portada ("Añadir una portada": se ve arriba del tema, en la tarjeta del feed y en la
 // vista previa cuando se comparte), titulo, categoria y el texto con sus herramientas (tamaños, negrita, italica,
-// subrayado, tachado, colores, listas, cita, enlace, fotos en su lugar y separador).
+// subrayado, tachado, colores, listas, cita, enlace, fotos en su lugar y separador) y una encuesta (12/12/2026).
+// "Editor completo" en el cuadro del feed lo abre con lo que ya se habia escrito ahi (op.desdeCuadro).
 // Lo escrito se guarda solo como borrador en este navegador (y al cerrar, o si se cierra la pagina): "Borradores"
 // muestra los guardados para seguirlos. El texto se guarda con el formato del chat (el que entiende src/foroWeb.js:
 // # titulos, **negrita**, *italica*, __subrayado__, ~~tachado~~, [color=#hex]...[/color], listas, > citas, ---, y
@@ -33,7 +34,9 @@
     deshacer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg>',
     rehacer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 12h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg>',
     color: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16 12 4l5 12M8.6 12h6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    encuesta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20v-6M12 20V5M18 20v-10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   };
+  const MAX_OPCIONES = 8; // (las de una encuesta, como en el cuadro del feed)
 
   const el = (tag, attrs, ...hijos) => {
     const e = document.createElement(tag);
@@ -221,8 +224,13 @@
     // Responder un tema (la barra de abajo del tema, foroWeb.cliente.js): sin portada, titulo ni categoria; lo escrito es
     // el de la barra y, al cerrar, vuelve a ella (respuesta: { titulo, autorA, texto, tomarFotos, guardar, cerrar, publicar })
     const resp = !editando && op.respuesta ? op.respuesta : null;
+    // Lo que ya estaba escrito en el cuadro del feed ("Editor completo", foroWeb.cliente.js): pasa todo aca y queda
+    // como borrador (desdeCuadro: { titulo, categoria, texto, encuesta, tomarFotos, alGuardar })
+    const dc = !editando && !resp && op.desdeCuadro ? op.desdeCuadro : null;
+    // (la encuesta: al crear un tema, no al responder ni al editar: la de un tema publicado no se cambia)
+    const conEncuesta = !editando && !resp;
     abrirPuente().catch(() => {});
-    let borrador = null; // { id, titulo, texto, categoria, portada, en }
+    let borrador = null; // { id, titulo, texto, categoria, portada, encuesta, en }
     let portada = editando ? (editando.portada || '') : '';
     let cambiado = false, publicando = false, subiendo = 0, terminado = false;
 
@@ -288,10 +296,86 @@
     const inputFotos = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', multiple: true, hidden: true, 'data-ed': 'fotos' });
     const bFoto = conIcono(herr('Foto (va donde está el cursor)', '', () => { guardarSeleccion(); inputFotos.click(); }), ICO.foto);
     const bRaya = conIcono(herr('Separador', '', () => comando('insertHorizontalRule')), ICO.raya);
+    const bEnc = conEncuesta ? conIcono(herr('Encuesta', '', () => alternarEncuesta(!encOn), { 'aria-pressed': 'false' }), ICO.encuesta) : null;
     const bDesh = conIcono(herr('Deshacer (Ctrl+Z)', '', () => comando('undo')), ICO.deshacer);
     const bReh = conIcono(herr('Rehacer (Ctrl+Y)', '', () => comando('redo')), ICO.rehacer);
     const sep = () => el('span', { class: 'ed-sep', 'aria-hidden': 'true' });
-    const barra = el('div', { class: 'ed-barra', role: 'toolbar', 'aria-label': 'Herramientas' }, tamano, sep(), bNeg, bIta, bSub, bTac, bColor, sep(), bLista, bNum, bCita, sep(), bEnlace, bFoto, bRaya, el('span', { class: 'ed-esp' }), bDesh, bReh, inputFotos, inputPortada);
+    const barra = el('div', { class: 'ed-barra', role: 'toolbar', 'aria-label': 'Herramientas' }, tamano, sep(), bNeg, bIta, bSub, bTac, bColor, sep(), bLista, bNum, bCita, sep(), bEnlace, bFoto, bRaya, bEnc, el('span', { class: 'ed-esp' }), bDesh, bReh, inputFotos, inputPortada);
+
+    // La encuesta (12/12/2026): como la del cuadro del feed. Va abajo del texto, donde queda en el tema publicado:
+    // la pregunta (si queda vacia, va el titulo), de 2 a 8 opciones y si se puede elegir mas de una
+    let encOn = false;
+    const encPreg = el('input', { type: 'text', class: 'ed-enc-preg', maxlength: '200', placeholder: 'Pregunta de la encuesta (opcional: usa el título)', 'aria-label': 'Pregunta de la encuesta' });
+    const encOps = el('div', { class: 'ed-enc-ops' });
+    const encMulti = el('input', { type: 'checkbox' });
+    const bMasOp = el('button', { type: 'button', class: 'ed-enc-mas' }, '+ Agregar opción');
+    const cajaEnc = el('div', { class: 'ed-enc', role: 'group', 'aria-label': 'Encuesta', hidden: true },
+      el('div', { class: 'ed-enc-cab' }, el('span', { class: 'ed-enc-ico', html: ICO.encuesta }), el('b', null, 'Encuesta'), el('span', { class: 'ed-esp' }),
+        el('button', { type: 'button', class: 'ed-enc-x', title: 'Sacar la encuesta', 'aria-label': 'Sacar la encuesta', html: ICO.x, onclick: () => alternarEncuesta(false) })),
+      encPreg, encOps,
+      el('div', { class: 'ed-enc-pie' }, el('label', null, encMulti, ' Permitir varias opciones'), bMasOp));
+    const inputsOpciones = () => [...encOps.querySelectorAll('input')];
+    function numerarOpciones() {
+      const filas = [...encOps.children];
+      filas.forEach((f, i) => { const inp = f.querySelector('input'); inp.placeholder = 'Opción ' + (i + 1); inp.setAttribute('aria-label', 'Opción ' + (i + 1)); });
+      // (siempre quedan al menos 2)
+      for (const f of filas) f.querySelector('.ed-enc-sacar').hidden = filas.length <= 2;
+      bMasOp.hidden = filas.length >= MAX_OPCIONES;
+    }
+    function agregarOpcion(valor) {
+      if (encOps.children.length >= MAX_OPCIONES) return null;
+      const inp = el('input', { type: 'text', maxlength: '100' });
+      inp.value = valor || '';
+      const fila = el('div', { class: 'ed-enc-op' }, inp,
+        el('button', { type: 'button', class: 'ed-enc-sacar', title: 'Sacar esta opción', 'aria-label': 'Sacar esta opción', html: ICO.x, onclick: () => { fila.remove(); numerarOpciones(); tocar(); } }));
+      inp.addEventListener('input', tocar);
+      // (Enter pasa a la opcion siguiente; en la ultima, agrega otra)
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        e.preventDefault();
+        const sig = fila.nextElementSibling;
+        if (sig) sig.querySelector('input').focus();
+        else { const n = agregarOpcion(''); if (n) { n.focus(); tocar(); } }
+      });
+      encOps.append(fila);
+      numerarOpciones();
+      return inp;
+    }
+    bMasOp.addEventListener('click', () => { const i = agregarOpcion(''); if (i) i.focus(); tocar(); });
+    encPreg.addEventListener('input', tocar);
+    encPreg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const i = inputsOpciones()[0]; if (i) i.focus(); } });
+    encMulti.addEventListener('change', tocar);
+    function pintarEncuesta() {
+      cajaEnc.hidden = !encOn;
+      if (bEnc) { bEnc.classList.toggle('on', encOn); bEnc.setAttribute('aria-pressed', encOn ? 'true' : 'false'); }
+    }
+    // Llena la encuesta con lo de un borrador o del cuadro del feed (null: vacia y sin encuesta)
+    function ponerEncuesta(e) {
+      encOps.textContent = '';
+      encPreg.value = (e && typeof e.pregunta === 'string') ? e.pregunta.slice(0, 200) : '';
+      encMulti.checked = !!(e && e.multi);
+      const ops = (e && Array.isArray(e.opciones) ? e.opciones : []).map((x) => String(x == null ? '' : x).slice(0, 100)).slice(0, MAX_OPCIONES);
+      while (ops.length < 2) ops.push('');
+      for (const o of ops) agregarOpcion(o);
+      encOn = !!e && conEncuesta;
+      pintarEncuesta();
+    }
+    function alternarEncuesta(si) {
+      if (!conEncuesta) return;
+      if (!encOps.children.length) ponerEncuesta(null);
+      encOn = !!si;
+      pintarEncuesta();
+      if (encOn) {
+        const vacia = inputsOpciones().find((i) => !i.value.trim());
+        (vacia || encPreg).focus();
+        cajaEnc.scrollIntoView({ block: 'nearest' });
+      }
+      tocar();
+    }
+    const encuestaTieneAlgo = () => encOn && (!!encPreg.value.trim() || inputsOpciones().some((i) => i.value.trim()));
+    // (para el borrador: tal cual esta, tambien las opciones vacias)
+    const encuestaBorrador = () => (encOn ? { pregunta: encPreg.value, opciones: inputsOpciones().map((i) => i.value), multi: encMulti.checked } : null);
+    if (conEncuesta) ponerEncuesta(null);
 
     // El texto
     const texto = el('div', { class: 'ed-texto texto', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto', 'data-placeholder': 'Empezá a escribir…' });
@@ -301,7 +385,7 @@
     let tVistas = null;
     const mirarEnlaces = () => { if (!verEnlaces) return; clearTimeout(tVistas); tVistas = setTimeout(() => verEnlaces(aTexto(texto)), 600); };
     const cuerpo = resp ? el('div', { class: 'ed-cuerpo' }, aQue, quien, barra, texto, cajaVistas)
-      : el('div', { class: 'ed-cuerpo' }, cajaPortada, titulo, quien, barra, texto, cajaVistas);
+      : el('div', { class: 'ed-cuerpo' }, cajaPortada, titulo, quien, barra, texto, cajaVistas, conEncuesta ? cajaEnc : null);
     const msg = el('div', { class: 'ed-msg', role: 'status' });
     const bPublicar = el('button', { class: 'btn-pub', type: 'button' }, resp ? 'Responder' : editando ? 'Guardar' : 'Publicar');
     const pie = el('footer', { class: 'ed-pie' }, msg, bPublicar);
@@ -320,6 +404,13 @@
       if (op.cita) texto.innerHTML = `<p>${esc(op.cita)}</p><p><br></p>`;
       // (lo que se estaba escribiendo en el chat: "Pasarlo al foro")
       else if (op.texto) texto.innerHTML = aHtml(op.texto);
+      // (lo del cuadro del feed: el titulo, la categoria, el texto y la encuesta; las fotos, mas abajo)
+      else if (dc) {
+        titulo.value = String(dc.titulo || '').replace(/\s*\n\s*/g, ' ').slice(0, 120);
+        if (dc.categoria) cat.value = dc.categoria;
+        if (String(dc.texto || '').trim()) texto.innerHTML = aHtml(String(dc.texto).slice(0, 50000));
+        if (dc.encuesta) ponerEncuesta(dc.encuesta);
+      }
     }
     // (siempre en parrafos: si queda vacio, uno vacio para seguir escribiendo)
     const sinParrafo = () => !texto.firstChild || (texto.childNodes.length === 1 && texto.firstChild.nodeName === 'BR');
@@ -501,11 +592,36 @@
         return null;
       } finally { subiendo--; pintarMsg(''); }
     }
+    // (una foto va en su renglon: con el cursor en un item de una lista o en un titulo, va en un parrafo nuevo despues de
+    // ese bloque; adentro de un item quedaba pegada al texto y se perdia al guardar, 12/12/2026)
+    function lugarParaFoto() {
+      const s = window.getSelection();
+      if (!s || !s.rangeCount) return;
+      const r0 = s.getRangeAt(0);
+      let arriba = null;
+      if (r0.startContainer === texto) {
+        // (el cursor entre dos bloques, como al final del texto: Chrome igual la metia en el ultimo item)
+        arriba = texto.childNodes[r0.startOffset - 1] || null;
+        if (!arriba || arriba.nodeType !== 1 || !/^(UL|OL|H[1-6])$/.test(arriba.tagName)) return;
+      } else {
+        const n = nodoCursor();
+        if (!n || !n.closest('li,h1,h2,h3,h4,h5,h6')) return;
+        arriba = n;
+        while (arriba.parentElement && arriba.parentElement !== texto) arriba = arriba.parentElement;
+        if (arriba.parentElement !== texto) return;
+      }
+      const p = document.createElement('p');
+      p.append(document.createElement('br'));
+      arriba.after(p);
+      const r = document.createRange(); r.setStart(p, 0); r.collapse(true);
+      s.removeAllRanges(); s.addRange(r);
+    }
     async function insertarFotos(files) {
       for (const f of files) {
         const url = await subirFoto(f);
         if (!url) continue;
         volverSeleccion();
+        lugarParaFoto();
         try { document.execCommand('insertHTML', false, fotoHtml(url) + '<p><br></p>'); } catch { texto.insertAdjacentHTML('beforeend', fotoHtml(url) + '<p><br></p>'); }
         guardarSeleccion();
         tocar();
@@ -557,14 +673,14 @@
       clearTimeout(tGuardar);
       tGuardar = setTimeout(guardar, 700);
     }
-    function vacio() { return !titulo.value.trim() && !texto.textContent.trim() && !texto.querySelector('.ed-foto') && !portada; }
+    function vacio() { return !titulo.value.trim() && !texto.textContent.trim() && !texto.querySelector('.ed-foto') && !portada && !encuestaTieneAlgo(); }
     function guardar() {
       clearTimeout(tGuardar); tGuardar = null;
       if (editando || terminado) return;
       if (resp) { try { resp.guardar(aTexto(texto)); } catch { /* queda en la ventana */ } return; }
       const lista = leerBorradores(yo).filter((b) => !borrador || b.id !== borrador.id);
       if (vacio()) { if (borrador) guardarBorradores(yo, lista); borrador = null; estado.textContent = 'Borrador'; return; }
-      borrador = { id: (borrador && borrador.id) || 'b' + Date.now().toString(36), titulo: titulo.value.trim(), texto: aTexto(texto), categoria: cat.value, portada, en: Date.now() };
+      borrador = { id: (borrador && borrador.id) || 'b' + Date.now().toString(36), titulo: titulo.value.trim(), texto: aTexto(texto), categoria: cat.value, portada, encuesta: encuestaBorrador(), en: Date.now() };
       const ok = guardarBorradores(yo, [borrador, ...lista]);
       estado.textContent = ok ? 'Borrador · Guardado' : 'Borrador · No se pudo guardar en este navegador';
       return ok;
@@ -576,6 +692,7 @@
       texto.innerHTML = aHtml(b.texto);
       if (b.categoria) cat.value = b.categoria;
       portada = b.portada || ''; pintarPortada();
+      if (conEncuesta) ponerEncuesta(b.encuesta && typeof b.encuesta === 'object' ? b.encuesta : null);
       estado.textContent = 'Borrador · Guardado';
       texto.focus();
     }
@@ -598,7 +715,7 @@
             if (borrador && b.id === borrador.id) borrador = null;
             cerrarMenuB(); bBorradores.click();
           } }, '×'))) : [el('div', { class: 'ed-b-vacio' }, 'Todavía no hay borradores guardados.')]),
-        el('button', { type: 'button', class: 'ed-b-nuevo', onclick: () => { cerrarMenuB(); guardar(); borrador = null; titulo.value = ''; crecerTitulo(); texto.innerHTML = ''; portada = ''; pintarPortada(); estado.textContent = 'Borrador'; titulo.focus(); } }, '+ Empezar uno nuevo'));
+        el('button', { type: 'button', class: 'ed-b-nuevo', onclick: () => { cerrarMenuB(); guardar(); borrador = null; titulo.value = ''; crecerTitulo(); texto.innerHTML = ''; portada = ''; pintarPortada(); if (conEncuesta) ponerEncuesta(null); estado.textContent = 'Borrador'; titulo.focus(); } }, '+ Empezar uno nuevo'));
       cab.append(menuB);
     });
 
@@ -629,7 +746,19 @@
       if (!t) { pintarMsg('Poné un título.', true); titulo.focus(); return; }
       if (!editando && !cat.value) { pintarMsg('Elegí la categoría.', true); cat.focus(); return; }
       const cuerpoTexto = aTexto(texto);
-      if (!cuerpoTexto && !portada && !editando) { pintarMsg('Escribí algo.', true); texto.focus(); return; }
+      // La encuesta: al menos 2 opciones escritas (la pregunta vacia: la pagina puente pone el titulo)
+      let encuesta = null;
+      if (conEncuesta && encOn) {
+        const opciones = inputsOpciones().map((i) => i.value.trim()).filter(Boolean);
+        if (opciones.length < 2) {
+          pintarMsg('La encuesta necesita al menos 2 opciones.', true);
+          const vacia = inputsOpciones().find((i) => !i.value.trim());
+          if (vacia) { vacia.focus(); cajaEnc.scrollIntoView({ block: 'nearest' }); }
+          return;
+        }
+        encuesta = { pregunta: encPreg.value.trim(), opciones, multi: encMulti.checked };
+      }
+      if (!cuerpoTexto && !portada && !editando && !encuesta) { pintarMsg('Escribí algo.', true); texto.focus(); return; }
       if (cuerpoTexto.length > 50000) { pintarMsg('El texto es demasiado largo (hasta 50.000 letras).', true); return; }
       publicando = true; bPublicar.disabled = true;
       pintarMsg(editando ? 'Guardando…' : 'Publicando…');
@@ -645,7 +774,7 @@
           return;
         }
         guardar();
-        const r = await pedir('publicar', { canal: cat.value, titulo: t, texto: cuerpoTexto, portada });
+        const r = await pedir('publicar', { canal: cat.value, titulo: t, texto: cuerpoTexto, portada, encuesta });
         if (borrador) guardarBorradores(yo, leerBorradores(yo).filter((b) => b.id !== borrador.id));
         borrador = null; cambiado = false; terminado = true;
         pintarMsg('¡Listo! Abriendo tu publicación…');
@@ -712,7 +841,14 @@
     // (si no se esta editando y quedo un borrador sin terminar, se ofrece seguirlo)
     // (con lo que vino del chat queda guardado como borrador enseguida, y recien ahi el chat lo borra de su cuadro)
     if (op.texto && !editando && !resp && guardar() && typeof op.alGuardar === 'function') { try { op.alGuardar(); } catch { /* sigue */ } }
-    if (!editando && !op.cita && !op.texto && !resp) {
+    // (las fotos que se habian elegido en la barra de responder o en el cuadro del feed: se suben y van al final del texto)
+    const tomarFotos = resp && typeof resp.tomarFotos === 'function' ? resp.tomarFotos : (dc && typeof dc.tomarFotos === 'function' ? dc.tomarFotos : null);
+    let fotosTraidas = [];
+    if (tomarFotos) { try { fotosTraidas = tomarFotos() || []; } catch { fotosTraidas = []; } }
+    // (lo del cuadro del feed queda guardado como borrador, y recien ahi el cuadro se vacia; si no habia nada para guardar
+    // (solo fotos, que se estan subiendo), tambien)
+    if (dc && typeof dc.alGuardar === 'function' && (vacio() || guardar())) { try { dc.alGuardar(); } catch { /* sigue */ } }
+    if (!editando && !op.cita && !op.texto && !resp && !dc) {
       const ult = leerBorradores(yo)[0];
       if (ult && Date.now() - ult.en < 7 * 86400e3) {
         const ofrecer = el('div', { class: 'ed-seguir' }, el('span', null, `Tenés un borrador: "${ult.titulo || 'Sin título'}" (${haceRato(ult.en)}).`),
@@ -721,22 +857,20 @@
         cuerpo.prepend(ofrecer);
       }
     }
+    // (con el titulo ya puesto, desde el cuadro del feed, se sigue escribiendo el texto)
+    const alTexto = !!(editando || resp || (dc && titulo.value.trim()));
     setTimeout(() => {
-      (editando || resp ? texto : titulo).focus();
-      // (respondiendo: se sigue escribiendo al final de lo que venia de la barra)
-      if (resp && resp.texto) { const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false); const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); } }
+      (alTexto ? texto : titulo).focus();
+      // (respondiendo, o desde el cuadro del feed: se sigue escribiendo al final de lo que venia)
+      if ((resp && resp.texto) || (dc && alTexto)) { const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false); const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); } }
     }, 30);
-    // (las fotos que se habian elegido en la barra: al final del texto)
-    if (resp && typeof resp.tomarFotos === 'function') {
-      const fsB = resp.tomarFotos() || [];
-      if (fsB.length) setTimeout(() => {
-        texto.focus();
-        const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false);
-        const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); }
-        guardarSeleccion();
-        insertarFotos(fsB.slice(0, 10));
-      }, 60);
-    }
+    if (fotosTraidas.length) setTimeout(() => {
+      texto.focus();
+      const r = document.createRange(); r.selectNodeContents(texto); r.collapse(false);
+      const sl = window.getSelection(); if (sl) { sl.removeAllRanges(); sl.addRange(r); }
+      guardarSeleccion();
+      insertarFotos(fotosTraidas.slice(0, 10));
+    }, 60);
   }
 
   // atras: el boton atras del celular adentro de CV Chat (foroWeb.cliente.js, cvAtrasPagina): true si el editor estaba
