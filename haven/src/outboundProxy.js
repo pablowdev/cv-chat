@@ -447,8 +447,7 @@ function install({ log = console.log, warn = console.warn } = {}) {
   const listed = setVars.length > 1 ? `${setVars.slice(0, -1).join(', ')} and ${setVars.at(-1)}` : setVars[0];
   warn([
     '⚠️  [proxy] SECURITY WARNING: outgoing proxy enabled.',
-    `Your configuration enables proxy support, which limits some of the protections offered by Haven against malicious users on your server. If this is not intentional, immediately comment out or remove ${listed} and restart Haven.`,
-    'Please refer to the "Outgoing Proxy" section of GUIDE.md for more information.',
+    `Your configuration enables proxy support, which limits some of the protections offered by the chat against malicious users on your server. If this is not intentional, immediately comment out or remove ${listed} and restart the chat.`,
   ].join('\n'));
 
   globalThis.fetch = proxiedFetch;

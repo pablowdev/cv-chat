@@ -1611,7 +1611,7 @@ const botAudioPlaybackLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, messa
 // instead. The token is not looked up, so this tells nobody whether it exists.
 app.get('/api/webhooks/:token', webhookLimiter, (req, res) => {
   res.set('Allow', 'POST').status(405).json({
-    error: 'Webhooks take POST requests, so opening this link in a browser will not work. Send a POST with a JSON body like {"content": "Hello"}. See "Bot & Webhook Developer Guide" in GUIDE.md.'
+    error: 'Los webhooks reciben pedidos POST: abrir este enlace en el navegador no funciona. Mandá un POST con un JSON como {"content": "Hola"}.'
   });
 });
 

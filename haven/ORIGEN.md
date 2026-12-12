@@ -72,6 +72,9 @@ Se trajo la versión 4.31.0 completa y sin tocar, menos `docs/` y `website/`, qu
 | 4/12/2026 | La dirección de la tarjeta de un tema del foro (og:image) cambia también con el diseño de la tarjeta (`DISENO_TEMA` de `tools/puente/vistas.js`), así WhatsApp y X piden la nueva cuando cambia el diseño. El diseño nuevo (lo eligió el dueño): la foto del tema ocupa toda la tarjeta, oscurecida abajo siguiendo al título, con el título bien grande encima y la marca chiquita arriba; sin foto, el título grande sobre el fondo del chat | `src/foroWeb.js` |
 | 4/12/2026 | Todos ven todo (el dueño: "el usuario de CV Chat y del foro es el mismo"): cada cuenta entra sola, una vez, a todos los canales abiertos (las categorías del foro y los propios públicos: #bienvenida y #monedas, que se ven en la Guía, y el de SERVER STATS), al crearla y al abrir el chat; antes eran solo las categorías del foro y al abrir el chat (#monedas la veían 3 personas y #bienvenida 131). Las que faltaban se completaron (lo que ya había en los canales ocultos, leído). En Configuración → Mi cuenta el Foro ya no sale como una cuenta unida; a quien no sumó lo que escribió en el foro viejo le queda "¿Escribías en el foro viejo? → Sumar" en una línea aparte | `src/foro.js`, `src/auth.js`, `public/js/modules/cv-configuracion.js` |
 | 4/12/2026 | Fuera "Salir del canal" de Haven (el dueño: "es algo de Haven, no de CV Chat"): el botón del menú del canal (clic derecho o dejar apretado), lo que hacía al tocarlo, el evento `leave-channel` del servidor y sus textos en los 12 idiomas. Nadie sale de un canal por su cuenta (solo un admin puede sacar a alguien); la raya del menú que estaba arriba queda solo para "Ocultar canal" de los admins | `public/app.html`, `public/js/modules/app-channel-context.js`, `app-channel-menu.js`, `src/socketHandlers/channels.js`, `public/locales/*.json` |
+| 12/12/2026 | Seguridad: las librerías de la conexión en vivo como en Haven 4.32.0 (engine.io 6.6.13, ws 8.23.1, minimatch 11.0.10, socket.io-adapter 2.5.9), con los arreglos que publicó el 1/12 y el 9/12 | `package.json`, `package-lock.json` |
+| 12/12/2026 | Un código sin rastros del original (el dueño), etapa 1: fuera el chequeo de versiones nuevas en GitHub y su aviso, la lista de donantes y tres copias viejas de archivos; las vistas previas se presentan como CVChatBot y el puente ante Discord como CV Chat; nombres, errores y avisos con el nombre de CV Chat; los textos que el servidor cambiaba al mandarlos (el nombre y el voseo) escritos en los archivos; el enlace al código fuente de CV Chat al pie de Configuración | `public/`, `src/`, `server.js`, `test/` |
+| 12/12/2026 | Etapa 2a: fuera los archivos de la distribución original que CV Chat no usa (instaladores, scripts de instalación, guías, notas de versiones, la configuración de GitHub, el relay de avisos y su `docker-compose.yml`) | la raíz, `installer/`, `haven-push-relay/`, `scripts/`, `.github/` |
 
 ## La imagen
 
@@ -79,7 +82,7 @@ Se arma y se pone a andar con `deploy/armar-imagen.mjs`. Las instrucciones está
 
 ## Arreglos de Haven posteriores a la 4.31.0
 
-Haven ya no se actualiza entero. Una vez por mes se leen las notas de seguridad de sus versiones nuevas y se traen solo los arreglos que corresponden.
+Haven ya no se actualiza entero. Una vez por mes se leen las notas de seguridad de sus versiones nuevas y se traen solo los arreglos que corresponden. El 12/12/2026 se trajeron los de la 4.31.1 y la 4.32.0 (las librerías de la conexión en vivo); los otros arreglos de esas versiones son de funciones que CV Chat no tiene.
 
 Para tener las versiones de Haven en el repositorio local (no se suben a GitHub):
 

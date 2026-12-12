@@ -1,5 +1,5 @@
 // Reads a CV Chat backup zip (also the older ones) into a staged database file and uploads folder.
-// Used by the restore route and by the installer's restore option.
+// Used by the restore route.
 
 const fs = require('fs');
 const path = require('path');
