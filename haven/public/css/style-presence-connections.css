@@ -188,8 +188,7 @@
 :root[data-toggle-style="switch"] .toggle-row > input[type="checkbox"],
 :root[data-toggle-style="switch"] .checkbox-row > input[type="checkbox"]:not(.backup-include),
 :root[data-toggle-style="switch"] .status-activity-toggle > input[type="checkbox"],
-:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"],
-:root[data-toggle-style="switch"] .desktop-promo-dismiss-label > input[type="checkbox"] {
+:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
   position: relative;
@@ -210,8 +209,7 @@
 :root[data-toggle-style="switch"] .toggle-row > input[type="checkbox"]::after,
 :root[data-toggle-style="switch"] .checkbox-row > input[type="checkbox"]:not(.backup-include)::after,
 :root[data-toggle-style="switch"] .status-activity-toggle > input[type="checkbox"]::after,
-:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]::after,
-:root[data-toggle-style="switch"] .desktop-promo-dismiss-label > input[type="checkbox"]::after {
+:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]::after::after {
   content: '';
   position: absolute;
   top: 0.125rem;
@@ -230,8 +228,7 @@
 :root[data-toggle-style="switch"] .toggle-row > input[type="checkbox"]:checked,
 :root[data-toggle-style="switch"] .checkbox-row > input[type="checkbox"]:not(.backup-include):checked,
 :root[data-toggle-style="switch"] .status-activity-toggle > input[type="checkbox"]:checked,
-:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]:checked,
-:root[data-toggle-style="switch"] .desktop-promo-dismiss-label > input[type="checkbox"]:checked {
+:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]:checked:checked {
   background: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -239,8 +236,7 @@
 :root[data-toggle-style="switch"] .toggle-row > input[type="checkbox"]:checked::after,
 :root[data-toggle-style="switch"] .checkbox-row > input[type="checkbox"]:not(.backup-include):checked::after,
 :root[data-toggle-style="switch"] .status-activity-toggle > input[type="checkbox"]:checked::after,
-:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]:checked::after,
-:root[data-toggle-style="switch"] .desktop-promo-dismiss-label > input[type="checkbox"]:checked::after {
+:root[data-toggle-style="switch"] .android-beta-promo-dismiss-label > input[type="checkbox"]:checked::after:checked::after {
   left: 1rem;
   background: #fff;
 }

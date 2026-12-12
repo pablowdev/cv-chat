@@ -240,20 +240,12 @@ _bindVoiceControls() {
   // Wire up no-audio indicator for streams without audio
   this.voice.onScreenNoAudio = (userId) => this._handleScreenNoAudio(userId);
 
-  // Wire up voice join/leave audio cues + Desktop OS notifications
+  // Wire up voice join/leave audio cues
   this.voice.onVoiceJoin = (userId, username) => {
     this.notifications.playDirect('voice_join');
-    if (window.havenDesktop?.notify && userId !== this.user?.id && this.notifications.popupAllowed()) {
-      const name = this._getNickname(userId, username) || username;
-      window.havenDesktop.notify(t('voice.notification_title'), t('voice.joined_notification', { name }), { silent: true });
-    }
   };
   this.voice.onVoiceLeave = (userId, username) => {
     this.notifications.playDirect('voice_leave');
-    if (window.havenDesktop?.notify && userId !== this.user?.id && this.notifications.popupAllowed()) {
-      const name = this._getNickname(userId, username) || username;
-      window.havenDesktop.notify(t('voice.notification_title'), t('voice.left_notification', { name }), { silent: true });
-    }
   };
   // Wire up screen share start audio cue
   this.voice.onScreenShareStarted = (userId, username) => {

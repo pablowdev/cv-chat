@@ -303,19 +303,6 @@
             <span class="disk-low-dot"></span>
             <span class="disk-low-text" data-i18n="banners.disk_low">Server disk almost full</span>
           </span>
-          <!-- Desktop app banner -->
-          <!-- The dismiss button is a SIBLING of the link, not inside it. A
-               <button> nested in an <a> is invalid HTML: the parser hoists it
-               out, so clicking the X activated the anchor and opened the
-               download page instead of dismissing. Same trap as the Android
-               banner below, which hit it with nested <button>s. -->
-          <span id="desktop-app-banner" class="desktop-app-banner" style="display:none">
-            <a class="desktop-app-link" href="https://haven-app.com/#download" target="_blank" rel="noopener">
-              <span class="desktop-app-icon">🖥️</span>
-              <span class="desktop-app-text" data-i18n="header.get_desktop_app">Get the Desktop App</span>
-            </a>
-            <button type="button" class="desktop-app-dismiss" id="desktop-app-dismiss" data-i18n-title="modals.common.dismiss" data-i18n-aria-label="modals.common.dismiss" title="Dismiss" aria-label="Dismiss">&times;</button>
-          </span>
           <!-- Android beta banner (must be <div>, not <button>; nesting
                <button> inside <button> is invalid HTML and causes the
                dismiss ×  to be hoisted out of its parent by the parser,
@@ -1316,8 +1303,6 @@
           <div class="settings-nav-item" data-target="section-delete-account">⚠️ <span data-i18n="settings.nav.account">Account</span></div>
 
           <div class="settings-nav-group-label" data-i18n="settings.nav.group_advanced">Advanced</div>
-          <div class="settings-nav-item" data-target="section-desktop-shortcuts" id="desktop-shortcuts-nav" style="display:none">⌨️ <span data-i18n="settings.nav.shortcuts">Shortcuts</span></div>
-          <div class="settings-nav-item" data-target="section-desktop-app" id="desktop-app-nav" style="display:none">🖥️ <span data-i18n="settings.nav.desktop_app">Desktop App</span></div>
           <div class="settings-nav-item" data-target="section-debug">🐞 <span data-i18n="settings.nav.debug">Debug</span></div>
           </div>
           <div class="settings-nav-admin-group" style="display:none">
@@ -2315,106 +2300,6 @@
           <h5 class="settings-section-title">🧹 <span data-i18n="settings.self_purge.title">Delete All My Messages</span></h5>
           <p class="settings-hint" style="margin-bottom:8px;" data-i18n="settings.self_purge.desc">Remove every message and file you ever posted here, in one go, and keep your account. Messages a moderator has protected stay. This cannot be undone.</p>
           <button class="btn-sm btn-danger-fill" id="self-purge-btn" data-i18n="settings.self_purge.btn">Delete All My Messages</button>
-        </div>
-      </div>
-
-      <!-- Desktop Shortcuts Section (only shown in Haven Desktop) -->
-      <div class="settings-section" id="section-desktop-shortcuts" style="display:none">
-        <h5 class="settings-section-title">⌨️ <span data-i18n="settings.desktop_shortcuts_section.title">Desktop Shortcuts</span></h5>
-        <p class="settings-desc" data-i18n="settings.desktop_shortcuts_section.desc">Global keyboard shortcuts, active even when CV Chat is in the background. Click a row to rebind, or “Clear” to disable.</p>
-        <div class="shortcut-table" id="shortcut-table">
-          <div class="shortcut-row" id="shortcut-row-mute">
-            <span class="shortcut-label" data-i18n="settings.desktop_shortcuts_section.mute_unmute">Mute / Unmute</span>
-            <span class="shortcut-key" id="shortcut-key-mute">-</span>
-            <div class="shortcut-btns">
-              <button class="btn-xs shortcut-record-btn" data-action="mute" data-i18n="settings.desktop_shortcuts_section.change_btn">Change</button>
-              <button class="btn-xs shortcut-clear-btn"  data-action="mute" data-i18n="settings.desktop_shortcuts_section.clear_btn">Clear</button>
-            </div>
-          </div>
-          <div class="shortcut-row" id="shortcut-row-deafen">
-            <span class="shortcut-label" data-i18n="settings.desktop_shortcuts_section.deafen_undeafen">Deafen / Undeafen</span>
-            <span class="shortcut-key" id="shortcut-key-deafen">-</span>
-            <div class="shortcut-btns">
-              <button class="btn-xs shortcut-record-btn" data-action="deafen" data-i18n="settings.desktop_shortcuts_section.change_btn">Change</button>
-              <button class="btn-xs shortcut-clear-btn"  data-action="deafen" data-i18n="settings.desktop_shortcuts_section.clear_btn">Clear</button>
-            </div>
-          </div>
-          <div class="shortcut-row" id="shortcut-row-ptt">
-            <span class="shortcut-label">
-              <span data-i18n="settings.desktop_shortcuts_section.ptt">Push-to-Talk</span>
-              <select id="ptt-mode-select" class="settings-select" style="font-weight:400;font-size:0.85em;margin-left:6px;padding:1px 4px" data-i18n-title="settings.desktop_shortcuts_section.ptt_mode_title" title="How the PTT key behaves">
-                <option value="hold" data-i18n="settings.desktop_shortcuts_section.ptt_hold">hold</option>
-                <option value="toggle" data-i18n="settings.desktop_shortcuts_section.ptt_toggle_mode">toggle</option>
-              </select>
-            </span>
-            <span class="shortcut-key" id="shortcut-key-ptt" data-i18n="settings.desktop_shortcuts_section.not_set">Not set</span>
-            <div class="shortcut-btns">
-              <button class="btn-xs shortcut-record-btn" data-action="ptt" data-i18n="settings.desktop_shortcuts_section.change_btn">Change</button>
-              <button class="btn-xs shortcut-clear-btn"  data-action="ptt" data-i18n="settings.desktop_shortcuts_section.clear_btn">Clear</button>
-            </div>
-          </div>
-          <div class="shortcut-row" id="shortcut-row-ptm">
-            <span class="shortcut-label">
-              <span data-i18n="settings.desktop_shortcuts_section.ptm">Push to mute (hold)</span>
-              <small class="settings-hint shortcut-hint" data-i18n="settings.desktop_shortcuts_section.ptm_hint">Hold to mute your mic. Handy on the same key as a game's push to talk.</small>
-            </span>
-            <span class="shortcut-key" id="shortcut-key-ptm" data-i18n="settings.desktop_shortcuts_section.not_set">Not set</span>
-            <div class="shortcut-btns">
-              <button class="btn-xs shortcut-record-btn" data-action="ptm" data-i18n="settings.desktop_shortcuts_section.change_btn">Change</button>
-              <button class="btn-xs shortcut-clear-btn"  data-action="ptm" data-i18n="settings.desktop_shortcuts_section.clear_btn">Clear</button>
-            </div>
-          </div>
-        </div>
-        <p class="settings-hint" id="shortcut-status" style="margin-top:8px" data-i18n="settings.desktop_shortcuts_section.binding_hint">Lone modifiers (Alt / Ctrl / Shift) and extra mouse buttons (Mouse4 / Mouse5) can be bound here. Some bindings require a recent CV Chat Desktop build to register at the OS level.</p>
-      </div>
-
-      <!-- Desktop App Settings Section (only shown in Haven Desktop) -->
-      <div class="settings-section" id="section-desktop-app" style="display:none">
-        <h5 class="settings-section-title">🖥️ <span data-i18n="settings.desktop_app_section.title">Desktop App</span></h5>
-        <p class="settings-desc" data-i18n="settings.desktop_app_section.desc">Settings specific to CV Chat Desktop.</p>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-start-on-login">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.start_on_login">Start on Login</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.start_on_login_hint">Launch CV Chat Desktop automatically when you log in to your computer.</p>
-        </div>
-
-        <div class="desktop-pref-row" id="pref-start-hidden-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-start-hidden">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.start_hidden">Start Hidden to Tray</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.start_hidden_hint">When launching on login, start minimized to the system tray instead of showing the window.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-minimize-to-tray">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.minimize_to_tray">Minimize to Tray on Close</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.minimize_to_tray_hint">Closing the window hides CV Chat to the system tray instead of quitting.</p>
-        </div>
-
-        <div class="desktop-pref-row" id="pref-flash-taskbar-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-flash-taskbar">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.flash_taskbar">Flash the Taskbar for Notifications</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.flash_taskbar_hint">While CV Chat is in the background, a notification also lights up its taskbar button until you open CV Chat. Turn this off to keep the taskbar quiet; notifications still show.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-hide-menu-bar">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.hide_menu_bar">Hide Menu Bar</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.hide_menu_bar_hint">Hide the File / Edit / View / Window / Help toolbar. Press Alt to temporarily show it.</p>
-        </div>
-
-        <div class="desktop-pref-row" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)">
-          <span class="settings-hint" id="desktop-version-info" style="opacity:0.6"></span>
         </div>
       </div>
 
@@ -4858,28 +4743,6 @@
       </div>
       <label class="android-beta-promo-dismiss-label">
         <input type="checkbox" id="android-beta-dismiss-check"> <span data-i18n="modals.android_beta.dont_show">Don't show this again</span>
-      </label>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="desktop-promo-modal" style="display:none">
-    <div class="modal desktop-promo">
-      <div class="desktop-promo-icon">🖥️</div>
-      <h3 class="desktop-promo-title"><span data-i18n="modals.desktop_promo.title">CV Chat Desktop App</span> <span class="desktop-promo-badge" data-i18n="modals.desktop_promo.badge">BETA</span></h3>
-      <p class="desktop-promo-subtitle" data-i18n="modals.desktop_promo.subtitle">Now available for your platform!</p>
-      <ul class="desktop-promo-features">
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.desktop_promo.feature_notifs">Native system notifications</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.desktop_promo.feature_tray">Minimize to system tray</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.desktop_promo.feature_audio">Per-app audio routing</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.desktop_promo.feature_launcher">Built-in server launcher</span></li>
-      </ul>
-      <p class="desktop-promo-meta" id="desktop-promo-meta">Windows Installer</p>
-      <div class="desktop-promo-actions">
-        <a id="desktop-promo-install" class="btn btn-accent desktop-promo-install" href="https://haven-app.com/#download" target="_blank" rel="noopener">⬇ <span data-i18n="modals.desktop_promo.install_btn">Install CV Chat</span></a>
-        <button id="desktop-promo-later" class="btn desktop-promo-later" data-i18n="modals.desktop_promo.later_btn">Maybe later</button>
-      </div>
-      <label class="desktop-promo-dismiss-label">
-        <input type="checkbox" id="desktop-promo-dismiss-check"> <span data-i18n="modals.desktop_promo.dont_show">Don't show this again</span>
       </label>
     </div>
   </div>

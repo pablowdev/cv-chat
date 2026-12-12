@@ -516,9 +516,6 @@
     "join_ctx": "Entrar na chamada de voz",
     "leave": "Sair da chamada de voz",
     "music_ready": "Pronto para compartilhar",
-    "notification_title": "Voz",
-    "joined_notification": "{{name}} entrou na chamada de voz",
-    "left_notification": "{{name}} saiu da chamada de voz",
     "moved_to_afk": "Movido para o subcanal AFK por inatividade",
     "disconnected_other_client": "Voz desconectada — você entrou por outro cliente",
     "mute": "Silenciar",
@@ -787,7 +784,6 @@
     "update_text": "Atualizar para v{{version}}",
     "update_available": "Atualização disponível",
     "update_title": "O Haven v{{remote}} está disponível (v{{local}} instalada). Clique para ver.",
-    "get_desktop_app": "Baixar o aplicativo para desktop",
     "android_beta": "Aplicativo Android",
     "results": "Resultados",
     "pinned_count": "Mensagens fixadas",
@@ -1171,7 +1167,6 @@
       "alt": "Imagem",
       "save": "Salvar imagem",
       "saved": "Imagem salva",
-      "saved_to": "Imagem salva em {{path}}",
       "save_cancelled": "Salvamento cancelado",
       "save_failed": "Não foi possível salvar a imagem: {{error}}",
       "copy": "Copiar imagem",
@@ -1179,10 +1174,7 @@
       "open_failed": "Não foi possível abrir essa imagem",
       "open_new_tab": "Abrir em nova aba",
       "copied": "Imagem copiada para a área de transferência",
-      "url_copied_bytes_unavailable": "URL da imagem copiada (bytes da imagem indisponíveis)",
-      "url_copied_desktop": "URL da imagem copiada (não foi possível copiar os pixels)",
       "url_copied_browser": "URL da imagem copiada (o navegador bloqueou a cópia da imagem)",
-      "clipboard_denied_desktop": "Não foi possível acessar a área de transferência — clique dentro do Haven e tente Copiar imagem novamente",
       "clipboard_denied_browser": "Área de transferência bloqueada pelo navegador — clique na página e tente novamente",
       "copy_failed": "Falha ao copiar a imagem: {{error}}"
     }
@@ -1191,7 +1183,6 @@
     "view_profile": "Ver perfil",
     "invite_to_channel": "Convidar para o canal",
     "no_users": "Nenhum usuário",
-    "push_native_desktop": "Usando notificações nativas do desktop",
     "push_requires_https": "Requer HTTPS",
     "push_not_supported": "Não compatível",
     "push_blocked_brave": "Bloqueado pelo Brave",
@@ -1359,8 +1350,6 @@
       "recovery": "Recuperação",
       "account": "Conta",
       "plugins": "Plugins e temas",
-      "shortcuts": "Atalhos",
-      "desktop_app": "Aplicativo para desktop",
       "admin_group": "Administração",
       "server_updates": "Atualizações do servidor",
       "branding": "Identidade visual",
@@ -1816,36 +1805,9 @@
       "done_kept": "{{n}} mensagens apagadas. {{kept}} protegidas por um moderador foram mantidas.",
       "failed": "Não foi possível apagar suas mensagens"
     },
-    "desktop_shortcuts_section": {
-      "title": "Atalhos do desktop",
-      "desc": "Atalhos de teclado globais, ativos mesmo quando o Haven está em segundo plano. Clique em uma linha para alterar o atalho ou em “Limpar” para desativá-lo.",
-      "mute_unmute": "Silenciar/ativar microfone",
-      "deafen_undeafen": "Ensurdecer/reativar áudio",
-      "ptt": "Push-to-talk",
-      "ptt_toggle": "(alternar)",
-      "not_set": "Não definido",
-      "change_btn": "Alterar",
-      "clear_btn": "Limpar",
-      "binding_hint": "Modificadores isolados (Alt / Ctrl / Shift) e botões extras do mouse (Mouse4 / Mouse5) podem ser vinculados aqui. Alguns atalhos exigem uma versão recente do Haven Desktop para serem registrados no sistema operacional.",
-      "ptt_hold": "segurar",
-      "ptt_toggle_mode": "alternar",
-      "ptt_mode_title": "Como a tecla de push-to-talk se comporta",
-      "ptm": "Segurar para silenciar",
-      "ptm_hint": "Segure para silenciar o microfone. Útil na mesma tecla do push-to-talk de um jogo."
-    },
     "desktop_app_section": {
-      "title": "Aplicativo para desktop",
-      "desc": "Configurações específicas do Haven Desktop.",
-      "start_on_login": "Iniciar ao fazer login",
-      "start_on_login_hint": "Inicia o Haven Desktop automaticamente quando você entra no computador.",
-      "start_hidden": "Iniciar minimizado na bandeja",
-      "start_hidden_hint": "Ao iniciar com o login, começa minimizado na bandeja do sistema em vez de exibir a janela.",
-      "minimize_to_tray": "Minimizar na bandeja ao fechar",
-      "minimize_to_tray_hint": "Fechar a janela oculta o Haven na bandeja do sistema em vez de encerrá-lo.",
       "force_sdr": "Forçar cor SDR (sRGB)",
-      "force_sdr_hint": "Corrige cores desbotadas ou saturadas demais em monitores HDR. Requer reinicialização.",
-      "hide_menu_bar": "Ocultar barra de menus",
-      "hide_menu_bar_hint": "Oculta a barra Arquivo / Editar / Exibir / Janela / Ajuda. Pressione Alt para mostrá-la temporariamente."
+      "force_sdr_hint": "Corrige cores desbotadas ou saturadas demais em monitores HDR. Requer reinicialização."
     },
     "debug_section": {
       "title": "Depuração",
@@ -3187,18 +3149,6 @@
       "dont_show": "Não mostrar novamente",
       "credit": "Desenvolvido com ❤️ por <strong>Amnibro</strong> — obrigado pelo trabalho incrível no aplicativo Android Amni-Haven!"
     },
-    "desktop_promo": {
-      "title": "Aplicativo Haven para desktop",
-      "badge": "BETA",
-      "subtitle": "Já disponível para sua plataforma!",
-      "feature_notifs": "Notificações nativas do sistema",
-      "feature_tray": "Minimizar na bandeja do sistema",
-      "feature_audio": "Roteamento de áudio por aplicativo",
-      "feature_launcher": "Iniciador de servidor integrado",
-      "install_btn": "Instalar o Haven",
-      "later_btn": "Talvez mais tarde",
-      "dont_show": "Não mostrar novamente"
-    },
     "donors": {
       "title": "Obrigado",
       "subtitle": "O Haven é construído com carinho e continua vivo graças à generosidade de pessoas como você. Toda doação, grande ou pequena, significa muito.",
@@ -3607,24 +3557,6 @@
       "position": "{{current}} de {{total}}",
       "skip_all": "Pular tudo",
       "next": "Avançar"
-    },
-    "desktop": {
-      "desktop": "Desktop",
-      "windows_installer": "Instalador para Windows",
-      "linux_installer": "Instalador para Linux",
-      "macos_installer": "Instalador para macOS",
-      "color_updated": "Perfil de cores atualizado. Reinicie o Haven Desktop para aplicar.",
-      "vsync_updated": "Configuração de vsync da GPU atualizada. Reinicie o Haven Desktop para aplicar.",
-      "frame_cap_updated": "Limite de quadros atualizado. Reinicie o Haven Desktop para aplicar.",
-      "vaapi_updated": "Configuração de VA-API atualizada. Reinicie o Haven Desktop para aplicar."
-    },
-    "shortcuts": {
-      "record": "Gravar",
-      "press_key": "Pressione uma tecla…",
-      "native_hook_error": "Não foi possível ativar \"{{shortcut}}\". Esse atalho precisa do gancho de entrada nativo (uiohook), que não está carregado nesta máquina. Inicie o Haven por um terminal para ver as etapas de instalação ou escolha uma combinação comum, como Ctrl+Shift+P.",
-      "conflict": "Não foi possível registrar \"{{shortcut}}\". Essa combinação já está sendo usada pelo Windows ou por outro aplicativo. Escolha outra.",
-      "register_failed": "Falha ao registrar o atalho. Ele pode já estar em uso, ou esta versão do aplicativo não aceita esse tipo de vínculo.",
-      "ptt_save_failed": "Falha ao salvar o modo PTT. Talvez o aplicativo para desktop precise ser atualizado."
     },
     "e2e": {
       "keys_regenerated": "🔄 As chaves de criptografia foram geradas novamente em {{date}}. Talvez não seja mais possível descriptografar mensagens anteriores.",

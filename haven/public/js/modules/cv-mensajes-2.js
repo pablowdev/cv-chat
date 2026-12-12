@@ -361,7 +361,6 @@ cvTemprano('notificaciones-pc', function () {
       const tg = document.getElementById('push-notif-enabled'); if (tg) tg.checked = false;
       return false;
     });
-    if (window.havenDesktop && typeof window.havenDesktop.notify === 'function') { try { window.havenDesktop.notify = () => {}; } catch { /* solo lectura */ } }
     so.on('connect', () => setTimeout(borrar, 1500));
     setTimeout(borrar, 1500);
   })();

@@ -602,9 +602,6 @@
     "join_ctx": "Rejoindre le vocal",
     "leave": "Quitter le vocal",
     "music_ready": "Prêt à partager",
-    "notification_title": "Vocal",
-    "joined_notification": "{{name}} a rejoint le vocal",
-    "left_notification": "{{name}} a quitté le vocal",
     "moved_to_afk": "Déplacé vers le sous-salon AFK pour cause d'inactivité",
     "left_for_afk": "Vous avez quitté le vocal après {{minutes}} minutes sans parler",
     "disconnected_other_client": "Vocal déconnecté : connexion depuis un autre client",
@@ -932,7 +929,6 @@
     "update_text": "Mise à jour v{{version}}",
     "update_available": "Mise à jour disponible",
     "update_title": "Haven v{{remote}} est disponible (vous avez v{{local}}). Cliquer pour voir.",
-    "get_desktop_app": "Obtenir l'application bureau",
     "android_beta": "Bêta Android",
     "results": "Résultats",
     "pinned_count": "Messages épinglés",
@@ -1323,7 +1319,6 @@
       "alt": "Image",
       "save": "Enregistrer l'image",
       "saved": "Image enregistrée",
-      "saved_to": "Image enregistrée dans {{path}}",
       "save_cancelled": "Enregistrement annulé",
       "save_failed": "Impossible d'enregistrer l'image : {{error}}",
       "copy": "Copier l'image",
@@ -1331,10 +1326,7 @@
       "open_failed": "Impossible d'ouvrir cette image",
       "open_new_tab": "Ouvrir dans un nouvel onglet",
       "copied": "Image copiée dans le presse-papiers",
-      "url_copied_bytes_unavailable": "URL de l'image copiée (données de l'image indisponibles)",
-      "url_copied_desktop": "URL de l'image copiée (impossible de copier les pixels de l'image)",
       "url_copied_browser": "URL de l'image copiée (le navigateur a bloqué la copie de l'image)",
-      "clipboard_denied_desktop": "Impossible d'accéder au presse-papiers. Cliquez dans Haven et réessayez Copier l'image",
       "clipboard_denied_browser": "Presse-papiers bloqué par le navigateur. Cliquez d'abord sur la page, puis réessayez",
       "copy_failed": "Échec de la copie de l'image : {{error}}"
     }
@@ -1343,7 +1335,6 @@
     "view_profile": "Voir le profil",
     "invite_to_channel": "Inviter dans un salon",
     "no_users": "Aucun utilisateur",
-    "push_native_desktop": "Utilisation des notifications natives du bureau",
     "push_requires_https": "Nécessite HTTPS",
     "push_not_supported": "Non supporté",
     "push_blocked_brave": "Bloqué par Brave",
@@ -1519,8 +1510,6 @@
       "account": "Compte",
       "plugins": "Plugins & Thèmes",
       "extension_updates": "Mises à jour des extensions",
-      "shortcuts": "Raccourcis",
-      "desktop_app": "Application bureau",
       "admin_group": "Admin",
       "server_updates": "Mises à jour du serveur",
       "branding": "Identité visuelle",
@@ -2098,38 +2087,9 @@
       "done_kept": "{{n}} messages supprimés. {{kept}} protégés par un modérateur ont été conservés.",
       "failed": "Impossible de supprimer vos messages"
     },
-    "desktop_shortcuts_section": {
-      "title": "Raccourcis bureau",
-      "desc": "Raccourcis clavier globaux — actifs même quand Haven est en arrière-plan. Cliquez sur une ligne pour rebind, ou «Effacer» pour désactiver.",
-      "mute_unmute": "Couper / Réactiver le micro",
-      "deafen_undeafen": "Sourdine / Désactiver la sourdine",
-      "ptt": "Appuyer pour parler",
-      "ptt_toggle": "(bascule)",
-      "not_set": "Non défini",
-      "change_btn": "Modifier",
-      "clear_btn": "Effacer",
-      "binding_hint": "Les modificateurs seuls (Alt / Ctrl / Shift) et les boutons de souris supplémentaires (Mouse4 / Mouse5) peuvent être assignés ici. Certaines assignations nécessitent une version récente de Haven Desktop pour être enregistrées au niveau du système.",
-      "ptt_hold": "maintenir",
-      "ptt_toggle_mode": "basculer",
-      "ptt_mode_title": "Comportement de la touche PTT",
-      "ptm": "Push to mute (maintenir)",
-      "ptm_hint": "Maintenez pour couper votre micro. Pratique sur la même touche que le push to talk d'un jeu."
-    },
     "desktop_app_section": {
-      "title": "Application bureau",
-      "desc": "Paramètres spécifiques à Haven Desktop.",
-      "start_on_login": "Démarrer à la connexion",
-      "start_on_login_hint": "Lance Haven Desktop automatiquement lorsque vous vous connectez à votre ordinateur.",
-      "start_hidden": "Démarrer réduit dans la barre système",
-      "start_hidden_hint": "Au démarrage automatique, l'application se lance réduite dans la barre système.",
-      "minimize_to_tray": "Réduire dans la barre système à la fermeture",
-      "minimize_to_tray_hint": "Fermer la fenêtre réduit Haven dans la barre système au lieu de quitter.",
-      "flash_taskbar": "Faire clignoter la barre des tâches pour les notifications",
-      "flash_taskbar_hint": "Quand Haven est en arrière-plan, une notification allume aussi son bouton de la barre des tâches jusqu'à ce que vous ouvriez Haven. Désactivez pour garder la barre des tâches silencieuse ; les notifications s'affichent toujours.",
       "force_sdr": "Forcer la couleur SDR (sRGB)",
-      "force_sdr_hint": "Corrige les couleurs délavées ou sur-saturées sur les moniteurs HDR. Nécessite un redémarrage.",
-      "hide_menu_bar": "Masquer la barre de menus",
-      "hide_menu_bar_hint": "Masque la barre d'outils Fichier / Édition / Affichage / Fenêtre / Aide. Appuyez sur Alt pour l'afficher temporairement."
+      "force_sdr_hint": "Corrige les couleurs délavées ou sur-saturées sur les moniteurs HDR. Nécessite un redémarrage."
     },
     "debug_section": {
       "title": "Débogage",
@@ -3520,18 +3480,6 @@
       "dont_show": "Ne plus afficher",
       "credit": "Créé avec ❤️ par <strong>Amnibro</strong> — merci pour ton travail incroyable sur l'application Haven Android !"
     },
-    "desktop_promo": {
-      "title": "Application bureau Haven",
-      "badge": "BÊTA",
-      "subtitle": "Disponible maintenant pour votre plateforme !",
-      "feature_notifs": "Notifications système natives",
-      "feature_tray": "Réduire dans la barre système",
-      "feature_audio": "Routage audio par application",
-      "feature_launcher": "Lanceur de serveur intégré",
-      "install_btn": "Installer Haven",
-      "later_btn": "Peut-être plus tard",
-      "dont_show": "Ne plus afficher"
-    },
     "donors": {
       "title": "Merci",
       "subtitle": "Haven est construit avec amour et maintenu en vie grâce à la générosité de personnes comme vous. Chaque donation — grande ou petite — signifie énormément.",
@@ -3980,25 +3928,6 @@
       "position": "{{current}} sur {{total}}",
       "skip_all": "Tout passer",
       "next": "Suivant"
-    },
-    "desktop": {
-      "desktop": "Bureau",
-      "windows_installer": "Installateur Windows",
-      "linux_installer": "Installateur Linux",
-      "macos_installer": "Installateur macOS",
-      "color_updated": "Profil colorimétrique mis à jour. Redémarrez Haven Desktop pour l'appliquer.",
-      "vsync_updated": "Paramètre de synchronisation verticale GPU mis à jour. Redémarrez Haven Desktop pour l'appliquer.",
-      "frame_cap_updated": "Paramètre de limite d'images par seconde mis à jour. Redémarrez Haven Desktop pour l'appliquer.",
-      "vaapi_updated": "Paramètre VA-API mis à jour. Redémarrez Haven Desktop pour l'appliquer.",
-      "x11_updated": "Mode X11 mis à jour. Redémarrez Haven Desktop pour l'appliquer."
-    },
-    "shortcuts": {
-      "record": "Enregistrer",
-      "press_key": "Appuyez sur une touche…",
-      "native_hook_error": "Impossible d'activer \"{{shortcut}}\". Ce raccourci nécessite le hook d'entrée natif (uiohook), qui n'est pas chargé sur cette machine. Lancez Haven depuis un terminal pour voir les étapes d'installation, ou choisissez une combinaison de touches classique (par ex. Ctrl+Shift+P).",
-      "conflict": "Impossible d'enregistrer \"{{shortcut}}\". Cette combinaison est déjà utilisée par Windows ou une autre application. Essayez-en une autre.",
-      "register_failed": "Échec de l'enregistrement du raccourci. Il est peut-être déjà utilisé, ou la version de l'application de bureau ne prend pas encore en charge ce type de raccourci.",
-      "ptt_save_failed": "Échec de l'enregistrement du mode PTT. L'application de bureau a peut-être besoin d'une mise à jour."
     },
     "e2e": {
       "keys_regenerated": "🔄 Les clés de chiffrement ont été régénérées ({{date}}). Les anciens messages chiffrés pourraient ne plus être déchiffrables.",

@@ -529,11 +529,6 @@ _updateDesktopBadge() {
     if (dmCodes && !dmCodes.has(k)) return s;
     return s + v;
   }, 0);
-  // Track last-pushed value so visibility-driven re-syncs (below) can detect
-  // when the desktop main process has fallen out of step with the renderer
-  // and quietly reassert the correct state without spamming IPC.
-  this._lastDesktopBadge = total > 0;
-  window.havenDesktop?.setUnreadBadge?.(total > 0);
   // CV Chat: la app instalada muestra los no leidos en su icono (cv-ventana.js; era aviso.js)
   try { this._cvGlobitoPoner?.(); } catch { /* sin globito */ }
 },
@@ -584,7 +579,6 @@ _clearSeenUnread() {
 
 /**
  * Fire a native OS notification (toast) for an incoming message.
- * Desktop app: always uses havenDesktop.notify() (Electron native).
  * Browser: uses Notification API only when push subscription is NOT active
  *          to avoid duplicate notifications (server-side push handles the rest).
  */
@@ -631,12 +625,6 @@ _fireNativeNotification(message, channelCode, opts) {
     ? rawContent.slice(0, 117) + '...'
     : (rawContent || t('notifications_runtime.sent_message'));
 
-  // Desktop app: always use native Electron notifications
-  if (window.havenDesktop?.notify) {
-    window.havenDesktop.notify(title, body, { silent: true, channelCode });
-    return;
-  }
-
   // Browser: skip if push subscription is active (server sends push instead)
   if (this._pushSubscription) return;
 
@@ -682,10 +670,6 @@ _dismissChannelNotifications(channelCode) {
   if (this._swRegistration?.active) {
     try { this._swRegistration.active.postMessage({ type: 'close-channel-notifications', channelCode }); }
     catch (err) { console.warn('[Notifications] could not message the service worker', err); }
-  }
-  if (window.havenDesktop?.dismissNotification) {
-    try { window.havenDesktop.dismissNotification(channelCode); }
-    catch (err) { console.warn('[Notifications] could not dismiss the desktop notification', err); }
   }
   // CV Chat: y los avisos de la app de Android (los muestra la app, no el service worker)
   if (window.CVApp && typeof window.CVApp.cerrarAvisos === 'function') {

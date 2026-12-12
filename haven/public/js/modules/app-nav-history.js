@@ -151,15 +151,6 @@ _navForgetDm(code) {
 
 async _navFromMouse(button) {
   if (this._navOff) return;
-  // In the desktop app a side button can be the push-to-talk, push-to-mute
-  // or another shortcut. Then it is that, and not back or forward.
-  const shortcuts = window.havenDesktop && window.havenDesktop.shortcuts;
-  if (shortcuts && typeof shortcuts.getConfig === 'function') {
-    let config = null;
-    try { config = await shortcuts.getConfig(); } catch (err) { console.warn('[Nav] could not read the desktop shortcuts:', err); }
-    const name = `mouse${button + 1}`;
-    if (config && Object.values(config).some(v => typeof v === 'string' && v.toLowerCase() === name)) return;
-  }
   if (button === 3) this._navBack();
   else this._navForward();
 },

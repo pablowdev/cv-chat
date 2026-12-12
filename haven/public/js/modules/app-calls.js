@@ -18,8 +18,7 @@ _callTitle(c) {
 _callNotify(title, body, code) {
   if (document.hasFocus()) return;
   try {
-    window.havenDesktop?.notify ? window.havenDesktop.notify(title, body, { channelCode: code, silent: true })
-      : (window.Notification?.permission === 'granted' && new Notification(title, { body, tag: `haven-call-${code}` }));
+    if (window.Notification?.permission === 'granted') new Notification(title, { body, tag: `haven-call-${code}` });
   } catch (err) { console.warn('[Calls] could not show the call notification', err); }
 },
 _ringIncomingCall(c) {

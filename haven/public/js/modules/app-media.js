@@ -320,7 +320,6 @@ _setupModalExpand() {
       // Skip promo/centered popups and the media gallery (which has its own
       // header close button); they're not regular modals (#5352)
       if (modal.classList.contains('android-beta-promo') ||
-          modal.classList.contains('desktop-promo') ||
           modal.classList.contains('media-gallery-modal')) return;
       // Idempotent: skip already-injected
       if (modal.dataset.modalControlsInjected === '1') return;
@@ -662,30 +661,6 @@ async _saveContextImage(src, sourceImg) {
   try {
     const blob = await this._blobForContextImage(src, sourceImg);
     const filename = this._suggestedImageFilename(src, blob);
-    if (typeof window.havenDesktop?.saveImage === 'function') {
-      const buf = await blob.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      const chunk = 0x8000;
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-      }
-      const res = await window.havenDesktop.saveImage({ bytes: btoa(binary), filename });
-      if (res?.cancelled) {
-        this._showToast(t('media_runtime.image.save_cancelled'), 'info');
-        return;
-      }
-      if (res?.ok) {
-        this._showToast(
-          res.path
-            ? t('media_runtime.image.saved_to', { path: res.path })
-            : t('media_runtime.image.saved'),
-          'success'
-        );
-        return;
-      }
-      throw new Error(res?.reason || 'save failed');
-    }
     if (typeof window.showSaveFilePicker === 'function') {
       try {
         const ext = (filename.split('.').pop() || 'png').toLowerCase();
@@ -821,7 +796,6 @@ _showImageContextMenuHaven(e, src, opts = {}) {
       // the async fetch + clipboard write. We still control the toast.
       this._hideImageContextMenu();
       (async () => {
-        const isDesktop = !!(window.havenDesktop?.isDesktopApp || window.havenDesktop?.clipboardWriteImage);
         const fetchAsBlob = async () => {
           // Prefer the blob the menu started warming on open.
           if (this._ctxImageBlob && this._ctxImageBlobSrc === src) {
@@ -892,24 +866,6 @@ _showImageContextMenuHaven(e, src, opts = {}) {
           }
         };
 
-        // Strategy 1: Electron desktop IPC (most reliable: main process
-        // clipboard has no user-gesture requirement). Prefer raw base64 over
-        // a data: URL so IPC doesn't pay the "data:image/png;base64," tax on
-        // multi‑MB screenshots.
-        if (window.havenDesktop?.clipboardWriteImage) {
-          try {
-            window.focus();
-            const png = await resolvePngBlob();
-            const b64 = await blobToBase64(png);
-            const res = await window.havenDesktop.clipboardWriteImage(b64);
-            if (res?.ok) { this._showToast(t('media_runtime.image.copied'), 'success'); return; }
-            console.warn('[Haven] IPC clipboard write failed:', res?.reason);
-            // Fall through; still try web/desktop text fallbacks.
-          } catch (err) {
-            console.warn('[Haven] IPC clipboard path errored:', err);
-          }
-        }
-
         // Strategy 2: web navigator.clipboard.write with promise-based
         // ClipboardItem (preserves gesture chain across async fetch).
         try {
@@ -936,20 +892,11 @@ _showImageContextMenuHaven(e, src, opts = {}) {
         } catch (err) {
           console.error('[Haven] Web clipboard.write failed:', err);
           // Strategy 3: at least put the URL on the clipboard so the
-          // user has something to paste. On desktop, route text through
-          // main-process IPC too: navigator.clipboard is often gesture-
-          // locked in Electron BrowserViews after a context menu closes.
+          // user has something to paste.
           try {
-            if (window.havenDesktop?.clipboardWriteText) {
-              const res = await window.havenDesktop.clipboardWriteText(src);
-              if (res?.ok) {
-                this._showToast(t('media_runtime.image.url_copied_bytes_unavailable'), 'warning');
-                return;
-              }
-            }
             await navigator.clipboard.writeText(src);
             this._showToast(
-              t(isDesktop ? 'media_runtime.image.url_copied_desktop' : 'media_runtime.image.url_copied_browser'),
+              t('media_runtime.image.url_copied_browser'),
               'warning'
             );
             return;
@@ -961,7 +908,7 @@ _showImageContextMenuHaven(e, src, opts = {}) {
             const denied = /denied|NotAllowed/i.test(String(err2?.name) + String(err2?.message));
             this._showToast(
               denied
-                ? t(isDesktop ? 'media_runtime.image.clipboard_denied_desktop' : 'media_runtime.image.clipboard_denied_browser')
+                ? t('media_runtime.image.clipboard_denied_browser')
                 : t('media_runtime.image.copy_failed', { error: err2?.message || err2 }),
               'error'
             );

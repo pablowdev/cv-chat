@@ -647,11 +647,8 @@
 .main.banner-mode-transparent .channel-code-tag {
   text-shadow: none;
 }
-.main.banner-mode-shaded .desktop-app-banner,
 .main.banner-mode-shaded .android-beta-banner,
-.main.banner-mode-minimal .desktop-app-banner,
 .main.banner-mode-minimal .android-beta-banner,
-.main.banner-mode-transparent .desktop-app-banner,
 .main.banner-mode-transparent .android-beta-banner {
   text-shadow: none;
 }

@@ -338,42 +338,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
     return true;
   }
 
-  // ── Source: apps on the member's own computer ───────────
-  /**
-   * Games and players that announce themselves the way they would to a
-   * Discord app are picked up by Haven Desktop and reported by the member's
-   * client (#5894). The text comes from the member's machine, so it is
-   * cleaned and capped like every other outside source, and it carries no
-   * image. A slot another source holds (Steam, Haven's player, a linked
-   * music account) is left alone.
-   */
-  function appSlot(raw, type) {
-    if (!raw || typeof raw !== 'object') return null;
-    const name = clean(raw.name, 120);
-    if (!name) return null;
-    const now = Date.now();
-    let startedAt = Number(raw.startedAt);
-    if (!Number.isFinite(startedAt) || startedAt > now || startedAt < now - 7 * 24 * 3600 * 1000) startedAt = now;
-    const act = { type, name, details: clean(raw.details, 120), image: null, source: 'app', startedAt };
-    if (type === 'listening') {
-      const duration = Number(raw.duration);
-      act.app = clean(raw.app, 40) || null;
-      act.duration = Number.isFinite(duration) && duration > 0 && duration <= 24 * 3600 * 1000 ? Math.floor(duration) : 0;
-      act.paused = false;
-      act.positionMs = 0;
-    }
-    return act;
-  }
-
-  /** payload: { playing, listening }, each null or { name, details, startedAt }; null clears both. */
-  function setAppActivity(userId, payload) {
-    for (const slot of ['playing', 'listening']) {
-      const cur = activity.get(userId)?.[slot];
-      if (cur && cur.source !== 'app') continue;
-      setSlot(userId, slot, appSlot(payload && payload[slot], slot));
-    }
-  }
-
   // ── Connections ─────────────────────────────────────────
   function getConnection(userId, provider) {
     try {
@@ -903,7 +867,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
     setHavenMusic,
     clearHavenMusic,
     setHavenGame,
-    setAppActivity,
     clearUser,
     saveConnection,
     removeConnection,

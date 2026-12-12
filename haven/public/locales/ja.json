@@ -511,9 +511,6 @@
     "join_ctx": "ボイスに参加",
     "leave": "ボイスから退出",
     "music_ready": "共有の準備ができました",
-    "notification_title": "ボイス",
-    "joined_notification": "{{name}} がボイスに参加しました",
-    "left_notification": "{{name}} がボイスから退出しました",
     "moved_to_afk": "操作がなかったため AFK サブチャンネルに移動しました",
     "disconnected_other_client": "ボイスが切断されました：別のクライアントから参加しました",
     "mute": "ミュート",
@@ -813,7 +810,6 @@
     "update_text": "アップデート v{{version}}",
     "update_available": "アップデートがあります",
     "update_title": "Haven v{{remote}} が利用可能です（現在は v{{local}}）。クリックして表示します。",
-    "get_desktop_app": "デスクトップアプリを入手",
     "android_beta": "Android アプリ",
     "results": "検索結果",
     "pinned_count": "ピン留めされたメッセージ",
@@ -1197,7 +1193,6 @@
       "alt": "画像",
       "save": "画像を保存",
       "saved": "画像を保存しました",
-      "saved_to": "画像を {{path}} に保存しました",
       "save_cancelled": "保存をキャンセルしました",
       "save_failed": "画像を保存できませんでした: {{error}}",
       "copy": "画像をコピー",
@@ -1205,10 +1200,7 @@
       "open_failed": "その画像を開けませんでした",
       "open_new_tab": "新しいタブで開く",
       "copied": "画像をクリップボードにコピーしました",
-      "url_copied_bytes_unavailable": "画像の URL をコピーしました（画像データを取得できませんでした）",
-      "url_copied_desktop": "画像の URL をコピーしました（画像そのものはコピーできませんでした）",
       "url_copied_browser": "画像の URL をコピーしました（ブラウザが画像のコピーをブロックしました）",
-      "clipboard_denied_desktop": "クリップボードにアクセスできませんでした。Haven 内をクリックしてから、もう一度「画像をコピー」をお試しください",
       "clipboard_denied_browser": "ブラウザがクリップボードをブロックしました。ページをクリックしてから再試行してください",
       "copy_failed": "画像のコピーに失敗しました: {{error}}"
     }
@@ -1217,7 +1209,6 @@
     "view_profile": "プロフィールを表示",
     "invite_to_channel": "チャンネルに招待",
     "no_users": "ユーザーがいません",
-    "push_native_desktop": "デスクトップのネイティブ通知を使用中",
     "push_requires_https": "HTTPS が必要です",
     "push_not_supported": "非対応",
     "push_blocked_brave": "Brave によりブロック",
@@ -1384,8 +1375,6 @@
       "account": "アカウント",
       "plugins": "プラグインとテーマ",
       "extension_updates": "拡張機能の更新",
-      "shortcuts": "ショートカット",
-      "desktop_app": "デスクトップアプリ",
       "admin_group": "管理",
       "server_updates": "サーバーの更新",
       "branding": "ブランディング",
@@ -1583,26 +1572,7 @@
       "deleting": "削除中...",
       "password_placeholder": "パスワードを入力"
     },
-    "desktop_shortcuts_section": {
-      "title": "デスクトップのショートカット",
-      "desc": "Haven がバックグラウンドにあっても有効なグローバルキーボードショートカットです。行をクリックして割り当てを変更するか、「クリア」で無効にします。",
-      "mute_unmute": "ミュート / ミュート解除",
-      "deafen_undeafen": "スピーカーミュート / 解除",
-      "ptt": "プッシュトゥトーク",
-      "ptt_toggle": "(切り替え)",
-      "not_set": "未設定",
-      "change_btn": "変更",
-      "clear_btn": "クリア"
-    },
     "desktop_app_section": {
-      "title": "デスクトップアプリ",
-      "desc": "Haven Desktop 専用の設定です。",
-      "start_on_login": "ログイン時に起動",
-      "start_on_login_hint": "コンピューターにログインしたときに Haven Desktop を自動で起動します。",
-      "start_hidden": "トレイに隠した状態で起動",
-      "start_hidden_hint": "ログイン時に起動する場合、ウィンドウを表示せずにシステムトレイに最小化した状態で起動します。",
-      "minimize_to_tray": "閉じるときにトレイへ最小化",
-      "minimize_to_tray_hint": "ウィンドウを閉じると、Haven を終了せずにシステムトレイに隠します。",
       "force_sdr": "SDR (sRGB) カラーを強制",
       "force_sdr_hint": "HDR モニターで色が薄い、または彩度が高すぎる問題を修正します。再起動が必要です。"
     },
@@ -2095,18 +2065,6 @@
       "dont_show": "今後表示しない",
       "credit": "<strong>Amnibro</strong> が ❤️ を込めて開発しました。Amni-Haven Android アプリへの素晴らしい貢献に感謝します！"
     },
-    "desktop_promo": {
-      "title": "Haven デスクトップアプリ",
-      "badge": "ベータ",
-      "subtitle": "お使いのプラットフォームで利用できるようになりました！",
-      "feature_notifs": "ネイティブのシステム通知",
-      "feature_tray": "システムトレイに最小化",
-      "feature_audio": "アプリごとの音声ルーティング",
-      "feature_launcher": "サーバーランチャー内蔵",
-      "install_btn": "Haven をインストール",
-      "later_btn": "後で",
-      "dont_show": "今後表示しない"
-    },
     "donors": {
       "title": "ありがとうございます",
       "subtitle": "Haven は愛情を込めて作られ、皆さんのような方々の寛大なご支援によって支えられています。金額の大小にかかわらず、すべての寄付がとても大きな意味を持っています。",
@@ -2441,25 +2399,6 @@
       "position": "{{current}} / {{total}}",
       "skip_all": "すべてスキップ",
       "next": "次へ"
-    },
-    "desktop": {
-      "desktop": "デスクトップ",
-      "windows_installer": "Windows インストーラー",
-      "linux_installer": "Linux インストーラー",
-      "macos_installer": "macOS インストーラー",
-      "color_updated": "カラープロファイルを更新しました。適用するにはHaven Desktopを再起動してください。",
-      "vsync_updated": "GPUの垂直同期設定を更新しました。適用するにはHaven Desktopを再起動してください。",
-      "frame_cap_updated": "フレームレート上限の設定を更新しました。適用するにはHaven Desktopを再起動してください。",
-      "vaapi_updated": "VA-APIの設定を更新しました。適用するにはHaven Desktopを再起動してください。",
-      "x11_updated": "X11モードを更新しました。適用するにはHaven Desktopを再起動してください。"
-    },
-    "shortcuts": {
-      "record": "記録",
-      "press_key": "キーを押してください…",
-      "native_hook_error": "「{{shortcut}}」を有効にできませんでした。この割り当てにはネイティブ入力フック（uiohook）が必要ですが、このマシンでは読み込まれていません。ターミナルからHavenを起動してインストール手順を確認するか、通常のキーの組み合わせ（例: Ctrl+Shift+P）を選んでください。",
-      "conflict": "「{{shortcut}}」を登録できませんでした。この組み合わせはWindowsまたは別のアプリですでに使われています。別の組み合わせを試してください。",
-      "register_failed": "ショートカットの登録に失敗しました。すでに使われているか、デスクトップアプリのバージョンがこの割り当て方式にまだ対応していない可能性があります。",
-      "ptt_save_failed": "PTTモードを保存できませんでした。デスクトップアプリの更新が必要な可能性があります。"
     },
     "e2e": {
       "keys_regenerated": "🔄 暗号化キーが再生成されました（{{date}}）。以前の暗号化メッセージは復号できなくなっている可能性があります。",

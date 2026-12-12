@@ -511,9 +511,6 @@
     "join_ctx": "음성 참여",
     "leave": "음성 나가기",
     "music_ready": "공유 준비 완료",
-    "notification_title": "음성",
-    "joined_notification": "{{name}}님이 음성 채널에 참여했습니다",
-    "left_notification": "{{name}}님이 음성 채널에서 나갔습니다",
     "moved_to_afk": "활동이 없어 AFK 하위 채널로 이동되었습니다",
     "disconnected_other_client": "음성 연결 끊김: 다른 클라이언트에서 참여했습니다",
     "mute": "마이크 끄기",
@@ -813,7 +810,6 @@
     "update_text": "업데이트 v{{version}}",
     "update_available": "업데이트 가능",
     "update_title": "Haven v{{remote}}을(를) 사용할 수 있습니다 (현재 v{{local}}). 클릭하여 확인하세요.",
-    "get_desktop_app": "데스크톱 앱 받기",
     "android_beta": "Android 앱",
     "results": "결과",
     "pinned_count": "고정된 메시지",
@@ -1197,7 +1193,6 @@
       "alt": "이미지",
       "save": "이미지 저장",
       "saved": "이미지가 저장되었습니다",
-      "saved_to": "이미지가 {{path}}에 저장되었습니다",
       "save_cancelled": "저장이 취소되었습니다",
       "save_failed": "이미지를 저장할 수 없습니다: {{error}}",
       "copy": "이미지 복사",
@@ -1205,10 +1200,7 @@
       "open_failed": "이미지를 열 수 없습니다",
       "open_new_tab": "새 탭에서 열기",
       "copied": "이미지가 클립보드에 복사되었습니다",
-      "url_copied_bytes_unavailable": "이미지 URL을 복사했습니다 (이미지 데이터를 사용할 수 없음)",
-      "url_copied_desktop": "이미지 URL을 복사했습니다 (이미지 픽셀을 복사할 수 없음)",
       "url_copied_browser": "이미지 URL을 복사했습니다 (브라우저가 이미지 복사를 차단함)",
-      "clipboard_denied_desktop": "클립보드에 접근할 수 없습니다. Haven 안을 클릭한 후 이미지 복사를 다시 시도하세요",
       "clipboard_denied_browser": "브라우저가 클립보드를 차단했습니다. 먼저 페이지를 클릭한 후 다시 시도하세요",
       "copy_failed": "이미지를 복사하지 못했습니다: {{error}}"
     }
@@ -1217,7 +1209,6 @@
     "view_profile": "프로필 보기",
     "invite_to_channel": "채널에 초대",
     "no_users": "사용자 없음",
-    "push_native_desktop": "데스크톱 기본 알림 사용 중",
     "push_requires_https": "HTTPS 필요",
     "push_not_supported": "지원되지 않음",
     "push_blocked_brave": "Brave에서 차단됨",
@@ -1384,8 +1375,6 @@
       "account": "계정",
       "plugins": "플러그인 및 테마",
       "extension_updates": "확장 업데이트",
-      "shortcuts": "단축키",
-      "desktop_app": "데스크톱 앱",
       "admin_group": "관리자",
       "server_updates": "서버 업데이트",
       "branding": "브랜딩",
@@ -1583,26 +1572,7 @@
       "deleting": "삭제 중...",
       "password_placeholder": "비밀번호를 입력하세요"
     },
-    "desktop_shortcuts_section": {
-      "title": "데스크톱 단축키",
-      "desc": "Haven이 백그라운드에 있어도 작동하는 전역 키보드 단축키입니다. 행을 클릭해 다시 지정하거나, “지우기”를 눌러 끌 수 있습니다.",
-      "mute_unmute": "마이크 끄기 / 켜기",
-      "deafen_undeafen": "헤드셋 끄기 / 켜기",
-      "ptt": "눌러서 말하기",
-      "ptt_toggle": "(전환)",
-      "not_set": "설정 안 됨",
-      "change_btn": "변경",
-      "clear_btn": "지우기"
-    },
     "desktop_app_section": {
-      "title": "데스크톱 앱",
-      "desc": "Haven Desktop 전용 설정입니다.",
-      "start_on_login": "로그인 시 시작",
-      "start_on_login_hint": "컴퓨터에 로그인하면 Haven Desktop을 자동으로 실행합니다.",
-      "start_hidden": "트레이로 숨겨서 시작",
-      "start_hidden_hint": "로그인 시 실행할 때 창을 표시하지 않고 시스템 트레이로 최소화된 상태로 시작합니다.",
-      "minimize_to_tray": "닫을 때 트레이로 최소화",
-      "minimize_to_tray_hint": "창을 닫으면 종료하지 않고 Haven을 시스템 트레이로 숨깁니다.",
       "force_sdr": "SDR (sRGB) 색상 강제",
       "force_sdr_hint": "HDR 모니터에서 색이 바래거나 과포화되는 문제를 해결합니다. 다시 시작해야 합니다."
     },
@@ -2095,18 +2065,6 @@
       "dont_show": "다시 표시하지 않기",
       "credit": "<strong>Amnibro</strong>가 ❤️를 담아 만들었습니다. Amni-Haven Android 앱을 위한 놀라운 노력에 감사드립니다!"
     },
-    "desktop_promo": {
-      "title": "Haven 데스크톱 앱",
-      "badge": "베타",
-      "subtitle": "이제 사용 중인 플랫폼에서 이용할 수 있습니다!",
-      "feature_notifs": "네이티브 시스템 알림",
-      "feature_tray": "시스템 트레이로 최소화",
-      "feature_audio": "앱별 오디오 라우팅",
-      "feature_launcher": "내장 서버 런처",
-      "install_btn": "Haven 설치",
-      "later_btn": "나중에",
-      "dont_show": "다시 표시하지 않기"
-    },
     "donors": {
       "title": "감사합니다",
       "subtitle": "Haven은 애정으로 만들어지고 여러분 같은 분들의 후원으로 유지됩니다. 크든 작든 모든 후원이 정말 큰 힘이 됩니다.",
@@ -2441,25 +2399,6 @@
       "position": "{{current}} / {{total}}",
       "skip_all": "모두 건너뛰기",
       "next": "다음"
-    },
-    "desktop": {
-      "desktop": "데스크톱",
-      "windows_installer": "Windows 설치 프로그램",
-      "linux_installer": "Linux 설치 프로그램",
-      "macos_installer": "macOS 설치 프로그램",
-      "color_updated": "색상 프로필을 업데이트했습니다. 적용하려면 Haven Desktop을 다시 시작하세요.",
-      "vsync_updated": "GPU 수직 동기화 설정을 업데이트했습니다. 적용하려면 Haven Desktop을 다시 시작하세요.",
-      "frame_cap_updated": "프레임 속도 제한 설정을 업데이트했습니다. 적용하려면 Haven Desktop을 다시 시작하세요.",
-      "vaapi_updated": "VA-API 설정을 업데이트했습니다. 적용하려면 Haven Desktop을 다시 시작하세요.",
-      "x11_updated": "X11 모드를 업데이트했습니다. 적용하려면 Haven Desktop을 다시 시작하세요."
-    },
-    "shortcuts": {
-      "record": "기록",
-      "press_key": "키를 누르세요…",
-      "native_hook_error": "\"{{shortcut}}\"을(를) 활성화하지 못했습니다. 이 단축키에는 네이티브 입력 후크(uiohook)가 필요한데, 이 컴퓨터에서는 로드되지 않았습니다. 터미널에서 Haven을 실행해 설치 방법을 확인하거나, 일반 키 조합(예: Ctrl+Shift+P)을 선택하세요.",
-      "conflict": "\"{{shortcut}}\"을(를) 등록하지 못했습니다. 이 조합은 이미 Windows나 다른 앱에서 사용 중입니다. 다른 조합을 시도하세요.",
-      "register_failed": "단축키를 등록하지 못했습니다. 이미 사용 중이거나, 데스크톱 앱 버전이 아직 이 바인딩 유형을 지원하지 않을 수 있습니다.",
-      "ptt_save_failed": "PTT 모드를 저장하지 못했습니다. 데스크톱 앱 업데이트가 필요할 수 있습니다."
     },
     "e2e": {
       "keys_regenerated": "🔄 암호화 키가 다시 생성되었습니다 ({{date}}). 이전에 암호화된 메시지를 더 이상 복호화하지 못할 수 있습니다.",

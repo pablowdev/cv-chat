@@ -493,13 +493,7 @@ _bindAdminControls() {
     const tok = document.getElementById('registration-token-value')?.textContent?.trim();
     if (!tok || tok === '-') return;
     const onCopied = () => this._showToast?.(t('settings.admin.registration.copied'), 'success');
-    // The old handler toasted "copied" from the rejection path too, so in the
-    // desktop app (clipboard write refused without a fresh user activation)
-    // the toast lied while the clipboard kept its previous contents.
-    try {
-      const res = await window.havenDesktop?.clipboardWriteText?.(tok);
-      if (res?.ok) return onCopied();
-    } catch { /* desktop bridge refused: try the browser clipboard next */ }
+    // Only a copy that worked says "copied".
     try {
       if (!navigator.clipboard?.writeText) throw new Error('no clipboard api');
       await navigator.clipboard.writeText(tok);

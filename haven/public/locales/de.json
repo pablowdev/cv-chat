@@ -533,9 +533,6 @@
       "settings": "Spracheinstellungen"
     },
     "music_ready": "Bereit zum Teilen",
-    "notification_title": "Sprachchat",
-    "joined_notification": "{{name}} ist dem Sprachchat beigetreten",
-    "left_notification": "{{name}} hat den Sprachchat verlassen",
     "moved_to_afk": "Wegen Inaktivität in den AFK-Unterkanal verschoben",
     "disconnected_other_client": "Sprachverbindung getrennt – Beitritt von einem anderen Client",
     "disconnected": "Verbindung getrennt – versuche es nach der Wiederverbindung erneut",
@@ -722,7 +719,6 @@
     "search_placeholder": "Nachrichten suchen...",
     "update_text": "Update v{{version}}",
     "update_title": "Haven v{{remote}} ist verfügbar (du hast v{{local}}). Klicken zum Anzeigen.",
-    "get_desktop_app": "Desktop-App herunterladen",
     "android_beta": "Android Beta",
     "results": "Ergebnisse",
     "pinned_count": "Angeheftete Nachrichten",
@@ -992,7 +988,6 @@
     "view_profile": "Profil anzeigen",
     "invite_to_channel": "In Kanal einladen",
     "no_users": "Keine Nutzer",
-    "push_native_desktop": "Native Desktop-Benachrichtigungen aktiv",
     "push_requires_https": "HTTPS erforderlich",
     "push_not_supported": "Nicht unterstützt",
     "push_blocked_brave": "Von Brave blockiert",
@@ -1089,8 +1084,6 @@
       "recovery": "Wiederherstellung",
       "account": "Konto",
       "plugins": "Plugins & Themes",
-      "shortcuts": "Tastenkürzel",
-      "desktop_app": "Desktop-App",
       "admin_group": "Admin",
       "branding": "Branding",
       "presence": "Präsenz & Aktivität",
@@ -1376,34 +1369,9 @@
       "delete_messages": "Alle meine Nachrichten löschen",
       "delete_messages_hint": "Wenn diese Option nicht aktiviert ist, werden deine Nachrichten stattdessen als „[Gelöschter Benutzer]“ angezeigt."
     },
-    "desktop_shortcuts_section": {
-      "title": "Desktop-Tastenkürzel",
-      "desc": "Globale Tastenkürzel — auch aktiv, wenn Haven im Hintergrund läuft. Klicke auf eine Zeile zum Neu-Belegen oder „Löschen“ zum Deaktivieren.",
-      "mute_unmute": "Stummschalten / Aufheben",
-      "deafen_undeafen": "Taubschalten / Aufheben",
-      "ptt": "Sprechtaste",
-      "ptt_toggle": "(umschalten)",
-      "not_set": "Nicht festgelegt",
-      "change_btn": "Ändern",
-      "clear_btn": "Löschen",
-      "binding_hint": "Hier kannst du einzelne Sondertasten (Alt / Strg / Umschalt) und zusätzliche Maustasten (Mouse4 / Mouse5) zuweisen. Einige Tastenkürzel erfordern eine aktuelle Haven-Desktop-Version, damit sie auf Betriebssystemebene registriert werden.",
-      "ptt_hold": "halten",
-      "ptt_toggle_mode": "umschalten",
-      "ptt_mode_title": "Verhalten der Push-to-Talk-Taste"
-    },
     "desktop_app_section": {
-      "title": "Desktop-App",
-      "desc": "Einstellungen speziell für Haven Desktop.",
-      "start_on_login": "Bei Anmeldung starten",
-      "start_on_login_hint": "Haven Desktop automatisch starten, wenn du dich an deinem Computer anmeldest.",
-      "start_hidden": "Minimiert im Tray starten",
-      "start_hidden_hint": "Beim Start bei Anmeldung minimiert im System-Tray starten statt das Fenster anzuzeigen.",
-      "minimize_to_tray": "Beim Schließen in Tray minimieren",
-      "minimize_to_tray_hint": "Das Schließen des Fensters versteckt Haven im System-Tray, anstatt es zu beenden.",
       "force_sdr": "SDR (sRGB) Farbe erzwingen",
-      "force_sdr_hint": "Ausgewaschene oder übersättigte Farben auf HDR-Monitoren beheben. Neustart erforderlich.",
-      "hide_menu_bar": "Menüleiste ausblenden",
-      "hide_menu_bar_hint": "Symbolleiste „Datei / Bearbeiten / Ansicht / Fenster / Hilfe“ ausblenden. Drücke Alt, um sie vorübergehend anzuzeigen."
+      "force_sdr_hint": "Ausgewaschene oder übersättigte Farben auf HDR-Monitoren beheben. Neustart erforderlich."
     },
     "admin": {
       "title": "Admin",
@@ -2796,18 +2764,6 @@
       "dont_show": "Nicht mehr anzeigen",
       "credit": "Entwickelt mit ❤️ von <strong>Amnibro</strong> — vielen Dank für deine unglaubliche Arbeit an der Haven Android App!"
     },
-    "desktop_promo": {
-      "title": "Haven Desktop App",
-      "badge": "BETA",
-      "subtitle": "Jetzt für deine Plattform verfügbar!",
-      "feature_notifs": "Native Systembenachrichtigungen",
-      "feature_tray": "Im System-Tray minimieren",
-      "feature_audio": "App-spezifisches Audio-Routing",
-      "feature_launcher": "Integrierter Server-Starter",
-      "install_btn": "Haven installieren",
-      "later_btn": "Vielleicht später",
-      "dont_show": "Nicht mehr anzeigen"
-    },
     "donors": {
       "title": "Vielen Dank",
       "subtitle": "Haven wird mit Liebe entwickelt und durch die Großzügigkeit von Menschen wie dir am Leben erhalten. Jede Spende — groß oder klein — bedeutet uns die Welt.",
@@ -3488,7 +3444,6 @@
       "alt": "Bild",
       "save": "Bild speichern",
       "saved": "Bild gespeichert",
-      "saved_to": "Bild gespeichert unter {{path}}",
       "save_cancelled": "Speichern abgebrochen",
       "save_failed": "Bild konnte nicht gespeichert werden: {{error}}",
       "copy": "Bild kopieren",
@@ -3496,10 +3451,7 @@
       "open_failed": "Bild konnte nicht geöffnet werden",
       "open_new_tab": "In neuem Tab öffnen",
       "copied": "Bild in die Zwischenablage kopiert",
-      "url_copied_bytes_unavailable": "Bild-URL kopiert (Bilddaten nicht verfügbar)",
-      "url_copied_desktop": "Bild-URL kopiert (Bilddaten konnten nicht kopiert werden)",
       "url_copied_browser": "Bild-URL kopiert (Browser hat das Kopieren des Bildes blockiert)",
-      "clipboard_denied_desktop": "Kein Zugriff auf die Zwischenablage – klicke in Haven und wähle erneut „Bild kopieren“",
       "clipboard_denied_browser": "Zwischenablage vom Browser blockiert – klicke zuerst auf die Seite und versuche es erneut",
       "copy_failed": "Bild konnte nicht kopiert werden: {{error}}"
     }
@@ -3509,24 +3461,6 @@
       "position": "{{current}} von {{total}}",
       "skip_all": "Alles überspringen",
       "next": "Weiter"
-    },
-    "desktop": {
-      "desktop": "Desktop",
-      "windows_installer": "Windows-Installer",
-      "linux_installer": "Linux-Installer",
-      "macos_installer": "macOS-Installer",
-      "color_updated": "Farbprofil aktualisiert. Starte Haven Desktop neu, um die Änderung anzuwenden.",
-      "vsync_updated": "GPU-V-Sync-Einstellung aktualisiert. Starte Haven Desktop neu, um die Änderung anzuwenden.",
-      "frame_cap_updated": "Bildratenbegrenzung aktualisiert. Starte Haven Desktop neu, um die Änderung anzuwenden.",
-      "vaapi_updated": "VA-API-Einstellung aktualisiert. Starte Haven Desktop neu, um die Änderung anzuwenden."
-    },
-    "shortcuts": {
-      "record": "Aufnehmen",
-      "press_key": "Taste drücken …",
-      "native_hook_error": "„{{shortcut}}“ konnte nicht aktiviert werden. Diese Tastenkombination benötigt den nativen Eingabe-Hook (uiohook), der auf diesem Gerät nicht geladen ist. Starte Haven über ein Terminal, um Installationshinweise zu sehen, oder wähle eine normale Tastenkombination (z. B. Strg+Umschalt+P).",
-      "conflict": "„{{shortcut}}“ konnte nicht registriert werden. Diese Kombination wird bereits von Windows oder einer anderen App verwendet. Probiere eine andere.",
-      "register_failed": "Tastenkürzel konnte nicht registriert werden. Es wird möglicherweise bereits verwendet oder von dieser Version der Desktop-App noch nicht unterstützt.",
-      "ptt_save_failed": "Push-to-Talk-Modus konnte nicht gespeichert werden. Möglicherweise muss die Desktop-App aktualisiert werden."
     },
     "e2e": {
       "keys_regenerated": "🔄 Verschlüsselungsschlüssel wurden am {{date}} neu generiert. Frühere verschlüsselte Nachrichten können möglicherweise nicht mehr entschlüsselt werden.",

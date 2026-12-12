@@ -617,9 +617,6 @@
     "join_ctx": "Join Voice",
     "leave": "Leave Voice",
     "music_ready": "Ready to share",
-    "notification_title": "Voice",
-    "joined_notification": "{{name}} joined voice",
-    "left_notification": "{{name}} left voice",
     "moved_to_afk": "Moved to the AFK sub-channel due to inactivity",
     "left_for_afk": "You left voice after {{minutes}} minutes without speaking",
     "disconnected_other_client": "Voice disconnected: joined from another client",
@@ -984,7 +981,6 @@
     "update_text": "Update v{{version}}",
     "update_available": "Update Available",
     "update_title": "Haven v{{remote}} is available (you have v{{local}}). Click to view.",
-    "get_desktop_app": "Get the Desktop App",
     "android_beta": "Android App",
     "results": "Results",
     "pinned_count": "Pinned Messages",
@@ -1381,7 +1377,6 @@
       "alt": "Image",
       "save": "Save Image",
       "saved": "Image saved",
-      "saved_to": "Image saved to {{path}}",
       "save_cancelled": "Save cancelled",
       "save_failed": "Could not save image: {{error}}",
       "copy": "Copy Image",
@@ -1389,10 +1384,7 @@
       "open_failed": "Could not open that image",
       "open_new_tab": "Open in New Tab",
       "copied": "Image copied to clipboard",
-      "url_copied_bytes_unavailable": "Copied image URL (image bytes unavailable)",
-      "url_copied_desktop": "Copied image URL (could not copy image pixels)",
       "url_copied_browser": "Copied image URL (browser blocked image copy)",
-      "clipboard_denied_desktop": "Could not access clipboard. Click inside Haven and try Copy Image again",
       "clipboard_denied_browser": "Clipboard blocked by the browser. Click the page first, then retry",
       "copy_failed": "Failed to copy image: {{error}}"
     }
@@ -1401,7 +1393,6 @@
     "view_profile": "View Profile",
     "invite_to_channel": "Invite to Channel",
     "no_users": "No users",
-    "push_native_desktop": "Using native desktop notifications",
     "push_requires_https": "Requires HTTPS",
     "push_not_supported": "Not supported",
     "push_blocked_brave": "Blocked by Brave",
@@ -1586,8 +1577,6 @@
       "account": "Account",
       "plugins": "Plugins & Themes",
       "extension_updates": "Extension Updates",
-      "shortcuts": "Shortcuts",
-      "desktop_app": "Desktop App",
       "admin_group": "Admin",
       "server_updates": "Server Updates",
       "branding": "Branding",
@@ -1656,7 +1645,6 @@
       "language": "Language",
       "access": "Accessibility",
       "advanced": "Plugins & advanced",
-      "desktop": "Shortcuts & desktop app",
       "server": "Server",
       "people": "People & roles",
       "safety": "Safety",
@@ -2188,38 +2176,9 @@
       "done_kept": "Deleted {{n}} messages. {{kept}} protected by a moderator were kept.",
       "failed": "Could not delete your messages"
     },
-    "desktop_shortcuts_section": {
-      "title": "Desktop Shortcuts",
-      "desc": "Global keyboard shortcuts, active even when Haven is in the background. Click a row to rebind, or “Clear” to disable.",
-      "mute_unmute": "Mute / Unmute",
-      "deafen_undeafen": "Deafen / Undeafen",
-      "ptt": "Push-to-Talk",
-      "ptt_toggle": "(toggle)",
-      "not_set": "Not set",
-      "change_btn": "Change",
-      "clear_btn": "Clear",
-      "binding_hint": "Lone modifiers (Alt / Ctrl / Shift) and extra mouse buttons (Mouse4 / Mouse5) can be bound here. Some bindings require a recent Haven Desktop build to register at the OS level.",
-      "ptt_hold": "hold",
-      "ptt_toggle_mode": "toggle",
-      "ptt_mode_title": "How the PTT key behaves",
-      "ptm": "Push to mute (hold)",
-      "ptm_hint": "Hold to mute your mic. Handy on the same key as a game's push to talk."
-    },
     "desktop_app_section": {
-      "title": "Desktop App",
-      "desc": "Settings specific to Haven Desktop.",
-      "start_on_login": "Start on Login",
-      "start_on_login_hint": "Launch Haven Desktop automatically when you log in to your computer.",
-      "start_hidden": "Start Hidden to Tray",
-      "start_hidden_hint": "When launching on login, start minimized to the system tray instead of showing the window.",
-      "minimize_to_tray": "Minimize to Tray on Close",
-      "minimize_to_tray_hint": "Closing the window hides Haven to the system tray instead of quitting.",
-      "flash_taskbar": "Flash the Taskbar for Notifications",
-      "flash_taskbar_hint": "While Haven is in the background, a notification also lights up its taskbar button until you open Haven. Turn this off to keep the taskbar quiet; notifications still show.",
       "force_sdr": "Force SDR (sRGB) Color",
-      "force_sdr_hint": "Fix washed-out or over-saturated colors on HDR monitors. Requires restart.",
-      "hide_menu_bar": "Hide Menu Bar",
-      "hide_menu_bar_hint": "Hide the File / Edit / View / Window / Help toolbar. Press Alt to temporarily show it."
+      "force_sdr_hint": "Fix washed-out or over-saturated colors on HDR monitors. Requires restart."
     },
     "debug_section": {
       "title": "Debug",
@@ -3674,18 +3633,6 @@
       "dont_show": "Don't show this again",
       "credit": "Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-Haven Android app!"
     },
-    "desktop_promo": {
-      "title": "Haven Desktop App",
-      "badge": "BETA",
-      "subtitle": "Now available for your platform!",
-      "feature_notifs": "Native system notifications",
-      "feature_tray": "Minimize to system tray",
-      "feature_audio": "Per-app audio routing",
-      "feature_launcher": "Built-in server launcher",
-      "install_btn": "Install Haven",
-      "later_btn": "Maybe later",
-      "dont_show": "Don't show this again"
-    },
     "donors": {
       "title": "Thank You",
       "subtitle": "Haven is built with love and kept alive by the generosity of people like you. Every donation, big or small, means the world.",
@@ -4291,25 +4238,6 @@
       "position": "{{current}} of {{total}}",
       "skip_all": "Skip all",
       "next": "Next"
-    },
-    "desktop": {
-      "desktop": "Desktop",
-      "windows_installer": "Windows Installer",
-      "linux_installer": "Linux Installer",
-      "macos_installer": "macOS Installer",
-      "color_updated": "Color profile updated. Restart Haven Desktop to apply.",
-      "vsync_updated": "GPU vsync setting updated. Restart Haven Desktop to apply.",
-      "frame_cap_updated": "Frame-rate cap setting updated. Restart Haven Desktop to apply.",
-      "vaapi_updated": "VA-API setting updated. Restart Haven Desktop to apply.",
-      "x11_updated": "X11 mode updated. Restart Haven Desktop to apply."
-    },
-    "shortcuts": {
-      "record": "Record",
-      "press_key": "Press key…",
-      "native_hook_error": "Couldn't activate \"{{shortcut}}\". That bind needs the native input hook (uiohook), which isn't loaded on this machine. Launch Haven from a terminal to see install steps, or pick a regular key combo (e.g. Ctrl+Shift+P) instead.",
-      "conflict": "Couldn't register \"{{shortcut}}\". That combo is already in use by Windows or another app. Try a different one.",
-      "register_failed": "Failed to register shortcut. It may already be in use, or the desktop app version doesn't support this binding type yet.",
-      "ptt_save_failed": "Failed to save PTT mode. Desktop app may need an update."
     },
     "e2e": {
       "keys_regenerated": "🔄 Encryption keys were regenerated ({{date}}). Previous encrypted messages may no longer be decryptable.",

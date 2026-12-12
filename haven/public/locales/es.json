@@ -617,9 +617,6 @@
     "join_ctx": "Unirse al chat de voz",
     "leave": "Salir del chat de voz",
     "music_ready": "Listo para compartir",
-    "notification_title": "Voz",
-    "joined_notification": "{{name}} se unió a la voz",
-    "left_notification": "{{name}} salió de la voz",
     "moved_to_afk": "Movido al subcanal AFK por inactividad",
     "left_for_afk": "Saliste de la voz tras {{minutes}} minutos sin hablar",
     "disconnected_other_client": "Voz desconectada: te uniste desde otro cliente",
@@ -984,7 +981,6 @@
     "update_text": "Actualización v{{version}}",
     "update_available": "Actualización disponible",
     "update_title": "Haven v{{remote}} está disponible (tenés v{{local}}). Clic para ver.",
-    "get_desktop_app": "Obtener la app de escritorio",
     "android_beta": "Android Beta",
     "results": "Resultados",
     "pinned_count": "Mensajes fijados",
@@ -1381,7 +1377,6 @@
       "alt": "Imagen",
       "save": "Guardar imagen",
       "saved": "Imagen guardada",
-      "saved_to": "Imagen guardada en {{path}}",
       "save_cancelled": "Guardado cancelado",
       "save_failed": "No se pudo guardar la imagen: {{error}}",
       "copy": "Copiar imagen",
@@ -1389,10 +1384,7 @@
       "open_failed": "No se pudo abrir esa imagen",
       "open_new_tab": "Abrir en pestaña nueva",
       "copied": "Imagen copiada al portapapeles",
-      "url_copied_bytes_unavailable": "URL de la imagen copiada (los datos de la imagen no están disponibles)",
-      "url_copied_desktop": "URL de la imagen copiada (no se pudieron copiar los píxeles de la imagen)",
       "url_copied_browser": "URL de la imagen copiada (el navegador bloqueó la copia de la imagen)",
-      "clipboard_denied_desktop": "No se pudo acceder al portapapeles. Hacé clic dentro de CV Chat e intentalo de nuevo con Copiar imagen",
       "clipboard_denied_browser": "El navegador bloqueó el portapapeles. Hacé clic primero en la página y volvé a intentarlo",
       "copy_failed": "No se pudo copiar la imagen: {{error}}"
     }
@@ -1401,7 +1393,6 @@
     "view_profile": "Ver perfil",
     "invite_to_channel": "Invitar al canal",
     "no_users": "Sin usuarios",
-    "push_native_desktop": "Usando notificaciones nativas del escritorio",
     "push_requires_https": "Requiere HTTPS",
     "push_not_supported": "No compatible",
     "push_blocked_brave": "Bloqueado por Brave",
@@ -1586,8 +1577,6 @@
       "account": "Cuenta",
       "plugins": "Plugins y Temas",
       "extension_updates": "Actualizaciones de extensiones",
-      "shortcuts": "Atajos",
-      "desktop_app": "App de escritorio",
       "admin_group": "Admin",
       "server_updates": "Actualizaciones del servidor",
       "branding": "Marca",
@@ -1656,7 +1645,6 @@
       "language": "Idioma",
       "access": "Accesibilidad",
       "advanced": "Plugins y avanzado",
-      "desktop": "Atajos y app de escritorio",
       "server": "Servidor",
       "people": "Personas y roles",
       "safety": "Seguridad",
@@ -2188,38 +2176,9 @@
       "done_kept": "Se eliminaron {{n}} mensajes. Se conservaron {{kept}} protegidos por un moderador.",
       "failed": "No se pudieron eliminar tus mensajes"
     },
-    "desktop_shortcuts_section": {
-      "title": "Atajos de escritorio",
-      "desc": "Atajos de teclado globales — activos incluso cuando CV Chat está en segundo plano. Hacé clic en una fila para reasignar, o “Limpiar” para desactivar.",
-      "mute_unmute": "Silenciar / Activar",
-      "deafen_undeafen": "Ensordecer / Activar",
-      "ptt": "Pulsar para hablar",
-      "ptt_toggle": "(alternar)",
-      "not_set": "No configurado",
-      "change_btn": "Cambiar",
-      "clear_btn": "Limpiar",
-      "binding_hint": "Aquí se pueden asignar modificadores solos (Alt / Ctrl / Shift) y botones extra del ratón (Mouse4 / Mouse5). Algunas asignaciones requieren una versión reciente de CV Chat Desktop para registrarse a nivel del sistema operativo.",
-      "ptt_hold": "mantener",
-      "ptt_toggle_mode": "alternar",
-      "ptt_mode_title": "Cómo se comporta la tecla PTT",
-      "ptm": "Pulsar para silenciar (mantener)",
-      "ptm_hint": "Mantené pulsada para silenciar tu micrófono. Útil en la misma tecla que el pulsar para hablar de un juego."
-    },
     "desktop_app_section": {
-      "title": "App de escritorio",
-      "desc": "Configuración específica de CV Chat Desktop.",
-      "start_on_login": "Iniciar al iniciar sesión",
-      "start_on_login_hint": "Iniciar CV Chat Desktop automáticamente cuando inicies sesión en tu computadora.",
-      "start_hidden": "Iniciar minimizado en la bandeja",
-      "start_hidden_hint": "Al iniciar al iniciar sesión, comenzar minimizado en la bandeja del sistema en lugar de mostrar la ventana.",
-      "minimize_to_tray": "Minimizar a la bandeja al cerrar",
-      "minimize_to_tray_hint": "Cerrar la ventana oculta CV Chat en la bandeja del sistema en lugar de salir.",
-      "flash_taskbar": "Parpadear la barra de tareas con las notificaciones",
-      "flash_taskbar_hint": "Mientras CV Chat está en segundo plano, una notificación también ilumina su botón de la barra de tareas hasta que abras CV Chat. Desactiva esto para mantener la barra de tareas tranquila; las notificaciones se siguen mostrando.",
       "force_sdr": "Forzar color SDR (sRGB)",
-      "force_sdr_hint": "Corregir colores deslavados o sobresaturados en monitores HDR. Requiere reinicio.",
-      "hide_menu_bar": "Ocultar barra de menús",
-      "hide_menu_bar_hint": "Oculta la barra de herramientas Archivo / Edición / Ver / Ventana / Ayuda. Tocá Alt para mostrarla temporalmente."
+      "force_sdr_hint": "Corregir colores deslavados o sobresaturados en monitores HDR. Requiere reinicio."
     },
     "debug_section": {
       "title": "Depuración",
@@ -3674,18 +3633,6 @@
       "dont_show": "No mostrar esto de nuevo",
       "credit": "Desarrollado con ❤️ por <strong>Amnibro</strong> — ¡gracias por tu increíble trabajo en la app Android de Haven!"
     },
-    "desktop_promo": {
-      "title": "CV Chat Desktop App",
-      "badge": "BETA",
-      "subtitle": "¡Ahora disponible para tu plataforma!",
-      "feature_notifs": "Notificaciones nativas del sistema",
-      "feature_tray": "Minimizar a la bandeja del sistema",
-      "feature_audio": "Enrutamiento de audio por aplicación",
-      "feature_launcher": "Iniciador de servidor integrado",
-      "install_btn": "Instalar CV Chat",
-      "later_btn": "Quizás después",
-      "dont_show": "No mostrar esto de nuevo"
-    },
     "donors": {
       "title": "Gracias",
       "subtitle": "Haven se construye con amor y se mantiene vivo gracias a la generosidad de personas como vos. Cada donación — grande o pequeña — significa el mundo.",
@@ -4291,25 +4238,6 @@
       "position": "{{current}} de {{total}}",
       "skip_all": "Omitir todo",
       "next": "Siguiente"
-    },
-    "desktop": {
-      "desktop": "Escritorio",
-      "windows_installer": "Instalador para Windows",
-      "linux_installer": "Instalador para Linux",
-      "macos_installer": "Instalador para macOS",
-      "color_updated": "Perfil de color actualizado. Reinicia CV Chat Desktop para aplicarlo.",
-      "vsync_updated": "Ajuste de vsync de la GPU actualizado. Reinicia CV Chat Desktop para aplicarlo.",
-      "frame_cap_updated": "Ajuste del límite de fotogramas actualizado. Reinicia CV Chat Desktop para aplicarlo.",
-      "vaapi_updated": "Ajuste de VA-API actualizado. Reinicia CV Chat Desktop para aplicarlo.",
-      "x11_updated": "Modo X11 actualizado. Reinicia CV Chat Desktop para aplicarlo."
-    },
-    "shortcuts": {
-      "record": "Grabar",
-      "press_key": "Tocá una tecla…",
-      "native_hook_error": "No se pudo activar \"{{shortcut}}\". Ese atajo necesita el gancho de entrada nativo (uiohook), que no está cargado en este equipo. Abre CV Chat desde una terminal para ver los pasos de instalación, o elige una combinación de teclas normal (p. ej. Ctrl+Shift+P).",
-      "conflict": "No se pudo registrar \"{{shortcut}}\". Esa combinación ya la usa Windows u otra aplicación. Probá con otra.",
-      "register_failed": "No se pudo registrar el atajo. Puede que ya esté en uso, o que la versión de la app de escritorio aún no admita este tipo de asignación.",
-      "ptt_save_failed": "No se pudo guardar el modo PTT. Puede que la app de escritorio necesite una actualización."
     },
     "e2e": {
       "keys_regenerated": "🔄 Se regeneraron las claves de cifrado ({{date}}). Es posible que los mensajes cifrados anteriores ya no se puedan descifrar.",

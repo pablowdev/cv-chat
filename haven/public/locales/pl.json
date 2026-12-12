@@ -591,9 +591,6 @@
     "join_ctx": "Dołącz do rozmowy",
     "leave": "Opuść czat głosowy",
     "music_ready": "Gotowe do udostępnienia",
-    "notification_title": "Głos",
-    "joined_notification": "{{name}} dołączył(a) do czatu głosowego",
-    "left_notification": "{{name}} opuścił(a) czat głosowy",
     "moved_to_afk": "Przeniesiono do podkanału AFK z powodu braku aktywności",
     "left_for_afk": "Opuszczono czat głosowy po {{minutes}} min bez mówienia",
     "disconnected_other_client": "Rozłączono z czatu głosowego: dołączono z innego klienta",
@@ -921,7 +918,6 @@
     "update_text": "Aktualizacja v{{version}}",
     "update_available": "Dostępna aktualizacja",
     "update_title": "Haven v{{remote}} jest dostępna (masz v{{local}}). Kliknij, aby zobaczyć.",
-    "get_desktop_app": "Pobierz aplikację desktopową",
     "android_beta": "Aplikacja Android",
     "results": "Wyniki",
     "pinned_count": "Przypięte wiadomości",
@@ -1312,7 +1308,6 @@
       "alt": "Obraz",
       "save": "Zapisz obraz",
       "saved": "Obraz zapisany",
-      "saved_to": "Obraz zapisany w {{path}}",
       "save_cancelled": "Zapisywanie anulowane",
       "save_failed": "Nie można zapisać obrazu: {{error}}",
       "copy": "Kopiuj obraz",
@@ -1320,10 +1315,7 @@
       "open_failed": "Nie można otworzyć tego obrazu",
       "open_new_tab": "Otwórz w nowej karcie",
       "copied": "Obraz skopiowany do schowka",
-      "url_copied_bytes_unavailable": "Skopiowano URL obrazu (dane obrazu niedostępne)",
-      "url_copied_desktop": "Skopiowano URL obrazu (nie udało się skopiować pikseli obrazu)",
       "url_copied_browser": "Skopiowano URL obrazu (przeglądarka zablokowała kopiowanie obrazu)",
-      "clipboard_denied_desktop": "Brak dostępu do schowka. Kliknij w oknie Haven i spróbuj ponownie skopiować obraz",
       "clipboard_denied_browser": "Schowek zablokowany przez przeglądarkę. Najpierw kliknij stronę, potem spróbuj ponownie",
       "copy_failed": "Nie udało się skopiować obrazu: {{error}}"
     }
@@ -1332,7 +1324,6 @@
     "view_profile": "Wyświetl profil",
     "invite_to_channel": "Zaproś do kanału",
     "no_users": "Brak użytkowników",
-    "push_native_desktop": "Używanie natywnych powiadomień pulpitu",
     "push_requires_https": "Wymaga HTTPS",
     "push_not_supported": "Nieobsługiwane",
     "push_blocked_brave": "Zablokowane przez Brave",
@@ -1508,8 +1499,6 @@
       "account": "Konto",
       "plugins": "Wtyczki i motywy",
       "extension_updates": "Aktualizacje rozszerzeń",
-      "shortcuts": "Skróty",
-      "desktop_app": "Aplikacja desktopowa",
       "admin_group": "Administrator",
       "server_updates": "Aktualizacje serwera",
       "branding": "Identyfikacja wizualna",
@@ -2087,38 +2076,9 @@
       "done_kept": "Usunięte wiadomości: {{n}}. Zachowano chronione przez moderatora: {{kept}}.",
       "failed": "Nie udało się usunąć Twoich wiadomości"
     },
-    "desktop_shortcuts_section": {
-      "title": "Skróty desktopowe",
-      "desc": "Globalne skróty klawiszowe — aktywne nawet gdy Haven jest w tle. Kliknij wiersz, aby zmienić, lub \"Wyczyść\", aby wyłączyć.",
-      "mute_unmute": "Wycisz / Odcisz",
-      "deafen_undeafen": "Ogłusz / Wyłącz ogłuszenie",
-      "ptt": "Naciśnij, aby mówić",
-      "ptt_toggle": "(przełącz)",
-      "not_set": "Nieustawiony",
-      "change_btn": "Zmień",
-      "clear_btn": "Wyczyść",
-      "binding_hint": "Można tu przypisać same klawisze modyfikujące (Alt / Ctrl / Shift) i dodatkowe przyciski myszy (Mouse4 / Mouse5). Niektóre przypisania wymagają nowszej wersji Haven Desktop, aby zarejestrować się na poziomie systemu.",
-      "ptt_hold": "przytrzymanie",
-      "ptt_toggle_mode": "przełączanie",
-      "ptt_mode_title": "Jak działa klawisz PTT",
-      "ptm": "Push to mute (przytrzymanie)",
-      "ptm_hint": "Przytrzymaj, aby wyciszyć mikrofon. Przydatne na tym samym klawiszu, co push to talk w grze."
-    },
     "desktop_app_section": {
-      "title": "Aplikacja desktopowa",
-      "desc": "Ustawienia specyficzne dla Haven Desktop.",
-      "start_on_login": "Uruchom przy logowaniu",
-      "start_on_login_hint": "Uruchamiaj Haven Desktop automatycznie podczas uruchamiania komputera.",
-      "start_hidden": "Uruchom zminimalizowany do zasobnika",
-      "start_hidden_hint": "Podczas uruchamiania komputera startuj zminimalizowany do zasobnika systemowego zamiast pokazywać okno.",
-      "minimize_to_tray": "Minimalizuj do zasobnika przy zamknięciu",
-      "minimize_to_tray_hint": "Zamknięcie okna ukrywa Haven w zasobniku systemowym zamiast zamykać.",
-      "flash_taskbar": "Migaj paskiem zadań przy powiadomieniach",
-      "flash_taskbar_hint": "Gdy Haven działa w tle, powiadomienie podświetla też jego przycisk na pasku zadań, dopóki nie otworzysz Haven. Wyłącz, aby pasek zadań był cichy; powiadomienia nadal się pokazują.",
       "force_sdr": "Wymuś kolory SDR (sRGB)",
-      "force_sdr_hint": "Napraw wyblakłe lub przesycone kolory na monitorach HDR. Wymaga ponownego uruchomienia.",
-      "hide_menu_bar": "Ukryj pasek menu",
-      "hide_menu_bar_hint": "Ukryj pasek narzędzi Plik / Edycja / Widok / Okno / Pomoc. Naciśnij Alt, aby tymczasowo go pokazać."
+      "force_sdr_hint": "Napraw wyblakłe lub przesycone kolory na monitorach HDR. Wymaga ponownego uruchomienia."
     },
     "debug_section": {
       "title": "Debugowanie",
@@ -3507,18 +3467,6 @@
       "dont_show": "Nie pokazuj ponownie",
       "credit": "Stworzone z ❤️ przez <strong>Amnibro</strong> — dziękujemy za niesamowitą pracę nad aplikacją Amni-Haven na Androida!"
     },
-    "desktop_promo": {
-      "title": "Aplikacja Haven na komputer",
-      "badge": "BETA",
-      "subtitle": "Dostępna teraz na twoją platformę!",
-      "feature_notifs": "Natywne powiadomienia systemowe",
-      "feature_tray": "Minimalizacja do zasobnika systemowego",
-      "feature_audio": "Routing dźwięku per-aplikacja",
-      "feature_launcher": "Wbudowany launcher serwera",
-      "install_btn": "Zainstaluj Haven",
-      "later_btn": "Może później",
-      "dont_show": "Nie pokazuj ponownie"
-    },
     "donors": {
       "title": "Dziękujemy",
       "subtitle": "Haven jest tworzony z miłością i utrzymywany dzięki hojności takich ludzi jak ty. Każda darowizna — duża czy mała — wiele dla nas znaczy.",
@@ -3967,25 +3915,6 @@
       "position": "{{current}} z {{total}}",
       "skip_all": "Pomiń wszystko",
       "next": "Dalej"
-    },
-    "desktop": {
-      "desktop": "Desktop",
-      "windows_installer": "Instalator Windows",
-      "linux_installer": "Instalator Linux",
-      "macos_installer": "Instalator macOS",
-      "color_updated": "Profil kolorów zaktualizowany. Uruchom ponownie Haven Desktop, aby zastosować.",
-      "vsync_updated": "Ustawienie vsync GPU zaktualizowane. Uruchom ponownie Haven Desktop, aby zastosować.",
-      "frame_cap_updated": "Ustawienie limitu klatek zaktualizowane. Uruchom ponownie Haven Desktop, aby zastosować.",
-      "vaapi_updated": "Ustawienie VA-API zaktualizowane. Uruchom ponownie Haven Desktop, aby zastosować.",
-      "x11_updated": "Tryb X11 zaktualizowany. Uruchom ponownie Haven Desktop, aby zastosować."
-    },
-    "shortcuts": {
-      "record": "Nagraj",
-      "press_key": "Naciśnij klawisz…",
-      "native_hook_error": "Nie udało się aktywować \"{{shortcut}}\". Ten skrót wymaga natywnego przechwytywania wejścia (uiohook), które nie jest załadowane na tym komputerze. Uruchom Haven z terminala, aby zobaczyć kroki instalacji, albo wybierz zwykłą kombinację klawiszy (np. Ctrl+Shift+P).",
-      "conflict": "Nie udało się zarejestrować \"{{shortcut}}\". Ta kombinacja jest już używana przez Windows lub inną aplikację. Spróbuj innej.",
-      "register_failed": "Nie udało się zarejestrować skrótu. Może być już używany albo wersja aplikacji desktopowej nie obsługuje jeszcze tego typu skrótu.",
-      "ptt_save_failed": "Nie udało się zapisać trybu PTT. Aplikacja desktopowa może wymagać aktualizacji."
     },
     "e2e": {
       "keys_regenerated": "🔄 Klucze szyfrowania zostały wygenerowane ponownie ({{date}}). Wcześniejsze zaszyfrowane wiadomości mogą być już nieczytelne.",

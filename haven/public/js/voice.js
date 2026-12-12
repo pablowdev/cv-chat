@@ -1647,18 +1647,6 @@ class VoiceManager {
       // every join so users who like to lurk-first never accidentally hot-mic.
       let muteOnJoin = false;
       try { muteOnJoin = localStorage.getItem('haven_mute_on_join') === '1'; } catch { /* storage blocked (private mode): keep the default */ }
-      // With a push to talk key bound in Haven Desktop, start muted so the key
-      // is the only way to talk. Otherwise the mic was live from joining until
-      // the first press and release (Haven-Desktop #60).
-      const shortcutsApi = globalThis.havenDesktop?.shortcuts;
-      if (!muteOnJoin && shortcutsApi?.getConfig) {
-        try {
-          const shortcuts = await shortcutsApi.getConfig();
-          if (shortcuts && shortcuts.ptt) muteOnJoin = true;
-        } catch (err) {
-          console.warn('[Voice] could not read the push to talk key:', err);
-        }
-      }
 
       // Don't attempt to join while the socket is disconnected. The
       // emit() would otherwise be buffered by socket.io and flushed on
@@ -1737,11 +1725,6 @@ class VoiceManager {
 
       if (abandoned()) return false;
       if (this.rawStream) this._watchMic(this.rawStream);
-      // Opt out of Windows audio ducking (Desktop app only).
-      // Must be called after getUserMedia so our audio session exists.
-      if (window.havenDesktop?.audio?.optOutOfDucking) {
-        setTimeout(() => window.havenDesktop.audio.optOutOfDucking().catch((err) => { console.warn('[Voice] could not opt out of OS audio ducking', err); }), 500);
-      }
 
       if (this.isListenerOnly) {
         // (#5380) Listener-only path: skip mic, noise gate, RNNoise, talk

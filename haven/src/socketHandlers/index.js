@@ -69,7 +69,6 @@ const registerTags       = require('./tags');
 const registerChannelTypes = require('./channelTypes');
 const registerMemberDefaults = require('./memberDefaults');
 const registerGameActivity = require('./gameActivity');
-const registerAppActivity = require('./appActivity');
 const registerMessageHighlights = require('./messageHighlights');
 const registerBotInteractions = require('./botInteractions');
 const registerBotAccounts = require('./botAccounts');
@@ -2709,7 +2708,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerChannelTypes(socket, ctx);
     registerMemberDefaults(socket, ctx);
     registerGameActivity(socket, ctx);
-    registerAppActivity(socket, ctx);
     registerMessageHighlights(socket, ctx);
     registerBotInteractions(socket, ctx);
     registerBotAccounts(socket, ctx);

@@ -577,9 +577,6 @@
     "join_ctx": "加入语音",
     "leave": "离开语音",
     "music_ready": "可以分享",
-    "notification_title": "语音",
-    "joined_notification": "{{name}} 加入了语音",
-    "left_notification": "{{name}} 离开了语音",
     "moved_to_afk": "因闲置已移至 AFK 子频道",
     "disconnected_other_client": "语音已断开：从其他客户端加入",
     "mute": "静音",
@@ -906,7 +903,6 @@
     "update_text": "更新 v{{version}}",
     "update_available": "有可用更新",
     "update_title": "Haven v{{remote}} 可用（你有 v{{local}}）。点击查看。",
-    "get_desktop_app": "获取桌面应用",
     "android_beta": "Android 应用",
     "results": "结果",
     "pinned_count": "置顶消息",
@@ -1297,7 +1293,6 @@
       "alt": "图片",
       "save": "保存图片",
       "saved": "图片已保存",
-      "saved_to": "图片已保存到 {{path}}",
       "save_cancelled": "保存已取消",
       "save_failed": "无法保存图片：{{error}}",
       "copy": "复制图片",
@@ -1305,10 +1300,7 @@
       "open_failed": "无法打开该图片",
       "open_new_tab": "在新标签页打开",
       "copied": "图片已复制到剪贴板",
-      "url_copied_bytes_unavailable": "已复制图片 URL（图片字节不可用）",
-      "url_copied_desktop": "已复制图片 URL（无法复制图片像素）",
       "url_copied_browser": "已复制图片 URL（浏览器阻止了图片复制）",
-      "clipboard_denied_desktop": "无法访问剪贴板。请在 Haven 内点击后再试“复制图片”",
       "clipboard_denied_browser": "剪贴板被浏览器阻止。请先点击页面，然后重试",
       "copy_failed": "复制图片失败：{{error}}"
     }
@@ -1317,7 +1309,6 @@
     "view_profile": "查看资料",
     "invite_to_channel": "邀请到频道",
     "no_users": "没有用户",
-    "push_native_desktop": "正在使用原生桌面通知",
     "push_requires_https": "需要 HTTPS",
     "push_not_supported": "不支持",
     "push_blocked_brave": "被 Brave 拦截",
@@ -1493,8 +1484,6 @@
       "account": "账号",
       "plugins": "插件与主题",
       "extension_updates": "扩展更新",
-      "shortcuts": "快捷键",
-      "desktop_app": "桌面应用",
       "admin_group": "管理",
       "server_updates": "服务器更新",
       "branding": "品牌",
@@ -2071,38 +2060,9 @@
       "done_kept": "已删除 {{n}} 条消息。{{kept}} 条受管理员保护的消息已保留。",
       "failed": "无法删除你的消息"
     },
-    "desktop_shortcuts_section": {
-      "title": "桌面快捷键",
-      "desc": "全局键盘快捷键，即使 Haven 在后台也有效。点击一行重新绑定，或点击“清除”禁用。",
-      "mute_unmute": "静音 / 取消静音",
-      "deafen_undeafen": "闭麦 / 取消闭麦",
-      "ptt": "按键通话",
-      "ptt_toggle": "（切换）",
-      "not_set": "未设置",
-      "change_btn": "更改",
-      "clear_btn": "清除",
-      "binding_hint": "此处可绑定单独修饰键（Alt / Ctrl / Shift）和额外鼠标键（Mouse4 / Mouse5）。某些绑定需要较新的 Haven 桌面版才能在系统级别注册。",
-      "ptt_hold": "按住",
-      "ptt_toggle_mode": "切换",
-      "ptt_mode_title": "PTT 键行为",
-      "ptm": "按住静音",
-      "ptm_hint": "按住可静音麦克风。适合和游戏的按键说话绑在同一键上。"
-    },
     "desktop_app_section": {
-      "title": "桌面应用",
-      "desc": "Haven 桌面版专用设置。",
-      "start_on_login": "登录时启动",
-      "start_on_login_hint": "登录电脑时自动启动 Haven 桌面版。",
-      "start_hidden": "启动时隐藏到托盘",
-      "start_hidden_hint": "登录启动时，最小化到系统托盘而不是显示窗口。",
-      "minimize_to_tray": "关闭时最小化到托盘",
-      "minimize_to_tray_hint": "关闭窗口时将 Haven 隐藏到系统托盘，而不是退出。",
-      "flash_taskbar": "通知时闪烁任务栏",
-      "flash_taskbar_hint": "Haven 在后台时，通知也会点亮其任务栏按钮，直到你打开 Haven。关闭此选项可保持任务栏安静；通知仍会显示。",
       "force_sdr": "强制 SDR（sRGB）颜色",
-      "force_sdr_hint": "修复 HDR 显示器上颜色过淡或过饱和的问题。需要重启。",
-      "hide_menu_bar": "隐藏菜单栏",
-      "hide_menu_bar_hint": "隐藏 文件/编辑/查看/窗口/帮助 工具栏。按 Alt 可临时显示。"
+      "force_sdr_hint": "修复 HDR 显示器上颜色过淡或过饱和的问题。需要重启。"
     },
     "debug_section": {
       "title": "调试",
@@ -3481,18 +3441,6 @@
       "dont_show": "不再显示",
       "credit": "由 <strong>Amnibro</strong> 用 ❤️ 打造。感谢你在 Amni-Haven Android 应用上的出色工作！"
     },
-    "desktop_promo": {
-      "title": "Haven 桌面应用",
-      "badge": "测试版",
-      "subtitle": "现已支持你的平台！",
-      "feature_notifs": "原生系统通知",
-      "feature_tray": "最小化到系统托盘",
-      "feature_audio": "按应用音频路由",
-      "feature_launcher": "内置服务器启动器",
-      "install_btn": "安装 Haven",
-      "later_btn": "以后再说",
-      "dont_show": "不再显示"
-    },
     "donors": {
       "title": "感谢你",
       "subtitle": "Haven 以爱打造，靠像你这样的人的慷慨维持。每一笔捐赠，无论大小，都意义重大。",
@@ -3936,25 +3884,6 @@
       "position": "第 {{current}} / {{total}}",
       "skip_all": "全部跳过",
       "next": "下一步"
-    },
-    "desktop": {
-      "desktop": "桌面",
-      "windows_installer": "Windows 安装程序",
-      "linux_installer": "Linux 安装程序",
-      "macos_installer": "macOS 安装程序",
-      "color_updated": "色彩配置已更新。重启 Haven 桌面版以应用。",
-      "vsync_updated": "GPU 垂直同步设置已更新。重启 Haven 桌面版以应用。",
-      "frame_cap_updated": "帧率上限设置已更新。重启 Haven 桌面版以应用。",
-      "vaapi_updated": "VA-API 设置已更新。重启 Haven 桌面版以应用。",
-      "x11_updated": "X11 模式已更新。重启 Haven 桌面版以应用。"
-    },
-    "shortcuts": {
-      "record": "录制",
-      "press_key": "按下按键…",
-      "native_hook_error": "无法激活“{{shortcut}}”。该绑定需要原生输入钩子（uiohook），本机尚未加载。请从终端启动 Haven 查看安装步骤，或改用普通快捷键组合（例如 Ctrl+Shift+P）。",
-      "conflict": "无法注册“{{shortcut}}”。该组合已被 Windows 或其他应用占用。请换一个。",
-      "register_failed": "注册快捷键失败。可能已被占用，或桌面应用版本尚不支持此绑定类型。",
-      "ptt_save_failed": "保存 PTT 模式失败。桌面应用可能需要更新。"
     },
     "e2e": {
       "keys_regenerated": "🔄 加密密钥已重新生成（{{date}}）。此前的加密消息可能无法再解密。",

@@ -1029,62 +1029,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ── Desktop App Banner ── */
-.desktop-app-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.75rem;
-  background: linear-gradient(135deg, #1abc9c, #16a085);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border-radius: 1.25rem;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  animation: updateFadeIn 0.4s ease;
-  transition: transform 0.15s, box-shadow 0.15s;
-  position: relative;
-}
-.desktop-app-banner:hover {
-  transform: scale(1.05);
-  box-shadow: 0 2px 12px rgba(26, 188, 156, 0.4);
-  color: #fff;
-}
-/* The banner is a container now; this is the part that actually navigates.
-   Keeps the icon and label laid out the way they were when the whole banner
-   was one anchor. */
-.desktop-app-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.desktop-app-icon {
-  font-size: 0.8125rem;
-  line-height: 1;
-}
-.desktop-app-text {
-  pointer-events: none;
-}
-.desktop-app-dismiss {
-  background: none;
-  border: none;
-  color: rgba(255,255,255,0.7);
-  font-size: 0.9375rem;
-  cursor: pointer;
-  padding: 0 0 0 0.25rem;
-  line-height: 1;
-  transition: color 0.15s;
-}
-.desktop-app-dismiss:hover {
-  color: #fff;
-}
-
 /* ── Android Beta Banner ── */
 .android-beta-banner {
   display: inline-flex;
@@ -1111,10 +1055,10 @@
 /* The promo pills do not shrink, so in a narrow window they pushed the Join
    Voice button off the edge. Icon only first, then gone. */
 @media (max-width: 1500px) {
-  .desktop-app-text, .android-beta-text { display: none; }
+  .android-beta-text { display: none; }
 }
 @media (max-width: 1200px) {
-  .desktop-app-banner, .android-beta-banner { display: none !important; }
+  .android-beta-banner { display: none !important; }
 }
 .android-beta-banner:hover {
   transform: scale(1.05);
@@ -1283,137 +1227,6 @@
 }
 .android-beta-promo-dismiss-label input[type="checkbox"] {
   accent-color: #3ddc84;
-  cursor: pointer;
-}
-
-/* ── Desktop App Promo Popup ── */
-.desktop-promo {
-  max-width: 27.5rem;
-  text-align: center;
-  padding: 2.25rem 2rem 1.75rem;
-  border: 1px solid var(--border-light);
-  border-radius: 1rem;
-  animation: desktopPromoIn 0.35s ease;
-}
-@keyframes desktopPromoIn {
-  from { opacity: 0; transform: scale(0.92) translateY(12px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
-}
-.desktop-promo-icon {
-  font-size: 3rem;
-  width: 5rem;
-  height: 5rem;
-  line-height: 80px;
-  margin: 0 auto 1rem;
-  background: var(--accent);
-  border-radius: 1.125rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.desktop-promo-title {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 0.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.desktop-promo-badge {
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  background: var(--accent);
-  color: var(--accent-text);
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.625rem;
-}
-.desktop-promo-subtitle {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin: 0 0 1.25rem;
-}
-.desktop-promo-features {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1rem;
-  text-align: left;
-  display: inline-block;
-}
-.desktop-promo-features li {
-  font-size: 0.875rem;
-  color: var(--text-primary);
-  padding: 0.25rem 0;
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-}
-.promo-check {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-.desktop-promo-meta {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin: 0 0 1.25rem;
-}
-.desktop-promo-actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.625rem;
-  margin: 0 0 1rem;
-}
-.desktop-promo-install {
-  padding: 0.625rem 1.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: 0.5rem;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  background: var(--accent);
-  color: var(--accent-text);
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
-}
-.desktop-promo-install:hover {
-  background: var(--accent-hover);
-  color: var(--accent-text);
-  transform: scale(1.03);
-}
-.desktop-promo-later {
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  border-radius: 0.5rem;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.desktop-promo-later:hover {
-  background: var(--bg-tertiary);
-}
-.desktop-promo-dismiss-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  cursor: pointer;
-  user-select: none;
-}
-.desktop-promo-dismiss-label input[type="checkbox"] {
-  accent-color: var(--accent);
   cursor: pointer;
 }
 

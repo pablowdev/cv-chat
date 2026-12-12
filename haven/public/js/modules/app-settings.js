@@ -84,37 +84,10 @@ _bindSettings() {
       langSelect.value = i18n.preference;
       i18n.syncLocalePicker(langSelect);
     }
-    // Show desktop-only sections when running inside Haven Desktop
-    if (window.havenDesktop?.isDesktopApp) {
-      document.getElementById('desktop-shortcuts-nav')?.style.removeProperty('display');
-      document.getElementById('desktop-app-nav')?.style.removeProperty('display');
-      document.getElementById('section-desktop-shortcuts')?.style.removeProperty('display');
-      document.getElementById('section-desktop-app')?.style.removeProperty('display');
-      document.getElementById('pref-force-sdr-row')?.style.removeProperty('display');
-      document.getElementById('pref-disable-gpu-vsync-row')?.style.removeProperty('display');
-      document.getElementById('pref-unlimit-frame-rate-row')?.style.removeProperty('display');
-      // Linux only, and only from a Desktop build that has the setting (#57).
-      if (window.havenDesktop.platform === 'linux' && typeof window.havenDesktop.prefs?.setLinuxVaapiBypass === 'function') {
-        document.getElementById('pref-linux-vaapi-row')?.style.removeProperty('display');
-      }
-      // Same, for X11 mode (#5721).
-      if (window.havenDesktop.platform === 'linux' && typeof window.havenDesktop.prefs?.setLinuxForceX11 === 'function') {
-        document.getElementById('pref-linux-x11-row')?.style.removeProperty('display');
-      }
-    }
     // Eagerly fetch data that requires async calls so sections don't
     // sit on "Loading..." indefinitely if the user never clicks the nav item.
     loadTotpStatus();
     if (this.user?.isAdmin) this._loadRoles();
-    // (#36) Eagerly wire up Desktop-only sections too. Without this the Shortcut
-    // record buttons and Desktop App / Debug prefs only get their event handlers
-    // attached when the user clicks the matching left-nav item, so a user who
-    // opens Settings and scrolls straight to a checkbox or to the keybind
-    // recorder finds them unresponsive until they happen to click the nav.
-    if (window.havenDesktop?.isDesktopApp) {
-      this._setupDesktopShortcuts?.();
-      this._setupDesktopAppPrefs?.();
-    }
   };
   document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
   document.getElementById('mobile-settings-btn')?.addEventListener('click', () => {
@@ -493,8 +466,6 @@ _bindSettings() {
       if (item && item.dataset.target === 'section-2fa') loadTotpStatus();
       if (item && item.dataset.target === 'section-tags-admin') this._loadAdminTags();
       if (item && item.dataset.target === 'section-sessions') this._refreshSessions();
-      if (item && item.dataset.target === 'section-desktop-shortcuts') this._setupDesktopShortcuts();
-      if (item && item.dataset.target === 'section-desktop-app') this._setupDesktopAppPrefs();
     });
   }
 

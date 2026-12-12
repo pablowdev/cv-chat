@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv534ce3';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv4a11d2';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv6da499';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
@@ -13,17 +13,17 @@ import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
 import ComposerListMethods from './modules/app-composer-lists.js?v=4.22.22';
 import ChannelMenuMethods from './modules/app-channel-menu.js?v=4.29.66.265993946';
-import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99';
+import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99.5148486';
 import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cva1cdcf';
 import PeopleMethods from './modules/app-people.js?v=4.29.76.95936595';
-import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898';
-import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959.213567993';
+import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776';
+import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959.213567993.248496481';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv685699';
 import MobileMethods from './modules/app-mobile.js?v=4.29.50-cv0d1a95';
-import MediaMethods    from './modules/app-media.js?v=4.27.57-cv3e3303';
+import MediaMethods    from './modules/app-media.js?v=4.27.57-cvbcb664';
 import ImageZoomMethods from './modules/app-image-zoom.js?v=4.25.20';
 import MediaGridMethods from './modules/app-media-grid.js?v=4.27.31.59318228';
 import FeedAnchorMethods from './modules/app-feed-anchor.js?v=4.25.26.4';
@@ -37,12 +37,12 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc7b4d5';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165';
 import ChannelTypeMethods from './modules/app-channel-types.js?v=4.27.42';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
-import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cvaf3561';
+import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cv213616';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
 import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv611038';
@@ -72,7 +72,7 @@ import StatusMethods from './modules/app-status.js?v=4.29.2';
 import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
-import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836';
+import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
 import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334';
@@ -81,11 +81,10 @@ import ForumPictureVoteMethods from './modules/app-forum-picture-votes.js?v=4.24
 import RoleToolMethods from './modules/app-role-tools.js?v=4.29.102.168923203';
 import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29.66';
 import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479';
-import CallMethods from './modules/app-calls.js?v=4.22.24';
+import CallMethods from './modules/app-calls.js?v=4.22.24.126859880';
 import ScalingMethods from './modules/app-scaling.js?v=4.14.3';
 import GroupMethods from './modules/app-groups.js?v=4.27.52-cva66540';
 import MemberDefaultsMethods from './modules/app-member-defaults.js?v=4.29.67.207536517';
-import DesktopActivityMethods from './modules/app-desktop-activity.js?v=4.29.68';
 import LoginBrandingMethods from './modules/app-login-branding.js?v=4.27.4';
 import MessageHighlightMethods from './modules/app-message-highlights.js?v=4.22.2.171242171';
 import BotComponentMethods from './modules/app-bot-components.js?v=4.29.94';
@@ -134,9 +133,9 @@ import './modules/cv-juegos.js?v=cvacba3e';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cvd07a9b';
+import './modules/cv-configuracion.js?v=cv9b8daf';
 import './modules/cv-app.js?v=cv3a03be';
-import './modules/cv-mensajes-2.js?v=cv94aae7';
+import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
 import './modules/cv-foro-app.js?v=cv10efc3';
 import './modules/cv-pegatinas.js?v=cvfe1681';
@@ -150,7 +149,7 @@ import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv6dbd0e';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
-import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915';
+import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915.264483076';
 import TypingMethods from './modules/app-typing.js?v=4.31.7450.24592368';
 import MessageNsfwMethods from './modules/app-message-nsfw.js?v=4.25.10';
 import MediaPlaybackMethods from './modules/app-media-playback.js?v=4.27.49';
@@ -162,7 +161,7 @@ import BadgeMethods from './modules/app-badges.js?v=4.24.15';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -525,7 +524,6 @@ class HavenApp {
     this._setupToolbarIconPicker();
     // After the pickers above: the defaults apply through them (#5739).
     this._setupMemberDefaults();
-    this._setupDesktopAppActivity();
     this._setupLoginBranding();
     this._setupMessageHighlights();
     this._setupBotComponents();
@@ -555,7 +553,6 @@ class HavenApp {
     this._setupMediaGrid();
     this._setupOnlineOverlay();
     this._setupModalExpand();
-    this._initDesktopAppBanner();
     this._initAndroidBetaBanner();
     this._initWelcomePopups();
     this._initMoveMessages();
@@ -733,7 +730,6 @@ Object.assign(HavenApp.prototype,
   ScalingMethods,
   GroupMethods,
   MemberDefaultsMethods,
-  DesktopActivityMethods,
   LoginBrandingMethods,
   MessageHighlightMethods,
   BotComponentMethods,
