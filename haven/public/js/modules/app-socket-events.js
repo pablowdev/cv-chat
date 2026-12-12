@@ -958,7 +958,6 @@ _listenAdminAndPrefs() {
     }
     this._applyServerSettings();
     this._renderChannelTemplates();
-    this._maybeShowSetupWizard();
   });
 
   this.socket.on('server-setting-changed', (data) => {

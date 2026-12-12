@@ -62,15 +62,6 @@ function parseStored(text) {
   } catch { return { v: 0, s: {} }; } // corrupt row: treated as no defaults
 }
 
-// Server templates carry the settings only. The version belongs to the
-// server they were made on, so an import starts at 0: members who never
-// received defaults get them, everyone else waits for "apply to everyone".
-// No defaults travel as ''.
-function templateValue(text) {
-  const { s } = parseStored(text);
-  return Object.keys(s).length ? JSON.stringify({ v: 0, s }) : '';
-}
-
 function readSnapshot(db) {
   const row = db.prepare('SELECT value FROM server_settings WHERE key = ?').get(SETTING_KEY);
   return parseStored(row?.value);
@@ -106,6 +97,6 @@ function bumpDefaults(db, now = Date.now()) {
 
 module.exports = {
   SETTING_KEY, SETTINGS,
-  cleanSettings, parseStored, templateValue, readSnapshot,
+  cleanSettings, parseStored, readSnapshot,
   saveDefaults, clearDefaults, bumpDefaults,
 };

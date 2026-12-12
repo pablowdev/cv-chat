@@ -4,9 +4,6 @@
 // by their first bytes.
 //
 // Phones write GPS coordinates, device serials and timestamps into EXIF/XMP.
-// Server templates (src/serverTemplate.js) strip every image they export or
-// import, so a shared template never carries them. Ordinary uploads are NOT
-// stripped: nothing on the upload routes calls this yet.
 //
 // We have no image library, so this walks the container format and drops the
 // metadata blocks without re-encoding: pixels, ICC colour profiles and
@@ -163,5 +160,4 @@ function sniffImageType(buf) {
       buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50) return 'image/webp';
   return null;
 }
-const stripImageBuffer = (buf) => stripJpeg(buf) || stripPng(buf) || stripWebp(buf) || buf;
-module.exports = { stripImageMetadata, stripImageBuffer, stripJpeg, stripPng, stripWebp, sniffImageType };
+module.exports = { stripImageMetadata, stripJpeg, stripPng, stripWebp, sniffImageType };

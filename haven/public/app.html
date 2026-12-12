@@ -887,112 +887,6 @@
     </div>
   </div>
 
-  <!-- First-Time Setup Wizard (Admin only) -->
-  <div class="modal-overlay" id="setup-wizard-modal" style="display:none">
-    <div class="modal modal-wizard">
-      <div class="wizard-header">
-        <span class="wizard-hex">⬡</span>
-        <h2 data-i18n="modals.wizard.title">Welcome to CV Chat</h2>
-        <p class="wizard-subtitle" data-i18n="modals.wizard.subtitle">Let's get your server ready. This only takes a minute.</p>
-      </div>
-
-      <div class="wizard-steps">
-        <!-- Step indicators -->
-        <div class="wizard-step-indicators">
-          <div class="wizard-indicator active" data-step="1">1</div>
-          <div class="wizard-indicator-line"></div>
-          <div class="wizard-indicator" data-step="2">2</div>
-          <div class="wizard-indicator-line"></div>
-          <div class="wizard-indicator" data-step="3">3</div>
-          <div class="wizard-indicator-line"></div>
-          <div class="wizard-indicator" data-step="4">4</div>
-        </div>
-
-        <!-- Step 1: Server basics -->
-        <div class="wizard-step" id="wizard-step-1" style="display:block">
-          <h3>🏠 <span data-i18n="modals.wizard.step1_title">Your Server</span></h3>
-          <p data-i18n="modals.wizard.step1_desc">Everything is already running. Here's what was set up automatically:</p>
-          <div class="wizard-checklist">
-            <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_ssl">SSL certificates generated (encrypted connections)</span></div>
-            <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_db">Database created</span></div>
-            <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_keys">Security keys generated</span></div>
-            <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_admin">Admin account created (that's you!)</span></div>
-          </div>
-          <div class="wizard-info-box">
-            <strong data-i18n="modals.wizard.server_name_label">Your server name:</strong>
-            <input type="text" id="wizard-server-name" class="wizard-input" value="CV Chat" placeholder="e.g. My Server, The Hideout" data-i18n-placeholder="modals.wizard.server_name_placeholder">
-            <span class="wizard-hint" data-i18n="modals.wizard.server_name_hint">This is what your friends see in their server list.</span>
-          </div>
-        </div>
-
-        <!-- Step 2: Create first channel -->
-        <div class="wizard-step" id="wizard-step-2" style="display:none">
-          <h3>📢 <span data-i18n="modals.wizard.step2_title">Create Your First Channel</span></h3>
-          <p data-i18n="modals.wizard.step2_desc">Channels are where conversations happen. Create one to get started.</p>
-          <div class="wizard-info-box">
-            <strong data-i18n="modals.wizard.channel_name_label">Channel name:</strong>
-            <input type="text" id="wizard-channel-name" class="wizard-input" value="General" placeholder="e.g. General, Gaming, Hangout" data-i18n-placeholder="modals.wizard.channel_name_placeholder">
-            <span class="wizard-hint" data-i18n="modals.wizard.channel_name_hint">You can create more channels later from the sidebar.</span>
-          </div>
-          <div id="wizard-channel-result" style="display:none">
-            <div class="wizard-check" id="wizard-channel-created">✅ <span data-i18n="modals.wizard.channel_created">Channel created!</span></div>
-            <div class="wizard-code-display">
-              <span data-i18n="modals.wizard.invite_code">Invite code:</span>
-              <code id="wizard-channel-code"></code>
-              <button id="wizard-copy-code" class="wizard-btn-small" data-i18n="modals.wizard.copy_btn">Copy</button>
-            </div>
-            <span class="wizard-hint" data-i18n="modals.wizard.share_hint">Share this code with friends so they can join this channel.</span>
-          </div>
-        </div>
-
-        <!-- Step 3: Connectivity check -->
-        <div class="wizard-step" id="wizard-step-3" style="display:none">
-          <h3>🌐 <span data-i18n="modals.wizard.step3_title">Internet Access</span></h3>
-          <p data-i18n="modals.wizard.step3_desc">Want friends outside your WiFi to connect? Let's check if your server is reachable from the internet.</p>
-          <div id="wizard-port-checking" style="display:none">
-            <div class="wizard-spinner"></div>
-            <span data-i18n="modals.wizard.checking_port">Checking port reachability...</span>
-          </div>
-          <div id="wizard-port-result" style="display:none"></div>
-          <button id="wizard-check-port-btn" class="wizard-btn-secondary">🔍 <span data-i18n="modals.wizard.check_connection_btn">Check My Connection</span></button>
-          <div class="wizard-info-box" style="margin-top:16px">
-            <span class="wizard-hint" data-i18n-html="modals.wizard.lan_only_hint"><strong>LAN only?</strong> If your friends are on the same WiFi, you can skip this. It will work automatically.</span>
-          </div>
-        </div>
-
-        <!-- Step 4: You're ready -->
-        <div class="wizard-step" id="wizard-step-4" style="display:none">
-          <h3>🎉 <span data-i18n="modals.wizard.step4_title">You're All Set!</span></h3>
-          <p data-i18n="modals.wizard.step4_desc">CV Chat is running and ready for your friends.</p>
-          <div class="wizard-checklist">
-            <div class="wizard-check">✅ <span data-i18n="modals.wizard.check_configured">Server configured</span></div>
-            <div class="wizard-check" id="wizard-summary-channel">✅ <span data-i18n="modals.wizard.check_channel_created">First channel created</span></div>
-            <div class="wizard-check" id="wizard-summary-port">⏭️ <span data-i18n="modals.wizard.check_port_skipped">Port check skipped</span></div>
-          </div>
-          <div class="wizard-info-box">
-            <strong data-i18n="modals.wizard.how_friends_join">How friends join:</strong>
-            <ol class="wizard-steps-list">
-              <li><span data-i18n="modals.wizard.step_browser_prefix">They open</span> <code id="wizard-final-url">https://YOUR_IP:3000</code> <span data-i18n="modals.wizard.step_browser_suffix">in their browser</span></li>
-              <li data-i18n="modals.wizard.step_cert">Click "Advanced" → "Proceed" on the certificate warning</li>
-              <li data-i18n="modals.wizard.step_register">Register a username and password</li>
-              <li data-i18n="modals.wizard.step_code">Enter the channel invite code you share with them</li>
-            </ol>
-          </div>
-          <div class="wizard-info-box">
-            <span class="wizard-hint">💡 <span data-i18n-html="modals.wizard.tip"><strong>Tip:</strong> You can always access settings with the ⚙️ gear icon in the sidebar. This wizard won't show again.</span></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="wizard-footer">
-        <button id="wizard-back-btn" class="wizard-btn-secondary" style="display:none" data-i18n="modals.wizard.back_btn">← Back</button>
-        <div style="flex:1"></div>
-        <button id="wizard-skip-btn" class="wizard-btn-text" data-i18n="modals.wizard.skip_btn">Skip Setup</button>
-        <button id="wizard-next-btn" class="wizard-btn-primary" data-i18n="modals.wizard.next_btn">Next →</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Channel Code Settings Modal (Admin) -->
   <div class="modal-overlay" id="code-settings-modal" style="display:none">
     <div class="modal">
@@ -1460,7 +1354,6 @@
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_maintenance">Maintenance</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-backup" style="display:none">💾 <span data-i18n="settings.nav.backup">Backup</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-template" style="display:none">🧩 <span data-i18n="settings.nav.template">Server Template</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-cleanup" style="display:none">🗑️ <span data-i18n="settings.nav.cleanup">Cleanup</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-modmode" style="display:none">🔧 <span data-i18n="settings.nav.mod_mode">Mod Mode</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-audit-log" style="display:none">📜 <span data-i18n="settings.nav.audit_log">Audit Log</span></div>
@@ -3675,36 +3568,6 @@
           </div>
         </div>
 
-        <div class="admin-settings" id="section-template" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🧩 <span data-i18n="settings.admin.template.title">Server Template</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.template.hint">Save this server's layout as a file others can use to set up theirs the same way, or set this server up from someone else's template.</small>
-          <div class="settings-group" style="margin-top:10px">
-            <small class="settings-group-label" data-i18n="settings.admin.template.export_label">Export</small>
-            <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-              <label class="toggle-row"><span data-i18n="settings.admin.template.export_posts">Pinned setup posts (welcome, rules, channel intros)</span><input type="checkbox" id="template-export-posts" checked></label>
-              <label class="toggle-row"><span data-i18n="settings.admin.template.export_assets">Server icon, banner, role icons and themes</span><input type="checkbox" id="template-export-assets" checked></label>
-            </div>
-            <button class="btn-sm btn-accent" id="template-export-btn" style="margin-top:8px">⬇️ <span data-i18n="settings.admin.template.export_btn">Download Template</span></button>
-            <small class="settings-hint" style="margin-top:6px;display:block" data-i18n="settings.admin.template.export_note">Includes the name and branding, categories, channels and their settings, roles and permissions, self-assign role menus, webhook slots and link rules. Never includes members, messages, DMs, encryption keys, invite codes, webhook tokens, passwords or API keys.</small>
-          </div>
-          <div class="settings-group" style="margin-top:14px">
-            <small class="settings-group-label" data-i18n="settings.admin.template.import_label">Import</small>
-            <input type="file" id="template-file" accept=".json,application/json" style="margin-top:4px;max-width:100%">
-            <div style="display:flex;flex-direction:column;gap:4px;margin-top:8px">
-              <label class="select-row"><span data-i18n="settings.admin.template.mode_label">When something already exists</span><select id="template-mode">
-                <option value="merge" data-i18n="settings.admin.template.mode_merge">Add missing: leave it alone</option>
-                <option value="replace" data-i18n="settings.admin.template.mode_replace">Replace layout: update it to match</option>
-              </select></label>
-              <label class="toggle-row"><span data-i18n="settings.admin.template.opt_posts">Add setup posts and role menus</span><input type="checkbox" id="template-opt-posts" checked></label>
-              <label class="toggle-row"><span data-i18n="settings.admin.template.opt_webhooks">Create the template's webhooks (with new tokens)</span><input type="checkbox" id="template-opt-webhooks" checked></label>
-              <label class="toggle-row"><span data-i18n="settings.admin.template.opt_join">Add current members to new public channels</span><input type="checkbox" id="template-opt-join" checked></label>
-            </div>
-            <div id="template-preview" class="template-preview" style="display:none;margin-top:8px"></div>
-            <button class="btn-sm btn-accent" id="template-apply-btn" style="margin-top:8px" disabled>🧩 <span data-i18n="settings.admin.template.apply_btn">Apply Template</span></button>
-            <small class="settings-hint" style="margin-top:6px;display:block" data-i18n="settings.admin.template.import_note">Nothing is deleted in either mode: channels and roles that are not in the template stay as they are.</small>
-          </div>
-        </div>
-
         <!-- Cleanup -->
         <div class="admin-settings" id="section-cleanup" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">🗑️ <span data-i18n="settings.admin.cleanup_title">Auto-Cleanup</span></h5>
@@ -5144,7 +5007,6 @@
        sides reach identical verdicts on a link. Must load before app.js. -->
   <script src="/js/automod-rules.js?v=4.29.8"></script>
   <script type="module" src="/js/app.js?v=4.31.7441-cv111c5f"></script>
-  <script src="/js/modules/stream-debug.js?v=4.21.0"></script>
   <script src="/js/password-eye.js?v=4.21.0"></script>
   <!-- CV Chat: de donde llego la gente (tools/puente/origenes.js) -->
   <script src="/puente/origen.js" defer></script>

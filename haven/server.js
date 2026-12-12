@@ -1175,75 +1175,6 @@ app.get('/api/public-config', async (req, res) => {
   }
 });
 
-// ── Port reachability check (Admin only) ─────────────────
-// Uses external services to test if this server is reachable from the internet.
-// Returns { reachable: bool, publicIp: string|null, error: string|null }
-app.get('/api/port-check', async (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const user = token ? verifyToken(token) : null;
-  if (!user || !verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-
-  const port = process.env.PORT || 3000;
-  const https = require('https');
-  const http = require('http');
-  const { agentFor } = require('./src/outboundProxy');
-
-  // Step 1: Get public IP
-  let publicIp = null;
-  try {
-    publicIp = await new Promise((resolve, reject) => {
-      const req = https.get('https://api.ipify.org?format=json', { timeout: 5000, agent: agentFor('https://api.ipify.org') }, (resp) => {
-        let data = '';
-        resp.on('data', chunk => data += chunk);
-        resp.on('end', () => {
-          try { resolve(JSON.parse(data).ip); }
-          catch { reject(new Error('Bad response')); }
-        });
-      });
-      req.on('error', reject);
-      req.on('timeout', () => { req.destroy(); reject(new Error('Timeout')); });
-    });
-  } catch {
-    return res.json({ reachable: false, publicIp: null, error: 'Could not determine public IP. You may be offline.' });
-  }
-
-  let reachable = false;
-  const { externalPort, queryPortchecker } = require('./src/portCheck');
-  const checkPort = externalPort(process.env.PUBLIC_URL, port);
-  const probeHttps = /^https:/i.test(process.env.PUBLIC_URL || '') || (!process.env.PUBLIC_URL && useSSL);
-  try {
-    const verdict = await queryPortchecker(publicIp, checkPort, { agentFor });
-    if (verdict === null) throw new Error('port check service gave no answer');
-    reachable = verdict;
-  } catch {
-    // Fallback: try to connect to ourselves from public IP
-    try {
-      const proto = probeHttps ? https : http;
-      reachable = await new Promise((resolve) => {
-        const req = proto.get(`${probeHttps ? 'https' : 'http'}://${publicIp}:${checkPort}/api/health`, {
-          timeout: 5000,
-          // SECURITY NOTE: rejectUnauthorized:false is intentional here: this
-          // connects to OUR OWN public IP to test reachability. Self-signed certs
-          // used by Haven would fail standard verification. This never connects
-          // to third-party servers.
-          rejectUnauthorized: false
-        }, (resp) => {
-          let data = '';
-          resp.on('data', chunk => data += chunk);
-          resp.on('end', () => {
-            try { resolve(JSON.parse(data).status === 'online'); }
-            catch { resolve(false); }
-          });
-        });
-        req.on('error', () => resolve(false));
-        req.on('timeout', () => { req.destroy(); resolve(false); });
-      });
-    } catch { reachable = false; }
-  }
-
-  res.json({ reachable, publicIp, error: null });
-});
-
 // ── Upload rate limiting ─────────────────────────────────
 const uploadLimitStore = new Map();
 function uploadLimiter(req, res, next) {
@@ -2922,10 +2853,6 @@ app.get('/api/bot-commands', (req, res) => {
 // CV Chat: sin el importador de Discord de Haven (/api/import/discord/*, desde el 4/12/2026): CV Chat tiene el suyo
 // (tools/sincronizar-discord.js y el puente) y el de Haven no se usaba.
 const os = require('os');
-
-// ── Server templates: src/routes/serverTemplate.js ──
-// (CV Chat: sin la carpeta de temas de Haven; las plantillas ya no llevan temas)
-require('./src/routes/serverTemplate')({ app, verifyAdminFromDb, uploadLimiter, uploadDiskGuard, THEMES_DIR: null, late });
 
 // Create HTTP or HTTPS server
 let server;

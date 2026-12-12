@@ -13,7 +13,6 @@ const test = require('node:test');
 const Database = require('better-sqlite3');
 
 const md = require('../src/memberDefaults');
-const { checkSetting } = require('../src/serverTemplate');
 const register = require('../src/socketHandlers/memberDefaults');
 
 function freshDb() {
@@ -52,13 +51,6 @@ test('saving keeps the version, clearing keeps it, applying to everyone raises i
   md.clearDefaults(db);
   assert.deepEqual(md.readSnapshot(db), { v: 5001, s: {} });
   assert.equal(md.bumpDefaults(db), null, 'nothing to apply once cleared');
-});
-
-test('server templates carry the settings without the version', () => {
-  const stored = JSON.stringify({ v: 98765, s: { density: 'compact', zoom: 110, theme: 'matrix', junk: 1 } });
-  assert.deepEqual(JSON.parse(checkSetting('member_defaults', stored)), { v: 0, s: { density: 'compact', zoom: 110 } });
-  assert.equal(checkSetting('member_defaults', JSON.stringify({ v: 3, s: {} })), '');
-  assert.equal(checkSetting('member_defaults', '{oops'), '');
 });
 
 function fakeSocket(user, perms = () => false) {

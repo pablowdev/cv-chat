@@ -16,7 +16,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 const { io } = require('socket.io-client');
-const { checkSetting } = require('../src/serverTemplate');
 const { MEDIA_GROUP_LAYOUTS } = require('../src/mediaGroup');
 
 const PORT = 3463;
@@ -79,12 +78,8 @@ test.after(async () => {
   fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
-test('the layouts are grid and stacked, and templates carry only those', () => {
+test('the layouts are grid and stacked', () => {
   assert.deepEqual(MEDIA_GROUP_LAYOUTS, ['grid', 'stacked']);
-  assert.equal(checkSetting('media_group_layout', 'stacked'), 'stacked');
-  assert.equal(checkSetting('media_group_layout', ' grid '), 'grid');
-  assert.equal(checkSetting('media_group_layout', 'mosaic'), null);
-  assert.equal(checkSetting('media_group_layout', ''), null);
 });
 
 test('the admin sets the server default; members see it change and cannot set it', async () => {
