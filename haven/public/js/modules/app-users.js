@@ -52,11 +52,11 @@ _renderOnlineUsers(users) {
   let html = '';
   if (onlineUsers.length > 0) {
     html += `<div class="user-group-label">${t('users.online_count', { count: onlineUsers.length })}</div>`;
-    html += onlineUsers.map(u => this._renderUserItem(u, scoreLookup)).join('');
+    html += onlineUsers.map(u => this._renderUserItem(u)).join('');
   }
   if (offlineUsers.length > 0) {
     html += `<div class="user-group-label offline-label">${t('users.offline_count', { count: offlineUsers.length })}</div>`;
-    html += offlineUsers.map(u => this._renderUserItem(u, scoreLookup)).join('');
+    html += offlineUsers.map(u => this._renderUserItem(u)).join('');
   }
   if (!onlineUsers.length && !offlineUsers.length) {
     html = `<p class="muted-text">${t('users.no_one_here')}</p>`;
@@ -103,7 +103,7 @@ _renderOnlineUsers(users) {
   });
 },
 
-_renderUserItem(u, scoreLookup) {
+_renderUserItem(u) {
   const onlineClass = u.online === false ? ' offline' : '';
   // Status dot color
   const statusClass = this._statusDotClass(u);
