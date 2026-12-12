@@ -11,13 +11,10 @@ const { auditHttp } = require('../httpAudit');
 const { DATA_DIR, STAGING_DIR } = require('../paths');
 const { verifyToken } = require('../auth');
 const { sanitizeSoundName } = require('../socketHandlers');
-const createPermissions = require('../socketHandlers/asyncPermissions');
-const { lockUserPreferences } = require('../db/userPreferences');
 const ROOT = path.join(__dirname, '..', '..');
 
 function customSound(db, name) {
-  const lock = db.kind === 'postgres' ? ' FOR SHARE' : '';
-  return db.prepare('SELECT 1 FROM custom_sounds WHERE name = ?' + lock).get(name);
+  return db.prepare('SELECT 1 FROM custom_sounds WHERE name = ?').get(name);
 }
 
 function saveSoundVolume(db, name, volume) {
@@ -91,7 +88,7 @@ module.exports = function registerMediaLibrary(deps) {
 
   app.get('/api/sounds', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const { getAsyncDb } = require('../database');
     try {
@@ -164,32 +161,20 @@ module.exports = function registerMediaLibrary(deps) {
   // here quiets it in every call. 0 to 100 percent; 100 removes the row.
   app.put('/api/sounds/:name/volume', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const name = req.params.name;
     const { getDb } = require('../database');
     try {
       const db = getDb();
-      const allowed = req.postgresUser
-        ? user.isAdmin || await createPermissions(db).userHasPermission(user.id, 'manage_soundboard')
-        : verifyAdminFromDb(user) || userHasPermission(user.id, 'manage_soundboard');
+      const allowed = verifyAdminFromDb(user) || userHasPermission(user.id, 'manage_soundboard');
       if (!allowed) return res.status(403).json({ error: 'Requires admin or Manage Soundboard permission' });
       const volume = Number(req.body && req.body.volume);
       if (!Number.isInteger(volume) || volume < 0 || volume > 100) return res.status(400).json({ error: 'Volume must be a whole number from 0 to 100' });
       const builtin = BUILTIN_SOUNDS.some(s => s.name === name);
-      if (req.postgresUser) {
-        const saved = await db.withTransaction(async tx => {
-          if (!builtin && !await customSound(tx, name)) return false;
-          await saveSoundVolume(tx, name, volume);
-          return true;
-        });
-        if (!saved) return res.status(404).json({ error: 'Sound not found' });
-      } else {
-        if (!builtin && !customSound(db, name)) return res.status(404).json({ error: 'Sound not found' });
-        saveSoundVolume(db, name, volume);
-      }
+      if (!builtin && !customSound(db, name)) return res.status(404).json({ error: 'Sound not found' });
+      saveSoundVolume(db, name, volume);
       const audit = auditHttp(user, 'sound_volume', { target_name: name, details: { volume } });
-      if (req.postgresUser) await audit;
       broadcastLibraryUpdate(req, 'sounds');
       res.json({ ok: true, name, volume });
     } catch (err) {
@@ -201,7 +186,7 @@ module.exports = function registerMediaLibrary(deps) {
   // -- User sound preferences ---------------------------------------------------
   app.get('/api/user-sound-prefs', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const { getAsyncDb } = require('../database');
     try {
@@ -214,29 +199,19 @@ module.exports = function registerMediaLibrary(deps) {
 
   app.post('/api/user-sound-prefs', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const { prefs } = req.body || {};
     if (!prefs || typeof prefs !== 'object') return res.status(400).json({ error: 'Invalid prefs' });
     const { getDb } = require('../database');
     try {
       const db = getDb();
-      if (req.postgresUser) {
-        await db.withTransaction(async tx => {
-          await lockUserPreferences(tx, user.id);
-          const upsert = soundPreferenceUpsert(tx);
-          for (const [name, pref] of Object.entries(prefs)) {
-            await upsert.run(user.id, name, pref.hidden ? 1 : 0, pref.customOrder ?? null);
-          }
-        });
-      } else {
-        const upsert = soundPreferenceUpsert(db);
-        db.transaction(() => {
-          for (const [name, pref] of Object.entries(prefs)) {
-            upsert.run(user.id, name, pref.hidden ? 1 : 0, pref.customOrder ?? null);
-          }
-        })();
-      }
+      const upsert = soundPreferenceUpsert(db);
+      db.transaction(() => {
+        for (const [name, pref] of Object.entries(prefs)) {
+          upsert.run(user.id, name, pref.hidden ? 1 : 0, pref.customOrder ?? null);
+        }
+      })();
       res.json({ ok: true });
     } catch { res.status(500).json({ error: 'Failed to save prefs' }); }
   });
@@ -322,7 +297,7 @@ module.exports = function registerMediaLibrary(deps) {
 
   app.get('/api/emojis', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const { getAsyncDb } = require('../database');
     try {
@@ -335,7 +310,7 @@ module.exports = function registerMediaLibrary(deps) {
   // with the OS font. Falls back to the client's built-in list when unavailable.
   app.get('/api/standard-emojis', (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    if (!req.postgresUser && (!token || !verifyToken(token))) return res.status(401).json({ error: 'Unauthorized' });
+    if (!token || !verifyToken(token)) return res.status(401).json({ error: 'Unauthorized' });
     res.json(require('../emoji').getEmojiData() || { categories: {}, names: {}, modifierBase: [] });
   });
 

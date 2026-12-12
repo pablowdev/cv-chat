@@ -266,15 +266,12 @@ function readBadgeInput(db, data, current = null) {
 // ── Reading ───────────────────────────────────────────────
 
 function getBadge(db, id) {
-  const lock = db.kind === 'postgres' ? ' FOR SHARE' : '';
-  return Number.isInteger(id) ? db.prepare('SELECT * FROM badges WHERE id = ?' + lock).get(id) : null;
+  return Number.isInteger(id) ? db.prepare('SELECT * FROM badges WHERE id = ?').get(id) : null;
 }
 
 function setBadgeHidden(db, userId, badgeId, hidden) {
   if (!hidden) return db.prepare('DELETE FROM badge_hidden WHERE user_id = ? AND badge_id = ?').run(userId, badgeId);
-  const sql = db.kind === 'postgres'
-    ? 'INSERT INTO badge_hidden (user_id, badge_id) VALUES (?, ?) ON CONFLICT (user_id, badge_id) DO NOTHING'
-    : 'INSERT OR IGNORE INTO badge_hidden (user_id, badge_id) VALUES (?, ?)';
+  const sql = 'INSERT OR IGNORE INTO badge_hidden (user_id, badge_id) VALUES (?, ?)';
   return db.prepare(sql).run(userId, badgeId);
 }
 
@@ -321,11 +318,8 @@ function statsFor(db, userId, now = Date.now()) {
 }
 
 function profileBadgeDefinitions(db) {
-  // The PostgreSQL preview supports role and manual badges. Earned badge
-  // counters still depend on SQLite triggers.
-  const kinds = db.kind === 'postgres' ? " AND b.kind IN ('role', 'manual')" : '';
   return db.prepare(`SELECT b.*, r.name AS role_name FROM badges b LEFT JOIN roles r ON r.id = b.role_id
-    WHERE b.enabled = 1` + kinds + ' ORDER BY b.position, b.id').all();
+    WHERE b.enabled = 1` + ' ORDER BY b.position, b.id').all();
 }
 
 function profileBadgeAssignments(db, userId) {
@@ -348,13 +342,6 @@ function profileBadgeAssignments(db, userId) {
 function badgesForProfile(db, userId, viewerId, now = Date.now()) {
   const defs = profileBadgeDefinitions(db);
   const self = viewerId === userId;
-  if (db.kind === 'postgres') {
-    return defs.then(async rows => {
-      if (!rows.length) return [];
-      const assignments = await Promise.all(profileBadgeAssignments(db, userId));
-      return formatProfileBadges(rows, null, assignments, self);
-    });
-  }
   if (!defs.length) return [];
   const stats = defs.some(b => EARNED_KINDS.has(b.kind)) ? statsFor(db, userId, now) : null;
   return formatProfileBadges(defs, stats, profileBadgeAssignments(db, userId), self);

@@ -30,7 +30,7 @@ function followerIds(db, parentId, channelId) {
     ORDER BY user_id
   `).all(parentId, parentId, ...(channelId === undefined ? [] : [channelId]), parentId);
   const ids = people => people.map(row => row.user_id);
-  return db.kind === 'postgres' ? rows.then(ids) : ids(rows);
+  return ids(rows);
 }
 
 // For each of the given threads you follow, how many replies you have not
@@ -58,7 +58,7 @@ function newCounts(db, userId, threads, channelId) {
     for (const row of rows) if (row.seen != null || out.has(row.id)) out.set(row.id, row.n);
     return out;
   }
-  return db.kind === 'postgres' ? counts.then(withCounts) : withCounts(counts);
+  return withCounts(counts);
 }
 
 // The first reply under a message starts its thread, and that reaches the

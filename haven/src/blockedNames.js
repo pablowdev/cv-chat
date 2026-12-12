@@ -56,7 +56,6 @@ function blockedWordIn(name, words) {
 /** The saved list, read from the server settings table. */
 function readBlockedNames(db) {
   const row = db.prepare('SELECT value FROM server_settings WHERE key = ?').get(KEY);
-  if (db.kind === 'postgres') return row.then(setting => parseBlockedNames(setting?.value));
   return parseBlockedNames(row && row.value);
 }
 
@@ -74,7 +73,7 @@ function nameRefusal(db, name) {
   };
   try {
     const words = readBlockedNames(db);
-    return db.kind === 'postgres' ? words.then(check, failed) : check(words);
+    return check(words);
   } catch (err) {
     return failed(err);
   }

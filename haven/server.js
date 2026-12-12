@@ -423,19 +423,6 @@ app.set('trust proxy', trustProxySetting());
 const _clientIp = require('./src/clientIp');
 let _ipBanCache = { set: new Set(), cidrs: [], expires: 0 };
 function _refreshIpBanCache() {
-  const current = require('./src/database').getDb();
-  if (current?.kind === 'postgres') return current.prepare('SELECT ip FROM ip_bans').all().then(rows => {
-    const set = new Set(), cidrs = [];
-    for (const row of rows) {
-      if (!row.ip) continue;
-      if (row.ip.includes('/')) cidrs.push(row.ip);
-      else set.add(_clientIp.normalizeIp(row.ip));
-    }
-    _ipBanCache = { set, cidrs, expires: Date.now() + 30000 };
-  }).catch(err => {
-    console.warn('[ip-bans] Could not read the ban list, keeping the last one:', err.code || err.message);
-    _ipBanCache = { ..._ipBanCache, expires: Date.now() + 5000 };
-  });
   try {
     const { getDb } = require('./src/database');
     const rows = getDb().prepare('SELECT ip FROM ip_bans').all();
@@ -666,7 +653,6 @@ app.use(require('./src/foroWeb').puenteRouter());
 // where appropriate. (#5347 v3.15.7)
 app.use(express.json({ limit: '128kb' }));
 app.use(express.urlencoded({ extended: false, limit: '128kb' }));
-require('./src/db/postgres/http').installPostgresPreviewHttp(app);
 
 // ── Self-hosted fonts (long-lived cache) ─────────────────
 // Fonts never change for a given filename, so let clients cache them for a
@@ -1065,7 +1051,7 @@ require('./src/routes/profile')({ uploadDiskGuard, app, recordUploadOwnership, r
 // address should not be handed the server's public hostname.
 app.get('/api/connection-address', (req, res) => {
   const token = req.headers.authorization?.split(' ')[1];
-  const user = req.postgresUser || (token ? verifyToken(token) : null);
+  const user = token ? verifyToken(token) : null;
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const resolved = baseUrl(req);
@@ -1162,7 +1148,7 @@ app.get('/api/public-config', async (req, res) => {
     const iconRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'server_icon'").get();
     const adminPwResetRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'admin_password_reset_enabled'").get();
     const loginSetting = async (k) => (await db.prepare('SELECT value FROM server_settings WHERE key = ?').get(k))?.value || '';
-    const oidcConfig = db.kind === 'postgres' ? { enabled: false } : require('./src/oidc').getOidcConfig();
+    const oidcConfig = require('./src/oidc').getOidcConfig();
     res.json({
       default_locale: localeRow?.value || '',
       server_title: titleRow?.value || '',
@@ -3041,7 +3027,6 @@ const io = new Server(server, {
 
 // Initialize
 const db = await initDatabaseAsync();
-const postgresPreview = db.kind === 'postgres';
 
 // (#5335) Seed starter stickers now that the DB is ready.
 
@@ -3061,14 +3046,8 @@ try {
   console.warn(`[security] Could not load the saved Referrer-Policy, using ${DEFAULT_REFERRER_POLICY}:`, err.message);
 }
 
-if (postgresPreview) {
-  console.log('[db] PostgreSQL browser preview: signup, login, text chat, direct messages and status are enabled; unsupported actions and background integrations are disabled.');
-  await _refreshIpBanCache();
-  app.set('io', io);
-  setFcmAdminEnabled(false);
-  socketRuntime = require('./src/socketHandlers/postgresPreview').setupPostgresPreview(io, db, { isIpBanned });
-  require('./src/httpAudit').setAuditSink(socketRuntime.logAudit);
-} else {
+// Arranque comun del chat (en su propio bloque, como siempre estuvo, para que sus constantes no se mezclen).
+{
 // ── Admin password reset (one-time, from .env) ───────────
 // Set ADMIN_RESET_PASSWORD in .env, restart, and it resets the admin's password.
 // The variable is removed from .env automatically after use.
@@ -3354,7 +3333,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
 }
 
 // ── Auto-cleanup, auto-backup, dynamic DNS and updates: src/routes/maintenance.js ──
-if (!postgresPreview) require('./src/routes/maintenance')({ app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted: storage.softDelete, verifyAdminFromDb, buildBackupFile, db, late });
+require('./src/routes/maintenance')({ app, UPLOAD_PATH_RE, isSafeUploadRelPath, moveUploadToDeleted: storage.softDelete, verifyAdminFromDb, buildBackupFile, db, late });
 
 // ── Catch-all: 404 ──────────────────────────────────────
 // Must be registered AFTER every app.get/post/etc. handler. Express
@@ -3588,16 +3567,16 @@ ${row('Admin:', process.env.ADMIN_USERNAME || 'admin')}
     console.log(`  Also reachable on: ${lanIps.slice(1).map(ip => `${protocol}://${ip}:${PORT}`).join(', ')}`);
   }
   // Dynamic DNS auto-updater (kicks in only if DDNS_PROVIDER is set in .env)
-  try { if (!postgresPreview) startDdns(); } catch (err) { console.warn('[ddns] failed to start:', err && err.message); }
+  try { startDdns(); } catch (err) { console.warn('[ddns] failed to start:', err && err.message); }
 }
 
 // Storage has to answer before anything is served. One that cannot be used
 // stops the server here instead of leaving it up with no media; the explicit
 // exit matters, because the rejection handler above keeps the process alive.
-(postgresPreview ? storage.ping() : storage.prepare(db)).then(() => {
-  if (!postgresPreview) seedStarterStickers();   // catches and logs its own errors
+storage.prepare(db).then(() => {
+  seedStarterStickers();   // catches and logs its own errors
   server.listen(PORT, HOST, onListening);
-  if (!postgresPreview) storage.keepIndexed(db);
+  storage.keepIndexed(db);
 }, (err) => {
   console.error(`\n❌ Haven could not start: ${err.message}`);
   logCrash('Storage unavailable (exiting)', err);

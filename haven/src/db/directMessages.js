@@ -21,9 +21,7 @@ function existing(db, userId, targetId) {
 }
 
 function recentCount(db, userId) {
-  const hourAgo = db.kind === 'postgres'
-    ? "(CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - INTERVAL '1 hour'"
-    : "datetime('now', '-1 hour')";
+  const hourAgo = "datetime('now', '-1 hour')";
   return db.prepare(`
     SELECT COUNT(*) AS n FROM channels
     WHERE created_by = ? AND is_dm = 1 AND COALESCE(is_group, 0) = 0 AND COALESCE(is_self_dm, 0) = 0
@@ -34,9 +32,6 @@ function recentCount(db, userId) {
 function create(db, code, userId, isSelfDm) {
   const sql = 'INSERT INTO channels (name, code, created_by, is_dm, is_self_dm) VALUES (?, ?, ?, 1, ?)';
   const params = ['DM', code, userId, isSelfDm ? 1 : 0];
-  if (db.kind === 'postgres') {
-    return db.prepare(sql + ' ON CONFLICT(code) DO NOTHING RETURNING id AS "lastInsertRowid"').get(...params);
-  }
   return db.prepare(sql).run(...params);
 }
 

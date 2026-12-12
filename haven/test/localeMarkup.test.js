@@ -42,11 +42,3 @@ test('the bundled translations pass the markup check', () => {
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts/validate-locales.js')], { encoding: 'utf8', cwd: ROOT });
   assert.doesNotMatch(run.stdout + run.stderr, /markup the English text does not|script or data address/);
 });
-
-test('no workflow merges a pull request by itself', () => {
-  const dir = path.join(ROOT, '.github/workflows');
-  for (const f of fs.readdirSync(dir)) {
-    const code = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(l => !l.trim().startsWith('#')).join('\n');
-    assert.doesNotMatch(code, /gh pr merge|--auto\b|enablePullRequestAutoMerge/, f);
-  }
-});

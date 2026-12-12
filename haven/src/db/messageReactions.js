@@ -21,12 +21,11 @@ function listReactions(db, messageId) {
 
 function reactionsForMessages(db, messageIds) {
   if (!messageIds.length) return [];
-  const postgres = db.kind === 'postgres';
-  const match = postgres ? '= ANY(?::bigint[])' : `IN (${messageIds.map(() => '?').join(',')})`;
+  const match = `IN (${messageIds.map(() => '?').join(',')})`;
   return db.prepare(`
     SELECT r.message_id, r.emoji, r.user_id, COALESCE(u.display_name, u.username) AS username
     FROM reactions r JOIN users u ON r.user_id = u.id WHERE r.message_id ${match} ORDER BY r.id
-  `).all(...(postgres ? [messageIds] : messageIds));
+  `).all(...(messageIds));
 }
 
 function reactionsByMessage(rows) {

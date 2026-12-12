@@ -53,8 +53,4 @@ test('the settings screen and the marker match the default', () => {
   assert.match(read('public/js/modules/app-moderation.js'), /bool\('fcm-hide-content', 'fcm_hide_content', 'true'\);/);
   const { NEVER_SENT_SETTINGS } = require('../src/socketHandlers/settingEffects');
   assert.ok(NEVER_SENT_SETTINGS.has('fcm_hide_default_applied'), 'the marker is not sent to clients');
-  const seed = JSON.parse(read('src/db/postgres/001-seed.json'));
-  const flat = JSON.stringify(seed);
-  assert.ok(flat.includes('"key":"fcm_hide_content","value":"true"'));
-  assert.ok(flat.includes('"key":"fcm_hide_default_applied","value":"true"'));
 });

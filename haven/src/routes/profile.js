@@ -267,7 +267,7 @@ module.exports = function registerProfile(deps) {
   // Stores the pfp-overlay transform as sanitized JSON, mirroring set-avatar-shape.
   app.post('/api/set-border-transform', express.json(), async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const { getAsyncDb } = require('../database');
@@ -283,7 +283,7 @@ module.exports = function registerProfile(deps) {
   // ── Avatar shape endpoint ──
   app.post('/api/set-avatar-shape', express.json(), async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const { getAsyncDb } = require('../database');
@@ -300,7 +300,7 @@ module.exports = function registerProfile(deps) {
   // How this user's animated avatar/border play for everyone, mirroring set-avatar-shape.
   app.post('/api/set-animate-profile', express.json(), async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const { getAsyncDb } = require('../database');

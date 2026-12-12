@@ -3,9 +3,7 @@
 const { threadHistoryVisible } = require('./messageThreads');
 
 function threadReadUpsert(driver) {
-  const maximum = driver.kind === 'postgres'
-    ? 'GREATEST(thread_reads.last_read_reply_id, excluded.last_read_reply_id)'
-    : 'MAX(last_read_reply_id, excluded.last_read_reply_id)';
+  const maximum = 'MAX(last_read_reply_id, excluded.last_read_reply_id)';
   return `ON CONFLICT(user_id, thread_id) DO UPDATE SET last_read_reply_id = ${maximum}`;
 }
 
@@ -29,9 +27,7 @@ function openThreadRead(db, userId, parentId) {
 // let a removal slip between them.
 module.exports = function createReadPositions(db) {
   function upsert(driver) {
-    const maximum = driver.kind === 'postgres'
-      ? 'GREATEST(read_positions.last_read_message_id, excluded.last_read_message_id)'
-      : 'MAX(read_positions.last_read_message_id, excluded.last_read_message_id)';
+    const maximum = 'MAX(read_positions.last_read_message_id, excluded.last_read_message_id)';
     return `ON CONFLICT(user_id, channel_id) DO UPDATE SET last_read_message_id = ${maximum}`;
   }
   const latestForUser = `
@@ -63,20 +59,6 @@ module.exports = function createReadPositions(db) {
     },
     async markAllRead(userId) {
       const driver = db.async || db;
-      if (driver.kind === 'postgres') {
-        // The count and writes share one snapshot, including a channel whose
-        // latest id is zero (counted, but left alone by the original handler).
-        const row = await driver.prepare(`
-          WITH latest AS (${latestForUser}), written AS (
-            INSERT INTO read_positions (user_id, channel_id, last_read_message_id)
-            SELECT ?, channel_id, latest FROM latest WHERE latest != 0 ORDER BY channel_id
-            ${upsert(driver)}
-            RETURNING channel_id
-          )
-          SELECT COUNT(*) AS channels FROM latest
-        `).get(userId, userId);
-        return row.channels;
-      }
       // Keep SQLite's entire read/write loop synchronous. Awaiting inside a
       // native transaction would let legacy handlers use its open connection.
       return db.transaction(() => {
@@ -110,9 +92,7 @@ module.exports = function createReadPositions(db) {
     },
     async markForumRead(userId, code, isAdmin) {
       const driver = db.async || db;
-      const maximum = driver.kind === 'postgres'
-        ? 'GREATEST(thread_reads.last_read_reply_id, excluded.last_read_reply_id)'
-        : 'MAX(thread_reads.last_read_reply_id, excluded.last_read_reply_id)';
+      const maximum = 'MAX(thread_reads.last_read_reply_id, excluded.last_read_reply_id)';
       // Eligibility is part of the write, so a delayed request cannot use
       // membership that was removed while its query was waiting.
       const result = await driver.prepare(`
@@ -139,10 +119,9 @@ module.exports = function createReadPositions(db) {
     },
     async markThreadRead(userId, parentId, isAdmin) {
       const driver = db.async || db;
-      const scope = driver.kind === 'postgres' ? `AND r.channel_id = m.channel_id AND ${threadHistoryVisible('r')}` : '';
       return driver.prepare(`
         INSERT INTO thread_reads (user_id, thread_id, last_read_reply_id)
-        SELECT ?, m.id, COALESCE((SELECT MAX(r.id) FROM messages r WHERE r.thread_id = m.id ${scope}), 0)
+        SELECT ?, m.id, COALESCE((SELECT MAX(r.id) FROM messages r WHERE r.thread_id = m.id), 0)
         FROM messages m JOIN channels c ON c.id = m.channel_id
         WHERE m.id = ? AND m.thread_id IS NULL
           AND (? = 1 OR EXISTS (

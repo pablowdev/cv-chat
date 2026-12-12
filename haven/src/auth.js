@@ -524,12 +524,6 @@ function provisionNewUser(db, userId, username, io, { welcome = true } = {}) {
 // CV Chat: antes que lo de Haven (y sin contar para su limite de intentos, como siempre), el email obligatorio y los
 // nombres reservados (cvchat.antesDeRegistrar)
 router.post('/register', cvchat.antesDeRegistrar, authLimiter, async (req, res) => {
-  if (getAsyncDb().kind === 'postgres') {
-    return require('./db/postgres/register').registerPostgres(req, res, {
-      db: getAsyncDb(), sanitizeString, adminUsername: ADMIN_USERNAME,
-      verifyTurnstile, downloadSSOAvatar, signOptions: _sessionSignOptionsAsync, secret: JWT_SECRET
-    });
-  }
   try {
     const username = sanitizeString(req.body.username, 20);
     const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -822,17 +816,12 @@ router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
       });
     }
 
-    if (asyncDb.kind === 'postgres' && process.env.HAVEN_POSTGRES_PREVIEW === '1' && (user.totp_enabled || user.temp_password_hash || user.must_change_password)) {
-      return res.status(501).json({ error: 'This sign-in flow is not available on this server yet', code: 'postgres_preview_unsupported' });
-    }
-
     // Bootstrap admin from ADMIN_USERNAME env only when NO admin exists
     // (first run or recovery). Prevents overriding explicit admin transfers.
     const anyAdmin = await asyncDb.prepare('SELECT id FROM users WHERE is_admin = 1 LIMIT 1').get();
     if (!anyAdmin && user.username.toLowerCase() === ADMIN_USERNAME && !user.is_admin) {
       // The awaited check is only a hint. Recheck and grant without yielding
       // so an admin registered or transferred meanwhile is never overwritten.
-      if (asyncDb.kind !== 'sqlite') throw new Error('PostgreSQL admin bootstrap is not migrated yet');
       user.is_admin = require('./adminBootstrap')(db, user.id, ADMIN_USERNAME);
     }
 
@@ -1875,11 +1864,6 @@ function generateToken(payload) {
   return jwt.sign(payload, JWT_SECRET, _sessionSignOptions());
 }
 
-async function generateTokenAsync(payload) {
-  // Callers refreshing an existing session supply its verified password version.
-  return jwt.sign(payload, JWT_SECRET, await _sessionSignOptionsAsync());
-}
-
 /**
  * Short-lived token for the account-linking redirects (Steam OpenID, Spotify
  * OAuth). These travel in a URL, which means they can land in browser history,
@@ -2534,4 +2518,4 @@ router.get('/oidc/callback', authLimiter, async (req, res) => {
   }
 });
 
-module.exports = { router, verifyToken, verifyTokenAsync, issueBotToken, forgetSession: _forgetPwv, provisionNewUser, generateChannelCode, generateToken, generateTokenAsync, generateConnectToken, authLimiter, acceptTotpCode, totpLimited, noteTotpFail };
+module.exports = { router, verifyToken, verifyTokenAsync, issueBotToken, forgetSession: _forgetPwv, provisionNewUser, generateChannelCode, generateToken, generateConnectToken, authLimiter, acceptTotpCode, totpLimited, noteTotpFail };

@@ -111,17 +111,14 @@ module.exports = function registerLinkPreview(deps) {
   }
   app.set('mediaProxyEnabled', mediaProxyEnabled);
   async function mediaProxyEnabledAsync() {
-    const current = require('../database').getDb();
-    if (current.kind !== 'postgres') return mediaProxyEnabled();
-    const row = await current.prepare("SELECT value FROM server_settings WHERE key = 'media_proxy_enabled'").get();
-    return !row || row.value !== 'false';
+    return mediaProxyEnabled();
   }
 
   // Hands the client its short-lived media token. Authenticated normally; the
   // token it returns is what <img> tags carry, since they cannot send headers.
   app.get('/api/media-token', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     // Issued even with the proxy off: Discord emotes from the Ferry bridge are
     // served only to holders of a media token.

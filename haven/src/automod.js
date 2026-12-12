@@ -168,16 +168,6 @@ function checkText(text, ctx = {}) {
   return checkTextAgainst(text, ctx, _cache);
 }
 
-// The async runtime loads the same policy through its own connection.
-function checkTextWithSettings(text, ctx, saved, domains) {
-  const s = { ...DEFAULTS, ...saved };
-  const allow = new Map(), deny = new Map();
-  for (const row of domains) {
-    (row.mode === 'deny' ? deny : allow).set(row.domain, row.include_subdomains !== 0);
-  }
-  return checkTextAgainst(text, ctx, { settings: s, words: compileWordGroups(s.automod_words), allow, deny });
-}
-
 function checkTextAgainst(text, ctx, state) {
   const s = state.settings;
   if (s.automod_enabled !== 'true') return { ok: true };
@@ -400,7 +390,6 @@ module.exports = {
   invalidate,
   enabled,
   checkText,
-  checkTextWithSettings,
   checkHost,
   countsAsStrike,
   newAccountWaitMinutes,

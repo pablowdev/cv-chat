@@ -1,9 +1,7 @@
 'use strict';
 
 function savePreference(db, userId, key, value) {
-  const sql = db.kind === 'postgres'
-    ? 'INSERT INTO user_preferences (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value'
-    : 'INSERT OR REPLACE INTO user_preferences (user_id, key, value) VALUES (?, ?, ?)';
+  const sql = 'INSERT OR REPLACE INTO user_preferences (user_id, key, value) VALUES (?, ?, ?)';
   return db.prepare(sql).run(userId, key, value);
 }
 
@@ -31,9 +29,4 @@ function nicknameEntries(map) {
   return entries;
 }
 
-// Serialize PostgreSQL writes that replace or merge an account's lists.
-function lockUserPreferences(db, userId) {
-  return db.prepare('SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE').get(userId);
-}
-
-module.exports = { savePreference, deletePreference, nicknameUpsert, deleteNickname, nicknameEntries, lockUserPreferences };
+module.exports = { savePreference, deletePreference, nicknameUpsert, deleteNickname, nicknameEntries };

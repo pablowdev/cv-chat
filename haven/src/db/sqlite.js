@@ -56,8 +56,7 @@ class SqliteDatabase extends Database {
     // return a statement from a previous, closed connection.
     this._stmtCache = new Map();
 
-    // Column names come from Haven's schema. Keep SQLite's NOCASE index
-    // usable while PostgreSQL expresses the same comparison with LOWER().
+    // Column names come from the chat's own schema. Keep SQLite's NOCASE index usable.
     this.sql = { caseInsensitiveEqual: column => `${quoteIdentifier(column)} = ? COLLATE NOCASE` };
 
     // Keep one connection and cache for both interfaces, so awaited reads see

@@ -1,6 +1,6 @@
 'use strict';
 
-// Backend selection, SQLite compatibility and restarting an existing server.
+// SQLite compatibility and restarting an existing server.
 //
 //   node --test test/databaseBackend.test.js
 
@@ -12,60 +12,25 @@ const path = require('node:path');
 
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'haven-db-backend-'));
 process.env.HAVEN_DATA_DIR = DATA;
-delete process.env.HAVEN_DATABASE_URL;
 const { fromEnv } = require('../src/db');
 const { SqliteDatabase } = require('../src/db/sqlite');
 
 test.after(() => fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
-test('PostgreSQL selects its on-demand client without opening a connection; invalid schemes still fail', async (t) => {
-  const addon = require('../src/db/pgAddon');
-  const load = t.mock.method(addon, 'loadPg', () => ({}));
-  for (const url of ['postgres://user:secret@db/haven', ' postgresql://user:secret@db/haven ']) {
-    const db = fromEnv({ HAVEN_DATABASE_URL: url });
-    assert.equal(db.kind, 'postgres');
-    assert.equal(db.async, db);
-    await db.close();
-  }
-  for (const url of ['mysql://db/haven', 'sqlite:///tmp/haven.db', 'typo']) {
-    assert.throws(() => fromEnv({ HAVEN_DATABASE_URL: url }), /must be a postgres:\/\/ or postgresql:\/\/ URL/);
-  }
-  assert.equal(fs.existsSync(path.join(DATA, 'haven.db')), false);
-  assert.equal(load.mock.callCount(), 2, 'only valid PostgreSQL URLs select the client');
-});
-
-test('full PostgreSQL server startup is guarded without opening SQLite or exposing credentials', (t) => {
-  const addon = require('../src/db/pgAddon');
-  const load = t.mock.method(addon, 'loadPg', () => ({}));
-  const { initDatabase } = require('../src/database');
-  process.env.HAVEN_DATABASE_URL = 'postgres://user:secret@db/haven';
+test('the database opens its SQLite file with the existing settings', () => {
+  const db = fromEnv();
   try {
-    assert.throws(initDatabase, (err) => {
-      assert.match(err.message, /PostgreSQL full server startup is not supported yet/);
-      assert.doesNotMatch(err.message, /secret|user:|@db/);
-      return true;
-    });
-    assert.equal(fs.existsSync(path.join(DATA, 'haven.db')), false);
-    assert.equal(load.mock.callCount(), 0, 'nothing is downloaded just to refuse');
-  } finally { delete process.env.HAVEN_DATABASE_URL; }
-});
-
-test('unset, empty and whitespace URLs keep SQLite and its existing settings', () => {
-  for (const env of [undefined, {}, { HAVEN_DATABASE_URL: '' }, { HAVEN_DATABASE_URL: '  ' }]) {
-    const db = fromEnv(env);
-    try {
-      assert.equal(db.kind, 'sqlite');
-      assert.equal(db.name, path.join(DATA, 'haven.db'));
-      for (const [setting, expected] of [
-        ['journal_mode', 'wal'], ['foreign_keys', 1], ['synchronous', 1],
-        ['cache_size', -8000], ['busy_timeout', 5000], ['temp_store', 2],
-        ['secure_delete', 1], ['mmap_size', 33554432],
-        ['soft_heap_limit', 33554432], ['hard_heap_limit', 67108864],
-      ]) {
-        assert.equal(db.pragma(setting, { simple: true }), expected, setting);
-      }
-    } finally { db.close(); }
-  }
+    assert.equal(db.kind, 'sqlite');
+    assert.equal(db.name, path.join(DATA, 'haven.db'));
+    for (const [setting, expected] of [
+      ['journal_mode', 'wal'], ['foreign_keys', 1], ['synchronous', 1],
+      ['cache_size', -8000], ['busy_timeout', 5000], ['temp_store', 2],
+      ['secure_delete', 1], ['mmap_size', 33554432],
+      ['soft_heap_limit', 33554432], ['hard_heap_limit', 67108864],
+    ]) {
+      assert.equal(db.pragma(setting, { simple: true }), expected, setting);
+    }
+  } finally { db.close(); }
 });
 
 test('statements support legacy and awaited calls, parameters and iteration', async (t) => {
@@ -184,24 +149,4 @@ test('full schema initialization reopens the same database without stale stateme
     const plan = db.prepare(`EXPLAIN QUERY PLAN SELECT * FROM users WHERE ${db.async.sql.caseInsensitiveEqual('username')}`).all('KEPT');
     assert.ok(plan.some(row => /SEARCH users USING INDEX/.test(row.detail)), 'case-insensitive login retains the username index');
   } finally { db.close(); }
-});
-
-test('ordinary PostgreSQL startup stays blocked even with the preview flag set', {
-  // PostgreSQL startup tests deliberately run with the source guard removed.
-  skip: !!process.env.HAVEN_TEST_POSTGRES_URL,
-}, async (t) => {
-  const originalUrl = process.env.HAVEN_DATABASE_URL;
-  const originalPreview = process.env.HAVEN_POSTGRES_PREVIEW;
-  t.after(() => {
-    if (originalUrl === undefined) delete process.env.HAVEN_DATABASE_URL;
-    else process.env.HAVEN_DATABASE_URL = originalUrl;
-    if (originalPreview === undefined) delete process.env.HAVEN_POSTGRES_PREVIEW;
-    else process.env.HAVEN_POSTGRES_PREVIEW = originalPreview;
-  });
-  process.env.HAVEN_DATABASE_URL = 'postgres://unused:unused@127.0.0.1:1/unused';
-  const { initDatabaseAsync } = require('../src/database');
-  for (const flag of ['', '1']) {
-    process.env.HAVEN_POSTGRES_PREVIEW = flag;
-    await assert.rejects(initDatabaseAsync(), /PostgreSQL server startup is disabled while database migration is in progress/);
-  }
 });

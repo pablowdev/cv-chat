@@ -3,34 +3,26 @@
 const { utcStamp } = require('../socketHandlers/helpers');
 
 function messageChannel(db, code, { messageId = null, pinning = false } = {}) {
-  const lock = db.kind === 'postgres' ? (pinning ? 'FOR NO KEY UPDATE OF c' : 'FOR SHARE OF c') : '';
   return db.prepare(`
     SELECT c.id, c.code, c.name, c.is_dm, c.is_group, c.is_forum, c.role_gate, c.reactions_enabled,
            c.read_only, c.text_enabled, c.slow_mode_interval
     FROM channels c
     ${code === null ? 'JOIN messages m ON m.channel_id = c.id WHERE m.id = ?' : 'WHERE c.code = ?'}
-    ${lock}
   `).get(code === null ? messageId : code);
 }
 
 function messageChannelMember(db, channelId, userId) {
-  const lock = db.kind === 'postgres' ? 'FOR SHARE' : '';
-  return db.prepare(`SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ? ${lock}`)
+  return db.prepare(`SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?`)
     .get(channelId, userId);
 }
 
 function messageForAction(db, channelId, messageId, { historyOnly = false, deleting = false } = {}) {
-  const lock = db.kind === 'postgres' ? (deleting ? 'FOR UPDATE OF m' : 'FOR NO KEY UPDATE OF m') : '';
-  const roleMenu = db.kind === 'postgres'
-    ? ', EXISTS (SELECT 1 FROM role_menus rm WHERE rm.message_id = m.id) AS role_menu'
-    : '';
   return db.prepare(`
     SELECT m.id, m.user_id, m.content, m.is_archived, m.original_name, m.e2e_files,
-           m.thread_id, m.destruct_at, m.burn_seconds ${roleMenu}
+           m.thread_id, m.destruct_at, m.burn_seconds
     FROM messages m
     WHERE m.id = ? AND m.channel_id = ?
       ${historyOnly ? 'AND m.thread_id IS NULL AND m.destruct_at IS NULL AND COALESCE(m.burn_seconds, 0) = 0' : ''}
-    ${lock}
   `).get(messageId, channelId);
 }
 
@@ -80,10 +72,6 @@ function setProtection(db, messageId, archived) {
 }
 
 function listPins(db, channelId, floor) {
-  // Match the message history available in the PostgreSQL preview.
-  const visible = db.kind === 'postgres'
-    ? 'AND m.channel_id = pm.channel_id AND m.thread_id IS NULL AND m.destruct_at IS NULL AND COALESCE(m.burn_seconds, 0) = 0'
-    : '';
   return db.prepare(`
     SELECT m.id, m.content, m.created_at, m.edited_at, m.is_webhook, m.webhook_username, m.webhook_avatar,
            COALESCE(m.webhook_username, u.display_name, u.username, '[Deleted User]') as username, u.id as user_id,
@@ -92,7 +80,7 @@ function listPins(db, channelId, floor) {
     JOIN messages m ON pm.message_id = m.id
     LEFT JOIN users u ON m.user_id = u.id
     LEFT JOIN users pb ON pm.pinned_by = pb.id
-    WHERE pm.channel_id = ? AND m.id > ? ${visible}
+    WHERE pm.channel_id = ? AND m.id > ?
     ORDER BY pm.pinned_at DESC
   `).all(channelId, floor);
 }

@@ -148,7 +148,7 @@ function setupSocketHandlers(io, db, opts = {}) {
     parseRoleGate, roleGateAllows, getUserUploadMb, syncRoleGateMemberships
   } = createPermissions(db);
 
-  const { getEnrichedChannels, getEnrichedChannelsAsync } = createChannelLists({
+  const { getEnrichedChannels } = createChannelLists({
     db, userHasPermission, roleGateAllows, getUserEffectiveLevel
   });
   // Who may see the people in a channel (#5931).
@@ -2073,8 +2073,7 @@ function setupSocketHandlers(io, db, opts = {}) {
   // Auth middleware
   io.use(async (socket, next) => {
     try {
-      // SQLite's checks and legacy session writes stay in one synchronous
-      // block after token verification; PostgreSQL uses the async readers.
+      // The checks and legacy session writes stay in one synchronous block after token verification.
       const botToken = socket.handshake.auth?.botToken;
       if (botToken !== undefined) {
         const webhook = getBotVoiceWebhookByToken(db, botToken);
@@ -2103,10 +2102,8 @@ function setupSocketHandlers(io, db, opts = {}) {
       const user = await verifyTokenAsync(token);
       if (!user) return next(new Error('Invalid token'));
 
-      const asyncAccountReads = db.async.kind !== 'sqlite';
-      const accountDb = asyncAccountReads ? db.async : db;
+      const accountDb = db;
       let ban = accountDb.prepare('SELECT id FROM bans WHERE user_id = ?').get(user.id);
-      if (asyncAccountReads) ban = await ban;
       if (ban) return next(new Error('You have been banned from this server'));
 
       socket.user = user;
@@ -2114,7 +2111,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       try {
         // created_at feeds the automod new-account link gate (v3.42.0).
         let uRow = accountDb.prepare('SELECT display_name, is_admin, username, avatar, avatar_shape, border, border_transform, animate_profile, password_version, is_guest, is_bot, created_at, oidc_subject, e2e_passphrase, birthday, birthday_set_at, birthday_hide_year, birthday_hidden, bio, banner_color, avatar_color, banner, profile_theme_top, profile_theme_bottom FROM users WHERE id = ?').get(user.id);
-        if (asyncAccountReads) uRow = await uRow;
         // A bot keeps its token through a rename (src/botAccounts.js), so
         // its name is read from the account rather than the token.
         if (!uRow || (!uRow.is_bot && uRow.username !== user.username)) {
@@ -2153,9 +2149,7 @@ function setupSocketHandlers(io, db, opts = {}) {
         socket.user.e2ePassphrase = !!uRow.e2e_passphrase;
 
         let anyAdmin = accountDb.prepare('SELECT id FROM users WHERE is_admin = 1 LIMIT 1').get();
-        if (asyncAccountReads) anyAdmin = await anyAdmin;
         if (!anyAdmin && !uRow.is_bot && uRow.username.toLowerCase() === ADMIN_USERNAME && !uRow.is_admin) {
-          if (db.async.kind !== 'sqlite') throw new Error('PostgreSQL admin bootstrap is not migrated yet');
           uRow.is_admin = require('../adminBootstrap')(db, user.id, ADMIN_USERNAME);
         }
         socket.user.isAdmin = !!uRow.is_admin;
@@ -2835,7 +2829,7 @@ function setupSocketHandlers(io, db, opts = {}) {
       // Broadcast helpers
       broadcastChannelLists, broadcastVoiceUsers, voiceCodesVisibleTo, emitOnlineUsers, emitDmPresence, resetPresenceSync,
       dropRelayUser, closeRelaySources,
-      getEnrichedChannels, getEnrichedChannelsAsync, handleVoiceLeave, pruneStaleVoiceUsers,
+      getEnrichedChannels, handleVoiceLeave, pruneStaleVoiceUsers,
       liveAccess,
       broadcastStreamInfo, touchVoiceActivity, rotateChannelCode, rotatePrivateCodesAfterRemoval,
       // Push / webhooks

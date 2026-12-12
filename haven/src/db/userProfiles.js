@@ -28,12 +28,12 @@ function profileChannel(db, code) {
 
 function profileChannelRoles(db, userId, channelIds) {
   const marks = channelIds.map(() => '?').join(',');
-  const level = db.kind === 'postgres' ? 'MAX(COALESCE(ur.custom_level, r.level))' : 'COALESCE(ur.custom_level, r.level)';
+  const level = 'COALESCE(ur.custom_level, r.level)';
   return db.prepare(`
     SELECT DISTINCT r.id, r.name, ${level} AS level, r.color, r.color2, r.color_shimmer, COALESCE(r.show_on_profile, 1) AS show_on_profile
     FROM roles r JOIN user_roles ur ON r.id = ur.role_id
     WHERE ur.user_id = ? AND ur.channel_id IN (${marks})
-    GROUP BY r.id ORDER BY ${db.kind === 'postgres' ? 'level' : 'r.level'} DESC
+    GROUP BY r.id ORDER BY ${'r.level'} DESC
   `).all(userId, ...channelIds);
 }
 
@@ -142,8 +142,7 @@ function cleanBirthday(value) {
 }
 
 function birthdayForUpdate(db, userId) {
-  const lock = db.kind === 'postgres' ? ' FOR NO KEY UPDATE' : '';
-  return db.prepare('SELECT birthday, birthday_set_at, birthday_hide_year, birthday_hidden FROM users WHERE id = ?' + lock).get(userId);
+  return db.prepare('SELECT birthday, birthday_set_at, birthday_hide_year, birthday_hidden FROM users WHERE id = ?').get(userId);
 }
 
 function birthdayChange(row, data, birthday) {
@@ -172,14 +171,8 @@ function setBirthday(db, userId, value) {
     .run(value.birthday, value.birthdaySetAt, value.birthdayHideYear ? 1 : 0, value.birthdayHidden ? 1 : 0, userId);
 }
 
-function lockAccountNames(db) {
-  return db.prepare("SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':haven_registration'))").get();
-}
-
 function displayNameForUpdate(db, userId) {
-  const sql = db.kind === 'postgres'
-    ? 'SELECT username, display_name, display_name_locked, is_admin, password_version FROM users WHERE id = ? FOR NO KEY UPDATE'
-    : 'SELECT display_name_locked FROM users WHERE id = ?';
+  const sql = 'SELECT display_name_locked FROM users WHERE id = ?';
   return db.prepare(sql).get(userId);
 }
 
@@ -208,5 +201,5 @@ module.exports = {
   readProfile, profileServerRoles, profileChannel, profileChannelRoles, mergeProfileRoles, visibleProfileRoles, profileCard,
   avatarShape, animationMode, borderFit, setAvatarShape, setAnimationMode, setBorderFit, setBio, setBannerColor, setProfileTheme,
   cleanBirthday, birthdayForUpdate, birthdayChange, setBirthday,
-  lockAccountNames, displayNameForUpdate, conflictingDisplayName, setDisplayName, dmPartners,
+  displayNameForUpdate, conflictingDisplayName, setDisplayName, dmPartners,
 };

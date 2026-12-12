@@ -170,16 +170,6 @@ function createThemeFileMiddleware(directory) {
   };
 }
 
-function readThemeMetadataFile(directory, file) {
-  if (!isThemeFilename(file)) return null;
-  try {
-    const content = fs.readFileSync(path.join(directory, file), 'utf8');
-    return { file, ...parseThemeMetadata(content) };
-  } catch {
-    return null;
-  }
-}
-
 function readThemeMetadataSnapshot(directory) {
   return fs.readdirSync(directory)
     .filter(isThemeFilename)
@@ -189,45 +179,14 @@ function readThemeMetadataSnapshot(directory) {
     });
 }
 
-function compatibleThemeFiles(directory, files) {
-  if (!Array.isArray(files)) return [];
-  return [...new Set(files)].filter(file => readThemeMetadataFile(directory, file)?.compatible);
-}
-
-function validatedThemeDefault(directory, value, publishedFiles) {
-  if (typeof value !== 'string' || !value) return '';
-  const file = value.startsWith('file:') ? value.slice(5) : value;
-  const usable = publishedFiles.includes(file) && readThemeMetadataFile(directory, file)?.compatible;
-  if (usable) return `file:${file}`;
-  // A name that can only refer to a theme file, but does not resolve to one, never
-  // reaches the client as a theme name: it would apply no stylesheet and raise no
-  // error, so an admin would see a healthy setting and an unthemed page.
-  return isThemeFilename(file) ? '' : value;
-}
-
-// Whether an account may save `value` as its theme. Haven's own themes and
-// published theme files are open to everyone. An unpublished file is only for
-// people who manage the server, apart from the account's current theme and
-// the server's Default Theme, so saving again never takes a look away.
-function themePreferenceAllowed(value, { published = [], current = '', defaultTheme = '', canManage = false } = {}) {
-  if (typeof value !== 'string' || !value.startsWith('file:')) return true;
-  if (canManage === true) return true;
-  if (value === current || value === defaultTheme) return true;
-  return Array.isArray(published) && published.includes(value.slice(5));
-}
-
 module.exports = {
   THEME_API_VERSION,
   BUILTIN_THEMES,
   classifyThemeApi,
-  compatibleThemeFiles,
   createThemeFileMiddleware,
   isThemeFilename,
   parseThemeMetadata,
-  readThemeMetadataFile,
   readThemeMetadataSnapshot,
   themeFileFromRequestPath,
-  themePreferenceAllowed,
   themeSwatch,
-  validatedThemeDefault,
 };

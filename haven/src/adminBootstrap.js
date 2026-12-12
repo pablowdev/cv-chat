@@ -3,8 +3,7 @@
 const { grantAdminRole } = require('./roleDefaults');
 
 // An async caller may have seen no admin before yielding. The recovery
-// decision and all role writes still run together on the legacy SQLite
-// connection; PostgreSQL bootstrap stays blocked during the migration.
+// decision and all role writes still run together on the synchronous connection.
 module.exports = function bootstrapAdmin(db, userId, adminUsername) {
   return db.transaction(() => {
     const user = db.prepare('SELECT username, is_admin FROM users WHERE id = ?').get(userId);

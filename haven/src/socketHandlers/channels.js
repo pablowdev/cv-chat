@@ -49,7 +49,7 @@ const directMessages = require('../db/directMessages');
 module.exports = function register(socket, ctx) {
   const {
     io, db, state, userHasPermission, getUserEffectiveLevel,
-    broadcastChannelLists, getEnrichedChannels, getEnrichedChannelsAsync, emitOnlineUsers, emitDmPresence, resetPresenceSync,
+    broadcastChannelLists, getEnrichedChannels, emitOnlineUsers, emitDmPresence, resetPresenceSync,
     handleVoiceLeave, broadcastVoiceUsers, generateUniqueSharedCode,
     logAudit, fireWebhookEvent, enforceAutomod,
     rotateChannelCode, rotatePrivateCodesAfterRemoval, botAudioManager
@@ -151,11 +151,9 @@ module.exports = function register(socket, ctx) {
   socket.on('get-channels', async () => {
     try {
       const joinRoom = (room) => socket.join(room);
-      // SQLite answers right here with no await, so channels-list keeps its
-      // place ahead of the other replies in the client's startup burst.
-      const channels = db.async?.kind === 'sqlite' || !getEnrichedChannelsAsync
-        ? getEnrichedChannels(socket.user.id, socket.user.isAdmin, joinRoom, null, true)
-        : await getEnrichedChannelsAsync(socket.user.id, socket.user.isAdmin, joinRoom, null, true);
+      // Answered right here with no await, so channels-list keeps its place ahead of the other replies in the
+      // client's startup burst.
+      const channels = getEnrichedChannels(socket.user.id, socket.user.isAdmin, joinRoom, null, true);
       socket.emit('channels-list', channels);
       // Now in every DM room: let partners know this user is here (#5574).
       if (emitDmPresence) emitDmPresence(socket.user.id);

@@ -1,7 +1,6 @@
 'use strict';
 
 const express = require('express');
-const { lockUserPreferences } = require('../db/userPreferences');
 
 function muteUpsert(db) {
   return db.prepare(`
@@ -24,7 +23,7 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
   // ever lived client-side).
   app.get('/api/user/channel-prefs', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const { getAsyncDb } = require('../database');
@@ -40,7 +39,7 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
 
   app.post('/api/user/channel-prefs/mute', express.json({ limit: '4kb' }), async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const { code, muted } = req.body || {};
     if (typeof code !== 'string' || !code.length || code.length > 64)
@@ -48,14 +47,7 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
     try {
       const { getAsyncDb } = require('../database');
       const db = getAsyncDb();
-      if (req.postgresUser) {
-        await db.withTransaction(async tx => {
-          await lockUserPreferences(tx, user.id);
-          await muteUpsert(tx).run(user.id, code, muted ? 1 : 0);
-        });
-      } else {
-        await muteUpsert(db).run(user.id, code, muted ? 1 : 0);
-      }
+      await muteUpsert(db).run(user.id, code, muted ? 1 : 0);
       res.json({ ok: true });
     } catch (err) {
       console.error('[user/channel-prefs POST]', err);
@@ -67,7 +59,7 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
   // localStorage set up at once (or to converge after offline edits).
   app.put('/api/user/channel-prefs/muted', express.json({ limit: '16kb' }), async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
-    const user = req.postgresUser || (token ? verifyToken(token) : null);
+    const user = token ? verifyToken(token) : null;
     if (!user) return res.status(401).json({ error: 'Unauthorized' });
     const codes = Array.isArray(req.body?.codes) ? req.body.codes : null;
     if (!codes || codes.length > 500)
@@ -77,20 +69,11 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
     try {
       const { getDb } = require('../database');
       const db = getDb();
-      if (db.kind === 'postgres') {
-        await db.withTransaction(async tx => {
-          await lockUserPreferences(tx, user.id);
-          await clearMuted(tx, user.id);
-          const upsert = muteUpsert(tx);
-          for (const code of clean) await upsert.run(user.id, code, 1);
-        });
-      } else {
-        db.transaction(() => {
-          clearMuted(db, user.id);
-          const upsert = muteUpsert(db);
-          for (const code of clean) upsert.run(user.id, code, 1);
-        })();
-      }
+      db.transaction(() => {
+        clearMuted(db, user.id);
+        const upsert = muteUpsert(db);
+        for (const code of clean) upsert.run(user.id, code, 1);
+      })();
       res.json({ ok: true, count: clean.length });
     } catch (err) {
       console.error('[user/channel-prefs PUT]', err);

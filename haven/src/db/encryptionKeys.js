@@ -1,7 +1,6 @@
 'use strict';
 
-// Key reads use the selected connection's awaited interface. SQLite keeps its
-// rowid ordering; PostgreSQL records publication order in an insertion sequence.
+// Key reads use the connection's awaited interface, in rowid (publication) order.
 module.exports = function createEncryptionKeyReads(db) {
   const driver = () => db.async || db;
   return {
@@ -13,7 +12,7 @@ module.exports = function createEncryptionKeyReads(db) {
     },
     async signingKeys(userId) {
       const current = driver();
-      const order = current.kind === 'postgres' ? 'insertion_id' : 'rowid';
+      const order = 'rowid';
       // Current key and history used to be read without yielding on SQLite.
       // One statement retains that snapshot when a rotation happens mid-read.
       const rows = await current.prepare(`
