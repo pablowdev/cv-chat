@@ -236,6 +236,12 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .volver { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--apagado); font-weight: 700; font-size: 14.5px; }
 @media (hover: hover) { .volver:hover { color: #fff; } }
 .volver svg { width: 18px; height: 18px; }
+/* La barra de arriba de un tema: volver (con "Moderar" para los admins y, en el celu, la lupa). En el celu queda fija
+   al bajar (el dueño, 12/12/2026: poder volver desde cualquier respuesta); en la compu ya esta la columna de la izquierda */
+.art-barra { display: flex; align-items: center; margin-bottom: 16px; }
+.art-barra .volver { margin-bottom: 0; }
+.art-barra .mod-pill { margin: 0 0 0 12px; }
+@keyframes art-barra-raya { from { box-shadow: 0 1px 0 transparent; } to { box-shadow: 0 1px 0 var(--borde); } }
 .art-cat { display: flex; justify-content: center; }
 .art-cat .cat { margin: 0; }
 .art-titulo { margin: 14px 0 20px; text-align: center; color: #fff; font-size: 42px; line-height: 1.14; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; }
@@ -792,6 +798,17 @@ mark { background: rgba(240, 178, 50, .26); color: #fff; border-radius: 3px; pad
   .chip-bus svg { width: 17px; height: 17px; }
   .bus-art { display: inline-flex; float: right; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px -6px 0 0; border-radius: 50%; color: var(--texto-2); }
   .bus-art svg { width: 21px; height: 21px; }
+  /* (la barra fija: de borde a borde, con el fondo de la pagina; abajo de la barra de CV, o arriba de todo adentro del chat) */
+  .art-barra { position: sticky; top: var(--cvb-alto, 0px); z-index: 22; margin: -14px -16px 10px; padding: 8px 10px 8px 16px; background: var(--fondo); }
+  html.en-chat .art-barra { top: 0; }
+  .art-barra .bus-art { float: none; margin: 0 0 0 auto; }
+  /* (una respuesta o un titulo al que se va por un enlace queda abajo de la barra fija, no tapado) */
+  .resp, .art-texto h2[id], .art-texto h3[id], .art-texto h4[id] { scroll-margin-top: calc(var(--cvb-alto, 0px) + 64px); }
+  html.en-chat .resp, html.en-chat .art-texto h2[id], html.en-chat .art-texto h3[id], html.en-chat .art-texto h4[id] { scroll-margin-top: 64px; }
+  /* (al bajar, una rayita abajo de la barra) */
+  @supports (animation-timeline: scroll()) {
+    .art-barra { animation: art-barra-raya linear both; animation-timeline: scroll(root block); animation-range: 0 40px; }
+  }
   /* la busqueda en toda la pantalla */
   .con-bus-cel body { overflow: hidden; }
   .bus-cel { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--fondo); }

@@ -1027,19 +1027,23 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   const fijos = fijadosDe(db, ids);
   const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras, portadas, fijos })).join('\n');
   const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
-  const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === 'nuevos' ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
+  // (el orden sin ?orden= en la direccion: los activos en el feed y en las categorias, los nuevos en la pagina de una persona
+  // y en Siguiendo; el mismo de ordenDe)
+  const porDefecto = autor || siguiendo ? 'nuevos' : 'activos';
+  const pestana = (o, txt) => `<a class="${orden === o ? 'activa' : ''}" href="${esc(dir)}${o === porDefecto ? '' : `?orden=${o}`}"${orden === o ? ' aria-current="page"' : ''}>${txt}</a>`;
   const nombreAutor = autor ? (autor.display_name || autor.username) : '';
   const seguidores = autor ? seguidoresDe(db, autor.id) : 0;
   const cabecera = foroActual
     ? `<header class="feed-cab"><h1><span class="dot" style="--c:${foroActual.color}"></span>${esc(foroActual.nombre)}</h1>${foroActual.descripcion ? `<p>${esc(foroActual.descripcion)}</p>` : ''}</header>`
     : autor ? perfilHtml(db, s, autor, nombreAutor, total, seguidores)
-      : siguiendo ? '<header class="feed-cab"><h1>Siguiendo</h1><p>Lo que publican las personas que seguís. Cuando publican algo nuevo, te avisamos en la campanita, en el celular y por mail.</p></header>'
+      // (sin titulo ni explicacion a la vista, como el inicio: las pestañas quedan en el mismo lugar; el dueño, 12/12/2026)
+      : siguiendo ? '<h1 class="oculto">Siguiendo</h1>'
         : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
   const vacio = autor ? 'Todavía no publicó nada en el foro.'
     : siguiendo ? (siguiendo.autores.length ? 'Las personas que seguís todavía no publicaron nada.' : 'Todavía no seguís a nadie. Tocá "Seguir" en un tema o en la página de una persona.')
       : 'Todavía no hay temas acá. ¡Escribí el primero!';
   const titulo = foroActual ? foroActual.nombre : autor ? `Publicaciones de ${nombreAutor}` : siguiendo ? 'Siguiendo' : null;
-  const extra = orden !== 'nuevos' ? `orden=${orden}` : '';
+  const extra = orden !== porDefecto ? `orden=${orden}` : '';
   return pagina(s, {
     titulo: titulo ? titulo + (pag > 1 ? ` (página ${pag})` : '') : (pag > 1 ? `Página ${pag}` : null),
     descripcion: foroActual ? (foroActual.descripcion || `Los temas de ${foroActual.nombre} en el foro de Círculo Vicioso.`)
@@ -1062,8 +1066,9 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
     ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
     ${siguiendo
       // (en Siguiendo, las mismas pestañas del inicio: las otras vuelven al foro de todos, en ese orden)
-      ? `<nav class="pestanas" aria-label="Orden"><a href="/">Nuevos</a><a href="/?orden=activos">Activos</a><a href="/?orden=populares">Populares</a><a class="activa" href="/siguiendo" aria-current="page">Siguiendo</a></nav>`
-      : `<nav class="pestanas" aria-label="Orden">${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}${pestana('populares', 'Populares')}${!autor ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>`}
+      ? `<nav class="pestanas" aria-label="Orden"><a href="/">Activos</a><a href="/?orden=nuevos">Nuevos</a><a href="/?orden=populares">Populares</a><a class="activa" href="/siguiendo" aria-current="page">Siguiendo</a></nav>`
+      // (en el feed y en las categorias, primero los activos: arriba lo que tuvo la ultima respuesta; el dueño, 12/12/2026)
+      : `<nav class="pestanas" aria-label="Orden">${autor ? `${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}` : `${pestana('activos', 'Activos')}${pestana('nuevos', 'Nuevos')}`}${pestana('populares', 'Populares')}${!autor ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>`}
     ${!autor && !siguiendo && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
     ${posts || `<p class="vacio">${vacio}</p>`}
     ${paginas(pag, paginasN, dir, extra)}
@@ -1417,7 +1422,7 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     cuerpo: `<div class="lay-tema">
 ${navHtml(foros, f)}
 <main class="art">
-  <a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a>
+  <div class="art-barra"><a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a></div>
   ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img ${fotoAchicada(tapa)} alt="" fetchpriority="high"></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
@@ -1616,7 +1621,9 @@ function router() {
     res.status(estado).type('html').set('Cache-Control', estado === 200 && !req.query.nuevo ? 'public, max-age=60' : 'no-store').send(html);
   };
   const numeroPagina = (req) => { const n = parseInt(String(req.query.pagina || '1'), 10); return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : 1; };
-  const ordenDe = (req) => (['activos', 'populares'].includes(req.query.orden) ? req.query.orden : 'nuevos');
+  // (el feed de todos y el de cada categoria: por defecto los activos, el dueño 12/12/2026; la pagina de una persona y
+  // Siguiendo: por defecto los nuevos)
+  const ordenDe = (req, porDefecto = 'nuevos') => (['nuevos', 'activos', 'populares'].includes(req.query.orden) ? req.query.orden : porDefecto);
   const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(clave, fn));
 
   r.get('/sitemap.xml', (req, res) => {
@@ -1629,7 +1636,7 @@ function router() {
   r.get('/', (req, res) => {
     if (req.query.p) { const d = destinoViejo(db(), req.cvforo, req); if (d) return res.redirect(301, d); }
     try {
-      const orden = ordenDe(req), pag = numeroPagina(req);
+      const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
       const html = fresco(req, `feed:${orden}:${pag}`, () => feedHtml(db(), req.cvforo, { orden, pagina: pag }));
       if (!html) return enviar(req, res, noEsta(req.cvforo), 404);
       enviar(req, res, html);
@@ -1903,7 +1910,7 @@ function router() {
       const base = db();
       const f = forosPublicos(base).find((x) => x.slug === req.params.foro);
       if (!f) return enviar(req, res, noEsta(s), 404);
-      const orden = ordenDe(req), pag = numeroPagina(req);
+      const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
       const html = fresco(req, `foro:${f.id}:${orden}:${pag}`, () => feedHtml(base, s, { foroActual: f, orden, pagina: pag }));
       if (!html) return enviar(req, res, noEsta(s), 404);
       enviar(req, res, html);
