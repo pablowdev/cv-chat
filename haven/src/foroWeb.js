@@ -321,8 +321,12 @@ function tarjetaEnlace(url) {
   const d = ml ? null : previaGuardada(url);
   if (!ml && d && d.kind === 'mercadolibre' && d.title) ml = d;
   if (ml) {
-    return `<a class="enlace-card ml-card" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc"><span class="ml-logo">${BOLSA_ML}</span>`
-      + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span><span class="ml-ver">Ver el producto en Mercado Libre ›</span></span></a>`;
+    // (los de un meli.la, con la foto, por /previa-foto, y el precio: como en el chat, app-link-previews.js)
+    const foto = typeof ml.image === 'string' && /^https:\/\/([a-z0-9-]+\.)*mlstatic\.com\//i.test(ml.image) ? fotoAfuera(ml.image) : null;
+    const precio = typeof ml.price === 'string' ? ml.price.trim().slice(0, 24) : '';
+    return `<a class="enlace-card ml-card${foto ? ' con-foto' : ''}" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc"><span class="ml-logo">${BOLSA_ML}</span>`
+      + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span>${precio ? `<span class="ml-precio">${esc(precio)}</span>` : ''}<span class="ml-ver">Ver el producto en Mercado Libre ›</span></span>`
+      + (foto ? `<span class="ml-foto">${BOLSA_ML}<img src="${esc(foto)}" alt="" loading="lazy" decoding="async"></span>` : '') + '</a>';
   }
   if (!d) return null;
   let sitio = typeof d.siteName === 'string' ? d.siteName : '';

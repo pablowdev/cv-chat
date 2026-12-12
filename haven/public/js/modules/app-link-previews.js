@@ -350,15 +350,28 @@ _fetchLinkPreviewsHaven(containerEl) {
         if (cvMsg && cvMsg.querySelector('.puente-embeds')) return;
 
         // CV Chat: Mercado Libre (tools/puente/previas.js con src/mercadoLibre.js; el dueño, 11/12/2026), como en el foro:
-        // la bolsa amarilla, el nombre del producto que dice el enlace y "Ver el producto en Mercado Libre"
+        // la bolsa amarilla, el nombre del producto que dice el enlace y "Ver el producto en Mercado Libre". Los de un
+        // meli.la traen tambien la foto (por el proxy de fotos; mientras carga, o si no carga, se ve la bolsa) y el precio
         if (data.kind === 'mercadolibre') {
           const ml = document.createElement('div');
-          ml.className = 'link-preview link-preview--ml';
+          const bolsa = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+          const foto = typeof data.image === 'string' && /^https:\/\/([a-z0-9-]+\.)*mlstatic\.com\//i.test(data.image) ? data.image : '';
+          const precio = typeof data.price === 'string' ? data.price.trim().slice(0, 24) : '';
+          ml.className = 'link-preview link-preview--ml' + (foto ? ' lp-ml--foto' : '');
           ml.dataset.url = url;
           ml.innerHTML = `<a class="lp-ml" href="${this._escapeHtml(url)}" target="_blank" rel="noopener noreferrer nofollow">`
-            + '<span class="lp-ml-logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 11.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5.5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span>'
+            + `<span class="lp-ml-logo">${bolsa}</span>`
             + `<span class="lp-ml-tx"><span class="lp-ml-sitio">Mercado Libre</span><b class="lp-ml-titulo">${this._escapeHtml(data.title || '')}</b>`
-            + '<span class="lp-ml-ver">Ver el producto en Mercado Libre ›</span></span></a>';
+            + (precio ? `<span class="lp-ml-precio">${this._escapeHtml(precio)}</span>` : '')
+            + '<span class="lp-ml-ver">Ver el producto en Mercado Libre ›</span></span>'
+            + (foto ? `<span class="lp-ml-foto">${bolsa}<img ${this._imgSrcAttr(foto)} alt="" loading="lazy" decoding="async"></span>` : '')
+            + '</a>';
+          // (si la foto no carga, se esconde y queda la bolsa; si el proxy la reintenta y carga, vuelve)
+          const img = ml.querySelector('.lp-ml-foto img');
+          if (img) {
+            img.addEventListener('error', () => img.classList.add('lp-ml-rota'));
+            img.addEventListener('load', () => img.classList.remove('lp-ml-rota'));
+          }
           this._applyEmbedSpoiler(ml, link);
           const abajo = this._coupledToBottom;
           msgContent.appendChild(ml);

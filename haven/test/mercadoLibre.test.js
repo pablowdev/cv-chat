@@ -3,7 +3,7 @@
 // CV Chat: las tarjetas de los enlaces de Mercado Libre (src/mercadoLibre.js), sin red: fetch falso
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { tarjeta, esMeliLa, deMeliLa, nombreDeLaPagina } = require('../src/mercadoLibre');
+const { tarjeta, esMeliLa, deMeliLa, nombreDeLaPagina, precioDeLaPagina, fotoDeLaPagina } = require('../src/mercadoLibre');
 
 const PAGINA = (og, tw, extra = '') => `<!doctype html><html><head><title>x</title>
 <meta property="og:title" content="${og}"/>${tw ? `<meta name="twitter:title" content="${tw}"/>` : ''}${extra}
@@ -58,14 +58,37 @@ test('el nombre de la pagina social: solo si muestra un producto (con precio)', 
   assert.ok(largo.length <= 160 && largo.endsWith('…'));
 });
 
-test('meli.la a la pagina social de un producto: su nombre, con el enlace como se pego', async () => {
+const FOTO = 'https://http2.mlstatic.com/D_NQ_NP_781043-MLA99501107520_112025-P.webp';
+test('el precio y la foto de la pagina social', () => {
+  assert.equal(precioDeLaPagina(PAGINA('Afeitadora VGR - $ 43.690', 'Afeitadora VGR')), '$ 43.690');
+  assert.equal(precioDeLaPagina(PAGINA('Kit Pro - R$ 1.234,56', '')), 'R$ 1.234,56');
+  assert.equal(precioDeLaPagina(PAGINA('Mate - U$S 100', '')), 'U$S 100');
+  assert.equal(precioDeLaPagina(PAGINA('TCG Pokémon', 'TCG Pokémon')), null);
+  assert.equal(precioDeLaPagina(PAGINA('Algo - &lt;b 100', '')), null);
+  const conFoto = (u, p = 'og:image') => PAGINA('X - $ 1', 'X', `<meta property="${p}" content="${u}"/>`);
+  assert.equal(fotoDeLaPagina(conFoto(FOTO)), FOTO);
+  assert.equal(fotoDeLaPagina(conFoto(FOTO, 'twitter:image')), FOTO);
+  // solo las fotos de Mercado Libre, por https y sin nada raro
+  for (const u of ['http://http2.mlstatic.com/D_1.webp', 'https://mlstatic.com.otro.test/D_1.webp', 'https://otro.test/D_1.webp',
+    'https://http2.mlstatic.com:8443/D_1.webp', 'https://http2.mlstatic.com/D_1.webp?x=1', 'https://http2.mlstatic.com/D_1.svg',
+    'https://u:p@http2.mlstatic.com/D_1.webp', 'javascript:alert(1)', '']) {
+    assert.equal(fotoDeLaPagina(conFoto(u)), null, u);
+  }
+  // (una direccion con /../ queda, ya resuelta, en las fotos de Mercado Libre)
+  assert.equal(fotoDeLaPagina(conFoto('https://http2.mlstatic.com/a/../D_1.webp')), 'https://http2.mlstatic.com/D_1.webp');
+  assert.equal(fotoDeLaPagina(PAGINA('X - $ 1', 'X')), null);
+});
+
+test('meli.la a la pagina social de un producto: su nombre, precio y foto, con el enlace como se pego', async () => {
   const social = 'https://www.mercadolibre.com.ar/social/chococuyano?matt_word=chococuyano&matt_tool=1&forceInApp=true&ref=abc';
   await conFetch({
     'https://meli.la/1hunncE': { status: 301, headers: { location: social } },
-    [social]: { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: PAGINA('Afeitadora VGR - $ 43.690', 'Afeitadora VGR') },
+    [social]: { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: PAGINA('Afeitadora VGR - $ 43.690', 'Afeitadora VGR', `<meta property="og:image" content="${FOTO}"/>`) },
   }, async (pedidos) => {
-    const d = await deMeliLa('https://meli.la/1hunncE');
-    assert.deepEqual(d, { kind: 'mercadolibre', title: 'Afeitadora VGR', description: null, image: null, siteName: 'Mercado Libre', accentColor: '#ffe600', url: 'https://meli.la/1hunncE' });
+    const antes = Date.now();
+    const { fetchedAt, ...d } = await deMeliLa('https://meli.la/1hunncE');
+    assert.deepEqual(d, { kind: 'mercadolibre', title: 'Afeitadora VGR', price: '$ 43.690', description: null, image: FOTO, siteName: 'Mercado Libre', accentColor: '#ffe600', url: 'https://meli.la/1hunncE' });
+    assert.ok(fetchedAt >= antes && fetchedAt <= Date.now());
     assert.deepEqual(pedidos.map((p) => p.redirect), ['manual', 'manual']);
   });
 });
@@ -76,6 +99,9 @@ test('meli.la directo a un producto: el nombre de la direccion, sin pedirla', as
     const d = await deMeliLa('https://meli.la/2AbCdEf');
     assert.equal(d.title, 'Termo Stanley Clasico 1 Litro');
     assert.equal(d.url, 'https://meli.la/2AbCdEf');
+    assert.equal(d.price, undefined);
+    assert.equal(d.image, null);
+    assert.equal(typeof d.fetchedAt, 'number');
     assert.equal(pedidos.length, 1);
   });
 });

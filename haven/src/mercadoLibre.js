@@ -50,7 +50,7 @@ function tarjeta(url) {
 // ── meli.la, el acortador de Mercado Libre (lo que comparte su app; el dueño, 11/12/2026) ──
 // El enlace no dice el producto. meli.la contesta con una redireccion a la pagina "social" del que lo compartio
 // (/social/<nombre>?...&ref=...), que si se deja leer y lo nombra en sus etiquetas: twitter:title, y og:title con el
-// precio al final. O a la direccion del producto: el nombre sale de ahi (tarjeta), sin pedirla. Una lista o un perfil
+// precio al final, y la foto en og:image. O a la direccion del producto: el nombre sale de ahi (tarjeta), sin pedirla. Una lista o un perfil
 // no es un producto: null, y la vista previa sigue como la de cualquier pagina. Lo usa src/routes/link-preview.js (con
 // su limite y su regla de dominios); lo que contesta queda guardado (tools/puente/previas.js): una vez por enlace.
 const MELI_LA = /^\/[A-Za-z0-9]{4,16}\/?$/;
@@ -83,6 +83,22 @@ function nombreDeLaPagina(html) {
   const nombre = (tw && tw.length < og.length && og.startsWith(tw) ? tw : og.replace(PRECIO, '')).trim();
   if (nombre.length < 2) return null;
   return nombre.length > 160 ? nombre.slice(0, 157).replace(/\s+\S*$/, '') + '…' : nombre;
+}
+// El precio que muestra (el final del og:title: "$ 43.690"), o null
+function precioDeLaPagina(html) {
+  const m = PRECIO.exec(etiqueta(html, 'og:title'));
+  const p = m ? m[0].replace(/^\s+[-–]\s+/, '').replace(/\s+/g, ' ').trim() : '';
+  return /^[^\s\d<>"'&]{1,4} ?\d[\d.,]{0,14}$/.test(p) ? p : null;
+}
+// La foto del producto (og:image), solo si es una de las fotos de Mercado Libre (https://http2.mlstatic.com/...), o
+// null. El chat y el foro la muestran por el proxy de fotos (src/mediaProxy.js): nadie la pide a Mercado Libre desde
+// su navegador
+const FOTO_ML = /^\/[\w\-./]{1,300}\.(?:webp|jpe?g|png)$/i;
+function fotoDeLaPagina(html) {
+  let u;
+  try { u = new URL(etiqueta(html, 'og:image') || etiqueta(html, 'twitter:image')); } catch { return null; }
+  if (u.protocol !== 'https:' || u.port || u.username || u.password || u.search || u.hash) return null;
+  return /(^|\.)mlstatic\.com$/i.test(u.hostname) && FOTO_ML.test(u.pathname) && !u.pathname.includes('..') ? u.href : null;
 }
 
 // El principio de la pagina: hasta </head> (ahi estan las etiquetas) o max bytes
@@ -122,11 +138,14 @@ async function resolverMeliLa(corto, ua, ms) {
     if (r2.body) r2.body.cancel().catch(() => {});
     return null;
   }
-  const nombre = nombreDeLaPagina(await principio(r2, 256 * 1024));
-  return nombre ? { kind: 'mercadolibre', title: nombre, description: null, image: null, siteName: 'Mercado Libre', accentColor: '#ffe600', url: destino.href } : null;
+  const html = await principio(r2, 256 * 1024);
+  const nombre = nombreDeLaPagina(html);
+  if (!nombre) return null;
+  return { kind: 'mercadolibre', title: nombre, price: precioDeLaPagina(html), description: null, image: fotoDeLaPagina(html), siteName: 'Mercado Libre', accentColor: '#ffe600', url: destino.href };
 }
-// La tarjeta de un meli.la (la misma de los productos, con url: el enlace como se pego), o null. Nunca falla; si el
-// mismo enlace ya se esta buscando (el que escribe lo pide antes de mandarlo), espera a ese
+// La tarjeta de un meli.la (la misma de los productos, con url: el enlace como se pego, la foto y el precio si los
+// muestra, y fetchedAt: cuando se miro), o null. Nunca falla; si el mismo enlace ya se esta buscando (el que escribe lo
+// pide antes de mandarlo), espera a ese. tools/puente/previas.js vuelve a mirar el precio una vez por dia
 const enCurso = new Map();
 function deMeliLa(url, { ua = UA, ms = 6000 } = {}) {
   if (!esMeliLa(url)) return Promise.resolve(null);
@@ -137,7 +156,7 @@ function deMeliLa(url, { ua = UA, ms = 6000 } = {}) {
     enCurso.set(corto, p);
     p.finally(() => enCurso.delete(corto));
   }
-  return enCurso.get(corto).then((d) => (d ? { ...d, url: u.href } : null));
+  return enCurso.get(corto).then((d) => (d ? { ...d, url: u.href, fetchedAt: Date.now() } : null));
 }
 
-module.exports = { tarjeta, nombreDe, esMeliLa, deMeliLa, nombreDeLaPagina };
+module.exports = { tarjeta, nombreDe, esMeliLa, deMeliLa, nombreDeLaPagina, precioDeLaPagina, fotoDeLaPagina };

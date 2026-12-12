@@ -583,6 +583,13 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .ml-titulo { color: #f2f3f5; font-size: 15px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ml-ver { color: #3483fa; font-size: 13px; font-weight: 600; }
 @media (hover: hover) { .enlace-card.ml-card:hover .ml-ver { text-decoration: underline; } }
+/* los de un meli.la: el precio y la foto en el lugar de la bolsa (debajo, la bolsa: se ve mientras carga o si no carga) */
+.ml-precio { color: #f2f3f5; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.enlace-card.ml-card.con-foto .ml-logo { display: none; }
+.ml-foto { position: relative; order: -1; flex: none; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: #ffe600; color: #2d3277; }
+.ml-foto svg { width: 24px; height: 24px; }
+.ml-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ml-foto img.rota { visibility: hidden; }
 /* Mientras se escribe: como va a quedar (sin abrirse al tocarla) */
 .comp-vistas { margin-top: 8px; }
 .comp-vistas[hidden] { display: none; }

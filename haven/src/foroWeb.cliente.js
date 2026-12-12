@@ -5,6 +5,11 @@
 // Tambien: el menu de compartir, los fijados (ocultarlos, ver los otros) y el cuadro de publicar en el celu (el +).
 (function () {
   'use strict';
+  // Mercado Libre (foroWeb.js tarjetaEnlace): si la foto de un meli.la no carga, se esconde y queda la bolsa de abajo
+  // (si no, Chrome dibuja encima el icono de foto rota). Para todas las paginas, con o sin sesion
+  const fotoRota = (i) => { if (i && i.tagName === 'IMG' && i.closest && i.closest('.ml-foto')) i.classList.add('rota'); };
+  document.addEventListener('error', (e) => fotoRota(e.target), true);
+  document.querySelectorAll('.ml-foto img').forEach((i) => { if (i.complete && !i.naturalWidth) fotoRota(i); });
   let C = {};
   try { C = JSON.parse(document.body.getAttribute('data-foro') || '{}'); } catch { C = {}; }
   if (!C.chat) return;

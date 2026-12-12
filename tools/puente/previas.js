@@ -5,8 +5,8 @@
 //
 //  - Lo que contesta /api/link-preview se guarda en la base (puente_previas): 3 dias las tarjetas,
 //    6 horas cuando no hay nada para mostrar, 1 hora las del foro (cambian con las respuestas), un
-//    año las de Mercado Libre de los meli.la (el nombre no cambia y el foro las lee de aca).
-//    Se contesta desde ahi sin preguntarle a Haven.
+//    año las de Mercado Libre de los meli.la (el nombre no cambia y el foro las lee de aca; el precio se
+//    vuelve a mirar una vez por dia: refrescar). Se contesta desde ahi sin preguntarle a Haven.
 //  - Los mensajes que llegan (al abrir un canal o un hilo, y los nuevos) traen las tarjetas que ya
 //    estan guardadas (puentePrevias): web/aviso.js las pone en la memoria de Haven antes de que
 //    dibuje el mensaje, asi salen junto con el.
@@ -26,6 +26,7 @@ const buscando = new Set();
 
 function setup(ctx) {
   ({ db, warn } = ctx);
+  if (ctx.mercadoLibre) ml = ctx.mercadoLibre; // (las pruebas: el del repo)
   db.exec('CREATE TABLE IF NOT EXISTS puente_previas (url TEXT PRIMARY KEY, datos TEXT NOT NULL, vence INTEGER NOT NULL)');
   qGet = db.prepare('SELECT datos, vence FROM puente_previas WHERE url = ?');
   qSet = db.prepare('INSERT OR REPLACE INTO puente_previas (url, datos, vence) VALUES (?, ?, ?)');
@@ -47,10 +48,10 @@ const vacia = (d) => !d || (!d.title && !d.description && !d.text);
 const permitida = (url) => { try { return require('/app/src/automod').previewAllowed(url); } catch { return true; } };
 // Los productos de Mercado Libre: con el nombre que dice el mismo enlace (/app/src/mercadoLibre.js; el dueño, 11/12/2026).
 // Su pagina no se deja leer desde el servidor (lo de antes, "Mercado Libre" a secas, queda tapado) y asi nunca se le pide
-let mercadoLibre = null;
-try { mercadoLibre = require('/app/src/mercadoLibre').tarjeta; } catch { /* una imagen sin ese archivo: como antes */ }
+let ml = null;
+try { ml = require('/app/src/mercadoLibre'); } catch { /* una imagen sin ese archivo: como antes */ }
 function guardada(url) {
-  if (mercadoLibre) { try { const d = mercadoLibre(url); if (d) return d; } catch { /* sigue como siempre */ } }
+  if (ml && ml.tarjeta) { try { const d = ml.tarjeta(url); if (d) return d; } catch { /* sigue como siempre */ } }
   if (!qGet) return null;
   try {
     const r = qGet.get(url);
@@ -65,12 +66,25 @@ function guardar(url, d) {
   try { qSet.run(url, JSON.stringify(d), Date.now() + ttl); } catch (err) { warn('previas:', err.message); }
 }
 
+// El precio de un producto de un meli.la cambia: una vez por dia se vuelve a mirar (fetchedAt, mercadoLibre.deMeliLa),
+// despues de contestar con la guardada (la nueva queda para la proxima). Si no se puede, queda la de antes y se prueba
+// al otro dia. Las guardadas antes de la foto y el precio (sin fetchedAt) se completan la primera vez que se ven
+const refrescando = new Set();
+function refrescar(url, d) {
+  if (!ml || typeof ml.deMeliLa !== 'function' || !d || d.kind !== 'mercadolibre' || !ml.esMeliLa(url)) return;
+  if ((d.fetchedAt && !d.price) || d.fetchedAt > Date.now() - DIA || refrescando.has(url) || refrescando.size >= 3) return;
+  refrescando.add(url);
+  ml.deMeliLa(url).then((n) => guardar(url, { ...(n || d), fetchedAt: Date.now() }))
+    .catch((err) => warn('previas: meli.la:', err.message)).finally(() => refrescando.delete(url));
+}
+
 // /api/link-preview?url=... (haven/src/routes/link-preview.js, por vincular.js, vistaPrevia): si esta guardada (y
 // vigente), se contesta desde aca y true. Si no, false, y sigue como siempre
 function servir(res, url, user) {
   if (!url || !user) return false;
   const d = guardada(url);
   if (d && permitida(url)) {
+    refrescar(url, d);
     const body = Buffer.from(JSON.stringify(d));
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
     res.end(body);
@@ -102,7 +116,7 @@ function previasDe(mensajes) {
     for (const u of enlaces(m.content)) {
       if (u in out) continue;
       const d = guardada(u);
-      if (d && permitida(u)) { out[u] = d; if (++n >= 120) return out; }
+      if (d && permitida(u)) { out[u] = d; refrescar(u, d); if (++n >= 120) return out; }
     }
   }
   return n ? out : null;

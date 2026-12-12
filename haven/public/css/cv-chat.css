@@ -3048,6 +3048,14 @@ html body .link-preview--ml .lp-ml-tx { min-width: 0; display: flex; flex-direct
 html body .link-preview--ml .lp-ml-sitio { font-size: 0.75rem; font-weight: 600; color: var(--cv-texto-b5bac1); }
 html body .link-preview--ml .lp-ml-titulo { font-size: 0.9375rem; font-weight: 700; line-height: 1.3; color: var(--cv-texto-f2f3f5); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 html body .link-preview--ml .lp-ml-ver { font-size: 0.8125rem; font-weight: 600; color: #3483fa; }
+/* Los de un meli.la: el precio y la foto en el lugar de la bolsa (debajo de la foto, la bolsa: se ve mientras carga o si
+   no carga) */
+html body .link-preview--ml .lp-ml-precio { font-size: 1.125rem; font-weight: 600; line-height: 1.3; color: var(--cv-texto-f2f3f5); }
+html body .link-preview--ml.lp-ml--foto .lp-ml-logo { display: none; }
+html body .link-preview--ml .lp-ml-foto { position: relative; order: -1; flex: none; display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border-radius: 0.625rem; overflow: hidden; background: #ffe600; color: #2d3277; }
+html body .link-preview--ml .lp-ml-foto svg { width: 1.5rem; height: 1.5rem; }
+html body .link-preview--ml .lp-ml-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html body .link-preview--ml .lp-ml-foto img.lp-ml-rota { visibility: hidden; }
 @media (hover: hover) { html body .link-preview--ml .lp-ml:hover .lp-ml-ver { text-decoration: underline; } }
 html body .message-content .link-preview--rich .lp-media,
 html body .message-content .link-preview--rich .lp-video,
