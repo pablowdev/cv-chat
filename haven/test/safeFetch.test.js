@@ -118,3 +118,13 @@ test('redirect chains are capped', async () => {
     await assert.rejects(safeGet(`http://a.test:${port}/`, { resolve, maxRedirects: 3 }), /Too many redirects/);
   } finally { server.close(); }
 });
+
+// CV Chat (11/12/2026): a page the server cannot even dial (an unreachable network fails while the socket is being
+// created) gave the members an uncaught exception and the admins an alert, instead of a failed preview. Here the
+// checked address cannot be dialed at all (an IPv6 address given as IPv4), which fails the same way on any machine.
+test('a connection that fails at once is the request\'s error, never an uncaught one', async () => {
+  const resolve = async (url) => ({ url: new URL(url), address: '::1', family: 4 });
+  for (const url of ['http://sin-red.invalid/', 'https://sin-red.invalid/']) {
+    await assert.rejects(safeGet(url, { resolve, timeoutMs: 3000 }), (err) => err && err.code === 'EINVAL', url);
+  }
+});

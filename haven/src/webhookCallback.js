@@ -213,10 +213,14 @@ async function checkProxiedDestination(url, hostname, literalFamily, proxy, look
   return { url, proxy, address: selected.address, family, pinned: true };
 }
 
+// It answers on a later turn of the event loop, never inside the call, the way
+// dns.lookup does: net dials as soon as the lookup answers, and a dial that
+// fails at once (an unreachable network) is reported before http has put its
+// error handler on the socket, which made it an uncaught exception.
 function createPinnedLookup(address, family) {
   return (_hostname, options, callback) => {
-    if (options?.all) callback(null, [{ address, family }]);
-    else callback(null, address, family);
+    if (options?.all) setImmediate(callback, null, [{ address, family }]);
+    else setImmediate(callback, null, address, family);
   };
 }
 

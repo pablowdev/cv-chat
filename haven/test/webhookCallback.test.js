@@ -66,17 +66,21 @@ test('DNS resolution is rejected when any answer points to a blocked network', a
   );
 });
 
-test('pinned lookup always returns the address that passed validation', () => {
+test('pinned lookup always returns the address that passed validation', async () => {
   const lookup = createPinnedLookup('93.184.216.34', 4);
-  lookup('changed.example', {}, (error, address, family) => {
-    assert.ifError(error);
-    assert.equal(address, '93.184.216.34');
-    assert.equal(family, 4);
+  const ask = (options) => new Promise((resolve) => {
+    let sameTick = true;
+    lookup('changed.example', options, (...answer) => resolve({ answer, sameTick }));
+    sameTick = false;
   });
-  lookup('changed.example', { all: true }, (error, addresses) => {
-    assert.ifError(error);
-    assert.deepEqual(addresses, [{ address: '93.184.216.34', family: 4 }]);
-  });
+  const one = await ask({});
+  assert.deepEqual(one.answer, [null, '93.184.216.34', 4]);
+  const all = await ask({ all: true });
+  assert.deepEqual(all.answer, [null, [{ address: '93.184.216.34', family: 4 }]]);
+  // Like dns.lookup, never inside the call: http puts its error handler on the
+  // socket only after the dial has started (CV Chat, 11/12/2026)
+  assert.equal(one.sameTick, false);
+  assert.equal(all.sameTick, false);
 });
 
 test('HTTP delivery uses the validated address without a second DNS lookup', async () => {
