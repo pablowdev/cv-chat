@@ -46,7 +46,7 @@ import ChannelMergeMethods from './modules/app-channel-merge.js?v=4.29.60';
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cvaf3561';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
-import MessageMethods  from './modules/app-messages.js?v=4.29.95-cvccbdc3';
+import MessageMethods  from './modules/app-messages.js?v=4.29.95-cvf1fd32';
 import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.119316266.44298397.119315063.233920990.2212.97421006';
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
@@ -231,25 +231,12 @@ class HavenApp {
       { cmd: 'disapprove', args: t('commands.args.optional_text'),   desc: t('commands.description.disapprove') },
       { cmd: 'me',         args: t('commands.args.action'),          desc: t('commands.description.me') },
       { cmd: 'spoiler',    args: t('commands.args.text'),            desc: t('commands.description.spoiler') },
-      { cmd: 'tts',        args: t('commands.args.text'),            desc: t('commands.description.tts') },
-      { cmd: 'tts:stop',   args: '',                                 desc: t('commands.description.tts_stop') },
-      { cmd: 'break',      args: t('commands.args.message'),         desc: t('commands.description.break') },
-      { cmd: 'bbs',        args: '',                                 desc: t('commands.description.bbs') },
-      { cmd: 'brb',        args: '',                                 desc: t('commands.description.brb') },
-      { cmd: 'afk',        args: '',                                 desc: t('commands.description.afk') },
-      { cmd: 'boobs',      args: '',         desc: '( . Y . )' },
-      { cmd: 'butt',       args: '',         desc: '( . )( . )' },
-      { cmd: 'nick',       args: t('commands.args.name'),              desc: t('commands.description.nick') },
-      { cmd: 'clear',      args: '',                                   desc: t('commands.description.clear') },
       { cmd: 'flip',       args: '',                                   desc: t('commands.description.flip') },
       { cmd: 'roll',       args: '[NdN]',                              desc: t('commands.description.roll') },
       { cmd: 'hug',        args: '<@user>',                            desc: t('commands.description.hug') },
       { cmd: 'wave',       args: t('commands.args.optional_text'),     desc: t('commands.description.wave') },
-      { cmd: 'play',       args: t('commands.args.name_or_url'),       desc: t('commands.description.play') },
       { cmd: 'gif',        args: t('commands.args.query'),             desc: t('commands.description.gif') },
       { cmd: 'poll',       args: t('commands.args.optional_question'), desc: t('commands.description.poll') },
-      { cmd: 'schedule',   args: t('commands.args.optional_text'),     desc: t('commands.description.schedule') },
-      { cmd: 'time',       args: t('commands.args.time'),              desc: t('commands.description.time') },
     ];
 
     // Load bot-registered slash commands for autocomplete

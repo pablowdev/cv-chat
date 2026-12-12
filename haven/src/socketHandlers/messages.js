@@ -1363,19 +1363,8 @@ module.exports = function register(socket, ctx) {
       slowModeTracker.set(slowKey, now);
     }
 
-    // ── /break prefix (#5393) ─────────────────────────────
-    // User-controlled override: prefixing a message with "/break " (or
-    // "/break\n") forces the renderer to start a new visual message group
-    // instead of compacting under the previous message. Strip the prefix
-    // before any further processing so it never reaches storage or echo.
-    let breakChain = 0;
-    {
-      const breakMatch = content.match(/^\s*\/break(?:\s+|\n)([\s\S]+)$/);
-      if (breakMatch) {
-        content = breakMatch[1];
-        breakChain = 1;
-      }
-    }
+    // (el corte de grupo: lo marcan los mensajes de personas y webhooks; el comando /break se saco el 12/12/2026)
+    const breakChain = 0;
 
     // Self-destructing messages (src/selfDestruct.js). Channels only: DMs
     // have burn-after-read instead.

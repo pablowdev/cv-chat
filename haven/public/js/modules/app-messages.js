@@ -117,55 +117,10 @@ async _sendMessageHaven() {
 
   // Client-side slash commands (not sent to server)
   if (content.startsWith('/')) {
-    // /tts:stop: cancel all speech synthesis immediately
-    if (content.trim().toLowerCase() === '/tts:stop') {
-      this.notifications?.stopTTS();
-      this._showToast(t('toasts.tts_stopped'), 'info');
-      input.value = ''; this._draftSent?.();
-      input.style.height = 'auto';
-      this._hideMentionDropdown();
-      this._hideSlashDropdown();
-      return;
-    }
     const parts = content.match(/^\/(\w+)(?:\s+(.*))?$/);
     if (parts) {
       const cmd = parts[1].toLowerCase();
       const arg = (parts[2] || '').trim();
-      if (cmd === 'clear') {
-        document.getElementById('messages').innerHTML = '';
-        input.value = ''; this._draftSent?.();
-        input.style.height = 'auto';
-        this._hideMentionDropdown();
-        this._hideSlashDropdown();
-        return;
-      }
-      if (cmd === 'nick' && arg) {
-        this.socket.emit('rename-user', { username: arg });
-        input.value = ''; this._draftSent?.();
-        input.style.height = 'auto';
-        this._hideMentionDropdown();
-        this._hideSlashDropdown();
-        return;
-      }
-      if (cmd === 'play') {
-        if (!arg) { this._showToast(t('commands.play_usage'), 'error'); }
-        else if (!this.voice || !this.voice.inVoice) { this._showToast(t('toasts.join_voice_first'), 'error'); }
-        else if (this._getMusicEmbed(arg)) {
-          // Direct URL: share immediately
-          this.socket.emit('music-share', { code: this.voice.currentChannel, url: arg });
-        } else {
-          // Not a URL: treat as a search query
-          this._musicSearchQuery = arg;
-          this._musicSearchOffset = 0;
-          this.socket.emit('music-search', { query: arg, offset: 0 });
-          this._showToast(t('toasts.searching'), 'info');
-        }
-        input.value = ''; this._draftSent?.();
-        input.style.height = 'auto';
-        this._hideMentionDropdown();
-        this._hideSlashDropdown();
-        return;
-      }
       if (cmd === 'gif') {
         if (!arg) { this._showToast(t('commands.gif_usage'), 'error'); }
         else { this._showGifSlashResults(arg); }
@@ -173,43 +128,6 @@ async _sendMessageHaven() {
         input.style.height = 'auto';
         this._hideMentionDropdown();
         this._hideSlashDropdown();
-        return;
-      }
-      if (cmd === 'time') {
-        // No argument opens the picker modal; the toast is kept for input
-        // that was typed but could not be parsed.
-        if (!arg) {
-          input.value = ''; this._draftSent?.();
-          input.style.height = 'auto';
-          this._hideMentionDropdown();
-          this._hideSlashDropdown();
-          this._openTimeModal();
-          return;
-        }
-        const token = this._buildTimeToken(arg);
-        if (!token) {
-          this._showToast(t('commands.time_usage'), 'error');
-        } else {
-          // Put the token in the box instead of posting it. The usual
-          // message is "let's meet at <time>", so people need to type
-          // around it, and they get to see what it resolved to first.
-          input.value = token;
-          input.style.height = 'auto';
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          input.focus();
-          try { input.setSelectionRange(token.length, token.length); } catch { /* not a text input */ }
-        }
-        this._hideMentionDropdown();
-        this._hideSlashDropdown();
-        return;
-      }
-      if (cmd === 'schedule') {
-        // Send later (#5638): the text after the command is the message.
-        input.value = ''; this._draftSent?.();
-        input.style.height = 'auto';
-        this._hideMentionDropdown();
-        this._hideSlashDropdown();
-        this._openScheduleModal?.(arg);
         return;
       }
       if (cmd === 'poll') {

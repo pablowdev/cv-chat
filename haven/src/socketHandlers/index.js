@@ -2755,19 +2755,8 @@ function setupSocketHandlers(io, db, opts = {}) {
         unflip:    () => ({ content: `${arg ? arg + ' ' : ''}┬─┬ ノ( ゜-゜ノ)` }),
         lenny:     () => ({ content: `${arg ? arg + ' ' : ''}( ͡° ͜ʖ ͡°)` }),
         disapprove:() => ({ content: `${arg ? arg + ' ' : ''}ಠ_ಠ` }),
-        bbs:       () => ({ content: `🕐 ${username} will be back soon` }),
-        boobs:     () => ({ content: `( . Y . )` }),
-        butt:      () => ({ content: `( . )( . )` }),
-        brb:       () => ({ content: `⏳ ${username} will be right back` }),
-        afk:       () => ({ content: `💤 ${username} is away from keyboard` }),
         me:        () => arg ? ({ content: `_${username} ${arg}_` }) : null,
         spoiler:   () => arg ? ({ content: `||${arg}||` }) : null,
-        tts:       () => {
-          if (!arg) return null;
-          if (!userHasPermission(socket.user.id, 'use_tts')) return { content: '_You do not have permission to use TTS._' };
-          const ttsContent = arg.length > 500 ? arg.slice(0, 500) + '…' : arg;
-          return { content: ttsContent, tts: true };
-        },
         flip:      () => ({ content: `🪙 ${username} flipped a coin: **${Math.random() < 0.5 ? 'Heads' : 'Tails'}**!` }),
         roll:      () => {
           const m = (arg || '1d6').match(/^(\d{1,2})?d(\d{1,4})$/i);
