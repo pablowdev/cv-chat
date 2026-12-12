@@ -119,7 +119,7 @@ module.exports = function register(socket, ctx) {
       'max_tags_per_attachment', 'max_tag_len', // (#tagging phase 4) upload-tag limits
       'blocked_upload_extensions', // (#5833) file types members cannot upload
       'automod_ai_enabled', // experimental AutoMod Quarantine AI link checks
-      'max_sound_kb', 'max_avatar_mb', 'max_banner_mb', 'max_emoji_kb', 'max_sticker_kb', 'setup_wizard_complete', 'update_banner_admin_only', 'update_channel_early', 'hide_disabled_channel_badges',
+      'max_sound_kb', 'max_avatar_mb', 'max_banner_mb', 'max_emoji_kb', 'max_sticker_kb', 'setup_wizard_complete', 'hide_disabled_channel_badges',
       'category_layout', 'category_short_names', // (#5756) category tabs and short names
       'media_group_layout', // (#5799) pictures sent together: 'grid' or 'stacked'
       'allow_self_purge', // (#5686) members may delete every message they wrote
@@ -306,8 +306,6 @@ module.exports = function register(socket, ctx) {
     if (key === 'server_title') { if (value.length > 40) return; }
     if (key === 'server_icon') { if (value && !isValidUploadPath(value)) return; }
     if (key === 'setup_wizard_complete' && !['true', 'false'].includes(value)) return;
-    if (key === 'update_banner_admin_only' && !['true', 'false'].includes(value)) return;
-    if (key === 'update_channel_early' && !['true', 'false'].includes(value)) return;
     if (key === 'allow_self_purge' && !['true', 'false'].includes(value)) return;
     if (key === 'hide_disabled_channel_badges' && !['true', 'false'].includes(value)) return;
     if (key === 'category_layout' && !['list', 'tabs'].includes(value)) return;

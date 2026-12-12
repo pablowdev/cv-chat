@@ -44,8 +44,7 @@ test('admin settings are searched one section at a time', () => {
   const r = search('role');
   assert.equal(hidden(r.unit('section-roles')), false);
   assert.equal(hidden(r.navItem('section-roles')), false);
-  assert.equal(hidden(r.unit('section-update')), true);
-  assert.equal(hidden(r.navItem('section-update')), true);
+  assert.equal(hidden(r.unit('section-branding')), true);
   assert.equal(hidden(r.navItem('section-branding')), true);
   assert.equal(hidden(r.unit('admin-mod-panel')), false);
 });

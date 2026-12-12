@@ -733,7 +733,6 @@ _syncSettingsNav() {
   // Key value: A list of roles that can access the section, or a dictionary
   // of roles listing the sub-sections they can access. ('*' for all subsection access)
   const settingsSectionsAccess = {
-    'section-update':       [],
     'section-branding':     ['manage_server'],
     'section-channel-types': ['manage_server'],
     'section-presence':     [],
