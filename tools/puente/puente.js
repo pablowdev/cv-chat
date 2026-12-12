@@ -53,7 +53,9 @@ const API = 'https://discord.com/api/v10';
 // miembros (falta "Server Members Intent"), el puente sigue sin ellos.
 const MEMBERS_INTENT = 1 << 1;
 let intents = (1 << 0) | MEMBERS_INTENT | (1 << 2) | (1 << 9) | (1 << 10) | (1 << 11) | (1 << 15); // + GUILD_MESSAGE_REACTIONS, GUILD_MESSAGE_TYPING
-const WEBHOOK_NAME = 'Haven (puente)';
+const WEBHOOK_NAME = 'CV Chat (puente)';
+// (el nombre que tenian hasta el 12/12/2026: si queda alguno con ese nombre, se reconoce igual y no se crea otro)
+const WEBHOOK_NAME_VIEJO = 'Haven (puente)';
 const THREAD_TYPES = new Set([10, 11, 12]);
 
 const log = (...a) => console.log('[puente]', ...a);
@@ -249,7 +251,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(method, endpoint, body, attempt = 0) {
   if (sinDiscord) return { __error: 'sin Discord' };
   // body.__reason: el motivo para el registro de auditoria de Discord
-  const headers = { Authorization: `Bot ${token}`, 'User-Agent': 'HavenPuente (local, 1.0)' };
+  const headers = { Authorization: `Bot ${token}`, 'User-Agent': 'DiscordBot (https://circulovicioso.club, 1.0) CVChat' };
   if (body && body.__reason) { headers['X-Audit-Log-Reason'] = encodeURIComponent(body.__reason); const { __reason, ...rest } = body; body = Object.keys(rest).length ? rest : undefined; }
   // El Content-Type de JSON solo si va un cuerpo: sin cuerpo, Discord contesta 400 "invalid JSON" (50109) en algunas
   // rutas, como sacar un baneo (el desbaneo de CV Chat no llegaba a Discord; 4/12/2026)
@@ -283,7 +285,7 @@ async function apiFiles(method, endpoint, payload, files, attempt = 0) {
   files.forEach((f, i) => form.append(`files[${i}]`, new Blob([f.data]), f.name));
   const res = await fetch(API + endpoint, {
     method,
-    headers: { Authorization: `Bot ${token}`, 'User-Agent': 'HavenPuente (local, 1.0)' },
+    headers: { Authorization: `Bot ${token}`, 'User-Agent': 'DiscordBot (https://circulovicioso.club, 1.0) CVChat' },
     body: form,
     signal: AbortSignal.timeout(120000),
   }).catch(err => ({ ok: false, status: 0, err }));
@@ -408,7 +410,7 @@ async function connectGateway(resume = false) {
       setTimeout(beat, Math.random() * p.d.heartbeat_interval);
       heartbeatTimer = setInterval(beat, p.d.heartbeat_interval);
       if (resume && sessionId) ws.send(JSON.stringify({ op: 6, d: { token, session_id: sessionId, seq } }));
-      else ws.send(JSON.stringify({ op: 2, d: { token, intents, properties: { os: 'linux', browser: 'haven-puente', device: 'haven-puente' } } }));
+      else ws.send(JSON.stringify({ op: 2, d: { token, intents, properties: { os: 'linux', browser: 'cv-chat', device: 'cv-chat' } } }));
     } else if (p.op === 11) acked = true;
     else if (p.op === 1) ws.send(JSON.stringify({ op: 1, d: seq }));
     else if (p.op === 7) { try { ws.close(4000); } catch { /* ya cerrado */ } } // reconnect
@@ -720,7 +722,7 @@ async function ensureWebhook(discordChannelId) {
   if (row) return row;
   let hook = null;
   const existing = await api('GET', `/channels/${discordChannelId}/webhooks`);
-  if (Array.isArray(existing)) hook = existing.find(w => w.name === WEBHOOK_NAME && w.token && w.user && w.user.id === botUserId);
+  if (Array.isArray(existing)) hook = existing.find(w => (w.name === WEBHOOK_NAME || w.name === WEBHOOK_NAME_VIEJO) && w.token && w.user && w.user.id === botUserId);
   if (!hook) hook = await api('POST', `/channels/${discordChannelId}/webhooks`, { name: WEBHOOK_NAME });
   if (!hook || hook.__error || !hook.token) { warn(`no pude crear el webhook en ${discordChannelId} (¿falta "Gestionar webhooks"?)`); return null; }
   db.prepare('INSERT OR REPLACE INTO puente_webhooks (discord_channel_id, webhook_id, webhook_token) VALUES (?, ?, ?)').run(discordChannelId, hook.id, hook.token);

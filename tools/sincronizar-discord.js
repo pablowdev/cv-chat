@@ -60,7 +60,7 @@ db.pragma('busy_timeout = 60000');
 
 const tokenRow = db.prepare("SELECT value FROM server_settings WHERE key = 'ferry_bot_token'").get();
 if (!tokenRow || !tokenRow.value) { log('No hay token de Ferry configurado en Haven.'); process.exit(1); }
-const headers = { Authorization: `Bot ${tokenRow.value}`, 'User-Agent': 'HavenDiscordSync (local, 1.0)' };
+const headers = { Authorization: `Bot ${tokenRow.value}`, 'User-Agent': 'DiscordBot (https://circulovicioso.club, 1.0) CVChat' };
 
 const adminName = process.env.ADMIN_USERNAME;
 const admin = adminName && db.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(adminName);

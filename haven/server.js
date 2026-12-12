@@ -131,8 +131,9 @@ if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
   process.env.VAPID_PRIVATE_KEY = vapidKeys.privateKey;
   console.log('🔔 Auto-generated VAPID keys for push notifications (saved to .env)');
 }
-// Configure web-push with contact email (admin can override via VAPID_EMAIL in .env)
-const vapidEmail = process.env.VAPID_EMAIL || 'mailto:admin@haven.local';
+// Configure web-push with a contact for the push services (admin can override via VAPID_EMAIL in .env).
+// CV Chat: la direccion del club (los servicios aceptan un mailto: o una direccion https:)
+const vapidEmail = process.env.VAPID_EMAIL || 'https://circulovicioso.club';
 webpush.setVapidDetails(vapidEmail, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 
 const { initDatabaseAsync } = require('./src/database');

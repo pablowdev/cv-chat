@@ -332,6 +332,10 @@ cvTemprano('configuracion', function () {
     group('Ajustes de usuario', misCats());
     const app = window.app;
     if (app && typeof app._hasAnyAdminSettingsAccess === 'function' && app._hasAnyAdminSettingsAccess()) group('Administración', ADMIN);
+    // El codigo de CV Chat es libre (AGPL): al pie, el enlace a su codigo fuente, como pide la licencia (12/12/2026)
+    const libre = el('a', 'pas-libre', 'CV Chat es software libre · Código fuente');
+    libre.href = 'https://github.com/pablowdev/cv-chat'; libre.target = '_blank'; libre.rel = 'noopener noreferrer';
+    nav.appendChild(libre);
     // Encabezado del contenido (en el celular, con la flecha para volver)
     const head = el('div', 'pas-cabeza');
     const back = el('button', 'pas-volver', '‹'); back.type = 'button'; back.setAttribute('aria-label', 'Volver');
@@ -420,6 +424,8 @@ cvTemprano('configuracion', function () {
     #settings-modal .pas-item { display: flex; align-items: center; gap: .625rem; width: 100%; padding: .5rem .625rem; border: 0; border-radius: .375rem; background: transparent; color: #b5bac1; font: inherit; font-size: .9375rem; font-weight: 500; text-align: left; cursor: pointer; }
     #settings-modal .pas-item:hover { background: #232228; color: #dbdee1; }
     #settings-modal .pas-item.activo { background: #2e2d33; color: #fff; }
+    #settings-modal .pas-libre { display: block; margin: 1.5rem .625rem .25rem; color: #6d6f78; font-size: .75rem; line-height: 1.4; text-decoration: none; }
+    #settings-modal .pas-libre:hover { color: #b5bac1; text-decoration: underline; }
     #settings-modal .pas-ico { width: 1.25rem; text-align: center; }
     #settings-modal .pas-nombre { flex: 1 1 auto; }
     #settings-modal .pas-flecha { display: none; color: #80848e; font-size: 1.25rem; }

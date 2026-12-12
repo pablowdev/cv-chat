@@ -56,7 +56,7 @@ if (!tokenRow || !tokenRow.value) {
   console.error('No hay token de Ferry configurado en Haven.');
   process.exit(1);
 }
-const headers = { Authorization: `Bot ${tokenRow.value}`, 'User-Agent': 'HavenThreadFix (local, 1.0)' };
+const headers = { Authorization: `Bot ${tokenRow.value}`, 'User-Agent': 'DiscordBot (https://circulovicioso.club, 1.0) CVChat' };
 
 const channelCache = new Map();
 async function discordChannel(id, retries = 3) {
