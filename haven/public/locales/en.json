@@ -193,7 +193,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Servers",
       "join_channel": "Join a Channel",
       "join_placeholder": "Enter code...",
       "join_btn": "Join",
@@ -219,9 +218,6 @@
       "hours": "hours",
       "channels": "Channels",
       "direct_messages": "Direct Messages",
-      "add_server": "Add Server",
-      "manage_servers": "Manage Servers",
-      "sync_servers": "Sync Server List",
       "this_server": "This Server",
       "templates": {
         "hint": "Start from a template: it ticks the boxes and sets topic, read-only, announcement and slow mode for you",
@@ -453,13 +449,6 @@
     "channel_muted": "Channel muted",
     "channel_unmuted": "Channel unmuted",
     "server_code_copied": "Server code copied!",
-    "server_added": "Added \"{{name}}\"",
-    "server_updated": "Updated \"{{name}}\"",
-    "server_removed_named": "Removed \"{{name}}\"",
-    "server_removed": "Server removed",
-    "server_already_in_list": "Server already in your list",
-    "name_address_required": "Name and address are both required",
-    "address_required": "Enter the server's address",
     "cleanup_triggered": "Cleanup triggered. Check server console for results",
     "2fa_disabled": "Two-factor authentication disabled",
     "plugins_refreshing": "Refreshing plugins & themes…",
@@ -953,8 +942,6 @@
   "header": {
     "select_channel": "Select a channel",
     "mobile_menu": "Menu",
-    "mobile_servers": "Servers",
-    "mobile_add_server": "+ Add Server",
     "channel_code": "Channel code",
     "select_messages_to_move": "Select messages to move",
     "voice_active": "Voice Active",
@@ -3265,20 +3252,6 @@
       "rotate_after_joins": "Rotate After X Joins",
       "rotate_now_btn": "Rotate Now"
     },
-    "add_server": {
-      "title": "Add a Server",
-      "desc": "Connect to a friend's Haven server",
-      "desc_signin": "Enter the address of another Haven server. You sign in there, or make an account, the first time you open it.",
-      "name_placeholder": "Leave blank to use the server's own name",
-      "name_label": "Server Name",
-      "address_label": "Server Address",
-      "icon_label": "Icon URL",
-      "icon_optional": "(optional)",
-      "auto_icon": "Auto-pull icon from server",
-      "add_btn": "Add Server",
-      "address_placeholder": "e.g. https://192.168.1.5:3000",
-      "icon_placeholder": "https://... or leave blank"
-    },
     "edit_profile": {
       "title": "Edit Profile",
       "avatar_title": "Avatar",
@@ -3600,12 +3573,6 @@
       "link_label": "Music Link",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Share with Channel"
-    },
-    "manage_servers": {
-      "title": "Manage Servers",
-      "desc": "Edit or remove your linked servers",
-      "add_btn": "+ Add Server",
-      "edit_title": "Edit Server"
     },
     "sound_manager": {
       "title": "Sound Manager",
@@ -4070,7 +4037,6 @@
     "delete_account": "Are you ABSOLUTELY sure? Your account will be gone forever.",
     "clear_invite_code": "Clear the server invite code? Anyone with the old code won't be able to use it.",
     "rotate_channel_code": "Rotate the channel code now? Current code will become invalid.",
-    "remove_server": "Remove \"{{name}}\" from your server list?",
     "backup_heavy": "This backup includes messages and/or uploaded files. It may take a while and produce a large download. Continue?",
     "backup_restore": "Restore this backup? It will OVERWRITE the current server data and restart the server. This cannot be undone (except via the haven.db.pre-restore copy on the host machine)."
   },
@@ -4195,21 +4161,6 @@
         "recovery_failed": "Recovery failed due to an unexpected error. Check the console for details. Do NOT reset unless you have no encrypted DMs to preserve."
       }
     }
-  },
-  "servers": {
-    "online": "Online",
-    "offline": "Offline",
-    "checking": "Checking...",
-    "no_servers": "No servers added yet",
-    "open_tab": "Open in new tab",
-    "edit": "Edit server",
-    "remove": "Remove",
-    "sync_success": "Server list synced",
-    "sync_up_to_date": "Server list is up to date",
-    "sync_updated": "Server list updated: {{added}} added, {{removed}} removed, {{renamed}} renamed",
-    "sync_failed": "Sync failed",
-    "same_server_as": "Same server as {{name}}",
-    "desktop_not_changed": "Haven Desktop did not make that change"
   },
   "common": {
     "copy": "Copy",
@@ -4603,7 +4554,6 @@
     "mute_server": "Mute server",
     "mute_except_mentions": "Mute except @mentions",
     "unmute_server": "Unmute server",
-    "edit_server": "Edit server",
     "server_muted_all": "Muted",
     "server_muted_mentions": "Muted except @mentions",
     "mute_member": "Mute for me",

@@ -386,9 +386,8 @@ _bindSettings() {
         try {
           const newWrap = await HavenE2E.deriveWrappingKey(np);
           await this.e2e.reWrapKey(this.socket, newWrap);
-          // Re-encrypt server list blob with the new wrapping key
+          // Keep the in-memory wrapping key current
           this._e2eWrappingKey = newWrap;
-          this._pushServerListToServer();
         } catch (err) {
           console.warn('[E2E] Failed to re-wrap key:', err);
         }
@@ -901,15 +900,13 @@ _setupE2EPassphraseSection() {
     this._requireE2E(fn);
   };
 
-  // The backup is locked with wrapKey from now on, and the server list sync
-  // (which shares the key) follows it.
+  // The backup is locked with wrapKey from now on.
   const adopt = async (wrapKey, own) => {
     await this.e2e.reWrapKey(this.socket, wrapKey, { separatePassphrase: own });
     this.user.e2ePassphrase = own;
     try { localStorage.setItem('haven_user', JSON.stringify(this.user)); } catch { /* private mode */ }
     this._e2eWrappingKey = wrapKey;
     try { localStorage.setItem('haven_sync_key', wrapKey); } catch { /* private mode */ }
-    this._pushServerListToServer?.();
     render();
   };
 

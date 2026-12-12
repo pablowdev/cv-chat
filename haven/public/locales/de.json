@@ -180,7 +180,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Server",
       "join_channel": "Einem Kanal beitreten",
       "join_placeholder": "Code eingeben...",
       "join_btn": "Beitreten",
@@ -193,14 +192,11 @@
       "hours": "Stunden",
       "channels": "Kanäle",
       "direct_messages": "Direktnachrichten",
-      "add_server": "Server hinzufügen",
-      "manage_servers": "Server verwalten",
       "this_server": "Dieser Server",
       "add_all_members": "Alle Mitglieder hinzufügen",
       "add_all_hint": "(alle treten automatisch bei)",
       "forum_channel": "Forum",
       "forum_hint": "(jede Nachricht beginnt ein neues Thema)",
-      "sync_servers": "Serverliste synchronisieren",
       "templates": {
         "hint": "Vorlage auswählen: Sie setzt die passenden Optionen wie Thema, Nur-Lesen, Ankündigungen und Zeitlupe.",
         "chat": "Chat",
@@ -367,12 +363,6 @@
     "channel_muted": "Kanal stummgeschaltet",
     "channel_unmuted": "Kanal Stummschaltung aufgehoben",
     "server_code_copied": "Servercode kopiert!",
-    "server_added": "„{{name}}“ hinzugefügt",
-    "server_updated": "„{{name}}“ aktualisiert",
-    "server_removed_named": "„{{name}}“ entfernt",
-    "server_removed": "Server entfernt",
-    "server_already_in_list": "Server bereits in deiner Liste",
-    "name_address_required": "Name und Adresse sind beide erforderlich",
     "cleanup_triggered": "Bereinigung gestartet — Ergebnisse in der Serverkonsole",
     "2fa_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
     "plugins_refreshing": "Plugins & Themes werden aktualisiert…",
@@ -702,8 +692,6 @@
   "header": {
     "select_channel": "Kanal auswählen",
     "mobile_menu": "Menü",
-    "mobile_servers": "Server",
-    "mobile_add_server": "+ Server hinzufügen",
     "channel_code": "Kanalcode",
     "select_messages_to_move": "Nachrichten zum Verschieben auswählen",
     "voice_active": "Sprachchat aktiv",
@@ -2521,18 +2509,6 @@
       "rotate_after_joins": "Nach X Beitritten rotieren",
       "rotate_now_btn": "Jetzt rotieren"
     },
-    "add_server": {
-      "title": "Server hinzufügen",
-      "desc": "Mit einem Haven-Server eines Freundes verbinden",
-      "name_label": "Servername",
-      "address_label": "Serveradresse",
-      "icon_label": "Symbol-URL",
-      "icon_optional": "(optional)",
-      "auto_icon": "Symbol automatisch vom Server abrufen",
-      "add_btn": "Server hinzufügen",
-      "address_placeholder": "z. B. https://192.168.1.5:3000",
-      "icon_placeholder": "https://… oder leer lassen"
-    },
     "edit_profile": {
       "title": "Profil bearbeiten",
       "avatar_title": "Avatar",
@@ -2751,12 +2727,6 @@
       "link_label": "Musik-Link",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Mit Kanal teilen"
-    },
-    "manage_servers": {
-      "title": "Server verwalten",
-      "desc": "Deine verknüpften Server bearbeiten oder entfernen",
-      "add_btn": "+ Server hinzufügen",
-      "edit_title": "Server bearbeiten"
     },
     "sound_manager": {
       "title": "Sound Manager",
@@ -3220,23 +3190,11 @@
     "delete_account": "Bist du dir ABSOLUT sicher? Dein Konto wird für immer gelöscht.",
     "clear_invite_code": "Den Server-Einladungscode löschen? Wer den alten Code hat, kann ihn nicht mehr verwenden.",
     "rotate_channel_code": "Den Kanalcode jetzt rotieren? Der aktuelle Code wird ungültig.",
-    "remove_server": "„{{name}}“ aus deiner Serverliste entfernen?",
     "delete_channel_subs_title": "Die Unterkanäle werden ebenfalls gelöscht",
     "delete_channel_subs": "Wenn du diesen Kanal löschst, wird auch alles darin gelöscht: {{names}}.\nMöchtest du Unterkanäle behalten? Brich ab, verschiebe sie in einen anderen Kanal oder auf die oberste Ebene und lösche anschließend diesen Kanal.",
     "delete_channel_subs_btn": "Alles löschen",
     "backup_heavy": "Diese Sicherung enthält Nachrichten und/oder hochgeladene Dateien. Das kann eine Weile dauern und einen großen Download erzeugen. Fortfahren?",
     "backup_restore": "Diese Sicherung wiederherstellen? Dabei werden die aktuellen Serverdaten ÜBERSCHRIEBEN und der Server neu gestartet. Dies kann nicht rückgängig gemacht werden (außer über die Sicherung haven.db.pre-restore auf dem Host)."
-  },
-  "servers": {
-    "online": "Online",
-    "offline": "Offline",
-    "checking": "Wird geprüft...",
-    "no_servers": "Noch keine Server hinzugefügt",
-    "open_tab": "In neuem Tab öffnen",
-    "edit": "Server bearbeiten",
-    "remove": "Entfernen",
-    "sync_success": "Serverliste synchronisiert",
-    "sync_failed": "Synchronisierung fehlgeschlagen"
   },
   "common": {
     "copy": "Kopieren",

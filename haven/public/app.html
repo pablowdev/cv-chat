@@ -41,17 +41,6 @@
           <span class="server-icon-text">⬡</span>
           <span class="server-status-dot online"></span>
         </div>
-        <div class="server-separator"></div>
-        <div id="server-list" data-haven-region="server-list"></div>
-        <button class="server-icon add-server" id="add-server-btn" data-i18n-title="app.sidebar.add_server" title="Add Server">
-          <span class="server-icon-text">+</span>
-        </button>
-        <button class="server-icon manage-servers" id="manage-servers-btn" data-i18n-title="app.sidebar.manage_servers" title="Manage Servers">
-          <span class="server-icon-text">⚙</span>
-        </button>
-        <button class="server-icon sync-servers" id="sync-servers-btn" data-i18n-title="app.sidebar.sync_servers" title="Sync Server List">
-          <span class="server-icon-text">⟳</span>
-        </button>
       </nav>
 
       <!-- ─── Left Sidebar ────────────────────────────── -->
@@ -85,18 +74,6 @@
         </div>
 
         <div class="sidebar-mod-container" id="sidebar-mod-container" data-haven-region="sidebar-content">
-          <!-- Mobile server bubbles (visible only on mobile) -->
-          <div class="sidebar-section mobile-servers-section" id="mobile-servers-section">
-            <h5 class="section-label mobile-servers-toggle" id="mobile-servers-toggle" style="cursor:pointer;user-select:none">
-              <span class="collapse-toggle-arrow" id="mobile-servers-arrow">▾</span>
-              <span class="section-label-text" style="flex:1" data-i18n="app.sidebar.servers">Servers</span>
-            </h5>
-            <div class="mobile-servers-row" id="mobile-servers-row">
-              <div class="mobile-servers-scroll" id="mobile-servers-scroll"></div>
-              <button class="mobile-srv-add-btn" id="mobile-srv-add-btn" data-i18n-title="app.sidebar.add_server" title="Add Server">+</button>
-            </div>
-          </div>
-
           <div class="sidebar-section" data-mod-id="join" data-haven-region="join-channel">
             <h5 class="section-label collapsible-section-toggle" id="join-section-toggle" style="cursor:pointer;user-select:none">
               <span class="collapse-toggle-arrow" id="join-section-arrow">▾</span>
@@ -223,14 +200,6 @@
               <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
-          <div class="mobile-server-dropdown" id="mobile-server-dropdown">
-            <button class="mobile-server-btn" id="mobile-server-btn" data-i18n-title="header.mobile_servers" data-i18n-aria-label="header.mobile_servers" title="Servers" aria-label="Servers">⬡</button>
-            <div class="mobile-server-menu" id="mobile-server-menu">
-              <div class="mobile-server-menu-header" data-i18n="header.mobile_servers">Servers</div>
-              <div id="mobile-server-list"></div>
-              <button class="mobile-server-add" id="mobile-server-add-btn" data-i18n="header.mobile_add_server">+ Add Server</button>
-            </div>
-          </div>
           <div class="channel-info">
             <h3 id="channel-header-name" data-i18n="header.select_channel">Select a channel</h3>
             <span id="dm-private-tag" class="dm-private-tag" style="display:none" data-i18n="header.private_conversation">🔒 Private conversation</span>
@@ -907,35 +876,6 @@
         <button class="btn-sm" id="code-settings-cancel-btn" data-i18n="modals.common.cancel">Cancel</button>
         <button class="btn-sm btn-accent" id="code-rotate-now-btn">🔄 <span data-i18n="modals.code_settings.rotate_now_btn">Rotate Now</span></button>
         <button class="btn-sm btn-accent" id="code-settings-save-btn" data-i18n="modals.common.save">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add Server Modal -->
-  <div class="modal-overlay" id="add-server-modal" style="display:none">
-    <div class="modal">
-      <h3 id="add-server-modal-title" data-i18n="modals.add_server.title">Add a Server</h3>
-      <p class="modal-desc" data-i18n="modals.add_server.desc_signin">Enter the address of another CV Chat server. You sign in there, or make an account, the first time you open it.</p>
-      <div class="form-group">
-        <label data-i18n="modals.add_server.address_label">Server Address</label>
-        <input type="text" id="server-url-input" data-i18n-placeholder="modals.add_server.address_placeholder" placeholder="e.g. https://192.168.1.5:3000" list="known-servers-datalist">
-        <datalist id="known-servers-datalist"></datalist>
-      </div>
-      <div class="form-group">
-        <label data-i18n="modals.add_server.name_label">Server Name</label> <span class="muted-text" data-i18n="modals.add_server.icon_optional">(optional)</span>
-        <input type="text" id="add-server-name-input" data-i18n-placeholder="modals.add_server.name_placeholder" placeholder="Leave blank to use the server's own name" maxlength="30">
-      </div>
-      <div class="form-group">
-        <label data-i18n="modals.add_server.icon_label">Icon URL</label> <span class="muted-text" data-i18n="modals.add_server.icon_optional">(optional)</span>
-        <input type="text" id="add-server-icon-input" data-i18n-placeholder="modals.add_server.icon_placeholder" placeholder="https://... or leave blank">
-      </div>
-      <label class="eula-check-row" style="margin-bottom:12px;gap:8px">
-        <input type="checkbox" id="server-auto-icon" checked>
-        <span data-i18n="modals.add_server.auto_icon">Auto-pull icon from server</span>
-      </label>
-      <div class="modal-actions">
-        <button class="btn-sm" id="cancel-server-btn" data-i18n="modals.common.cancel">Cancel</button>
-        <button class="btn-sm btn-accent" id="save-server-btn" data-i18n="modals.add_server.add_btn">Add Server</button>
       </div>
     </div>
   </div>
@@ -3995,19 +3935,6 @@
     </div>
   </div>
 
-  <!-- Manage Servers Modal -->
-  <div class="modal-overlay" id="manage-servers-modal" style="display:none">
-    <div class="modal modal-flex manage-servers-modal-inner">
-      <h3>⚙ <span data-i18n="modals.manage_servers.title">Manage Servers</span></h3>
-      <p class="modal-desc" data-i18n="modals.manage_servers.desc">Edit or remove your linked servers</p>
-      <div id="manage-servers-list" class="manage-servers-list"></div>
-      <div class="modal-actions" style="justify-content:space-between">
-        <button class="btn-sm btn-accent" id="manage-servers-add-btn" data-i18n="modals.manage_servers.add_btn">+ Add Server</button>
-        <button class="btn-sm" id="manage-servers-close-btn" data-i18n="modals.common.close">Close</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Channel context menu (appears on "..." hover button) -->
   <div id="channel-ctx-menu" class="channel-ctx-menu" style="display:none">
     <button class="channel-ctx-item" data-action="mark-read">✅ <span data-i18n="context_menu.channel.mark_read">Mark as Read</span></button>
@@ -4772,7 +4699,6 @@
     </div>
   </div>
   <script src="/js/notifications.js?v=4.23.7"></script>
-  <script src="/js/servers.js?v=4.31.7437"></script>
   <script src="/js/voice-relay.js?v=4.29.76"></script>
   <script src="/js/voice.js?v=4.29.109"></script>
   <script src="/js/e2e-group.js?v=4.21.0"></script>

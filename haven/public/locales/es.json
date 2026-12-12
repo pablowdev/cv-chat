@@ -193,7 +193,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Servidores",
       "join_channel": "Unirse a un canal",
       "join_placeholder": "Ingresá el código...",
       "join_btn": "Unirse",
@@ -219,9 +218,6 @@
       "hours": "horas",
       "channels": "Canales",
       "direct_messages": "Mensajes directos",
-      "add_server": "Agregar servidor",
-      "manage_servers": "Administrar servidores",
-      "sync_servers": "Sincronizar lista de servidores",
       "this_server": "Este servidor",
       "templates": {
         "hint": "Empezá desde una plantilla: marcá las casillas y configurá por vos el tema, solo lectura, anuncios y modo lento",
@@ -453,13 +449,6 @@
     "channel_muted": "Canal silenciado",
     "channel_unmuted": "Canal activado",
     "server_code_copied": "¡Código del servidor copiado!",
-    "server_added": "\"{{name}}\" agregado",
-    "server_updated": "\"{{name}}\" actualizado",
-    "server_removed_named": "\"{{name}}\" eliminado",
-    "server_removed": "Servidor eliminado",
-    "server_already_in_list": "El servidor ya está en tu lista",
-    "name_address_required": "El nombre y la dirección son obligatorios",
-    "address_required": "Escribí la dirección del servidor",
     "cleanup_triggered": "Limpieza iniciada — revisá la consola del servidor",
     "2fa_disabled": "Autenticación de dos factores desactivada",
     "plugins_refreshing": "Actualizando plugins y temas…",
@@ -953,8 +942,6 @@
   "header": {
     "select_channel": "Seleccioná un canal",
     "mobile_menu": "Menú",
-    "mobile_servers": "Servidores",
-    "mobile_add_server": "+ Agregar servidor",
     "channel_code": "Código del canal",
     "select_messages_to_move": "Seleccionar mensajes para mover",
     "voice_active": "Voz activa",
@@ -3265,20 +3252,6 @@
       "rotate_after_joins": "Rotar después de X uniones",
       "rotate_now_btn": "Rotar ahora"
     },
-    "add_server": {
-      "title": "Agregar un servidor",
-      "desc": "Conectarse al servidor CV Chat de un amigo",
-      "desc_signin": "Escribí la dirección de otro servidor. La primera vez que lo abras, entrás ahí o te hacés una cuenta.",
-      "name_placeholder": "Dejalo vacío para usar el nombre del servidor",
-      "name_label": "Nombre del servidor",
-      "address_label": "Dirección del servidor",
-      "icon_label": "URL del ícono",
-      "icon_optional": "(opcional)",
-      "auto_icon": "Obtener ícono automáticamente del servidor",
-      "add_btn": "Agregar servidor",
-      "address_placeholder": "p. ej. https://192.168.1.5:3000",
-      "icon_placeholder": "https://... o dejalo en blanco"
-    },
     "edit_profile": {
       "title": "Editar perfil",
       "avatar_title": "Avatar",
@@ -3600,12 +3573,6 @@
       "link_label": "Enlace de música",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Compartir con el canal"
-    },
-    "manage_servers": {
-      "title": "Administrar servidores",
-      "desc": "Editar o eliminar tus servidores vinculados",
-      "add_btn": "+ Agregar servidor",
-      "edit_title": "Editar servidor"
     },
     "sound_manager": {
       "title": "Administrador de sonidos",
@@ -4070,7 +4037,6 @@
     "delete_account": "¿Estás ABSOLUTAMENTE seguro? Tu cuenta desaparecerá para siempre.",
     "clear_invite_code": "¿Limpiar el código de invitación del servidor? Nadie con el código anterior podrá usarlo.",
     "rotate_channel_code": "¿Rotar el código del canal ahora? El código actual quedará inválido.",
-    "remove_server": "¿Eliminar \"{{name}}\" de tu lista de servidores?",
     "backup_heavy": "Esta copia de seguridad incluye mensajes y/o archivos subidos. Puede tardar un rato y generar una descarga grande. ¿Continuar?",
     "backup_restore": "¿Restaurar esta copia de seguridad? SOBRESCRIBIRÁ los datos actuales del servidor y lo reiniciará. No se puede deshacer (salvo mediante la copia haven.db.pre-restore en la máquina anfitriona)."
   },
@@ -4195,21 +4161,6 @@
         "recovery_failed": "La recuperación falló por un error inesperado. Revisá la consola para más detalles. NO restablezcas a menos que no tengas DMs cifrados que conservar."
       }
     }
-  },
-  "servers": {
-    "online": "En línea",
-    "offline": "Desconectado",
-    "checking": "Comprobando...",
-    "no_servers": "Aún no hay servidores agregados",
-    "open_tab": "Abrir en nueva pestaña",
-    "edit": "Editar servidor",
-    "remove": "Eliminar",
-    "sync_success": "Lista de servidores sincronizada",
-    "sync_up_to_date": "La lista de servidores está al día",
-    "sync_updated": "Lista de servidores actualizada: {{added}} añadidos, {{removed}} quitados, {{renamed}} renombrados",
-    "sync_failed": "Falló la sincronización",
-    "same_server_as": "Mismo servidor que {{name}}",
-    "desktop_not_changed": "CV Chat Desktop no hizo ese cambio"
   },
   "common": {
     "copy": "Copiar",
@@ -4603,7 +4554,6 @@
     "mute_server": "Silenciar servidor",
     "mute_except_mentions": "Silenciar excepto @menciones",
     "unmute_server": "Dejar de silenciar servidor",
-    "edit_server": "Editar servidor",
     "server_muted_all": "Silenciado",
     "server_muted_mentions": "Silenciado excepto @menciones",
     "mute_member": "Silenciar para mí",

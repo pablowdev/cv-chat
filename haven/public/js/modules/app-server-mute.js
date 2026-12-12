@@ -5,10 +5,7 @@
 // on every device and the server leaves out your push notifications too.
 // Muting only quiets notifications: sounds, pop-ups, push and the taskbar
 // badge. The unread counts in your own sidebar still show what is new.
-// Set from Settings > Sounds, or by right-clicking the server's icon. In
-// the desktop app any server's icon can be muted, and muted servers carry a
-// mark in the server bar (the desktop app keeps a copy for that and hands a
-// change to that server's page, which saves it there).
+// Set from Settings > Sounds, or by right-clicking the server's icon.
 //
 // Mute for me: right-click someone and choose Mute for me. Their messages
 // stop making sounds, pop-ups and push notifications for you, mentions and
@@ -61,7 +58,7 @@ _syncPushScope() {
   if (endpoint || token) this.socket.emit('set-push-scope', { scope: this._pushScope(), endpoint, token });
 },
 
-_setServerMute(mode, { fromDesktop = false } = {}) {
+_setServerMute(mode) {
   const next = MODES.includes(mode) ? mode : 'off';
   if (!this._userPrefs) this._userPrefs = {};
   if (next === 'off') {
@@ -73,10 +70,6 @@ _setServerMute(mode, { fromDesktop = false } = {}) {
   }
   // The older device switch goes; the account setting replaces it.
   try { localStorage.removeItem('haven_server_muted'); } catch { /* storage blocked: nothing to clear */ }
-  if (!fromDesktop) {
-    window.havenDesktop?.serverMute?.set?.(location.origin, next === 'off' ? null : next)
-      ?.catch?.((err) => console.warn('[mute] could not tell the desktop app', err));
-  }
   this._applyServerMuteMarks();
   this._updateDesktopBadge?.();
 },
@@ -106,7 +99,7 @@ _setupServerMute() {
   // Right-click this server's own icon.
   document.getElementById('home-server')?.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    this._showServerMuteMenu(e, { own: true });
+    this._showServerMuteMenu(e);
   });
 
   // Settings > Sounds.
@@ -119,42 +112,13 @@ _setupServerMute() {
     let legacy = false;
     try { legacy = localStorage.getItem('haven_server_muted') === '1'; } catch { /* storage blocked: nothing to move */ }
     if (legacy && !MODES.includes(this._userPrefs?.server_mute)) this._setServerMute('all');
-    else {
-      // Desktop: keep its copy in step with the account.
-      const mode = this._serverMuteMode();
-      window.havenDesktop?.serverMute?.set?.(location.origin, mode === 'off' ? null : mode)
-        ?.catch?.((err) => console.warn('[mute] could not tell the desktop app', err));
-    }
     this._applyServerMuteMarks();
   });
 
-  // Desktop: muting this server from another server's bar lands here, and
-  // the bar's marks follow every change.
-  const dm = window.havenDesktop?.serverMute;
-  if (dm?.onChanged) {
-    dm.onChanged(({ url, mode } = {}) => {
-      if (url === location.origin) {
-        const want = MODES.includes(mode) ? mode : 'off';
-        if (want !== this._serverMuteMode()) this._setServerMute(want, { fromDesktop: true });
-      }
-      this._refreshDesktopMutes();
-    });
-    this._refreshDesktopMutes();
-  }
   this._applyServerMuteMarks();
 },
 
-_refreshDesktopMutes() {
-  const dm = window.havenDesktop?.serverMute;
-  if (!dm?.getAll) return;
-  dm.getAll().then((all) => {
-    this._desktopMutes = all && typeof all === 'object' ? all : {};
-    this._applyServerMuteMarks();
-  }).catch((err) => console.warn('[mute] could not read the muted servers', err));
-},
-
-// The 🔕 mark on this server's icon and on muted servers in the bar, and the
-// Settings choice.
+// The 🔕 mark on this server's icon, and the Settings choice.
 _applyServerMuteMarks() {
   const mode = this._serverMuteMode();
   const home = document.getElementById('home-server');
@@ -164,32 +128,18 @@ _applyServerMuteMarks() {
   }
   const sel = document.getElementById('notif-server-mute-mode');
   if (sel && sel.value !== mode) sel.value = mode;
-  const mutes = this._desktopMutes || {};
-  document.querySelectorAll('#server-list .server-icon.remote').forEach(el => {
-    let origin = '';
-    try { origin = new URL(el.dataset.url).origin; } catch { origin = ''; } // not a URL: no mark
-    el.classList.toggle('server-muted', !!mutes[origin]);
-  });
 },
 
-// The menu on a server icon. Muting another server needs the desktop app;
-// in a browser only the server you are on can be muted from here.
-_showServerMuteMenu(e, { own = false, url = null } = {}) {
+// The menu on this server's own icon: mute it, mute all but mentions, or unmute.
+_showServerMuteMenu(e) {
   document.getElementById('server-mute-menu')?.remove();
-  const desktop = window.havenDesktop?.serverMute;
-  let origin = location.origin;
-  if (!own) { try { origin = new URL(url).origin; } catch { return; } } // not a URL: no menu
-  const current = own ? this._serverMuteMode() : ((this._desktopMutes || {})[origin] || 'off');
-  const canMute = own || !!desktop;
+  const current = this._serverMuteMode();
   const esc = (s) => this._escapeHtml(String(s));
   const item = (act, label, on) => `<button class="channel-ctx-item" data-act="${act}">${on ? '✓ ' : ''}${esc(label)}</button>`;
   const items = [];
-  if (!own) items.push(item('edit', `✏️ ${t('mute.edit_server')}`, false), '<hr class="channel-ctx-sep">');
-  if (canMute) {
-    items.push(item('all', `🔕 ${t('mute.mute_server')}`, current === 'all'));
-    items.push(item('mentions', `@ ${t('mute.mute_except_mentions')}`, current === 'mentions'));
-    if (current !== 'off') items.push(item('off', `🔔 ${t('mute.unmute_server')}`, false));
-  }
+  items.push(item('all', `🔕 ${t('mute.mute_server')}`, current === 'all'));
+  items.push(item('mentions', `@ ${t('mute.mute_except_mentions')}`, current === 'mentions'));
+  if (current !== 'off') items.push(item('off', `🔔 ${t('mute.unmute_server')}`, false));
   const menu = document.createElement('div');
   menu.id = 'server-mute-menu';
   menu.className = 'channel-ctx-menu';
@@ -207,11 +157,7 @@ _showServerMuteMenu(e, { own = false, url = null } = {}) {
     const act = ev.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
     close();
-    if (act === 'edit') { this._editServer(url); return; }
-    if (own) { this._setServerMute(act); return; }
-    desktop.set(origin, act === 'off' ? null : act)
-      .then(() => this._refreshDesktopMutes())
-      .catch((err) => console.warn('[mute] could not mute that server', err));
+    this._setServerMute(act);
   });
 },
 

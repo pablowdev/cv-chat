@@ -463,7 +463,8 @@ async _initE2E() {
     const ok = await this.e2e.init(this.socket, wrappingKey);
     // Keep wrapping key in memory for cross-device sync (conflict resolution).
     // Clear from sessionStorage but retain privately for backup restoration.
-    // Also persist to localStorage so server list sync works across page reloads.
+    // Also persist to localStorage so the key survives page reloads (the DM
+    // encryption and CV Chat's DM panels read it there).
     if (wrappingKey) {
       this._e2eWrappingKey = wrappingKey;
       sessionStorage.removeItem('haven_e2e_wrap');
@@ -494,48 +495,6 @@ async _initE2E() {
     this.e2e = null;
   }
 
-  // Sync server list with server-side encrypted backup (piggybacks on wrapping key)
-  try {
-    const syncKey = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
-    if (syncKey && this.serverManager) {
-      await this.serverManager.syncWithServer(this.token, syncKey);
-      this._renderServerBar();
-      this._pushServersToDesktopHistory();
-
-      // Re-sync periodically (every 5 min) so cross-device changes propagate
-      // without requiring a full page reload or re-login
-      if (!this._serverSyncInterval) {
-        this._serverSyncInterval = setInterval(async () => {
-          const key = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
-          if (key && this.serverManager && this.token) {
-            try {
-              await this.serverManager.syncWithServer(this.token, key);
-              this._renderServerBar();
-              this._pushServersToDesktopHistory();
-            } catch (err) { console.warn('[Sync] server list sync failed', err); }
-          }
-        }, 5 * 60 * 1000);
-      }
-
-      // Also sync when the tab becomes visible (user switching back from another server)
-      if (!this._serverSyncVisibility) {
-        this._serverSyncVisibility = true;
-        document.addEventListener('visibilitychange', async () => {
-          if (document.visibilityState !== 'visible') return;
-          const key = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
-          if (key && this.serverManager && this.token) {
-            try {
-              await this.serverManager.syncWithServer(this.token, key);
-              this._renderServerBar();
-              this._pushServersToDesktopHistory();
-            } catch (err) { console.warn('[Sync] server list sync failed', err); }
-          }
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('[ServerSync] Post-login sync failed:', err.message);
-  }
 },
 
 /** Publish our key and wire up partner-key listeners (idempotent). */

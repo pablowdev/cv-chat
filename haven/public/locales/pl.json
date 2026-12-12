@@ -193,7 +193,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Serwery",
       "join_channel": "Dołącz do kanału",
       "join_placeholder": "Wprowadź kod...",
       "join_btn": "Dołącz",
@@ -210,9 +209,6 @@
       "hours": "godziny",
       "channels": "Kanały",
       "direct_messages": "Wiadomości prywatne",
-      "add_server": "Dodaj serwer",
-      "manage_servers": "Zarządzaj serwerami",
-      "sync_servers": "Synchronizuj listę serwerów",
       "this_server": "Ten serwer",
       "templates": {
         "hint": "Zacznij od szablonu: zaznaczy pola i ustawi za ciebie temat, tryb tylko do odczytu, ogłoszenia i tryb wolny",
@@ -428,12 +424,6 @@
     "channel_muted": "Kanał wyciszony",
     "channel_unmuted": "Kanał odciszony",
     "server_code_copied": "Kod serwera skopiowany!",
-    "server_added": "Dodano \"{{name}}\"",
-    "server_updated": "Zaktualizowano \"{{name}}\"",
-    "server_removed_named": "Usunięto \"{{name}}\"",
-    "server_removed": "Serwer usunięty",
-    "server_already_in_list": "Serwer jest już na twojej liście",
-    "name_address_required": "Nazwa i adres są wymagane",
     "cleanup_triggered": "Czyszczenie uruchomione — sprawdź konsolę serwera",
     "2fa_disabled": "Uwierzytelnianie dwuskładnikowe wyłączone",
     "plugins_refreshing": "Odświeżanie wtyczek i motywów…",
@@ -890,8 +880,6 @@
   "header": {
     "select_channel": "Wybierz kanał",
     "mobile_menu": "Menu",
-    "mobile_servers": "Serwery",
-    "mobile_add_server": "+ Dodaj serwer",
     "channel_code": "Kod kanału",
     "select_messages_to_move": "Wybierz wiadomości do przeniesienia",
     "voice_active": "Trwa rozmowa",
@@ -3124,18 +3112,6 @@
       "rotate_after_joins": "Rotuj po X dołączeniach",
       "rotate_now_btn": "Rotuj teraz"
     },
-    "add_server": {
-      "title": "Dodaj serwer",
-      "desc": "Połącz się z serwerem Haven znajomego",
-      "name_label": "Nazwa serwera",
-      "address_label": "Adres serwera",
-      "icon_label": "URL ikony",
-      "icon_optional": "(opcjonalnie)",
-      "auto_icon": "Automatycznie pobierz ikonę z serwera",
-      "add_btn": "Dodaj serwer",
-      "address_placeholder": "np. https://192.168.1.5:3000",
-      "icon_placeholder": "https://... lub zostaw puste"
-    },
     "edit_profile": {
       "title": "Edytuj profil",
       "avatar_title": "Awatar",
@@ -3437,12 +3413,6 @@
       "link_label": "Link do muzyki",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Udostępnij"
-    },
-    "manage_servers": {
-      "title": "Zarządzaj serwerami",
-      "desc": "Edytuj lub usuń połączone serwery",
-      "add_btn": "+ Dodaj serwer",
-      "edit_title": "Edytuj serwer"
     },
     "sound_manager": {
       "title": "Menedżer dźwięków",
@@ -3807,7 +3777,6 @@
     "delete_account": "Czy jesteś ABSOLUTNIE pewien? Twoje konto zniknie na zawsze.",
     "clear_invite_code": "Wyczyścić kod zaproszenia do serwera? Nikt ze starym kodem nie będzie mógł go użyć.",
     "rotate_channel_code": "Zmienić teraz kod kanału? Bieżący kod stanie się nieważny.",
-    "remove_server": "Usunąć \"{{name}}\" z listy serwerów?",
     "backup_heavy": "Ta kopia zapasowa zawiera wiadomości i/lub przesłane pliki. Może to chwilę potrwać i dać duży plik do pobrania. Kontynuować?",
     "backup_restore": "Przywrócić tę kopię zapasową? Spowoduje to NADPISANIE bieżących danych serwera i jego restart. Tej operacji nie można cofnąć (poza kopią haven.db.pre-restore na maszynie hosta)."
   },
@@ -3932,21 +3901,6 @@
         "recovery_failed": "Odzyskiwanie nie powiodło się z powodu nieoczekiwanego błędu. Szczegóły znajdziesz w konsoli. NIE resetuj, jeśli masz zaszyfrowane wiadomości prywatne do zachowania."
       }
     }
-  },
-  "servers": {
-    "online": "Online",
-    "offline": "Offline",
-    "checking": "Sprawdzanie...",
-    "no_servers": "Nie dodano jeszcze żadnych serwerów",
-    "open_tab": "Otwórz w nowej karcie",
-    "edit": "Edytuj serwer",
-    "remove": "Usuń",
-    "sync_success": "Lista serwerów zsynchronizowana",
-    "sync_up_to_date": "Lista serwerów jest aktualna",
-    "sync_updated": "Lista serwerów zaktualizowana: dodano {{added}}, usunięto {{removed}}, zmieniono nazwę {{renamed}}",
-    "sync_failed": "Synchronizacja nie powiodła się",
-    "same_server_as": "Ten sam serwer co {{name}}",
-    "desktop_not_changed": "Haven Desktop nie wprowadził tej zmiany"
   },
   "common": {
     "copy": "Kopiuj",
@@ -4277,7 +4231,6 @@
     "mute_server": "Wycisz serwer",
     "mute_except_mentions": "Wycisz, oprócz @wzmianek",
     "unmute_server": "Odcisz serwer",
-    "edit_server": "Edytuj serwer",
     "server_muted_all": "Wyciszony",
     "server_muted_mentions": "Wyciszony, oprócz @wzmianek",
     "mute_member": "Wycisz dla mnie",

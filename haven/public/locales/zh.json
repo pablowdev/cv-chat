@@ -184,7 +184,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "服务器",
       "join_channel": "加入频道",
       "join_placeholder": "输入代码…",
       "join_btn": "加入",
@@ -201,9 +200,6 @@
       "hours": "小时",
       "channels": "频道",
       "direct_messages": "私信",
-      "add_server": "添加服务器",
-      "manage_servers": "管理服务器",
-      "sync_servers": "同步服务器列表",
       "this_server": "本服务器",
       "templates": {
         "hint": "从模板开始：它会帮你勾选选项，并设置主题、只读、公告和慢速模式",
@@ -416,12 +412,6 @@
     "channel_muted": "频道已静音",
     "channel_unmuted": "频道已取消静音",
     "server_code_copied": "服务器代码已复制！",
-    "server_added": "已添加“{{name}}”",
-    "server_updated": "已更新“{{name}}”",
-    "server_removed_named": "已移除“{{name}}”",
-    "server_removed": "服务器已移除",
-    "server_already_in_list": "服务器已在你的列表中",
-    "name_address_required": "名称和地址均为必填",
     "cleanup_triggered": "清理已触发。请查看服务器控制台结果",
     "2fa_disabled": "双重验证已关闭",
     "plugins_refreshing": "正在刷新插件与主题…",
@@ -875,8 +865,6 @@
   "header": {
     "select_channel": "选择频道",
     "mobile_menu": "菜单",
-    "mobile_servers": "服务器",
-    "mobile_add_server": "+ 添加服务器",
     "channel_code": "频道代码",
     "select_messages_to_move": "选择要移动的消息",
     "voice_active": "语音进行中",
@@ -3098,18 +3086,6 @@
       "rotate_after_joins": "X 次加入后轮换",
       "rotate_now_btn": "立即轮换"
     },
-    "add_server": {
-      "title": "添加服务器",
-      "desc": "连接到朋友的 Haven 服务器",
-      "name_label": "服务器名称",
-      "address_label": "服务器地址",
-      "icon_label": "图标 URL",
-      "icon_optional": "（可选）",
-      "auto_icon": "从服务器自动拉取图标",
-      "add_btn": "添加服务器",
-      "address_placeholder": "例如 https://192.168.1.5:3000",
-      "icon_placeholder": "https://... 或留空"
-    },
     "edit_profile": {
       "title": "编辑资料",
       "avatar_title": "头像",
@@ -3411,12 +3387,6 @@
       "link_label": "音乐链接",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "与频道分享"
-    },
-    "manage_servers": {
-      "title": "管理服务器",
-      "desc": "编辑或移除你关联的服务器",
-      "add_btn": "+ 添加服务器",
-      "edit_title": "编辑服务器"
     },
     "sound_manager": {
       "title": "声音管理器",
@@ -3776,7 +3746,6 @@
     "delete_account": "你绝对确定吗？你的账号将永久消失。",
     "clear_invite_code": "清除服务器邀请码？持有旧码的人将无法再使用。",
     "rotate_channel_code": "立即更换频道代码？当前代码将失效。",
-    "remove_server": "从服务器列表中移除“{{name}}”？",
     "backup_heavy": "此备份包含消息和/或上传文件。可能需要一段时间，并产生较大的下载。继续吗？",
     "backup_restore": "恢复此备份？这将覆盖当前服务器数据并重启服务器。此操作无法撤销（除非使用主机上的 haven.db.pre-restore 副本）。"
   },
@@ -3901,21 +3870,6 @@
         "recovery_failed": "恢复因意外错误失败。请查看控制台详情。除非你没有需要保留的加密私信，否则不要重置。"
       }
     }
-  },
-  "servers": {
-    "online": "在线",
-    "offline": "离线",
-    "checking": "检查中…",
-    "no_servers": "尚未添加服务器",
-    "open_tab": "在新标签页打开",
-    "edit": "编辑服务器",
-    "remove": "移除",
-    "sync_success": "服务器列表已同步",
-    "sync_up_to_date": "服务器列表已是最新",
-    "sync_updated": "服务器列表已更新：新增 {{added}}，移除 {{removed}}，重命名 {{renamed}}",
-    "sync_failed": "同步失败",
-    "same_server_as": "与 {{name}} 是同一服务器",
-    "desktop_not_changed": "Haven 桌面版未做出该更改"
   },
   "common": {
     "copy": "复制",
@@ -4244,7 +4198,6 @@
     "mute_server": "静音服务器",
     "mute_except_mentions": "除 @提及 外静音",
     "unmute_server": "取消静音服务器",
-    "edit_server": "编辑服务器",
     "server_muted_all": "已静音",
     "server_muted_mentions": "除 @提及 外已静音",
     "mute_member": "对我静音",

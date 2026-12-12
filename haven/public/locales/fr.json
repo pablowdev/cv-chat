@@ -193,7 +193,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Serveurs",
       "join_channel": "Rejoindre un salon",
       "join_placeholder": "Entrez le code...",
       "join_btn": "Rejoindre",
@@ -219,9 +218,6 @@
       "hours": "heures",
       "channels": "Salons",
       "direct_messages": "Messages privés",
-      "add_server": "Ajouter un serveur",
-      "manage_servers": "Gérer les serveurs",
-      "sync_servers": "Synchroniser la liste des serveurs",
       "this_server": "Ce serveur",
       "templates": {
         "hint": "Partez d'un modèle : il coche les cases et règle pour vous le sujet, la lecture seule, les annonces et le mode lent",
@@ -439,12 +435,6 @@
     "channel_muted": "Salon mis en sourdine",
     "channel_unmuted": "Sourdine du salon désactivée",
     "server_code_copied": "Code du serveur copié !",
-    "server_added": "\"{{name}}\" ajouté",
-    "server_updated": "\"{{name}}\" mis à jour",
-    "server_removed_named": "\"{{name}}\" supprimé",
-    "server_removed": "Serveur supprimé",
-    "server_already_in_list": "Ce serveur est déjà dans votre liste",
-    "name_address_required": "Le nom et l'adresse sont tous les deux obligatoires",
     "cleanup_triggered": "Nettoyage déclenché — vérifiez la console du serveur",
     "2fa_disabled": "Authentification à deux facteurs désactivée",
     "plugins_refreshing": "Actualisation des plugins & thèmes…",
@@ -901,8 +891,6 @@
   "header": {
     "select_channel": "Sélectionnez un salon",
     "mobile_menu": "Menu",
-    "mobile_servers": "Serveurs",
-    "mobile_add_server": "+ Ajouter un serveur",
     "channel_code": "Code du salon",
     "select_messages_to_move": "Sélectionner des messages à déplacer",
     "voice_active": "Vocal actif",
@@ -3137,18 +3125,6 @@
       "rotate_after_joins": "Changer après X connexions",
       "rotate_now_btn": "Changer maintenant"
     },
-    "add_server": {
-      "title": "Ajouter un serveur",
-      "desc": "Se connecter au serveur Haven d'un ami",
-      "name_label": "Nom du serveur",
-      "address_label": "Adresse du serveur",
-      "icon_label": "URL de l'icône",
-      "icon_optional": "(optionnel)",
-      "auto_icon": "Récupérer automatiquement l'icône du serveur",
-      "add_btn": "Ajouter le serveur",
-      "address_placeholder": "ex. https://192.168.1.5:3000",
-      "icon_placeholder": "https://... ou laissez vide"
-    },
     "edit_profile": {
       "title": "Modifier le profil",
       "avatar_title": "Avatar",
@@ -3450,12 +3426,6 @@
       "link_label": "Lien musical",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Partager avec le salon"
-    },
-    "manage_servers": {
-      "title": "Gérer les serveurs",
-      "desc": "Modifiez ou supprimez vos serveurs liés",
-      "add_btn": "+ Ajouter un serveur",
-      "edit_title": "Modifier le serveur"
     },
     "sound_manager": {
       "title": "Gestionnaire de sons",
@@ -3820,7 +3790,6 @@
     "delete_account": "Êtes-vous ABSOLUMENT sûr ? Votre compte sera définitivement supprimé.",
     "clear_invite_code": "Effacer le code d'invitation du serveur ? Les personnes avec l'ancien code ne pourront plus l'utiliser.",
     "rotate_channel_code": "Changer le code du salon maintenant ? Le code actuel deviendra invalide.",
-    "remove_server": "Retirer \"{{name}}\" de votre liste de serveurs ?",
     "backup_heavy": "Cette sauvegarde inclut des messages et/ou des fichiers envoyés. Elle peut prendre du temps et produire un gros téléchargement. Continuer ?",
     "backup_restore": "Restaurer cette sauvegarde ? Cela ÉCRASERA les données actuelles du serveur et le redémarrera. Cette action est irréversible (sauf via la copie haven.db.pre-restore sur la machine hôte)."
   },
@@ -3945,21 +3914,6 @@
         "recovery_failed": "La récupération a échoué à cause d'une erreur inattendue. Consultez la console pour plus de détails. Ne réinitialisez PAS sauf si vous n'avez aucun MP chiffré à conserver."
       }
     }
-  },
-  "servers": {
-    "online": "En ligne",
-    "offline": "Hors ligne",
-    "checking": "Vérification...",
-    "no_servers": "Aucun serveur ajouté",
-    "open_tab": "Ouvrir dans un nouvel onglet",
-    "edit": "Modifier le serveur",
-    "remove": "Supprimer",
-    "sync_success": "Liste des serveurs synchronisée",
-    "sync_up_to_date": "La liste des serveurs est à jour",
-    "sync_updated": "Liste des serveurs mise à jour : {{added}} ajouté(s), {{removed}} retiré(s), {{renamed}} renommé(s)",
-    "sync_failed": "Échec de la synchronisation",
-    "same_server_as": "Même serveur que {{name}}",
-    "desktop_not_changed": "Haven Desktop n'a pas effectué ce changement"
   },
   "common": {
     "copy": "Copier",
@@ -4290,7 +4244,6 @@
     "mute_server": "Mettre le serveur en sourdine",
     "mute_except_mentions": "Sourdine sauf @mentions",
     "unmute_server": "Réactiver le serveur",
-    "edit_server": "Modifier le serveur",
     "server_muted_all": "En sourdine",
     "server_muted_mentions": "En sourdine sauf @mentions",
     "mute_member": "Mettre en sourdine pour moi",

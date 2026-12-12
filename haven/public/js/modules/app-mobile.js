@@ -1,5 +1,5 @@
-// Phones and the mobile app: the slide-out panels, the mobile server list,
-// the iOS keyboard fix, and the bridge to the mobile app shell.
+// Phones and the mobile app: the slide-out panels, the iOS keyboard fix, and
+// the bridge to the mobile app shell.
 
 export default {
 
@@ -82,31 +82,6 @@ _setupMobile() {
       this._closeMobilePanels();
     }
   }, { passive: true });
-
-  // ── Mobile server dropdown ──
-  const mobileServerBtn = document.getElementById('mobile-server-btn');
-  const mobileServerMenu = document.getElementById('mobile-server-menu');
-  if (mobileServerBtn && mobileServerMenu) {
-    mobileServerBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._renderMobileServerList();
-      mobileServerMenu.classList.toggle('open');
-    });
-    document.addEventListener('click', () => mobileServerMenu.classList.remove('open'));
-    mobileServerMenu.addEventListener('click', (e) => e.stopPropagation());
-    document.getElementById('mobile-server-add-btn')?.addEventListener('click', () => {
-      mobileServerMenu.classList.remove('open');
-      this._editingServerUrl = null;
-      document.getElementById('add-server-modal-title').textContent = t('modals.add_server.title');
-      document.getElementById('add-server-modal').style.display = 'flex';
-      document.getElementById('add-server-name-input').value = '';
-      document.getElementById('server-url-input').value = '';
-      document.getElementById('server-url-input').disabled = false;
-      document.getElementById('add-server-icon-input').value = '';
-      document.getElementById('save-server-btn').textContent = t('modals.add_server.add_btn');
-      document.getElementById('add-server-name-input').focus();
-    });
-  }
 
   // ── Mobile message actions: ⋯ button ──
   // Detect touch capability broadly: matchMedia OR ontouchstart presence.
@@ -221,111 +196,6 @@ _closeMobilePanels() {
   const overlay = document.getElementById('mobile-overlay');
   appBody.classList.remove('mobile-sidebar-open', 'mobile-right-open');
   overlay.classList.remove('active');
-},
-
-_renderMobileServerList() {
-  const list = document.getElementById('mobile-server-list');
-  if (!list || !this.serverManager) return;
-  const servers = this.serverManager.getAll();
-  if (servers.length === 0) {
-    list.innerHTML = `<div style="padding:8px 10px;color:var(--text-muted);font-size:0.75rem;">${t('servers.no_servers')}</div>`;
-    return;
-  }
-  list.innerHTML = servers.map(s => {
-    const initial = this._escapeHtml(s.name.charAt(0).toUpperCase());
-    const online = s.status.online;
-    const dotClass = online === true ? 'online' : online === false ? 'offline' : 'unknown';
-    const iconUrl = this.serverManager.iconFor(s);
-    const bustedIcon = iconUrl ? this._withCacheBust(iconUrl) : null;
-    const iconHtml = bustedIcon
-      ? `<img src="${this._escapeHtml(bustedIcon)}" class="msrv-icon" alt="" crossorigin="anonymous">`
-      + `<span class="msrv-initial" style="display:none">${initial}</span>`
-      : `<span class="msrv-initial">${initial}</span>`;
-    return `<a class="mobile-server-item" href="${this._escapeHtml(s.url)}" target="_blank" rel="noopener">
-      <span class="msrv-dot ${dotClass}"></span>
-      ${iconHtml}
-      <span>${this._escapeHtml(s.name)}</span>
-    </a>`;
-  }).join('');
-  list.querySelectorAll('.msrv-icon').forEach(img => {
-    img.addEventListener('error', () => {
-      img.style.display = 'none';
-      if (img.nextElementSibling) img.nextElementSibling.style.display = '';
-    });
-  });
-},
-
-// ═══════════════════════════════════════════════════════
-// MOBILE SIDEBAR SERVER BUBBLES
-// ═══════════════════════════════════════════════════════
-
-_renderMobileSidebarServers() {
-  const scroll = document.getElementById('mobile-servers-scroll');
-  if (!scroll || !this.serverManager) return;
-  // The same servers as the desktop rail: not this one, and a server
-  // reachable at two addresses only once.
-  const servers = this.serverManager.railServers(window.location.origin);
-  if (servers.length === 0) {
-    scroll.innerHTML = `<span class="mobile-servers-empty">${t('servers.no_servers')}</span>`;
-    return;
-  }
-  scroll.innerHTML = servers.map(s => {
-    const initial = s.name.charAt(0).toUpperCase();
-    const online = s.status.online;
-    const dotClass = online === true ? 'online' : online === false ? 'offline' : 'unknown';
-    const iconUrl = this.serverManager.iconFor(s);
-    const bustedIcon = iconUrl ? this._withCacheBust(iconUrl) : null;
-    const iconHtml = bustedIcon
-      ? `<img src="${this._escapeHtml(bustedIcon)}" alt="${this._escapeHtml(initial)}" class="mobile-srv-icon-img" crossorigin="anonymous">`
-      : `<span>${this._escapeHtml(initial)}</span>`;
-    return `<a class="mobile-srv-bubble" href="${this._escapeHtml(s.url)}" target="_blank" rel="noopener" title="${this._escapeHtml(s.name)}">
-      ${iconHtml}
-      <span class="msrv-status ${dotClass}"></span>
-    </a>`;
-  }).join('');
-
-  // CSP-safe: handle broken server icons, fall back to letter initial
-  scroll.querySelectorAll('.mobile-srv-icon-img').forEach(img => {
-    img.addEventListener('error', () => {
-      const initial = img.alt || '?';
-      const span = document.createElement('span');
-      span.textContent = initial;
-      img.replaceWith(span);
-    });
-  });
-},
-
-_setupMobileSidebarServers() {
-  // Toggle collapse
-  const toggle = document.getElementById('mobile-servers-toggle');
-  const arrow = document.getElementById('mobile-servers-arrow');
-  const row = document.getElementById('mobile-servers-row');
-  if (toggle && row) {
-    const collapsed = localStorage.getItem('haven_mobile_servers_collapsed') === '1';
-    if (collapsed) {
-      arrow?.classList.add('collapsed');
-      row.classList.add('collapsed');
-    }
-    toggle.addEventListener('click', () => {
-      const isCollapsed = row.classList.toggle('collapsed');
-      arrow?.classList.toggle('collapsed', isCollapsed);
-      localStorage.setItem('haven_mobile_servers_collapsed', isCollapsed ? '1' : '0');
-    });
-  }
-  // Add-server button
-  document.getElementById('mobile-srv-add-btn')?.addEventListener('click', () => {
-    this._editingServerUrl = null;
-    document.getElementById('add-server-modal-title').textContent = t('modals.add_server.title');
-    document.getElementById('add-server-modal').style.display = 'flex';
-    document.getElementById('add-server-name-input').value = '';
-    document.getElementById('server-url-input').value = '';
-    document.getElementById('server-url-input').disabled = false;
-    document.getElementById('add-server-icon-input').value = '';
-    document.getElementById('save-server-btn').textContent = t('modals.add_server.add_btn');
-    document.getElementById('add-server-name-input').focus();
-  });
-  // Initial render
-  this._renderMobileSidebarServers();
 },
 
 /* ── iOS Keyboard Layout Fix ────────────────────────── */

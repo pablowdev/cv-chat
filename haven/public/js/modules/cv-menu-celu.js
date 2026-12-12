@@ -274,9 +274,9 @@ cvTemprano('menu-lateral-celu', function () {
 });
 
 // La columna de la izquierda, siempre en el mismo orden: mensajes directos, separador, el logo del servidor (el chat),
-// Foro, Juegos y Marketplace (el dueño, 3/12/2026; antes Marketplace, Juegos y Foro), y despues los atajos. Desde Haven
-// 4.31 el logo se pone justo antes del primer separador de la columna (_placeHomeServer, cada vez que Haven la
-// redibuja), y ese es el nuestro: segun que cargaba primero, Marketplace y Juegos quedaban arriba del logo (1/12/2026).
+// Foro, Juegos y Marketplace (el dueño, 3/12/2026; antes Marketplace, Juegos y Foro), y despues los atajos. Hasta el
+// 12/12/2026 el codigo original tambien movia el logo cada vez que redibujaba la columna (por eso Marketplace y Juegos
+// llegaron a quedar arriba del logo); ya no lo hace.
 // Cada vez que algo cambia en la columna (la de la PC o la del celular), se vuelve a este orden.
 cvTemprano('orden-columna', function () {
   const ponerDespues = (caja, desde) => {

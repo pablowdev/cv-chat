@@ -183,7 +183,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "서버",
       "join_channel": "채널 참여",
       "join_placeholder": "코드 입력...",
       "join_btn": "참여",
@@ -200,9 +199,6 @@
       "hours": "시간",
       "channels": "채널",
       "direct_messages": "다이렉트 메시지",
-      "add_server": "서버 추가",
-      "manage_servers": "서버 관리",
-      "sync_servers": "서버 목록 동기화",
       "this_server": "이 서버",
       "templates": {
         "hint": "템플릿으로 시작하기: 체크 항목과 주제, 읽기 전용, 공지, 슬로우 모드를 자동으로 설정해 줍니다",
@@ -382,12 +378,6 @@
     "channel_muted": "채널 알림이 꺼졌습니다",
     "channel_unmuted": "채널 알림이 켜졌습니다",
     "server_code_copied": "서버 코드가 복사되었습니다!",
-    "server_added": "\"{{name}}\" 추가됨",
-    "server_updated": "\"{{name}}\" 업데이트됨",
-    "server_removed_named": "\"{{name}}\" 삭제됨",
-    "server_removed": "서버가 삭제되었습니다",
-    "server_already_in_list": "이미 목록에 있는 서버입니다",
-    "name_address_required": "이름과 주소를 모두 입력해야 합니다",
     "cleanup_triggered": "정리가 시작되었습니다. 결과는 서버 콘솔에서 확인하세요",
     "2fa_disabled": "2단계 인증이 비활성화되었습니다",
     "plugins_refreshing": "플러그인 및 테마 새로 고치는 중…",
@@ -785,8 +775,6 @@
   "header": {
     "select_channel": "채널 선택",
     "mobile_menu": "메뉴",
-    "mobile_servers": "서버",
-    "mobile_add_server": "+ 서버 추가",
     "channel_code": "채널 코드",
     "select_messages_to_move": "이동할 메시지 선택",
     "voice_active": "음성 활성",
@@ -1866,16 +1854,6 @@
       "rotate_after_joins": "X명 참여 후 교체",
       "rotate_now_btn": "지금 교체"
     },
-    "add_server": {
-      "title": "서버 추가",
-      "desc": "친구의 Haven 서버에 연결합니다",
-      "name_label": "서버 이름",
-      "address_label": "서버 주소",
-      "icon_label": "아이콘 URL",
-      "icon_optional": "(선택 사항)",
-      "auto_icon": "서버에서 아이콘 자동으로 가져오기",
-      "add_btn": "서버 추가"
-    },
     "edit_profile": {
       "title": "프로필 편집",
       "avatar_title": "아바타",
@@ -2052,12 +2030,6 @@
       "link_label": "음악 링크",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "채널에 공유"
-    },
-    "manage_servers": {
-      "title": "서버 관리",
-      "desc": "연결된 서버를 편집하거나 제거합니다",
-      "add_btn": "+ 서버 추가",
-      "edit_title": "서버 편집"
     },
     "sound_manager": {
       "title": "사운드 관리자",
@@ -2312,7 +2284,6 @@
     "delete_account": "정말로 확실한가요? 계정이 영구적으로 사라집니다.",
     "clear_invite_code": "서버 초대 코드를 지울까요? 이전 코드를 가진 사람은 더 이상 사용할 수 없습니다.",
     "rotate_channel_code": "지금 채널 코드를 교체할까요? 현재 코드는 무효가 됩니다.",
-    "remove_server": "서버 목록에서 \"{{name}}\"을(를) 제거할까요?",
     "backup_heavy": "이 백업에는 메시지 및/또는 업로드된 파일이 포함됩니다. 시간이 걸릴 수 있고 다운로드 용량이 클 수 있습니다. 계속할까요?",
     "backup_restore": "이 백업을 복원할까요? 현재 서버 데이터를 덮어쓰고 서버를 다시 시작합니다. 이 작업은 되돌릴 수 없습니다 (호스트 컴퓨터의 haven.db.pre-restore 사본을 사용하는 경우 제외)."
   },
@@ -2433,21 +2404,6 @@
         "recovery_failed": "예기치 않은 오류로 복구하지 못했습니다. 자세한 내용은 콘솔을 확인하세요. 보존할 암호화된 DM이 없는 경우가 아니라면 재설정하지 마세요."
       }
     }
-  },
-  "servers": {
-    "online": "온라인",
-    "offline": "오프라인",
-    "checking": "확인하는 중...",
-    "no_servers": "아직 추가한 서버가 없습니다",
-    "open_tab": "새 탭에서 열기",
-    "edit": "서버 편집",
-    "remove": "제거",
-    "sync_success": "서버 목록을 동기화했습니다",
-    "sync_up_to_date": "서버 목록이 최신 상태입니다",
-    "sync_updated": "서버 목록 업데이트: {{added}}개 추가, {{removed}}개 제거, {{renamed}}개 이름 변경",
-    "sync_failed": "동기화하지 못했습니다",
-    "same_server_as": "{{name}}과(와) 같은 서버",
-    "desktop_not_changed": "Haven Desktop에서 변경하지 못했습니다"
   },
   "common": {
     "copy": "복사",

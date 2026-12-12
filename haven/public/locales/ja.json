@@ -183,7 +183,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "サーバー",
       "join_channel": "チャンネルに参加",
       "join_placeholder": "コードを入力...",
       "join_btn": "参加",
@@ -200,9 +199,6 @@
       "hours": "時間",
       "channels": "チャンネル",
       "direct_messages": "ダイレクトメッセージ",
-      "add_server": "サーバーを追加",
-      "manage_servers": "サーバーを管理",
-      "sync_servers": "サーバーリストを同期",
       "this_server": "このサーバー",
       "templates": {
         "hint": "テンプレートから始める：チェック項目や、トピック、読み取り専用、お知らせ、低速モードを自動で設定します",
@@ -382,12 +378,6 @@
     "channel_muted": "チャンネルをミュートしました",
     "channel_unmuted": "チャンネルのミュートを解除しました",
     "server_code_copied": "サーバーコードをコピーしました！",
-    "server_added": "「{{name}}」を追加しました",
-    "server_updated": "「{{name}}」を更新しました",
-    "server_removed_named": "「{{name}}」を削除しました",
-    "server_removed": "サーバーを削除しました",
-    "server_already_in_list": "このサーバーはすでにリストにあります",
-    "name_address_required": "名前とアドレスの両方が必要です",
     "cleanup_triggered": "クリーンアップを実行しました。結果はサーバーコンソールで確認してください",
     "2fa_disabled": "2段階認証を無効にしました",
     "plugins_refreshing": "プラグインとテーマを再読み込みしています…",
@@ -785,8 +775,6 @@
   "header": {
     "select_channel": "チャンネルを選択",
     "mobile_menu": "メニュー",
-    "mobile_servers": "サーバー",
-    "mobile_add_server": "+ サーバーを追加",
     "channel_code": "チャンネルコード",
     "select_messages_to_move": "移動するメッセージを選択",
     "voice_active": "ボイス接続中",
@@ -1866,16 +1854,6 @@
       "rotate_after_joins": "X 人の参加後に変更",
       "rotate_now_btn": "今すぐ変更"
     },
-    "add_server": {
-      "title": "サーバーを追加",
-      "desc": "友達の Haven サーバーに接続します",
-      "name_label": "サーバー名",
-      "address_label": "サーバーアドレス",
-      "icon_label": "アイコン URL",
-      "icon_optional": "(任意)",
-      "auto_icon": "サーバーからアイコンを自動取得",
-      "add_btn": "サーバーを追加"
-    },
     "edit_profile": {
       "title": "プロフィールを編集",
       "avatar_title": "アバター",
@@ -2052,12 +2030,6 @@
       "link_label": "音楽のリンク",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "チャンネルと共有"
-    },
-    "manage_servers": {
-      "title": "サーバーを管理",
-      "desc": "リンクしたサーバーを編集または削除します",
-      "add_btn": "+ サーバーを追加",
-      "edit_title": "サーバーを編集"
     },
     "sound_manager": {
       "title": "サウンドマネージャー",
@@ -2312,7 +2284,6 @@
     "delete_account": "本当によろしいですか？アカウントは永久に削除されます。",
     "clear_invite_code": "サーバーの招待コードを消去しますか？古いコードは使えなくなります。",
     "rotate_channel_code": "チャンネルコードを今すぐ変更しますか？現在のコードは無効になります。",
-    "remove_server": "「{{name}}」をサーバー一覧から削除しますか？",
     "backup_heavy": "このバックアップにはメッセージやアップロードされたファイルが含まれます。時間がかかり、ダウンロードが大きくなる場合があります。続行しますか？",
     "backup_restore": "このバックアップを復元しますか？現在のサーバーデータは上書きされ、サーバーが再起動します。この操作は元に戻せません（ホストマシン上の haven.db.pre-restore のコピーを除く）。"
   },
@@ -2433,21 +2404,6 @@
         "recovery_failed": "予期しないエラーにより復元に失敗しました。詳しくはコンソールを確認してください。残すべき暗号化DMがない場合を除き、リセットしないでください。"
       }
     }
-  },
-  "servers": {
-    "online": "オンライン",
-    "offline": "オフライン",
-    "checking": "確認中...",
-    "no_servers": "まだサーバーが追加されていません",
-    "open_tab": "新しいタブで開く",
-    "edit": "サーバーを編集",
-    "remove": "削除",
-    "sync_success": "サーバー一覧を同期しました",
-    "sync_up_to_date": "サーバー一覧は最新です",
-    "sync_updated": "サーバー一覧を更新しました: 追加 {{added}}、削除 {{removed}}、名前変更 {{renamed}}",
-    "sync_failed": "同期に失敗しました",
-    "same_server_as": "{{name}} と同じサーバー",
-    "desktop_not_changed": "Haven Desktopはその変更を行いませんでした"
   },
   "common": {
     "copy": "コピー",

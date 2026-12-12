@@ -181,7 +181,6 @@
   "app": {
     "brand": "HAVEN",
     "sidebar": {
-      "servers": "Servidores",
       "join_channel": "Entrar em um canal",
       "join_placeholder": "Digite o código...",
       "join_btn": "Entrar",
@@ -198,9 +197,6 @@
       "hours": "horas",
       "channels": "Canais",
       "direct_messages": "Mensagens diretas",
-      "add_server": "Adicionar servidor",
-      "manage_servers": "Gerenciar servidores",
-      "sync_servers": "Sincronizar lista de servidores",
       "this_server": "Este servidor",
       "templates": {
         "hint": "Comece por um modelo: ele já marca as opções e define tópico, somente leitura, anúncio e modo lento para você",
@@ -373,12 +369,6 @@
     "channel_muted": "Canal silenciado",
     "channel_unmuted": "Silenciamento do canal desativado",
     "server_code_copied": "Código do servidor copiado!",
-    "server_added": "\"{{name}}\" adicionado",
-    "server_updated": "\"{{name}}\" atualizado",
-    "server_removed_named": "\"{{name}}\" removido",
-    "server_removed": "Servidor removido",
-    "server_already_in_list": "O servidor já está na sua lista",
-    "name_address_required": "O nome e o endereço são obrigatórios",
     "cleanup_triggered": "Limpeza iniciada. Consulte o console do servidor para ver o resultado",
     "2fa_disabled": "Autenticação de dois fatores desativada",
     "plugins_refreshing": "Atualizando plugins e temas…",
@@ -757,8 +747,6 @@
   "header": {
     "select_channel": "Selecione um canal",
     "mobile_menu": "Menu",
-    "mobile_servers": "Servidores",
-    "mobile_add_server": "+ Adicionar servidor",
     "channel_code": "Código do canal",
     "select_messages_to_move": "Selecione as mensagens para mover",
     "voice_active": "Voz ativa",
@@ -2829,18 +2817,6 @@
       "rotate_after_joins": "Renovar após X entradas",
       "rotate_now_btn": "Renovar agora"
     },
-    "add_server": {
-      "title": "Adicionar um servidor",
-      "desc": "Conecte-se ao servidor Haven de um amigo",
-      "name_label": "Nome do servidor",
-      "address_label": "Endereço do servidor",
-      "icon_label": "URL do ícone",
-      "icon_optional": "(opcional)",
-      "auto_icon": "Buscar ícone automaticamente no servidor",
-      "add_btn": "Adicionar servidor",
-      "address_placeholder": "ex.: https://192.168.1.5:3000",
-      "icon_placeholder": "https://... ou deixe em branco"
-    },
     "edit_profile": {
       "title": "Editar perfil",
       "avatar_title": "Avatar",
@@ -3125,12 +3101,6 @@
       "link_label": "Link da música",
       "link_placeholder": "https://open.spotify.com/track/...",
       "share_btn": "Compartilhar com o canal"
-    },
-    "manage_servers": {
-      "title": "Gerenciar servidores",
-      "desc": "Edite ou remova seus servidores vinculados",
-      "add_btn": "+ Adicionar servidor",
-      "edit_title": "Editar servidor"
     },
     "sound_manager": {
       "title": "Gerenciador de sons",
@@ -3459,7 +3429,6 @@
     "delete_account": "Você tem CERTEZA ABSOLUTA? Sua conta desaparecerá para sempre.",
     "clear_invite_code": "Limpar o código de convite do servidor? Quem tiver o código antigo não poderá usá-lo.",
     "rotate_channel_code": "Renovar o código do canal agora? O código atual ficará inválido.",
-    "remove_server": "Remover \"{{name}}\" da sua lista de servidores?",
     "backup_heavy": "Este backup inclui mensagens e/ou arquivos enviados. Ele pode demorar e gerar um download grande. Continuar?",
     "backup_restore": "Restaurar este backup? Ele SUBSTITUIRÁ os dados atuais do servidor e reiniciará o serviço. Isso não pode ser desfeito, exceto pela cópia haven.db.pre-restore na máquina host."
   },
@@ -3580,17 +3549,6 @@
         "recovery_failed": "A recuperação falhou por causa de um erro inesperado. Consulte o console. NÃO redefina, a menos que não exista nenhuma DM criptografada que precise ser preservada."
       }
     }
-  },
-  "servers": {
-    "online": "Online",
-    "offline": "Offline",
-    "checking": "Verificando...",
-    "no_servers": "Ainda não há servidores adicionados",
-    "open_tab": "Abrir em uma nova aba",
-    "edit": "Editar servidor",
-    "remove": "Remover",
-    "sync_success": "Lista de servidores sincronizada",
-    "sync_failed": "Falha na sincronização"
   },
   "common": {
     "copy": "Copiar",

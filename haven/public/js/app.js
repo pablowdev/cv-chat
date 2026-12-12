@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // Haven: Main Client Application
-// Features: chat, voice, themes, images, multi-server,
+// Features: chat, voice, themes, images,
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
@@ -18,11 +18,11 @@ import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cva1cdcf';
 import PeopleMethods from './modules/app-people.js?v=4.29.76.95936595';
-import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776';
+import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776.6385340';
 import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959.213567993.248496481.196417651';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8';
-import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv685699';
-import MobileMethods from './modules/app-mobile.js?v=4.29.50-cv0d1a95';
+import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv903d92';
+import MobileMethods from './modules/app-mobile.js?v=4.29.50-cv7a92f0';
 import MediaMethods    from './modules/app-media.js?v=4.27.57-cvbcb664';
 import ImageZoomMethods from './modules/app-image-zoom.js?v=4.25.20';
 import MediaGridMethods from './modules/app-media-grid.js?v=4.27.31.59318228';
@@ -70,7 +70,7 @@ import StatusMethods from './modules/app-status.js?v=4.29.2';
 import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084.246062826';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451.75059907';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
-import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101';
+import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
 import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334';
@@ -92,7 +92,7 @@ import ModCaseMethods from './modules/app-mod-cases.js?v=4.22.14.98693634';
 import BlockedNameMethods from './modules/app-blocked-names.js?v=4.29.15';
 import CallSettingsMethods from './modules/app-call-settings.js?v=4.29.77';
 import MasterVolumeMethods from './modules/app-master-volume.js?v=4.29.71';
-import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24';
+import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24.221111128';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
 import ForoMethods from './modules/cv-foro.js?v=cvd8aa45';
@@ -118,7 +118,7 @@ import './modules/cv-enlaces.js?v=cvabc813';
 import './modules/cv-cuenta.js?v=cv237e34';
 import './modules/cv-imagenes.js?v=cv7aac37';
 import './modules/cv-reacciones-permisos.js?v=cv6b827d';
-import './modules/cv-menu-celu.js?v=cvca3e69';
+import './modules/cv-menu-celu.js?v=cv7acd7c';
 import './modules/cv-perfiles.js?v=cv6459a2';
 import './modules/cv-pc-edicion.js?v=cv557637';
 import './modules/cv-varios-1.js?v=cv1';
@@ -179,7 +179,6 @@ class HavenApp {
     catch { this._threadMentions = {}; }
     this.onlineCount = 0;
     this.pingInterval = null;
-    this.serverManager = new ServerManager();
     this.notifications = new NotificationManager();
     this.replyingTo = null;        // message object being replied to
     this._threadReplyingTo = null; // thread message being replied to
@@ -482,7 +481,6 @@ class HavenApp {
     this._setupGifPicker();
     this._startStatusBar();
     this._setupMobile();
-    this._setupMobileSidebarServers();
     this._setupCollapsibleSections();
     this._setupIOSKeyboard();
     this._setupMobileBridge();
