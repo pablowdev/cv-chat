@@ -342,24 +342,6 @@
   }).catch(() => {});
 })();
 
-// El icono de la pestaña: el redondo y sin fondo (instalable.js). Haven lo cambia
-// por la imagen original del servidor (cuadrada, con fondo) cuando carga; aca se
-// vuelve a poner el redondo cada vez que lo cambia.
-(function () {
-  'use strict';
-  const first = document.querySelector('link[rel~="icon"]');
-  const ICON = first && first.getAttribute('href');
-  if (!ICON || ICON.indexOf('/puente/icono-') !== 0) return; // sin icono propio del servidor: el de Haven
-  const fix = () => {
-    for (const l of document.querySelectorAll('link[rel~="icon"]')) {
-      if ((l.getAttribute('href') || '').indexOf('/puente/icono-') !== 0) { l.removeAttribute('type'); l.setAttribute('href', ICON); }
-    }
-  };
-  new MutationObserver(fix).observe(document.head, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
-  fix();
-})();
-
-
 // Para los que todavia no tienen cuenta, en la pantalla de entrar: "Jugar como invitado" y "Ver el
 // Marketplace". Jugar como invitado es la entrada de invitado de Haven (una cuenta temporal, que no ve ningun
 // canal y se borra al irse; en el login de siempre queda escondida, login.css): se elige un nombre y se va a

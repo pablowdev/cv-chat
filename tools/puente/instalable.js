@@ -131,25 +131,19 @@ function manifest(db, base) {
 // icono de la pestana iguales a los de la app instalada.
 function pageHead(db, html) {
   if (!title()) return html;
-  // Los textos fijos de la pagina con el nombre de la app (no adentro de los scripts)
-  html = html.split(/(<script\b[\s\S]*?<\/script>)/i).map(part => (/^<script\b/i.test(part) ? part
-    : part.replace(/>([^<>]*\bHaven\b[^<>]*)</g, (m, t) => (KEEP_HAVEN.test(t) ? m : '>' + t.replace(/\bHaven\b/g, title()) + '<'))
-      .replace(/(placeholder|title|aria-label)="([^"]*\bHaven\b[^"]*)"/g, (m, a, t) => (KEEP_HAVEN.test(t) ? m : `${a}="${t.replace(/\bHaven\b/g, title())}"`)))).join('');
   html = html.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${BG_HEX}">`);
-  // En /app: los carteles de Haven que recomiendan su app de Android y la de
-  // PC se reemplazan por el propio (web/instalar.js). Sin el id, la cola de
-  // bienvenida de Haven no los encuentra y los saltea; los botones de la barra
-  // superior que los abren tampoco hacen nada.
+  // En /app: el cartel del codigo original que recomienda su app de Android se reemplaza por el propio
+  // (web/instalar.js). Sin el id, la cola de bienvenida no lo encuentra y lo saltea; el boton de la barra
+  // superior que lo abre tampoco hace nada.
   if (html.includes('id="android-beta-modal"')) {
     html = html.replace('id="android-beta-modal"', 'id="android-beta-modal-apagado"')
-      .replace('id="desktop-promo-modal"', 'id="desktop-promo-modal-apagado"')
       .replace('</head>', '<script src="/puente/instalar.js"></script></head>');
   }
   if (iconFile(db)) {
     html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="/puente/icono-192.png?v=2">' +
       '<link rel="apple-touch-icon" href="/puente/icono-maskable-512.png">');
   }
-  // La huella de los textos de cada idioma que se manda (la de lo que se manda de verdad: con el nombre de la app y el vos),
+  // La huella de los textos de cada idioma que se manda (locale, abajo),
   // para que i18n.js los pida con ?h=<huella> y el navegador los guarde sin volver a preguntar (abajo, handle). Hasta el
   // 10/12/2026 cada apertura de la app preguntaba por los dos, uno despues del otro, antes de poder conectarse
   try {
@@ -166,28 +160,17 @@ function pageHead(db, html) {
   return html;
 }
 
-// Los textos de Haven (sus traducciones, /locales/<idioma>.json) con el nombre de
-// la app en vez de "Haven" ("Bienvenido a CV Chat"...). Menos donde se habla de
-// Haven como proyecto: donaciones, creditos y el aviso de version nueva.
-const localeCache = new Map(); // archivo -> { mtime, body }
-const KEEP_HAVEN = /ko-fi|donaci|donation|generosidad|generosity|amnibro|\{\{remote\}\}|\{\{local\}\}/i;
-function rename(v, name) {
-  if (typeof v === 'string') return KEEP_HAVEN.test(v) ? v : v.replace(/\bHaven\b/g, name);
-  if (Array.isArray(v)) return v.map(x => rename(x, name));
-  if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = rename(v[k], name); return o; }
-  return v;
-}
+// Los textos de cada idioma (/locales/<idioma>.json), compactos y con su huella. (Hasta el 13/12/2026 aca tambien se
+// les cambiaba el nombre de la app y se pasaban al vos; desde la etapa 2 los textos ya vienen asi y eso no cambiaba nada)
+const localeCache = new Map(); // archivo -> { mtime, body, etag }
 function locale(file) {
   const st = fs.statSync(file);
   const hit = localeCache.get(file);
-  if (hit && hit.mtime === st.mtimeMs && hit.name === title()) return hit.body;
-  let textos = rename(JSON.parse(fs.readFileSync(file, 'utf8')), title());
-  // En español, con el vos de aca (voseo.js); si algo falla, quedan los de Haven
-  if (path.basename(file) === 'es.json') { try { textos = require('./voseo.js').aplicar(textos); } catch (e) { console.warn('[puente] voseo:', e.message); } }
-  const body = Buffer.from(JSON.stringify(textos), 'utf8');
+  if (hit && hit.mtime === st.mtimeMs) return hit.body;
+  const body = Buffer.from(JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8'))), 'utf8');
   // (la huella, para que el navegador pregunte "¿cambio?" y reciba un 304 en vez de bajarlos enteros cada vez)
   const etag = '"' + require('crypto').createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"';
-  localeCache.set(file, { mtime: st.mtimeMs, name: title(), body, etag });
+  localeCache.set(file, { mtime: st.mtimeMs, body, etag });
   return body;
 }
 
@@ -201,7 +184,7 @@ function handle(db, req, res) {
     const file = path.join('/app/public/locales', lm[1] + '.json');
     if (!fs.existsSync(file)) return false;
     let body;
-    try { body = locale(file); } catch { return false; } // si algo falla, el de Haven tal cual
+    try { body = locale(file); } catch { return false; } // si algo falla, el archivo tal cual
     // Con su huella (ETag): al abrir la app el navegador pregunta si cambiaron y, si no, recibe un 304 sin los textos
     // (antes bajaba los dos idiomas enteros cada vez, ~550 KB, y la conexion del chat los esperaba)
     const etag = (localeCache.get(file) || {}).etag;

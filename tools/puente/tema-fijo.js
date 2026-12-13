@@ -11,14 +11,10 @@
 //    pantalla (tambien la de inicio de sesion) ya sale bien, sin parpadeo.
 //  - Salvo para los administradores, se ocultan las secciones de diseño de
 //    Configuracion.
-//  - Los temas, efectos y complementos de Haven no existen mas desde el
-//    4/12/2026 (los temas son los de CV Chat, js/cv-temas.js): las elecciones
-//    viejas guardadas ('theme', 'effects') se borran y no se guardan ni se
-//    mandan.
 
 const on = () => process.env.PUENTE_TEMA_FIJO === '1';
 // channel_order: el orden de canales propio de cada uno (Haven 4.23); todos ven el del servidor
-const BLOCKED_PREFS = new Set(['theme', 'effects', 'channel_order']);
+const BLOCKED_PREFS = new Set(['channel_order']);
 
 // Opciones de diseño que Haven guarda en el navegador
 const UI_KEYS = [
@@ -51,13 +47,13 @@ function setup({ db, io, log }) {
     next();
   });
   // (y las preferencias que se le mandan a cada uno: preferencias, que llama sockets.js antes de que Haven las mande)
-  // Las elecciones viejas ya no sirven: se borran para que no vuelvan si se apaga esto.
-  const n = db.prepare("DELETE FROM user_preferences WHERE key IN ('theme', 'effects', 'channel_order')").run().changes;
+  // Los ordenes propios viejos ya no sirven: se borran para que no vuelvan si se apaga esto.
+  const n = db.prepare("DELETE FROM user_preferences WHERE key = 'channel_order'").run().changes;
   log(`tema fijo para todos${n ? ` (${n} elecciones propias borradas)` : ''}`);
 }
 
-// Las preferencias que Haven le manda a cada uno (sockets.js, antes de mandarlas): sin el tema propio (Haven aplica el
-// del servidor). Un objeto nuevo: el de Haven queda igual
+// Las preferencias que se le mandan a cada uno (sockets.js, antes de mandarlas): sin el orden propio de los canales
+// (todos ven el del servidor). Un objeto nuevo: el original queda igual
 function preferencias(payload) {
   if (!on() || !payload || typeof payload !== 'object') return payload;
   const p = { ...payload };

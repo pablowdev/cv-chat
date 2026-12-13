@@ -150,7 +150,6 @@
     }
   },
   "app": {
-    "brand": "HAVEN",
     "sidebar": {
       "join_channel": "Unirse a un canal",
       "join_placeholder": "Ingresá el código...",
@@ -914,9 +913,6 @@
     "recover_encryption": "Recuperar claves desde la copia de seguridad",
     "reset_encryption": "Restablecer claves de cifrado",
     "search_placeholder": "Buscar mensajes...",
-    "update_text": "Actualización v{{version}}",
-    "update_available": "Actualización disponible",
-    "update_title": "Haven v{{remote}} está disponible (tenés v{{local}}). Clic para ver.",
     "android_beta": "Android Beta",
     "results": "Resultados",
     "pinned_count": "Mensajes fijados",
@@ -1823,7 +1819,7 @@
     },
     "listening": {
       "title": "Webhook de escucha",
-      "note": "Consulta la <a href=\"https://github.com/ancsemi/Haven/blob/main/docs/listening-api.md\" target=\"_blank\" rel=\"noopener noreferrer\">Listening API</a>.",
+      "note": "Consultá la Listening API.",
       "toggle": "Mostrar mi música en CV Chat",
       "url_label": "Tu URL de webhook",
       "url_hint": "Apunta el plugin o script de tu reproductor a esta URL. Mantenla en secreto; cualquiera que la tenga puede publicar en tu perfil."
@@ -2509,7 +2505,7 @@
       "save_btn": "Guardar configuración",
       "save_hint": "Los cambios solo se aplican cuando hacés clic en Guardar. Cerrar (✕) para cancelar.",
       "save_notice": "Los cambios de abajo requieren hacer clic en <strong>Guardar configuración</strong> para aplicarse.",
-      "login_title_hint": "Título personalizado en la pantalla de inicio de sesión debajo del logo HAVEN.",
+      "login_title_hint": "Título personalizado en la pantalla de inicio de sesión.",
       "login_show_icon": "Mostrar el icono del servidor en la página de inicio de sesión",
       "login_show_banner": "Usar el banner del servidor como fondo de la página de inicio de sesión",
       "login_message": "Mensaje de la página de inicio de sesión",
@@ -3378,16 +3374,6 @@
       "later_btn": "Quizás después",
       "dont_show": "No mostrar esto de nuevo",
       "credit": "Desarrollado con ❤️ por <strong>Amnibro</strong> — ¡gracias por tu increíble trabajo en la app Android de Haven!"
-    },
-    "donors": {
-      "title": "Gracias",
-      "subtitle": "Haven se construye con amor y se mantiene vivo gracias a la generosidad de personas como vos. Cada donación — grande o pequeña — significa el mundo.",
-      "sponsors_title": "Colaboradores mensuales",
-      "donors_title": "Donantes",
-      "note": "Los nuevos donantes se agregarán en cada versión. ¡Si has donado y no ves tu nombre, estará en la próxima actualización!",
-      "kofi_btn": "Apoyar Haven en Ko-fi",
-      "sort_chronological": "Primeros creyentes",
-      "sort_featured": "Mayor agradecimiento!"
     },
     "listen_together": {
       "title": "Escuchar juntos",

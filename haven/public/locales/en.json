@@ -150,7 +150,6 @@
     }
   },
   "app": {
-    "brand": "CV CHAT",
     "sidebar": {
       "join_channel": "Join a Channel",
       "join_placeholder": "Enter code...",
@@ -914,9 +913,6 @@
     "recover_encryption": "Recover Keys from Backup",
     "reset_encryption": "Reset Encryption Keys",
     "search_placeholder": "Search... from:user in:#channel has:image",
-    "update_text": "Update v{{version}}",
-    "update_available": "Update Available",
-    "update_title": "Haven v{{remote}} is available (you have v{{local}}). Click to view.",
     "android_beta": "Android App",
     "results": "Results",
     "pinned_count": "Pinned Messages",
@@ -1823,7 +1819,7 @@
     },
     "listening": {
       "title": "Listening Webhook",
-      "note": "Please refer to the <a href=\"https://github.com/ancsemi/Haven/blob/main/docs/listening-api.md\" target=\"_blank\" rel=\"noopener noreferrer\">Listening API</a>.",
+      "note": "Please refer to the Listening API.",
       "toggle": "Show my music on CV Chat",
       "url_label": "Your webhook URL",
       "url_hint": "Point your player's plugin or script at this URL. Keep it secret; anyone with it can post to your profile."
@@ -2170,7 +2166,7 @@
       "backup_restore_label": "Restore From Backup",
       "backup_restore_btn": "Restore",
       "backup_restore_full_note": "A backup can be restored here when it was made with Messages ticked: that is the whole database. Uploaded files is optional; when the backup has none, the uploads folder is left as it is. A channels/users/settings-only backup has no database to restore from.",
-      "backup_restore_warning": "<strong>Warning:</strong> Restoring overwrites the current server data. The server will restart automatically, so your hosting setup must support auto-restart (Docker, systemd, the Haven installer service, etc.). The previous database is preserved as <code>haven.db.pre-restore</code> for one cycle.",
+      "backup_restore_warning": "<strong>Warning:</strong> Restoring overwrites the current server data. The server will restart automatically, so your hosting setup must support auto-restart (Docker, systemd, the CV Chat installer service, etc.). The previous database is preserved as <code>haven.db.pre-restore</code> for one cycle.",
       "auto_backup_label": "Automatic Backups",
       "auto_backup_enable": "Enable scheduled backups",
       "auto_backup_interval": "Interval",
@@ -3378,16 +3374,6 @@
       "later_btn": "Maybe later",
       "dont_show": "Don't show this again",
       "credit": "Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-Haven Android app!"
-    },
-    "donors": {
-      "title": "Thank You",
-      "subtitle": "Haven is built with love and kept alive by the generosity of people like you. Every donation, big or small, means the world.",
-      "sponsors_title": "Monthly Supporters",
-      "donors_title": "Donors",
-      "note": "New donors will be added each release. If you've donated and don't see your name, it'll be in the next update!",
-      "kofi_btn": "Support Haven on Ko-fi",
-      "sort_chronological": "Early Believers",
-      "sort_featured": "Biggest Thanks!"
     },
     "listen_together": {
       "title": "Listen Together",
