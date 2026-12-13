@@ -69,7 +69,6 @@ module.exports = function register(socket, ctx) {
     db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').run(uid);
     db.prepare('DELETE FROM fcm_tokens WHERE user_id = ?').run(uid);
     db.prepare('UPDATE pinned_messages SET pinned_by = ? WHERE pinned_by = ?').run(actorId, uid);
-    db.prepare('DELETE FROM high_scores WHERE user_id = ?').run(uid);
     db.prepare('DELETE FROM eula_acceptances WHERE user_id = ?').run(uid);
     db.prepare('DELETE FROM user_preferences WHERE user_id = ?').run(uid);
     updateIfTableExists('user_connections', 'DELETE FROM user_connections WHERE user_id = ?', uid);
@@ -751,7 +750,7 @@ module.exports = function register(socket, ctx) {
     // Helper: run a DELETE/UPDATE only when the target table exists.
     // Self-hosted instances upgraded from older versions may be missing
     // newer tables (push_subscriptions, fcm_tokens, eula_acceptances,
-    // user_preferences, high_scores, deleted_users, whitelist, etc.).
+    // user_preferences, deleted_users, whitelist, etc.).
     // Without guards, a missing table aborts the whole transaction and
     // the user sees "Failed to delete account" with no clue why (#5376).
     const _runIfTable = (table, sql, ...params) => {
@@ -764,7 +763,6 @@ module.exports = function register(socket, ctx) {
       _runIfTable('bans', 'DELETE FROM bans WHERE user_id = ?', uid);
       _runIfTable('user_roles', 'DELETE FROM user_roles WHERE user_id = ?', uid);
       _runIfTable('read_positions', 'DELETE FROM read_positions WHERE user_id = ?', uid);
-      _runIfTable('high_scores', 'DELETE FROM high_scores WHERE user_id = ?', uid);
       _runIfTable('eula_acceptances', 'DELETE FROM eula_acceptances WHERE user_id = ?', uid);
       _runIfTable('user_preferences', 'DELETE FROM user_preferences WHERE user_id = ?', uid);
       // Linked Steam/Spotify accounts carry encrypted OAuth tokens. The FK

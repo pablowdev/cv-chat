@@ -342,17 +342,6 @@ function initDatabase() {
     }
   }
 
-  // ── Migration: high_scores table ────────────────────────
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS high_scores (
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      game TEXT NOT NULL,
-      score INTEGER NOT NULL DEFAULT 0,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (user_id, game)
-    );
-  `);
-
   // ── Migration: user_nicknames table (#5394) ──────────────
   // Personal, private nicknames: only visible to the user who set them.
   // owner_id = the user who assigned the nickname; target_id = the user being renamed.
@@ -1670,6 +1659,27 @@ function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS idx_listening_tokens_token ON listening_tokens(token);
   `);
+
+  // ── CV Chat: restos de funciones del original que ya no tiene (13/12/2026, con el OK del dueño) ──
+  // Ferry, tipos de canal, insignias de perfil, récords de los juegos incorporados, inicio de sesión externo (OIDC) y la
+  // lista de servidores guardada: sus disparadores, tablas, columnas y filas. Nada del chat los lee ni los escribe desde
+  // las etapas 2e-2f. Se puede correr las veces que haga falta (una base restaurada de antes se limpia sola al arrancar).
+  // La columna de messages reescribe la tabla una sola vez (unos 6 s con 985 mil mensajes).
+  for (const trg of ['badge_stats_msg_ai', 'badge_stats_msg_ad', 'badge_stats_like_ai', 'badge_stats_like_ad', 'badge_stats_like_au']) {
+    db.exec(`DROP TRIGGER IF EXISTS ${trg}`);
+  }
+  for (const t of ['user_badges', 'badge_hidden', 'badges', 'badge_stats', 'high_scores', 'channel_types',
+    'ferry_links', 'ferry_message_map', 'ferry_forum_threads', 'ferry_reactions']) {
+    db.exec(`DROP TABLE IF EXISTS ${t}`);
+  }
+  db.exec('DROP INDEX IF EXISTS idx_users_oidc');
+  for (const [t, c] of [['users', 'oidc_subject'], ['users', 'oidc_issuer'], ['users', 'encrypted_servers'],
+    ['channels', 'type_id'], ['messages', 'ferry_target']]) {
+    if (hasColumn(t, c)) db.exec(`ALTER TABLE ${t} DROP COLUMN ${c}`);
+  }
+  db.prepare("DELETE FROM server_settings WHERE key IN ('automod_ai_enabled', 'automod_rules', 'ferry_enabled')").run();
+  if (db.hasTable('role_permissions')) db.prepare("DELETE FROM role_permissions WHERE permission = 'use_ferry'").run();
+  if (db.hasTable('user_preferences')) db.prepare("DELETE FROM user_preferences WHERE key = 'hide_score_badge'").run();
 
   // Full-text search index (messages_fts): created/reconciled here so it runs
   // synchronously before the server listens. (search-overhaul phase 2)
