@@ -78,6 +78,9 @@ cvTemprano('juegos', function () {
 
   // ── La pantalla ──
   let page = null, stack = [], tickT = null, oculto = false;
+  // Lo ultimo que se movio en la mesa (mouse, dedo, rueda o tecla): ver zumbidoRecibido
+  let ultimoMovimiento = 0;
+  const marcarMovimiento = () => { ultimoMovimiento = Date.now(); };
   function close() {
     if (!page) return;
     soltarVentana();
@@ -189,6 +192,7 @@ cvTemprano('juegos', function () {
     if (window.puenteMercado && window.puenteMercado.abierto()) { try { while (window.puenteMercado.abierto()) window.puenteMercado.atras(); } catch { /* sigue */ } }
     page = el('div', 'puente-jg');
     page.id = 'puente-juegos';
+    for (const ev of ['pointermove', 'pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown']) page.addEventListener(ev, marcarMovimiento, { capture: true, passive: true });
     const bar = byId('server-bar');
     if (!mobile() && bar) page.style.left = Math.round(bar.getBoundingClientRect().right) + 'px';
     document.body.appendChild(page);
@@ -411,16 +415,21 @@ cvTemprano('juegos', function () {
       o.connect(g).connect(zCtx.destination); o.start(t); lfo.start(t); o.stop(t + 0.7); lfo.stop(t + 0.7);
     } catch { /* sin sonido */ }
   }
-  // Me llego un zumbido: si estoy en esa mesa, tiembla la mesa; si no, tiembla la pantalla. Siempre el aviso
+  // Me llego un zumbido: si estoy en esa mesa, tiembla la mesa; si no, tiembla la pantalla. Siempre el sonido y el aviso.
+  // En un juego de precision (apuntar y tirar), si estoy moviendo algo en la mesa no tiembla ni vibra: me puede
+  // arruinar el tiro. Si estoy quieto un rato (ZUMBIDO_QUIETO_MS) si, como en los demas juegos (el dueño, 13/12/2026)
+  const JUEGOS_PRECISION = new Set(['pool']);
+  const ZUMBIDO_QUIETO_MS = 4000;
   function zumbidoRecibido(z) {
     if (!z) return;
     const abierta = page && stack.length ? String(stack[stack.length - 1][1] || '') : '';
     const aca = !!page && abierta === String(z.id);
     sonarZumbido();
-    // Si estoy mirando esa mesa no vibra: me toca jugar y el celular que se mueve me puede arruinar el tiro (el dueño,
-    // 12/12/2026). Afuera de la mesa, si.
-    if (!aca) { try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch { /* sin vibrar */ } }
-    sacudir(aca ? page : document.body);
+    const apuntando = aca && JUEGOS_PRECISION.has(z.juego) && Date.now() - ultimoMovimiento < ZUMBIDO_QUIETO_MS;
+    if (!apuntando) {
+      try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch { /* sin vibrar */ }
+      sacudir(aca ? page : document.body);
+    }
     toast(aca ? `${z.de} te mandó un zumbido` : `${z.de} te mandó un zumbido: te toca en el ${z.titulo}`, 'info');
   }
   window.puenteZumbido = { recibido: zumbidoRecibido };
