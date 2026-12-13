@@ -117,6 +117,20 @@ function normalize(node) {
   return { tag: node.tag, attrs, children };
 }
 
+// The fixture keeps the old markup's default texts. The page shows the catalog's
+// text for every data-i18n key, and so does the builder, so the fixture is read
+// through the catalog too before comparing.
+function translateFixture(node) {
+  if (node.text !== undefined) return node;
+  const attrs = { ...(node.attrs || {}) };
+  for (const [attr, target] of [['data-i18n-title', 'title'], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-aria-label', 'aria-label']]) {
+    if (attrs[attr] && attrs[target] !== undefined) attrs[target] = tr(attrs[attr]);
+  }
+  let children = (node.children || []).map(translateFixture);
+  if (attrs['data-i18n'] && children.every((c) => c.text !== undefined)) children = [{ text: tr(attrs['data-i18n']) }];
+  return { ...node, attrs, children };
+}
+
 // Options of a device list are filled in by the device list, not the markup:
 // compare the always-present first option and ignore the rest.
 function trimDeviceOptions(tree) {
@@ -128,7 +142,7 @@ function trimDeviceOptions(tree) {
 
 test('the sidebar panel matches the old static markup: controls, order, labels, ids, classes', () => {
   const fixture = fs.readFileSync(path.join(__dirname, 'fixtures/voice-settings-panel.html'), 'utf8');
-  const expected = parseHtml(fixture).map(normalize);
+  const expected = parseHtml(fixture).map(translateFixture).map(normalize);
   const { host } = setup();
   const actual = host.childNodes.filter((n) => !(n.nodeType === 3 && !n.textContent.trim()))
     .map((n) => trimDeviceOptions(normalize(toTree(n))));
@@ -296,7 +310,7 @@ test('bitrate: typing a number and pressing Enter commits it, clamped', () => {
   field.value = '99999';
   field.dispatch('keydown', { key: 'Enter' });
   assert.equal(storage.data.haven_screen_bitrate, '0');
-  assert.equal(field.value, 'Unlimited');
+  assert.equal(field.value, tr('voice_settings.bitrate_unlimited'));
 });
 
 test('bitrate: leaving the field commits once, Escape discards', () => {
@@ -331,7 +345,7 @@ test('bitrate: the step buttons move 100, wrap to unlimited at the top and back 
   assert.equal(storage.data.haven_screen_bitrate, '10000');
   plus.dispatch('click', { detail: 0 });
   assert.equal(storage.data.haven_screen_bitrate, '0', 'past the top is unlimited');
-  assert.equal(byId(host, 'screen-bitrate-value').value, 'Unlimited');
+  assert.equal(byId(host, 'screen-bitrate-value').value, tr('voice_settings.bitrate_unlimited'));
   minus.dispatch('click', { detail: 0 });
   assert.equal(storage.data.haven_screen_bitrate, '10000');
   plus.dispatch('click', { detail: 0 });
@@ -408,10 +422,10 @@ test('device options fill in every copy when the list arrives, and keep the save
   const { host, devices } = setup({ storage });
   await devices.refresh();
   const input = byId(host, 'voice-input-device');
-  assert.deepEqual(input.options.map((o) => o.textContent), ['Default Microphone', 'Desk Mic', 'Microphone 2']);
+  assert.deepEqual(input.options.map((o) => o.textContent), [tr('voice_settings.default_mic'), 'Desk Mic', tr('voice_settings.mic_fallback', { n: 2 })]);
   assert.equal(input.value, 'mic-a');
   assert.equal(byId(host, 'voice-cam-device').value, 'cam-a');
-  assert.deepEqual(byId(host, 'voice-output-device').options.map((o) => o.textContent), ['Default Speaker', 'Headset']);
+  assert.deepEqual(byId(host, 'voice-output-device').options.map((o) => o.textContent), [tr('voice_settings.default_speaker'), 'Headset']);
 });
 
 test('a saved device that is not plugged in shows the default entry, not a blank picker', async () => {
