@@ -55,8 +55,6 @@ const createDmCalls = require('../dmCalls');
 const registerChannels   = require('./channels');
 const registerMessages   = require('./messages');
 const registerVoice      = require('./voice');
-const registerVoiceRelay = require('./voiceRelay');
-const { createVoiceRelay } = require('../voiceRelay');
 const registerMusic      = require('./music');
 const registerUsers      = require('./users');
 const registerModeration = require('./moderation');
@@ -220,47 +218,6 @@ function setupSocketHandlers(io, db, opts = {}) {
   const settingEffects = createSettingEffects({ io, automod, channelUsers, emitOnlineUsers, onReferrerPolicyChange, logAudit });
   // Live pushes to people whose roles or role permissions changed.
   const roleRefresh = createRoleRefresh({ io, db, state, userHasPermission, getUserEffectiveLevel, getUserPermissions, getUserGlobalPermissions, getUserRoles, emitOnlineUsers, getEnrichedChannels });
-
-  // ── Voice relay (Large Server Setup) ─────────────────────
-  // Off unless the admin turns it on. When its worker process goes away, the
-  // people in each relayed call are told to reconnect their media.
-  state.voiceRelay = createVoiceRelay({
-    getSetting: (key) => {
-      try { return db.prepare('SELECT value FROM server_settings WHERE key = ?').get(key)?.value ?? null; }
-      catch { return null; }
-    },
-    onRoomLost: (code) => io.to(`voice:${code}`).emit('relay:lost', { channelCode: code }),
-    onRelayEnded: (code) => io.to(`voice:${code}`).emit('relay:ended', { channelCode: code }),
-  });
-  state.voiceRelay.boot().catch(err => console.error('Voice relay did not start:', err.message));
-
-  // Ends a person's relay session in a call: their tracks stop for everyone
-  // and nothing more is sent to them. Every way out of a call comes here.
-  function dropRelayUser(code, userId) {
-    const relay = state.voiceRelay;
-    if (relay.currentKind(code) === 'relay') {
-      for (const producerId of relay.leave(code, `u${userId}`)) {
-        io.to(`voice:${code}`).emit('relay:producer-closed', { channelCode: code, producerId, userId });
-      }
-    }
-    if (!voiceUsers.get(code)?.size) relay.callEnded(code);
-  }
-  // Stops the given tracks of a person (a screen share or camera they ended).
-  function closeRelaySources(code, userId, sources) {
-    const relay = state.voiceRelay;
-    if (relay.currentKind(code) !== 'relay') return;
-    for (const producerId of relay.closeSources(code, `u${userId}`, sources)) {
-      io.to(`voice:${code}`).emit('relay:producer-closed', { channelCode: code, producerId, userId });
-    }
-  }
-  // Safety net: a relay session whose person is no longer in that call (kicked,
-  // dropped as stale, removed by any path that did not come through here)
-  // is closed within seconds, so it cannot go on receiving the call.
-  setInterval(() => {
-    for (const { code, userId } of state.voiceRelay.sessions()) {
-      if (!voiceUsers.get(code)?.has(userId)) dropRelayUser(code, userId);
-    }
-  }, 5000).unref?.();
 
   const dmCalls = createDmCalls({ io, db, voiceUsers, sendPushNotifications });
   // Taking people out of a channel's rooms and voice call when they lose it.
@@ -1123,7 +1080,6 @@ function setupSocketHandlers(io, db, opts = {}) {
 
     if (socket.user.isBot) botAudioManager?.stopWebhook(socket.user.webhookId);
     voiceRoom.delete(socket.user.id);
-    dropRelayUser(code, socket.user.id);
     socket.leave(`voice:${code}`);
 
     const sharers = activeScreenSharers.get(code);
@@ -2284,9 +2240,6 @@ function setupSocketHandlers(io, db, opts = {}) {
 
     const FLOOD_EXEMPT = new Set([
       'voice-offer', 'voice-answer', 'voice-ice-candidate',
-      // A relayed call's setup: a burst of these when joining a big call,
-      // each checked against the caller being in that call.
-      ...registerVoiceRelay.RELAY_EVENTS,
       'voice-speaking', 'webcam-started', 'webcam-stopped',
       'stream-viewer-joined', 'stream-viewer-left',
       'visibility-change'
@@ -2628,7 +2581,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       parseRoleGate, roleGateAllows, getUserUploadMb, syncRoleGateMemberships,
       // Broadcast helpers
       broadcastChannelLists, broadcastVoiceUsers, voiceCodesVisibleTo, emitOnlineUsers, emitDmPresence, resetPresenceSync,
-      dropRelayUser, closeRelaySources,
       getEnrichedChannels, handleVoiceLeave, pruneStaleVoiceUsers,
       liveAccess,
       broadcastStreamInfo, touchVoiceActivity, rotateChannelCode, rotatePrivateCodesAfterRemoval,
@@ -2675,7 +2627,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerChannels(socket, ctx);
     registerMessages(socket, ctx);
     registerVoice(socket, ctx);
-    registerVoiceRelay(socket, ctx);
     registerMusic(socket, ctx);
     registerUsers(socket, ctx);
     registerModeration(socket, ctx);

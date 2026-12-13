@@ -37,7 +37,7 @@ function load({ savedCam = '', present = ['cam-a'], refuse = null } = {}) {
   const { VoiceManager } = require('../public/js/voice.js');
   const emitted = [];
   const voice = Object.assign(Object.create(VoiceManager.prototype), {
-    inVoice: true, isWebcamActive: false, peers: new Map(), _relay: null, currentChannel: 'room',
+    inVoice: true, isWebcamActive: false, peers: new Map(), currentChannel: 'room',
     socket: { emit: (...args) => emitted.push(args) },
   });
   return { voice, requests, store, emitted };

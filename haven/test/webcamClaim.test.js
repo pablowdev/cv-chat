@@ -165,10 +165,7 @@ test('switchCamera keeps the newest selection when captures resolve out of order
 
 test('switchCamera discards a capture when webcam stop starts before it resolves', async () => {
   let finishCapture;
-  let finishUnpublish;
-  let relayReplacements = 0;
   const capture = new Promise(resolve => { finishCapture = resolve; });
-  const unpublish = new Promise(resolve => { finishUnpublish = resolve; });
   const oldTrack = { kind: 'video', stopped: false, stop() { this.stopped = true; } };
   const oldStream = { getTracks: () => [oldTrack] };
   const VoiceManager = loadVoiceManager({
@@ -183,10 +180,6 @@ test('switchCamera discards a capture when webcam stop starts before it resolves
   voice.webcamStream = oldStream;
   voice.localUserId = 42;
   voice.socket = { emit() {} };
-  voice._relay = {
-    unpublish: () => unpublish,
-    replace: async () => { relayReplacements++; }
-  };
 
   const switching = voice.switchCamera('camera-2');
   const stopping = voice.stopWebcam();
@@ -194,10 +187,8 @@ test('switchCamera discards a capture when webcam stop starts before it resolves
   const replacementStream = { getVideoTracks: () => [replacementTrack], getTracks: () => [replacementTrack] };
   finishCapture(replacementStream);
   await switching;
-  finishUnpublish();
   await stopping;
 
-  assert.equal(relayReplacements, 0, 'late capture is not sent to the relay after stop starts');
   assert.equal(replacementTrack.stopped, true, 'late captured track is stopped');
   assert.equal(voice.webcamStream, null);
   assert.equal(voice.isWebcamActive, false);

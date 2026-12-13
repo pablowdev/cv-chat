@@ -13,14 +13,6 @@ module.exports = function register(socket, ctx) {
           pendingVoiceLeave } = state;
   const activeWebcamStreamIds = state.activeWebcamStreamIds || (state.activeWebcamStreamIds = new Map());
 
-  // Direct (peer to peer) or through the voice relay. Settled by whoever
-  // starts the call and kept until it empties (see src/voiceRelay).
-  function callKind(code, occupied = true) {
-    const relay = state.voiceRelay;
-    if (!relay) return 'direct';
-    return (occupied && relay.currentKind(code)) || relay.kindFor(code, occupied);
-  }
-
   function activeScreenPayload(code) {
     const room = voiceUsers.get(code);
     const sessions = activeScreenSessions?.get(code);
@@ -73,9 +65,6 @@ module.exports = function register(socket, ctx) {
     isDeafened: !!user.isDeafened,
     isBot: !!user.isBot,
     isListening: !!user.isListening,
-    // Can use the voice relay. Anyone who cannot (an older app, a bot) is
-    // still reached directly, even inside a relayed call.
-    relayCapable: !!user.relayCapable,
   });
 
   function sendCurrentBotAudio(code) {
@@ -157,7 +146,6 @@ module.exports = function register(socket, ctx) {
   });
   socket.on('voice-join', (data) => {
     if (!data || typeof data !== 'object') return;
-    socket.relayCapable = data.relay === 1;
     const code = typeof data.code === 'string' ? data.code.trim() : '';
     if (!code || !/^[a-f0-9]{8}$/i.test(code)) return;
 
@@ -280,7 +268,6 @@ module.exports = function register(socket, ctx) {
       socketId: socket.id,
       isMuted: false,
       isDeafened: false,
-      relayCapable: !!socket.relayCapable,
     });
 
     voiceLastActivity.set(socket.user.id, Date.now());
@@ -289,7 +276,6 @@ module.exports = function register(socket, ctx) {
       channelCode: code,
       users: existingUsers.map(serializeVoicePeer),
       voiceBitrate: vchSettings ? (vchSettings.voice_bitrate || 0) : 0,
-      transport: callKind(code, existingUsers.some(u => !u.isBot)),
     });
 
     existingUsers.forEach(u => {
@@ -461,8 +447,6 @@ module.exports = function register(socket, ctx) {
 
     if (target.isBot) botAudioManager?.stopWebhook(-Number(data.userId));
     voiceRoom.delete(data.userId);
-    // In a relayed call, stop sending the call to them right now.
-    ctx.dropRelayUser?.(data.code, data.userId);
     const targetSocket = io.sockets.sockets.get(target.socketId);
     if (targetSocket) {
       targetSocket.leave(`voice:${data.code}`);
@@ -571,7 +555,6 @@ module.exports = function register(socket, ctx) {
     if (data.sessionId != null) return acknowledge(false);
 
     clearScreenState(data.code, socket.user.id);
-    ctx.closeRelaySources?.(data.code, socket.user.id, ['screen', 'screen-audio']);
 
     for (const [uid, user] of voiceRoom) {
       if (uid !== socket.user.id) {
@@ -654,7 +637,6 @@ module.exports = function register(socket, ctx) {
       camStreamIds.delete(socket.user.id);
       if (camStreamIds.size === 0) activeWebcamStreamIds.delete(data.code);
     }
-    ctx.closeRelaySources?.(data.code, socket.user.id, ['webcam']);
 
     for (const [uid, user] of voiceRoom) {
       if (uid !== socket.user.id) {
@@ -677,10 +659,6 @@ module.exports = function register(socket, ctx) {
     if (!streamViewers.has(key)) streamViewers.set(key, new Set());
     streamViewers.get(key).add(socket.user.id);
     broadcastStreamInfo(data.code);
-    // Relayed call: the screen's video starts flowing to this viewer now.
-    if (state.voiceRelay?.currentKind(data.code) === 'relay') {
-      state.voiceRelay.setWatching(data.code, `u${socket.user.id}`, data.sharerId, true).catch((err) => console.warn('[Relay] could not start sending the screen to a viewer:', err.message));
-    }
   });
 
   socket.on('stream-unwatch', (data) => {
@@ -693,10 +671,6 @@ module.exports = function register(socket, ctx) {
       if (viewers.size === 0) streamViewers.delete(`${data.code}:${data.sharerId}`);
     }
     broadcastStreamInfo(data.code);
-    // Relayed call: stop sending the screen's video to someone not looking.
-    if (state.voiceRelay?.currentKind(data.code) === 'relay') {
-      state.voiceRelay.setWatching(data.code, `u${socket.user.id}`, data.sharerId, false).catch((err) => console.warn('[Relay] could not stop sending the screen to a viewer:', err.message));
-    }
   });
 
   // ── Voice state ─────────────────────────────────────────
@@ -796,7 +770,6 @@ module.exports = function register(socket, ctx) {
               socketId: socket.id,
               isMuted: false,
               isDeafened: false,
-              relayCapable: !!socket.relayCapable,
             });
             voiceLastActivity.set(socket.user.id, Date.now());
             console.log(`[VoiceDiag] PROACTIVE HEAL added ${socket.user.username} (id=${socket.user.id}) to voiceUsers[${code}]. Broadcasting to peers + sending voice-existing-users.`);
@@ -808,7 +781,6 @@ module.exports = function register(socket, ctx) {
               channelCode: code,
               users: existingUsers.map(serializeVoicePeer),
               voiceBitrate: vchSettings ? (vchSettings.voice_bitrate || 0) : 0,
-              transport: callKind(code),
               rejoin: true,
             });
             // Notify existing peers that we're (back) in the room so
@@ -899,7 +871,6 @@ module.exports = function register(socket, ctx) {
       console.warn(`[VoiceDiag] voice-rejoin REJECTED: bad payload`);
       return;
     }
-    socket.relayCapable = data.relay === 1;
     const code = typeof data.code === 'string' ? data.code.trim() : '';
     if (!code || !/^[a-f0-9]{8}$/i.test(code)) {
       console.warn(`[VoiceDiag] voice-rejoin REJECTED: invalid code "${code}"`);
@@ -971,7 +942,6 @@ module.exports = function register(socket, ctx) {
           channelCode: code,
           users: existingUsers.map(serializeVoicePeer),
           voiceBitrate: vchSettings ? (vchSettings.voice_bitrate || 0) : 0,
-          transport: callKind(code),
           // Hint to the client: skip building new RTCPeerConnections;
           // existing ones from before the blip are still live.
           skipRenegotiate: true,
@@ -1010,7 +980,6 @@ module.exports = function register(socket, ctx) {
         channelCode: code,
         users: existingUsers.map(serializeVoicePeer),
         voiceBitrate: vchSettings ? (vchSettings.voice_bitrate || 0) : 0,
-        transport: callKind(code),
         skipRenegotiate: true,
         rejoin: true
       });
@@ -1075,7 +1044,6 @@ module.exports = function register(socket, ctx) {
       socketId: socket.id,
       isMuted: preservedMute,
       isDeafened: preservedDeafen,
-      relayCapable: !!socket.relayCapable,
     });
 
     voiceLastActivity.set(socket.user.id, Date.now());
@@ -1088,7 +1056,6 @@ module.exports = function register(socket, ctx) {
       channelCode: code,
       users: existingUsers.map(serializeVoicePeer),
       voiceBitrate: vchSettings ? (vchSettings.voice_bitrate || 0) : 0,
-      transport: callKind(code),
       rejoin: true
     });
 

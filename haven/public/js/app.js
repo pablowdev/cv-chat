@@ -4,8 +4,8 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv8bf0bd';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv61bf83';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cvb70cd9';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
@@ -62,7 +62,7 @@ import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
 import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv550107';
-import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454.21218332.148846747';
+import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454.21218332.148846747.94118760';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19.28116592';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52.194093030';
 import AutocompleteMethods from './modules/app-autocomplete.js?v=4.29.14';
@@ -80,7 +80,6 @@ import RoleToolMethods from './modules/app-role-tools.js?v=4.29.102.168923203';
 import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29.66';
 import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479.184662323';
 import CallMethods from './modules/app-calls.js?v=4.22.24.126859880';
-import ScalingMethods from './modules/app-scaling.js?v=4.14.3';
 import GroupMethods from './modules/app-groups.js?v=4.27.52-cva66540';
 import MemberDefaultsMethods from './modules/app-member-defaults.js?v=4.29.67.207536517';
 import LoginBrandingMethods from './modules/app-login-branding.js?v=4.27.4';
@@ -131,7 +130,7 @@ import './modules/cv-juegos.js?v=cv812329';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cvb53dbe';
+import './modules/cv-configuracion.js?v=cv0d844b';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -158,7 +157,7 @@ import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248.198716570';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248.198716570.99723537';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -713,7 +712,6 @@ Object.assign(HavenApp.prototype,
   RoleToolMethods,
   PermMatrixMethods,
   CallMethods,
-  ScalingMethods,
   GroupMethods,
   MemberDefaultsMethods,
   LoginBrandingMethods,

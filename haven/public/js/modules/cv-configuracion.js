@@ -31,7 +31,7 @@ cvTemprano('configuracion', function () {
     // nadie entendia para que era. Si alguien ya tenia una, Haven se la sigue pidiendo en su ventana
     'section-e2e-passphrase',
     'section-guests', 'section-whitelist',
-    'section-large-server', 'section-sounds-admin', 'section-bots', 'section-tags-admin',
+    'section-sounds-admin', 'section-bots', 'section-tags-admin',
     // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
     // probado), la voz (apagada en todos los canales), sus codigos
     // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor

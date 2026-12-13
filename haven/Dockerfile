@@ -7,9 +7,8 @@
 # Run:     docker compose up -d
 # ─────────────────────────────────────────────────────────
 
-# Debian slim rather than Alpine: the voice relay (Large Server Setup) runs a
-# media program that is only built for glibc systems, so on Alpine it could
-# not be installed at all.
+# Debian slim (glibc) rather than Alpine: the native modules in use
+# (better-sqlite3 here, sharp under tools/puente) are built for it.
 # CV Chat: la base fijada (version y digest), la misma con la que se armo la imagen 4.31.0 de
 # Haven. Se cambia a proposito, despues de probarla (la revision de seguridad de cada mes).
 FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
@@ -76,9 +75,7 @@ ENV FONTCONFIG_FILE=/app/fuentes/fonts.conf
 RUN mkdir -p /data/uploads && chown -R node:node /app /data
 
 USER root
-# 40000 is the voice relay's default port (UDP and TCP), used only once the
-# relay is switched on in Large Server Setup.
-EXPOSE 3000 40000/udp 40000/tcp
+EXPOSE 3000
 VOLUME ["/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

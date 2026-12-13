@@ -14,7 +14,7 @@ const SETTINGS_PAGES = {
     ['people', '👥', 'settings.pages.people', 'People & roles', ['section-members', 'section-roles', 'section-guests', 'section-whitelist', 'section-invite']],
     ['safety', '🛡️', 'settings.pages.safety', 'Safety', ['section-moderation', 'section-automod', 'section-security', 'section-audit-log']],
     ['content', '😎', 'settings.pages.content', 'Content', ['section-emojis', 'section-stickers', 'section-gifs', 'section-sounds-admin', 'section-tags-admin', 'section-uploads', 'section-cleanup']],
-    ['network', '📡', 'settings.pages.network', 'Network & scale', ['section-connectivity', 'section-large-server']],
+    ['network', '📡', 'settings.pages.network', 'Network & scale', ['section-connectivity']],
     ['tools', '🤖', 'settings.pages.tools', 'Bots & data', ['section-bots', 'section-bot-accounts', 'section-backup']]
   ]
 };

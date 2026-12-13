@@ -56,7 +56,6 @@ function setup({ store = {}, failing = [] } = {}) {
   voice._fetchIceServers = async () => {};
   voice._ensureStunProbed = () => {};
   voice._initRNNoise = async () => {};
-  voice.getRelayClientInfo = () => ({});
   made.push(voice);
   return { voice, raws, asked, store, deviceChange, failing, pageHide };
 }

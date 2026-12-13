@@ -33,12 +33,7 @@ class VoiceManager {
     this.isScreenSharing = false;
     this.isWebcamActive = false;
     this.peers = new Map();         // userId → { connection, stream, username }
-    // Voice relay (Large Server Setup). In a relayed call `_relay` carries our
-    // tracks to the server and everyone else's back; direct peers remain only
-    // for people who cannot use the relay (bots, older apps).
-    this._relay = null;
-    this._callTransport = 'direct';  // 'direct' | 'relay', as the server says
-    this._voiceUserInfo = new Map(); // userId → { username, relayCapable, isBot }
+    this._voiceUserInfo = new Map(); // userId → { username, isBot }
     this._relayPeers = new Set();   // userIds whose selected ICE pair runs through a TURN relay (#5426)
     this.currentChannel = null;
     this.isMuted = false;
@@ -108,29 +103,6 @@ class VoiceManager {
     this.screenBitrate = this._normalizeScreenBitrate(
       localStorage.getItem('haven_screen_bitrate')
     );
-    // Relay republish debounce (maintainer review on #5672): direct peers get
-    // setParameters immediately, but the relay producer teardown/re-create is
-    // debounced until 750 ms after the last change, with latest-wins.
-    this._relayBitrateTimer = null;
-    this._relayRepublishInFlight = false;
-    this._pendingRelayRepublish = false;
-    // Share-identity token of the latest deferred republish (see
-    // _scheduleRelayScreenRepublish): revalidated before the re-run so a
-    // request queued under an older generation can never publish under a
-    // newer one.
-    this._pendingRelayToken = null;
-    this._relayBitrateDebounceMs = 750;
-    // Base delay (ms) for the bounded republish retry after a failed relay
-    // publish; multiplied by the attempt number (linear backoff).
-    this._relayPublishRetryBaseMs = 500;
-    // Serializes relay screen-producer mutations (initial publish vs bitrate
-    // re-produce) so two produce() calls can never interleave and hijack each
-    // other's producer entry (#5672 review, round 2). Promise chain tail.
-    this._relayScreenQueue = null;
-    // Set when the initial screen publish failed: the recovery path in
-    // _republishRelayScreenBitrate may then publish even with no key recorded.
-    this._relayScreenNeedsPublish = false;
-
     // The old per-resolution bitrate table was replaced by the user bitrate
     // setting (screenBitrate, 300 to 10000 Kbps + unlimited). Relayed peers still
     // get the gentler fixed profile inside _screenBitrateFor.
@@ -509,7 +481,6 @@ class VoiceManager {
       // genuinely left.
       if (cs === 'connected') n++;
     }
-    if (this._relay?.isLive()) n++;
     return n;
   }
 
@@ -544,7 +515,7 @@ class VoiceManager {
     const now = Date.now();
     if (this.socket && this.socket.connected && now - (this._lastReassertAt || 0) > 3000) {
       this._lastReassertAt = now;
-      this.socket.emit('voice-rejoin', { code, ...this.getRelayClientInfo() });
+      this.socket.emit('voice-rejoin', { code });
     }
     return true;
   }
@@ -610,14 +581,7 @@ class VoiceManager {
     return Number(mine) < Number(remoteUserId);
   }
 
-  getRelayClientInfo() {
-    return {
-      // Sent with every join and rejoin: this client can use the voice relay.
-      relay: typeof window !== 'undefined' && typeof window.HavenRelaySession === 'function' ? 1 : 0,
-    };
-  }
-
-  /** A person's display name, whether they are reached directly or through the relay. */
+  /** A person's display name, from their connection or from the call's member list. */
   peerName(userId) {
     return this.peers.get(userId)?.username || this._voiceUserInfo?.get(userId)?.username || null;
   }
@@ -627,16 +591,8 @@ class VoiceManager {
     if (!this._voiceUserInfo) this._voiceUserInfo = new Map();
     this._voiceUserInfo.set(user.id, {
       username: user.username,
-      relayCapable: !!user.relayCapable,
       isBot: !!user.isBot,
     });
-  }
-
-  /** In a relayed call, this person is reached through the relay, not directly. */
-  _isRelayedPeer(userId) {
-    if (this._callTransport !== 'relay') return false;
-    const info = this._voiceUserInfo?.get(userId);
-    return !!info && info.relayCapable && !info.isBot;
   }
 
   // True when an incoming offer arrives while we have an offer of our own in
@@ -690,18 +646,7 @@ class VoiceManager {
       if (!channelCode || !stillCurrent()) return;
       this._flushPendingScreenStop(channelCode);
       for (const user of data.users || []) this._rememberVoiceUser(user);
-      // A relayed call: our tracks go through the relay, and only people who
-      // cannot use it get a direct connection. (Large Server Setup)
-      // A client without the relay (its script failed to load) treats the call
-      // as direct and connects to everyone itself, like an older app would.
-      const canRelay = typeof window !== 'undefined' && typeof window.HavenRelaySession === 'function';
-      this._callTransport = data.transport === 'relay' && canRelay ? 'relay' : 'direct';
-      if (this._callTransport === 'relay') {
-        this._ensureRelay(channelCode, { resync: !!data.rejoin });
-      } else if (this._relay) {
-        this._closeRelay();
-      }
-      const directUsers = (data.users || []).filter(u => u && !this._isRelayedPeer(u.id));
+      const directUsers = (data.users || []).filter(u => u);
       // Apply audio bitrate cap from channel settings
       this.audioBitrate = data.voiceBitrate || 0;
       if (data.rejoin && !data.skipRenegotiate) {
@@ -744,23 +689,6 @@ class VoiceManager {
       for (const user of directUsers) {
         if (!stillCurrent()) return;
         await this._createPeer(user.id, user.username, true);
-      }
-    });
-
-    // The admin turned the relay off mid-call: carry on with direct
-    // connections. Of each pair, only the side with the higher user id makes
-    // the offer, so the two never offer to each other at once.
-    this.socket.on('relay:ended', async (data) => {
-      const code = data?.channelCode;
-      if (!code || code !== this.currentChannel || this._callTransport !== 'relay') return;
-      console.warn('[Relay] The relay was turned off; switching this call to direct connections.');
-      this._callTransport = 'direct';
-      this._closeRelay();
-      const me = this.localUserId;
-      for (const [userId, info] of this._voiceUserInfo) {
-        if (userId === me || this.peers.has(userId) || !(me > userId)) continue;
-        if (!this.inVoice || this.currentChannel !== code) return;
-        await this._createPeer(userId, info.username, true);
       }
     });
 
@@ -1200,7 +1128,6 @@ class VoiceManager {
       if (!this.isScreenSharing || data?.channelCode !== this.currentChannel) return;
       const targetUserId = data && data.targetUserId;
       if (targetUserId == null) return;
-      if (this._isRelayedPeer(targetUserId)) return;
 
       if (!this.screenStream) return;
 
@@ -1774,7 +1701,7 @@ class VoiceManager {
       // Persist voice channel for auto-rejoin after page refresh or server restart
       try { localStorage.setItem('haven_voice_channel', channelCode); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
 
-      this.socket.emit('voice-join', { code: channelCode, ...this.getRelayClientInfo() });
+      this.socket.emit('voice-join', { code: channelCode });
       // Inform peers / UI about our mute state so they show the muted icon
       // immediately instead of waiting for someone to query.
       if (this.isMuted) {
@@ -1878,9 +1805,6 @@ class VoiceManager {
     }
 
     // Close all peer connections
-    // The relay session first: closing it stops everyone's relayed audio.
-    this._closeRelay();
-    this._callTransport = 'direct';
     this._voiceUserInfo?.clear();
     for (const [id] of this.peers) {
       this._removePeer(id);
@@ -1951,9 +1875,6 @@ class VoiceManager {
     this._stopLocalTalkDetection();
     for (const [id] of this.analysers) this._stopAnalyser(id);
 
-    // The relay session first: closing it stops everyone's relayed audio.
-    this._closeRelay();
-    this._callTransport = 'direct';
     this._voiceUserInfo?.clear();
     for (const [id] of this.peers) {
       this._removePeer(id);
@@ -2128,99 +2049,6 @@ class VoiceManager {
 
   // ── Screen Sharing ──────────────────────────────────────
 
-  // Serial executor for relay screen-producer mutations. The initial publish
-  // and bitrate re-produces must never run concurrently: with two produce()
-  // calls in flight the late one overwrites the early one's map entry (or
-  // replaceTracks onto its producer), and the stale side's cleanup then kills
-  // the new share's producer (#5672 review, round 2). Every operation still
-  // re-reads the latest cap/track when it runs, so serialization alone
-  // converges on the newest state. The stored tail never rejects, so one
-  // failure cannot stall later operations.
-  _relayScreenEnqueue(fn) {
-    const prev = this._relayScreenQueue || Promise.resolve();
-    const next = prev.catch(() => { /* the previous operation's caller already got its error */ }).then(fn);
-    this._relayScreenQueue = next.catch(() => { /* callers see this through next; the stored tail must not reject */ });
-    return next;
-  }
-
-  // Initial relay publish for a new share. Reads the bitrate cap fresh instead
-  // of reusing the value captured before renegotiations: the user may have
-  // moved the stepper while they were in flight, and the debounced update
-  // scheduled by that change returns early (no producer yet), so publishing
-  // with the stale value would stick until the next change (#5672 review).
-  // Any timer armed mid-startup is dropped. This publish already carries the
-  // latest cap, so a re-produce would be pure churn; later changes re-arm it.
-  // The key is recorded only after a successful publish so a failed start
-  // leaves truthful state for the recovery path in _republishRelayScreenBitrate.
-  // A failed start also schedules that recovery (same debounced republish a
-  // bitrate change would arm) so the share self-heals instead of waiting for
-  // the next user change (#5672 review).
-  // A stop (or new share) mid-publish is detected via the operation guard and
-  // cleans up exactly the producer created here, never the new share's.
-  // The share identity token is bound by the caller BEFORE the enqueue (same
-  // pattern as the republish path): this publish may wait behind a slow
-  // producer, and a stop landing in that wait must invalidate it. Binding at
-  // execution time would adopt the teardown's generation (isScreenSharing and
-  // screenStream are still present while stop awaits its unpublish) and leave
-  // a late producer live, so the next share hits replaceTrack instead of
-  // produce. Callers without a token (tests, legacy) fall back to current.
-  async _publishInitialRelayScreen(boundToken) {
-    const entry = boundToken || this._relayScreenToken();
-    if (this._screenStartOperation !== entry.op || this._relay !== entry.relay) return;
-    const relay = entry.relay;
-    if (!relay || !this.isScreenSharing || !this.screenStream) return;
-    const op = entry.op;
-    if (this.screenStream?.getVideoTracks?.()[0] !== entry.track) return;
-    this._cancelRelayScreenRepublish?.();
-    const v = this.screenStream.getVideoTracks()[0];
-    const a = this.screenStream.getAudioTracks()[0];
-    const stale = () => relay !== this._relay || op !== this._screenStartOperation ||
-      !this.isScreenSharing || this.screenStream?.getVideoTracks()[0] !== v;
-    const dropIfStale = async (producer, source) => {
-      if (!stale()) return false;
-      if (producer && relay.producers?.get?.(source) === producer &&
-          typeof relay.unpublishIf === 'function') {
-        await relay.unpublishIf(source, producer).catch((err) => console.warn('[Relay] could not drop a stale screen producer:', err?.message || err));
-      } else if (producer && !relay.producers && typeof relay.unpublish === 'function') {
-        await relay.unpublish(source).catch((err) => console.warn('[Relay] could not drop a stale screen producer:', err?.message || err));
-      }
-      return true;
-    };
-    const { opts: screenOpts, key: relayKey } = this._relayScreenOpts();
-    if (v) {
-      let producer = null;
-      try {
-        producer = await relay.publish('screen', v, screenOpts);
-      } catch (e) {
-        console.warn('[Relay] Screen not sent:', e?.message || e);
-        if (!stale()) {
-          this._relayScreenNeedsPublish = true;
-          this._scheduleRelayScreenRepublish?.();
-        }
-      }
-      if (producer) {
-        if (await dropIfStale(producer, 'screen')) return;
-        this._lastRelayScreenBitrateKey = relayKey;
-        this._relayScreenNeedsPublish = false;
-      } else if (!stale() && v.readyState === 'live' &&
-          this._lastRelayScreenBitrateKey == null && !this._relayScreenNeedsPublish) {
-        // publish() resolved falsy without throwing (no live producer): flag
-        // the same recovery instead of stranding the share unpublished.
-        this._relayScreenNeedsPublish = true;
-        this._scheduleRelayScreenRepublish?.();
-      }
-    }
-    if (a && !stale()) {
-      let audioProducer = null;
-      try {
-        audioProducer = await relay.publish('screen-audio', a);
-      } catch (err) { console.warn('[Relay] Screen audio not sent:', err.message); }
-      // Same orphan race as the video above: a stop resolving while produce()
-      // was pending must not leave a late audio producer live.
-      await dropIfStale(audioProducer, 'screen-audio');
-    }
-  }
-
   async shareScreen() {
     if (!this.inVoice || this.socket?.connected === false || this.isScreenSharing ||
         this._screenStartInFlight || this._pendingScreenStop) return false;
@@ -2348,14 +2176,6 @@ class VoiceManager {
         renegotiations.push(this._renegotiate(userId, peer.connection));
       }
       await Promise.all(renegotiations);
-      // Publish the screen to the relay with a freshly-read cap (see
-      // _publishInitialRelayScreen for why the pre-renegotiation value is
-      // not reused here). Enqueued so it can never interleave with a
-      // concurrent bitrate re-produce and hijack its producer entry; the
-      // token is bound before the enqueue so a stop waiting in line
-      // invalidates it instead of being adopted at execution time.
-      const initialToken = this._relayScreenToken();
-      await this._relayScreenEnqueue(() => this._publishInitialRelayScreen(initialToken));
       // Hardware encoders (notably H.264 on GPU) can take a long time to emit
       // the first keyframe, and the setParameters call above can restart the
       // encoder mid-negotiation. Viewers whose decoder never got an IDR show a
@@ -2388,19 +2208,6 @@ class VoiceManager {
   async stopScreenShare({ teardown = false } = {}) {
     if (!this.isScreenSharing) return;
     this._screenStartOperation = (this._screenStartOperation || 0) + 1;
-    this._cancelRelayScreenRepublish?.();
-    if (this._relay) {
-      await this._relay.unpublish('screen').catch(() => { /* unpublish logs its own failures */ });
-      await this._relay.unpublish('screen-audio').catch(() => { /* unpublish logs its own failures */ });
-    }
-    this._lastRelayScreenBitrateKey = undefined;
-    this._relayScreenNeedsPublish = false;
-    // NOTE: _relayRepublishInFlight is deliberately left alone here. An
-    // in-flight republish finishes under its own guards (operation check +
-    // producer-identity cleanup) instead of being unblocked into a concurrent
-    // publish; _pendingRelayRepublish is dropped because it belonged to the
-    // dying share.
-    this._pendingRelayRepublish = false;
     this._screenStartInFlight = false;
 
     if (!this.screenStream) return;
@@ -2523,9 +2330,8 @@ class VoiceManager {
       }
       await Promise.all(renegotiations);
 
-      // Tell the server. A relayed call checks this before taking the camera.
+      // Tell the server.
       this.socket.emit('webcam-started', { code: this.currentChannel, streamId: this.webcamStream.id });
-      if (this._relay) await this._relay.publish('webcam', camTrack).catch(e => console.warn('[Relay] Camera not sent:', e.message));
       return true;
     } catch (err) {
       console.error('Webcam access failed:', err);
@@ -2549,13 +2355,12 @@ class VoiceManager {
   async _stopWebcamNow(teardown) {
     // Leaving voice does not wait for this and closes the peers right after,
     // so that path stays synchronous up to the track stop. Otherwise, wait for
-    // any replacement already changing peer/relay tracks. Pending getUserMedia
+    // any replacement already changing peer tracks. Pending getUserMedia
     // captures are invalidated and will stop themselves on return.
     if (!teardown) {
       await (this._cameraSwitchQueue || Promise.resolve()).catch(err => console.warn('[Voice] camera switch failed before stop:', err));
       if (!this.isWebcamActive || !this.webcamStream) return;
     }
-    if (this._relay) await this._relay.unpublish('webcam').catch(() => { /* unpublish logs its own failures */ });
 
     const tracks = this.webcamStream.getTracks();
 
@@ -2635,7 +2440,6 @@ class VoiceManager {
         }
       }
       await Promise.all(swaps);
-      if (this._relay) await this._relay.replace('webcam', newTrack).catch(e => console.warn('[Relay] Camera swap failed:', e.message));
 
       // Left voice during the swap: nothing wants this camera any more.
       if (!this.isWebcamActive) {
@@ -2825,209 +2629,13 @@ class VoiceManager {
   }
 
   // Re-apply the current cap to every peer, for when the toggle changes while
-  // a share is already running. Direct peers get setParameters immediately
-  // (cheap); the relay producer re-create is debounced (see below).
+  // a share is already running (setParameters, cheap).
   reapplyScreenBitrate() {
     if (!this.isScreenSharing) return;
     const maxBitrate = this._screenBitrateFor(this.screenResolution);
     for (const [userId, peer] of this.peers) {
       this._applyScreenBitrate(peer.connection, maxBitrate, userId);
     }
-    this._scheduleRelayScreenRepublish();
-  }
-
-  // Debounced relay republish (#5672 review): holding the stepper fires
-  // setScreenBitrate every 80 ms, and each relay re-produce tears the
-  // producer down. Wait until 750 ms after the last change so a hold turns
-  // into a single re-produce with the final value. The share identity token
-  // is bound HERE, at schedule time: the republish may wait in the debounce
-  // timer and then in _relayScreenEnqueue behind a slow initial publish, and
-  // a stop landing in either wait must invalidate it. Binding at execution
-  // time would adopt the teardown's generation (isScreenSharing is still
-  // true while stop awaits its unpublish) and publish into the teardown.
-  _relayScreenToken() {
-    return {
-      op: this._screenStartOperation,
-      relay: this._relay,
-      track: this.screenStream?.getVideoTracks?.()[0],
-    };
-  }
-
-  _scheduleRelayScreenRepublish() {
-    if (!this.isScreenSharing || !this._relay) return;
-    clearTimeout(this._relayBitrateTimer);
-    this._relayBitrateTimer = null;
-    const token = this._relayScreenToken();
-    const delay = Number.isSafeInteger(this._relayBitrateDebounceMs)
-      ? this._relayBitrateDebounceMs
-      : 750;
-    if (delay <= 0) {
-      this._republishRelayScreenBitrate(token).catch((err) => console.warn('[Relay] screen bitrate republish failed:', err?.message || err));
-      return;
-    }
-    this._relayBitrateTimer = setTimeout(() => {
-      this._relayBitrateTimer = null;
-      this._republishRelayScreenBitrate(token).catch((err) => console.warn('[Relay] screen bitrate republish failed:', err?.message || err));
-    }, delay);
-  }
-
-  _cancelRelayScreenRepublish() {
-    clearTimeout(this._relayBitrateTimer);
-    this._relayBitrateTimer = null;
-    this._pendingRelayRepublish = false;
-    this._pendingRelayToken = null;
-  }
-
-  // Options for the relayed screen producer, shared by the initial publish
-  // and live bitrate updates so both agree on what "current" means. The key
-  // lets updates skip a disruptive re-produce when nothing changed.
-  //
-  // "Unlimited" (null/0) gets an explicit high cap instead of omitting
-  // maxBitrate: voice-relay.js falls back to `maxBitrate || 2500000`, so an
-  // omitted cap would pin an unlimited share to 2.5 Mbps, below the default.
-  // 14 Mbps matches the old #5379 1440p ceiling (the highest pre-stepper cap)
-  // and sits above the stepper's 10 Mbps top stop.
-  _relayScreenOpts(maxBitrate = this._screenBitrateFor(this.screenResolution)) {
-    const UNLIMITED_RELAY_CAP = 14_000_000;
-    const effective = maxBitrate || UNLIMITED_RELAY_CAP;
-    return { opts: { simulcast: true, maxBitrate: effective }, key: effective };
-  }
-
-  // Latest-wins republish (#5672 review): the pre-debounce version did
-  // `await unpublish()` with hasPublished checked only before it, so a
-  // bitrate change landing mid-republish hit the hasPublished early-return
-  // and was dropped, leaving the relay on the in-between value. Now an
-  // overlapping request only sets _pendingRelayRepublish and the loop
-  // re-reads the current settings after each await, so the final publish
-  // always carries the newest cap.
-  //
-  // Recovery: if a previous publish failed after the unpublish (producer
-  // missing but a key recorded), this publishes instead of returning early;
-  // otherwise one transient failure strands the share unpublished until the
-  // next user change. Publish failures retry bounded (3x, linear backoff)
-  // while the same share is live. The key is committed only after a
-  // successful publish so a failed attempt retries instead of looking done.
-  //
-  // Stale successes (stop, relay restart, or a new share mid-publish) remove
-  // exactly the producer created here (identity check via unpublishIf) so no
-  // orphan stays live and a new share's producer is never touched. The whole
-  // body runs inside _relayScreenEnqueue so it can never interleave with the
-  // initial publish and hijack its producer entry.
-  async _republishRelayScreenBitrate(boundToken) {
-    // The token carries the scheduling share's identity (see
-    // _scheduleRelayScreenRepublish): an overlapping request only records
-    // the latest token, and the re-run below revalidates it instead of
-    // adopting whatever generation happens to be live by then.
-    const token = boundToken || this._relayScreenToken();
-    if (this._relayRepublishInFlight) {
-      this._pendingRelayRepublish = true;
-      this._pendingRelayToken = token;
-      return;
-    }
-    this._relayRepublishInFlight = true;
-    try {
-      await this._relayScreenEnqueue(() => this._republishRelayScreenInner(token));
-    } finally {
-      this._relayRepublishInFlight = false;
-      // A change that landed while the last attempt was finishing (e.g. a new
-      // share whose update found us in-flight) must not be lost with no timer
-      // left to fire: run once more while the share is live. The stashed
-      // token is revalidated inside, so a stale request aborts instead of
-      // publishing under a newer generation.
-      const pendingToken = this._pendingRelayToken;
-      this._pendingRelayToken = null;
-      if (this._pendingRelayRepublish && this.isScreenSharing && this._relay) {
-        this._pendingRelayRepublish = false;
-        this._republishRelayScreenBitrate(pendingToken).catch((err) => console.warn('[Relay] screen bitrate republish failed:', err?.message || err));
-      }
-    }
-  }
-
-  async _republishRelayScreenInner(boundToken) {
-    // Generation bound at schedule/enqueue time (see above): a stop/new-share
-    // /relay-restart landing in the debounce wait, in the serialization queue,
-    // or during the backoff await aborts instead of being adopted. Re-reading
-    // _screenStartOperation here at execution time let a retry wake up under
-    // the teardown generation while stop was still awaiting its unpublish
-    // (isScreenSharing still true) and publish into the teardown, poisoning
-    // the next share's producer entry (replaceTrack instead of produce).
-    const entry = boundToken || this._relayScreenToken();
-    if (this._screenStartOperation !== entry.op || this._relay !== entry.relay) return;
-    const entryOp = entry.op;
-    const entryRelay = entry.relay;
-    const entryTrack = entry.track;
-    let failures = 0;
-    for (;;) {
-        this._pendingRelayRepublish = false;
-        // Stop, new share, or relay restart since entry: never publish stale.
-        if (this._screenStartOperation !== entryOp || this._relay !== entryRelay) return;
-        const op = entryOp;
-        const relay = this._relay;
-        if (!relay || !this.isScreenSharing || !this.screenStream) return;
-        const v = this.screenStream.getVideoTracks()[0];
-        if (!v || v.readyState !== 'live') return;
-        // Same share AND same generation as entry (track swap = new capture).
-        if (v !== entryTrack) return;
-        // Freshness of this attempt: same relay session, same share, same track.
-        const alive = () => relay === this._relay && op === this._screenStartOperation &&
-          this.isScreenSharing && this.screenStream?.getVideoTracks()[0] === v;
-        const published = !!relay.hasPublished?.('screen');
-        const { opts, key } = this._relayScreenOpts(this._screenBitrateFor(this.screenResolution));
-        // No await has run since _pendingRelayRepublish was cleared, so it is
-        // still false here: an unchanged cap simply has nothing to do.
-        if (published && key === this._lastRelayScreenBitrateKey) return;
-        if (published) {
-          // Conditional teardown: never remove a producer we did not intend
-          // to replace (e.g. a new share published concurrently).
-          const prev = relay.producers?.get?.('screen');
-          if (prev && typeof relay.unpublishIf === 'function') {
-            const removed = await relay.unpublishIf('screen', prev).catch(() => false);
-            if (!removed) return;
-          } else {
-            await relay.unpublish('screen');
-          }
-          // Stop, relay restart, or a new share started mid-flight: don't
-          // re-publish stale state.
-          if (!alive()) return;
-        } else if (this._lastRelayScreenBitrateKey == null && !this._relayScreenNeedsPublish) {
-          return; // never published: the initial-publish path owns it
-        }
-        // Re-read before publishing: a change that arrived during the
-        // unpublish await wins over the value captured above. A share that
-        // ended mid-flight must not re-publish (alive covers stop/new share).
-        if (!alive()) return;
-        const fresh = this._relayScreenOpts(this._screenBitrateFor(this.screenResolution));
-        let producer = null;
-        try {
-          producer = await relay.publish('screen', v, fresh.opts);
-        } catch (err) {
-          console.warn('[Relay] Screen bitrate update failed:', err?.message || err);
-          failures += 1;
-          if (failures > 3) return;
-          if (!alive()) return;
-          const base = this._relayPublishRetryBaseMs ?? 500;
-          await new Promise(r => setTimeout(r, base * failures));
-          continue;
-        }
-        // NOTE: a falsy resolve is treated as success (key commit). The real
-        // adapter only returns null when track is null, which callers exclude
-        // (v is checked live above); produce failures throw and retry above.
-        failures = 0;
-        if (!alive()) {
-          if (producer && relay.producers?.get?.('screen') === producer &&
-              typeof relay.unpublishIf === 'function') {
-            await relay.unpublishIf('screen', producer).catch((err) => console.warn('[Relay] could not drop a stale screen producer:', err?.message || err));
-          } else if (producer && !relay.producers && typeof relay.unpublish === 'function') {
-            // Sessions without a visible producer map (test mocks): fall
-            // back to a plain unpublish. Real sessions expose producers.
-            await relay.unpublish('screen').catch((err) => console.warn('[Relay] could not drop a stale screen producer:', err?.message || err));
-          }
-          return;
-        }
-        this._lastRelayScreenBitrateKey = fresh.key;
-        this._relayScreenNeedsPublish = false;
-        if (!this._pendingRelayRepublish) return;
-      }
   }
 
   _applyScreenBitrate(connection, maxBitrate, userId = this._peerIdForConnection(connection)) {
@@ -3286,7 +2894,7 @@ class VoiceManager {
   // our offers and answers, and in the other side's, asks for stereo at a
   // music bitrate. A browser plays stereo only when its own side asked for
   // it, and sends stereo whenever the other side asks, so on direct voice it
-  // is the listener who needs it on; through the relay the sharer does too.
+  // is the listener who needs it on.
   _stereoAudioOn() {
     try { return localStorage.getItem('haven_stereo_stream_audio') === '1'; } catch { return false; }
   }
@@ -3613,142 +3221,6 @@ class VoiceManager {
       // and return early, making voice-activity indicators permanently dead for
       // that peer without this cleanup.
       this._stopAnalyser(userId);
-    } else if (this._relay || this._callTransport === 'relay') {
-      // Reached through the relay: no connection to close, just their audio.
-      this._clearRemoteVoice(userId);
-      this._clearRemoteScreenAudio(userId);
-      this._screenDelivered.delete(userId);
-    }
-  }
-
-  _clearRemoteVoice(userId) {
-    document.getElementById(`voice-audio-${userId}`)?.remove();
-    this.gainNodes.delete(userId);
-    this._stopAnalyser(userId);
-  }
-
-  _clearRemoteScreenAudio(userId) {
-    document.getElementById(`voice-audio-screen-${userId}`)?.remove();
-    this.screenGainNodes.delete(userId);
-    this._pendingScreenAudio?.delete(userId);
-  }
-
-  // ── Voice relay (Large Server Setup) ───────────────────
-
-  /** Starts (or re-syncs) this call's relay session. */
-  async _ensureRelay(code, { resync = false } = {}) {
-    if (typeof window === 'undefined' || typeof window.HavenRelaySession !== 'function') {
-      console.warn('[Relay] This client cannot use the relay; only direct connections will work.');
-      return;
-    }
-    const current = this._relay;
-    if (current && current.code === code && current.isLive()) {
-      if (!resync) return;
-      try {
-        await current.resync();
-        return;
-      } catch (err) {
-        // The server no longer knows this session (it restarted, or the relay
-        // did): start a fresh one now instead of waiting for it to time out.
-        console.warn('[Relay] Resync failed, starting a new session:', err.message);
-      }
-    }
-    this._closeRelay();
-    const generation = this._voiceSessionGeneration || 0;
-    const session = new window.HavenRelaySession(this.socket, code, {
-      iceServers: this.rtcConfig.iceServers,
-      iceTransportPolicy: this.rtcConfig.iceTransportPolicy,
-      onTrack: (t) => this._onRelayTrack(t),
-      onTrackEnded: (t) => this._onRelayTrackEnded(t),
-      onLost: (why) => {
-        console.warn('[Relay] Session lost:', why);
-        if (this._relay === session) this._restartRelaySoon(code, generation);
-      },
-    });
-    this._relay = session;
-    try {
-      await session.start();
-      if (this._relay !== session || !this.inVoice || this.currentChannel !== code) { session.close(); return; }
-      this._relayRetry = 0;
-      await this._publishRelayTracks();
-    } catch (err) {
-      console.warn('[Relay] Could not start:', err.message);
-      if (this._relay === session) this._restartRelaySoon(code, generation);
-    }
-  }
-
-  _restartRelaySoon(code, generation) {
-    clearTimeout(this._relayRetryTimer);
-    const attempt = (this._relayRetry = (this._relayRetry || 0) + 1);
-    const delay = Math.min(15000, 1000 * 2 ** Math.min(attempt, 4));
-    this._relayRetryTimer = setTimeout(() => {
-      if (!this.inVoice || this.currentChannel !== code || this._callTransport !== 'relay') return;
-      if ((this._voiceSessionGeneration || 0) !== generation) return;
-      this._closeRelay();
-      this._ensureRelay(code);
-    }, delay);
-  }
-
-  _closeRelay() {
-    clearTimeout(this._relayRetryTimer);
-    this._cancelRelayScreenRepublish?.();
-    const session = this._relay;
-    this._relay = null;
-    if (session) session.close();
-  }
-
-  /** Sends whatever we are currently sending into a fresh relay session. */
-  async _publishRelayTracks() {
-    const relay = this._relay;
-    if (!relay) return;
-    const mic = this.localStream?.getAudioTracks()[0];
-    // A failed send would leave this person unheard for the whole call
-    // (#5908), so try a few more times while this session is still current.
-    for (let attempt = 0; mic && !this.isListenerOnly && attempt < 3; attempt++) {
-      try { await relay.publish('mic', mic); break; } catch (err) {
-        console.warn('[Relay] Mic not sent:', err.message);
-        await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
-        if (this._relay !== relay || relay.closed) return;
-      }
-    }
-    if (this.isScreenSharing && this.screenStream) {
-      // Same guarded, serialized, fresh-cap publish as a new share: a relay
-      // (re)start can race a stop or a bitrate change exactly like shareScreen
-      // can, so it must not publish inline (#5672 review, round 3). Token
-      // bound before the enqueue for the same reason.
-      const restartToken = this._relayScreenToken();
-      await this._relayScreenEnqueue(() => this._publishInitialRelayScreen(restartToken));
-    }
-    const cam = this.isWebcamActive && this.webcamStream?.getVideoTracks()[0];
-    if (cam) await relay.publish('webcam', cam).catch(err => console.warn('[Relay] Camera not sent:', err.message));
-  }
-
-  _onRelayTrack({ userId, source, track }) {
-    if (userId == null) return;
-    const stream = new MediaStream([track]);
-    if (source === 'mic') {
-      this._playAudio(userId, stream);
-    } else if (source === 'screen-audio') {
-      this._playScreenAudio(userId, stream);
-    } else if (source === 'screen') {
-      this._screenDelivered.add(userId);
-      if (this.onScreenStream) this.onScreenStream(userId, stream);
-    } else if (source === 'webcam') {
-      if (this.onWebcamStream) this.onWebcamStream(userId, stream);
-    }
-  }
-
-  _onRelayTrackEnded({ userId, source }) {
-    if (userId == null) return;
-    if (source === 'mic') {
-      this._clearRemoteVoice(userId);
-    } else if (source === 'screen-audio') {
-      this._clearRemoteScreenAudio(userId);
-    } else if (source === 'screen') {
-      this._screenDelivered.delete(userId);
-      if (!this.screenSharers.has(userId) && this.onScreenStream) this.onScreenStream(userId, null);
-    } else if (source === 'webcam') {
-      if (!this.webcamUsers.has(userId) && this.onWebcamStream) this.onWebcamStream(userId, null);
     }
   }
 
@@ -4069,9 +3541,6 @@ class VoiceManager {
       }
     }
     await Promise.all(swaps);
-    if (this._relay && newTrack && !this.isListenerOnly) {
-      await this._relay.publish('mic', newTrack).catch(e => console.warn('[Relay] Mic swap failed:', e.message));
-    }
 
     // Re-apply mute state
     if (this.isMuted) {

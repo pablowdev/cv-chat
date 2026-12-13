@@ -453,7 +453,6 @@ _syncSettingsNav() {
     'section-uploads':      ['manage_server'],
     'section-tags-admin':   ['manage_tags'],
     'section-connectivity': [],
-    'section-large-server': [],   // admin only: the relay opens ports on the host
     'section-bots':         ['manage_server', 'manage_webhooks'],
     'section-bot-accounts': ['manage_bots'],
     'section-custom-tos':   [],
@@ -651,7 +650,6 @@ _snapshotAdminSettings() {
   if (this.user?.isAdmin || this._hasPerm('manage_webhooks')) {
     this.socket.emit('get-webhooks');
   }
-  this._renderLargeServerSection?.();
 },
 
 _saveAdminSettings() {
