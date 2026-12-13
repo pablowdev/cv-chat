@@ -2,7 +2,7 @@
 'use strict';
 
 // Brings the media index (media_objects) back in line with what storage
-// holds, after anything wrote to uploads/ or the bucket outside Haven.
+// holds, after anything wrote to uploads/ outside the chat.
 //
 //   node scripts/reconcile-media.js [--data <dir>]
 //
@@ -15,7 +15,7 @@ if (i !== -1) {
   process.env.HAVEN_DATA_DIR = process.argv[i + 1];
 }
 
-// The server's own settings (HAVEN_S3_* and the rest), as server.js reads them.
+// The server's own settings, as server.js reads them.
 require('dotenv').config({ path: require('../src/paths').ENV_PATH });
 const { initDatabase } = require('../src/database');
 const storage = require('../src/storage');

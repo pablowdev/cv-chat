@@ -217,9 +217,9 @@ module.exports = function registerMaintenance(deps) {
     }
   }
 
-  // One run at a time. Moving files waits on storage now, and on a slow
-  // bucket a run can outlast its interval; a second one starting meanwhile
-  // would go over the same files. A call while one runs gets that run.
+  // One run at a time. Moving files waits on storage now, and a run can
+  // outlast its interval; a second one starting meanwhile would go over the
+  // same files. A call while one runs gets that run.
   const oneAtATime = (fn) => {
     let running = null;
     return () => running || (running = Promise.resolve().then(fn).finally(() => { running = null; }));
@@ -296,9 +296,6 @@ module.exports = function registerMaintenance(deps) {
       const retain = Math.max(1, Math.min(50, parseInt(getSetting('auto_backup_retention') || '7')));
       const sectionsRaw = getSetting('auto_backup_sections') || 'channels,users,settings,messages';
       const include = sectionsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-      if (include.includes('files') && storage.getStorage().kind === 's3') {
-        console.warn('[AutoBackup] Files are included, so every run copies the whole bucket into the backup; the bucket is usually the better backup of the files themselves');
-      }
 
       const lastRunRaw = getSetting('auto_backup_last_run');
       const lastRun = lastRunRaw ? parseInt(lastRunRaw) : 0;
@@ -391,8 +388,8 @@ module.exports = function registerMaintenance(deps) {
   });
 
   // ── Admin: rebuild the media index from storage ───────────
-  // For after files were added or removed outside Haven (a restore by hand,
-  // a bucket tool); scripts/reconcile-media.js does the same from a shell.
+  // For after files were added or removed outside the chat (a restore by
+  // hand); scripts/reconcile-media.js does the same from a shell.
   app.post('/api/admin/media/reconcile', async (req, res) => {
     const token = req.headers.authorization?.split(' ')[1];
     const user = token ? verifyToken(token) : null;

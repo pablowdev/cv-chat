@@ -8,9 +8,6 @@ npm-debug.log*
 *.db-wal
 .env
 
-# SSL certs (auto-generated at runtime)
-certs/
-
 # User uploads (stored in /data volume)
 public/uploads/*
 !public/uploads/.gitkeep

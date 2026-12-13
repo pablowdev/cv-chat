@@ -1275,10 +1275,7 @@
       "brave_subscription": "Brave 拦截了推送订阅。请检查其推送消息和 Shields 设置，重启 Brave 并重新加载 Haven。技术详情：{{error}}",
       "browser_service": "浏览器推送服务返回错误。若持续出现，请尝试 Google Chrome 或 Microsoft Edge。",
       "unknown": "未知错误",
-      "key_fetch_failed": "服务器在获取推送密钥时出错",
-      "ssl_chain": "推送通知需要浏览器可验证的证书链，而本服务器发送证书时未包含中间证书。\n\n证书本身可能有效（例如 Let's Encrypt）。服务器管理员应将 SSL_CERT_PATH 设为 fullchain.pem 而不是 cert.pem，然后重启 Haven。",
-      "ssl_expired": "推送通知不可用，因为本服务器的 SSL 证书已过期。服务器管理员需要续期证书并重启 Haven。",
-      "ssl_untrusted": "推送通知需要浏览器信任的证书，而本服务器的证书无法追溯到受信任的证书颁发机构。通常它是由私有或自建机构签发的，或证书文件中的证书顺序不对。\n\n服务器管理员应使用来自公共机构（如 Let's Encrypt，其 fullchain.pem 已是正确顺序）的证书，然后重启 Haven。"
+      "key_fetch_failed": "服务器在获取推送密钥时出错"
     },
     "flash_download_failed": "下载失败",
     "hide_server_address": "隐藏服务器地址",

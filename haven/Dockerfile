@@ -1,6 +1,6 @@
 # ── Haven Dockerfile ─────────────────────────────────────
-# Lightweight Node.js image with SSL cert auto-generation.
-# Data (database, .env, certs, uploads) is stored in /data
+# Lightweight Node.js image.
+# Data (database, .env, uploads) is stored in /data
 # so it survives container rebuilds.
 #
 # Build:   docker build -t haven .
@@ -14,7 +14,7 @@
 # Haven. Se cambia a proposito, despues de probarla (la revision de seguridad de cada mes).
 FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 
-# OpenSSL  → auto-generate self-signed HTTPS certs
+# OpenSSL  → needed by ca-certificates
 # tini     → proper PID 1 signal handling (clean shutdown)
 # gosu     → drop root to 'node' user after entrypoint setup
 # wget     → the container health check
@@ -55,7 +55,7 @@ RUN npm ci --omit=dev && \
     apt-get purge -y --auto-remove make g++ python3 && \
     rm -rf /root/.cache /tmp/* /var/lib/apt/lists/*
 
-# Copy entrypoint (auto-generates SSL certs, fixes volume permissions)
+# Copy entrypoint (fixes volume permissions)
 COPY docker-entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
@@ -73,16 +73,16 @@ ENV PORT=3000 \
 ENV FONTCONFIG_FILE=/app/fuentes/fonts.conf
 
 # Create data directory; give ownership to non-root 'node' user
-RUN mkdir -p /data/certs /data/uploads && chown -R node:node /app /data
+RUN mkdir -p /data/uploads && chown -R node:node /app /data
 
 USER root
 # 40000 is the voice relay's default port (UDP and TCP), used only once the
 # relay is switched on in Large Server Setup.
-EXPOSE 3000 3001 40000/udp 40000/tcp
+EXPOSE 3000 40000/udp 40000/tcp
 VOLUME ["/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD sh -c 'PROTO=https; [ "$FORCE_HTTP" = "true" ] && PROTO=http; wget -qO- --no-check-certificate "${PROTO}://127.0.0.1:${PORT:-3000}/api/health" || exit 1'
+  CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-3000}/api/health" || exit 1'
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
 CMD ["node", "server.js"]

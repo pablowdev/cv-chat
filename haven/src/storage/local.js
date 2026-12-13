@@ -1,7 +1,6 @@
 'use strict';
 
-// Files kept on this machine's disk, under uploads/. This is how Haven has
-// always stored media; the S3 driver (s3.js) keeps the same keys in a bucket.
+// Files kept on this machine's disk, under uploads/.
 
 const fs = require('fs');
 const path = require('path');
@@ -23,7 +22,6 @@ function weakEtag(size, mtime) {
 class LocalStorage {
   constructor(root) {
     this.root = root;
-    this.kind = 'local';
   }
 
   _abs(rel) { return path.join(this.root, rel); }
@@ -52,13 +50,6 @@ class LocalStorage {
     if (!st) return null;
     const stream = fs.createReadStream(this._abs(rel), range ? { start: range.start, end: range.end } : {});
     return { stream, size: st.size, lastModified: st.mtime, etag: weakEtag(st.size, st.mtime) };
-  }
-
-  async readBuffer(rel) {
-    try { return fs.readFileSync(this._abs(rel)); } catch (err) {
-      if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
-      throw err;
-    }
   }
 
   async remove(rel) {

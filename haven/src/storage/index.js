@@ -1,8 +1,8 @@
 'use strict';
 
 // Where uploads/ lives. Every write, move and delete of a file under
-// /uploads/... goes through here, so the driver (local disk or an S3 bucket)
-// is chosen in one place and the media_objects index never drifts from it.
+// /uploads/... goes through here, so the media_objects index never drifts
+// from the uploads folder.
 //
 // All `rel` arguments are the path after "/uploads/", with forward slashes.
 
@@ -14,34 +14,10 @@ const { DELETED_PREFIX, isSafeUploadRelPath, isContainedRelPath } = require('./p
 
 let driver = null;
 
-// HAVEN_EXTERNAL_STORAGE=true keeps media in an S3-compatible bucket;
-// anything else is the local uploads/ folder. Read once.
-function fromEnv(env = process.env) {
-  if (String(env.HAVEN_EXTERNAL_STORAGE || '').trim().toLowerCase() !== 'true') return new LocalStorage(UPLOADS_DIR);
-  const required = ['HAVEN_S3_ENDPOINT', 'HAVEN_S3_BUCKET', 'HAVEN_S3_ACCESS_KEY', 'HAVEN_S3_SECRET_KEY'];
-  const missing = required.filter(k => !String(env[k] || '').trim());
-  if (missing.length) throw new Error(`HAVEN_EXTERNAL_STORAGE is on but ${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} not set`);
-  const on = (v, dflt) => (v === undefined || v === '' ? dflt : String(v).trim().toLowerCase() === 'true');
-  const { S3Storage } = require('./s3');
-  return new S3Storage({
-    endpoint: env.HAVEN_S3_ENDPOINT.trim(),
-    bucket: env.HAVEN_S3_BUCKET.trim(),
-    region: (env.HAVEN_S3_REGION || '').trim() || 'us-east-1',
-    accessKeyId: env.HAVEN_S3_ACCESS_KEY.trim(),
-    secretAccessKey: env.HAVEN_S3_SECRET_KEY.trim(),
-    prefix: (env.HAVEN_S3_PREFIX || '').trim().replace(/^\/+/, ''),
-    forcePathStyle: on(env.HAVEN_S3_FORCE_PATH_STYLE, true),
-    local: on(env.HAVEN_S3_LOCAL_FALLBACK, false) ? new LocalStorage(UPLOADS_DIR) : null,
-  });
-}
-
 function getStorage() {
-  if (!driver) driver = fromEnv();
+  if (!driver) driver = new LocalStorage(UPLOADS_DIR);
   return driver;
 }
-
-// For tests: point the module at a driver of their own.
-function setStorage(d) { driver = d; }
 
 function indexDb() {
   try {
@@ -132,41 +108,14 @@ async function restore(rel) {
   return back;
 }
 
-/**
- * Before the server takes requests: storage must answer, and an install that
- * predates the media index gets it built from what storage holds. Throws with
- * a message fit for the console when storage cannot be used.
- */
-async function prepare(db) {
+/** Before the server takes requests: the uploads folder must be usable. Throws
+ *  with a message fit for the console when it is not. The media index is built
+ *  afterwards (keepIndexed), so a big or slow disk never holds up the start. */
+async function prepare() {
   const s = getStorage();
   try { await s.ping(); } catch (err) {
-    throw new Error(`[storage] Cannot use ${s.describe ? s.describe() : s.root}: ${err.message}`);
+    throw new Error(`[storage] Cannot use ${s.root}: ${err.message}`);
   }
-  // A restored backup put its files back on disk (src/routes/backup.js); on a
-  // bucket they go on to it now. The flag stays until every file made it.
-  const restored = db.prepare("SELECT 1 FROM server_settings WHERE key = 'media_restore_pending'").get();
-  if (restored) {
-    let sent = true;
-    if (s.kind === 's3') {
-      console.log('[storage] Copying the restored backup\'s files into the bucket…');
-      const r = await require('./migrate').pushLocalToBucket(s, { deleteLocal: true, log: (m) => console.log(m) });
-      sent = !r.failed;
-      console.log(`[storage] Restored files: ${r.sent} copied to the bucket, ${r.files - r.sent} already there${r.failed ? `, ${r.failed} failed and stay on disk; the next start tries again` : ''}`);
-    }
-    if (sent) db.prepare("DELETE FROM server_settings WHERE key = 'media_restore_pending'").run();
-  }
-  if (s.kind === 's3') {
-    console.log(`[storage] Media is kept in the ${s.describe()}`);
-    if (!s.local) {
-      let stranded = 0;
-      for await (const f of new LocalStorage(UPLOADS_DIR).list('')) if (!f.rel.startsWith('bot-audio/')) stranded++;
-      if (stranded) console.warn(`[storage] ${stranded} file(s) in ${UPLOADS_DIR} are not being served; run scripts/migrate-uploads-to-s3.js, or set HAVEN_S3_LOCAL_FALLBACK=true while you do`);
-    }
-  }
-  // A bucket is set up on purpose and its index comes first. On the uploads
-  // folder, the server starts at once and keepIndexed builds it afterwards,
-  // so a big or slow disk never holds up the start.
-  if (s.kind === 's3') await buildIndex(db, s);
 }
 
 async function buildIndex(db, s = getStorage()) {
@@ -181,9 +130,8 @@ async function buildIndex(db, s = getStorage()) {
 /**
  * After the server is listening: the one-time index build, then a fresh
  * reconcile once a day on the uploads folder, so a file put there or removed
- * behind Haven's back is counted, trimmed and purged like the rest. A bucket
- * is reconciled by hand (scripts/reconcile-media.js), since listing one costs
- * requests. Never throws.
+ * behind the chat's back is counted, trimmed and purged like the rest. Never
+ * throws.
  */
 function keepIndexed(db) {
   const run = async (first) => {
@@ -198,7 +146,7 @@ function keepIndexed(db) {
     }
   };
   setImmediate(() => run(true));
-  if (getStorage().kind === 'local') setInterval(() => run(false), 24 * 60 * 60 * 1000).unref();
+  setInterval(() => run(false), 24 * 60 * 60 * 1000).unref();
 }
 
 // The privacy sweep rewrites and holds back files where they lie; these keep
@@ -217,12 +165,10 @@ function noteBack(rel, bytes, state = 'live') {
 }
 
 module.exports = {
-  getStorage, setStorage, fromEnv, prepare, buildIndex, keepIndexed, admit, admitUpload, softDelete, remove, purge, restore,
+  getStorage, prepare, buildIndex, keepIndexed, admit, admitUpload, softDelete, remove, purge, restore,
   noteSize, noteHeld, noteBack,
   head: (rel) => getStorage().head(rel),
   getStream: (rel, opts) => getStorage().getStream(rel, opts),
-  readBuffer: (rel) => getStorage().readBuffer(rel),
   list: (prefix) => getStorage().list(prefix),
-  ping: () => getStorage().ping(),
   DELETED_PREFIX, isSafeUploadRelPath, isContainedRelPath,
 };

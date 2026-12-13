@@ -12,7 +12,6 @@ const { verifyToken, authLimiter } = require('../auth');
 const express = require('express');
 const { checkAdminReauth, issueTicket, takeTicket } = require('../adminReauth');
 const { extractFullBackup } = require('../backupExtract');
-const storage = require('../storage');
 const { auditHttp } = require('../httpAudit');
 
 module.exports = function registerBackup(deps) {
@@ -41,7 +40,7 @@ module.exports = function registerBackup(deps) {
   // HTTP response). Resolves when the archive has been fully written.
   //
   // Everything is streamed via `archiver` rather than built in memory. The old
-  // adm-zip path called `zip.toBuffer()`, holding every upload plus the whole
+  // in-memory path called `zip.toBuffer()`, holding every upload plus the whole
   // compressed archive in RAM at once. A ~30GB backup blew past Node's Buffer
   // limit (RangeError) and the heap (OOM), crashing the server. Streaming to the
   // response (instead of building a temp file first) also means bytes start
@@ -174,10 +173,6 @@ module.exports = function registerBackup(deps) {
           archive.file(tmpDb, { name: 'haven.db' });
         }
 
-        if (has('files') && storage.getStorage().kind === 's3') {
-          addBucketFiles(archive).then(() => archive.finalize(), finish);
-          return;
-        }
         if (has('files') && fs.existsSync(UPLOADS_DIR)) {
           const walk = (dir, rel) => {
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -204,29 +199,9 @@ module.exports = function registerBackup(deps) {
     });
   }
 
-  // A bucket has no folder to walk: the live files the media index lists go in
-  // one after another, each read only once the one before is in the zip, so
-  // a single download is open at a time. On a large bucket this is slow, and
-  // the bucket is the better backup of the files themselves.
-  async function addBucketFiles(archive) {
-    const rows = require('../database').getDb()
-      .prepare("SELECT rel_path FROM media_objects WHERE state = 'live' ORDER BY rel_path").all();
-    for (const { rel_path: rel } of rows) {
-      try {
-        const body = await storage.getStream(rel);
-        if (!body) continue;
-        const added = new Promise((resolve) => archive.once('entry', resolve));
-        archive.append(body.stream, { name: `uploads/${rel}` });
-        await added;
-      } catch (err) {
-        console.warn(`[Backup] Skipped uploads/${rel}:`, err.message);
-      }
-    }
-  }
-
   // A restored database's media index describes the files of the server the
-  // backup came from; the next start rebuilds it from the restored files, and
-  // on a bucket sends those files on to it first (src/storage).
+  // backup came from; the next start rebuilds it from the restored files
+  // (src/storage).
   // The restore replaces the database, log included, so its own entry is
   // written into the restored copy before the swap.
   function auditRestoreInto(dbFile, user, manifest) {
@@ -248,7 +223,6 @@ module.exports = function registerBackup(deps) {
     const restored = new Database(dbFile);
     try {
       restored.prepare("DELETE FROM server_settings WHERE key = 'media_index_built'").run();
-      restored.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('media_restore_pending', '1')").run();
     } finally {
       restored.close();
     }

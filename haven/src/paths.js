@@ -1,7 +1,7 @@
 /**
  * Haven: Centralised data-directory resolution
  *
- * All user data (database, .env, certs, uploads) lives OUTSIDE the
+ * All user data (database, .env, uploads) lives OUTSIDE the
  * application folder so the code directory can never accidentally
  * leak personal data, even if someone copies the whole folder,
  * force-adds files, or pushes to a public repo.
@@ -43,7 +43,6 @@ function getDataDir() {
 const DATA_DIR     = getDataDir();
 const DB_PATH      = path.join(DATA_DIR, 'haven.db');
 const ENV_PATH     = path.join(DATA_DIR, '.env');
-const CERTS_DIR    = path.join(DATA_DIR, 'certs');
 const UPLOADS_DIR  = path.join(DATA_DIR, 'uploads');
 
 const DELETED_ATTACHMENTS_DIR = path.join(UPLOADS_DIR, 'deleted-attachments');
@@ -55,7 +54,6 @@ const UNPROCESSED_DIR = path.join(DATA_DIR, 'unprocessed');
 const STAGING_DIR = path.join(UNPROCESSED_DIR, 'staging');
 
 // Ensure sub-directories exist
-fs.mkdirSync(CERTS_DIR,                { recursive: true });
 fs.mkdirSync(UPLOADS_DIR,             { recursive: true });
 fs.mkdirSync(DELETED_ATTACHMENTS_DIR, { recursive: true });
 fs.mkdirSync(UNPROCESSED_DIR,         { recursive: true });
@@ -103,7 +101,6 @@ migrateFile('haven.db',       DB_PATH);
 migrateFile('haven.db-shm',   DB_PATH + '-shm');
 migrateFile('haven.db-wal',   DB_PATH + '-wal');
 migrateFile('.env',           ENV_PATH);
-migrateDir('certs',           CERTS_DIR);
 migrateDir('public/uploads',  UPLOADS_DIR);
 
-module.exports = { getDataDir, DATA_DIR, DB_PATH, ENV_PATH, CERTS_DIR, UPLOADS_DIR, DELETED_ATTACHMENTS_DIR, UNPROCESSED_DIR, STAGING_DIR };
+module.exports = { getDataDir, DATA_DIR, DB_PATH, ENV_PATH, UPLOADS_DIR, DELETED_ATTACHMENTS_DIR, UNPROCESSED_DIR, STAGING_DIR };

@@ -1,6 +1,6 @@
 (async () => {
 // ── Resolve data directory BEFORE loading .env ────────────
-const { DATA_DIR, ENV_PATH, CERTS_DIR, UPLOADS_DIR } = require('./src/paths');
+const { DATA_DIR, ENV_PATH, UPLOADS_DIR } = require('./src/paths');
 
 // ── Node.js version guard ─────────────────────────────────
 const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
@@ -91,7 +91,6 @@ require('./src/outboundProxy').install();
 
 const express = require('express');
 const { createServer } = require('http');
-const { createServer: createHttpsServer } = require('https');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
 const helmet = require('helmet');
@@ -557,48 +556,6 @@ const DEFAULT_REFERRER_POLICY = 'same-origin';
 let currentReferrerPolicy = DEFAULT_REFERRER_POLICY;
 
 // ── Security Headers (helmet) ────────────────────────────
-// ── Do we serve TLS ourselves? ───────────────────────────
-// Resolved here because the security headers below depend on the answer. On
-// plain HTTP, telling a browser to upgrade every request to HTTPS breaks the
-// page rather than protecting it: the CSS and JS are re-requested over https on
-// a port with no TLS listener, so a remote visitor gets an unstyled page with
-// dead buttons. It looks perfect to whoever is testing on localhost, which
-// browsers treat as trustworthy and never upgrade. A Windows install whose SSL
-// step was skipped (no OpenSSL on PATH) lands in exactly that state without
-// anyone setting FORCE_HTTP.
-let sslCert = process.env.SSL_CERT_PATH;
-let sslKey  = process.env.SSL_KEY_PATH;
-
-const forceHttp = (process.env.FORCE_HTTP || '').toLowerCase() === 'true';
-
-// If not explicitly configured, use the certs in the data directory, and make
-// them ourselves when they are missing. The startup scripts used to need an
-// openssl.exe for this, which Windows does not ship (OpenSSH is not OpenSSL),
-// so those machines silently fell back to HTTP.
-if (!sslCert && !sslKey) {
-  const autoCert = path.join(CERTS_DIR, 'cert.pem');
-  const autoKey  = path.join(CERTS_DIR, 'key.pem');
-  if (!forceHttp && !(fs.existsSync(autoCert) && fs.existsSync(autoKey))) {
-    try {
-      const made = require('./src/selfsignedCert').ensureCerts(CERTS_DIR);
-      console.log(`🔒 Generated a self-signed certificate in ${CERTS_DIR} (${made.names.join(', ')})`);
-    } catch (err) {
-      console.warn('⚠️  Could not generate a self-signed certificate:', err.message);
-    }
-  }
-  if (fs.existsSync(autoCert) && fs.existsSync(autoKey)) {
-    sslCert = autoCert;
-    sslKey  = autoKey;
-  }
-} else {
-  // Resolve relative paths against the data directory
-  if (sslCert && !path.isAbsolute(sslCert)) sslCert = path.resolve(DATA_DIR, sslCert);
-  if (sslKey  && !path.isAbsolute(sslKey))  sslKey  = path.resolve(DATA_DIR, sslKey);
-}
-
-const useSSL = !!(sslCert && sslKey) && !forceHttp;
-let tlsIssue = null;
-
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -609,18 +566,18 @@ app.use(helmet({
       connectSrc: ["'self'", "ws:", "wss:", "https:"],  // Socket.IO + cross-origin health checks
       mediaSrc: ["'self'", "blob:", "data:", "https:", "http:"],  // WebRTC audio + notification sounds + link preview video embeds
       fontSrc: ["'self'"],  // self-hosted fonts only (see /public/fonts)
-      workerSrc: ["'self'", "blob:"],  // service worker + Ruffle WebAssembly workers
+      workerSrc: ["'self'", "blob:"],  // service worker + blob: workers
       objectSrc: ["'none'"],
       frameSrc: ["'self'", "https://open.spotify.com", "https://www.youtube.com", "https://www.youtube-nocookie.com", "https://w.soundcloud.com", "https://challenges.cloudflare.com"],  // Listen Together embeds + game iframes + Turnstile widget
       baseUri: ["'self'"],
       formAction: ["'self'"],
       frameAncestors: ["'self'"],               // allow mobile app iframe, block third-party clickjacking
-      ...(useSSL ? {} : { upgradeInsecureRequests: null }), // helmet 8.x auto-appends upgrade-insecure-requests; it breaks every page when Haven is not serving TLS
+      upgradeInsecureRequests: null, // helmet 8.x adds it by default; the chat serves plain HTTP behind the TLS proxy (deploy/Caddyfile)
     }
   },
   crossOriginEmbedderPolicy: false,  // needed for WebRTC
   crossOriginOpenerPolicy: false,    // needed for WebRTC
-  hsts: useSSL ? { maxAge: 31536000, includeSubDomains: false } : false, // force HTTPS for 1 year (only sent when we actually serve it)
+  hsts: false, // HSTS comes from the TLS proxy in front (deploy/Caddyfile)
   referrerPolicy: false, // set dynamically from the admin-configurable cache in the middleware below
 }));
 
@@ -1125,8 +1082,7 @@ app.get('/api/public-config', async (req, res) => {
       // before signing up (issue #5300). Allowing a user to *see* whether
       // an admin can reset their password is the trust-and-warning half
       // of the feature: admins enable, users get the disclosure.
-      admin_password_reset_enabled: adminPwResetRow?.value === 'true',
-      tls_issue: tlsIssue
+      admin_password_reset_enabled: adminPwResetRow?.value === 'true'
     });
   } catch {
     res.json({ default_locale: '', server_title: '' });
@@ -2754,80 +2710,8 @@ app.get('/api/bot-commands', (req, res) => {
 // (tools/sincronizar-discord.js y el puente) y el de Haven no se usaba.
 const os = require('os');
 
-// Create HTTP or HTTPS server
-let server;
-// sslCert, sslKey, forceHttp and useSSL are resolved up with the security
-// headers, which have to know whether this process serves TLS.
-
-if (forceHttp) {
-  console.log('⚡ FORCE_HTTP=true, running plain HTTP (reverse proxy mode)');
-}
-
-if (useSSL) {
-  try {
-    const sslOptions = {
-      cert: fs.readFileSync(sslCert),
-      key: fs.readFileSync(sslKey)
-    };
-    server = createHttpsServer(sslOptions, app);
-    console.log('🔒 HTTPS enabled');
-    try {
-      const { inspectCertChain, certAdvice } = require('./src/certCheck');
-      const status = inspectCertChain(sslOptions.cert);
-      tlsIssue = status.issue;
-      const advice = certAdvice(status, sslCert);
-      if (advice) console.warn(`⚠️  TLS certificate problem: ${advice}`);
-    } catch (err) {
-      console.warn('⚠️  Could not check the TLS certificate chain:', err.message);
-    }
-
-    // Also start an HTTP server that redirects to HTTPS (hardened)
-    const httpRedirect = express();
-    httpRedirect.disable('x-powered-by');
-    // Rate limit redirect server to prevent abuse
-    const redirectHits = new Map();
-    httpRedirect.use((req, res, next) => {
-      const ip = req.ip || req.socket.remoteAddress;
-      const now = Date.now();
-      if (!redirectHits.has(ip)) redirectHits.set(ip, []);
-      const stamps = redirectHits.get(ip).filter(t => now - t < 60000);
-      redirectHits.set(ip, stamps);
-      if (stamps.length > 60) return res.status(429).end('Rate limited');
-      stamps.push(now);
-      next();
-    });
-    setInterval(() => { const now = Date.now(); for (const [ip, t] of redirectHits) { const f = t.filter(x => now - x < 60000); if (!f.length) redirectHits.delete(ip); else redirectHits.set(ip, f); } }, 5 * 60 * 1000);
-    // Only redirect to our own host (prevent open redirect)
-    const safePort = parseInt(process.env.PORT || 3000);
-    httpRedirect.all('*', (req, res) => {
-      // Sanitize: only allow path portion, strip host manipulation
-      const safePath = (req.url || '/').replace(/[\r\n]/g, '');
-      const host = (req.headers.host || `localhost:${safePort}`).replace(/:\d+$/, '') + ':' + safePort;
-      res.redirect(301, `https://${host}${safePath}`);
-    });
-    const HTTP_REDIRECT_PORT = safePort + 1; // 3001
-    const httpRedirectServer = createServer(httpRedirect);
-    // Timeout to prevent Slowloris on redirect server
-    httpRedirectServer.headersTimeout = 5000;
-    httpRedirectServer.requestTimeout = 5000;
-    // The redirect listener is a nicety: if its port is taken (or
-    // binding it needs elevation), warn and carry on with HTTPS alone
-    // rather than letting the bind error become an uncaught exception.
-    httpRedirectServer.on('error', (err) => {
-      console.warn(`⚠️  HTTP→HTTPS redirect server could not bind port ${HTTP_REDIRECT_PORT} (${(err && err.code) || err}). HTTPS continues on port ${safePort}.`);
-    });
-    httpRedirectServer.listen(HTTP_REDIRECT_PORT, process.env.HOST || '0.0.0.0', () => {
-      console.log(`↪️  HTTP redirect running on port ${HTTP_REDIRECT_PORT} → HTTPS`);
-    });
-  } catch (err) {
-    console.error('Failed to load SSL certs, falling back to HTTP:', err.message);
-    if (err.code === 'EACCES') console.error(`   Haven cannot read ${err.path || 'the certificate files'} as this user. Certbot keeps /etc/letsencrypt/live and /etc/letsencrypt/archive readable by root only: copy fullchain.pem and privkey.pem somewhere Haven can read (a certbot deploy hook keeps them fresh), or grant this user read access.`);
-    server = createServer(app);
-  }
-} else {
-  server = createServer(app);
-  console.log('⚠️  Running HTTP: voice chat requires HTTPS for remote connections');
-}
+// Plain HTTP: TLS is terminated by the reverse proxy in front (deploy/Caddyfile).
+const server = createServer(app);
 
 // Socket.IO: locked down
 const io = new Server(server, {
@@ -2973,7 +2857,7 @@ app.use((err, req, res, _next) => {
 
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-const protocol = useSSL ? 'https' : 'http';
+const protocol = 'http';
 
 // ── Crash log helper ─────────────────────────────────────
 // Write crash events to a file so they survive even when stdout

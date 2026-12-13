@@ -3,7 +3,6 @@ haven.db
 haven.db-shm
 haven.db-wal
 .env
-certs/
 public/uploads/*
 !public/uploads/.gitkeep
 

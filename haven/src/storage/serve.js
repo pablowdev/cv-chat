@@ -1,8 +1,8 @@
 'use strict';
 
-// GET /uploads/<rel>. Haven reads the file from storage (local disk or the
-// bucket) and streams it out itself, so the safety headers below apply
-// whichever driver holds it. This follows what express.static (send) did for
+// GET /uploads/<rel>. The chat reads the file from the uploads folder and
+// streams it out itself, so the safety headers below apply. This follows what
+// express.static (send) did for
 // the same requests: conditional GETs, one byte range, HEAD, and falling
 // through to the app's 404 for anything it will not serve.
 

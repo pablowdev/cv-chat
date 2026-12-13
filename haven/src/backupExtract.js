@@ -6,7 +6,7 @@ const path = require('path');
 
 // Stream a full backup zip into staged DB + uploads on disk. Reads entries with
 // yauzl (random access, low memory) instead of loading the whole archive into
-// RAM the way adm-zip did, so restoring a large backup (15GB+) no longer OOMs
+// RAM, so restoring a large backup (15GB+) no longer OOMs
 // or crashes the server (#5436). Resolves with the parsed manifest. Rejects with
 // an Error whose .status is 400 for a bad/partial backup, or a generic error
 // (treated as 500) for IO problems.
