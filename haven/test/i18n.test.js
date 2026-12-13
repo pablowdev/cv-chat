@@ -333,7 +333,6 @@ test('HTML translations preserve required code and emphasis markup', () => {
   const appHtml = fs.readFileSync(path.join(ROOT, 'public/app.html'), 'utf8');
   const keys = [
     ['modals.edit_profile.personas_hint', { code: 2, strong: 0 }],
-    ['settings.admin.oidc_desc', { code: 1, strong: 0 }],
     ['settings.admin.backup_restore_warning', { code: 1, strong: 1 }]
   ];
 

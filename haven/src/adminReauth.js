@@ -16,7 +16,7 @@ const OTPAuth = require('otpauth');
 const TICKET_MS = 2 * 60 * 1000;
 const tickets = new Map(); // ticket -> { userId, purpose, data, expires }
 
-// The same rule as auth.js: an SSO account has no bcrypt hash of its own.
+// The same rule as auth.js: only a bot account has no bcrypt hash of its own.
 function hasLocalPassword(user) {
   return !!user && typeof user.password_hash === 'string' && user.password_hash.startsWith('$2');
 }
@@ -26,15 +26,13 @@ async function checkAdminReauth(db, userId, { password, code } = {}) {
   const auth = require('./auth');
   const user = db.prepare('SELECT id, username, password_hash, totp_enabled, totp_secret FROM users WHERE id = ?').get(userId);
   if (!user) return 'Account not found';
-  // An SSO account has no password here and cannot turn on two-factor, so
-  // there would be nothing to ask for and a stolen session would be enough.
-  if (!hasLocalPassword(user) && !(user.totp_enabled && user.totp_secret)) {
+  // Without a password of its own there would be nothing to ask for, and a
+  // stolen session would be enough.
+  if (!hasLocalPassword(user)) {
     return 'Backups and restores need an admin account with a password. Sign in with the local admin account to do this.';
   }
-  if (hasLocalPassword(user)) {
-    if (typeof password !== 'string' || !password) return 'Enter your password';
-    if (!(await bcrypt.compare(password, user.password_hash))) return 'Incorrect password';
-  }
+  if (typeof password !== 'string' || !password) return 'Enter your password';
+  if (!(await bcrypt.compare(password, user.password_hash))) return 'Incorrect password';
   if (user.totp_enabled && user.totp_secret) {
     if (auth.totpLimited(user.id)) return 'Too many wrong codes. Wait a few minutes and try again.';
     const clean = typeof code === 'string' ? code.replace(/\s/g, '') : '';

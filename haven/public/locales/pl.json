@@ -19,8 +19,7 @@
     "tagline": "Prywatny czat, twoje zasady",
     "tabs": {
       "login": "Logowanie",
-      "register": "Rejestracja",
-      "sso": "Połącz serwer"
+      "register": "Rejestracja"
     },
     "login": {
       "username_label": "Nazwa użytkownika",
@@ -44,40 +43,6 @@
       "token_placeholder": "Wklej token udostępniony przez administratora",
       "token_hint": "Wymagany przez ten serwer. Jeśli go nie masz, poproś administratora."
     },
-    "sso": {
-      "instruction": "Zarejestruj się za pomocą konta z innego serwera Haven. Twoja nazwa użytkownika i zdjęcie profilowe zostaną zaimportowane.",
-      "server_label": "Twój serwer Haven",
-      "server_hint": "Wpisz adres serwera Haven, na którym masz już konto",
-      "connect": "Połącz",
-      "imported_from": "Zaimportowano z twojego macierzystego serwera",
-      "username_label": "Nazwa użytkownika na tym serwerze",
-      "username_hint": "Pobrana z twojego macierzystego serwera. Jeśli jest tu już zajęta, wybierz inną. 3-20 znaków, litery/cyfry/podkreślenia.",
-      "username_unavailable": "Ta nazwa użytkownika nie może być użyta na tym serwerze. Wybierz inną powyżej i spróbuj ponownie.",
-      "password_label": "Ustaw hasło na tym serwerze",
-      "password_hint": "Wymagane do szyfrowania. Minimum 8 znaków.",
-      "confirm_label": "Potwierdź hasło",
-      "register": "Utwórz konto",
-      "back": "← Zacznij od nowa",
-      "unreachable": "Nie można połączyć się z macierzystym serwerem. Spróbuj ponownie",
-      "enter_address": "Wpisz adres swojego serwera Haven",
-      "waiting": "Oczekiwanie na zatwierdzenie…",
-      "timeout": "Upłynął czas zatwierdzenia SSO. Spróbuj połączyć się ponownie",
-      "failed": "SSO nie powiodło się. Spróbuj ponownie",
-      "connect_first": "Najpierw połącz się ze swoim macierzystym serwerem",
-      "invalid_username": "Nazwa użytkownika ma 3-20 znaków: litery, cyfry i podkreślenia."
-    },
-    "oidc": {
-      "submit": "Zaloguj się przez SSO",
-      "errors": {
-        "cancelled": "Logowanie zostało anulowane.",
-        "disabled": "SSO nie jest włączone na tym serwerze.",
-        "no_account": "Z tym logowaniem nie jest powiązane żadne konto Haven, a ten serwer nie tworzy ich automatycznie.",
-        "banned": "To konto jest zbanowane na tym serwerze.",
-        "expired": "Logowanie trwało zbyt długo. Spróbuj ponownie.",
-        "provider_unreachable": "Nie można połączyć się z dostawcą SSO. Poproś administratora o sprawdzenie ustawień serwera.",
-        "failed": "Logowanie przez SSO nie powiodło się. Spróbuj ponownie."
-      }
-    },
     "guest": {
       "prompt": "Nie masz konta? Chcesz się tylko rozejrzeć?",
       "desc": "Wybierz tymczasową nazwę użytkownika. Bez hasła i bez odzyskiwania. Twoje konto zostanie usunięte po rozłączeniu.",
@@ -91,20 +56,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Ustaw hasło szyfrowania",
-      "desc": "Twoje wiadomości prywatne są szyfrowane kluczem, który masz tylko ty. Przy logowaniu przez SSO Haven nie widzi hasła, którym mógłby go chronić, więc wybierz hasło szyfrowania. Będziesz go potrzebować ponownie na każdym innym urządzeniu.",
       "label": "Hasło szyfrowania",
-      "hint": "Co najmniej 8 znaków. Nikt nie może go dla ciebie zresetować, także administrator serwera.",
-      "confirm_label": "Potwierdź hasło szyfrowania",
       "continue": "Kontynuuj",
       "skip": "Pomiń na razie",
       "unlock_title": "Wpisz hasło szyfrowania",
-      "unlock_desc": "To urządzenie potrzebuje hasła ustawionego przy pierwszym logowaniu, aby odblokować twoje wiadomości prywatne.",
       "unlock_desc_own": "To konto blokuje zaszyfrowane wiadomości osobnym hasłem. Wpisz je, aby odblokować wiadomości na tym urządzeniu.",
       "unlock_hint": "Złe hasło? Twoje pozostałe urządzenia nadal działają. Nic nie zostanie nadpisane.",
       "errors": {
-        "too_short": "Hasło szyfrowania musi mieć co najmniej 8 znaków.",
-        "mismatch": "Oba hasła szyfrowania nie są takie same."
+        "too_short": "Hasło szyfrowania musi mieć co najmniej 8 znaków."
       }
     },
     "forced_change": {
@@ -2104,18 +2063,6 @@
       "transfer_placeholder": "Nazwa członka…",
       "transfer_btn": "Przekaż admina…",
       "transfer_pick": "Najpierw wybierz członka z listy",
-      "oidc_group": "Jednokrotne logowanie (OIDC)",
-      "oidc_desc": "Pozwól członkom logować się kontem od Twojego własnego dostawcy tożsamości (Authentik, Keycloak, Authelia, Auth0 i każdego innego, który obsługuje OpenID Connect) zamiast hasłem Haven. Wpisz tu adres wystawcy i identyfikator klienta, a następnie umieść sekret klienta w pliku .env jako OIDC_CLIENT_SECRET i uruchom ponownie. Sekret celowo nie trafia do bazy danych, więc Twoje kopie zapasowe nigdy go nie zawierają. Zarejestruj ten adres u dostawcy jako URI przekierowania: <code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "Zaszyfrowane wiadomości prywatne są odblokowywane kluczem wyprowadzanym z tego, co wpisujesz przy logowaniu, a członek logujący się przez SSO nigdy nie wpisuje tu hasła. Przy pierwszym logowaniu jest proszony o ustawienie osobnej frazy szyfrowania, a potem o jej podanie na każdym nowym urządzeniu. Nikt, także Ty, nie może zresetować tej frazy za niego.",
-      "oidc_enabled_label": "Włącz logowanie przez SSO",
-      "oidc_issuer_label": "Adres URL wystawcy",
-      "oidc_client_id_label": "Identyfikator klienta",
-      "oidc_scopes_label": "Zakresy",
-      "oidc_button_label_label": "Tekst przycisku",
-      "oidc_button_placeholder": "Zaloguj się przez SSO",
-      "oidc_create_users_label": "Utwórz konto Haven przy pierwszym logowaniu",
-      "oidc_create_users_hint": "Wyłączone oznacza, że w ten sposób mogą logować się tylko osoby, które mają już konto Haven połączone z Twoim dostawcą. Ponieważ łączenie istniejącego konta nie jest jeszcze zbudowane, pozostawienie tej opcji wyłączonej odrzuci każdą nową osobę.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET nie jest ustawiony w środowisku serwera, więc przycisk logowania pozostaje ukryty, dopóki nie zostanie ustawiony.",
       "referrer_recommended": "Zalecane",
       "referrer_advanced": "Zaawansowane: używaj według własnego uznania",
       "referrer_same_origin": "Same-Origin (domyślnie)",
@@ -3537,11 +3484,8 @@
       "note": "Tej operacji nie możesz cofnąć.",
       "password_label": "Wprowadź hasło, aby potwierdzić",
       "password_placeholder": "Twoje hasło",
-      "totp_label": "Wpisz kod z aplikacji uwierzytelniającej, aby potwierdzić",
-      "totp_placeholder": "6-cyfrowy kod",
       "confirm_btn": "Przenieś uprawnienia administratora",
       "error_required": "Hasło jest wymagane.",
-      "error_totp_required": "Kod z aplikacji uwierzytelniającej jest wymagany.",
       "transferring": "Przenoszenie…",
       "success": "Uprawnienia administratora przeniesione"
     },
@@ -3851,7 +3795,6 @@
       "keys_recovered": "Klucze szyfrowania zostały odzyskane",
       "unlock": "Odblokuj",
       "passphrase_required": "Wymagana fraza szyfrowania",
-      "passphrase_desc": "Wprowadź frazę szyfrowania ustawioną przy pierwszym logowaniu, aby odblokować wiadomości prywatne na tym urządzeniu.",
       "passphrase_desc_own": "Wprowadź swoją frazę szyfrowania, aby odblokować zaszyfrowane wiadomości na tym urządzeniu.",
       "passphrase_placeholder": "Wprowadź frazę szyfrowania",
       "too_many_attempts": "Zbyt wiele prób. Spróbuj ponownie za {{seconds}} s.",

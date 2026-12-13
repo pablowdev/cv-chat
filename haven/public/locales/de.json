@@ -9,8 +9,7 @@
     "tagline": "Privater Chat, deine Regeln",
     "tabs": {
       "login": "Anmelden",
-      "register": "Registrieren",
-      "sso": "Server verknüpfen"
+      "register": "Registrieren"
     },
     "login": {
       "username_label": "Benutzername",
@@ -80,37 +79,6 @@
       "password_reset_success": "Passwort erfolgreich zurückgesetzt. Du kannst dich jetzt mit deinem neuen Passwort anmelden.",
       "captcha_incomplete": "Bitte schließe das CAPTCHA ab."
     },
-    "sso": {
-      "instruction": "Registriere dich mit deinem Konto auf einem anderen Haven-Server. Dein Benutzername und Profilbild werden übernommen.",
-      "server_label": "Dein Haven-Server",
-      "server_hint": "Gib die Adresse des Haven-Servers ein, auf dem du bereits ein Konto hast",
-      "connect": "Verbinden",
-      "imported_from": "Von deinem Heimserver übernommen",
-      "password_label": "Passwort für diesen Server festlegen",
-      "password_hint": "Für die Verschlüsselung erforderlich. Mindestens 8 Zeichen.",
-      "confirm_label": "Passwort bestätigen",
-      "register": "Konto erstellen",
-      "back": "← Neu beginnen",
-      "unreachable": "Heimserver nicht erreichbar – bitte versuche es erneut",
-      "enter_address": "Gib die Adresse deines Haven-Servers ein",
-      "waiting": "Warte auf Bestätigung …",
-      "timeout": "Zeitüberschreitung bei der SSO-Bestätigung – versuche erneut, eine Verbindung herzustellen",
-      "failed": "SSO fehlgeschlagen – bitte versuche es erneut",
-      "connect_first": "Bitte verbinde dich zuerst mit deinem Heimserver",
-      "invalid_username": "Der SSO-Benutzername ist ungültig. Bitte nutze die normale Registrierung."
-    },
-    "oidc": {
-      "submit": "Mit SSO anmelden",
-      "errors": {
-        "cancelled": "Die Anmeldung wurde abgebrochen.",
-        "disabled": "SSO ist auf diesem Server nicht aktiviert.",
-        "no_account": "Mit dieser Anmeldung ist kein Haven-Konto verknüpft. Auf diesem Server werden Konten auch nicht automatisch erstellt.",
-        "banned": "Dieses Konto ist von diesem Server ausgeschlossen.",
-        "expired": "Die Anmeldung hat zu lange gedauert. Bitte versuche es erneut.",
-        "provider_unreachable": "Der SSO-Anbieter ist nicht erreichbar. Bitte deinen Admin, die Servereinstellungen zu prüfen.",
-        "failed": "SSO-Anmeldung fehlgeschlagen. Bitte versuche es erneut."
-      }
-    },
     "guest": {
       "prompt": "Noch kein Konto? Du möchtest dich nur umsehen?",
       "desc": "Wähle einen temporären Benutzernamen. Ohne Passwort und Wiederherstellungsmöglichkeit. Dein Konto wird beim Trennen der Verbindung gelöscht.",
@@ -124,20 +92,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Verschlüsselungs-Passphrase festlegen",
-      "desc": "Deine privaten Nachrichten werden mit einem Schlüssel verschlüsselt, den nur du besitzt. Wenn du dich per SSO anmeldest, kennt Haven kein Passwort, mit dem der Schlüssel geschützt werden könnte. Lege deshalb eine Passphrase fest. Du brauchst sie auch auf jedem anderen Gerät.",
       "label": "Passphrase",
-      "hint": "Mindestens 8 Zeichen. Niemand kann diese Passphrase für dich zurücksetzen – auch nicht der Serveradmin.",
-      "confirm_label": "Passphrase bestätigen",
       "continue": "Weiter",
       "skip": "Vorläufig überspringen",
       "unlock_title": "Verschlüsselungs-Passphrase eingeben",
-      "unlock_desc": "Für die Entsperrung deiner privaten Nachrichten benötigt dieses Gerät die Passphrase, die du bei deiner ersten Anmeldung festgelegt hast.",
       "unlock_desc_own": "Die verschlüsselten Nachrichten dieses Kontos sind mit einer separaten Passphrase gesperrt. Gib sie ein, um die Nachrichten auf diesem Gerät zu entsperren.",
       "unlock_hint": "Passphrase falsch? Auf deinen anderen Geräten funktioniert weiterhin alles – es wird nichts überschrieben.",
       "errors": {
-        "too_short": "Die Passphrase muss mindestens 8 Zeichen lang sein.",
-        "mismatch": "Die Passphrasen stimmen nicht überein."
+        "too_short": "Die Passphrase muss mindestens 8 Zeichen lang sein."
       }
     },
     "forced_change": {
@@ -1819,18 +1781,6 @@
       "update_sending": "Update-Anfrage wird gesendet …",
       "update_started": "🔄 Update gestartet. Der Server wird in Kürze neu gestartet.",
       "update_failed": "Update fehlgeschlagen: {{error}}",
-      "oidc_group": "Einmalige Anmeldung (OIDC)",
-      "oidc_desc": "Ermögliche Mitgliedern die Anmeldung über deinen eigenen Identitätsanbieter (Authentik, Keycloak, Authelia, Auth0 und andere mit OpenID Connect), statt über ein Haven-Passwort. Trage hier die Ausstelleradresse und Client-ID ein. Lege das Client-Secret anschließend in der .env-Datei als OIDC_CLIENT_SECRET ab und starte den Server neu. Das Secret wird bewusst nicht in der Datenbank gespeichert, damit es nicht in Sicherungen enthalten ist. Registriere diese Adresse bei deinem Anbieter als Redirect-URI: <code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "Verschlüsselte Direktnachrichten werden mit einem Schlüssel entsperrt, der aus den bei der Anmeldung eingegebenen Daten abgeleitet wird. Bei SSO geben Mitglieder hier kein Passwort ein. Bei ihrer ersten Anmeldung werden sie aufgefordert, eine separate Verschlüsselungs-Passphrase festzulegen und diese auf jedem neuen Gerät erneut einzugeben. Niemand kann diese Passphrase für sie zurücksetzen – auch du nicht.",
-      "oidc_enabled_label": "SSO-Anmeldung aktivieren",
-      "oidc_issuer_label": "Aussteller-URL",
-      "oidc_client_id_label": "Client-ID",
-      "oidc_scopes_label": "Berechtigungsbereiche",
-      "oidc_button_label_label": "Schaltflächentext",
-      "oidc_button_placeholder": "Mit SSO anmelden",
-      "oidc_create_users_label": "Beim ersten Anmelden ein Haven-Konto erstellen",
-      "oidc_create_users_hint": "Ist diese Option aus, können sich nur Personen anmelden, deren Haven-Konto bereits mit deinem Anbieter verknüpft ist. Da die Verknüpfung bestehender Konten noch nicht unterstützt wird, können sich dann keine neuen Personen anmelden.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET ist in der Serverumgebung nicht festgelegt. Daher bleibt die Anmeldeschaltfläche ausgeblendet.",
       "media_proxy_group": "Datenschutz für Bilder",
       "media_proxy_desc": "Haven ruft Bilder von anderen Websites selbst ab und stellt sie aus dem eigenen Cache bereit. So verbinden sich die Browser deiner Mitglieder nicht mit diesen Websites. Ist diese Option deaktiviert, kann jede Person, die einen Bildlink postet, die IP-Adresse und Browserdaten aller Personen erfassen, die daran vorbeiscrollen – ganz ohne Klick. Einbettungen funktionieren außerdem weiter, wenn der ursprüngliche Link abläuft oder die Website nicht mehr verfügbar ist. Die Funktion verbraucht etwas Bandbreite und Speicherplatz auf deinem Server. Jedes Bild wird einmal abgerufen und 30 Tage lang zwischengespeichert.",
       "media_proxy_label": "Externe Bilder über Proxy laden und zwischenspeichern",
@@ -2831,9 +2781,6 @@
       "confirm_btn": "Admin übertragen",
       "error_required": "Passwort ist erforderlich.",
       "transferring": "Wird übertragen…",
-      "totp_label": "Gib zur Bestätigung deinen Authenticator-Code ein",
-      "totp_placeholder": "6-stelliger Code",
-      "error_totp_required": "Authenticator-Code erforderlich.",
       "success": "Adminrechte übertragen"
     },
     "bot_mgmt": {
@@ -3403,7 +3350,6 @@
       "keys_recovered": "Verschlüsselungsschlüssel erfolgreich wiederhergestellt",
       "unlock": "Entsperren",
       "passphrase_required": "Passphrase erforderlich",
-      "passphrase_desc": "Gib die Verschlüsselungs-Passphrase ein, die du bei deiner ersten Anmeldung festgelegt hast, um deine privaten Nachrichten auf diesem Gerät zu entsperren.",
       "passphrase_desc_own": "Gib deine Verschlüsselungs-Passphrase ein, um deine verschlüsselten Nachrichten auf diesem Gerät zu entsperren.",
       "passphrase_placeholder": "Verschlüsselungs-Passphrase eingeben",
       "too_many_attempts": "Zu viele Versuche. Bitte in {{seconds}} s erneut versuchen.",

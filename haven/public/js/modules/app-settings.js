@@ -861,8 +861,8 @@ _buildLanguagePicker() {
 },
 
 // Settings > Encryption: lock the E2E key backup with a passphrase of the
-// user's own instead of the login password, or go back. SSO accounts already
-// use a passphrase and guests have no password, so neither sees it.
+// user's own instead of the login password, or go back. Guests have no
+// password, so they do not see it.
 _setupE2EPassphraseSection() {
   const section = document.getElementById('section-e2e-passphrase');
   if (!section) return;
@@ -881,7 +881,7 @@ _setupE2EPassphraseSection() {
     statusEl.className = 'settings-hint' + (kind ? ` ${kind}` : '');
   };
   const render = () => {
-    const hidden = !!(this.user?.isSso || this.user?.isGuest);
+    const hidden = !!this.user?.isGuest;
     section.style.display = hidden ? 'none' : '';
     if (navItem) navItem.style.display = hidden ? 'none' : '';
     const own = !!this.user?.e2ePassphrase;

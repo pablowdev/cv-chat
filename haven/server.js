@@ -641,11 +641,9 @@ app.use('/cvforo', require('./src/foroWeb').router());
 app.use(require('./src/foroWeb').puenteRouter());
 
 // ── Body Parsing with size limits ────────────────────────
-// Global limit bumped to 128kb so legit large-but-bounded payloads like the
-// per-user saved server list (PUT /api/auth/user-servers, ~40kb at 100+
-// servers) aren't rejected by the global parser before per-route parsers
-// can apply their own limits. Individual routes still set tighter limits
-// where appropriate. (#5347 v3.15.7)
+// Global limit of 128kb, so legit large-but-bounded payloads aren't rejected
+// by the global parser before per-route parsers can apply their own limits.
+// Individual routes still set tighter limits where appropriate. (#5347 v3.15.7)
 app.use(express.json({ limit: '128kb' }));
 app.use(express.urlencoded({ extended: false, limit: '128kb' }));
 
@@ -768,7 +766,7 @@ const botAudioUpload = multer({
 // ── API routes ────────────────────────────────────────────
 // authLimiter is applied per-route inside auth.js for credential endpoints
 // (login, register, TOTP, password change). Non-credential routes like
-// /validate and /user-servers are intentionally left unlimitted here so
+// /validate are intentionally left unlimited here so
 // 50+ concurrent users joining a stream event don't trip the limiter. (#5323)
 app.use('/api/auth', authRoutes);
 
@@ -1110,7 +1108,6 @@ app.get('/api/public-config', async (req, res) => {
     const iconRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'server_icon'").get();
     const adminPwResetRow = await db.prepare("SELECT value FROM server_settings WHERE key = 'admin_password_reset_enabled'").get();
     const loginSetting = async (k) => (await db.prepare('SELECT value FROM server_settings WHERE key = ?').get(k))?.value || '';
-    const oidcConfig = require('./src/oidc').getOidcConfig();
     res.json({
       default_locale: localeRow?.value || '',
       server_title: titleRow?.value || '',
@@ -1129,11 +1126,6 @@ app.get('/api/public-config', async (req, res) => {
       // an admin can reset their password is the trust-and-warning half
       // of the feature: admins enable, users get the disclosure.
       admin_password_reset_enabled: adminPwResetRow?.value === 'true',
-      // SSO (#12). Reports configured-and-usable, not just the toggle, so the
-      // login page never offers a button that can only fail. The issuer and
-      // client id stay server-side; the client needs neither.
-      oidc_enabled: oidcConfig.enabled,
-      oidc_button_label: oidcConfig.enabled ? oidcConfig.buttonLabel : '',
       tls_issue: tlsIssue
     });
   } catch {

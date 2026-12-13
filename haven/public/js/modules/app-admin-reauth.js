@@ -8,7 +8,6 @@ export default {
 // Resolves { password, code } or null if the admin backs out.
 _askAdminReauth() {
   return new Promise((resolve) => {
-    const sso = !!this.user?.isSso;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.style.display = 'flex';
@@ -35,20 +34,19 @@ _askAdminReauth() {
     q('.reauth-code').placeholder = t('admin_reauth.code');
     q('.reauth-cancel').textContent = t('modals.common.cancel');
     q('.reauth-ok').textContent = t('admin_reauth.continue');
-    if (sso) q('.reauth-pw-row').style.display = 'none';
     const done = (value) => { overlay.remove(); resolve(value); };
     q('.reauth-cancel').addEventListener('click', () => done(null));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) done(null); });
     const submit = () => {
       const password = q('.reauth-pw').value;
       const code = q('.reauth-code').value.trim();
-      if (!sso && !password) { q('.reauth-error').textContent = t('admin_reauth.need_password'); return; }
+      if (!password) { q('.reauth-error').textContent = t('admin_reauth.need_password'); return; }
       done({ password, code });
     };
     q('.reauth-ok').addEventListener('click', submit);
     overlay.querySelectorAll('input').forEach(i => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
     document.body.appendChild(overlay);
-    (sso ? q('.reauth-code') : q('.reauth-pw')).focus();
+    q('.reauth-pw').focus();
   });
 },
 

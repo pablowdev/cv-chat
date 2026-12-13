@@ -7,9 +7,6 @@ const { grantAdminRole } = require('./roleDefaults');
 const { nameRefusal } = require('./blockedNames');
 const OTPAuth = require('otpauth');
 const QRCode = require('qrcode');
-const https = require('https');
-const http = require('http');
-const { agentFor } = require('./outboundProxy');
 // CV Chat: iniciar sesion, crearse la cuenta y la app de codigos llaman a CV Chat (src/cvchat.js)
 const cvchat = require('./cvchat');
 
@@ -156,6 +153,12 @@ function _dummyHash() {
   return _dummy;
 }
 
+/** True only for a real bcrypt hash: every one starts with $2a/$2b/$2y. A bot
+ *  account stores '!bot-no-password' instead, so it never passes. */
+function hasLocalPassword(user) {
+  return typeof user.password_hash === 'string' && user.password_hash.startsWith('$2');
+}
+
 // Logging in with the original password cancels an admin's reset. The
 // sessions opened with the temporary password go with it.
 function _cancelTempReset(db, user) {
@@ -249,44 +252,6 @@ async function verifyTurnstile(secret, token, remoteIp) {
   } catch {
     return false;
   }
-}
-
-// ── SSO Avatar Download ─────────────────────────────────
-// Downloads a profile picture from a remote Haven server and saves it locally.
-// Returns the local /uploads/ path, or throws on failure.
-// The URL comes from whoever is registering, so it goes through safeGet:
-// no private or loopback addresses, every redirect checked. Fetched directly,
-// it let anyone who could sign up make the server read its own network.
-async function downloadSSOAvatar(url) {
-  let parsed;
-  try { parsed = new URL(url); } catch { throw new Error('Invalid URL'); }
-  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');
-
-  const { safeGet } = require('./safeFetch');
-  const res = await safeGet(url, { timeoutMs: 10000, maxBytes: 2 * 1024 * 1024, maxRedirects: 3 });
-  if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
-
-  const contentType = String(res.headers['content-type'] || '').toLowerCase();
-  const validTypes = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp' };
-  const ext = validTypes[contentType.split(';')[0].trim()];
-  if (!ext) throw new Error('Not a supported image type');
-
-  const buffer = res.body;
-  let validMagic = false;
-  if (ext === '.jpg') validMagic = buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
-  else if (ext === '.png') validMagic = buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47;
-  else if (ext === '.gif') validMagic = buffer.slice(0, 6).toString().startsWith('GIF8');
-  else if (ext === '.webp') validMagic = buffer.slice(0, 4).toString() === 'RIFF' && buffer.slice(8, 12).toString() === 'WEBP';
-  if (!validMagic) throw new Error('File content does not match image type');
-
-  const filename = Date.now() + crypto.randomBytes(8).toString('hex') + ext;
-  const { UNPROCESSED_DIR } = require('./paths');
-  const path = require('path');
-  // Cleaned of location data before it goes anywhere it can be seen.
-  const tmp = path.join(UNPROCESSED_DIR, filename);
-  require('fs').writeFileSync(tmp, buffer);
-  await require('./privacyPass').admitFile(tmp, filename);
-  return `/uploads/${filename}`;
 }
 
 // ── Register ──────────────────────────────────────────────
@@ -447,8 +412,8 @@ router.post('/guest-login', authLimiter, async (req, res) => {
  * admin flagged auto_assign (without them a new member can be left unable to
  * see any channel), plus the persistent welcome message.
  *
- * Shared by local registration and OIDC first-login (#12) so a federated user
- * lands in exactly the same state as someone who signed up with a password.
+ * Shared by registration and bot accounts (socketHandlers/botAccounts.js), so
+ * every new account lands in the same state.
  * Every step is best-effort; none of it is worth failing a signup over.
  */
 function provisionNewUser(db, userId, username, io, { welcome = true } = {}) {
@@ -666,18 +631,6 @@ router.post('/register', cvchat.antesDeRegistrar, authLimiter, async (req, res) 
     }
     const isAdmin = (!anyAdmin && username.toLowerCase() === ADMIN_USERNAME) ? 1 : 0;
 
-    // SSO profile picture: download from home server if provided
-    const ssoProfilePicture = typeof req.body.ssoProfilePicture === 'string' ? req.body.ssoProfilePicture.trim().slice(0, 500) : null;
-    let avatarPath = null;
-    if (ssoProfilePicture) {
-      try {
-        avatarPath = await downloadSSOAvatar(ssoProfilePicture);
-      } catch (err) {
-        console.warn('[SSO] Avatar download failed:', err.message);
-        // Non-fatal: proceed without avatar
-      }
-    }
-
     // An invite's use is taken in the same step that creates the account: the
     // check above ran before several awaits, so simultaneous sign-ups could
     // all pass it and go past max_uses.
@@ -689,8 +642,8 @@ router.post('/register', cvchat.antesDeRegistrar, authLimiter, async (req, res) 
           if (!took.changes) throw Object.assign(new Error('invite used up'), { inviteUsedUp: true });
         }
         return db.prepare(
-          'INSERT INTO users (username, password_hash, is_admin, avatar) VALUES (?, ?, ?, ?)'
-        ).run(username, hash, isAdmin, avatarPath);
+          'INSERT INTO users (username, password_hash, is_admin) VALUES (?, ?, ?)'
+        ).run(username, hash, isAdmin);
       })();
     } catch (err) {
       if (err.inviteUsedUp) return res.status(403).json({ error: 'This invite link has reached its use limit.' });
@@ -767,15 +720,8 @@ router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // (#12) A federated account has no password_hash at all. Say so rather
-    // than failing as "invalid credentials"; otherwise someone who signed up
-    // through SSO just sees their password rejected forever, with no hint that
-    // they are meant to use the SSO button.
-    // A bot account has no password either: it connects with its token.
+    // A bot account has no password: it connects with its token.
     if (user.is_bot) return res.status(401).json({ error: 'Invalid credentials' });
-    if (user.oidc_subject && !hasLocalPassword(user)) {
-      return res.status(401).json({ error: 'This account signs in through SSO. Use the SSO button on the login page.' });
-    }
 
     // Per account, whatever address the attempts come from: the address
     // limit alone can be stepped around behind a proxy that is trusted.
@@ -1015,7 +961,7 @@ router.post('/change-password-required', authLimiter, async (req, res) => {
   }
 });
 
-// ── Validate token (lightweight, for SSO consent page) ───
+// ── Validate token (lightweight check of a saved session) ───
 router.get('/validate', async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
@@ -1212,10 +1158,9 @@ router.post('/totp/verify-setup', authLimiter, async (req, res) => {
     }
     // Turning 2FA on asks for the password, as turning it off does. Without
     // it, someone holding a stolen session could put their own authenticator
-    // on the account and shut the real owner out for good. An account that
-    // signs in through SSO has no password here, and its sign-in never asks
-    // for a code, so 2FA belongs with the identity provider instead.
-    if (!hasLocalPassword(user)) return res.status(400).json({ error: 'This account signs in through SSO. Turn on two-factor at your sign-in provider instead.' });
+    // on the account and shut the real owner out for good. An account with no
+    // password of its own (a bot) has nothing to confirm it with.
+    if (!hasLocalPassword(user)) return res.status(400).json({ error: 'This account has no password, so two-factor cannot be turned on.' });
     {
       const password = typeof req.body.password === 'string' ? req.body.password : '';
       if (!password) return res.status(400).json({ error: 'Enter your password to turn on 2FA' });
@@ -1395,12 +1340,6 @@ router.post('/change-password', authLimiter, async (req, res) => {
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(decoded.id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // (#12) There is no Haven password on a federated account to change. The
-    // compare below would just fail as "incorrect", which reads like a bug.
-    if (user.oidc_subject && !hasLocalPassword(user)) {
-      return res.status(400).json({ error: 'This account signs in through SSO, so it has no Haven password. Change it with your identity provider instead.' });
-    }
-
     if (newPassword.toLowerCase().includes(user.username.toLowerCase())) {
       return res.status(400).json({ error: 'Password must not contain your username' });
     }
@@ -1466,9 +1405,6 @@ router.post('/revoke-sessions', authLimiter, async (req, res) => {
 
     // Re-checking the password is the point: it stops someone who walked up to
     // an unlocked machine from locking the real owner out of their own devices.
-    if (user.oidc_subject && !hasLocalPassword(user)) {
-      return res.status(400).json({ error: 'This account signs in through SSO, so there is no Haven password to confirm with. Sign out from your identity provider instead.' });
-    }
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     if (!password) return res.status(400).json({ error: 'Password required' });
     const valid = await bcrypt.compare(password, user.password_hash);
@@ -1890,632 +1826,5 @@ function generateConnectToken(userId, provider) {
 function generateChannelCode() {
   return crypto.randomBytes(4).toString('hex'); // 8-char hex string
 }
-
-// ── Encrypted Server List (cross-device sync) ───────────
-// Client encrypts/decrypts the server list with the user's password-derived key.
-// Server stores only the opaque blob: no visibility into URLs or network graph.
-
-router.get('/user-servers', async (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const decoded = token ? await verifyTokenAsync(token) : null;
-  if (!decoded) return res.status(401).json({ error: 'Unauthorized' });
-
-  try {
-    const db = getAsyncDb();
-    const row = await db.prepare('SELECT encrypted_servers FROM users WHERE id = ?').get(decoded.id);
-    res.json({ blob: row?.encrypted_servers || null });
-  } catch (err) {
-    console.error('Get user-servers error:', err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-router.put('/user-servers', express.json({ limit: '96kb' }), async (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const decoded = token ? await verifyTokenAsync(token) : null;
-  if (!decoded) return res.status(401).json({ error: 'Unauthorized' });
-
-  const blob = typeof req.body.blob === 'string' ? req.body.blob : null;
-  if (blob && blob.length > 65536) {
-    return res.status(400).json({ error: 'Server list too large' });
-  }
-
-  try {
-    const db = getAsyncDb();
-    await db.prepare('UPDATE users SET encrypted_servers = ? WHERE id = ?').run(blob, decoded.id);
-    res.json({ ok: true });
-  } catch (err) {
-    console.error('Put user-servers error:', err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// ── SSO (Sign in with existing Haven server) ───────────
-// Allows other Haven servers to pre-fill registration with this user's profile.
-// Flow: foreign server opens /SSO?authCode=X → user confirms → foreign server
-// calls /SSO/authenticate?authCode=X to retrieve public profile data.
-
-const pendingSSO = new Map();
-
-// Rate limiter for SSO authenticate endpoint (prevents auth code brute-force)
-const ssoRateLimitStore = new Map();
-function ssoAuthLimiter(req, res, next) {
-  const ip = req.ip || req.socket.remoteAddress;
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxAttempts = 5;
-
-  if (!ssoRateLimitStore.has(ip)) ssoRateLimitStore.set(ip, []);
-  const timestamps = ssoRateLimitStore.get(ip).filter(t => now - t < windowMs);
-  ssoRateLimitStore.set(ip, timestamps);
-
-  if (timestamps.length >= maxAttempts) {
-    return res.status(429).json({ error: 'Too many attempts. Try again in a minute.' });
-  }
-  timestamps.push(now);
-  next();
-}
-
-// Clean up SSO rate limit entries every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, timestamps] of ssoRateLimitStore) {
-    const fresh = timestamps.filter(t => now - t < 60000);
-    if (fresh.length === 0) ssoRateLimitStore.delete(ip);
-    else ssoRateLimitStore.set(ip, fresh);
-  }
-}, 5 * 60 * 1000);
-
-// GET /api/auth/SSO?authCode=X: Consent/authorize page
-// The user must be logged in (valid JWT in localStorage). The page is client-rendered
-// and reads the token from localStorage to make the approve call.
-router.get('/SSO', (req, res) => {
-  const authCode = typeof req.query.authCode === 'string' ? req.query.authCode.trim() : '';
-  const origin = typeof req.query.origin === 'string' ? req.query.origin.trim().slice(0, 200) : '';
-  if (!authCode || authCode.length < 32 || authCode.length > 128) {
-    return res.status(400).send('Invalid or missing auth code.');
-  }
-
-  const safeAuthCode = authCode.replace(/[^a-fA-F0-9]/g, '');
-  // Only a real http(s) origin is shown and handed to the page script, which
-  // gets it as a JSON string so no character can end the string early.
-  let safeOrigin = '';
-  try {
-    const u = new URL(origin);
-    if (u.protocol === 'http:' || u.protocol === 'https:') safeOrigin = u.origin;
-  } catch { /* missing or unreadable origin: the page names none and posts to none */ }
-  const htmlOrigin = safeOrigin.replace(/[<>"'&]/g, '');
-  const jsOrigin = JSON.stringify(safeOrigin).replace(/</g, '\\u003c');
-
-  const nonce = crypto.randomBytes(16).toString('base64');
-  res.set('Content-Security-Policy',
-    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
-  // Serve a self-contained consent page that reads JWT from localStorage
-  res.send(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Haven SSO</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d0d1a; color: #e0e0e0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .card { background: #1a1a2e; border: 1px solid #333; border-radius: 12px; padding: 32px; max-width: 400px; width: 90%; text-align: center; }
-    .card h2 { margin-bottom: 8px; font-size: 20px; }
-    .card p { color: #aaa; font-size: 14px; margin-bottom: 20px; }
-    .origin { color: #6b4fdb; font-weight: 600; word-break: break-all; }
-    .info { background: #12122a; border: 1px solid #2a2a4a; border-radius: 8px; padding: 12px; margin-bottom: 20px; text-align: left; font-size: 13px; }
-    .info-row { display: flex; justify-content: space-between; padding: 4px 0; }
-    .info-label { color: #888; }
-    .info-value { color: #e0e0e0; font-weight: 500; }
-    .btn { display: inline-block; padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin: 4px; transition: opacity 0.2s; }
-    .btn-primary { background: #6b4fdb; color: #fff; }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-cancel { background: transparent; color: #888; border: 1px solid #444; }
-    .btn-cancel:hover { color: #fff; border-color: #666; }
-    .success { display: none; color: #4ade80; font-size: 15px; margin-top: 12px; }
-    .not-logged-in { color: #ef4444; }
-    .loading { color: #888; }
-    .debug { margin-top: 10px; font-size: 12px; color: #8f95b2; word-break: break-word; }
-    .debug.error { color: #ef4444; }
-    .debug.ok { color: #4ade80; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h2>⬡ Haven SSO</h2>
-    <div id="loading" class="loading"><p>Checking login status...</p></div>
-    <div id="sso-debug" class="debug">Starting SSO checks...</div>
-    <div id="not-logged-in" style="display:none">
-      <p class="not-logged-in">You are not logged in to this server.</p>
-      <p style="font-size:13px;color:#888;margin-top:8px">Log in first, then try again.</p>
-      <button class="btn btn-primary" id="login-btn">Go to Login</button>
-    </div>
-    <div id="consent" style="display:none">
-      <p>Another Haven server wants to use your identity to pre-fill registration.</p>
-      ${htmlOrigin ? `<p>Requesting server: <span class="origin">${htmlOrigin}</span></p>` : ''}
-      <div class="info">
-        <div class="info-row"><span class="info-label">Username</span><span class="info-value" id="sso-username">-</span></div>
-        <div class="info-row"><span class="info-label">Profile picture</span><span class="info-value" id="sso-avatar">-</span></div>
-      </div>
-      <p style="font-size:12px;color:#666">Your password is <strong>never</strong> shared. Only your username and profile picture.</p>
-      <div id="buttons">
-        <button class="btn btn-primary" id="approve-btn">Approve</button>
-        <button class="btn btn-cancel" id="cancel-btn">Cancel</button>
-      </div>
-      <p class="success" id="success-msg">✓ Approved! You can close this tab.</p>
-    </div>
-  </div>
-  <script nonce="${nonce}">
-    document.getElementById('login-btn').addEventListener('click', () => { window.location.href = '/'; });
-    document.getElementById('cancel-btn').addEventListener('click', () => window.close());
-    const authCode = '${safeAuthCode}';
-    const origin = ${jsOrigin};
-    let approvedProfile = null;
-
-    (async function() {
-      const loadingEl = document.getElementById('loading');
-      const debugEl = document.getElementById('sso-debug');
-
-      function setDebug(msg, tone = '') {
-        if (!debugEl) return;
-        debugEl.textContent = msg;
-        debugEl.className = 'debug' + (tone ? (' ' + tone) : '');
-      }
-
-      function showNotLoggedIn(reason = 'No active login was found on this server.') {
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('not-logged-in').style.display = 'block';
-        setDebug(reason, 'error');
-      }
-
-      function showConsentReady() {
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('consent').style.display = 'block';
-        setDebug('Login verified. You can approve this SSO request.', 'ok');
-      }
-
-      // Safety watchdog: if anything stalls, stop showing an indefinite spinner.
-      const bootTimeout = setTimeout(() => {
-        if (loadingEl && loadingEl.style.display !== 'none') {
-          // If we have a cached user profile, use that instead of failing; server
-          // may simply be slow/unreachable for the validate endpoint, but the
-          // profile we'll share is already cached locally.
-          try {
-            const cachedRaw = localStorage.getItem('haven_user');
-            const cached = cachedRaw ? JSON.parse(cachedRaw) : null;
-            if (cached && cached.username) {
-              approvedProfile = {
-                username: cached.username,
-                displayName: cached.displayName || cached.username,
-                profilePicture: cached.avatar || null
-              };
-              document.getElementById('sso-username').textContent = approvedProfile.displayName || approvedProfile.username;
-              document.getElementById('sso-avatar').textContent = cached.avatar ? 'Will be shared' : 'None set';
-              showConsentReady();
-              setDebug('Using cached profile (validate endpoint did not respond in time).', 'ok');
-              return;
-            }
-          } catch { /* storage blocked or cached profile unreadable: show the timeout message below */ }
-          showNotLoggedIn('SSO check timed out. Try refreshing this page or logging in again.');
-        }
-      }, 5000);
-
-      let token;
-      try {
-        setDebug('Reading local login token...');
-        token = localStorage.getItem('haven_token');
-      } catch {
-        // localStorage blocked (third-party cookies, popup restrictions, etc.)
-        showNotLoggedIn('Browser storage is blocked in this tab, so Haven cannot read your login token.');
-        clearTimeout(bootTimeout);
-        return;
-      }
-
-      if (!token) {
-        showNotLoggedIn('No Haven login token found in this browser profile.');
-        clearTimeout(bootTimeout);
-        return;
-      }
-
-      // Verify token is still valid by calling the server
-      try {
-        setDebug('Validating token with this server...');
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 4000);
-        const verifyRes = await fetch('/api/auth/validate', {
-          headers: { 'Authorization': 'Bearer ' + token },
-          signal: ctrl.signal
-        });
-        clearTimeout(timer);
-        if (!verifyRes.ok) {
-          showNotLoggedIn('Token validation failed (' + verifyRes.status + '). Please log in again.');
-          clearTimeout(bootTimeout);
-          return;
-        }
-        const userData = await verifyRes.json();
-        approvedProfile = {
-          username: userData.username || '-',
-          displayName: userData.displayName || userData.username || '-',
-          profilePicture: userData.avatar || null
-        };
-
-        document.getElementById('sso-username').textContent = approvedProfile.displayName || approvedProfile.username;
-        document.getElementById('sso-avatar').textContent = userData.avatar ? 'Will be shared' : 'None set';
-        showConsentReady();
-        clearTimeout(bootTimeout);
-      } catch {
-        // Fall back to localStorage user data if validate endpoint unavailable
-        try {
-          setDebug('Validate endpoint unavailable. Falling back to local profile data...');
-          const userStr = localStorage.getItem('haven_user');
-          const user = userStr ? JSON.parse(userStr) : null;
-          if (!user) {
-            showNotLoggedIn('Could not validate token and no cached local user profile was found.');
-            clearTimeout(bootTimeout);
-            return;
-          }
-
-          approvedProfile = {
-            username: user.username || '-',
-            displayName: user.displayName || user.username || '-',
-            profilePicture: user.avatar || null
-          };
-
-          document.getElementById('sso-username').textContent = approvedProfile.displayName || approvedProfile.username;
-          document.getElementById('sso-avatar').textContent = user.avatar ? 'Will be shared' : 'None set';
-          showConsentReady();
-          clearTimeout(bootTimeout);
-        } catch {
-          showNotLoggedIn('Failed to read cached local profile for SSO consent.');
-          clearTimeout(bootTimeout);
-          return;
-        }
-      }
-
-      document.getElementById('approve-btn').addEventListener('click', async () => {
-        const btn = document.getElementById('approve-btn');
-        btn.disabled = true;
-        btn.textContent = 'Approving...';
-        try {
-          const res = await fetch('/api/auth/SSO/approve', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ authCode, origin })
-          });
-          if (res.ok) {
-            setDebug('Approval stored on home server. Returning profile to requesting server...', 'ok');
-            if (origin && window.opener && approvedProfile) {
-              try {
-                window.opener.postMessage({
-                  type: 'haven-sso-approved',
-                  authCode,
-                  profile: approvedProfile,
-                  serverOrigin: window.location.origin
-                }, origin);
-              } catch { /* opener closed or navigated away; approval is already stored on the server */ }
-            }
-            document.getElementById('buttons').style.display = 'none';
-            document.getElementById('success-msg').style.display = 'block';
-          } else {
-            const data = await res.json().catch(() => ({}));
-            setDebug(data.error || 'Approval failed on home server.', 'error');
-            alert(data.error || 'Failed to approve');
-            btn.disabled = false;
-            btn.textContent = 'Approve';
-          }
-        } catch {
-          setDebug('Connection error while approving SSO request.', 'error');
-          alert('Connection error');
-          btn.disabled = false;
-          btn.textContent = 'Approve';
-        }
-      });
-    })();
-  </script>
-</body>
-</html>`);
-});
-
-// POST /api/auth/SSO/approve: User clicks Approve on consent page
-router.post('/SSO/approve', (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const decoded = token ? verifyToken(token) : null;
-  if (!decoded) return res.status(401).json({ error: 'Unauthorized' });
-
-  const authCode = typeof req.body.authCode === 'string' ? req.body.authCode.trim() : '';
-  const origin = typeof req.body.origin === 'string' ? req.body.origin.trim().slice(0, 200) : '';
-  if (!authCode || authCode.length < 32) {
-    return res.status(400).json({ error: 'Invalid auth code' });
-  }
-
-  // Prevent duplicate approvals
-  if (pendingSSO.has(authCode)) {
-    return res.status(400).json({ error: 'Auth code already used' });
-  }
-
-  pendingSSO.set(authCode, { userId: decoded.id, origin, approvedAt: Date.now() });
-
-  // Auto-expire after 60 seconds
-  setTimeout(() => pendingSSO.delete(authCode), 60000);
-
-  res.json({ ok: true });
-});
-
-// GET /api/auth/SSO/authenticate?authCode=X: Foreign server calls this to retrieve user info
-// This is called by the CLIENT on the foreign server, not server-to-server.
-router.get('/SSO/authenticate', ssoAuthLimiter, (req, res) => {
-  const requestOrigin = req.headers.origin;
-  if (requestOrigin) {
-    res.set('Access-Control-Allow-Origin', requestOrigin);
-    res.set('Vary', 'Origin');
-    res.set('Access-Control-Allow-Credentials', 'false');
-  }
-
-  const authCode = typeof req.query.authCode === 'string' ? req.query.authCode.trim() : '';
-  if (!authCode) return res.status(400).json({ error: 'Missing auth code' });
-
-  const pending = pendingSSO.get(authCode);
-  if (!pending) return res.status(404).json({ error: 'Invalid or expired auth code' });
-
-  // One-time use: delete immediately
-  pendingSSO.delete(authCode);
-
-  // If this auth code was issued for a specific origin, mirror it for strictness.
-  if (pending.origin) res.set('Access-Control-Allow-Origin', pending.origin);
-
-  const db = getDb();
-  const user = db.prepare('SELECT username, avatar, display_name FROM users WHERE id = ?').get(pending.userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  // Build the avatar URL: if it's a relative path, make it absolute
-  let avatarUrl = user.avatar || null;
-  if (avatarUrl && avatarUrl.startsWith('/')) {
-    // The client will need to construct the full URL using the home server address
-    // We return it as-is (relative) and the client prepends the server URL
-  }
-
-  res.json({
-    username: user.username,
-    displayName: user.display_name || user.username,
-    profilePicture: avatarUrl
-  });
-});
-
-// CORS preflight for SSO/authenticate (cross-origin requests from foreign Haven clients)
-router.options('/SSO/authenticate', (req, res) => {
-  const origin = req.headers.origin;
-  if (origin) {
-    res.set('Access-Control-Allow-Origin', origin);
-    res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Content-Type');
-    res.set('Access-Control-Max-Age', '600');
-  }
-  res.sendStatus(204);
-});
-
-/* ═══════════════════════════════════════════════════════════
-   OIDC / SSO  (issue #12)
-
-   Phase 1: sign in through an external provider, creating a Haven account on
-   first login. Linking an SSO identity to an existing local account and
-   RP-initiated logout are deliberately not here yet.
-
-   The E2E half of this lives entirely in the browser. Haven wraps your private
-   key with a key derived from what you type at login, and an SSO user never
-   types a password here, so on first login the client asks for a separate
-   encryption passphrase and derives from that instead. The server's only part
-   is telling the client whether a wrapped key already exists (`e2eReady`); it
-   never sees the passphrase, and there is nothing to store for it.
-   ═══════════════════════════════════════════════════════════ */
-
-const oidc = require('./oidc');
-const { baseUrl } = require('./connectRoutes');
-
-function _oidcRedirectUri(req) {
-  return `${baseUrl(req)}/api/auth/oidc/callback`;
-}
-
-/**
- * `users.password_hash` is NOT NULL, and rebuilding that table on every
- * existing install just to relax it is not worth the risk. Federated accounts
- * store this sentinel instead. It can never authenticate anyone: bcrypt.compare
- * returns false for any string that is not a real hash (verified), and
- * hasLocalPassword() below rejects it before a comparison is even attempted.
- */
-const OIDC_NO_PASSWORD = '!oidc-no-local-password';
-
-/** True only for a real bcrypt hash: every one starts with $2a/$2b/$2y. */
-function hasLocalPassword(user) {
-  return typeof user.password_hash === 'string' && user.password_hash.startsWith('$2');
-}
-
-/** Turn provider claims into a username that satisfies Haven's own rules. */
-function _usernameFromClaims(db, claims) {
-  const candidates = [
-    claims.preferred_username,
-    typeof claims.email === 'string' ? claims.email.split('@')[0] : '',
-    claims.name,
-  ];
-  let base = '';
-  for (const c of candidates) {
-    if (typeof c !== 'string') continue;
-    const cleaned = c.trim().replace(/[^a-zA-Z0-9_]/g, '');
-    if (cleaned.length >= 3) { base = cleaned.slice(0, 20); break; }
-  }
-  // Nothing usable in the claims: fall back to the subject, which always exists.
-  if (!base) base = `sso_${String(claims.sub).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`;
-  if (base.length < 3) base = `${base}_sso`;
-
-  // The ADMIN_USERNAME name stays reserved, as at /register.
-  const taken = (name) => name.toLowerCase() === ADMIN_USERNAME
-    || !!db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(name);
-  if (!taken(base)) return base;
-  // A directory username can collide with a local account. Suffix rather than
-  // adopt the existing account; taking it over would be exactly the account
-  // takeover that linking has to ask about explicitly.
-  for (let i = 2; i < 1000; i++) {
-    const suffix = String(i);
-    const candidate = base.slice(0, 20 - suffix.length) + suffix;
-    if (!taken(candidate)) return candidate;
-  }
-  return `sso_${crypto.randomBytes(6).toString('hex')}`;
-}
-
-// The state alone does not say which browser started a login, so someone could
-// start one with their own account and send the callback link to someone
-// else, who would land signed in as them. A random value in an HttpOnly
-// cookie, set at the start and checked at the callback, ties the two
-// together. SameSite=Lax still sends it on the provider's top-level redirect.
-const OIDC_BIND_COOKIE = 'haven_oidc_bind';
-function _oidcBindCookie(req, value, maxAgeSec) {
-  const secure = req.secure || req.protocol === 'https';
-  return `${OIDC_BIND_COOKIE}=${value}; Path=/api/auth/oidc; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
-}
-function _oidcBindFrom(req) {
-  const raw = String(req.headers.cookie || '');
-  for (const part of raw.split(';')) {
-    const [k, ...v] = part.trim().split('=');
-    if (k === OIDC_BIND_COOKIE) return v.join('=');
-  }
-  return '';
-}
-function _sameBind(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || a.length !== b.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-}
-
-/** Bounce back to the login page with a short reason code. */
-function _oidcFail(res, code, err) {
-  if (err) console.warn(`[OIDC] ${code}:`, err.message || err);
-  res.redirect(`/?oidc_error=${encodeURIComponent(code)}`);
-}
-
-// Begin a login. Nothing is trusted from the query string here; the redirect
-// URI is derived from the server's own configuration.
-router.get('/oidc/start', authLimiter, async (req, res) => {
-  if (!oidc.isOidcEnabled()) return _oidcFail(res, 'disabled');
-  try {
-    const { url, state, nonce, verifier } = await oidc.buildAuthorizationUrl(_oidcRedirectUri(req));
-    const bind = crypto.randomBytes(32).toString('hex');
-    oidc.saveTransaction(state, { nonce, verifier, bind });
-    res.set('Set-Cookie', _oidcBindCookie(req, bind, 600));
-    res.redirect(url);
-  } catch (err) {
-    _oidcFail(res, 'provider_unreachable', err);
-  }
-});
-
-router.get('/oidc/callback', authLimiter, async (req, res) => {
-  if (!oidc.isOidcEnabled()) return _oidcFail(res, 'disabled');
-
-  const state = typeof req.query.state === 'string' ? req.query.state : '';
-  const code = typeof req.query.code === 'string' ? req.query.code : '';
-
-  // The provider reports its own refusals here (access_denied when the user
-  // cancels at the consent screen, and so on).
-  if (typeof req.query.error === 'string' && req.query.error) {
-    return _oidcFail(res, req.query.error === 'access_denied' ? 'cancelled' : 'provider_error',
-      new Error(String(req.query.error_description || req.query.error)));
-  }
-  if (!state || !code) return _oidcFail(res, 'bad_callback');
-
-  // Single-use: a replayed callback finds nothing here.
-  const tx = oidc.takeTransaction(state);
-  if (!tx) return _oidcFail(res, 'expired');
-  // Only the browser that started this login may finish it.
-  const bind = _oidcBindFrom(req);
-  res.set('Set-Cookie', _oidcBindCookie(req, '', 0));
-  if (!_sameBind(bind, tx.bind)) return _oidcFail(res, 'expired', new Error('callback from a different browser than the one that started the login'));
-
-  try {
-    const tokens = await oidc.exchangeCode(code, tx.verifier, _oidcRedirectUri(req));
-    const claims = await oidc.verifyIdToken(tokens.id_token, tx.nonce);
-
-    const db = getDb();
-    const cfg = oidc.getOidcConfig();
-    const subject = String(claims.sub);
-
-    let user = db.prepare('SELECT * FROM users WHERE oidc_issuer = ? AND oidc_subject = ?')
-      .get(cfg.issuerKey, subject);
-
-    if (!user) {
-      if (!cfg.createUsers) return _oidcFail(res, 'no_account');
-      const username = _usernameFromClaims(db, claims);
-      // Never inherit admin from a directory. ADMIN_USERNAME grants admin on
-      // local signup, and honouring that here would let anyone who can pick
-      // their own username at the IdP walk in as the server admin.
-      const result = db.prepare(
-        'INSERT INTO users (username, password_hash, is_admin, oidc_issuer, oidc_subject) VALUES (?, ?, 0, ?, ?)'
-      ).run(username, OIDC_NO_PASSWORD, cfg.issuerKey, subject);
-      provisionNewUser(db, result.lastInsertRowid, username, req.app.get('io'));
-      user = db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
-      console.log(`🔐 OIDC: created account "${username}" for ${cfg.issuerKey} subject ${subject.slice(0, 8)}…`);
-    }
-
-    const banned = db.prepare('SELECT id FROM bans WHERE user_id = ?').get(user.id);
-    if (banned) return _oidcFail(res, 'banned');
-
-    // Keep the display name in step with the directory, but never clobber a
-    // name the user set inside Haven.
-    // The provider's name goes through the same rules as one typed in
-    // Haven (letters, numbers, underscores, spaces); one that fails them is
-    // simply not used, and the username stands in.
-    if (!user.display_name && typeof claims.name === 'string' && claims.name.trim()) {
-      try {
-        const { normalizeDisplayName } = require('./socketHandlers/helpers');
-        const dn = normalizeDisplayName(claims.name);
-        // A provider name with a blocked word in it is not used either.
-        if (dn && dn.value && !nameRefusal(db, dn.value)) {
-          db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(dn.value, user.id);
-          user.display_name = dn.value;
-        }
-      } catch (err) {
-        // Sign-in still goes ahead; the username stands in for the name.
-        console.warn('[OIDC] Failed to set display name:', err.message);
-      }
-    }
-
-    const displayName = user.display_name || user.username;
-    const token = generateToken({
-      id: user.id, username: user.username, isAdmin: !!user.is_admin,
-      displayName, pwv: user.password_version || 1,
-    });
-
-    // `e2eReady` decides which passphrase prompt the client shows: a wrapped
-    // key already on the server means "enter your passphrase to unlock this
-    // device", none means "set one".
-    const e2eReady = !!(user.encrypted_private_key && user.e2e_key_salt);
-    const handoff = JSON.stringify({
-      token,
-      user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName },
-      e2eReady,
-    });
-
-    // Hand the session to the login page through the document body, not the
-    // URL. A token in a query string survives in browser history, proxy logs,
-    // and Referer headers (same reasoning as generateConnectToken above).
-    res.set('Cache-Control', 'no-store');
-    // Locked down to exactly what this page uses: one inline script, one
-    // inline style, and a data: favicon so the browser does not go asking for
-    // one and get refused by default-src.
-    res.set('Content-Security-Policy',
-      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:");
-    res.send(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><title>Signing in…</title>
-<link rel="icon" href="data:,">
-<style>body{background:#0d0d1a}</style></head>
-<body>
-<script>
-  try {
-    sessionStorage.setItem('haven_oidc_handoff', ${JSON.stringify(handoff).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')});
-  } catch (e) { /* storage blocked in this browser: the login page just shows the sign-in form again */ }
-  location.replace('/?oidc=1');
-</script>
-</body></html>`);
-  } catch (err) {
-    _oidcFail(res, 'exchange_failed', err);
-  }
-});
 
 module.exports = { router, verifyToken, verifyTokenAsync, issueBotToken, forgetSession: _forgetPwv, provisionNewUser, generateChannelCode, generateToken, generateConnectToken, authLimiter, acceptTotpCode, totpLimited, noteTotpFail };

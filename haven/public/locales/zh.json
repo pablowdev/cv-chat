@@ -10,8 +10,7 @@
     "tagline": "私密聊天，规则由你",
     "tabs": {
       "login": "登录",
-      "register": "注册",
-      "sso": "关联服务器"
+      "register": "注册"
     },
     "login": {
       "username_label": "用户名",
@@ -35,40 +34,6 @@
       "token_placeholder": "粘贴管理员分享给你的令牌",
       "token_hint": "本服务器要求提供。若没有，请向管理员索取。"
     },
-    "sso": {
-      "instruction": "使用你在其他 Haven 服务器上的账号注册。你的用户名和头像将被导入。",
-      "server_label": "你的 Haven 服务器",
-      "server_hint": "输入你已有账号的 Haven 服务器地址",
-      "connect": "连接",
-      "imported_from": "已从你的主服务器导入",
-      "username_label": "在本服务器的用户名",
-      "username_hint": "取自你的主服务器。若此处已被占用，请另选一个。3-20 个字符，字母/数字/下划线。",
-      "username_unavailable": "该用户名无法在本服务器使用。请在上方另选一个后重试。",
-      "password_label": "为本服务器设置密码",
-      "password_hint": "加密所需。至少 8 个字符。",
-      "confirm_label": "确认密码",
-      "register": "创建账号",
-      "back": "← 重新开始",
-      "unreachable": "无法连接主服务器。请重试",
-      "enter_address": "输入你的 Haven 服务器地址",
-      "waiting": "等待批准…",
-      "timeout": "SSO 批准超时。请重新连接",
-      "failed": "SSO 失败。请重试",
-      "connect_first": "请先连接到你的主服务器",
-      "invalid_username": "用户名需为 3-20 个字符：字母、数字和下划线。"
-    },
-    "oidc": {
-      "submit": "使用 SSO 登录",
-      "errors": {
-        "cancelled": "登录已取消。",
-        "disabled": "本服务器未启用 SSO。",
-        "no_account": "该登录未关联任何 Haven 账号，且本服务器不会自动创建账号。",
-        "banned": "该账号已被本服务器封禁。",
-        "expired": "该登录耗时过长。请重试。",
-        "provider_unreachable": "无法连接 SSO 提供方。请让管理员检查服务器设置。",
-        "failed": "SSO 登录失败。请重试。"
-      }
-    },
     "guest": {
       "prompt": "没有账号？只想随便看看？",
       "desc": "取一个临时用户名。无需密码，无法找回。断开连接后账号即被清除。",
@@ -82,20 +47,14 @@
       }
     },
     "e2e_pass": {
-      "title": "设置加密口令",
-      "desc": "你的私信使用仅你持有的密钥加密。使用 SSO 登录意味着 Haven 没有可用来保护密钥的密码，因此请设置一个口令。你在其他设备上还需要再次使用它。",
       "label": "口令",
-      "hint": "至少 8 个字符。任何人都无法为你重置，包括服务器管理员。",
-      "confirm_label": "确认口令",
       "continue": "继续",
       "skip": "暂时跳过",
       "unlock_title": "输入加密口令",
-      "unlock_desc": "此设备需要你首次登录时设置的口令，以解锁私信。",
       "unlock_desc_own": "此账号使用单独口令锁定加密消息。输入口令以在此设备上解锁。",
       "unlock_hint": "口令错误？你的其他设备仍可正常使用。不会覆盖任何内容。",
       "errors": {
-        "too_short": "口令至少 8 个字符。",
-        "mismatch": "两次输入的口令不一致。"
+        "too_short": "口令至少 8 个字符。"
       }
     },
     "forced_change": {
@@ -2088,18 +2047,6 @@
       "transfer_placeholder": "成员名称…",
       "transfer_btn": "移交管理员…",
       "transfer_pick": "请先从列表中选择一位成员",
-      "oidc_group": "单点登录（OIDC）",
-      "oidc_desc": "让成员使用你自己的身份提供方（Authentik、Keycloak、Authelia、Auth0 及任何支持 OpenID Connect 的服务）账号登录，而不是 Haven 密码。在此填写签发者地址和客户端 ID，然后将客户端密钥以 OIDC_CLIENT_SECRET 写入 .env 文件并重启。密钥刻意不存入数据库，因此备份永远不会包含它。请将以下地址注册为你提供方的重定向 URI：<code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "加密私信使用登录时输入内容派生的密钥解锁，而 SSO 成员在此从不输入密码。他们会在首次登录时被要求设置单独的加密口令，在每台新设备上再次输入。包括你在内的任何人都无法为其重置该口令。",
-      "oidc_enabled_label": "启用 SSO 登录",
-      "oidc_issuer_label": "签发者 URL",
-      "oidc_client_id_label": "客户端 ID",
-      "oidc_scopes_label": "范围",
-      "oidc_button_label_label": "按钮文字",
-      "oidc_button_placeholder": "使用 SSO 登录",
-      "oidc_create_users_label": "首次登录时创建 Haven 账号",
-      "oidc_create_users_hint": "关闭表示只有已将 Haven 账号关联到你提供方的人才能这样登录。由于关联现有账号功能尚未建成，关闭会拒绝所有新用户。",
-      "oidc_secret_warning": "服务器环境中未设置 OIDC_CLIENT_SECRET，因此登录按钮在设置前保持隐藏。",
       "referrer_recommended": "推荐",
       "referrer_advanced": "高级：请自行斟酌使用",
       "referrer_same_origin": "同源（默认）",
@@ -3508,11 +3455,8 @@
       "note": "此操作你无法撤销。",
       "password_label": "输入密码以确认",
       "password_placeholder": "你的密码",
-      "totp_label": "输入验证码以确认",
-      "totp_placeholder": "6 位代码",
       "confirm_btn": "转移管理员",
       "error_required": "需要密码。",
-      "error_totp_required": "需要验证码。",
       "transferring": "转移中…",
       "success": "管理员已转移"
     },
@@ -3820,7 +3764,6 @@
       "keys_recovered": "加密密钥恢复成功",
       "unlock": "解锁",
       "passphrase_required": "需要口令",
-      "passphrase_desc": "输入你首次登录时设置的加密口令，以在此设备上解锁私信。",
       "passphrase_desc_own": "输入加密口令以在此设备上解锁加密消息。",
       "passphrase_placeholder": "输入加密口令",
       "too_many_attempts": "尝试次数过多。请在 {{seconds}} 秒后重试。",

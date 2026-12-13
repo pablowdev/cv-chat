@@ -19,8 +19,7 @@
     "tagline": "Chat privado, tus reglas",
     "tabs": {
       "login": "Iniciar sesión",
-      "register": "Registrarse",
-      "sso": "Vincular servidor"
+      "register": "Registrarse"
     },
     "login": {
       "username_label": "Usuario",
@@ -44,40 +43,6 @@
       "token_placeholder": "Pegá el token que compartió tu admin",
       "token_hint": "Este servidor lo requiere. Pedíselo al admin si no tenés uno."
     },
-    "sso": {
-      "instruction": "Registrate con tu cuenta de otro servidor CV Chat. Se importarán tu usuario y tu foto de perfil.",
-      "server_label": "Tu servidor CV Chat",
-      "server_hint": "Ingresá la dirección del servidor CV Chat en el que ya tenés una cuenta",
-      "connect": "Conectar",
-      "imported_from": "Importado desde tu servidor de origen",
-      "username_label": "Usuario en este servidor",
-      "username_hint": "Tomado de tu servidor de origen. Si ya está en uso aquí, elige otro. 3-20 caracteres, letras/números/guiones bajos.",
-      "username_unavailable": "Ese usuario no se puede usar en este servidor. Elegí otro arriba e intentalo de nuevo.",
-      "password_label": "Establecé una contraseña para este servidor",
-      "password_hint": "Necesaria para el cifrado. Mínimo 8 caracteres.",
-      "confirm_label": "Confirmar contraseña",
-      "register": "Crear cuenta",
-      "back": "← Empezar de nuevo",
-      "unreachable": "No se pudo contactar con el servidor de origen. Intentalo de nuevo",
-      "enter_address": "Ingresá la dirección de tu servidor CV Chat",
-      "waiting": "Esperando aprobación…",
-      "timeout": "La aprobación de SSO expiró. Intentá conectarte de nuevo",
-      "failed": "Falló el SSO. Intentalo de nuevo",
-      "connect_first": "Conectate primero a tu servidor de origen",
-      "invalid_username": "Los usuarios tienen entre 3 y 20 caracteres: letras, números y guiones bajos."
-    },
-    "oidc": {
-      "submit": "Iniciar sesión con SSO",
-      "errors": {
-        "cancelled": "Se canceló el inicio de sesión.",
-        "disabled": "El SSO no está activado en este servidor.",
-        "no_account": "Ninguna cuenta de CV Chat está vinculada a ese inicio de sesión, y este servidor no las crea automáticamente.",
-        "banned": "Esa cuenta está baneada de este servidor.",
-        "expired": "Ese inicio de sesión tardó demasiado. Intentalo de nuevo.",
-        "provider_unreachable": "No se pudo contactar con el proveedor de SSO. Pedí a tu admin que revise la configuración del servidor.",
-        "failed": "Falló el inicio de sesión con SSO. Intentalo de nuevo."
-      }
-    },
     "guest": {
       "prompt": "¿No tenés cuenta? ¿Solo querés echar un vistazo?",
       "desc": "Elegí un usuario temporal. Sin contraseña y sin recuperación. Tu cuenta se borra al desconectarte.",
@@ -91,20 +56,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Establecé una frase de cifrado",
-      "desc": "Tus mensajes privados se cifran con una clave que solo vos tenés. Al iniciar sesión con SSO, CV Chat nunca ve una contraseña con la que protegerla, así que elige una frase de cifrado. La necesitarás de nuevo en cualquier otro dispositivo.",
       "label": "Frase de cifrado",
-      "hint": "Al menos 8 caracteres. Nadie puede restablecerla por vos, ni siquiera el admin del servidor.",
-      "confirm_label": "Confirmar frase de cifrado",
       "continue": "Continuar",
       "skip": "Omitir por ahora",
       "unlock_title": "Ingresá tu frase de cifrado",
-      "unlock_desc": "Este dispositivo necesita la frase de cifrado que estableciste al iniciar sesión por primera vez, para desbloquear tus mensajes privados.",
       "unlock_desc_own": "Esta cuenta mantiene sus mensajes cifrados bloqueados con una frase de cifrado aparte. Ingrésala para desbloquearlos en este dispositivo.",
       "unlock_hint": "¿Frase incorrecta? Tus otros dispositivos siguen funcionando. No se sobrescribe nada.",
       "errors": {
-        "too_short": "La frase de cifrado debe tener al menos 8 caracteres.",
-        "mismatch": "Las dos frases de cifrado no coinciden."
+        "too_short": "La frase de cifrado debe tener al menos 8 caracteres."
       }
     },
     "forced_change": {
@@ -2200,18 +2159,6 @@
       "transfer_placeholder": "Nombre del miembro…",
       "transfer_btn": "Transferir admin…",
       "transfer_pick": "Primero elige un miembro de la lista",
-      "oidc_group": "Inicio de sesión único (OIDC)",
-      "oidc_desc": "Permite que los miembros inicien sesión con una cuenta de tu propio proveedor de identidad (Authentik, Keycloak, Authelia, Auth0 y cualquier otro que hable OpenID Connect) en lugar de una contraseña de CV Chat. Rellena aquí la dirección del emisor y el ID de cliente, luego pon el secreto de cliente en tu archivo .env como OIDC_CLIENT_SECRET y reinicia. El secreto se mantiene deliberadamente fuera de la base de datos para que tus copias de seguridad nunca lo incluyan. Registra esta dirección en tu proveedor como URI de redirección: <code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "Los mensajes directos cifrados se desbloquean con una clave derivada de lo que escribís al iniciar sesión, y un miembro con SSO nunca escribe una contraseña aquí. Se les pide que establezcan una frase de contraseña de cifrado aparte en su primer inicio de sesión, y que la vuelvan a escribir en cada dispositivo nuevo. Nadie, ni siquiera vos, puede restablecerles esa frase de contraseña.",
-      "oidc_enabled_label": "Activar inicio de sesión con SSO",
-      "oidc_issuer_label": "URL del emisor",
-      "oidc_client_id_label": "ID de cliente",
-      "oidc_scopes_label": "Ámbitos",
-      "oidc_button_label_label": "Texto del botón",
-      "oidc_button_placeholder": "Iniciar sesión con SSO",
-      "oidc_create_users_label": "Crear una cuenta de CV Chat en el primer inicio de sesión",
-      "oidc_create_users_hint": "Desactivado significa que solo pueden iniciar sesión así las personas que ya tienen una cuenta de CV Chat vinculada a tu proveedor. Como vincular una cuenta existente aún no está implementado, dejarlo desactivado rechazará a todos los nuevos.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET no está definido en el entorno del servidor, así que el botón de inicio de sesión permanece oculto hasta que lo esté.",
       "referrer_recommended": "Recomendado",
       "referrer_advanced": "Avanzado: usalo bajo tu criterio",
       "referrer_same_origin": "Same-Origin (predeterminado)",
@@ -3697,11 +3644,8 @@
       "note": "Esta acción no puede ser deshecha por vos.",
       "password_label": "Ingresá tu contraseña para confirmar",
       "password_placeholder": "Tu contraseña",
-      "totp_label": "Ingresá el código de tu aplicación de autenticación para confirmar",
-      "totp_placeholder": "Código de 6 dígitos",
       "confirm_btn": "Transferir admin",
       "error_required": "La contraseña es obligatoria.",
-      "error_totp_required": "Se requiere el código de autenticación.",
       "transferring": "Transfiriendo…",
       "success": "Admin transferido"
     },
@@ -4111,7 +4055,6 @@
       "keys_recovered": "Claves de cifrado recuperadas correctamente",
       "unlock": "Desbloquear",
       "passphrase_required": "Se requiere la frase de contraseña",
-      "passphrase_desc": "Ingresá la frase de contraseña de cifrado que definiste al iniciar sesión por primera vez, para desbloquear tus mensajes privados en este dispositivo.",
       "passphrase_desc_own": "Ingresá tu frase de contraseña de cifrado para desbloquear tus mensajes cifrados en este dispositivo.",
       "passphrase_placeholder": "Ingresá tu frase de contraseña de cifrado",
       "too_many_attempts": "Demasiados intentos. Volvé a intentarlo en {{seconds}} s.",

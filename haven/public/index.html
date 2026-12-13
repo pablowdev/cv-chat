@@ -40,7 +40,6 @@
       <div class="auth-tabs">
         <button class="auth-tab active" data-tab="login" data-i18n="auth.tabs.login">Login</button>
         <button class="auth-tab" data-tab="register" data-i18n="auth.tabs.register">Register</button>
-        <button class="auth-tab" data-tab="sso" data-i18n="auth.tabs.sso">Link Server</button>
       </div>
 
       <form id="login-form" class="auth-form">
@@ -63,10 +62,6 @@
           <input type="text" id="admin-recover-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" data-i18n-placeholder="auth.login.admin_recover_code" placeholder="Two-factor code" style="display:none;margin-top:6px;max-width:180px;text-align:center">
           <button type="button" class="btn-primary" id="admin-recover-btn" data-i18n="auth.login.admin_recover_btn" style="margin-top:6px;font-size:0.85rem;padding:6px 16px">Recover Admin Access</button>
         </div>
-        <!-- (#12) SSO: only shown when the server has OIDC configured -->
-        <div id="oidc-login-section" style="display:none;text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color,#333)">
-          <button type="button" class="btn-secondary" id="oidc-login-btn" style="font-size:0.9rem;padding:8px 18px" data-i18n="auth.oidc.submit">Sign in with SSO</button>
-        </div>
         <!-- (#5381) Guest login: only shown when the server has guests enabled -->
         <div id="guest-login-section" style="display:none;text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color,#333)">
           <small style="color:var(--text-muted);display:block;margin-bottom:6px" data-i18n="auth.guest.prompt">No account? Just want to look around?</small>
@@ -74,26 +69,19 @@
         </div>
       </form>
 
-      <!-- (#12) Encryption passphrase for SSO accounts.
-           Signing in through a provider means no password is ever typed into
-           Haven, and the private key that decrypts DMs is wrapped with a key
-           derived from exactly that. So SSO users pick a separate passphrase
-           here. It never leaves this page: it is stretched with PBKDF2 and only
-           the derived key is kept, for this session. -->
+      <!-- Encryption passphrase, for an account whose encrypted-DM key backup
+           has its own passphrase: asked right after the password sign-in. It
+           never leaves this page: it is stretched with PBKDF2 and only the
+           derived key is kept, for this session. -->
       <form id="e2e-pass-form" class="auth-form" style="display:none">
-        <h3 id="e2e-pass-title" style="text-align:center;margin-bottom:6px;font-size:1.05rem" data-i18n="auth.e2e_pass.title">Set an encryption passphrase</h3>
-        <p id="e2e-pass-blurb" style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-bottom:14px" data-i18n="auth.e2e_pass.desc">
-          Your private messages are encrypted with a key only you hold. Signing in with SSO means CV Chat never sees a
-          password to protect it with, so pick a passphrase. You will need it again on any other device.
+        <h3 id="e2e-pass-title" style="text-align:center;margin-bottom:6px;font-size:1.05rem" data-i18n="auth.e2e_pass.unlock_title">Enter your encryption passphrase</h3>
+        <p id="e2e-pass-blurb" style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin-bottom:14px" data-i18n="auth.e2e_pass.unlock_desc_own">
+          This account keeps its encrypted messages locked with a separate passphrase. Enter it to unlock them on this device.
         </p>
         <div class="form-group">
           <label for="e2e-pass-input" data-i18n="auth.e2e_pass.label">Passphrase</label>
-          <input type="password" id="e2e-pass-input" autocomplete="new-password" minlength="8" maxlength="128" required>
-          <small id="e2e-pass-hint" data-i18n="auth.e2e_pass.hint">At least 8 characters. Nobody can reset this for you, including the server admin.</small>
-        </div>
-        <div class="form-group" id="e2e-pass-confirm-group">
-          <label for="e2e-pass-confirm" data-i18n="auth.e2e_pass.confirm_label">Confirm passphrase</label>
-          <input type="password" id="e2e-pass-confirm" autocomplete="new-password" minlength="8" maxlength="128">
+          <input type="password" id="e2e-pass-input" autocomplete="current-password" minlength="8" maxlength="128" required>
+          <small id="e2e-pass-hint" data-i18n="auth.e2e_pass.unlock_hint">Wrong passphrase? Your other devices keep working. Nothing is overwritten.</small>
         </div>
         <button type="submit" class="btn-primary" id="e2e-pass-submit" data-i18n="auth.e2e_pass.continue">Continue</button>
         <p style="text-align:center;margin-top:10px">
@@ -147,55 +135,6 @@
         </div>
         <button type="submit" class="btn-primary" data-i18n="auth.register.submit">Create Account</button>
       </form>
-
-      <!-- SSO form: register using identity from another Haven server -->
-      <div id="sso-form" class="auth-form" style="display:none">
-        <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">
-          <span data-i18n="auth.sso.instruction">Register using your account from another CV Chat server. Your username and profile picture will be imported.</span>
-        </p>
-
-        <!-- Step 1: Enter home server URL -->
-        <div id="sso-step-server">
-          <div class="form-group">
-            <label for="sso-server-url" data-i18n="auth.sso.server_label">Your CV Chat server</label>
-            <input type="text" id="sso-server-url" list="sso-recent-servers" placeholder="haven.example.com" required>
-            <datalist id="sso-recent-servers"></datalist>
-            <small data-i18n="auth.sso.server_hint">Enter the address of the CV Chat server you already have an account on</small>
-          </div>
-          <button type="button" class="btn-primary" id="sso-connect-btn" data-i18n="auth.sso.connect">Connect</button>
-        </div>
-
-        <!-- Step 2: SSO result + set local password -->
-        <div id="sso-step-register" style="display:none">
-          <div class="sso-profile-preview" style="text-align:center;margin-bottom:16px;padding:12px;background:var(--bg-tertiary,#12122a);border-radius:8px;border:1px solid var(--border,#333)">
-            <div id="sso-preview-avatar" style="width:64px;height:64px;border-radius:50%;margin:0 auto 8px;background:var(--bg-secondary,#1a1a2e);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--text-muted)">?</div>
-            <div id="sso-preview-username" style="font-weight:600;font-size:15px;color:var(--text-primary)">-</div>
-            <small style="color:var(--text-muted);font-size:11px" data-i18n="auth.sso.imported_from">Imported from your home server</small>
-          </div>
-          <div class="form-group">
-            <label for="sso-username" data-i18n="auth.sso.username_label">Username on this server</label>
-            <input type="text" id="sso-username" autocomplete="username" maxlength="20" required>
-            <small data-i18n="auth.sso.username_hint">Taken from your home server. If it is already in use here, pick another. 3-20 characters, letters/numbers/underscores.</small>
-          </div>
-          <div class="form-group">
-            <label for="sso-password" data-i18n="auth.sso.password_label">Set a password for this server</label>
-            <input type="password" id="sso-password" autocomplete="new-password" minlength="8" required>
-            <small data-i18n="auth.sso.password_hint">Required for encryption. Minimum 8 characters.</small>
-          </div>
-          <div class="form-group">
-            <label for="sso-confirm" data-i18n="auth.sso.confirm_label">Confirm Password</label>
-            <input type="password" id="sso-confirm" autocomplete="new-password" required>
-          </div>
-          <!-- Opt-in Turnstile CAPTCHA: shown by auth.js only when the server enables it -->
-          <div class="form-group" id="sso-captcha-group" style="display:none">
-            <div id="sso-captcha"></div>
-          </div>
-          <button type="button" class="btn-primary" id="sso-register-btn" data-i18n="auth.sso.register">Create Account</button>
-          <p style="text-align:center;margin-top:8px">
-            <a href="#" id="sso-back-btn" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none" data-i18n="auth.sso.back">← Start over</a>
-          </p>
-        </div>
-      </div>
 
       <div id="auth-error" class="auth-error" style="display:none"></div>
 
@@ -300,7 +239,7 @@
         </p>
       </form>
 
-      <!-- EULA acceptance. Shown on the account-creation views (register / SSO /
+      <!-- EULA acceptance. Shown on the account-creation views (register /
            guest) only; hidden on the login tab, where consent is instead
            re-affirmed by the note under the Login button. Toggled in auth.js. -->
       <div class="eula-notice" id="eula-notice" style="display:none">

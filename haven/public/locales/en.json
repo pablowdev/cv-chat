@@ -19,8 +19,7 @@
     "tagline": "Private chat, your rules",
     "tabs": {
       "login": "Login",
-      "register": "Register",
-      "sso": "Link Server"
+      "register": "Register"
     },
     "login": {
       "username_label": "Username",
@@ -44,40 +43,6 @@
       "token_placeholder": "Paste the token your admin shared",
       "token_hint": "Required by this server. Ask the admin if you don't have one."
     },
-    "sso": {
-      "instruction": "Register using your account from another Haven server. Your username and profile picture will be imported.",
-      "server_label": "Your Haven server",
-      "server_hint": "Enter the address of the Haven server you already have an account on",
-      "connect": "Connect",
-      "imported_from": "Imported from your home server",
-      "username_label": "Username on this server",
-      "username_hint": "Taken from your home server. If it is already in use here, pick another. 3-20 characters, letters/numbers/underscores.",
-      "username_unavailable": "That username can't be used on this server. Pick a different one above and try again.",
-      "password_label": "Set a password for this server",
-      "password_hint": "Required for encryption. Minimum 8 characters.",
-      "confirm_label": "Confirm Password",
-      "register": "Create Account",
-      "back": "← Start over",
-      "unreachable": "Could not reach home server. Please try again",
-      "enter_address": "Enter the address of your Haven server",
-      "waiting": "Waiting for approval…",
-      "timeout": "SSO approval timed out. Try connecting again",
-      "failed": "SSO failed. Please try again",
-      "connect_first": "Please connect to your home server first",
-      "invalid_username": "Usernames are 3-20 characters: letters, numbers and underscores."
-    },
-    "oidc": {
-      "submit": "Sign in with SSO",
-      "errors": {
-        "cancelled": "Sign-in was cancelled.",
-        "disabled": "SSO is not enabled on this server.",
-        "no_account": "No Haven account is linked to that sign-in, and this server does not create them automatically.",
-        "banned": "That account is banned from this server.",
-        "expired": "That sign-in took too long. Please try again.",
-        "provider_unreachable": "Could not reach the SSO provider. Ask your admin to check the server settings.",
-        "failed": "SSO sign-in failed. Please try again."
-      }
-    },
     "guest": {
       "prompt": "No account? Just want to look around?",
       "desc": "Pick a temporary username. No password, no recovery. Your account is wiped when you disconnect.",
@@ -91,20 +56,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Set an encryption passphrase",
-      "desc": "Your private messages are encrypted with a key only you hold. Signing in with SSO means Haven never sees a password to protect it with, so pick a passphrase. You will need it again on any other device.",
       "label": "Passphrase",
-      "hint": "At least 8 characters. Nobody can reset this for you, including the server admin.",
-      "confirm_label": "Confirm passphrase",
       "continue": "Continue",
       "skip": "Skip for now",
       "unlock_title": "Enter your encryption passphrase",
-      "unlock_desc": "This device needs the passphrase you set when you first signed in, to unlock your private messages.",
       "unlock_desc_own": "This account keeps its encrypted messages locked with a separate passphrase. Enter it to unlock them on this device.",
       "unlock_hint": "Wrong passphrase? Your other devices keep working. Nothing is overwritten.",
       "errors": {
-        "too_short": "Passphrase must be at least 8 characters.",
-        "mismatch": "The two passphrases do not match."
+        "too_short": "Passphrase must be at least 8 characters."
       }
     },
     "forced_change": {
@@ -2200,18 +2159,6 @@
       "transfer_placeholder": "Member's name…",
       "transfer_btn": "Transfer admin…",
       "transfer_pick": "Pick a member from the list first",
-      "oidc_group": "Single sign-on (OIDC)",
-      "oidc_desc": "Let members sign in with an account from your own identity provider (Authentik, Keycloak, Authelia, Auth0 and anything else that speaks OpenID Connect) instead of a Haven password. Fill in the issuer address and client ID here, then put the client secret in your .env file as OIDC_CLIENT_SECRET and restart. The secret is deliberately kept out of the database so your backups never carry it. Register this address with your provider as the redirect URI: <code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "Encrypted DMs are unlocked by a key derived from what you type when you sign in, and an SSO member never types a password here. They are asked to set a separate encryption passphrase on their first sign-in, and for it again on each new device. Nobody, including you, can reset that passphrase for them.",
-      "oidc_enabled_label": "Enable SSO sign-in",
-      "oidc_issuer_label": "Issuer URL",
-      "oidc_client_id_label": "Client ID",
-      "oidc_scopes_label": "Scopes",
-      "oidc_button_label_label": "Button text",
-      "oidc_button_placeholder": "Sign in with SSO",
-      "oidc_create_users_label": "Create a Haven account on first sign-in",
-      "oidc_create_users_hint": "Off means only people who already have a Haven account linked to your provider can sign in this way. Since linking an existing account is not built yet, leaving this off will turn away everyone new.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET is not set in the server environment, so the sign-in button stays hidden until it is.",
       "referrer_recommended": "Recommended",
       "referrer_advanced": "Advanced: use at your own discretion",
       "referrer_same_origin": "Same-Origin (default)",
@@ -3697,11 +3644,8 @@
       "note": "This action cannot be undone by you.",
       "password_label": "Enter your password to confirm",
       "password_placeholder": "Your password",
-      "totp_label": "Enter your authenticator code to confirm",
-      "totp_placeholder": "6-digit code",
       "confirm_btn": "Transfer Admin",
       "error_required": "Password is required.",
-      "error_totp_required": "Authenticator code is required.",
       "transferring": "Transferring...",
       "success": "Admin transferred"
     },
@@ -4111,7 +4055,6 @@
       "keys_recovered": "Encryption keys recovered successfully",
       "unlock": "Unlock",
       "passphrase_required": "Passphrase Required",
-      "passphrase_desc": "Enter the encryption passphrase you set when you first signed in, to unlock your private messages on this device.",
       "passphrase_desc_own": "Enter your encryption passphrase to unlock your encrypted messages on this device.",
       "passphrase_placeholder": "Enter your encryption passphrase",
       "too_many_attempts": "Too many attempts. Try again in {{seconds}}s.",

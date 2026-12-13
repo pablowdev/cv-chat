@@ -23,24 +23,8 @@
   }
   let _appUrl = _buildAppUrl();
 
-  // (#12) A returning SSO callback stashes its session here and bounces to
-  // this page. Claim it before the already-logged-in check below, so an old
-  // token in localStorage can't send us to the app and strand a fresh login
-  // that still has to set up its encryption passphrase.
-  let _oidcHandoff = null;
-  if (_urlParams.get('oidc') === '1') {
-    try {
-      const raw = sessionStorage.getItem('haven_oidc_handoff');
-      sessionStorage.removeItem('haven_oidc_handoff');
-      if (raw) _oidcHandoff = JSON.parse(raw);
-    } catch { /* malformed handoff, fall through to the normal login page */ }
-    history.replaceState({}, '', window.location.pathname);
-  }
-  const _oidcError = _urlParams.get('oidc_error') || '';
-  if (_oidcError) history.replaceState({}, '', window.location.pathname);
-
   // If already logged in, redirect to app
-  if (!_oidcHandoff && localStorage.getItem('haven_token')) {
+  if (localStorage.getItem('haven_token')) {
     window.location.href = _appUrl;
     return;
   }
@@ -55,10 +39,10 @@
   async function enterApp(user, password) {
     if (user && user.e2ePassphrase) {
       sessionStorage.removeItem('haven_e2e_wrap');
-      showE2EPassStep(true, (wrapKey) => {
+      showE2EPassStep((wrapKey) => {
         if (wrapKey) sessionStorage.setItem('haven_e2e_wrap', wrapKey);
         window.location.href = _appUrl;
-      }, 'auth.e2e_pass.unlock_desc_own');
+      });
       return;
     }
     sessionStorage.setItem('haven_e2e_wrap', await deriveE2EWrappingKey(password));
@@ -217,7 +201,6 @@
   const tabs = document.querySelectorAll('.auth-tab');
   const loginForm = document.getElementById('login-form');
   const registerForm = document.getElementById('register-form');
-  const ssoForm = document.getElementById('sso-form');
   const totpForm = document.getElementById('totp-form');
   const forcedChangeForm = document.getElementById('forced-change-form');
   const banAppealForm = document.getElementById('ban-appeal-form');
@@ -236,7 +219,6 @@
   function showTotpForm() {
     loginForm.style.display = 'none';
     registerForm.style.display = 'none';
-    if (ssoForm) ssoForm.style.display = 'none';
     totpForm.style.display = 'flex';
     document.querySelector('.auth-tabs').style.display = 'none';
     document.getElementById('totp-code').value = '';
@@ -255,7 +237,6 @@
   function showForcedChangeForm() {
     loginForm.style.display = 'none';
     registerForm.style.display = 'none';
-    if (ssoForm) ssoForm.style.display = 'none';
     totpForm.style.display = 'none';
     forcedChangeForm.style.display = 'flex';
     document.querySelector('.auth-tabs').style.display = 'none';
@@ -273,7 +254,6 @@
     _pendingBanAppeal = { username, password };
     loginForm.style.display = 'none';
     registerForm.style.display = 'none';
-    if (ssoForm) ssoForm.style.display = 'none';
     totpForm.style.display = 'none';
     forcedChangeForm.style.display = 'none';
     document.getElementById('recover-form').style.display = 'none';
@@ -299,11 +279,10 @@
 
     loginForm.style.display = target === 'login' ? 'flex' : 'none';
     registerForm.style.display = target === 'register' ? 'flex' : 'none';
-    if (ssoForm) ssoForm.style.display = target === 'sso' ? 'flex' : 'none';
     totpForm.style.display = 'none';
     document.getElementById('recover-form').style.display = 'none';
     // The age / ToS checkboxes are only for creating an account, so they show on
-    // the register and SSO tabs and stay hidden on login (where the consent note
+    // the register tab and stay hidden on login (where the consent note
     // under the button covers re-affirmation). The guest flow re-shows them.
     if (eulaNotice) eulaNotice.style.display = (target === 'login') ? 'none' : '';
     hideError();
@@ -372,7 +351,6 @@
   function showRecoverForm() {
     loginForm.style.display = 'none';
     registerForm.style.display = 'none';
-    if (ssoForm) ssoForm.style.display = 'none';
     totpForm.style.display = 'none';
     recoverForm.style.display = 'flex';
     document.querySelector('.auth-tabs').style.display = 'none';
@@ -433,7 +411,7 @@
     // No EULA gate on login: an existing account already accepted at
     // registration (recorded server-side in eula_acceptances). The consent note
     // under the button covers re-affirmation of the current terms. The account-
-    // creation flows (register / SSO / guest) still call checkEula().
+    // creation flows (register / guest) still call checkEula().
 
     const username = document.getElementById('login-username').value.trim();
     const password = document.getElementById('login-password').value;
@@ -653,298 +631,11 @@
     }
   });
 
-  // ── SSO (Link Server) ──────────────────────────────────
-  if (ssoForm) {
-    // Populate the recent-servers datalist from localStorage
-    try {
-      const servers = JSON.parse(localStorage.getItem('haven_servers') || '[]');
-      const datalist = document.getElementById('sso-recent-servers');
-      if (datalist && Array.isArray(servers)) {
-        for (const s of servers) {
-          if (s.url) {
-            const opt = document.createElement('option');
-            opt.value = s.url;
-            if (s.name) opt.label = s.name;
-            datalist.appendChild(opt);
-          }
-        }
-      }
-    } catch { /* corrupt or blocked storage: no recent servers to suggest */ }
-
-    let ssoAuthCode = null;
-    let ssoServerUrl = null;
-    let ssoProfileData = null;
-    let ssoWaiting = false;
-    let ssoPollTimer = null;
-    let ssoTimeoutTimer = null;
-
-    const ssoConnectBtn   = document.getElementById('sso-connect-btn');
-    const ssoStepServer   = document.getElementById('sso-step-server');
-    const ssoStepRegister = document.getElementById('sso-step-register');
-    const ssoPreviewAvatar   = document.getElementById('sso-preview-avatar');
-    const ssoPreviewUsername = document.getElementById('sso-preview-username');
-    const ssoRegisterBtn  = document.getElementById('sso-register-btn');
-    const ssoBackBtn      = document.getElementById('sso-back-btn');
-    const ssoServerInput  = document.getElementById('sso-server-url');
-    const ssoUsernameInput = document.getElementById('sso-username');
-
-    // Haven usernames are letters, numbers and underscores. A legacy home
-    // server may send a display-name-like value, so fold it into that shape.
-    const normalizeSsoUsername = (value) => {
-      if (typeof value !== 'string') return '';
-      return value
-        .trim()
-        .replace(/[^a-zA-Z0-9_]/g, '_')
-        .replace(/_+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 20);
-    };
-
-    const stopSsoPolling = () => {
-      if (ssoPollTimer) {
-        clearInterval(ssoPollTimer);
-        ssoPollTimer = null;
-      }
-      if (ssoTimeoutTimer) {
-        clearTimeout(ssoTimeoutTimer);
-        ssoTimeoutTimer = null;
-      }
-    };
-
-    const getSsoOrigin = () => {
-      try { return new URL(ssoServerUrl).origin; } catch { return ssoServerUrl; }
-    };
-
-    const applySsoProfile = (profile, sourceOrigin = null) => {
-      if (!profile) return;
-      ssoProfileData = profile;
-      ssoWaiting = false;
-      stopSsoPolling();
-      ssoConnectBtn.textContent = t('auth.sso.connect');
-      ssoConnectBtn.disabled = false;
-
-      const profileUsername = (typeof ssoProfileData.username === 'string' ? ssoProfileData.username.trim() : '');
-      const previewName = (typeof ssoProfileData.displayName === 'string' ? ssoProfileData.displayName.trim() : '') || profileUsername;
-
-      // The picture comes from the other server, so it is never trusted as
-      // markup: only an http(s) URL, or a path on that server, becomes an
-      // <img> built with createElement.
-      let avatarSrc = null;
-      const pic = ssoProfileData.profilePicture;
-      if (typeof pic === 'string' && pic) {
-        const isPath = pic.startsWith('/') && !pic.startsWith('//') && !pic.startsWith('/\\');
-        if (isPath || /^https?:\/\//i.test(pic)) {
-          try {
-            const u = isPath ? new URL(pic, sourceOrigin || getSsoOrigin()) : new URL(pic);
-            if (u.protocol === 'https:' || u.protocol === 'http:') avatarSrc = u.href;
-          } catch (err) {
-            console.warn('[SSO] ignoring unreadable profile picture URL:', err.message);
-          }
-        }
-      }
-      if (avatarSrc) {
-        const img = document.createElement('img');
-        img.src = avatarSrc;
-        img.alt = '';
-        img.style.cssText = 'width:100%;height:100%;object-fit:cover';
-        ssoPreviewAvatar.replaceChildren(img);
-      } else {
-        ssoPreviewAvatar.textContent = (previewName || '?')[0].toUpperCase();
-      }
-      ssoPreviewUsername.textContent = previewName || '-';
-      // The imported name may already belong to someone here (#5734), so it
-      // is only a suggestion the person can change.
-      let suggested = normalizeSsoUsername(profileUsername);
-      if (suggested.length < 3) suggested = normalizeSsoUsername(ssoProfileData.displayName);
-      ssoUsernameInput.value = suggested;
-
-      ssoStepServer.style.display = 'none';
-      ssoStepRegister.style.display = '';
-      hideError();
-    };
-
-    const tryFetchSsoProfile = async (surfaceError = false) => {
-      if (!ssoWaiting || !ssoAuthCode || !ssoServerUrl) return false;
-      try {
-        const res = await fetch(`${ssoServerUrl}/api/auth/SSO/authenticate?authCode=${encodeURIComponent(ssoAuthCode)}`);
-        if (!res.ok) {
-          if (surfaceError && res.status !== 404) {
-            const data = await res.json().catch(() => ({}));
-            showError(data.error || t('auth.sso.failed'));
-          }
-          return false;
-        }
-        const data = await res.json();
-        applySsoProfile(data, getSsoOrigin());
-        return true;
-      } catch {
-        if (surfaceError) showError(t('auth.sso.unreachable'));
-        return false;
-      }
-    };
-
-    function ssoReset() {
-      stopSsoPolling();
-      ssoAuthCode = null;
-      ssoServerUrl = null;
-      ssoProfileData = null;
-      ssoWaiting = false;
-      ssoStepServer.style.display = '';
-      ssoStepRegister.style.display = 'none';
-      ssoPreviewAvatar.innerHTML = '?';
-      ssoPreviewUsername.textContent = '-';
-      ssoUsernameInput.value = '';
-      document.getElementById('sso-password').value = '';
-      document.getElementById('sso-confirm').value = '';
-      hideError();
-    }
-
-    // Step 1: Connect to home server
-    ssoConnectBtn.addEventListener('click', () => {
-      hideError();
-      let raw = ssoServerInput.value.trim();
-      if (!raw) return showError(t('auth.sso.enter_address'));
-
-      // Normalise the URL
-      raw = raw.replace(/\/+$/, '');
-      if (!/^https?:\/\//i.test(raw)) {
-        raw = (raw.startsWith('localhost') || raw.startsWith('127.0.0.1'))
-          ? 'http://' + raw
-          : 'https://' + raw;
-      }
-      ssoServerUrl = raw;
-
-      // Generate a cryptographically secure auth code
-      const bytes = new Uint8Array(32);
-      crypto.getRandomValues(bytes);
-      ssoAuthCode = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
-
-      // Open the consent page on the home server in a new tab
-      const consentUrl = `${ssoServerUrl}/api/auth/SSO?authCode=${encodeURIComponent(ssoAuthCode)}&origin=${encodeURIComponent(window.location.origin)}`;
-      window.open(consentUrl, '_blank');
-
-      ssoWaiting = true;
-      ssoConnectBtn.textContent = t('auth.sso.waiting');
-      ssoConnectBtn.disabled = true;
-
-      stopSsoPolling();
-      ssoPollTimer = setInterval(() => {
-        tryFetchSsoProfile(false);
-      }, 2000);
-      ssoTimeoutTimer = setTimeout(() => {
-        if (!ssoWaiting) return;
-        ssoWaiting = false;
-        stopSsoPolling();
-        ssoConnectBtn.textContent = t('auth.sso.connect');
-        ssoConnectBtn.disabled = false;
-        showError(t('auth.sso.timeout'));
-      }, 90000);
-    });
-
-    // When user returns to this tab after approving on home server
-    window.addEventListener('focus', async () => {
-      if (!ssoWaiting || !ssoAuthCode || !ssoServerUrl) return;
-      await tryFetchSsoProfile(true);
-    });
-
-    // Preferred path: SSO popup posts profile data back to this window.
-    window.addEventListener('message', (event) => {
-      if (!ssoWaiting || !ssoAuthCode || !ssoServerUrl) return;
-      const data = event.data || {};
-      if (data.type !== 'haven-sso-approved') return;
-      if (data.authCode !== ssoAuthCode) return;
-
-      const expectedOrigin = getSsoOrigin();
-      if (event.origin !== expectedOrigin) return;
-
-      if (!data.profile || !data.profile.username) return;
-      applySsoProfile(data.profile, data.serverOrigin || expectedOrigin);
-    });
-
-    // Back button: return to step 1
-    ssoBackBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      ssoReset();
-    });
-
-    // Step 2: Register with imported profile
-    ssoRegisterBtn.addEventListener('click', async () => {
-      hideError();
-      if (!checkEula()) return;
-      if (!ssoProfileData) return showError(t('auth.sso.connect_first'));
-
-      const password = document.getElementById('sso-password').value;
-      const confirm  = document.getElementById('sso-confirm').value;
-
-      if (!password || !confirm) return showError(t('auth.errors.fill_all_fields'));
-      if (password.length < 8) return showError(t('auth.errors.password_too_short'));
-      if (password !== confirm) return showError(t('auth.errors.passwords_no_match'));
-
-      const registerUsername = ssoUsernameInput.value.trim();
-      if (!/^[a-zA-Z0-9_]{3,20}$/.test(registerUsername)) {
-        ssoUsernameInput.focus();
-        return showError(t('auth.sso.invalid_username'));
-      }
-
-      // Build the full profile picture URL for the server to download
-      let profilePicUrl = ssoProfileData.profilePicture || null;
-      if (profilePicUrl && profilePicUrl.startsWith('/')) {
-        profilePicUrl = ssoServerUrl + profilePicUrl;
-      }
-
-      const ssoCaptchaToken = _captchaTokenFor('sso');
-      if (ssoCaptchaToken === '') return showError(t('auth.errors.captcha_incomplete'));
-
-      try {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: registerUsername,
-            password,
-            eulaVersion: '2.0',
-            ageVerified: true,
-            ssoProfilePicture: profilePicUrl,
-            // (#5344) Reuse the same token field the standard form uses;
-            // when the server requires a token the user will have already
-            // typed it in the visible field.
-            registrationToken: (document.getElementById('reg-token')?.value || '').trim(),
-            captchaToken: ssoCaptchaToken || ''
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          _resetCaptcha('sso');
-          if (data.code === 'username_unavailable') {
-            ssoUsernameInput.focus();
-            ssoUsernameInput.select();
-            return showError(t('auth.sso.username_unavailable'));
-          }
-          return showError(data.error || t('auth.errors.registration_failed'));
-        }
-
-        // Derive E2E wrapping key from password
-        const e2eWrap = await deriveE2EWrappingKey(password);
-        sessionStorage.setItem('haven_e2e_wrap', e2eWrap);
-
-        localStorage.setItem('haven_token', data.token);
-        localStorage.setItem('haven_user', JSON.stringify(data.user));
-        localStorage.setItem('haven_eula_accepted', '2.0');
-        window.location.href = _appUrl;
-      } catch (err) {
-        showError(t('auth.errors.connection_error'));
-      }
-    });
-  }
-
   // ── Opt-in Turnstile CAPTCHA on registration ──────────
-  // Rendered only when the server reports it enabled. Two widgets: one for the
-  // standard register form, one for the SSO register step (both hit the same
-  // /register endpoint, which enforces the challenge server-side).
+  // Rendered only when the server reports it enabled, on the register form
+  // (the /register endpoint enforces the challenge server-side).
   let _captchaSiteKey = '';
   let _turnstileMain = null;
-  let _turnstileSso = null;
 
   function _loadTurnstileScript() {
     return new Promise((resolve, reject) => {
@@ -970,25 +661,20 @@
       const g = document.getElementById('reg-captcha-group'); if (g) g.style.display = '';
       _turnstileMain = window.turnstile.render(mainBox, { sitekey: siteKey, theme: 'auto' });
     }
-    const ssoBox = document.getElementById('sso-captcha');
-    if (ssoBox && _turnstileSso === null) {
-      const g = document.getElementById('sso-captcha-group'); if (g) g.style.display = '';
-      _turnstileSso = window.turnstile.render(ssoBox, { sitekey: siteKey, theme: 'auto' });
-    }
   }
 
   // null  = captcha not active (skip it);
   // ''    = active but the user hasn't solved it yet (block submit);
   // token = solved (send it).
-  function _captchaTokenFor(which) {
+  function _captchaTokenFor() {
     if (!_captchaSiteKey || !window.turnstile) return null;
-    const id = which === 'sso' ? _turnstileSso : _turnstileMain;
+    const id = _turnstileMain;
     if (id === null || id === undefined) return null;
     return window.turnstile.getResponse(id) || '';
   }
-  function _resetCaptcha(which) {
+  function _resetCaptcha() {
     if (!window.turnstile) return;
-    const id = which === 'sso' ? _turnstileSso : _turnstileMain;
+    const id = _turnstileMain;
     if (id !== null && id !== undefined) { try { window.turnstile.reset(id); } catch { /* widget already removed */ } }
   }
 
@@ -1030,7 +716,7 @@
     if (password !== confirm) return showError(t('auth.errors.passwords_no_match'));
     if (password.length < 8) return showError(t('auth.errors.password_too_short'));
 
-    const captchaToken = _captchaTokenFor('main');
+    const captchaToken = _captchaTokenFor();
     if (captchaToken === '') return showError(t('auth.errors.captcha_incomplete'));
 
     try {
@@ -1042,7 +728,7 @@
 
       const data = await res.json();
       if (!res.ok) {
-        _resetCaptcha('main');
+        _resetCaptcha();
 
         const error = data.error || t('auth.errors.registration_failed');
 
@@ -1091,20 +777,6 @@
     } catch (err) { console.warn('[Auth] could not check guest access', err); }
   })();
 
-  // ── (#12) SSO button, only when the server reports OIDC usable ──
-  (async () => {
-    try {
-      const r = await fetch('/api/public-config');
-      if (!r.ok) return;
-      const cfg = await r.json();
-      if (!cfg || !cfg.oidc_enabled) return;
-      const sec = document.getElementById('oidc-login-section');
-      const btn = document.getElementById('oidc-login-btn');
-      if (btn && cfg.oidc_button_label) btn.textContent = cfg.oidc_button_label;
-      if (sec) sec.style.display = '';
-    } catch (err) { console.warn('[Auth] could not check single sign-on', err); }
-  })();
-
   const guestShowBtn = document.getElementById('guest-login-show-btn');
   const guestForm = document.getElementById('guest-form');
   const guestBackBtn = document.getElementById('guest-back-btn');
@@ -1116,8 +788,6 @@
       hideError();
       if (loginForm) loginForm.style.display = 'none';
       if (registerForm) registerForm.style.display = 'none';
-      const ssoForm = document.getElementById('sso-form');
-      if (ssoForm) ssoForm.style.display = 'none';
       guestForm.style.display = '';
       // Guest creation still requires consent (guest submit calls checkEula), so
       // the checkboxes hidden on the login tab must reappear here.
@@ -1163,69 +833,23 @@
     });
   }
 
-  /* ── SSO / OIDC (#12) ─────────────────────────────────
-     Two halves. The button just leaves for the provider. Coming back, the
-     server has already handed us a session, and the only thing left is the
-     encryption passphrase: an SSO user types no password into Haven, so
-     there is nothing to derive the private-key wrapping key from. We ask for
-     a passphrase, stretch it exactly like a password (same PBKDF2 salt and
-     iteration count), and drop the result into the same sessionStorage slot
-     the password path uses, so everything downstream is unchanged. */
-
-  const OIDC_ERRORS = {
-    cancelled: 'auth.oidc.errors.cancelled',
-    disabled: 'auth.oidc.errors.disabled',
-    no_account: 'auth.oidc.errors.no_account',
-    banned: 'auth.oidc.errors.banned',
-    expired: 'auth.oidc.errors.expired',
-    provider_unreachable: 'auth.oidc.errors.provider_unreachable',
-  };
-  if (_oidcError) showError(t(OIDC_ERRORS[_oidcError] || 'auth.oidc.errors.failed'));
-
-  const oidcBtn = document.getElementById('oidc-login-btn');
-  if (oidcBtn) {
-    oidcBtn.addEventListener('click', () => {
-      oidcBtn.disabled = true;
-      window.location.href = '/api/auth/oidc/start';
-    });
-  }
-
-  // The encryption passphrase step: a setup (with a confirm field) or, when
-  // the key already exists on the server, an unlock. finish(wrapKey) gets
+  // The encryption passphrase step, for an account whose key backup has its
+  // own passphrase: it unlocks the key on this device. finish(wrapKey) gets
   // the derived key, or null when the user skips.
-  function showE2EPassStep(unlock, finish, unlockDescKey = 'auth.e2e_pass.unlock_desc') {
+  function showE2EPassStep(finish) {
     const passForm = document.getElementById('e2e-pass-form');
     const passInput = document.getElementById('e2e-pass-input');
-    const confirmGroup = document.getElementById('e2e-pass-confirm-group');
-    const confirmInput = document.getElementById('e2e-pass-confirm');
-    const titleEl = document.getElementById('e2e-pass-title');
-    const blurbEl = document.getElementById('e2e-pass-blurb');
-    const hintEl = document.getElementById('e2e-pass-hint');
 
     // Hide every other form and show the passphrase step.
     document.querySelectorAll('.auth-form').forEach(f => { f.style.display = 'none'; });
     document.querySelector('.auth-tabs')?.style.setProperty('display', 'none');
     passForm.style.display = 'block';
 
-    // Returning on a second device: the key already exists on the server, so
-    // this is an unlock, not a setup. No confirm field, different wording.
-    if (unlock) {
-      titleEl.textContent = t('auth.e2e_pass.unlock_title');
-      blurbEl.textContent = t(unlockDescKey);
-      hintEl.textContent = t('auth.e2e_pass.unlock_hint');
-      confirmGroup.style.display = 'none';
-      confirmInput.removeAttribute('required');
-      passInput.setAttribute('autocomplete', 'current-password');
-    }
-
     passForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       hideError();
       const pass = passInput.value;
       if (!pass || pass.length < 8) return showError(t('auth.e2e_pass.errors.too_short'));
-      if (!unlock && pass !== confirmInput.value) {
-        return showError(t('auth.e2e_pass.errors.mismatch'));
-      }
       // Only the derived key is kept. The passphrase itself never leaves this
       // function, and never goes to the server in any form.
       finish(await deriveE2EWrappingKey(pass));
@@ -1237,16 +861,6 @@
       // stay locked on this device until the passphrase is supplied. Nothing
       // is generated or overwritten, so no history is lost by skipping.
       finish(null);
-    });
-  }
-
-  if (_oidcHandoff && _oidcHandoff.token) {
-    showE2EPassStep(!!_oidcHandoff.e2eReady, (wrapKey) => {
-      if (wrapKey) sessionStorage.setItem('haven_e2e_wrap', wrapKey);
-      else sessionStorage.removeItem('haven_e2e_wrap');
-      localStorage.setItem('haven_token', _oidcHandoff.token);
-      localStorage.setItem('haven_user', JSON.stringify(_oidcHandoff.user));
-      window.location.href = _appUrl;
     });
   }
 })();

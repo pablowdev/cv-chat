@@ -749,15 +749,13 @@ _showE2EPasswordModal() {
   submitBtn.disabled = false;
   submitBtn.textContent = t('platform.e2e.unlock');
 
-  // (#12) An SSO account has no Haven password. Its key is wrapped with the
-  // separate encryption passphrase set at first sign-in. Ask for that instead,
-  // or the prompt tells the user to enter a password they do not have. An
-  // account that chose its own encryption passphrase is asked for that too.
+  // An account that chose its own encryption passphrase has its key wrapped
+  // with that, not the password, so the prompt asks for the passphrase.
   if (this._e2eUsesPassphrase()) {
     const titleEl = modal.querySelector('h3 span');
     const descEl = modal.querySelector('.e2e-pw-desc');
     if (titleEl) titleEl.textContent = t('platform.e2e.passphrase_required');
-    if (descEl) descEl.textContent = t(this.user?.isSso ? 'platform.e2e.passphrase_desc' : 'platform.e2e.passphrase_desc_own');
+    if (descEl) descEl.textContent = t('platform.e2e.passphrase_desc_own');
     input.placeholder = t('platform.e2e.passphrase_placeholder');
   }
 
@@ -812,11 +810,11 @@ async _submitE2EPassword() {
   errorEl.style.display = 'none';
 
   try {
-    // (#12) SSO accounts have nothing on the server to check this against:
-    // the passphrase is deliberately never sent anywhere, so the server has no
-    // copy and no hash of it. Unwrapping the key IS the check: a wrong
-    // passphrase fails the AES-GCM auth tag below, and init() leaves the
-    // existing backup untouched rather than regenerating over it.
+    // An encryption passphrase has nothing on the server to check it against:
+    // it is deliberately never sent anywhere, so the server has no copy and no
+    // hash of it. Unwrapping the key IS the check: a wrong passphrase fails
+    // the AES-GCM auth tag below, and init() leaves the existing backup
+    // untouched rather than regenerating over it.
     const data = this._e2eUsesPassphrase()
       ? { valid: true }
       : await (await fetch('/api/auth/verify-password', {
@@ -885,10 +883,10 @@ async _submitE2EPassword() {
   }
 },
 
-/** SSO accounts, and accounts that chose one, unlock E2E with a passphrase
- *  the server never sees rather than with the login password. */
+/** Accounts that chose an encryption passphrase unlock E2E with it, which the
+ *  server never sees, rather than with the login password. */
 _e2eUsesPassphrase() {
-  return !!(this.user?.isSso || this.user?.e2ePassphrase);
+  return !!this.user?.e2ePassphrase;
 },
 
 /**

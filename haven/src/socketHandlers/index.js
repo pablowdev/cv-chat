@@ -1918,7 +1918,7 @@ function setupSocketHandlers(io, db, opts = {}) {
 
       try {
         // created_at feeds the automod new-account link gate (v3.42.0).
-        let uRow = accountDb.prepare('SELECT display_name, is_admin, username, avatar, avatar_shape, border, border_transform, animate_profile, password_version, is_guest, is_bot, created_at, oidc_subject, e2e_passphrase, birthday, birthday_set_at, birthday_hide_year, birthday_hidden, bio, banner_color, avatar_color, banner, profile_theme_top, profile_theme_bottom FROM users WHERE id = ?').get(user.id);
+        let uRow = accountDb.prepare('SELECT display_name, is_admin, username, avatar, avatar_shape, border, border_transform, animate_profile, password_version, is_guest, is_bot, created_at, e2e_passphrase, birthday, birthday_set_at, birthday_hide_year, birthday_hidden, bio, banner_color, avatar_color, banner, profile_theme_top, profile_theme_bottom FROM users WHERE id = ?').get(user.id);
         // A bot keeps its token through a rename (src/botAccounts.js), so
         // its name is read from the account rather than the token.
         if (!uRow || (!uRow.is_bot && uRow.username !== user.username)) {
@@ -1950,10 +1950,8 @@ function setupSocketHandlers(io, db, opts = {}) {
         socket.user.avatarColor = uRow.avatar ? cleanHexColor(uRow.avatar_color) : null;
         socket.user.banner = isValidUploadPath(uRow.banner) ? uRow.banner : null;
         socket.user.profileTheme = cleanProfileTheme(uRow.profile_theme_top, uRow.profile_theme_bottom);
-        // (#12) The client needs this to ask for the right secret: an SSO
-        // account unlocks E2E with its encryption passphrase, not a password.
-        socket.user.isSso = !!uRow.oidc_subject;
-        // Likewise an account whose key backup has its own passphrase.
+        // The client needs this to ask for the right secret: an account whose
+        // key backup has its own passphrase unlocks E2E with it, not a password.
         socket.user.e2ePassphrase = !!uRow.e2e_passphrase;
 
         let anyAdmin = accountDb.prepare('SELECT id FROM users WHERE is_admin = 1 LIMIT 1').get();
@@ -2163,7 +2161,6 @@ function setupSocketHandlers(io, db, opts = {}) {
       // Opens the Bots page in Admin settings to a bot's Bot Creators.
       botCreator: botAccounts.isBotCreator(db, socket.user.id),
       botAccount: !!socket.user.botAccount,
-      isSso: !!socket.user.isSso,
       e2ePassphrase: !!socket.user.e2ePassphrase,
       displayName: socket.user.displayName,
       avatar: socket.user.avatar || null,

@@ -1111,15 +1111,6 @@ function initDatabase() {
   // the key from the password.
   addColumn('users', 'e2e_passphrase', "INTEGER DEFAULT 0");
 
-  // ── Migration: OIDC / SSO federated identity (#12) ──
-  // A federated account is identified by the pair (issuer, subject), never by
-  // email: an email can be reassigned inside a directory, `sub` cannot.
-  // password_hash stays NULL for these accounts so the local login form can
-  // never authenticate one.
-  addColumn('users', 'oidc_subject', "TEXT DEFAULT NULL");
-  addColumn('users', 'oidc_issuer', "TEXT DEFAULT NULL");
-  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oidc ON users(oidc_issuer, oidc_subject) WHERE oidc_subject IS NOT NULL");
-
   // ── Migration: imported_from column on messages (Discord import) ──
   addColumn('messages', 'imported_from', "TEXT DEFAULT NULL");
 
@@ -1318,9 +1309,6 @@ function initDatabase() {
 
   // ── Migration: former channel names, so a #old-name link keeps resolving (#5602) ──
   addColumn('channels', 'former_names', "TEXT DEFAULT NULL");
-
-  // ── Migration: encrypted server list for cross-device sync ──────────
-  addColumn('users', 'encrypted_servers', "TEXT DEFAULT NULL");
 
   // Bot accounts (src/botAccounts.js): a member account a program signs in
   // to with a token, never a password.

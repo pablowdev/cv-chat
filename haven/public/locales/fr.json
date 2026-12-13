@@ -19,8 +19,7 @@
     "tagline": "Chat privé, vos règles",
     "tabs": {
       "login": "Connexion",
-      "register": "Inscription",
-      "sso": "Lier un serveur"
+      "register": "Inscription"
     },
     "login": {
       "username_label": "Nom d'utilisateur",
@@ -44,40 +43,6 @@
       "token_placeholder": "Collez le jeton partagé par votre admin",
       "token_hint": "Requis par ce serveur. Demandez-en un à l'admin si vous n'en avez pas."
     },
-    "sso": {
-      "instruction": "Inscrivez-vous avec votre compte d'un autre serveur Haven. Votre nom d'utilisateur et votre photo de profil seront importés.",
-      "server_label": "Votre serveur Haven",
-      "server_hint": "Saisissez l'adresse du serveur Haven sur lequel vous avez déjà un compte",
-      "connect": "Se connecter",
-      "imported_from": "Importé depuis votre serveur d'origine",
-      "username_label": "Nom d'utilisateur sur ce serveur",
-      "username_hint": "Repris de votre serveur d'origine. S'il est déjà utilisé ici, choisissez-en un autre. 3 à 20 caractères, lettres/chiffres/underscores.",
-      "username_unavailable": "Ce nom d'utilisateur ne peut pas être utilisé sur ce serveur. Choisissez-en un autre ci-dessus et réessayez.",
-      "password_label": "Définissez un mot de passe pour ce serveur",
-      "password_hint": "Requis pour le chiffrement. 8 caractères minimum.",
-      "confirm_label": "Confirmer le mot de passe",
-      "register": "Créer un compte",
-      "back": "← Recommencer",
-      "unreachable": "Impossible de joindre le serveur d'origine. Veuillez réessayer",
-      "enter_address": "Saisissez l'adresse de votre serveur Haven",
-      "waiting": "En attente d'approbation…",
-      "timeout": "L'approbation SSO a expiré. Essayez de vous reconnecter",
-      "failed": "Échec du SSO. Veuillez réessayer",
-      "connect_first": "Connectez-vous d'abord à votre serveur d'origine",
-      "invalid_username": "Les noms d'utilisateur font 3 à 20 caractères : lettres, chiffres et underscores."
-    },
-    "oidc": {
-      "submit": "Se connecter avec le SSO",
-      "errors": {
-        "cancelled": "La connexion a été annulée.",
-        "disabled": "Le SSO n'est pas activé sur ce serveur.",
-        "no_account": "Aucun compte Haven n'est lié à cette connexion, et ce serveur n'en crée pas automatiquement.",
-        "banned": "Ce compte est banni de ce serveur.",
-        "expired": "Cette connexion a pris trop de temps. Veuillez réessayer.",
-        "provider_unreachable": "Impossible de joindre le fournisseur SSO. Demandez à votre admin de vérifier les paramètres du serveur.",
-        "failed": "Échec de la connexion SSO. Veuillez réessayer."
-      }
-    },
     "guest": {
       "prompt": "Pas de compte ? Vous voulez juste jeter un œil ?",
       "desc": "Choisissez un nom d'utilisateur temporaire. Pas de mot de passe, pas de récupération. Votre compte est effacé à votre déconnexion.",
@@ -91,20 +56,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Définir une phrase secrète de chiffrement",
-      "desc": "Vos messages privés sont chiffrés avec une clé que vous seul possédez. Avec une connexion SSO, Haven ne voit jamais de mot de passe pour la protéger, alors choisissez une phrase secrète. Vous en aurez de nouveau besoin sur tout autre appareil.",
       "label": "Phrase secrète",
-      "hint": "8 caractères minimum. Personne ne peut la réinitialiser pour vous, y compris l'admin du serveur.",
-      "confirm_label": "Confirmer la phrase secrète",
       "continue": "Continuer",
       "skip": "Passer pour l'instant",
       "unlock_title": "Saisissez votre phrase secrète de chiffrement",
-      "unlock_desc": "Cet appareil a besoin de la phrase secrète définie lors de votre première connexion pour déverrouiller vos messages privés.",
       "unlock_desc_own": "Ce compte garde ses messages chiffrés verrouillés par une phrase secrète distincte. Saisissez-la pour les déverrouiller sur cet appareil.",
       "unlock_hint": "Mauvaise phrase secrète ? Vos autres appareils continuent de fonctionner. Rien n'est écrasé.",
       "errors": {
-        "too_short": "La phrase secrète doit contenir au moins 8 caractères.",
-        "mismatch": "Les deux phrases secrètes ne correspondent pas."
+        "too_short": "La phrase secrète doit contenir au moins 8 caractères."
       }
     },
     "forced_change": {
@@ -2115,18 +2074,6 @@
       "transfer_placeholder": "Nom du membre…",
       "transfer_btn": "Transférer l’admin…",
       "transfer_pick": "Choisissez d’abord un membre dans la liste",
-      "oidc_group": "Authentification unique (OIDC)",
-      "oidc_desc": "Permettez aux membres de se connecter avec un compte de votre propre fournisseur d'identité (Authentik, Keycloak, Authelia, Auth0 et tout autre compatible OpenID Connect) au lieu d'un mot de passe Haven. Renseignez ici l'adresse de l'émetteur et l'ID client, puis placez le secret client dans votre fichier .env sous OIDC_CLIENT_SECRET et redémarrez. Le secret est volontairement gardé hors de la base de données pour que vos sauvegardes ne le contiennent jamais. Enregistrez cette adresse auprès de votre fournisseur comme URI de redirection : <code>https://your-haven-address/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "Les MP chiffrés sont déverrouillés par une clé dérivée de ce que vous saisissez à la connexion, et un membre SSO ne saisit jamais de mot de passe ici. On lui demande de définir une phrase secrète de chiffrement distincte à sa première connexion, puis de la ressaisir sur chaque nouvel appareil. Personne, vous compris, ne peut réinitialiser cette phrase secrète pour lui.",
-      "oidc_enabled_label": "Activer la connexion SSO",
-      "oidc_issuer_label": "URL de l'émetteur",
-      "oidc_client_id_label": "ID client",
-      "oidc_scopes_label": "Scopes",
-      "oidc_button_label_label": "Texte du bouton",
-      "oidc_button_placeholder": "Se connecter avec SSO",
-      "oidc_create_users_label": "Créer un compte Haven à la première connexion",
-      "oidc_create_users_hint": "Désactivé : seules les personnes ayant déjà un compte Haven lié à votre fournisseur peuvent se connecter ainsi. Comme la liaison d'un compte existant n'est pas encore disponible, laisser cette option désactivée refusera tous les nouveaux venus.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET n'est pas défini dans l'environnement du serveur, le bouton de connexion reste donc masqué tant qu'il ne l'est pas.",
       "referrer_recommended": "Recommandé",
       "referrer_advanced": "Avancé : à votre discrétion",
       "referrer_same_origin": "Same-Origin (par défaut)",
@@ -3550,11 +3497,8 @@
       "note": "Cette action ne peut pas être annulée par vous.",
       "password_label": "Entrez votre mot de passe pour confirmer",
       "password_placeholder": "Votre mot de passe",
-      "totp_label": "Saisissez votre code d'authentification pour confirmer",
-      "totp_placeholder": "Code à 6 chiffres",
       "confirm_btn": "Transférer l'administration",
       "error_required": "Le mot de passe est requis.",
-      "error_totp_required": "Le code d'authentification est requis.",
       "transferring": "Transfert en cours…",
       "success": "Admin transféré"
     },
@@ -3864,7 +3808,6 @@
       "keys_recovered": "Clés de chiffrement récupérées avec succès",
       "unlock": "Déverrouiller",
       "passphrase_required": "Phrase secrète requise",
-      "passphrase_desc": "Saisissez la phrase secrète de chiffrement définie lors de votre première connexion pour déverrouiller vos messages privés sur cet appareil.",
       "passphrase_desc_own": "Saisissez votre phrase secrète de chiffrement pour déverrouiller vos messages chiffrés sur cet appareil.",
       "passphrase_placeholder": "Saisissez votre phrase secrète de chiffrement",
       "too_many_attempts": "Trop de tentatives. Réessayez dans {{seconds}} s.",

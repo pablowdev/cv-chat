@@ -10,8 +10,7 @@
     "tagline": "Conversa privada, suas regras",
     "tabs": {
       "login": "Entrar",
-      "register": "Criar conta",
-      "sso": "Vincular servidor"
+      "register": "Criar conta"
     },
     "login": {
       "username_label": "Nome de usuário",
@@ -35,37 +34,6 @@
       "token_placeholder": "Cole o token compartilhado pelo administrador",
       "token_hint": "Obrigatório neste servidor; peça o token ao administrador se você não tiver um."
     },
-    "sso": {
-      "instruction": "Cadastre-se usando sua conta de outro servidor Haven. Seu nome de usuário e sua foto de perfil serão importados.",
-      "server_label": "Seu servidor Haven",
-      "server_hint": "Digite o endereço do servidor Haven em que você já tem uma conta",
-      "connect": "Conectar",
-      "imported_from": "Importado do seu servidor de origem",
-      "password_label": "Defina uma senha para este servidor",
-      "password_hint": "Obrigatória para a criptografia. Mínimo de 8 caracteres.",
-      "confirm_label": "Confirme a senha",
-      "register": "Criar conta",
-      "back": "← Recomeçar",
-      "unreachable": "Não foi possível acessar o servidor de origem. Tente novamente",
-      "enter_address": "Digite o endereço do seu servidor Haven",
-      "waiting": "Aguardando aprovação…",
-      "timeout": "A aprovação SSO expirou. Tente conectar novamente",
-      "failed": "Falha no SSO. Tente novamente",
-      "connect_first": "Conecte-se primeiro ao seu servidor de origem",
-      "invalid_username": "O nome de usuário SSO é inválido. Use o cadastro padrão."
-    },
-    "oidc": {
-      "submit": "Entrar com SSO",
-      "errors": {
-        "cancelled": "O login foi cancelado.",
-        "disabled": "O SSO não está ativado neste servidor.",
-        "no_account": "Nenhuma conta Haven está vinculada a esse login, e este servidor não cria contas automaticamente.",
-        "banned": "Essa conta está banida deste servidor.",
-        "expired": "Este login demorou demais. Tente novamente.",
-        "provider_unreachable": "Não foi possível acessar o provedor SSO. Peça ao administrador para verificar as configurações do servidor.",
-        "failed": "Falha no login por SSO. Tente novamente."
-      }
-    },
     "guest": {
       "prompt": "Não tem conta? Só quer dar uma olhada?",
       "desc": "Escolha um nome de usuário temporário. Sem senha nem recuperação. Sua conta será apagada quando você se desconectar.",
@@ -79,20 +47,14 @@
       }
     },
     "e2e_pass": {
-      "title": "Defina uma frase secreta de criptografia",
-      "desc": "Suas mensagens privadas são criptografadas com uma chave que só você possui. Ao entrar com SSO, o Haven não recebe uma senha para protegê-la, então escolha uma frase secreta. Você precisará informá-la novamente em outros dispositivos.",
       "label": "Frase secreta",
-      "hint": "Use pelo menos 8 caracteres. Ninguém pode redefini-la, nem mesmo o administrador do servidor.",
-      "confirm_label": "Confirme a frase secreta",
       "continue": "Continuar",
       "skip": "Pular por enquanto",
       "unlock_title": "Digite sua frase secreta de criptografia",
-      "unlock_desc": "Este dispositivo precisa da frase secreta definida no seu primeiro login para desbloquear suas mensagens privadas.",
       "unlock_desc_own": "Essa conta mantém as mensagens criptografadas protegidas com uma frase secreta separada. Digite-a para desbloqueá-las neste dispositivo.",
       "unlock_hint": "Frase secreta incorreta? Seus outros dispositivos continuam funcionando; nada será substituído.",
       "errors": {
-        "too_short": "A frase secreta deve ter pelo menos 8 caracteres.",
-        "mismatch": "As duas frases secretas não coincidem."
+        "too_short": "A frase secreta deve ter pelo menos 8 caracteres."
       }
     },
     "forced_change": {
@@ -1835,18 +1797,6 @@
       "transfer_placeholder": "Nome do membro…",
       "transfer_btn": "Transferir admin…",
       "transfer_pick": "Escolha um membro da lista primeiro",
-      "oidc_group": "Login único (OIDC)",
-      "oidc_desc": "Permite que membros entrem com uma conta do seu provedor de identidade (Authentik, Keycloak, Authelia, Auth0 ou qualquer outro compatível com OpenID Connect) em vez de uma senha do Haven. Informe o endereço do emissor e o ID do cliente aqui, coloque o segredo do cliente no arquivo .env como OIDC_CLIENT_SECRET e reinicie. O segredo fica fora do banco de dados para não ser incluído nos backups. Registre no provedor o seguinte URI de redirecionamento: <code>https://endereco-do-seu-haven/api/auth/oidc/callback</code>",
-      "oidc_e2e_note": "As DMs criptografadas são desbloqueadas por uma chave derivada do que você digita ao entrar, mas um membro SSO nunca informa uma senha aqui. No primeiro login ele deverá definir uma frase secreta de criptografia separada e informá-la novamente em cada dispositivo novo. Ninguém, nem mesmo você, pode redefini-la.",
-      "oidc_enabled_label": "Ativar login por SSO",
-      "oidc_issuer_label": "URL do emissor",
-      "oidc_client_id_label": "ID do cliente",
-      "oidc_scopes_label": "Escopos",
-      "oidc_button_label_label": "Texto do botão",
-      "oidc_button_placeholder": "Entrar com SSO",
-      "oidc_create_users_label": "Criar uma conta Haven no primeiro login",
-      "oidc_create_users_hint": "Desativado significa que somente pessoas com uma conta Haven já vinculada ao provedor poderão entrar assim. Como a vinculação de uma conta existente ainda não foi implementada, deixar desativado recusará todos os novos usuários.",
-      "oidc_secret_warning": "OIDC_CLIENT_SECRET não está definido no ambiente do servidor; o botão de login permanecerá oculto até que seja configurado.",
       "referrer_recommended": "Recomendadas",
       "referrer_advanced": "Avançadas — use por sua conta e risco",
       "referrer_same_origin": "Same-Origin (padrão)",
@@ -3222,11 +3172,8 @@
       "note": "Você não poderá desfazer esta ação.",
       "password_label": "Digite sua senha para confirmar",
       "password_placeholder": "Sua senha",
-      "totp_label": "Digite o código do autenticador para confirmar",
-      "totp_placeholder": "Código de 6 dígitos",
       "confirm_btn": "Transferir administração",
       "error_required": "A senha é obrigatória.",
-      "error_totp_required": "O código do autenticador é obrigatório.",
       "transferring": "Transferindo...",
       "success": "Administração transferida"
     },
@@ -3499,7 +3446,6 @@
       "keys_recovered": "Chaves de criptografia recuperadas com sucesso",
       "unlock": "Desbloquear",
       "passphrase_required": "Frase secreta obrigatória",
-      "passphrase_desc": "Digite a frase secreta de criptografia definida no primeiro login para desbloquear suas mensagens privadas neste dispositivo.",
       "passphrase_desc_own": "Digite sua frase secreta de criptografia para desbloquear suas mensagens criptografadas neste dispositivo.",
       "passphrase_placeholder": "Digite sua frase secreta de criptografia",
       "too_many_attempts": "Tentativas demais. Tente novamente em {{seconds}} s.",

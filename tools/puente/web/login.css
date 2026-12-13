@@ -31,7 +31,7 @@ html body.auth-page .auth-header h1 {
 html body.auth-page .auth-header .tagline, html body.auth-page .auth-header .server-title { display: none !important; }
 .puente-login-sub { margin: 0.375rem 0 0; color: #96969e; font-size: 0.9375rem; }
 
-/* Pestanas: texto con una raya debajo de la elegida (sin "Link Server") */
+/* Pestanas: texto con una raya debajo de la elegida */
 html body.auth-page .auth-tabs { display: flex; gap: 1.5rem; justify-content: center; margin: 0 0 1.25rem; padding: 0; background: none !important; border: 0; border-bottom: 1px solid #29292d; border-radius: 0; }
 html body.auth-page .auth-tab {
   flex: 0 0 auto; padding: 0.5rem 0.125rem 0.625rem; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
@@ -39,7 +39,6 @@ html body.auth-page .auth-tab {
 }
 html body.auth-page .auth-tab:hover { color: #dbdee1; }
 html body.auth-page .auth-tab.active { color: #fbfbfb; border-bottom-color: #5865f2; }
-html body.auth-page .auth-tab[data-tab="sso"] { display: none !important; }
 
 /* Campos y botones como en la app */
 html body.auth-page .auth-form label { display: block; margin: 0 0 0.5rem; color: #b5bac1; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }

@@ -29,11 +29,9 @@ const admin = insertUser.run('admin', hash, 1).lastInsertRowid;
 const alice = insertUser.run('alice', hash, 0).lastInsertRowid;
 const banned = insertUser.run('banned', hash, 0).lastInsertRowid;
 const totp = insertUser.run('totp', hash, 0).lastInsertRowid;
-const sso = insertUser.run('sso', '', 0).lastInsertRowid;
-db.prepare('UPDATE users SET display_name = ?, avatar = ?, encrypted_servers = ? WHERE id = ?')
-  .run('Alice Example', '/uploads/alice.png', 'opaque-server-list', alice);
+db.prepare('UPDATE users SET display_name = ?, avatar = ? WHERE id = ?')
+  .run('Alice Example', '/uploads/alice.png', alice);
 db.prepare('UPDATE users SET totp_enabled = 1 WHERE id = ?').run(totp);
-db.prepare('UPDATE users SET oidc_subject = ? WHERE id = ?').run('external-subject', sso);
 db.prepare('INSERT INTO bans (user_id, banned_by, reason) VALUES (?, ?, ?)').run(banned, admin, 'Test ban');
 db.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('guests_enabled', 'true')").run();
 for (const used of [0, 0, 1]) db.prepare('INSERT INTO totp_backup_codes (user_id, code_hash, used) VALUES (?, ?, ?)').run(alice, 'fixture', used);
@@ -80,7 +78,6 @@ const SQL = {
   totp: 'SELECT totp_enabled FROM users WHERE id = ?',
   backup: 'SELECT COUNT(*) as count FROM totp_backup_codes WHERE user_id = ? AND used = 0',
   recovery: 'SELECT COUNT(*) as count FROM account_recovery_codes WHERE user_id = ? AND used = 0',
-  servers: 'SELECT encrypted_servers FROM users WHERE id = ?',
   guest: "SELECT value FROM server_settings WHERE key = 'guests_enabled'",
 };
 const app = express();
@@ -134,7 +131,6 @@ async function flows() {
   assert.deepEqual(await call('POST', '/verify-password', { password: PASSWORD }), { status: 200, body: { valid: true } });
   assert.deepEqual(await call('GET', '/totp/status'), { status: 200, body: { enabled: false, backupCodesRemaining: 2 } });
   assert.deepEqual(await call('GET', '/recovery-codes/status'), { status: 200, body: { count: 1 } });
-  assert.deepEqual(await call('GET', '/user-servers'), { status: 200, body: { blob: 'opaque-server-list' } });
   assert.deepEqual(await call('GET', '/guest-info', null, ''), { status: 200, body: { guestsEnabled: true } });
 }
 
@@ -144,7 +140,7 @@ test('sqlite auth lookups', async (t) => {
   SQL.login = `SELECT * FROM users WHERE ${driver.sql.caseInsensitiveEqual('username')}`;
   const versionSql = 'SELECT password_version, bot_disabled FROM users WHERE id = ?';
   const expectedQueries = Object.values(SQL).flatMap(sql =>
-    [SQL.validate, SQL.password, SQL.totp, SQL.recovery, SQL.servers].includes(sql) ? [versionSql, sql] : [sql]);
+    [SQL.validate, SQL.password, SQL.totp, SQL.recovery].includes(sql) ? [versionSql, sql] : [sql]);
   t.after(() => { db.async = sqliteAsync; });
 
   await t.test('the real backend preserves every entry-point query result', flows);
@@ -206,7 +202,7 @@ test('sqlite auth lookups', async (t) => {
     }
   });
 
-  await t.test('bad credentials reveal no ban reason; SSO and second-factor gates remain', async (t) => {
+  await t.test('bad credentials reveal no ban reason; the second-factor gate remains', async (t) => {
     const prepare = driver.prepare.bind(driver);
     const calls = [];
     t.mock.method(driver, 'prepare', sql => ({
@@ -219,9 +215,6 @@ test('sqlite auth lookups', async (t) => {
     assert.deepEqual(await login('banned'), { status: 403, body: {
       error: 'You have been banned from this server', banned: true, reason: 'Test ban', canAppeal: true,
     } });
-    const external = await login('sso');
-    assert.equal(external.status, 401);
-    assert.match(external.body.error, /signs in through SSO/);
     const secondFactor = await login('totp');
     assert.equal(secondFactor.status, 200);
     assert.equal(secondFactor.body.requiresTOTP, true);
@@ -255,7 +248,6 @@ test('sqlite auth lookups', async (t) => {
       [SQL.totp, () => call('GET', '/totp/status'), 500, { error: 'Server error' }],
       [SQL.backup, () => call('GET', '/totp/status'), 500, { error: 'Server error' }],
       [SQL.recovery, () => call('GET', '/recovery-codes/status'), 401, { error: 'Invalid token' }],
-      [SQL.servers, () => call('GET', '/user-servers'), 500, { error: 'Server error' }],
       [SQL.guest, () => call('GET', '/guest-info', null, ''), 200, { guestsEnabled: false }],
     ];
     for (const [failed, request, status, body] of cases) {
@@ -277,40 +269,6 @@ test('sqlite auth lookups', async (t) => {
         assert.deepEqual(await request(), { status, body });
       });
     }
-  });
-
-  await t.test('encrypted server lists can be saved, read back and cleared without changing another account', async (t) => {
-    const prepare = driver.prepare.bind(driver);
-    const written = [];
-    t.mock.method(driver, 'prepare', sql => ({
-      async get(...params) { await nextTurn(); return prepare(sql).get(...params); },
-      async run(...params) { await nextTurn(); written.push(sql); return prepare(sql).run(...params); },
-    }));
-    const opaque = "ciphertext'; SELECT 1; --";
-    const put = blob => call('PUT', '/user-servers', { blob });
-    try {
-      assert.deepEqual(await put(opaque), { status: 200, body: { ok: true } });
-      assert.deepEqual(await call('GET', '/user-servers'), { status: 200, body: { blob: opaque } });
-      const other = jwt.sign({ id: admin, username: 'admin', pwv: 1 }, process.env.JWT_SECRET);
-      assert.deepEqual(await call('GET', '/user-servers', null, other), { status: 200, body: { blob: null } });
-      assert.deepEqual(await put('a'.repeat(65537)), { status: 400, body: { error: 'Server list too large' } });
-      assert.equal(written.length, 1);
-      assert.deepEqual(await put(null), { status: 200, body: { ok: true } });
-      assert.deepEqual(await call('GET', '/user-servers'), { status: 200, body: { blob: null } });
-    } finally {
-      await prepare('UPDATE users SET encrypted_servers = ? WHERE id = ?').run('opaque-server-list', alice);
-    }
-  });
-
-  await t.test('a failed server-list write returns 500 and preserves the saved blob', async (t) => {
-    t.mock.method(console, 'error', () => {});
-    const prepare = driver.prepare.bind(driver);
-    t.mock.method(driver, 'prepare', sql => ({
-      async get(...params) { return prepare(sql).get(...params); },
-      async run() { await nextTurn(); throw new Error('backend unavailable'); },
-    }));
-    assert.deepEqual(await call('PUT', '/user-servers', { blob: 'replacement' }), { status: 500, body: { error: 'Server error' } });
-    assert.deepEqual(await call('GET', '/user-servers'), { status: 200, body: { blob: 'opaque-server-list' } });
   });
 
   await t.test('login records acceptance once and leaves the first acceptance unchanged on repeats', async () => {
@@ -413,11 +371,10 @@ test('sqlite auth lookups', async (t) => {
     t.mock.method(driver, 'prepare', () => { throw new Error('must not query'); });
     const challenge = jwt.sign({ id: alice, purpose: 'totp_challenge' }, process.env.JWT_SECRET);
     for (const auth of ['', 'invalid', challenge]) {
-      for (const route of ['/validate', '/totp/status', '/recovery-codes/status', '/user-servers']) {
+      for (const route of ['/validate', '/totp/status', '/recovery-codes/status']) {
         assert.equal((await call('GET', route, null, auth)).status, 401);
       }
       assert.equal((await call('POST', '/verify-password', { password: PASSWORD }, auth)).status, 401);
-      assert.equal((await call('PUT', '/user-servers', { blob: 'unauthorized' }, auth)).status, 401);
     }
   });
 
