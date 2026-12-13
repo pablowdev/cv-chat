@@ -244,10 +244,7 @@
       "jump_to_message": "跳转到消息"
     },
     "status": {
-      "server_connection": "服务器连接",
-      "connected": "已连接",
-      "disconnected": "已断开",
-      "error": "错误"
+      "server_connection": "服务器连接"
     },
     "messages": {
       "edited": "（已编辑）",
@@ -652,8 +649,6 @@
       "reset": "恢复服务器顺序",
       "reset_confirm": "恢复为服务器的频道顺序？"
     },
-    "status_none": "无",
-    "dm_status": "私信：{{name}}",
     "dm_cleanup_notice": "本服务器会自动删除超过 {{days}} 天的消息。",
     "topic_edit_hint": "点击编辑主题",
     "topic_placeholder": "点击设置主题…",
@@ -1249,7 +1244,6 @@
   "context": {
     "view_profile": "查看资料",
     "invite_to_channel": "邀请到频道",
-    "no_users": "没有用户",
     "push_requires_https": "需要 HTTPS",
     "push_not_supported": "不支持",
     "push_blocked_brave": "被 Brave 拦截",
@@ -1278,8 +1272,6 @@
       "key_fetch_failed": "服务器在获取推送密钥时出错"
     },
     "flash_download_failed": "下载失败",
-    "hide_server_address": "隐藏服务器地址",
-    "show_server_address": "显示服务器地址",
     "performance_hud": "FPS：{{fps}}  堆：{{memory}} MB  DOM：{{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1317,21 +1309,6 @@
     "title": "{{sender}} 在 {{channel}}",
     "burn_message": "🔥 发送了一条阅后即焚消息",
     "sent_message": "发送了一条消息"
-  },
-  "status_bar": {
-    "server": "服务器",
-    "voice": "语音",
-    "voice_off": "关闭",
-    "ping": "延迟",
-    "ping_unit": "毫秒",
-    "channel": "频道",
-    "channel_none": "无",
-    "online": "在线",
-    "users_overlay_title": "用户",
-    "online_title": "点击查看谁在线",
-    "copy_server_address": "点击复制服务器地址",
-    "toggle_server_address": "显示或隐藏服务器地址",
-    "toggle_bar": "切换状态栏（调试页脚）"
   },
   "voice_runtime": {
     "you": "你",
@@ -1444,7 +1421,6 @@
       "embeds_media": "嵌入与媒体",
       "toggle_style": "开关样式",
       "banner_display": "横幅显示",
-      "status_bar": "状态栏",
       "group_chat": "聊天",
       "chat_behavior": "聊天行为",
       "soundboard": "音效板",
@@ -1452,8 +1428,6 @@
       "activity": "活动",
       "score_badges": "分数徽章",
       "group_account_security": "账号与安全",
-      "group_advanced": "高级",
-      "debug": "调试",
       "backup": "备份",
       "audit_log": "审计日志",
       "whats_new": "新功能"
@@ -1466,7 +1440,6 @@
       "security": "账户与安全",
       "language": "语言",
       "access": "无障碍",
-      "advanced": "插件与高级",
       "server": "服务器",
       "people": "成员与角色",
       "safety": "安全",
@@ -1729,11 +1702,6 @@
       "official_mode": "保持官方模式开启",
       "official_mode_hint": "在你能以身份组发言的地方，你发送的每条消息都会以官方方式发出，直到你关闭此选项。扩音器按钮则只让下一条以普通方式发送。保存到你的账号，会跟随你在所有设备上生效。"
     },
-    "status_bar_section": {
-      "title": "状态栏",
-      "show": "显示状态栏",
-      "hint": "在屏幕底部显示状态栏，包含服务器、延迟、频道和在线信息。"
-    },
     "activity_section": {
       "title": "活动",
       "share": "分享我的活动",
@@ -1971,42 +1939,6 @@
       "done": "已删除 {{n}} 条消息",
       "done_kept": "已删除 {{n}} 条消息。{{kept}} 条受管理员保护的消息已保留。",
       "failed": "无法删除你的消息"
-    },
-    "desktop_app_section": {
-      "force_sdr": "强制 SDR（sRGB）颜色",
-      "force_sdr_hint": "修复 HDR 显示器上颜色过淡或过饱和的问题。需要重启。"
-    },
-    "debug_section": {
-      "title": "调试",
-      "desc": "实验性客户端开关。这些不会更改服务器上的任何内容。",
-      "local_talk_indicator": "本地麦克风说话指示",
-      "local_talk_indicator_hint": "麦克风超过说话阈值时立即高亮你自己的头像，而不必等待服务器回显。默认关闭：服务器回显通常更好，因为它能确认音频确实到达了服务器。",
-      "mute_on_join": "加入语音时始终静音",
-      "mute_on_join_hint": "每次加入语音频道时强制麦克风以静音开始。适合你习惯先旁听，或不想在刚加入时意外开麦。进入后可正常取消静音。",
-      "listener_only": "无麦克风加入语音（仅收听）",
-      "listener_only_hint": "不请求麦克风权限加入语音频道。你能听到所有人但不能说话。适合你没有麦克风、暂时无法授权，或只想旁听。若因任何原因无法打开麦克风，Haven 也会自动回退到仅收听模式。（#5380）",
-      "screen_share_voice_proc": "对屏幕共享音频应用语音处理",
-      "screen_share_voice_proc_hint": "对屏幕共享捕获的音频重新启用回声消除、噪声抑制和自动增益控制。自 3.17.3 起默认关闭，因为这些滤波器会破坏音乐和游戏音频。若你分享的是语音内容（教程旁白、播客、会议），开启会有帮助。不影响你的麦克风，麦克风始终进行完整语音处理。",
-      "stereo_stream_audio": "串流音频立体声（实验性）",
-      "stereo_stream_audio_hint": "以面向音乐和游戏的更高码率用立体声播放屏幕共享的声音。开启后即可用立体声收听串流；在使用语音中继的服务器上，共享者也需要开启。会占用更多带宽。更改后请重新加入语音。实验性功能：如果语音出问题，请关闭。",
-      "screen_audio_webaudio": "屏幕共享音频使用 Web Audio 混音",
-      "screen_audio_webaudio_hint": "默认 Haven 直接通过 audio 元素播放传入的屏幕共享音频，在 TURN/中继连接上可与视频保持同步。开启后改为通过 Haven 的 Web Audio 混音器路由，可解锁上方超过 100% 的单路音量提升，但在中继上可能导致音频卡顿和音画不同步（局域网没问题）。若屏幕共享音频卡顿或漂移，请保持关闭。（#5426）",
-      "screen_relay_profile": "中继连接使用更温和的屏幕共享",
-      "screen_relay_profile_hint": "若观众端屏幕共享卡顿且音画不同步，且仅在通话经过 TURN 服务器时出现（局域网没有），请开启。它会将视频码率降回 3.18.1 之前的值，并在连接吃紧时让编码器丢帧，而不是硬撑帧率导致积压。画质会下降。只需分享者开启。（#5426）",
-      "recover_muted_streams": "恢复卡住的推流",
-      "recover_muted_streams_hint": "若某人的推流在你这边卡住但你仍能听到声音，且只有退出重进才能修复，请开启。Haven 会为你重新加载推流，若仍无效会请分享者重发。它也可能重新加载仅显示静止画面的推流，因此除非你看到卡住，请保持关闭。只需观看者开启。",
-      "screen_relay_auto": "自动为中继观众优化屏幕共享",
-      "screen_relay_auto_hint": "默认开启。当观众只能通过 TURN 中继访问时，你对该观众的共享会使用上方更温和的配置，而直连观众保持完整质量。若你希望仅由上方开关决定，请关闭。（#5426）",
-      "voice_glare_ice_fix": "重连后修复语音音频（实验性）",
-      "voice_glare_ice_fix_hint": "若你有时重新加入语音后仍听不到一个或多个人，直到退出重进才好，请开启。两人同时重连时连接可能在修复中冲突，导致单向音频一直无声；这会让 Haven 重新执行修复，使音频自行恢复。测试期间默认关闭。（#5444）",
-      "disable_gpu_vsync": "禁用 GPU 垂直同步（Nvidia G-Sync 修复）",
-      "disable_gpu_vsync_hint": "针对 Nvidia G-Sync / VRR 显示器的解决方法：Haven 桌面版在窗口最小化或被遮挡后掉到约 5 FPS。告诉 Chromium 在绘制帧前不要等待显示器的垂直同步信号。在无可变刷新率的显示器上可能出现明显撕裂。需要重启生效。",
-      "unlimit_frame_rate": "移除 Chromium 帧率上限（Nvidia G-Sync 修复）",
-      "unlimit_frame_rate_hint": "与上方 GPU 垂直同步开关配合使用。移除 Chromium 的内部帧率限制，在某些 Nvidia G-Sync 配置上它会卡在极低值且无法恢复。仅当仅靠垂直同步开关无效时有用。可能增加 CPU/GPU 占用。需要重启生效。",
-      "linux_vaapi": "Linux 硬件视频编码（VA-API）",
-      "linux_x11": "在 Linux 上以 X11 模式运行",
-      "linux_x11_hint": "仅 Linux。通过 X11（XWayland）运行 Haven 桌面版，而不是原生 Wayland。若窗口闪烁（某些 Nvidia 显卡在 Wayland 上会这样）可尝试。此模式下屏幕共享可能只列出部分窗口。需要重启生效。",
-      "linux_vaapi_hint": "仅 Linux。让 Haven 桌面版使用显卡的 VA-API 视频编码器进行屏幕共享，即使 Chromium 的驱动黑名单不允许也如此，包括 Nvidia 显卡。可降低共享时的 CPU 占用，但某些驱动会输出黑屏或损坏画面，因此默认关闭。需要重启生效。"
     },
     "admin": {
       "title": "管理",

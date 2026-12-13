@@ -26,7 +26,7 @@ const UI_KEYS = [
   'haven-toggle-style', 'haven-emojisize', 'haven-role-display', 'haven-fontsize',
   'haven-embed-size', 'haven-image-mode', 'haven-toolbar-icons', 'haven-toolbar-order', 'haven-toolbar-visible-slots',
   'haven_animate_chat', 'haven_animate_pfp', 'haven_banner_header_mode', 'haven_banner_height', 'haven_banner_offset',
-  'haven_compact_composer', 'haven_hide_send_btn', 'haven_show_statusbar',
+  'haven_compact_composer', 'haven_hide_send_btn',
   // (sin los temas, efectos, colores propios y complementos de Haven, que no existen mas desde el 4/12/2026)
   // Haven 4.23: categorias como lista o pestanas y aspecto de los mensajes oficiales. (Zoom y Accesibilidad
   // no: cada uno elige lo suyo en su dispositivo, por ejemplo el tamaño del texto si ve poco)
@@ -36,7 +36,7 @@ const UI_SET = new Set(UI_KEYS);
 const FORMS = new Set(['pc', 'movil']);
 // Secciones de Configuracion que solo ven los administradores
 const UI_SECTIONS = ['section-layout', 'section-reaction-size', 'section-role-display', 'section-toolbar-icons',
-  'section-image-display', 'section-embed-size', 'section-banner-display', 'section-toggle-style', 'section-statusbar'];
+  'section-image-display', 'section-embed-size', 'section-banner-display', 'section-toggle-style'];
 
 function setup({ db, io, log }) {
   if (!on()) return;

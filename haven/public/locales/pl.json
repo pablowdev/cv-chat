@@ -253,10 +253,7 @@
       "jump_to_message": "Przejdź do wiadomości"
     },
     "status": {
-      "server_connection": "Połączenie z serwerem",
-      "connected": "Połączono",
-      "disconnected": "Rozłączono",
-      "error": "Błąd"
+      "server_connection": "Połączenie z serwerem"
     },
     "messages": {
       "edited": "(edytowano)",
@@ -667,8 +664,6 @@
       "reset": "Przywróć kolejność serwera",
       "reset_confirm": "Wrócić do kolejności kanałów z serwera?"
     },
-    "status_none": "Brak",
-    "dm_status": "DM: {{name}}",
     "dm_cleanup_notice": "Wiadomości starsze niż {{days}} dni są automatycznie usuwane.",
     "topic_edit_hint": "Kliknij, aby edytować temat",
     "topic_placeholder": "Kliknij, aby ustawić temat...",
@@ -1264,7 +1259,6 @@
   "context": {
     "view_profile": "Wyświetl profil",
     "invite_to_channel": "Zaproś do kanału",
-    "no_users": "Brak użytkowników",
     "push_requires_https": "Wymaga HTTPS",
     "push_not_supported": "Nieobsługiwane",
     "push_blocked_brave": "Zablokowane przez Brave",
@@ -1293,8 +1287,6 @@
       "key_fetch_failed": "Błąd serwera podczas pobierania klucza push"
     },
     "flash_download_failed": "Pobieranie nie powiodło się",
-    "hide_server_address": "Ukryj adres serwera",
-    "show_server_address": "Pokaż adres serwera",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1332,21 +1324,6 @@
     "title": "{{sender}} w {{channel}}",
     "burn_message": "🔥 Wysłano wiadomość samozniszczącą",
     "sent_message": "Wysłano wiadomość"
-  },
-  "status_bar": {
-    "server": "Serwer",
-    "voice": "Głos",
-    "voice_off": "Wyłączony",
-    "ping": "Ping",
-    "ping_unit": "ms",
-    "channel": "Kanał",
-    "channel_none": "Brak",
-    "online": "Online",
-    "users_overlay_title": "Użytkownicy",
-    "online_title": "Kliknij, aby zobaczyć, kto jest online",
-    "copy_server_address": "Kliknij, aby skopiować adres serwera",
-    "toggle_server_address": "Pokaż lub ukryj adres serwera",
-    "toggle_bar": "Przełącz pasek stanu (stopka debugowania)"
   },
   "voice_runtime": {
     "you": "Ty",
@@ -1459,7 +1436,6 @@
       "embeds_media": "Osadzenia i media",
       "toggle_style": "Styl przełączników",
       "banner_display": "Wyświetlanie banera",
-      "status_bar": "Pasek stanu",
       "group_chat": "Czat",
       "chat_behavior": "Zachowanie czatu",
       "soundboard": "Soundboard",
@@ -1467,8 +1443,6 @@
       "activity": "Aktywność",
       "score_badges": "Odznaki wyników",
       "group_account_security": "Konto i bezpieczeństwo",
-      "group_advanced": "Zaawansowane",
-      "debug": "Debugowanie",
       "backup": "Kopia zapasowa",
       "audit_log": "Dziennik audytu",
       "whats_new": "Co nowego"
@@ -1481,7 +1455,6 @@
       "security": "Konto i bezpieczeństwo",
       "language": "Język",
       "access": "Dostępność",
-      "advanced": "Wtyczki i zaawansowane",
       "server": "Serwer",
       "people": "Ludzie i role",
       "safety": "Bezpieczeństwo",
@@ -1744,11 +1717,6 @@
       "official_mode": "Utrzymuj tryb oficjalny",
       "official_mode_hint": "Każda wiadomość wysłana tam, gdzie możesz pisać jako Twoja rola, jest wysyłana jako oficjalna, dopóki tego nie wyłączysz. Megafon wysyła wtedy tylko następną wiadomość zwyczajnie. Zapisywane na Twoim koncie, więc działa na każdym urządzeniu."
     },
-    "status_bar_section": {
-      "title": "Pasek stanu",
-      "show": "Pokaż pasek stanu",
-      "hint": "Pokaż u dołu ekranu pasek stanu z informacjami o serwerze, pingu, kanale i osobach online."
-    },
     "activity_section": {
       "title": "Aktywność",
       "share": "Udostępniaj moją aktywność",
@@ -1987,42 +1955,6 @@
       "done": "Usunięte wiadomości: {{n}}",
       "done_kept": "Usunięte wiadomości: {{n}}. Zachowano chronione przez moderatora: {{kept}}.",
       "failed": "Nie udało się usunąć Twoich wiadomości"
-    },
-    "desktop_app_section": {
-      "force_sdr": "Wymuś kolory SDR (sRGB)",
-      "force_sdr_hint": "Napraw wyblakłe lub przesycone kolory na monitorach HDR. Wymaga ponownego uruchomienia."
-    },
-    "debug_section": {
-      "title": "Debugowanie",
-      "desc": "Eksperymentalne przełączniki po stronie klienta. Nie zmieniają niczego na serwerze.",
-      "local_talk_indicator": "Lokalny wskaźnik mówienia z mikrofonu",
-      "local_talk_indicator_hint": "Podświetl własny awatar w chwili, gdy mikrofon przekroczy próg mówienia, zamiast czekać, aż serwer odeśle potwierdzenie. Domyślnie wyłączone: zwykle lepsze jest potwierdzenie z serwera, bo pokazuje, że Twój dźwięk naprawdę do niego dotarł.",
-      "mute_on_join": "Zawsze dołączaj do głosu wyciszony(-a)",
-      "mute_on_join_hint": "Wymuś start z wyciszonym mikrofonem za każdym razem, gdy dołączasz do kanału głosowego. Przydatne, jeśli najpierw wolisz posłuchać lub nie chcesz ryzykować włączonego mikrofonu tuż po dołączeniu. Po wejściu możesz normalnie wyłączyć wyciszenie.",
-      "listener_only": "Dołączaj do głosu bez mikrofonu (tylko słuchanie)",
-      "listener_only_hint": "Dołączaj do kanałów głosowych bez prośby o dostęp do mikrofonu. Słyszysz wszystkich, ale nie możesz mówić. Przydatne, jeśli nie masz mikrofonu, nie możesz teraz przyznać uprawnienia do mikrofonu lub chcesz tylko posłuchać. Haven przełączy się też automatycznie na tryb tylko słuchania, jeśli mikrofonu nie uda się otworzyć z jakiegokolwiek powodu. (#5380)",
-      "screen_share_voice_proc": "Stosuj przetwarzanie głosu do dźwięku udostępnianego ekranu",
-      "screen_share_voice_proc_hint": "Włącz ponownie usuwanie echa, redukcję szumów i automatyczną regulację wzmocnienia dla dźwięku przechwytywanego z udostępnianego ekranu. Domyślnie wyłączone od wersji 3.17.3, ponieważ te filtry psują muzykę i dźwięk z gier. Włącz, jeśli udostępniasz treści głosowe (narrację samouczka, podcast, spotkanie), gdzie oczyszczanie faktycznie pomaga. Nie dotyczy mikrofonu, który zawsze ma pełne przetwarzanie głosu.",
-      "stereo_stream_audio": "Dźwięk stereo w transmisjach (eksperymentalne)",
-      "stereo_stream_audio_hint": "Odtwarza dźwięk udostępniania ekranu w stereo, z wyższym bitrate dla muzyki i gier. Włącz, aby słyszeć transmisje w stereo; na serwerach z przekaźnikiem głosu musi to włączyć także osoba udostępniająca. Zużywa więcej łącza. Po zmianie dołącz ponownie do głosu. Eksperymentalne: jeśli głos szwankuje, wyłącz.",
-      "screen_audio_webaudio": "Miksowanie Web Audio dla dźwięku udostępnianego ekranu",
-      "screen_audio_webaudio_hint": "Domyślnie Haven odtwarza przychodzący dźwięk udostępnianego ekranu bezpośrednio przez element audio, co utrzymuje go zsynchronizowanym z obrazem przy połączeniu TURN/przekaźnikowym. Włącz, aby zamiast tego kierować go przez mikser Web Audio w Haven, co odblokowuje wzmocnienie głośności pojedynczego strumienia powyżej 100%, ale może powodować zacinanie dźwięku i desynchronizację dźwięku z obrazem przy przekaźniku (w sieci lokalnej jest w porządku). Zostaw wyłączone, jeśli dźwięk udostępnianego ekranu się zacina lub rozjeżdża. (#5426)",
-      "screen_relay_profile": "Łagodniejsze udostępnianie ekranu dla połączeń przekaźnikowych",
-      "screen_relay_profile_hint": "Włącz, jeśli Twój udostępniany ekran zacina się i rozjeżdża u widzów, ale tylko gdy połączenie idzie przez serwer TURN, a nigdy w sieci lokalnej. Obniża bitrate wideo do wartości sprzed 3.18.1 i pozwala koderowi pomijać klatki, gdy połączenie ma problemy, zamiast trzymać liczbę klatek i pozwalać narastać zaległościom. Jakość obrazu będzie niższa. Włączyć musi tylko osoba udostępniająca. (#5426)",
-      "recover_muted_streams": "Odzyskuj zawieszone transmisje",
-      "recover_muted_streams_hint": "Włącz, jeśli czyjaś transmisja zawiesza Ci się, gdy nadal ją słyszysz, i pomaga tylko wyjście i ponowne dołączenie. Haven ponownie wczytuje wtedy transmisję i prosi osobę udostępniającą o ponowne wysłanie, jeśli to nie pomoże. Może też przeładować transmisję, która pokazuje tylko nieruchomy obraz, więc zostaw wyłączone, dopóki nie zobaczysz zawieszenia. Włączyć musi tylko osoba oglądająca.",
-      "screen_relay_auto": "Automatycznie łagodź udostępnianie ekranu dla widzów przez przekaźnik",
-      "screen_relay_auto_hint": "Domyślnie włączone. Gdy widza można osiągnąć tylko przez przekaźnik TURN, Twoje udostępnianie dla tego widza używa łagodniejszego profilu opisanego wyżej, a widzowie z połączeniem bezpośrednim zachowują pełną jakość. Wyłącz, jeśli wolisz, aby decydował wyłącznie przełącznik powyżej. (#5426)",
-      "voice_glare_ice_fix": "Napraw dźwięk głosu po ponownym połączeniu (eksperymentalne)",
-      "voice_glare_ice_fix_hint": "Jeśli czasem po ponownym dołączeniu do rozmowy głosowej nie słyszysz jednej lub kilku osób, dopóki nie wyjdziesz i nie dołączysz znowu, włącz to. Gdy dwie osoby łączą się ponownie w tej samej chwili, ich połączenia mogą się zderzyć w trakcie naprawy i jeden kierunek dźwięku pozostaje martwy; ta opcja każe Haven ponowić naprawę, aby dźwięk wrócił sam. Domyślnie wyłączone, dopóki jest testowane. (#5444)",
-      "disable_gpu_vsync": "Wyłącz vsync GPU (poprawka Nvidia G-Sync)",
-      "disable_gpu_vsync_hint": "Obejście dla monitorów Nvidia G-Sync / VRR, na których Haven Desktop spada do ok. 5 FPS po zminimalizowaniu okna lub ukryciu go za innym oknem. Mówi Chromium, aby nie czekał na sygnał vsync monitora przed rysowaniem klatek. Może powodować widoczne rozrywanie obrazu na monitorach bez zmiennej częstotliwości odświeżania. Wymaga ponownego uruchomienia.",
-      "unlimit_frame_rate": "Usuń limit klatek Chromium (poprawka Nvidia G-Sync)",
-      "unlimit_frame_rate_hint": "Działa razem z przełącznikiem vsync GPU powyżej. Usuwa wewnętrzny limit klatek Chromium, który w niektórych konfiguracjach Nvidia G-Sync utyka na bardzo niskiej wartości i nie wraca. Przydatne tylko wtedy, gdy sam przełącznik vsync nie pomógł. Może zwiększyć użycie CPU/GPU. Wymaga ponownego uruchomienia.",
-      "linux_vaapi": "Sprzętowe kodowanie wideo w systemie Linux (VA-API)",
-      "linux_x11": "Uruchamiaj w trybie X11 w systemie Linux",
-      "linux_x11_hint": "Tylko Linux. Uruchamia Haven Desktop przez X11 (XWayland) zamiast natywnego Wayland. Spróbuj, jeśli okno miga, co zdarza się niektórym kartom Nvidia w Wayland. W tym trybie udostępnianie ekranu może wyświetlać tylko niektóre okna. Wymaga ponownego uruchomienia.",
-      "linux_vaapi_hint": "Tylko Linux. Pozwala Haven Desktop używać enkodera wideo VA-API Twojej karty graficznej do udostępniania ekranu nawet tam, gdzie lista zablokowanych sterowników Chromium by na to nie pozwoliła, także na kartach Nvidia. Może zmniejszyć użycie CPU podczas udostępniania, ale niektóre sterowniki dają czarny lub uszkodzony obraz, więc domyślnie jest wyłączone. Wymaga ponownego uruchomienia."
     },
     "admin": {
       "title": "Ustawienia serwera",

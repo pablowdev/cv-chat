@@ -4,8 +4,8 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cvf7bb7e';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv8bf0bd';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cvb70cd9';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
@@ -13,7 +13,7 @@ import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
 import ComposerListMethods from './modules/app-composer-lists.js?v=4.22.22';
 import ChannelMenuMethods from './modules/app-channel-menu.js?v=4.29.66.265993946';
-import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99.5148486';
+import VoiceControlMethods from './modules/app-voice-controls.js?v=4.29.99.5148486.237770234';
 import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cva1cdcf';
@@ -23,7 +23,7 @@ import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8.240838750';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv903d92';
 import MobileMethods from './modules/app-mobile.js?v=4.29.50-cv7a92f0';
-import MediaMethods    from './modules/app-media.js?v=4.27.57-cvbcb664';
+import MediaMethods    from './modules/app-media.js?v=4.27.57-cv0f6991';
 import ImageZoomMethods from './modules/app-image-zoom.js?v=4.25.20';
 import MediaGridMethods from './modules/app-media-grid.js?v=4.27.31.59318228';
 import FeedAnchorMethods from './modules/app-feed-anchor.js?v=4.25.26.4';
@@ -37,8 +37,8 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181.268408742';
-import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv271412';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181.268408742.139154987';
+import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc14797';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cv213616';
@@ -46,7 +46,7 @@ import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
 import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv611038';
 import LinkPreviewMethods from './modules/app-link-previews.js?v=4.29.57.119316266.44298397.119315063.233920990.2212.97421006';
-import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172';
+import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172.242806277';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40';
 import UnthreadMethods from './modules/app-unthread.js?v=4.29.40';
 import UserMethods     from './modules/app-users.js?v=4.31.1.183978321.8028733.122679085';
@@ -131,7 +131,7 @@ import './modules/cv-juegos.js?v=cv812329';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv319af0';
-import './modules/cv-configuracion.js?v=cv749a7e';
+import './modules/cv-configuracion.js?v=cvb53dbe';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -158,7 +158,7 @@ import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248';
+import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248.198716570';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -177,8 +177,6 @@ class HavenApp {
     // Per-channel thread @mention list, persisted to localStorage
     try { this._threadMentions = JSON.parse(localStorage.getItem('haven_thread_mentions') || '{}'); }
     catch { this._threadMentions = {}; }
-    this.onlineCount = 0;
-    this.pingInterval = null;
     this.notifications = new NotificationManager();
     this.replyingTo = null;        // message object being replied to
     this._threadReplyingTo = null; // thread message being replied to
@@ -479,7 +477,6 @@ class HavenApp {
     this._resyncDesktopBadgeOnFocus?.();
     this._setupImageUpload();
     this._setupGifPicker();
-    this._startStatusBar();
     this._setupMobile();
     this._setupCollapsibleSections();
     this._setupIOSKeyboard();
@@ -539,11 +536,9 @@ class HavenApp {
     this._setupSilentToggle();
     this._setupReplyPing();
     this._setupCategoryLayoutPicker();
-    this._setupDebugSection();
     this._setupLightbox();
     this._setupImageZoom();
     this._setupMediaGrid();
-    this._setupOnlineOverlay();
     this._setupModalExpand();
     this._initAndroidBetaBanner();
     this._initWelcomePopups();

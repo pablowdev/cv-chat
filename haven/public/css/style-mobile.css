@@ -320,9 +320,6 @@
   .webcam-container { max-height: 10rem; }
   .webcam-tile { width: 7.5rem; height: 5.625rem; }
 
-  /* Status bar: condense on small tablets but keep visible */
-  .status-bar .status-item:nth-child(n+5) { display: none; }
-
   /* Server banner: smaller on mobile */
   .server-banner-display { height: 7.5rem; }
   .server-banner-display::after { height: 3.125rem; }
@@ -507,9 +504,6 @@
   .webcam-container { max-height: 8.125rem; }
   .webcam-tile { width: 6.25rem; height: 4.6875rem; }
 
-  /* Status bar: condense on phones */
-  .status-bar .status-item:nth-child(n+3) { display: none; }
-
   /* Welcome screen */
   .welcome-icon { font-size: 3rem; }
   .welcome-content h2 { font-size: 1.125rem; }
@@ -554,9 +548,6 @@
   .user-status-dot { width: 0.4375rem; height: 0.4375rem; bottom: -2px; right: -2px; }
   .message-content { font-size: 0.8125rem; }
   .chat-image { max-width: min(90%, 15rem); }
-
-  /* Hide non-critical status items */
-  .status-bar .status-item:nth-child(n+3) { display: none; }
 
   /* Sidebar slightly narrower */
   .sidebar { width: 80vw; min-width: 80vw; }
@@ -768,7 +759,6 @@ body.is-ios.ios-keyboard-open .message-input-area {
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .status-bar .status-item:nth-child(n+3) { display: none; }
   .channel-header { min-height: 2.5rem; padding: 0.25rem 0.5rem; }
   .messages { padding: 0.25rem 0.5rem; }
   .message-input-area { padding: 0.25rem 0.5rem 0.375rem; }

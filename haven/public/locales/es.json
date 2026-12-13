@@ -263,10 +263,7 @@
       "jump_to_message": "Ir al mensaje"
     },
     "status": {
-      "server_connection": "Conexión con el servidor",
-      "connected": "Conectado",
-      "disconnected": "Desconectado",
-      "error": "Error"
+      "server_connection": "Conexión con el servidor"
     },
     "messages": {
       "edited": "(editado)",
@@ -696,8 +693,6 @@
       "reset": "Restablecer al orden del servidor",
       "reset_confirm": "¿Volver al orden de canales del servidor?"
     },
-    "status_none": "Ninguno",
-    "dm_status": "DM: {{name}}",
     "dm_cleanup_notice": "Los mensajes con más de {{days}} días se eliminan automáticamente en este servidor.",
     "topic_edit_hint": "Clic para editar el tema",
     "topic_placeholder": "Clic para establecer un tema...",
@@ -1332,7 +1327,6 @@
   "context": {
     "view_profile": "Ver perfil",
     "invite_to_channel": "Invitar al canal",
-    "no_users": "Sin usuarios",
     "push_requires_https": "Requiere HTTPS",
     "push_not_supported": "No compatible",
     "push_blocked_brave": "Bloqueado por Brave",
@@ -1361,8 +1355,6 @@
       "key_fetch_failed": "Error del servidor al obtener la clave push"
     },
     "flash_download_failed": "Falló la descarga",
-    "hide_server_address": "Ocultar dirección del servidor",
-    "show_server_address": "Mostrar dirección del servidor",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1400,21 +1392,6 @@
     "title": "{{sender}} en {{channel}}",
     "burn_message": "🔥 Envió un mensaje autodestructivo",
     "sent_message": "Envió un mensaje"
-  },
-  "status_bar": {
-    "server": "Servidor",
-    "voice": "Voz",
-    "voice_off": "Apagado",
-    "ping": "Ping",
-    "ping_unit": "ms",
-    "channel": "Canal",
-    "channel_none": "Ninguno",
-    "online": "En línea",
-    "users_overlay_title": "Usuarios",
-    "online_title": "Hacé clic para ver quién está en línea",
-    "copy_server_address": "Hacé clic para copiar la dirección del servidor",
-    "toggle_server_address": "Mostrar u ocultar la dirección del servidor",
-    "toggle_bar": "Alternar barra de estado (pie de depuración)"
   },
   "voice_runtime": {
     "you": "Vos",
@@ -1538,7 +1515,6 @@
       "embeds_media": "Incrustaciones y multimedia",
       "toggle_style": "Estilo de interruptores",
       "banner_display": "Visualización del banner",
-      "status_bar": "Barra de estado",
       "group_chat": "Chat",
       "chat_behavior": "Comportamiento del chat",
       "soundboard": "Soundboard",
@@ -1546,8 +1522,6 @@
       "activity": "Actividad",
       "score_badges": "Insignias de puntuación",
       "group_account_security": "Cuenta y seguridad",
-      "group_advanced": "Avanzado",
-      "debug": "Depuración",
       "backup": "Copia de seguridad",
       "audit_log": "Registro de auditoría",
       "whats_new": "Novedades"
@@ -1561,7 +1535,6 @@
       "security": "Cuenta y seguridad",
       "language": "Idioma",
       "access": "Accesibilidad",
-      "advanced": "Plugins y avanzado",
       "server": "Servidor",
       "people": "Personas y roles",
       "safety": "Seguridad",
@@ -1840,11 +1813,6 @@
       "official_mode": "Mantener activado el modo oficial",
       "official_mode_hint": "Cada mensaje que envíes donde puedas publicar como tu rol saldrá como oficial, hasta que lo desactives. El megáfono entonces envía solo el siguiente mensaje de forma normal. Se guarda en tu cuenta, así que te acompaña en todos tus dispositivos."
     },
-    "status_bar_section": {
-      "title": "Barra de estado",
-      "show": "Mostrar barra de estado",
-      "hint": "Muestra la barra de estado en la parte inferior de la pantalla con información del servidor, el ping, el canal y los usuarios en línea."
-    },
     "activity_section": {
       "title": "Actividad",
       "share": "Compartir mi actividad",
@@ -2083,42 +2051,6 @@
       "done": "Se eliminaron {{n}} mensajes",
       "done_kept": "Se eliminaron {{n}} mensajes. Se conservaron {{kept}} protegidos por un moderador.",
       "failed": "No se pudieron eliminar tus mensajes"
-    },
-    "desktop_app_section": {
-      "force_sdr": "Forzar color SDR (sRGB)",
-      "force_sdr_hint": "Corregir colores deslavados o sobresaturados en monitores HDR. Requiere reinicio."
-    },
-    "debug_section": {
-      "title": "Depuración",
-      "desc": "Opciones experimentales del lado del cliente. No cambian nada en el servidor.",
-      "local_talk_indicator": "Indicador local de micrófono hablando",
-      "local_talk_indicator_hint": "Resalta tu propio avatar en cuanto tu micrófono supera el umbral de voz, en lugar de esperar a que el servidor lo devuelva. Desactivado de forma predeterminada: normalmente se prefiere el eco del servidor porque confirma que tu audio realmente llegó al servidor.",
-      "mute_on_join": "Entrar siempre a voz silenciado",
-      "mute_on_join_hint": "Obliga a que el micrófono empiece silenciado cada vez que te unes a un canal de voz. Útil si sueles observar primero o si no querés arriesgarte a dejar el micrófono abierto nada más entrar. Podés activarlo con normalidad una vez dentro.",
-      "listener_only": "Unirse a voz sin micrófono (solo escucha)",
-      "listener_only_hint": "Unite a canales de voz sin solicitar acceso al micrófono. Oirás a todos, pero no podrás hablar. Útil si no tenés micrófono, no podés conceder el permiso ahora o solo querés escuchar. CV Chat también pasará automáticamente a solo escucha si el micrófono no se puede abrir por cualquier motivo. (#5380)",
-      "screen_share_voice_proc": "Aplicar procesamiento de voz al audio de compartir pantalla",
-      "screen_share_voice_proc_hint": "Volvé a activar la cancelación de eco, la supresión de ruido y el control automático de ganancia en el audio capturado de tu pantalla compartida. Desactivado de forma predeterminada desde la 3.17.3 porque estos filtros estropean la música y el audio de los juegos. Activalo si compartís contenido de voz (narración de un tutorial, un pódcast, una reunión) donde la limpieza sí ayuda. No afecta a tu micrófono, que siempre recibe el procesamiento de voz completo.",
-      "stereo_stream_audio": "Audio estéreo en transmisiones (experimental)",
-      "stereo_stream_audio_hint": "Reproduce el sonido de las pantallas compartidas en estéreo, con una tasa de bits mayor pensada para música y juegos. Activalo para oír las transmisiones en estéreo; en servidores con relé de voz, quien comparte también debe activarlo. Usá más ancho de banda. Volvé a entrar al canal de voz tras cambiarlo. Experimental: si la voz falla, desactivalo.",
-      "screen_audio_webaudio": "Mezcla Web Audio para el audio de compartir pantalla",
-      "screen_audio_webaudio_hint": "De forma predeterminada CV Chat reproduce el audio entrante de compartir pantalla directamente por el elemento de audio, lo que lo mantiene sincronizado con el vídeo en una conexión TURN/relay. Activalo para enviarlo por el mezclador Web Audio de CV Chat, lo que desbloquea el aumento de volumen por stream por encima del 100%, pero puede causar cortes de audio y desincronización de audio y vídeo con un relay (en una red local no hay problema). Dejalo desactivado si el audio de una pantalla compartida se entrecorta o se desincroniza. (#5426)",
-      "screen_relay_profile": "Pantalla compartida más suave para conexiones con relay",
-      "screen_relay_profile_hint": "Activalo si tu pantalla compartida se entrecorta y se desincroniza para quienes la ven, pero solo cuando la llamada pasa por un servidor TURN y nunca en tu red local. Baja la tasa de bits del vídeo a los valores anteriores a la 3.18.1 y dejá que el codificador descarte fotogramas cuando la conexión va justa, en lugar de mantener la tasa de fotogramas y dejar que se acumule el retraso. La calidad de imagen será menor. Solo lo necesita activado quien comparte. (#5426)",
-      "recover_muted_streams": "Recuperar streams que se congelan",
-      "recover_muted_streams_hint": "Activalo si el stream de alguien se congela para vos mientras aún lo oís y solo salir y volver a entrar lo arregla. CV Chat entonces recarga el stream por vos y le pide a quien comparte que lo reenvíe si eso no ayuda. También puede recargar un stream que solo muestra una imagen fija, así que dejalo desactivado salvo que veas la congelación. Solo lo necesita activado quien mira.",
-      "screen_relay_auto": "Suavizar automáticamente la pantalla compartida para espectadores con relay",
-      "screen_relay_auto_hint": "Activado de forma predeterminada. Cuando a un espectador solo se le puede alcanzar mediante un relay TURN, tu transmisión a ese espectador usa el perfil más suave de arriba, mientras que los espectadores con conexión directa mantienen el de calidad completa. Desactivalo si preferís que el interruptor de arriba sea lo único que decida. (#5426)",
-      "voice_glare_ice_fix": "Reparar el audio de voz tras una reconexión (experimental)",
-      "voice_glare_ice_fix_hint": "Si a veces volvés a unirte a una llamada de voz y seguís sin oír a una o más personas hasta que salís y volvés a entrar, activalo. Cuando dos personas se reconectan en el mismo momento, sus conexiones pueden chocar a mitad de la reparación y una dirección del audio queda muerta; esto hace que CV Chat vuelva a ejecutar la reparación para que el audio regrese por sí solo. Desactivado de forma predeterminada mientras sigue en pruebas. (#5444)",
-      "disable_gpu_vsync": "Desactivar vsync de la GPU (arreglo para Nvidia G-Sync)",
-      "disable_gpu_vsync_hint": "Solución alternativa para monitores Nvidia G-Sync / VRR en los que CV Chat Desktop baja a unos 5 FPS después de minimizar la ventana u ocultarla tras otra. Le indica a Chromium que no espere la señal de vsync del monitor antes de dibujar fotogramas. Puede causar desgarros visibles en monitores sin frecuencia de actualización variable. Requiere reiniciar para aplicarse.",
-      "unlimit_frame_rate": "Quitar el límite de fotogramas de Chromium (arreglo para Nvidia G-Sync)",
-      "unlimit_frame_rate_hint": "Va junto con la opción de vsync de la GPU de arriba. Quitá el límite interno de fotogramas de Chromium, que en algunas configuraciones Nvidia G-Sync se queda atascado en un valor muy bajo y nunca se recupera. Solo es útil si la opción de vsync por sí sola no ayudó. Puede aumentar el uso de CPU/GPU. Requiere reiniciar para aplicarse.",
-      "linux_vaapi": "Codificación de vídeo por hardware en Linux (VA-API)",
-      "linux_x11": "Ejecutar en modo X11 en Linux",
-      "linux_x11_hint": "Solo Linux. Ejecuta CV Chat Desktop mediante X11 (XWayland) en lugar de Wayland nativo. Pruébalo si la ventana parpadea, algo que ocurre con algunas tarjetas Nvidia en Wayland. En este modo, compartir pantalla puede mostrar solo algunas ventanas. Requiere reiniciar para aplicarse.",
-      "linux_vaapi_hint": "Solo Linux. Permite que CV Chat Desktop use el codificador de vídeo VA-API de tu tarjeta gráfica para compartir pantalla incluso donde la lista de bloqueo de controladores de Chromium no lo haría, incluidas las tarjetas Nvidia. Puede reducir el uso de CPU mientras compartís, pero algunos controladores dan vídeo negro o dañado, así que está desactivado de forma predeterminada. Requiere reiniciar para aplicarse."
     },
     "admin": {
       "title": "Admin",

@@ -224,10 +224,7 @@
       "jump_to_message": "メッセージへ移動"
     },
     "status": {
-      "server_connection": "サーバー接続",
-      "connected": "接続済み",
-      "disconnected": "切断",
-      "error": "エラー"
+      "server_connection": "サーバー接続"
     },
     "messages": {
       "edited": "（編集済み）",
@@ -572,8 +569,6 @@
     "someone": "誰か"
   },
   "channels": {
-    "status_none": "なし",
-    "dm_status": "DM：{{name}}",
     "dm_cleanup_notice": "このサーバーでは{{days}}日より古いメッセージは自動的に削除されます。",
     "topic_edit_hint": "クリックしてトピックを編集",
     "topic_placeholder": "クリックしてトピックを設定...",
@@ -1152,7 +1147,6 @@
   "context": {
     "view_profile": "プロフィールを表示",
     "invite_to_channel": "チャンネルに招待",
-    "no_users": "ユーザーがいません",
     "push_requires_https": "HTTPS が必要です",
     "push_not_supported": "非対応",
     "push_blocked_brave": "Brave によりブロック",
@@ -1181,8 +1175,6 @@
       "key_fetch_failed": "プッシュキーの取得中にサーバーエラーが発生しました"
     },
     "flash_download_failed": "ダウンロードに失敗しました",
-    "hide_server_address": "サーバーアドレスを隠す",
-    "show_server_address": "サーバーアドレスを表示",
     "performance_hud": "FPS: {{fps}}  ヒープ: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1220,21 +1212,6 @@
     "title": "{{channel}} の {{sender}}",
     "burn_message": "🔥 自動消滅メッセージを送信しました",
     "sent_message": "メッセージを送信しました"
-  },
-  "status_bar": {
-    "server": "サーバー",
-    "voice": "ボイス",
-    "voice_off": "オフ",
-    "ping": "Ping",
-    "ping_unit": "ms",
-    "channel": "チャンネル",
-    "channel_none": "なし",
-    "online": "オンライン",
-    "users_overlay_title": "ユーザー",
-    "online_title": "クリックしてオンラインのユーザーを表示",
-    "copy_server_address": "クリックしてサーバーアドレスをコピー",
-    "toggle_server_address": "サーバーアドレスの表示/非表示",
-    "toggle_bar": "ステータスバーの切り替え（デバッグ用フッター）"
   },
   "voice_runtime": {
     "you": "あなた",
@@ -1325,7 +1302,6 @@
       "security": "アカウントとセキュリティ",
       "language": "言語",
       "access": "アクセシビリティ",
-      "advanced": "プラグインと詳細",
       "server": "サーバー",
       "people": "メンバーとロール",
       "safety": "安全",
@@ -1497,10 +1473,6 @@
       "password_required": "パスワードが必要です",
       "deleting": "削除中...",
       "password_placeholder": "パスワードを入力"
-    },
-    "desktop_app_section": {
-      "force_sdr": "SDR (sRGB) カラーを強制",
-      "force_sdr_hint": "HDR モニターで色が薄い、または彩度が高すぎる問題を修正します。再起動が必要です。"
     },
     "admin": {
       "title": "管理",
@@ -1755,10 +1727,6 @@
       "shutdown_hint": "Ctrl+C と同じように Haven を安全に停止します。いつもの方法で再起動してください。Docker やサービスマネージャーが自動で再起動する場合は、再起動になります。",
       "shutdown_confirm": "今すぐサーバーを停止しますか？再起動するまで全員の接続が切れます。",
       "shutdown_sent": "サーバーを停止しています。"
-    },
-    "debug_section": {
-      "stereo_stream_audio": "配信音声をステレオに（実験的）",
-      "stereo_stream_audio_hint": "画面共有の音声を、音楽やゲーム向けの高いビットレートのステレオで再生します。オンにすると配信をステレオで聞けます。ボイスリレーを使うサーバーでは、共有する人もオンにする必要があります。通信量が増えます。変更後はボイスに入り直してください。実験的機能です。ボイスの調子が悪ければオフにしてください。"
     },
     "accessibility": {
       "emoji": {

@@ -223,10 +223,7 @@
       "jump_to_message": "رفتن به پیام"
     },
     "status": {
-      "server_connection": "اتصال سرور",
-      "connected": "متصل",
-      "disconnected": "قطع شده",
-      "error": "خطا"
+      "server_connection": "اتصال سرور"
     },
     "messages": {
       "edited": "(ویرایش شده)",
@@ -563,8 +560,6 @@
     "someone": "شخصی"
   },
   "channels": {
-    "status_none": "هیچ‌کدام",
-    "dm_status": "پیام مستقیم DM: {{name}}",
     "dm_cleanup_notice": "پیام‌های قدیمی‌تر از {{days}} روز در این سرور به‌صورت خودکار حذف می‌شوند.",
     "topic_edit_hint": "برای ویرایش موضوع کلیک کنید",
     "topic_placeholder": "برای تنظیم موضوع کلیک کنید...",
@@ -1143,7 +1138,6 @@
   "context": {
     "view_profile": "مشاهده پروفایل",
     "invite_to_channel": "دعوت به کانال",
-    "no_users": "هیچ کاربری وجود ندارد",
     "push_requires_https": "نیاز به HTTPS دارد",
     "push_not_supported": "پشتیبانی نمی‌شود",
     "push_blocked_brave": "توسط Brave مسدود شده است",
@@ -1172,8 +1166,6 @@
       "key_fetch_failed": "خطای سرور هنگام دریافت کلید اعلانگری فوری"
     },
     "flash_download_failed": "دانلود موفق نشد",
-    "hide_server_address": "پنهان کردن نشانی سرور",
-    "show_server_address": "نمایش نشانی سرور",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1211,21 +1203,6 @@
     "title": "{{sender}} در {{channel}}",
     "burn_message": "🔥 یک پیام نابودشونده فرستاد",
     "sent_message": "یک پیام فرستاد"
-  },
-  "status_bar": {
-    "server": "سرور",
-    "voice": "تماس صوتی",
-    "voice_off": "خاموش",
-    "ping": "پینگ",
-    "ping_unit": "ms",
-    "channel": "کانال",
-    "channel_none": "هیچ‌کدام",
-    "online": "آنلاین",
-    "users_overlay_title": "کاربران",
-    "online_title": "برای دیدن افراد آنلاین کلیک کنید",
-    "copy_server_address": "برای کپی نشانی سرور کلیک کنید",
-    "toggle_server_address": "نمایش یا پنهان کردن نشانی سرور",
-    "toggle_bar": "نمایان/پنهان سازی نوار وضعیت (پانویس اشکال‌زدایی)"
   },
   "voice_runtime": {
     "you": "شما",
@@ -1316,7 +1293,6 @@
       "security": "حساب و امنیت",
       "language": "زبان",
       "access": "دسترس‌پذیری",
-      "advanced": "افزونه‌ها و پیشرفته",
       "server": "سرور",
       "people": "افراد و نقش‌ها",
       "safety": "ایمنی",
@@ -1488,10 +1464,6 @@
       "password_required": "رمز عبور الزامی است",
       "deleting": "در حال حذف…",
       "password_placeholder": "رمز عبور را وارد کنید"
-    },
-    "desktop_app_section": {
-      "force_sdr": "اجبار SDR (sRGB)",
-      "force_sdr_hint": "رفع رنگ‌های شسته یا بیش‌ازحد اشباع در مانیتورهای HDR. نیاز به راه‌اندازی مجدد دارد."
     },
     "admin": {
       "title": "مدیر",
@@ -1746,10 +1718,6 @@
       "shutdown_hint": "Haven را مثل Ctrl+C به‌درستی متوقف می‌کند. سپس مثل همیشه دوباره اجرایش کنید. اگر Docker یا مدیر سرویس Haven را خودکار راه‌اندازی کند، این کار آن را دوباره راه‌اندازی می‌کند.",
       "shutdown_confirm": "سرور همین حالا خاموش شود؟ همه تا اجرای دوباره قطع می‌شوند.",
       "shutdown_sent": "سرور در حال خاموش شدن است."
-    },
-    "debug_section": {
-      "stereo_stream_audio": "صدای استریو برای پخش (آزمایشی)",
-      "stereo_stream_audio_hint": "صدای اشتراک صفحه را به‌صورت استریو و با نرخ بیت بالاتر برای موسیقی و بازی پخش می‌کند. برای شنیدن استریو روشنش کنید؛ در سرورهایی که رله صوتی دارند، اشتراک‌گذار هم باید روشنش کند. پهنای باند بیشتری مصرف می‌کند. پس از تغییر دوباره به صدا بپیوندید. آزمایشی: اگر صدا مشکل پیدا کرد خاموشش کنید."
     },
     "accessibility": {
       "emoji": {

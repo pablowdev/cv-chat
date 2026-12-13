@@ -298,10 +298,7 @@
       "share_activity_hint": "Zeige anderen, was du spielst oder hörst. Im unsichtbaren Status wird nichts geteilt."
     },
     "status": {
-      "server_connection": "Serververbindung",
-      "connected": "Verbunden",
-      "disconnected": "Getrennt",
-      "error": "Fehler"
+      "server_connection": "Serververbindung"
     }
   },
   "toasts": {
@@ -501,8 +498,6 @@
     "music_yt_failed": "YouTube konnte dieses Video nicht abspielen"
   },
   "channels": {
-    "status_none": "Keine",
-    "dm_status": "DM: {{name}}",
     "topic_edit_hint": "Klicken zum Bearbeiten des Themas",
     "topic_placeholder": "Klicken, um ein Thema festzulegen...",
     "topic_modal_title": "Kanalthema",
@@ -934,7 +929,6 @@
   "context": {
     "view_profile": "Profil anzeigen",
     "invite_to_channel": "In Kanal einladen",
-    "no_users": "Keine Nutzer",
     "push_requires_https": "HTTPS erforderlich",
     "push_not_supported": "Nicht unterstützt",
     "push_blocked_brave": "Von Brave blockiert",
@@ -963,8 +957,6 @@
       "key_fetch_failed": "Serverfehler beim Abrufen des Push-Schlüssels"
     },
     "flash_download_failed": "Download fehlgeschlagen",
-    "hide_server_address": "Serveradresse ausblenden",
-    "show_server_address": "Serveradresse anzeigen",
     "performance_hud": "FPS: {{fps}}  Heap: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -997,21 +989,6 @@
     "bitrate_unlimited": "Unbegrenzt",
     "camera_quality": "Kameraqualität",
     "camera_quality_hint": "Höhere Qualität sieht schärfer aus, braucht aber mehr Bandbreite, bei dir und allen Zuschauern. Deine Kamera schafft vielleicht weniger."
-  },
-  "status_bar": {
-    "server": "Server",
-    "voice": "Sprachchat",
-    "voice_off": "Aus",
-    "ping": "Ping",
-    "ping_unit": "ms",
-    "channel": "Kanal",
-    "channel_none": "Keiner",
-    "online": "Online",
-    "users_overlay_title": "Nutzer",
-    "online_title": "Klicken, um zu sehen, wer online ist",
-    "copy_server_address": "Klicken, um die Serveradresse zu kopieren",
-    "toggle_server_address": "Serveradresse ein- oder ausblenden",
-    "toggle_bar": "Statusleiste umschalten (Debug-Fußzeile)"
   },
   "settings": {
     "title": "Einstellungen",
@@ -1068,7 +1045,6 @@
       "embeds_media": "Einbettungen und Medien",
       "toggle_style": "Schalterstil",
       "banner_display": "Banneranzeige",
-      "status_bar": "Statusleiste",
       "group_chat": "Chat",
       "chat_behavior": "Chatverhalten",
       "soundboard": "Soundboard",
@@ -1076,8 +1052,6 @@
       "activity": "Aktivität",
       "score_badges": "Punktzahl-Abzeichen",
       "group_account_security": "Konto und Sicherheit",
-      "group_advanced": "Erweitert",
-      "debug": "Debug",
       "backup": "Sicherung",
       "audit_log": "Prüfprotokoll",
       "whats_new": "Neuigkeiten"
@@ -1090,7 +1064,6 @@
       "security": "Konto & Sicherheit",
       "language": "Sprache",
       "access": "Barrierefreiheit",
-      "advanced": "Plugins & Erweitert",
       "server": "Server",
       "people": "Personen & Rollen",
       "safety": "Sicherheit",
@@ -1310,10 +1283,6 @@
       "password_placeholder": "Passwort eingeben",
       "delete_messages": "Alle meine Nachrichten löschen",
       "delete_messages_hint": "Wenn diese Option nicht aktiviert ist, werden deine Nachrichten stattdessen als „[Gelöschter Benutzer]“ angezeigt."
-    },
-    "desktop_app_section": {
-      "force_sdr": "SDR (sRGB) Farbe erzwingen",
-      "force_sdr_hint": "Ausgewaschene oder übersättigte Farben auf HDR-Monitoren beheben. Neustart erforderlich."
     },
     "admin": {
       "title": "Admin",
@@ -2297,11 +2266,6 @@
       "hover_profile_card": "Profilkarte beim Darüberfahren anzeigen",
       "hover_profile_card_hint": "Wenn du auf einen Namen oder ein Profilbild zeigst, wird eine kurze Profilvorschau angezeigt. Ein Klick öffnet in beiden Fällen die vollständige Profilkarte."
     },
-    "status_bar_section": {
-      "title": "Statusleiste",
-      "show": "Statusleiste anzeigen",
-      "hint": "Statusleiste am unteren Bildschirmrand mit Server-, Ping-, Kanal- und Online-Informationen anzeigen."
-    },
     "activity_section": {
       "title": "Aktivität",
       "share": "Meine Aktivität teilen",
@@ -2365,34 +2329,6 @@
       "done": "{{n}} Nachrichten gelöscht",
       "done_kept": "{{n}} Nachrichten gelöscht. {{kept}} von einem Moderator geschützte Nachrichten wurden beibehalten.",
       "failed": "Deine Nachrichten konnten nicht gelöscht werden"
-    },
-    "debug_section": {
-      "title": "Debug",
-      "desc": "Experimentelle clientseitige Schalter. Sie ändern nichts auf dem Server.",
-      "local_talk_indicator": "Lokale Mikrofon-Sprachanzeige",
-      "local_talk_indicator_hint": "Eigenes Profilbild hervorheben, sobald dein Mikrofon den Sprachaktivitätsschwellenwert überschreitet, statt auf die Rückmeldung des Servers zu warten. Standardmäßig aus – die Rückmeldung des Servers ist meist vorzuziehen, weil sie bestätigt, dass dein Audio den Server erreicht hat.",
-      "mute_on_join": "Sprachchat immer stummgeschaltet beitreten",
-      "mute_on_join_hint": "Mikrofon beim Beitritt zu einem Sprachkanal immer stummschalten. Nützlich, wenn du zunächst nur zuhören möchtest oder nach dem Beitritt nicht versehentlich mit offenem Mikrofon sprechen willst. Du kannst die Stummschaltung anschließend wie gewohnt aufheben.",
-      "listener_only": "Sprachchat ohne Mikrofon beitreten (nur zuhören)",
-      "listener_only_hint": "Sprachkanälen beitreten, ohne Zugriff auf das Mikrofon anzufordern. Du hörst alle anderen, kannst aber nicht sprechen. Nützlich, wenn du kein Mikrofon besitzt, den Zugriff gerade nicht erlauben kannst oder einfach nur zuhören möchtest. Haven wechselt außerdem automatisch in den Nur-Zuhören-Modus, wenn das Mikrofon aus irgendeinem Grund nicht geöffnet werden kann. (#5380)",
-      "screen_share_voice_proc": "Sprachverarbeitung auf Bildschirmfreigabe-Audio anwenden",
-      "screen_share_voice_proc_hint": "Echounterdrückung, Rauschunterdrückung und automatische Verstärkungsregelung für Audio aus deiner Bildschirmfreigabe wieder aktivieren. Standardmäßig seit 3.17.3 ausgeschaltet, da diese Filter Musik und Spielaudio beeinträchtigen. Aktiviere diese Option, wenn du Sprache überträgst (Erklärungen, Podcasts, Besprechungen), bei der die Bereinigung hilft. Dein Mikrofon ist davon nicht betroffen und wird immer vollständig verarbeitet.",
-      "stereo_stream_audio": "Stereo-Ton für Streams (experimentell)",
-      "stereo_stream_audio_hint": "Spielt den Ton von Bildschirmübertragungen in Stereo, mit höherer Bitrate für Musik und Spiele. Einschalten, um Streams in Stereo zu hören; auf Servern mit Sprach-Relay muss es auch die teilende Person einschalten. Braucht mehr Bandbreite. Nach dem Ändern dem Sprachkanal neu beitreten. Experimentell: wenn der Sprachchat Probleme macht, wieder ausschalten.",
-      "screen_audio_webaudio": "Web-Audio-Mischung für Bildschirmfreigabe-Audio",
-      "screen_audio_webaudio_hint": "Standardmäßig gibt Haven eingehendes Bildschirmfreigabe-Audio direkt über das Audioelement wieder. So bleibt es über TURN-/Relais-Verbindungen mit dem Video synchron. Aktiviere diese Option, um das Audio stattdessen über Havens Web-Audio-Mixer zu leiten. Dadurch lässt sich die Stream-Lautstärke über 100 % anheben, aber über ein Relais können Audioaussetzer und eine Synchronisationsverschiebung zwischen Audio und Video auftreten (im lokalen Netzwerk funktioniert es problemlos). Deaktiviere die Option, wenn Audio einer Bildschirmfreigabe stottert oder nicht synchron ist. (#5426)",
-      "screen_relay_profile": "Bildschirmfreigabe bei Relais-Verbindungen schonender übertragen",
-      "screen_relay_profile_hint": "Aktiviere diese Option, wenn die Bildschirmfreigabe für andere Personen ruckelt und die Synchronität verliert, aber nur bei Anrufen über einen TURN-Server und nicht im lokalen Netzwerk. Sie setzt die Videobitrate auf Werte vor Version 3.18.1 zurück und erlaubt dem Encoder, bei Verbindungsproblemen Bilder auszulassen, statt die Bildrate beizubehalten und den Rückstand wachsen zu lassen. Die Bildqualität sinkt. Nur die Person, die den Bildschirm teilt, muss die Option aktivieren. (#5426)",
-      "screen_relay_auto": "Bildschirmfreigabe für Personen über Relais automatisch schonender übertragen",
-      "screen_relay_auto_hint": "Standardmäßig aktiviert. Wenn eine Person nur über ein TURN-Relais erreicht werden kann, wird die Bildschirmfreigabe nur für diese Person mit dem oben beschriebenen schonenderen Profil übertragen. Personen mit direkter Verbindung erhalten weiterhin die volle Qualität. Deaktiviere diese Option, wenn ausschließlich der obige Schalter darüber entscheiden soll. (#5426)",
-      "voice_glare_ice_fix": "Sprach-Audio nach Wiederverbindung reparieren (experimentell)",
-      "voice_glare_ice_fix_hint": "Aktiviere diese Option, wenn du nach dem erneuten Beitritt zu einem Anruf manchmal eine oder mehrere Personen nicht hören kannst, bis du den Sprachkanal verlässt und erneut beitrittst. Wenn zwei Personen sich gleichzeitig wiederverbinden, können sich ihre Verbindungen während der Reparatur überschneiden und eine Audiorichtung ausfallen. Haven führt dann die Reparatur erneut aus, damit der Ton von selbst zurückkehrt. Standardmäßig aus, solange die Funktion noch getestet wird. (#5444)",
-      "disable_gpu_vsync": "GPU-V-Sync deaktivieren (Nvidia-G-Sync-Korrektur)",
-      "disable_gpu_vsync_hint": "Behelfslösung für Nvidia-G-Sync-/VRR-Monitore, bei denen Haven Desktop auf etwa 5 FPS fällt, nachdem das Fenster minimiert oder von einem anderen Fenster verdeckt wurde. Weist Chromium an, beim Zeichnen von Bildern nicht auf das V-Sync-Signal des Monitors zu warten. Kann auf Monitoren ohne variable Bildwiederholrate sichtbares Tearing verursachen. Erfordert einen Neustart.",
-      "unlimit_frame_rate": "Chromium-Bildratenbegrenzung aufheben (Nvidia-G-Sync-Korrektur)",
-      "unlimit_frame_rate_hint": "Ergänzt den obigen V-Sync-Schalter. Hebt die interne Bildratenbegrenzung von Chromium auf, die bei manchen Nvidia-G-Sync-Konfigurationen auf einem sehr niedrigen Wert hängen bleiben kann. Nur nützlich, wenn allein der V-Sync-Schalter nicht geholfen hat. Kann die CPU-/GPU-Auslastung erhöhen. Erfordert einen Neustart.",
-      "linux_vaapi": "Hardware-Videokodierung unter Linux (VA-API)",
-      "linux_vaapi_hint": "Nur für Linux. Ermöglicht Haven Desktop, den VA-API-Videokodierer deiner Grafikkarte für Bildschirmfreigaben zu nutzen, auch wenn Chromium den Treiber blockiert – einschließlich Nvidia-Karten. Das kann die CPU-Auslastung während der Freigabe senken. Manche Treiber erzeugen jedoch schwarze oder fehlerhafte Videos, daher ist die Option standardmäßig aus. Erfordert einen Neustart."
     },
     "nsfw": {
       "hide": "NSFW-Kanäle ausblenden",

@@ -1,81 +1,4 @@
-﻿/* Haven core styles, part 3 of 16: the status bar, small feature styles, theme effects and the theme editor. Loaded in order by style.css; the order matters. */
-/* ── Status Bar (bottom of app) ────────────────────────── */
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.3125rem 1rem;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border);
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  min-height: 1.75rem;
-  user-select: none;
-}
-
-.status-item {
-  display: flex;
-  align-items: center;
-  gap: 0.3125rem;
-  white-space: nowrap;
-}
-
-.status-item .label {
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  font-weight: 600;
-  font-size: 0.625rem;
-}
-
-.status-item .value {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-}
-
-.status-bar .spacer { flex: 1; }
-
-#status-version {
-  opacity: 0.5;
-  font-size: 0.625rem;
-}
-
-.status-bar .divider {
-  width: 0.0625rem;
-  height: 0.875rem;
-  background: var(--border);
-}
-
-/* Desktop app: force status bar visible at all times.
-   100dvh can miscompute in Electron BrowserView, pushing the
-   status bar below the visible area.  Pin to vh and ensure visible. */
-[data-desktop-app] #app {
-  height: 100vh !important;
-  /* Desktop builds before v1.4.26 drew their own footer bar from the preload
-     and reserved room for it by injecting `#app { padding-bottom: 26px }`.
-     That reserved band is the blank strip that kept appearing under the debug
-     footer: the status bar is the last child of #app, so the padding stopped
-     it 26px short of the window and left an empty bar below it. The desktop
-     app has since dropped its footer, but an install that hasn't been updated
-     still injects both, and no amount of styling the status bar itself can
-     reach it. Overruled here (this selector outranks the bare `#app` the
-     preload injects), so the status bar ends at the bottom of the window
-     whichever desktop build is hosting us. */
-  padding-bottom: 0 !important;
-}
-[data-desktop-app] .status-bar {
-  display: flex !important;
-}
-/* Same legacy footer: hide it outright so it can't sit under the status bar
-   as an empty bar. The web app's status bar is the one debug footer. */
-#haven-desktop-footer { display: none !important; }
-
-/* User preference: hide status bar everywhere */
-[data-hide-statusbar] .status-bar { display: none !important; }
-[data-hide-statusbar] .status-bar-toggle-tab { display: flex; }
-
+﻿/* Haven core styles, part 3 of 16: small feature styles, theme effects and the theme editor. Loaded in order by style.css; the order matters. */
 /* Auto-mod word groups (#5614) */
 .automod-word-group { border: 1px solid var(--border-light); border-radius: var(--radius); padding: 0.5rem; margin-bottom: 0.5rem; background: var(--bg-tertiary); }
 .automod-word-group-head { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
@@ -250,33 +173,6 @@
    open an empty picker (#5654) */
 [data-no-gif] #gif-btn { display: none !important; }
 
-/* ── Status bar toggle tab (shows when bar is hidden) ── */
-.status-bar-toggle-tab {
-  display: none;
-  position: fixed;
-  bottom: 0;
-  right: 12px;
-  z-index: 50;
-  width: 2rem;
-  height: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-secondary, #1e2035);
-  border: 1px solid var(--border, #333);
-  border-bottom: none;
-  border-radius: 0.375rem 0.375rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-  opacity: 0.5;
-  transition: opacity 0.2s;
-  padding: 0;
-  line-height: 1;
-}
-.status-bar-toggle-tab:hover { opacity: 1; }
-/* Desktop app has its own footer; never show the toggle tab */
-[data-desktop-app] .status-bar-toggle-tab { display: none !important; }
-
 /* ── Backup restore progress bar (#5438) ── */
 .restore-progress { margin-top: 0.625rem; }
 .restore-progress-track {
@@ -309,29 +205,6 @@
   0%   { margin-left: -40%; }
   100% { margin-left: 100%; }
 }
-
-/* ── Server URL in status bar ── */
-.status-url-text {
-  cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.2s;
-  font-size: 0.625rem;
-}
-.status-url-text:hover { opacity: 1; }
-.status-url-text.url-hidden { letter-spacing: 2px; }
-.status-url-toggle {
-  cursor: pointer;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-  font-size: 0.6875rem;
-  background: none;
-  border: none;
-  color: inherit;
-  padding: 0 0.25rem;
-  line-height: 1;
-}
-.status-url-toggle:hover { opacity: 1; }
-
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    SIDEBAR BOTTOM BAR & THEME POPUP

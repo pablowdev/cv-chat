@@ -98,7 +98,7 @@ _openPinsPiP(pins) {
   const titleEl = document.getElementById('pins-pip-title');
   if (titleEl) {
     const ch = (this.channels || []).find(c => c.code === this.currentChannel);
-    titleEl.textContent = ch ? `# ${ch.name}` : (this.currentChannel || t('status_bar.channel'));
+    titleEl.textContent = ch ? `# ${ch.name}` : (this.currentChannel || t('settings.admin.role_menu.channel'));
   }
 
   this._renderPinsPiPList(pins || []);

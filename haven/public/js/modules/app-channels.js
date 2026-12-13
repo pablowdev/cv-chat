@@ -240,9 +240,6 @@ async _cambiarCanal(code) {
   this._updateThreadMentionsPill?.();
   this._mentionsSeenInChannel?.(code);
 
-  document.getElementById('status-channel').textContent = isDm && channel.is_group ? this._groupName(channel) : isDm && channel.dm_target
-    ? t('channels.dm_status', { name: channel.dm_target.username }) : channel ? channel.name : code;
-
   // Reset pagination state for the new channel
   this._oldestMsgId = null;
   this._noMoreHistory = false;
@@ -481,8 +478,6 @@ _showWelcome() {
   if (mobileJoin) mobileJoin.style.setProperty('display', 'none', 'important');
   const actionsBox = document.getElementById('header-actions-box');
   if (actionsBox) actionsBox.style.display = 'none';
-  document.getElementById('status-channel').textContent = t('channels.status_none');
-  document.getElementById('status-online-count').textContent = '0';
   const topicBar = document.getElementById('channel-topic-bar');
   if (topicBar) topicBar.style.display = 'none';
   const dmNotice = document.getElementById('dm-cleanup-notice');

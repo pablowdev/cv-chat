@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="/puente/barra.css">
   <script src="/puente/barra.js" defer></script>
 
-  <div id="app" data-haven-region="app-shell" data-status-pos="bottom">
+  <div id="app" data-haven-region="app-shell">
     <div id="app-body" data-haven-region="workspace">
 
       <!-- ─── Server Bar (far left, like Discord) ─────── -->
@@ -674,55 +674,6 @@
       <!-- Mobile overlay (click to close sidebars) -->
       <div id="mobile-overlay" class="mobile-overlay"></div>
     </div>
-
-    <!-- ─── Status Bar (bottom) ───────────────────────── -->
-    <div class="status-bar" id="status-bar" data-haven-region="status-bar" style="display:none">
-      <div class="status-item">
-        <span class="led on" id="status-server-led"></span>
-        <span class="label" data-i18n="status_bar.server">Server</span>
-        <span class="value" id="status-server-text" data-i18n="app.status.connected">Connected</span>
-      </div>
-      <div class="divider"></div>
-      <div class="status-item">
-        <span class="label" data-i18n="status_bar.ping">Ping</span>
-        <span class="value" id="status-ping">--</span>
-        <span class="label" data-i18n="status_bar.ping_unit">ms</span>
-      </div>
-      <div class="divider"></div>
-      <div class="status-item">
-        <span class="label" data-i18n="status_bar.channel">Channel</span>
-        <span class="value" id="status-channel" data-i18n="status_bar.channel_none">None</span>
-      </div>
-      <div class="divider"></div>
-      <div class="status-item status-online-trigger" id="status-online-trigger" data-i18n-title="status_bar.online_title" title="Click to see who's online">
-        <span class="label" data-i18n="status_bar.online">Online</span>
-        <span class="value" id="status-online-count">0</span>
-      </div>
-      <span class="spacer"></span>
-      <div class="status-item status-url-item" id="status-url-item">
-        <span class="value status-url-text" id="status-url-text" data-i18n-title="status_bar.copy_server_address" title="Click to copy server address"></span>
-        <button class="status-url-toggle" id="status-url-toggle" data-i18n-title="status_bar.toggle_server_address" title="Show/hide server address">👁</button>
-      </div>
-      <div class="divider"></div>
-      <div class="status-item">
-        <span class="value" id="status-clock"></span>
-      </div>
-      <div class="divider"></div>
-      <div class="status-item">
-        <span class="value" id="status-version"></span>
-      </div>
-    </div>
-    <!-- Status bar toggle tab (visible when bar is hidden) -->
-    <button class="status-bar-toggle-tab" id="status-bar-toggle" data-i18n-title="status_bar.toggle_bar" title="Toggle status bar (debug footer)">📊</button>
-
-    <!-- Online users overlay (floats above status bar) -->
-    <div id="online-overlay" class="online-overlay" style="display:none">
-      <div class="online-overlay-header">
-        <span class="online-overlay-title" data-i18n="status_bar.users_overlay_title">Users</span>
-        <button id="online-overlay-close" class="icon-btn small" data-i18n-title="modals.common.close" title="Close">&times;</button>
-      </div>
-      <div id="online-overlay-list" class="online-overlay-list"></div>
-    </div>
   </div>
 
   <!-- Hidden audio container for voice streams -->
@@ -1240,9 +1191,6 @@
           <div class="settings-nav-item" data-target="section-2fa">🔐 <span data-i18n="settings.nav.two_factor">Two-Factor</span></div>
           <div class="settings-nav-item" data-target="section-recovery">🔑 <span data-i18n="settings.nav.recovery">Recovery</span></div>
           <div class="settings-nav-item" data-target="section-delete-account">⚠️ <span data-i18n="settings.nav.account">Account</span></div>
-
-          <div class="settings-nav-group-label" data-i18n="settings.nav.group_advanced">Advanced</div>
-          <div class="settings-nav-item" data-target="section-debug">🐞 <span data-i18n="settings.nav.debug">Debug</span></div>
           </div>
           <div class="settings-nav-admin-group" style="display:none">
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_server">Server</div>
@@ -2217,143 +2165,6 @@
           <h5 class="settings-section-title">🧹 <span data-i18n="settings.self_purge.title">Delete All My Messages</span></h5>
           <p class="settings-hint" style="margin-bottom:8px;" data-i18n="settings.self_purge.desc">Remove every message and file you ever posted here, in one go, and keep your account. Messages a moderator has protected stay. This cannot be undone.</p>
           <button class="btn-sm btn-danger-fill" id="self-purge-btn" data-i18n="settings.self_purge.btn">Delete All My Messages</button>
-        </div>
-      </div>
-
-      <!-- Debug Section -->
-      <div class="settings-section" id="section-debug">
-        <h5 class="settings-section-title">🐞 <span data-i18n="settings.debug_section.title">Debug</span></h5>
-        <p class="settings-desc" data-i18n="settings.debug_section.desc">Experimental client-side toggles. These don't change anything on the server.</p>
-
-        <!-- The status bar (debug footer) was a section of its own for one switch. -->
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="show-status-bar">
-            <span class="toggle-label" data-i18n="settings.status_bar_section.show">Show Status Bar</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.status_bar_section.hint">Show the status bar at the bottom of the screen with server, ping, channel, and online info.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-local-talk-indicator">
-            <span class="toggle-label" data-i18n="settings.debug_section.local_talk_indicator">Local mic talk indicator</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.local_talk_indicator_hint">Highlight your own avatar the moment your mic crosses the talk threshold, instead of waiting for the server to echo it back. Default off: the server echo is usually preferred because it confirms your audio actually reached the server.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-voice-mute-on-join">
-            <span class="toggle-label" data-i18n="settings.debug_section.mute_on_join">Always join voice muted</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.mute_on_join_hint">Force the mic to start muted every time you join a voice channel. Useful if you tend to lurk first, or if you don't want to risk hot-mic'ing right after joining. You can unmute normally once you're in.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-voice-listener-only">
-            <span class="toggle-label" data-i18n="settings.debug_section.listener_only">Join voice without microphone (listener only)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.listener_only_hint">Join voice channels without requesting microphone access. You'll hear everyone but won't be able to talk. Useful if you don't own a mic, can't grant mic permission right now, or just want to listen in. CV Chat will also fall back to listener-only automatically if the mic can't be opened for any reason. (#5380)</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-screen-share-voice-proc">
-            <span class="toggle-label" data-i18n="settings.debug_section.screen_share_voice_proc">Apply voice processing to screen-share audio</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.screen_share_voice_proc_hint">Re-enable echo cancellation, noise suppression, and auto gain control on the audio captured from your screen share. Default off as of 3.17.3 because these filters mangle music and game audio. Turn this on if you're sharing voice content (tutorial narration, a podcast, a meeting) where the cleanup actually helps. Does not affect your microphone, which always gets full voice processing.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-stereo-stream-audio">
-            <span class="toggle-label" data-i18n="settings.debug_section.stereo_stream_audio">Stereo stream audio (experimental)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.stereo_stream_audio_hint">Plays the sound of screen shares in stereo, at a higher bitrate meant for music and games. Turn it on to hear streams in stereo; on servers that use the voice relay, the person sharing needs it on too. Uses more bandwidth. Rejoin voice after changing it. Experimental: if voice acts up, turn it off.</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-screen-audio-direct">
-            <span class="toggle-label" data-i18n="settings.debug_section.screen_audio_webaudio">Web Audio mixing for screen-share audio</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.screen_audio_webaudio_hint">By default CV Chat plays incoming screen-share audio straight through the audio element, which keeps it in sync with the video over a TURN/relay connection. Turn this on to route it through CV Chat's Web Audio mixer instead, which unlocks the per-stream volume boost above 100% but can cause audio stutter and audio/video desync over a relay (it's fine on a local network). Leave it off if a screen share's audio stutters or drifts out of sync. (#5426)</p>
-        </div>
-
-        <div class="settings-group">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-screen-relay-profile">
-            <span class="toggle-label" data-i18n="settings.debug_section.screen_relay_profile">Gentler screen share for relay connections</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.screen_relay_profile_hint">Turn this on if your screen share stutters and drifts out of sync for viewers, but only when the call goes through a TURN server and never on your local network. It lowers the video bitrate back to the pre-3.18.1 values and lets the encoder drop frames when the connection is struggling, instead of holding the framerate and letting the backlog grow. Picture quality will be lower. Only the person sharing needs it on. (#5426)</p>
-        </div>
-
-        <div class="settings-group">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-recover-muted-streams">
-            <span class="toggle-label" data-i18n="settings.debug_section.recover_muted_streams">Recover streams that freeze</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.recover_muted_streams_hint">Turn this on if someone's stream freezes for you while you can still hear them, and only leaving and rejoining fixes it. CV Chat then reloads the stream for you, and asks the person sharing to resend it if that doesn't help. It can also reload a stream that is only showing a still screen, so leave it off unless you see the freeze. Only the person watching needs it on.</p>
-        </div>
-
-        <div class="settings-group">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-screen-relay-auto" checked>
-            <span class="toggle-label" data-i18n="settings.debug_section.screen_relay_auto">Soften screen share automatically for relayed viewers</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.screen_relay_auto_hint">On by default. When a viewer can only be reached through a TURN relay, your share to that one viewer uses the gentler profile above, while viewers on a direct connection keep the full-quality one. Turn this off if you would rather the toggle above be the only thing that decides. (#5426)</p>
-        </div>
-
-        <div class="desktop-pref-row">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-debug-voice-glare-ice-fix">
-            <span class="toggle-label" data-i18n="settings.debug_section.voice_glare_ice_fix">Repair voice audio after a reconnect (experimental)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.voice_glare_ice_fix_hint">If you sometimes rejoin a voice call and still can't hear one or more people until you leave and rejoin, turn this on. When two people reconnect at the same moment their connections can collide mid-repair and one direction of audio stays dead; this makes CV Chat re-run the repair so the audio comes back on its own. Off by default while it's still being tested. (#5444)</p>
-        </div>
-
-        <!-- Desktop-only debug setting: shown when running in Haven Desktop -->
-        <div class="desktop-pref-row" id="pref-force-sdr-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-force-sdr">
-            <span class="toggle-label" data-i18n="settings.desktop_app_section.force_sdr">Force SDR (sRGB) Color</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.desktop_app_section.force_sdr_hint">Fix washed-out or over-saturated colors on HDR monitors. Requires restart.</p>
-        </div>
-
-        <!-- Desktop-only: G-Sync / VRR FPS-drop workaround (#35) -->
-        <div class="desktop-pref-row" id="pref-disable-gpu-vsync-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-disable-gpu-vsync">
-            <span class="toggle-label" data-i18n="settings.debug_section.disable_gpu_vsync">Disable GPU vsync (Nvidia G-Sync fix)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.disable_gpu_vsync_hint">Workaround for Nvidia G-Sync / VRR monitors where CV Chat Desktop drops to ~5 FPS after the window is minimized or hidden behind another window. Tells Chromium not to wait for the monitor's vsync signal before drawing frames. May cause visible tearing on monitors without variable refresh rate. Requires restart to take effect.</p>
-        </div>
-
-        <div class="desktop-pref-row" id="pref-unlimit-frame-rate-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-unlimit-frame-rate">
-            <span class="toggle-label" data-i18n="settings.debug_section.unlimit_frame_rate">Remove Chromium frame-rate cap (Nvidia G-Sync fix)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.unlimit_frame_rate_hint">Pairs with the GPU vsync toggle above. Removes Chromium's internal frame-rate limit, which on some Nvidia G-Sync setups gets stuck at a very low value and never recovers. Only useful if the vsync toggle alone didn't help. Can increase CPU/GPU usage. Requires restart to take effect.</p>
-        </div>
-
-        <div class="desktop-pref-row" id="pref-linux-vaapi-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-linux-vaapi">
-            <span class="toggle-label" data-i18n="settings.debug_section.linux_vaapi">Hardware video encoding on Linux (VA-API)</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.linux_vaapi_hint">Linux only. Lets CV Chat Desktop use your graphics card's VA-API video encoder for screen sharing even where Chromium's driver blocklist would not, including on Nvidia cards. It can lower CPU use while you share, but some drivers give black or broken video, so it is off by default. Requires restart to take effect.</p>
-        </div>
-
-        <div class="desktop-pref-row" id="pref-linux-x11-row" style="display:none">
-          <label class="toggle-row">
-            <input type="checkbox" id="pref-linux-x11">
-            <span class="toggle-label" data-i18n="settings.debug_section.linux_x11">Run in X11 mode on Linux</span>
-          </label>
-          <p class="settings-hint" data-i18n="settings.debug_section.linux_x11_hint">Linux only. Runs CV Chat Desktop through X11 (XWayland) instead of native Wayland. Try it if the window flickers, which some Nvidia cards do on Wayland. In this mode screen sharing may only list some windows. Requires restart to take effect.</p>
         </div>
       </div>
 

@@ -224,10 +224,7 @@
       "jump_to_message": "메시지로 이동"
     },
     "status": {
-      "server_connection": "서버 연결",
-      "connected": "연결됨",
-      "disconnected": "연결 끊김",
-      "error": "오류"
+      "server_connection": "서버 연결"
     },
     "messages": {
       "edited": "(수정됨)",
@@ -572,8 +569,6 @@
     "someone": "누군가"
   },
   "channels": {
-    "status_none": "없음",
-    "dm_status": "DM: {{name}}",
     "dm_cleanup_notice": "이 서버에서는 {{days}}일이 지난 메시지가 자동으로 삭제됩니다.",
     "topic_edit_hint": "클릭하여 주제 수정",
     "topic_placeholder": "클릭하여 주제 설정...",
@@ -1152,7 +1147,6 @@
   "context": {
     "view_profile": "프로필 보기",
     "invite_to_channel": "채널에 초대",
-    "no_users": "사용자 없음",
     "push_requires_https": "HTTPS 필요",
     "push_not_supported": "지원되지 않음",
     "push_blocked_brave": "Brave에서 차단됨",
@@ -1181,8 +1175,6 @@
       "key_fetch_failed": "푸시 키를 가져오는 중 서버 오류가 발생했습니다"
     },
     "flash_download_failed": "다운로드 실패",
-    "hide_server_address": "서버 주소 숨기기",
-    "show_server_address": "서버 주소 표시",
     "performance_hud": "FPS: {{fps}}  힙: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1220,21 +1212,6 @@
     "title": "{{channel}}의 {{sender}}",
     "burn_message": "🔥 사라지는 메시지를 보냈습니다",
     "sent_message": "메시지를 보냈습니다"
-  },
-  "status_bar": {
-    "server": "서버",
-    "voice": "음성",
-    "voice_off": "끔",
-    "ping": "핑",
-    "ping_unit": "ms",
-    "channel": "채널",
-    "channel_none": "없음",
-    "online": "온라인",
-    "users_overlay_title": "사용자",
-    "online_title": "클릭하여 온라인 사용자 보기",
-    "copy_server_address": "클릭하여 서버 주소 복사",
-    "toggle_server_address": "서버 주소 표시 또는 숨기기",
-    "toggle_bar": "상태 표시줄 전환 (디버그 푸터)"
   },
   "voice_runtime": {
     "you": "나",
@@ -1325,7 +1302,6 @@
       "security": "계정 및 보안",
       "language": "언어",
       "access": "접근성",
-      "advanced": "플러그인 및 고급",
       "server": "서버",
       "people": "사람 및 역할",
       "safety": "안전",
@@ -1497,10 +1473,6 @@
       "password_required": "비밀번호가 필요합니다",
       "deleting": "삭제 중...",
       "password_placeholder": "비밀번호를 입력하세요"
-    },
-    "desktop_app_section": {
-      "force_sdr": "SDR (sRGB) 색상 강제",
-      "force_sdr_hint": "HDR 모니터에서 색이 바래거나 과포화되는 문제를 해결합니다. 다시 시작해야 합니다."
     },
     "admin": {
       "title": "관리자",
@@ -1755,10 +1727,6 @@
       "shutdown_hint": "Ctrl+C처럼 Haven을 안전하게 멈춥니다. 평소처럼 다시 시작하세요. Docker나 서비스 관리자가 Haven을 자동으로 다시 시작하면 재시작이 됩니다.",
       "shutdown_confirm": "지금 서버를 종료할까요? 다시 시작할 때까지 모두 연결이 끊깁니다.",
       "shutdown_sent": "서버를 종료하는 중입니다."
-    },
-    "debug_section": {
-      "stereo_stream_audio": "스트림 오디오 스테레오 (실험)",
-      "stereo_stream_audio_hint": "화면 공유 소리를 음악과 게임용 높은 비트레이트의 스테레오로 재생합니다. 켜면 스트림을 스테레오로 들을 수 있습니다. 음성 릴레이를 쓰는 서버에서는 공유하는 사람도 켜야 합니다. 데이터를 더 씁니다. 바꾼 뒤 음성에 다시 들어가세요. 실험 기능입니다. 음성이 이상하면 끄세요."
     },
     "accessibility": {
       "emoji": {

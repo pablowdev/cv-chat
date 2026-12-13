@@ -257,90 +257,6 @@ _hideUserContextMenuHaven() {
 },
 
 // ═══════════════════════════════════════════════════════
-// ONLINE OVERLAY (status bar popup)
-// ═══════════════════════════════════════════════════════
-
-_setupOnlineOverlay() {
-  const trigger = document.getElementById('status-online-trigger');
-  const overlay = document.getElementById('online-overlay');
-  const closeBtn = document.getElementById('online-overlay-close');
-  if (!trigger || !overlay) return;
-
-  trigger.style.cursor = 'pointer';
-
-  trigger.addEventListener('click', () => {
-    const isOpen = overlay.style.display !== 'none';
-    if (isOpen) {
-      overlay.style.display = 'none';
-      return;
-    }
-    this._renderOnlineOverlay();
-    overlay.style.display = '';
-
-    // Position above the trigger
-    const rect = trigger.getBoundingClientRect();
-    overlay.style.left = rect.left + 'px';
-    overlay.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
-  });
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => { overlay.style.display = 'none'; });
-  }
-
-  // Close on outside click
-  document.addEventListener('click', (e) => {
-    if (overlay.style.display === 'none') return;
-    if (!overlay.contains(e.target) && !trigger.contains(e.target)) {
-      overlay.style.display = 'none';
-    }
-  });
-},
-
-_renderOnlineOverlay() {
-  const list = document.getElementById('online-overlay-list');
-  if (!list) return;
-
-  const users = this._lastOnlineUsers || [];
-  if (users.length === 0) {
-    list.innerHTML = `<p class="muted-text" style="padding:8px">${t('context.no_users')}</p>`;
-    return;
-  }
-
-  const online = users.filter(u => u.online !== false);
-  const offline = users.filter(u => u.online === false);
-
-  let html = '';
-  if (online.length > 0) {
-    html += `<div class="online-overlay-group">${t('users.online_count', { count: online.length })}</div>`;
-    html += online.map(u => this._renderOverlayUserItem(u)).join('');
-  }
-  if (offline.length > 0) {
-    html += `<div class="online-overlay-group offline">${t('users.offline_count', { count: offline.length })}</div>`;
-    html += offline.map(u => this._renderOverlayUserItem(u)).join('');
-  }
-  list.innerHTML = html;
-},
-
-_renderOverlayUserItem(u) {
-  const initial = this._escapeHtml((u.username || '?')[0].toUpperCase());
-  // Member list entries carry their role as `role`; roleColor is the flat
-  // shape some older callers used.
-  const role = u.role || (u.roleColor ? u : null);
-  const roleColor = role ? (role.color !== undefined ? role.color : role.roleColor) : null;
-  const color = this._safeColor(roleColor || u.avatarColor, '#7c5cfc');
-  const statusClass = u.online !== false ? 'online' : 'offline';
-  const avatar = u.avatarUrl
-    ? `<img src="${this._escapeHtml(u.avatarUrl)}" class="online-overlay-avatar-img" alt="">`
-    : `<div class="online-overlay-avatar" style="background:${color}">${initial}</div>`;
-  const nameColor = this._safeColor(roleColor) ? ` style="color:${this._safeColor(roleColor)}"` : '';
-  return `<div class="online-overlay-user ${statusClass}">
-    ${avatar}
-    <span class="online-overlay-username"${nameColor}>${this._roleNameHtml(role, this._getNickname(u.id, u.username))}</span>
-    <span class="online-overlay-status-dot ${statusClass}"></span>
-  </div>`;
-},
-
-// ═══════════════════════════════════════════════════════
 // NOTIFICATIONS
 // ═══════════════════════════════════════════════════════
 
@@ -568,52 +484,6 @@ _setupNotifications() {
     });
   }
 
-  // Show status bar. Off by default in a browser, on by default in the
-  // Desktop app, where it is the window's footer; the toggle is honoured in
-  // both. It used to be ignored on Desktop, so the switch sat unticked while
-  // the bar stayed up (#5647).
-  const showStatusBarToggle = document.getElementById('show-status-bar');
-  const statusBarToggleTab = document.getElementById('status-bar-toggle');
-  if (showStatusBarToggle) {
-    showStatusBarToggle.checked = this._statusBarWanted();
-    const applyStatusBar = () => {
-      const show = showStatusBarToggle.checked;
-      const sb = document.getElementById('status-bar');
-      if (show) {
-        document.documentElement.removeAttribute('data-hide-statusbar');
-        if (sb) sb.style.setProperty('display', 'flex', 'important');
-      } else {
-        document.documentElement.setAttribute('data-hide-statusbar', '1');
-        // The show branch sets an INLINE `display: flex !important`, and inline
-        // !important outranks the stylesheet's `[data-hide-statusbar] .status-bar
-        // { display: none !important }`. Leaving it in place meant the bar could
-        // be shown once and then never hidden again: the attribute flipped, the
-        // checkbox unchecked, and the bar stayed on screen regardless.
-        if (sb) sb.style.removeProperty('display');
-      }
-    };
-    showStatusBarToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_show_statusbar', String(showStatusBarToggle.checked));
-      applyStatusBar();
-    });
-    applyStatusBar();
-  }
-  // Toggle tab (visible when bar is hidden): click to show bar
-  if (statusBarToggleTab) {
-    statusBarToggleTab.addEventListener('click', () => {
-      if (showStatusBarToggle) {
-        showStatusBarToggle.checked = true;
-        showStatusBarToggle.dispatchEvent(new Event('change'));
-      } else {
-        // Fallback: toggle directly
-        document.documentElement.removeAttribute('data-hide-statusbar');
-        const sb = document.getElementById('status-bar');
-        if (sb) sb.style.setProperty('display', 'flex', 'important');
-        localStorage.setItem('haven_show_statusbar', 'true');
-      }
-    });
-  }
-
   // Hide the Send button for people who only ever press Enter (#5654).
   const hideSendToggle = document.getElementById('hide-send-btn');
   if (hideSendToggle) {
@@ -723,87 +593,9 @@ _setupNotifications() {
   // Coming back from a Steam/Spotify redirect? Report the outcome once.
   this._handleConnectRedirect?.();
 
-  // ── Server URL in status bar (copyable, privacy toggle) ──
-  const statusUrlEl = document.getElementById('status-url-text');
-  const statusUrlToggle = document.getElementById('status-url-toggle');
-  if (statusUrlEl && statusUrlToggle) {
-    // Start from where this browser connected, then ask the server for the
-    // address other people could actually use. For whoever runs the server
-    // that is the difference between "localhost:3000" and something worth
-    // copying. (#status-bar)
-    let origin = window.location.origin;
-    const urlItem = document.getElementById('status-url-item');
-
-    const isLoopback = (u) => /^https?:\/\/(localhost|127\.0\.0\.1|\[?::1\]?)(:|$)/i.test(u || '');
-
-    // Always start hidden each session; the address is only revealed after
-    // an explicit click, and that choice is intentionally NOT persisted so it
-    // resets to hidden every time the app (re)loads. (privacy default)
-    let urlVisible = false;
-
-    const applyUrlVis = () => {
-      if (urlVisible) {
-        statusUrlEl.textContent = origin;
-        statusUrlEl.classList.remove('url-hidden');
-        statusUrlToggle.textContent = '👁';
-        statusUrlToggle.title = t('context.hide_server_address');
-      } else {
-        statusUrlEl.textContent = '••••••••';
-        statusUrlEl.classList.add('url-hidden');
-        statusUrlToggle.textContent = '👁\u200d🗨';
-        statusUrlToggle.title = t('context.show_server_address');
-      }
-    };
-    applyUrlVis();
-
-    // Swap in the shareable address once the server reports it. `origin` is
-    // read at call time by both the toggle and the copy handler, so they pick
-    // this up without rewiring anything.
-    this._fetchShareOrigin().then(url => {
-      if (url) {
-        origin = url;
-        applyUrlVis();
-      } else if (isLoopback(origin) && urlItem) {
-        // Nothing shareable exists and the local address is no use to
-        // anyone else, so hide the widget rather than offer to copy
-        // localhost.
-        urlItem.style.display = 'none';
-      }
-    });
-
-    statusUrlToggle.addEventListener('click', () => {
-      urlVisible = !urlVisible;
-      applyUrlVis();
-    });
-
-    // Click to copy: works even when URL is hidden.
-    // navigator.clipboard.writeText() fails silently in Electron's BrowserView,
-    // so fall back to a hidden-textarea execCommand('copy') like the other
-    // copy buttons do. (#182)
-    const _flashCopied = () => {
-      statusUrlEl.textContent = t('common.copied');
-      setTimeout(() => { statusUrlEl.textContent = urlVisible ? origin : '••••••••'; }, 1500);
-    };
-    const _fallbackCopy = (text) => {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.cssText = 'position:fixed;left:-9999px;top:0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        _flashCopied();
-      } catch { /* could not copy: the Copied flash simply does not show */ }
-    };
-    statusUrlEl.addEventListener('click', () => {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(origin).then(_flashCopied).catch(() => _fallbackCopy(origin));
-      } else {
-        _fallbackCopy(origin);
-      }
-    });
-  }
+  // The address other people can use, ready for copying a channel link
+  // (_copyChannelLink); the invite panel asks for it itself.
+  this._fetchShareOrigin?.();
 },
 
 // ── Push Notifications (Web Push API) ──────────────────
@@ -1091,134 +883,7 @@ async _unsubscribePush() {
 
 // (CV Chat: aca iba el manejo del tunel de Haven; se saco en la unificacion, 4/12/2026)
 
-// ── Status Bar ────────────────────────────────────────
-
-// Whether the status bar should be on screen: the saved preference, or the
-// platform default when none is saved (on in the Desktop app, off in a
-// browser) (#5647).
-_statusBarWanted() {
-  const isDesktop = !!(window.havenDesktop?.isDesktopApp ||
-                       navigator.userAgent.includes('Electron'));
-  const saved = localStorage.getItem('haven_show_statusbar');
-  return saved === null ? isDesktop : saved === 'true';
-},
-
-_startStatusBar() {
-  // In the Electron desktop shell, show the status bar regardless of CSS
-  // responsive breakpoints or DPI-scaled viewport width, unless the user
-  // switched it off in Settings (#5647).
-  const isDesktop = !!(window.havenDesktop?.isDesktopApp ||
-                       navigator.userAgent.includes('Electron'));
-
-  const _forceWebStatusBar = () => {
-    const sb = document.getElementById('status-bar');
-    if (!sb) return;
-    sb.style.setProperty('display', 'flex', 'important');
-    // Verify the bar is inside the visible viewport.  If clipped by
-    // Electron BrowserView (100dvh mismatch), fall back to fixed positioning.
-    requestAnimationFrame(() => {
-      const rect = sb.getBoundingClientRect();
-      if (rect.height === 0 || rect.bottom > window.innerHeight + 2) {
-        sb.style.setProperty('position', 'fixed', 'important');
-        sb.style.setProperty('bottom', '0', 'important');
-        sb.style.setProperty('left', '0', 'important');
-        sb.style.setProperty('right', '0', 'important');
-        sb.style.setProperty('z-index', '50', 'important');
-        const appBody = document.getElementById('app-body');
-        if (appBody) appBody.style.paddingBottom = sb.offsetHeight + 'px';
-      }
-    });
-  };
-
-  if (isDesktop) {
-    // Belt-and-suspenders: ensure the CSS attribute is present (preload
-    // sets this on DOMContentLoaded, but reinforce here in case of timing)
-    document.documentElement.setAttribute('data-desktop-app', '1');
-    // The status bar is the desktop app's only footer. Pre-v1.4.26 builds
-    // inject one of their own from the preload, which used to make us stand
-    // down here to avoid two stacked bars, but that legacy bar is now hidden
-    // in CSS, so standing down would leave no footer at all. Show ours unless
-    // the Settings toggle is off (#5647).
-    if (this._statusBarWanted()) _forceWebStatusBar();
-    else document.documentElement.setAttribute('data-hide-statusbar', '1');
-  } else {
-    // Browser / mobile: respect the user's opt-in preference (default hidden).
-    // The settings toggle in _initSettings applies the attribute + display;
-    // here we just honour it in case _startStatusBar runs first.
-    const sb = document.getElementById('status-bar');
-    if (sb && localStorage.getItem('haven_show_statusbar') === 'true') {
-      sb.style.setProperty('display', 'flex', 'important');
-    }
-  }
-  // The docked thread panel stops at the top of the status bar. It used a
-  // fixed 35px, taller than the bar, so a strip of the member list and its
-  // resize edge showed under the panel. It follows the bar's real height now.
-  const sb = document.getElementById('status-bar');
-  if (sb && typeof ResizeObserver === 'function' && !this._statusBarObserver) {
-    const follow = () => {
-      // 0 while the bar is hidden.
-      const h = sb.getBoundingClientRect().height;
-      document.documentElement.style.setProperty('--thread-footer-offset', `${h}px`);
-    };
-    this._statusBarObserver = new ResizeObserver(follow);
-    this._statusBarObserver.observe(sb);
-    follow();
-  }
-  this._updateClock();
-  if (this._clockInterval) clearInterval(this._clockInterval);
-  this._clockInterval = setInterval(() => this._updateClock(), 1000);
-},
-
-_updateClock() {
-  const el = document.getElementById('status-clock');
-  if (!el) return;
-  const now = new Date();
-  // Honour a confirmed timezone / clock preference. With nothing confirmed the
-  // clock keeps its original device-local 24-hour HH:MM:SS look, so Skip and
-  // "Remind later" change nothing here.
-  if (this._userTimeZone?.() || this._userHour12?.() !== undefined) {
-    try {
-      el.textContent = this._fmtTime(now, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      return;
-    } catch { /* fall through to the device-local default */ }
-  }
-  const h = now.getHours().toString().padStart(2, '0');
-  const m = now.getMinutes().toString().padStart(2, '0');
-  const s = now.getSeconds().toString().padStart(2, '0');
-  el.textContent = `${h}:${m}:${s}`;
-},
-
-/**
- * Emit a latency probe, recording when it went out.
- *
- * Timestamps go in a FIFO rather than a single `_pingStart` field because
- * more than one place emits 'ping-check' (the 15 s monitor below and the
- * window-focus zombie-socket probe in app-socket.js. The server replies with
- * a bare 'pong-check' carrying no correlation id, so a shared field meant the
- * focus probe's pong was measured against the *previous scheduled ping's*
- * timestamp. That reported "time since the last 15 s tick" as latency: a
- * uniformly random 0 to 15000 ms, which is where multi-second readings on a
- * localhost server came from. Socket.IO preserves ordering, so pongs come
- * back in send order and the queue pairs them up correctly.
- */
-_pingSend() {
-  if (!this.socket || !this.socket.connected) return;
-  if (!this._pingQueue) this._pingQueue = [];
-  // If pongs stop coming back, don't accumulate: a stale head would later be
-  // paired with an unrelated pong and produce exactly the bogus reading this
-  // is meant to prevent.
-  if (this._pingQueue.length >= 4) this._pingQueue.shift();
-  this._pingQueue.push(Date.now());
-  this.socket.emit('ping-check');
-},
-
 _startPingMonitor() {
-  if (this.pingInterval) clearInterval(this.pingInterval);
-
-  this.pingInterval = setInterval(() => {
-    this._pingSend();
-  }, 15000);
-
   // Periodic member list + voice refresh every 30s to keep sidebar in sync
   if (this._memberRefreshInterval) clearInterval(this._memberRefreshInterval);
   this._memberRefreshInterval = setInterval(() => {
@@ -1231,8 +896,6 @@ _startPingMonitor() {
       });
     }
   }, 30000);
-
-  this._pingSend();
 },
 
 _setLed(id, state) {

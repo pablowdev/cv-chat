@@ -222,10 +222,7 @@
       "jump_to_message": "Ir para a mensagem"
     },
     "status": {
-      "server_connection": "Conexão com o servidor",
-      "connected": "Conectado",
-      "disconnected": "Desconectado",
-      "error": "Erro"
+      "server_connection": "Conexão com o servidor"
     },
     "messages": {
       "edited": "(editada)",
@@ -541,8 +538,6 @@
     "join": "📞 Entrar na chamada"
   },
   "channels": {
-    "status_none": "Nenhum",
-    "dm_status": "DM: {{name}}",
     "dm_cleanup_notice": "Mensagens com mais de {{days}} dias são excluídas automaticamente neste servidor.",
     "topic_edit_hint": "Clique para editar o tópico",
     "topic_placeholder": "Clique para definir um tópico...",
@@ -1127,7 +1122,6 @@
   "context": {
     "view_profile": "Ver perfil",
     "invite_to_channel": "Convidar para o canal",
-    "no_users": "Nenhum usuário",
     "push_requires_https": "Requer HTTPS",
     "push_not_supported": "Não compatível",
     "push_blocked_brave": "Bloqueado pelo Brave",
@@ -1156,8 +1150,6 @@
       "key_fetch_failed": "Erro do servidor ao buscar a chave de notificações push"
     },
     "flash_download_failed": "Falha no download",
-    "hide_server_address": "Ocultar endereço do servidor",
-    "show_server_address": "Mostrar endereço do servidor",
     "performance_hud": "FPS: {{fps}}  Memória: {{memory}} MB  DOM: {{dom}}{{rgb}}"
   },
   "voice_settings": {
@@ -1195,21 +1187,6 @@
     "title": "{{sender}} em {{channel}}",
     "burn_message": "🔥 Enviou uma mensagem efêmera",
     "sent_message": "Enviou uma mensagem"
-  },
-  "status_bar": {
-    "server": "Servidor",
-    "voice": "Voz",
-    "voice_off": "Desativada",
-    "ping": "Ping",
-    "ping_unit": "ms",
-    "channel": "Canal",
-    "channel_none": "Nenhum",
-    "online": "Online",
-    "users_overlay_title": "Usuários",
-    "online_title": "Clique para ver quem está online",
-    "copy_server_address": "Clique para copiar o endereço do servidor",
-    "toggle_server_address": "Mostrar ou ocultar endereço do servidor",
-    "toggle_bar": "Alternar barra de status (rodapé de depuração)"
   },
   "voice_runtime": {
     "you": "Você",
@@ -1320,7 +1297,6 @@
       "embeds_media": "Incorporações e mídia",
       "toggle_style": "Estilo dos interruptores",
       "banner_display": "Exibição do banner",
-      "status_bar": "Barra de status",
       "group_chat": "Chat",
       "chat_behavior": "Comportamento do chat",
       "soundboard": "Painel de sons",
@@ -1328,8 +1304,6 @@
       "activity": "Atividade",
       "score_badges": "Emblemas de pontuação",
       "group_account_security": "Conta e segurança",
-      "group_advanced": "Avançado",
-      "debug": "Depuração",
       "backup": "Backup",
       "audit_log": "Registro de auditoria",
       "extension_updates": "Atualizações de extensões",
@@ -1343,7 +1317,6 @@
       "security": "Conta e segurança",
       "language": "Idioma",
       "access": "Acessibilidade",
-      "advanced": "Plugins e avançado",
       "server": "Servidor",
       "people": "Pessoas e cargos",
       "safety": "Segurança",
@@ -1521,11 +1494,6 @@
       "dm_fullscreen_hint": "Um clique abre a DM no painel inteiro em vez de uma janela flutuante. Um clique duplo abre a janela flutuante.",
       "hover_profile_card": "Mostrar cartão de perfil ao passar o mouse",
       "hover_profile_card_hint": "Passar o mouse sobre um nome ou avatar mostra uma prévia rápida do perfil. Clicar abre o cartão completo de qualquer jeito."
-    },
-    "status_bar_section": {
-      "title": "Barra de status",
-      "show": "Mostrar barra de status",
-      "hint": "Mostra a barra de status na parte inferior com informações do servidor, ping, canal e usuários online."
     },
     "activity_section": {
       "title": "Atividade",
@@ -1728,38 +1696,6 @@
       "done": "{{n}} mensagens apagadas",
       "done_kept": "{{n}} mensagens apagadas. {{kept}} protegidas por um moderador foram mantidas.",
       "failed": "Não foi possível apagar suas mensagens"
-    },
-    "desktop_app_section": {
-      "force_sdr": "Forçar cor SDR (sRGB)",
-      "force_sdr_hint": "Corrige cores desbotadas ou saturadas demais em monitores HDR. Requer reinicialização."
-    },
-    "debug_section": {
-      "title": "Depuração",
-      "desc": "Opções experimentais do cliente. Elas não alteram nada no servidor.",
-      "local_talk_indicator": "Indicador local de fala do microfone",
-      "local_talk_indicator_hint": "Destaca seu próprio avatar assim que o microfone ultrapassa o limite de fala, sem esperar o retorno do servidor. Desativado por padrão; o retorno do servidor costuma ser preferível porque confirma que o áudio realmente chegou até ele.",
-      "mute_on_join": "Sempre entrar na voz com o microfone silenciado",
-      "mute_on_join_hint": "Faz o microfone iniciar silenciado sempre que você entra em um canal de voz. Útil se prefere observar primeiro ou não quer correr o risco de transmitir sem perceber logo após entrar. Você pode ativar o microfone normalmente depois.",
-      "listener_only": "Entrar na voz sem microfone (somente ouvinte)",
-      "listener_only_hint": "Entra em canais de voz sem solicitar acesso ao microfone. Você ouvirá todos, mas não poderá falar. Útil se não tem microfone, não pode conceder permissão agora ou só quer ouvir. O Haven também recorrerá automaticamente ao modo ouvinte se não conseguir abrir o microfone. (#5380)",
-      "screen_share_voice_proc": "Aplicar processamento de voz ao áudio da tela",
-      "screen_share_voice_proc_hint": "Reativa cancelamento de eco, supressão de ruído e controle automático de ganho no áudio capturado do compartilhamento de tela. Desativado por padrão desde a versão 3.17.3 porque esses filtros prejudicam músicas e jogos. Ative para conteúdo falado, como tutoriais, podcasts ou reuniões. Não afeta o microfone, que sempre recebe todo o processamento de voz.",
-      "stereo_stream_audio": "Áudio estéreo nas transmissões (experimental)",
-      "stereo_stream_audio_hint": "Reproduz o som do compartilhamento de tela em estéreo, com taxa de bits maior pensada para música e jogos. Ative para ouvir as transmissões em estéreo; em servidores com relé de voz, quem compartilha também precisa ativar. Usa mais banda. Entre de novo na voz depois de mudar. Experimental: se a voz der problema, desative.",
-      "screen_audio_webaudio": "Mixagem Web Audio para o áudio da tela",
-      "screen_audio_webaudio_hint": "Por padrão, o Haven reproduz o áudio recebido do compartilhamento diretamente pelo elemento de áudio, mantendo-o sincronizado com o vídeo em conexões TURN/retransmitidas. Ative para usar o mixer Web Audio do Haven, que libera volume acima de 100% por transmissão, mas pode causar engasgos e dessincronização por retransmissão (funciona bem na rede local). Deixe desativado se o áudio engasgar ou perder a sincronia. (#5426)",
-      "screen_relay_profile": "Compartilhamento de tela mais leve em conexões retransmitidas",
-      "screen_relay_profile_hint": "Ative se o compartilhamento de tela engasgar e perder a sincronia para quem assiste, mas somente quando a chamada passa por um servidor TURN, nunca na rede local. Reduz a taxa de bits para os valores anteriores à versão 3.18.1 e permite descartar quadros quando a conexão está sobrecarregada. A imagem terá qualidade menor. Somente quem compartilha precisa ativar. (#5426)",
-      "screen_relay_auto": "Suavizar o compartilhamento de tela automaticamente para quem assiste via relay",
-      "screen_relay_auto_hint": "Ativado por padrão. Quando um espectador só pode ser alcançado por relay TURN, seu compartilhamento para esse espectador usa o perfil mais leve acima, enquanto quem está em conexão direta continua em qualidade total. Desligue se preferir que só a opção acima decida. (#5426)",
-      "voice_glare_ice_fix": "Reparar áudio após reconexão (experimental)",
-      "voice_glare_ice_fix_hint": "Ative se às vezes você entra novamente em uma chamada e ainda não ouve uma ou mais pessoas até sair e voltar. Quando duas pessoas se reconectam ao mesmo tempo, as conexões podem colidir durante o reparo e deixar uma direção do áudio inativa; esta opção repete o reparo automaticamente. Desativada por padrão enquanto está em testes. (#5444)",
-      "disable_gpu_vsync": "Desativar vsync da GPU (correção para Nvidia G-Sync)",
-      "disable_gpu_vsync_hint": "Solução para monitores Nvidia G-Sync/VRR em que o Haven Desktop cai para cerca de 5 FPS após a janela ser minimizada ou coberta. Faz o Chromium não esperar o sinal de vsync para desenhar quadros. Pode causar cortes visíveis em monitores sem taxa de atualização variável. Requer reinicialização.",
-      "unlimit_frame_rate": "Remover limite de quadros do Chromium (correção para Nvidia G-Sync)",
-      "unlimit_frame_rate_hint": "Complementa a opção de vsync acima. Remove o limite interno de quadros do Chromium, que em algumas configurações Nvidia G-Sync fica preso em um valor muito baixo. Só é útil se a opção de vsync sozinha não resolver. Pode aumentar o uso de CPU/GPU. Requer reinicialização.",
-      "linux_vaapi": "Codificação de vídeo por hardware no Linux (VA-API)",
-      "linux_vaapi_hint": "Somente Linux. Permite que o Haven Desktop use o codificador de vídeo VA-API da sua placa de vídeo no compartilhamento de tela mesmo quando a lista de bloqueio de drivers do Chromium não permitiria, inclusive em placas Nvidia. Pode reduzir o uso de CPU durante o compartilhamento, mas alguns drivers geram vídeo preto ou corrompido, por isso vem desligado. Requer reiniciar para ter efeito."
     },
     "admin": {
       "title": "Administração",

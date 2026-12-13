@@ -7,8 +7,7 @@ const SETTINGS_PAGES = {
     ['profile', '🎮', 'settings.pages.profile', 'Profile & activity', ['section-activity', 'section-score-badges']],
     ['security', '🔒', 'settings.pages.security', 'Account & security', ['section-password', 'section-e2e-passphrase', 'section-2fa', 'section-recovery', 'section-sessions', 'section-delete-account']],
     ['language', '🗣️', 'settings.pages.language', 'Language', ['section-language']],
-    ['access', '♿', 'settings.pages.access', 'Accessibility', ['section-zoom']],
-    ['advanced', '🧩', 'settings.pages.advanced', 'Plugins & advanced', ['section-debug']]
+    ['access', '♿', 'settings.pages.access', 'Accessibility', ['section-zoom']]
   ],
   admin: [
     ['server', '🏠', 'settings.pages.server', 'Server', ['section-branding', 'section-custom-tos', 'section-presence']],

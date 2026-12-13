@@ -315,7 +315,7 @@ _bindVoiceControls() {
 _redirectFileVideoFullscreen() {
   const ask = Element.prototype.requestFullscreen;
   Element.prototype.requestFullscreen = function (opts) {
-    const wrap = this.classList?.contains('file-video') && !document.documentElement.hasAttribute('data-desktop-app') && this.closest('.file-video-wrap');
+    const wrap = this.classList?.contains('file-video') && this.closest('.file-video-wrap');
     return ask.call(wrap || this, opts);
   };
 },

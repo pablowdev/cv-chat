@@ -20,12 +20,6 @@ test('a file video in a browser asks its wrapper to go fullscreen', () => {
   make('video', ['file-video'], make('wrap')).requestFullscreen();
   assert.deepEqual(asked, ['wrap']);
 });
-test('the desktop attribute is checked when fullscreen is asked, not when the page starts', () => {
-  const { asked, state, make } = setup();
-  state.desktop = true;
-  make('video', ['file-video'], make('wrap')).requestFullscreen();
-  assert.deepEqual(asked, ['video']);
-});
 test('a file video without a wrapper and any other element ask for themselves', () => {
   const { asked, make } = setup();
   make('lone', ['file-video']).requestFullscreen();

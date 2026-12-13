@@ -633,18 +633,7 @@ _listenPresenceAndVoice() {
     this._onlineByChannel.set(data.channelCode, data.users || []);
     if (this._activeDMPip && data.channelCode === this._activeDMPip) this._refreshDMPipHeader?.();
     if (data.channelCode === this.currentChannel) {
-      // In 'all' mode the list includes offline members too; only count truly online users
-      const trueOnlineCount = data.visibilityMode === 'all'
-        ? data.users.filter(u => u.online).length
-        : data.users.length;
-      this.onlineCount = trueOnlineCount;
       this._renderOnlineUsers(data.users);
-      document.getElementById('status-online-count').textContent = trueOnlineCount;
-      // Refresh online overlay if open
-      const overlay = document.getElementById('online-overlay');
-      if (overlay && overlay.style.display !== 'none') {
-        this._renderOnlineOverlay();
-      }
     }
   };
 
@@ -918,15 +907,6 @@ _listenPresenceAndVoice() {
 
   this.socket.on('toast', (data) => {
     if (data && data.message) this._showToast(data.message, data.type || 'info');
-  });
-
-  this.socket.on('pong-check', () => {
-    // Pair with the oldest outstanding probe (see _pingSend). If the queue is
-    // empty this pong belongs to a probe sent before a reconnect, so ignore it
-    // rather than inventing a number.
-    const sentAt = this._pingQueue && this._pingQueue.shift();
-    if (sentAt == null) return;
-    document.getElementById('status-ping').textContent = Date.now() - sentAt;
   });
 },
 

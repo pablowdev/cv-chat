@@ -269,11 +269,6 @@ _listenSession() {
       this._e2eInitDone = true;
       this._initE2E();
     }
-    // Show server version in status bar
-    if (data.version) {
-      const vEl = document.getElementById('status-version');
-      if (vEl) vEl.textContent = 'v' + data.version;
-    }
     // Refresh display name + admin UI with authoritative data
     document.getElementById('current-user').textContent = this.user.displayName || this.user.username;
     const loginEl = document.getElementById('login-name');
@@ -343,8 +338,6 @@ _listenSession() {
 
   this.socket.on('connect', () => {
     this._setLed('connection-led', 'on');
-    this._setLed('status-server-led', 'on');
-    document.getElementById('status-server-text').textContent = t('app.status.connected');
     this._lastConnectTime = Date.now();
     this._authErrorStreak = 0;
     this._refusedStreak = 0;
@@ -756,10 +749,7 @@ _listenSession() {
     let acked = false;
     const ackHandler = () => { acked = true; };
     this.socket.once('pong-check', ackHandler);
-    // Route through _pingSend so this probe's send time is queued too. It is a
-    // real round trip and should show up as one; emitting 'ping-check' directly
-    // here is what desynced the queue-less reading.
-    try { this._pingSend(); } catch { /* a ping that never goes out shows up as a missed reading below */ }
+    try { this.socket.emit('ping-check'); } catch { /* a ping that never goes out shows up as a missed reading below */ }
     const probeMs = voiceLive ? 10000 : 6000;
     setTimeout(() => {
       this.socket?.off('pong-check', ackHandler);
@@ -779,12 +769,6 @@ _listenSession() {
 
   this.socket.on('disconnect', () => {
     this._setLed('connection-led', 'danger pulse');
-    this._setLed('status-server-led', 'danger pulse');
-    document.getElementById('status-server-text').textContent = t('app.status.disconnected');
-    document.getElementById('status-ping').textContent = '--';
-    // Drop outstanding probes. Pairing one with a pong from after the
-    // reconnect would report the length of the outage as latency.
-    this._pingQueue = [];
     // (#self-absent-voice-panel: Desktop "lost myself in voice" follow-up)
     // Previously we _softLeave()'d the voice session immediately on every
     // disconnect. Socket.io aggressively reconnects within a few hundred ms
@@ -842,8 +826,6 @@ _listenSession() {
       return;
     }
     this._setLed('connection-led', 'danger');
-    this._setLed('status-server-led', 'danger');
-    document.getElementById('status-server-text').textContent = t('app.status.error');
     // A refusal from a server middleware ("Rate limited: too many
     // connections", "Server error, try again") is final to socket.io: it
     // does not retry those, so the app stayed offline until the page was

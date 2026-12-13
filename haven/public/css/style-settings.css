@@ -411,11 +411,6 @@
 .shortcut-btns { display: flex; gap: 0.25rem; }
 .shortcut-label .shortcut-hint { display: block; margin: 0.125rem 0 0; font-size: 0.6875rem; }
 
-/* ── Desktop App preference rows ─── */
-.desktop-pref-row { margin-bottom: 0.75rem; }
-.desktop-pref-row .toggle-row { justify-content: flex-start; gap: 0.625rem; font-size: 0.8125rem; color: var(--text-primary); cursor: pointer; }
-.desktop-pref-row .settings-hint { margin: 0.125rem 0 0 1.625rem; font-size: 0.6875rem; }
-
 .password-change-form {
   display: flex;
   flex-direction: column;

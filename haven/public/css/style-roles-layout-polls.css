@@ -353,117 +353,6 @@ html.haven-background .main::before { animation-play-state: paused; }
    also applied pre-paint in theme-init.js. The root rule lives up in `html {}`. */
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   ONLINE OVERLAY
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-
-.status-online-trigger {
-  cursor: pointer;
-  border-radius: 0.25rem;
-  padding: 0.125rem 0.375rem;
-  margin: -0.125rem -0.375rem;
-  transition: background 0.15s;
-}
-.status-online-trigger:hover {
-  background: rgba(255,255,255,0.08);
-}
-
-.online-overlay {
-  position: fixed;
-  z-index: 9999;
-  width: 13.75rem;
-  max-height: 21.875rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.4);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.online-overlay-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
-.online-overlay-title {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--text-muted);
-}
-
-.online-overlay-list {
-  overflow-y: auto;
-  padding: 0.375rem 0;
-  max-height: 18.75rem;
-}
-
-.online-overlay-group {
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
-  padding: 0.375rem 0.75rem 0.25rem;
-}
-.online-overlay-group.offline {
-  opacity: 0.6;
-}
-
-.online-overlay-user {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  font-size: 0.8125rem;
-}
-.online-overlay-user.offline {
-  opacity: 0.45;
-}
-.online-overlay-user:hover {
-  background: rgba(255,255,255,0.04);
-}
-
-.online-overlay-avatar,
-.online-overlay-avatar-img {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: #fff;
-}
-.online-overlay-avatar-img {
-  object-fit: cover;
-}
-
-.online-overlay-username {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.online-overlay-status-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.online-overlay-status-dot.online { background: #43b581; }
-.online-overlay-status-dot.offline { background: transparent; box-shadow: inset 0 0 0 2px #72767d; }
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    LAYOUT: the sidebar wrapper and the order of the panels
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
@@ -479,18 +368,6 @@ html.haven-background .main::before { animation-play-state: paused; }
     overflow: auto;
     display: block;
   }
-}
-
-#app[data-status-pos="top"] #status-bar {
-  order: -1;
-  border-top: none;
-  border-bottom: 1px solid var(--border);
-}
-
-#app[data-status-pos="bottom"] #status-bar {
-  order: 10;
-  border-top: 1px solid var(--border);
-  border-bottom: none;
 }
 
 #app-body .server-bar[data-panel-pos="right"] {
