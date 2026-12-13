@@ -159,3 +159,24 @@ test('los anuncios salen una vez cada uno, y con el interruptor en 0, ninguno', 
   await torneo.ciclo(ar('2026-12-19T23:20:00'));
   assert.equal(avisos().length, 5, 'nada repetido');
 });
+
+test('a las 21 del sabado, un aviso al celular de cada anotado, una sola vez; sin torneo, ninguno', async () => {
+  db.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('puente_torneo_anuncios', '1')").run();
+  const avisosMod = require('../avisos.js');
+  const antes = avisosMod.avisarUsuario;
+  const enviados = [];
+  avisosMod.avisarUsuario = (id, d) => { enviados.push([id, d]); };
+  try {
+    await torneo.ciclo(ar('2026-12-19T21:05:00'));   // Truco, sin anotados: no se juega
+    assert.deepEqual(enviados, []);
+    assert.deepEqual(torneo.anotar(3, ar('2026-12-21T10:00:00')), { ok: true });
+    assert.deepEqual(torneo.anotar(4, ar('2026-12-21T10:01:00')), { ok: true });
+    await torneo.ciclo(ar('2026-12-26T20:59:00'));
+    assert.deepEqual(enviados, [], 'antes de las 21, nada');
+    await torneo.ciclo(ar('2026-12-26T21:05:00'));
+    assert.deepEqual(enviados.map(([id]) => id), [3, 4]);
+    assert.deepEqual(enviados[0][1], { title: '🎱 ¡Empezó el torneo de Pool!', body: 'Tenés hasta las 23 para jugar tus partidas. Tocá para entrar.', url: '/app?juegos=pool', tag: 'puente-torneo-2026-12-26' });
+    await torneo.ciclo(ar('2026-12-26T21:20:00'));
+    assert.equal(enviados.length, 2, 'una sola vez');
+  } finally { avisosMod.avisarUsuario = antes; }
+});

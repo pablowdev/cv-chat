@@ -11,6 +11,8 @@
 // los que pidieron "Avisame" de ese juego (busco-partida.js), con el mismo tope por dia.
 // Los anuncios (el del torneo el lunes, el recordatorio del sabado a las 20 y los resultados) y los avisos de las
 // noches: el dueño aprobo los textos el 1/12/2026. Se apagan con server_settings puente_torneo_anuncios = '0'.
+// A las 21 del sabado, si el torneo se juega (2 o mas anotados), un aviso al celular de cada anotado, una sola vez (el
+// dueño, 12/12/2026, con su texto aprobado ese dia).
 //
 //  GET  /puente/api/torneo           (sesion) el torneo que se ve: { sabado, fecha, juego, nombre, icono, empieza, termina,
 //                                     fase: 'inscripcion'|'jugando'|'pagado'|'cancelado', precio, premios, pozo, anotados,
@@ -245,6 +247,19 @@ function avisarNoche(juego, J) {
   return n;
 }
 
+// A los anotados, cuando empieza el torneo: un aviso al celular de cada uno (avisos.js)
+function avisarAnotados(s, J, juego) {
+  let n = 0;
+  try {
+    const avisos = require('./avisos.js');
+    for (const a of anotados(s)) {
+      avisos.avisarUsuario(a.u, { title: `${J.icono} ¡Empezó el torneo de ${J.nombre}!`, body: 'Tenés hasta las 23 para jugar tus partidas. Tocá para entrar.', url: `/app?juegos=${juego}`, tag: 'puente-torneo-' + s });
+      n++;
+    }
+  } catch (err) { warn('torneo: empieza:', err.message); }
+  return n;
+}
+
 async function ciclo(ahora = Date.now()) {
   // el torneo de esta semana (y alguno anterior que haya quedado sin cerrar, por ejemplo con el servidor apagado)
   for (const r of db.prepare("SELECT sabado FROM puente_torneos WHERE estado = 'abierto' AND sabado < ?").all(sabadoDe(ahora))) cerrar(r.sabado, ahora);
@@ -255,6 +270,7 @@ async function ciclo(ahora = Date.now()) {
   const anot = anotados(s).length;
   if (!av.lunes && ahora >= aLas(sumarDias(s, -5), 12) && ahora < h.empieza - 2 * 3600e3) { if (publicar(textos.lunes(s, J))) marcar('puente_torneos', 'sabado', s, av, 'lunes'); }
   else if (!av.sabado && ahora >= aLas(s, 20) && ahora < h.empieza) { if (publicar(textos.sabado(s, J, anot, pozoDe(anot).neto))) marcar('puente_torneos', 'sabado', s, av, 'sabado'); }
+  else if (!av.empieza && anot >= 2 && ahora >= h.empieza && ahora < h.empieza + 30 * 60e3) { const n = avisarAnotados(s, J, f.juego); marcar('puente_torneos', 'sabado', s, av, 'empieza'); if (n) log(`torneo: ${n} aviso${n === 1 ? '' : 's'} de que empezo`); }
   const fin = db.prepare('SELECT estado, resultado FROM puente_torneos WHERE sabado = ?').get(s);
   if (!av.resultado && fin.estado !== 'abierto' && ahora < h.cierre + 3 * 3600e3) {
     const res = r || JSON.parse(fin.resultado || '{}');
