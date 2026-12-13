@@ -164,14 +164,6 @@
   font-weight: 700;
 }
 
-.server-icon-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
 /* The admin-set server icon is injected into #home-server as a bare <img>
    (no class); without sizing it renders at natural size and sprawls
    behind the neighboring server tiles. Constrain any direct img child. */
@@ -181,28 +173,6 @@
   object-fit: cover;
   border-radius: inherit;
   pointer-events: none;
-}
-
-.server-icon.add-server {
-  background: transparent;
-  border: 2px dashed var(--border-light);
-}
-
-.server-icon.add-server:hover {
-  border-color: var(--accent);
-  background: transparent;
-  border-radius: 0.75rem;
-}
-
-.server-icon.add-server .server-icon-text {
-  font-size: 1.375rem;
-  color: var(--accent);
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
 }
 
 .server-status-dot {
@@ -216,8 +186,6 @@
 }
 
 .server-status-dot.online  { background: var(--success); }
-.server-status-dot.offline { background: var(--text-muted); }
-.server-status-dot.unknown { background: var(--warning); }
 
 .server-separator {
   width: 1.5rem;
@@ -227,245 +195,6 @@
   margin: 0.25rem 0;
   flex-shrink: 0;
 }
-
-.server-remove {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: var(--danger);
-  color: var(--danger-text);
-  font-size: 0.75rem;
-  line-height: 1;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  border: 1px solid var(--bg-secondary);
-  padding: 0;
-}
-
-.server-icon.remote:hover .server-remove { display: flex; }
-
-/* Server bar drag-and-drop reordering */
-.server-icon.remote[draggable="true"] { cursor: grab; }
-.server-icon.remote[draggable="true"]:active { cursor: grabbing; }
-.server-icon.server-dragging { opacity: 0.4; }
-.server-drop-indicator {
-  height: 0.125rem;
-  background: var(--accent, #7c5cfc);
-  margin: 0.125rem 0.5rem;
-  border-radius: 0.125rem;
-  pointer-events: none;
-}
-
-/* Manage Servers gear button */
-.server-icon.manage-servers {
-  background: transparent;
-  border: 2px dashed var(--border-light);
-  margin-top: 0.125rem;
-}
-.server-icon.manage-servers:hover {
-  border-color: var(--accent);
-  background: transparent;
-  border-radius: 0.75rem;
-}
-.server-icon.manage-servers .server-icon-text {
-  font-size: 1.125rem;
-  color: var(--text-secondary);
-  transition: color 0.15s;
-}
-.server-icon.manage-servers:hover .server-icon-text {
-  color: var(--accent);
-}
-
-/* Manage Servers modal list */
-.manage-servers-modal-inner {
-  width: 30rem;
-  max-width: 90vw;
-  /* Make the inner modal a column flex container so the list can grow
-     to fill the available vertical space when the user resizes the
-     modal taller. Without this the list was capped at max-height:360px
-     and any extra height left a giant empty band below the buttons. */
-  display: flex;
-  flex-direction: column;
-}
-.manage-servers-list {
-  flex: 1 1 auto;
-  min-height: 7.5rem;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  margin: 0.75rem 0;
-}
-.manage-servers-list:empty::before {
-  content: 'No servers added yet. Click "+ Add Server" below.';
-  color: var(--text-muted);
-  text-align: center;
-  padding: 1.5rem 0;
-  font-size: 0.8125rem;
-}
-.manage-server-row {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.625rem;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  transition: background 0.15s;
-}
-.manage-server-row:hover {
-  background: var(--bg-hover);
-}
-.manage-server-icon {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--bg-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  overflow: hidden;
-}
-.manage-server-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-.manage-server-info {
-  flex: 1;
-  min-width: 0;
-}
-.manage-server-name {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.manage-server-url {
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-mono);
-}
-.manage-server-duplicate {
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  font-style: italic;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.manage-server-status {
-  font-size: 0.6875rem;
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.5625rem;
-  flex-shrink: 0;
-}
-.manage-server-status.online {
-  background: rgba(67, 181, 129, 0.15);
-  color: var(--success);
-}
-.manage-server-status.offline {
-  background: rgba(240, 71, 71, 0.12);
-  color: var(--text-muted);
-}
-.manage-server-status.unknown {
-  background: rgba(250, 166, 26, 0.12);
-  color: var(--warning);
-}
-.manage-server-actions {
-  display: flex;
-  gap: 0.25rem;
-  flex-shrink: 0;
-}
-.manage-server-actions button {
-  background: none;
-  border: none;
-  font-size: 0.875rem;
-  cursor: pointer;
-  padding: 0.25rem 0.375rem;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  transition: background 0.15s, color 0.15s;
-}
-.manage-server-actions button:hover {
-  background: var(--bg-active);
-  color: var(--text-primary);
-}
-.manage-server-actions button.danger-action:hover {
-  background: #3a1515;
-  color: var(--danger);
-}
-
-/* Sync Servers button in server bar */
-.server-icon.sync-servers {
-  background: transparent;
-  border: 2px dashed var(--border-light);
-  margin-top: 0.125rem;
-}
-.server-icon.sync-servers:hover {
-  border-color: var(--accent);
-  background: transparent;
-  border-radius: 0.75rem;
-}
-.server-icon.sync-servers .server-icon-text {
-  font-size: 1.25rem;
-  color: var(--text-secondary);
-  transition: color 0.15s;
-}
-.server-icon.sync-servers:hover .server-icon-text {
-  color: var(--accent);
-}
-.server-icon.sync-servers.spinning .server-icon-text {
-  animation: syncSpin 0.8s linear infinite;
-  color: var(--accent);
-}
-@keyframes syncSpin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-/* Drag handle in Manage Servers list */
-.manage-server-drag-handle {
-  cursor: grab;
-  color: var(--text-muted);
-  font-size: 1rem;
-  line-height: 1;
-  user-select: none;
-  flex-shrink: 0;
-  padding: 0 0.125rem;
-  letter-spacing: 1px;
-  opacity: 0.5;
-  transition: opacity 0.15s, color 0.15s;
-}
-.manage-server-drag-handle:hover {
-  opacity: 1;
-  color: var(--text-primary);
-}
-.manage-server-row.dragging {
-  opacity: 0.4;
-}
-.manage-server-row.drag-over-above {
-  box-shadow: 0 -2px 0 0 var(--accent);
-}
-.manage-server-row.drag-over-below {
-  box-shadow: 0 2px 0 0 var(--accent);
-}
-
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    MODAL
@@ -545,7 +274,6 @@
 
 /* When a modal uses .modal-flex directly (no .modal-flex-body wrapper),
    designated child lists should still fill the available vertical space. */
-.modal.modal-flex > .manage-servers-list,
 .modal.modal-flex > .organize-list,
 .modal.modal-flex > .audit-log-list,
 .modal.modal-flex > .modal-grow {

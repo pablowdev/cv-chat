@@ -81,128 +81,6 @@
 
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   MOBILE SIDEBAR SERVER BUBBLES
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-
-.mobile-servers-section {
-  display: none; /* shown only on mobile via media query */
-}
-
-.mobile-servers-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.mobile-servers-row {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0;
-  overflow: hidden;
-  transition: max-height 0.25s ease, opacity 0.2s ease;
-  max-height: 3.75rem;
-}
-
-.mobile-servers-row.collapsed {
-  max-height: 0;
-  opacity: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.mobile-servers-scroll {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  flex: 1;
-  min-width: 0;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding: 0.125rem 0;
-}
-
-.mobile-servers-scroll::-webkit-scrollbar { display: none; }
-
-.mobile-srv-bubble {
-  width: 2.375rem;
-  height: 2.375rem;
-  border-radius: 50%;
-  background: var(--bg-tertiary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  position: relative;
-  transition: border-radius 0.2s ease, background 0.2s ease;
-  border: none;
-  padding: 0;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.mobile-srv-bubble:hover {
-  border-radius: 0.75rem;
-  background: var(--accent);
-}
-
-.mobile-srv-bubble img {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-}
-
-.mobile-srv-bubble .msrv-status {
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
-  border: 2px solid var(--bg-secondary);
-}
-
-.mobile-srv-bubble .msrv-status.online { background: var(--success, #43b581); }
-.mobile-srv-bubble .msrv-status.offline { background: var(--danger, #f04747); }
-.mobile-srv-bubble .msrv-status.unknown { background: var(--text-muted, #666); }
-
-.mobile-srv-add-btn {
-  width: 2.375rem;
-  height: 2.375rem;
-  border-radius: 50%;
-  background: var(--bg-tertiary);
-  border: 2px dashed var(--border-light);
-  color: var(--accent);
-  font-size: 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.mobile-srv-add-btn:hover {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-}
-
-.mobile-servers-empty {
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  padding: 0.25rem 0;
-  white-space: nowrap;
-}
-
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    MOBILE MENU BUTTONS
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
@@ -234,53 +112,6 @@
   color: var(--text-primary);
   background: var(--bg-hover);
 }
-
-/* Mobile server dropdown: hidden on desktop, shown at ≤768px */
-.mobile-server-dropdown { display: none; position: relative; }
-.mobile-server-btn {
-  background: transparent; border: none; color: var(--accent, #7c5cfc);
-  font-size: 1.25rem; cursor: pointer; padding: 0.25rem 0.375rem; border-radius: 0.25rem;
-  line-height: 1; -webkit-tap-highlight-color: transparent;
-}
-.mobile-server-btn:hover { background: var(--bg-hover); }
-.mobile-server-menu {
-  display: none; position: absolute; top: 100%; left: 0; z-index: 200;
-  background: var(--bg-secondary, #1e1e2e); border: 1px solid var(--border, #444);
-  border-radius: 0.5rem; padding: 0.375rem; min-width: 12.5rem; max-height: 60vh; overflow-y: auto;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-}
-.mobile-server-menu.open { display: block; }
-.mobile-server-menu-header {
-  font-size: 0.6875rem; font-weight: 600; color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: 0.5px;
-  padding: 0.25rem 0.5rem 0.375rem; border-bottom: 1px solid var(--border, #444); margin-bottom: 0.25rem;
-}
-.mobile-server-item {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem;
-  border-radius: 0.375rem; cursor: pointer; color: var(--text-primary, #eee); font-size: 0.8125rem;
-  text-decoration: none; transition: background 0.15s;
-}
-.mobile-server-item:hover { background: var(--bg-hover, rgba(255,255,255,0.06)); }
-.mobile-server-item .msrv-dot {
-  width: 0.5rem; height: 0.5rem; border-radius: 50%; flex-shrink: 0;
-}
-.mobile-server-item .msrv-dot.online { background: var(--success, #43b581); }
-.mobile-server-item .msrv-dot.offline { background: var(--danger, #f04747); }
-.mobile-server-item .msrv-dot.unknown { background: var(--text-dim, #666); }
-.mobile-server-item .msrv-icon {
-  width: 1.5rem; height: 1.5rem; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-}
-.mobile-server-item .msrv-initial {
-  width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bg-tertiary, #2a2a3a);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.6875rem; font-weight: 600; color: var(--text-muted); flex-shrink: 0;
-}
-.mobile-server-add {
-  display: block; width: 100%; background: none; border: none; cursor: pointer;
-  color: var(--accent, #7c5cfc); font-size: 0.8125rem; padding: 0.5rem 0.625rem;
-  text-align: left; border-radius: 0.375rem; margin-top: 0.125rem;
-}
-.mobile-server-add:hover { background: rgba(124,92,252,0.1); }
 
 /* Mobile overlay (dim background when sidebar open) */
 .mobile-overlay {
@@ -383,12 +214,6 @@
   .mobile-menu-btn,
   .mobile-users-btn { display: flex !important; }
 
-  /* Show mobile server dropdown */
-  .mobile-server-dropdown { display: block; }
-
-  /* Show mobile server bubbles in sidebar */
-  .mobile-servers-section { display: block; }
-
   /* Show mobile close buttons */
   .mobile-panel-close { display: flex; }
 
@@ -425,9 +250,8 @@
     transform: translateX(0);
   }
 
-  /* The mobile-servers-section bubble row inside the sidebar already shows
-     all servers, so we hide the vertical .server-bar entirely on mobile to
-     avoid a duplicate server list when the sidebar overlay is open. (#5272) */
+  /* With the sidebar open on a phone the vertical .server-bar stays hidden
+     (CV Chat draws its own column). (#5272) */
   #app-body.mobile-sidebar-open .server-bar {
     display: none;
   }
@@ -512,9 +336,6 @@
 @media (max-width: 480px) {
   /* Sidebar full width on phones */
   .sidebar { width: 85vw; min-width: 85vw; }
-
-  /* Mobile server dropdown (visible on phones) */
-  .mobile-server-dropdown { display: block; }
 
   .right-sidebar { width: 85vw; min-width: 85vw; }
 
@@ -847,7 +668,6 @@ body.is-ios.ios-keyboard-open .message-input-area {
   .user-item,
   .status-option,
   .sidebar-bottom-btn,
-  .mobile-server-item,
   .dm-toggle,
   button,
   a {

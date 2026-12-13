@@ -22,39 +22,8 @@
   margin-bottom: 0;
 }
 
-/* ── Fix: Mobile servers section, compact circular icon instead of dropdown ── */
+/* ── Mobile: compact sidebar sections ── */
 @media (max-width: 768px) {
-  /* Tighten the mobile servers section */
-  .mobile-servers-section {
-    padding: 0.25rem 1rem 0.25rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .mobile-servers-section .section-label {
-    margin-bottom: 0.125rem;
-    font-size: 0.625rem;
-  }
-  .mobile-servers-row {
-    padding: 0.1875rem 0;
-    max-height: 2.75rem;
-  }
-  .mobile-srv-bubble {
-    width: 2rem;
-    height: 2rem;
-    font-size: 0.75rem;
-  }
-  .mobile-srv-add-btn {
-    width: 2rem;
-    height: 2rem;
-    font-size: 1rem;
-  }
-
-  /* Start servers section collapsed by default on mobile to save space */
-  .mobile-servers-section.start-collapsed .mobile-servers-row {
-    max-height: 0;
-    opacity: 0;
-    padding: 0;
-  }
-
   /* Sidebar sections: tighter padding on mobile */
   .sidebar-section { padding: 0.5rem 0.75rem; }
   .sidebar-section.channel-section { padding: 0.375rem 0.75rem 0; }
@@ -265,26 +234,6 @@
   min-width: 1rem;
   text-align: center;
 }
-
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   Server Notification Dot (Desktop multi-server unreads)
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-
-.server-icon .server-unread-dot {
-  position: absolute;
-  bottom: -2px;
-  right: -2px;
-  width: 0.875rem;
-  height: 0.875rem;
-  background: var(--danger, #ed4245);
-  border-radius: 50%;
-  border: 2px solid var(--bg-secondary, #2b2d31);
-  box-shadow: 0 0 0 1px rgba(237, 66, 69, 0.45), 0 0 8px rgba(237, 66, 69, 0.5);
-  pointer-events: none;
-  display: none;
-  z-index: 1;
-}
-.server-icon .server-unread-dot.active { display: block; }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    Move Messages (multi-select)

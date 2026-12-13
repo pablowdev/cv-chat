@@ -471,8 +471,6 @@ body { font-family: var(--font-main); -webkit-font-smoothing: antialiased; }
 }
 /* ── Celular: el menu lateral como el de la app de Discord ── */
 @media (max-width: 768px) {
-  /* "Servidores" (lista de otros servidores Haven): Discord no la tiene en el menu */
-  .mobile-servers-section { display: none !important; }
   [data-haven-region="navigation-sidebar"] { padding-bottom: 0 !important; }
   [data-haven-region="navigation-sidebar"] .sidebar-header {
     position: static;
@@ -1492,9 +1490,8 @@ html body #user-context-menu.puente-user-sheet {
 
 /* ── PC: columna izquierda, canales, mensajes directos y tarjeta del usuario
    como Discord de escritorio ── (aviso.js agrega el boton de mensajes directos)
-   Arriba de la columna el boton de mensajes directos y el servidor (sin los
-   botones de Haven para agregar, administrar y sincronizar servidores); el
-   boton cambia la lista de canales por la de conversaciones. Abajo a la
+   Arriba de la columna el boton de mensajes directos y el servidor; el boton
+   cambia la lista de canales por la de conversaciones. Abajo a la
    izquierda: avatar con el puntito de estado, nombre y engranaje. Los menus
    siguen siendo ventanitas flotantes, como en Discord de escritorio. */
 @media (min-width: 769px) {
@@ -1505,8 +1502,6 @@ html body #user-context-menu.puente-user-sheet {
   html body .server-bar .server-icon.home.puente-inactivo { border-radius: 50%; }
   html body .server-bar .server-icon.home.puente-inactivo:hover { border-radius: 0.75rem; }
   html body .server-bar .server-separator { width: 2rem; height: 2px; border-radius: 1px; background: var(--cv-fondo-2e2d32); margin: 0; }
-  html body #add-server-btn, html body #manage-servers-btn, html body #sync-servers-btn { display: none !important; }
-  html body #server-list:empty, html body .server-separator:has(+ #server-list:empty) { display: none; }
   .puente-pc-dm { color: var(--cv-texto-dbdee1); }
   .puente-pc-dm svg { width: 1.375rem; height: 1.375rem; }
   html body .server-bar .puente-pc-dm:hover, html body .server-bar .puente-pc-dm.active { background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); border-radius: 0.75rem; }
@@ -3217,7 +3212,6 @@ html body .channel-item.puente-cerrado .channel-hash::after {
 @media (max-width: 768px) {
   html body .sidebar { width: min(85vw, 25rem) !important; min-width: min(85vw, 25rem) !important; }
   html body .right-sidebar { width: min(85vw, 25rem); min-width: min(85vw, 25rem); }
-  html body .mobile-server-dropdown { display: none !important; }
   html body #message-input-area { flex-wrap: nowrap !important; }
   html body #message-input { width: auto !important; flex: 1 1 0 !important; min-width: 0 !important; }
   html body #message-input-area .input-actions-box:not(.open) { flex: 0 0 auto; }
