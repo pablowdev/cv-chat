@@ -15,7 +15,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
-const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
 const t = (key, vars = {}) => String(key.split('.').reduce((o, k) => (o ? o[k] : undefined), en) || key)
   .replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
 

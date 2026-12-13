@@ -13,7 +13,7 @@ const { makeDocument } = require('./fakeDom');
 
 const ROOT = path.join(__dirname, '..');
 const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
-const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
 const tr = (key) => key.split('.').reduce((o, k) => (o == null ? o : o[k]), en) ?? key;
 
 let createMicPreview;

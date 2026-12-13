@@ -70,7 +70,7 @@ test('fullscreen is not offered where the page cannot do it', () => {
 });
 
 test('every label the controls use exists in English', () => {
-  const m = JSON.parse(read('public/locales/en.json')).app.messages;
+  const m = JSON.parse(read('public/locales/es.json')).app.messages;
   for (const key of ['embed_size', 'embed_size_note', 'embed_theater', 'embed_theater_on', 'embed_fullscreen', 'embed_mute', 'embed_unmute', 'embed_volume', 'expand', 'collapse']) {
     assert.ok(m[key], key);
   }

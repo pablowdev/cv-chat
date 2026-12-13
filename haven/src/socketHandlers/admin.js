@@ -317,7 +317,7 @@ module.exports = function register(socket, ctx) {
       } catch { return; }
     }
     if (key === 'default_locale') {
-      const validLocales = ['', 'en', 'fr', 'de', 'es', 'pl', 'ru', 'uk', 'zh', 'pt', 'fa', 'ja', 'ko'];
+      const validLocales = ['', 'es'];
       if (!validLocales.includes(value)) return;
     }
     if (key === 'custom_tos') { if (value.length > 50000) return; }

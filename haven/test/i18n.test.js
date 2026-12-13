@@ -105,7 +105,9 @@ function jsonResponse(value) {
   return { ok: true, status: 200, json: async () => value };
 }
 
-async function createI18n({ storedLocale, languages = ['en-US'], defaultLocale = '', fetchOverride } = {}) {
+// `supported` swaps the shipped languages for a made-up list, so the logic for several
+// languages stays tested while CV Chat ships Spanish only.
+async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported } = {}) {
   const storage = new Map();
   if (storedLocale !== undefined) storage.set('haven_locale', storedLocale);
   const requests = [];
@@ -132,7 +134,7 @@ async function createI18n({ storedLocale, languages = ['en-US'], defaultLocale =
       if (response !== undefined) return response;
     }
     if (url === '/api/public-config') return jsonResponse({ default_locale: defaultLocale });
-    const locale = String(url).match(/\/locales\/([a-z]+)\.json$/)?.[1] || 'en';
+    const locale = String(url).match(/\/locales\/([a-z]+)\.json$/)?.[1] || 'es';
     return jsonResponse({ marker: locale });
   };
   const window = {
@@ -155,7 +157,12 @@ async function createI18n({ storedLocale, languages = ['en-US'], defaultLocale =
     setTimeout,
     clearTimeout
   });
-  vm.runInContext(I18N_SOURCE, context, { filename: 'i18n.js' });
+  let source = I18N_SOURCE;
+  if (supported) {
+    source = I18N_SOURCE.replace(/const SUPPORTED = \[[^\]]*\];/, `const SUPPORTED = ${JSON.stringify(supported)};`);
+    assert.notEqual(source, I18N_SOURCE, 'the SUPPORTED list was swapped');
+  }
+  vm.runInContext(source, context, { filename: 'i18n.js' });
   await window.i18n.init();
   return {
     i18n: window.i18n,
@@ -168,38 +175,63 @@ async function createI18n({ storedLocale, languages = ['en-US'], defaultLocale =
 }
 
 test('automatic language follows the first supported browser language without freezing it', async () => {
-  const env = await createI18n({ languages: ['xx-ZZ', 'pt-BR'] });
-  assert.equal(env.i18n.locale, 'pt');
+  // A made-up second language, so the browser-language logic stays tested.
+  const env = await createI18n({ supported: ['es', 'en'], languages: ['xx-ZZ', 'en-US'] });
+  assert.equal(env.i18n.locale, 'en');
   assert.equal(env.i18n.preference, 'auto');
-  assert.equal(env.document.documentElement.lang, 'pt');
+  assert.equal(env.document.documentElement.lang, 'en');
   assert.equal(env.storage.has('haven_locale'), false);
   assert.ok(env.listeners.has('languagechange'));
   env.listeners.get('languagechange')();
   assert.equal(env.reloads, 1);
 });
 
+test('with only Spanish shipped, any browser language gets Spanish and only es.json is asked for', async () => {
+  const env = await createI18n({ languages: ['en-US', 'pt-BR'] });
+  assert.equal(env.i18n.locale, 'es');
+  assert.equal(env.i18n.preference, 'auto');
+  assert.equal(env.document.documentElement.lang, 'es');
+  assert.deepEqual(env.requests.filter(u => String(u).startsWith('/locales/')), ['/locales/es.json']);
+});
+
 test('automatic language honors the server default before browser languages', async () => {
-  const env = await createI18n({ storedLocale: 'auto', languages: ['pt-BR'], defaultLocale: 'fr' });
-  assert.equal(env.i18n.locale, 'fr');
+  const env = await createI18n({ supported: ['es', 'en'], storedLocale: 'auto', languages: ['en-US'], defaultLocale: 'es' });
+  assert.equal(env.i18n.locale, 'es');
   assert.equal(env.i18n.preference, 'auto');
   assert.equal(env.storage.get('haven_locale'), 'auto');
 });
 
+test('a server default that is no longer shipped falls back to Spanish', async () => {
+  const env = await createI18n({ defaultLocale: 'en', languages: ['en-US'] });
+  assert.equal(env.i18n.locale, 'es');
+  assert.equal(env.storage.get('cv_locale_servidor'), '');
+});
+
 test('an explicit language remains authoritative over server and browser defaults', async () => {
-  const env = await createI18n({ storedLocale: 'de', languages: ['pt-BR'], defaultLocale: 'fr' });
-  assert.equal(env.i18n.locale, 'de');
-  assert.equal(env.i18n.preference, 'de');
+  const env = await createI18n({ supported: ['es', 'en'], storedLocale: 'en', languages: ['es-AR'], defaultLocale: 'es' });
+  assert.equal(env.i18n.locale, 'en');
+  assert.equal(env.i18n.preference, 'en');
   assert.equal(env.requests.includes('/api/public-config'), false);
   env.listeners.get('languagechange')();
   assert.equal(env.reloads, 0);
 });
 
+test('a stored language that is no longer shipped counts as automatic and gets Spanish', async () => {
+  for (const stored of ['en', 'pt']) {
+    const env = await createI18n({ storedLocale: stored, languages: ['en-US'] });
+    assert.equal(env.i18n.locale, 'es', stored);
+    assert.equal(env.i18n.preference, 'auto', stored);
+    assert.equal(env.i18n.t('marker'), 'es', stored);
+    assert.deepEqual(env.requests.filter(u => String(u).startsWith('/locales/')), ['/locales/es.json'], stored);
+  }
+});
+
 test('changing language persists once and reloads without waiting for another fetch', async () => {
-  const env = await createI18n({ storedLocale: 'en' });
+  const env = await createI18n({ supported: ['es', 'en'], storedLocale: 'es' });
   const requestCount = env.requests.length;
-  await env.i18n.setLocale('pt');
-  assert.equal(env.storage.get('haven_locale'), 'pt');
-  assert.equal(env.i18n.preference, 'pt');
+  await env.i18n.setLocale('en');
+  assert.equal(env.storage.get('haven_locale'), 'en');
+  assert.equal(env.i18n.preference, 'en');
   assert.equal(env.reloads, 1);
   assert.equal(env.requests.length, requestCount);
 
@@ -208,44 +240,52 @@ test('changing language persists once and reloads without waiting for another fe
   assert.equal(env.reloads, 2);
 });
 
+test('choosing a language that is not shipped stores Spanish', async () => {
+  const env = await createI18n({ storedLocale: 'es' });
+  await env.i18n.setLocale('pt');
+  assert.equal(env.storage.get('haven_locale'), 'es');
+  assert.equal(env.i18n.preference, 'es');
+});
+
 test('a slower stale locale response cannot overwrite the latest load', async () => {
-  let resolveFrench;
-  const frenchResponse = new Promise(resolve => { resolveFrench = resolve; });
+  let resolveEnglish;
+  const englishResponse = new Promise(resolve => { resolveEnglish = resolve; });
   const env = await createI18n({
-    storedLocale: 'en',
-    fetchOverride: url => url === '/locales/fr.json' ? frenchResponse : undefined
+    supported: ['es', 'en'],
+    storedLocale: 'es',
+    fetchOverride: url => url === '/locales/en.json' ? englishResponse : undefined
   });
 
-  const staleLoad = env.i18n.load('fr');
-  const latestLoad = env.i18n.load('pt');
+  const staleLoad = env.i18n.load('en');
+  const latestLoad = env.i18n.load('es');
   await latestLoad;
-  resolveFrench(jsonResponse({ marker: 'fr' }));
+  resolveEnglish(jsonResponse({ marker: 'en' }));
   await staleLoad;
-  assert.equal(env.i18n.locale, 'pt');
-  assert.equal(env.i18n.t('marker'), 'pt');
+  assert.equal(env.i18n.locale, 'es');
+  assert.equal(env.i18n.t('marker'), 'es');
 });
 
 test('a locale fetch that fails once is tried again instead of leaving raw keys', async () => {
   let failures = 0;
   const env = await createI18n({
-    storedLocale: 'en',
+    storedLocale: 'es',
     fetchOverride: url => {
-      if (url === '/locales/en.json' && failures < 1) { failures++; throw new Error('server restarting'); }
+      if (url === '/locales/es.json' && failures < 1) { failures++; throw new Error('server restarting'); }
       return undefined;
     }
   });
   assert.equal(failures, 1);
-  assert.equal(env.i18n.t('marker'), 'en');
+  assert.equal(env.i18n.t('marker'), 'es');
 });
 
-test('language controls use bundled Brazilian artwork instead of OS flag emoji', () => {
+test('language controls use bundled flag artwork instead of OS flag emoji', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   const appHtml = fs.readFileSync(path.join(ROOT, 'public/app.html'), 'utf8');
   const authSelect = indexHtml.match(/<select id="auth-lang-select"[\s\S]*?<\/select>/)?.[0] || '';
   const appSelect = appHtml.match(/<select id="language-select"[\s\S]*?<\/select>/)?.[0] || '';
 
-  assert.match(I18N_SOURCE, /pt:\s*'br'/);
-  assert.equal(fs.existsSync(path.join(ROOT, 'public/emoji/flags/br.svg')), true);
+  assert.match(I18N_SOURCE, /es:\s*'ar'/);
+  assert.equal(fs.existsSync(path.join(ROOT, 'public/emoji/flags/ar.svg')), true);
   assert.match(authSelect, /value="auto"/);
   assert.match(appSelect, /value="auto"/);
   assert.doesNotMatch(authSelect + appSelect, /[\u{1F1E6}-\u{1F1FF}]/u);
@@ -258,19 +298,34 @@ test('password visibility controls remain translatable after early initializatio
   assert.match(source, /btn\.dataset\.i18nAriaLabel = ariaKey/);
 });
 
-test('the Portuguese catalog stays a subset of English with matching placeholders', () => {
+test('every shipped catalog has exactly the base catalog\'s keys and placeholders', () => {
   const localeDir = path.join(ROOT, 'public/locales');
-  const english = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, 'en.json'), 'utf8')));
-  const portuguese = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, 'pt.json'), 'utf8')));
-
-  // English is the base catalog and every other locale is allowed to lag
-  // behind it: a key that only exists in English falls back at runtime. What
-  // must not happen is a Portuguese key English no longer has (stale), or a
-  // shared key whose placeholders drifted (broken substitution).
-  for (const [key, value] of portuguese) {
-    assert.equal(english.has(key), true, `pt.json has a key English does not: ${key}`);
-    assert.deepEqual(placeholders(value), placeholders(english.get(key)), `placeholder mismatch for ${key}`);
+  const base = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, 'es.json'), 'utf8')));
+  // Spanish is the base. Another language is only shipped complete: the same
+  // keys, the same placeholders, nothing stale.
+  for (const file of fs.readdirSync(localeDir).filter(name => name.endsWith('.json') && name !== 'es.json')) {
+    const catalog = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, file), 'utf8')));
+    for (const [key, value] of catalog) {
+      assert.equal(base.has(key), true, `${file} has a key es.json does not: ${key}`);
+      assert.deepEqual(placeholders(value), placeholders(base.get(key)), `${file}: placeholder mismatch for ${key}`);
+    }
+    for (const key of base.keys()) assert.equal(catalog.has(key), true, `${file} is missing ${key}`);
   }
+});
+
+test('the shipped languages, the locale files and every language list agree', () => {
+  const list = (source, pattern) => JSON.parse(source.match(pattern)[1].replace(/'/g, '"'));
+  const supported = list(I18N_SOURCE, /const SUPPORTED = (\[[^\]]*\]);/);
+  const files = fs.readdirSync(path.join(ROOT, 'public/locales')).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)).sort();
+  assert.deepEqual([...supported].sort(), files);
+  const options = (html, id) => [...((html.match(new RegExp(`<select id="${id}"[\\s\\S]*?<\\/select>`)) || [''])[0]).matchAll(/<option value="([^"]*)"/g)].map(m => m[1]);
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  const appHtml = fs.readFileSync(path.join(ROOT, 'public/app.html'), 'utf8');
+  assert.deepEqual(options(indexHtml, 'auth-lang-select'), ['auto', ...supported]);
+  assert.deepEqual(options(appHtml, 'language-select'), ['auto', ...supported]);
+  assert.deepEqual(options(appHtml, 'default-locale-select'), ['', ...supported]);
+  const admin = fs.readFileSync(path.join(ROOT, 'src/socketHandlers/admin.js'), 'utf8');
+  assert.deepEqual(list(admin, /const validLocales = (\[[^\]]*\]);/), ['', ...supported]);
 });
 
 test('maintained locale catalogs do not contain duplicate object keys', () => {
@@ -278,15 +333,15 @@ test('maintained locale catalogs do not contain duplicate object keys', () => {
   assert.deepEqual(duplicateJsonKeys('{"a":1,"nested":{"a":2}}'), []);
 
   const localeDir = path.join(ROOT, 'public/locales');
-  for (const locale of ['en', 'pt']) {
-    const source = fs.readFileSync(path.join(localeDir, `${locale}.json`), 'utf8');
-    assert.deepEqual(duplicateJsonKeys(source), [], `${locale}.json contains duplicate object keys`);
+  for (const file of fs.readdirSync(localeDir).filter(name => name.endsWith('.json'))) {
+    const source = fs.readFileSync(path.join(localeDir, file), 'utf8');
+    assert.deepEqual(duplicateJsonKeys(source), [], `${file} contains duplicate object keys`);
   }
 });
 
 test('extension update controls are translated in every bundled locale', () => {
   const localeDir = path.join(ROOT, 'public/locales');
-  const english = JSON.parse(fs.readFileSync(path.join(localeDir, 'en.json'), 'utf8'));
+  const english = JSON.parse(fs.readFileSync(path.join(localeDir, 'es.json'), 'utf8'));
   const expectedKeys = Object.keys(english.settings.extension_updates).sort();
 
   for (const file of fs.readdirSync(localeDir).filter(name => name.endsWith('.json'))) {
@@ -307,10 +362,10 @@ test('extension update controls are translated in every bundled locale', () => {
   }
 });
 
-test('literal translation references exist in the English catalog', () => {
+test('literal translation references exist in the base catalog', () => {
   const publicDir = path.join(ROOT, 'public');
   const localeDir = path.join(publicDir, 'locales');
-  const english = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, 'en.json'), 'utf8')));
+  const english = flattenLocale(JSON.parse(fs.readFileSync(path.join(localeDir, 'es.json'), 'utf8')));
   const references = new Map();
 
   for (const file of filesUnder(publicDir).filter(name => /\.(?:html|js)$/.test(name))) {
@@ -325,7 +380,7 @@ test('literal translation references exist in the English catalog', () => {
   }
 
   for (const [key, file] of references) {
-    assert.equal(english.has(key), true, `missing English key ${key}, referenced by ${file}`);
+    assert.equal(english.has(key), true, `missing key in es.json: ${key}, referenced by ${file}`);
   }
 });
 
@@ -336,13 +391,11 @@ test('HTML translations preserve required code and emphasis markup', () => {
     ['settings.admin.backup_restore_warning', { code: 1, strong: 1 }]
   ];
 
-  for (const locale of ['en', 'pt']) {
+  for (const locale of ['es']) {
     const catalog = flattenLocale(JSON.parse(fs.readFileSync(path.join(ROOT, `public/locales/${locale}.json`), 'utf8')));
     for (const [key, expectedTags] of keys) {
       assert.match(appHtml, new RegExp(`data-i18n-html="${key.replaceAll('.', '\\.')}"`));
       const value = catalog.get(key);
-      // A locale that has not translated this key yet falls back to English.
-      if (locale !== 'en' && value === undefined) continue;
       for (const [tag, count] of Object.entries(expectedTags)) {
         assert.equal((value.match(new RegExp(`<${tag}>`, 'g')) || []).length, count, `${locale}.${key} has the wrong number of <${tag}> tags`);
         assert.equal((value.match(new RegExp(`</${tag}>`, 'g')) || []).length, count, `${locale}.${key} has the wrong number of </${tag}> tags`);

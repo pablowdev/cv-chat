@@ -10,8 +10,8 @@
 
 const I18n = (() => {
   let _translations = {};
-  let _fallback = null;   // English base map for per-key fallback (#5451)
-  let _locale = 'en';
+  let _fallback = null;   // base-language (DEFAULT) map for per-key fallback (#5451)
+  let _locale = 'es';
   let _preference = 'auto';
   let _ready = null;  // shared init promise, ensures init() is only run once
   let _loadVersion = 0;
@@ -32,9 +32,11 @@ const I18n = (() => {
     return h;
   })();
 
-  // Locales available: add entries here as you create new locale files
-  const SUPPORTED = ['en', 'fr', 'de', 'es', 'pl', 'ru', 'uk', 'zh', 'pt', 'fa', 'ja', 'ko'];
-  const DEFAULT   = 'en';
+  // Locales shipped: only complete catalogs. Spanish is the base; a new language is a
+  // complete public/locales/<code>.json plus its code here (test/i18n.test.js checks
+  // the files, the language selects and the server's list agree).
+  const SUPPORTED = ['es'];
+  const DEFAULT   = 'es';
   // CV Chat: el español con la bandera argentina (ar.svg; hasta el 4/12/2026 la cambiaba cv-pc-mensajes.js mirando toda la pagina)
   const FLAGS = { en: 'gb', fr: 'fr', de: 'de', es: 'ar', pl: 'pl', ru: 'ru', uk: 'ua', zh: 'cn', pt: 'br', ja: 'jp', ko: 'kr' };
 
@@ -54,7 +56,7 @@ const I18n = (() => {
   //   1. localStorage `haven_locale` (the user's explicit choice)
   //   2. server-configured `default_locale` from /api/public-config (#5386)
   //   3. browser language
-  //   4. DEFAULT ('en')
+  //   4. DEFAULT ('es')
   async function _detect() {
     let stored = null;
     try { stored = localStorage.getItem('haven_locale'); } catch { /* storage blocked (private mode): keep the default */ }
@@ -109,7 +111,7 @@ const I18n = (() => {
     throw lastErr;
   }
 
-  // English could not be loaded at all: keep trying in the background, and
+  // The base language could not be loaded at all: keep trying in the background, and
   // once it arrives redo the page text and every timestamp already drawn.
   // (load() calls this again on each failure, up to 8 tries in all.)
   let _lateRetryTimer = null;
@@ -132,9 +134,9 @@ const I18n = (() => {
   async function load(locale) {
     if (!SUPPORTED.includes(locale)) locale = DEFAULT;
     const version = ++_loadVersion;
-    // CV Chat: the English base is asked for together with the locale, not after it (10/12/2026: one round trip less)
+    // CV Chat: the base language is asked for together with the locale, not after it (10/12/2026: one round trip less)
     const baseRequest = (locale !== DEFAULT && !_fallback)
-      ? _fetchLocale(DEFAULT).catch((err) => { console.warn('[i18n] English fallback unavailable, missing keys show as keys:', err.message); return null; })
+      ? _fetchLocale(DEFAULT).catch((err) => { console.warn('[i18n] Base language unavailable, missing keys show as keys:', err.message); return null; })
       : null;
     try {
       const translations = await _fetchLocale(locale);
@@ -145,8 +147,8 @@ const I18n = (() => {
       _translations = translations;
       _locale = locale;
       document.documentElement.lang = locale;
-      // Keep an English base so a key missing from a non-English locale falls
-      // back to readable English instead of a raw dotted key (#5451).
+      // Keep the base language so a key missing from another locale falls back
+      // to readable text instead of a raw dotted key (#5451).
       if (locale === DEFAULT) {
         _fallback = translations;
       } else if (fallback) {
@@ -177,9 +179,9 @@ const I18n = (() => {
 
   function t(key, params = {}) {
     let val = _lookup(_translations, key);
-    // Fall back to English for keys the active locale is missing, so the UI
+    // Fall back to the base language for keys the active locale is missing, so the UI
     // shows real text instead of a raw dotted key like "modals.foo.title"
-    // (#5451). The raw key is only returned when English lacks it too, a
+    // (#5451). The raw key is only returned when the base language lacks it too, a
     // genuine gap worth surfacing.
     if ((val === null || val === undefined) && _fallback && _fallback !== _translations) {
       val = _lookup(_fallback, key);

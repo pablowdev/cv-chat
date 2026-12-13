@@ -27,5 +27,5 @@ test('the admin form, the save path and the client clamp agree with the server c
   assert.match(read('src/socketHandlers/admin.js'), new RegExp(`key === 'max_tags_per_attachment'\\) \\{ const n = parseInt\\(value\\); if \\(isNaN\\(n\\) \\|\\| n < 1 \\|\\| n > ${MAX_TAGS_CEIL}\\) return; \\}`));
   assert.match(read('public/js/modules/app-admin.js'), new RegExp(`Math\\.min\\(${MAX_TAGS_CEIL}, parseInt\\(document\\.getElementById\\('max-tags-per-attachment'\\)`));
   assert.match(read('public/js/modules/app-attachments.js'), new RegExp(`Math\\.max\\(1, Math\\.min\\(${MAX_TAGS_CEIL}, n\\)\\) : 3`));
-  assert.match(JSON.parse(read('public/locales/en.json')).settings.admin.max_tags_per_attachment_hint, new RegExp(`1 to ${MAX_TAGS_CEIL}`));
+  assert.match(JSON.parse(read('public/locales/es.json')).settings.admin.max_tags_per_attachment_hint, new RegExp(`de 1 a ${MAX_TAGS_CEIL}`));
 });

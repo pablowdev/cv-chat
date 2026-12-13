@@ -84,6 +84,6 @@ test('a refused camera is not retried on another one', async () => {
 test('the camera button says when the default camera was used instead', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'public/js/modules/app-screen-webcam.js'), 'utf8');
   assert.match(src, /if \(this\.voice\.webcamFellBack\) this\._showToast\(t\('voice\.camera_fallback'\), 'info'\);/);
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
   assert.ok(en.voice.camera_fallback);
 });

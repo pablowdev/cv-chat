@@ -66,6 +66,6 @@ test('the settings list, the overflow menu and the + button are wired up', () =>
   const css = fs.readFileSync(path.join(ROOT, 'public/css/style-status-effects.css'), 'utf8');
   assert.match(css, /\[data-composer-folded\] \.btn-composer-plus/);
   assert.match(css, /\.composer-overflow\.open/);
-  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
   for (const k of ['buttons', 'buttons_hint', 'in_bar']) assert.ok(en.settings.layout.composer[k], k);
 });

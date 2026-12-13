@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const forum = read('public/js/modules/app-forum.js');
 const tools = read('public/js/modules/app-message-tools.js');
 const html = read('public/app.html');
-const en = JSON.parse(read('public/locales/en.json'));
+const en = JSON.parse(read('public/locales/es.json'));
 const PORT = 3414;
 const BASE = `http://localhost:${PORT}`;
 const DATA = path.join(os.tmpdir(), `haven-forum-mass-select-${Date.now()}`);
@@ -123,7 +123,7 @@ test('Select all sits in the selection toolbar, shows for forums only, and stops
   assert.match(tools, /document\.getElementById\('move-msg-all-btn'\)\?\.addEventListener\('click', \(\) => this\._forumSelectAll\(\)\)/);
   assert.match(tools, /this\._forumSyncSelectAll\?\.\(\)/);
   assert.match(forum, /this\._moveSelectedIds\.size >= 200\) return this\._showToast/);
-  for (const k of ['select', 'select_title', 'select_all', 'select_none', 'move_topics_desc', 'move_topics_done']) assert.ok(en.forum[k], `forum.${k} is in en.json`);
+  for (const k of ['select', 'select_title', 'select_all', 'select_none', 'move_topics_desc', 'move_topics_done']) assert.ok(en.forum[k], `forum.${k} is in es.json`);
 });
 
 test('the selection toolbar wraps inside a phone screen and selected cards show a check', () => {

@@ -72,5 +72,5 @@ test('the message toolbar hides reply, quote and thread while posting is blocked
   const menu = read('public/js/modules/app-message-tools.js');
   assert.match(menu, /if \(!postBlocked\) items\.push\(`<button class="channel-ctx-item" data-action="reply">/);
   assert.match(menu, /if \(!isDm && !postBlocked\) items\.push\(`<button class="channel-ctx-item" data-action="thread">/);
-  assert.ok(JSON.parse(read('public/locales/en.json')).thread_runtime.read_only_no_replies);
+  assert.ok(JSON.parse(read('public/locales/es.json')).thread_runtime.read_only_no_replies);
 });

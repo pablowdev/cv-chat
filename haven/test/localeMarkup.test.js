@@ -1,8 +1,7 @@
 'use strict';
 
 // Translated text is put into the page as markup, so the locale checker
-// refuses markup the English text does not have, and no workflow merges a
-// translation by itself.
+// refuses markup the base (Spanish) text does not have.
 
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -28,11 +27,11 @@ test('plain text and translated command hints pass', () => {
   assert.equal(check({ auth: { page_title: 'Haven | Anmelden' }, commands: { gif_usage: 'Nutzung: /gif <Suchbegriff>' } }).ok, true);
 });
 
-test('markup the English text does not have is refused', () => {
+test('markup the base text does not have is refused', () => {
   for (const bad of ['<img src=x onerror=alert(1)>', '<style>a{}</style>', '<b>x</b>', '<a href="https://evil.example">x</a>', '<script>', '<svg/onload=x>']) {
     const res = check({ auth: { page_title: bad } });
     assert.equal(res.ok, false, bad);
-    assert.match(res.out, /markup the English text does not/);
+    assert.match(res.out, /markup the base text does not/);
   }
   assert.equal(check({ commands: { gif_usage: '/gif <img src=x>' } }).ok, false, 'a hint cannot be a real element');
   assert.equal(check({ commands: { gif_usage: '/gif <input>' } }).ok, false);
@@ -40,5 +39,7 @@ test('markup the English text does not have is refused', () => {
 
 test('the bundled translations pass the markup check', () => {
   const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts/validate-locales.js')], { encoding: 'utf8', cwd: ROOT });
-  assert.doesNotMatch(run.stdout + run.stderr, /markup the English text does not|script or data address/);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /es\.json/, 'the base catalog itself is checked');
+  assert.doesNotMatch(run.stdout + run.stderr, /markup the base text does not|script or data address/);
 });

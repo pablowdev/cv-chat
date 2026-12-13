@@ -255,13 +255,13 @@ test('the settings nav rows are keyboard reachable and say which picker button i
   assert.match(read('public/js/modules/app-appearance.js'), /btn\.setAttribute\('aria-pressed', on \? 'true' : 'false'\);/);
 });
 
-test('every Accessibility string the page asks for exists in en.json', () => {
-  const en = JSON.parse(read('public/locales/en.json'));
+test('every Accessibility string the page asks for exists in es.json', () => {
+  const en = JSON.parse(read('public/locales/es.json'));
   const html = read('public/app.html');
   const keys = [...html.matchAll(/data-i18n(?:-title|-aria-label)?="(settings\.accessibility\.[^"]+|settings\.nav\.accessibility)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   for (const key of keys) {
     const value = key.split('.').reduce((o, k) => (o ? o[k] : undefined), en);
-    assert.equal(typeof value, 'string', `${key} is in en.json`);
+    assert.equal(typeof value, 'string', `${key} is in es.json`);
   }
 });

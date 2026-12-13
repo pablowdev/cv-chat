@@ -17,7 +17,7 @@ const { makeDocument, parseHtml, toTree } = require('./fakeDom');
 
 const ROOT = path.join(__dirname, '..');
 const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
-const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
 const tr = (key, params = {}) => {
   const value = key.split('.').reduce((o, k) => (o == null ? o : o[k]), en);
   if (value == null) return key;
@@ -177,7 +177,7 @@ test('optional controls are built only where asked for, so the sidebar keeps its
   assert.equal(slider.value, '40');
 });
 
-test('every label key used by the panel exists in en.json', () => {
+test('every label key used by the panel exists in es.json', () => {
   const { host } = setup();
   for (const node of host.querySelectorAll('[data-i18n]')) {
     assert.notEqual(tr(node.attributes['data-i18n']), node.attributes['data-i18n'], node.attributes['data-i18n']);

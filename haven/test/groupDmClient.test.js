@@ -16,7 +16,7 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const FILES = ['app-socket.js', 'app-socket-channels.js', 'app-socket-events.js'];
-const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
 const lookup = (key) => key.split('.').reduce((o, k) => (o ? o[k] : undefined), en);
 const t = (key, vars = {}) => String(lookup(key) || key).replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
 
@@ -80,10 +80,10 @@ test('a group still in the list stays', () => {
 test('a kick from a group says you were removed from the group, not kicked', () => {
   const { app, handlers, toasts } = makeApp({ channels: [lounge, group], currentChannel: group.code });
   handlers.kicked({ channelCode: group.code, group: true, reason: '' });
-  assert.equal(toasts[0].message, 'You were removed from Crew');
+  assert.equal(toasts[0].message, 'Te quitaron de Crew');
   assert.equal(app.currentChannel, null);
   handlers.kicked({ channelCode: group.code, group: true, reason: 'spam' });
-  assert.equal(toasts[1].message, 'You were removed from Crew: spam');
+  assert.equal(toasts[1].message, 'Te quitaron de Crew: spam');
 });
 
 test('a kick from a channel names the channel instead of sounding like the server', () => {
@@ -91,7 +91,7 @@ test('a kick from a channel names the channel instead of sounding like the serve
   handlers.kicked({ channelCode: lounge.code, reason: '' });
   handlers.kicked({ channelCode: lounge.code, reason: 'spam' });
   handlers.kicked({ channelCode: 'ffffffff', reason: '' });
-  assert.deepEqual(toasts.map((x) => x.message), ['You were kicked from #lounge', 'You were kicked from #lounge: spam', 'You were kicked']);
+  assert.deepEqual(toasts.map((x) => x.message), ['Fuiste expulsado de #lounge', 'Fuiste expulsado de #lounge: spam', 'Fuiste expulsado']);
 });
 
 test('a group that goes away closes in the pop-out DM window too', () => {

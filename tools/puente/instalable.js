@@ -149,12 +149,12 @@ function pageHead(db, html) {
     html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="/puente/icono-192.png?v=2">' +
       '<link rel="apple-touch-icon" href="/puente/icono-maskable-512.png">');
   }
-  // La huella de los textos en español y en inglés (la de lo que se manda de verdad: con el nombre de la app y el vos),
+  // La huella de los textos de cada idioma que se manda (la de lo que se manda de verdad: con el nombre de la app y el vos),
   // para que i18n.js los pida con ?h=<huella> y el navegador los guarde sin volver a preguntar (abajo, handle). Hasta el
   // 10/12/2026 cada apertura de la app preguntaba por los dos, uno despues del otro, antes de poder conectarse
   try {
     const partes = [];
-    for (const l of ['es', 'en']) {
+    for (const l of fs.readdirSync('/app/public/locales').filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)).sort()) {
       const f = path.join('/app/public/locales', l + '.json');
       if (!fs.existsSync(f)) continue;
       locale(f);

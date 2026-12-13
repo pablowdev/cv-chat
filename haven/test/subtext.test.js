@@ -53,5 +53,5 @@ test('markup typed inside small text is still escaped', () => {
 });
 test('the formatting menu offers Small text', () => {
   assert.match(fs.readFileSync(path.join(ROOT, 'public/js/modules/app-composer.js'), 'utf8'), /\{ key: 'subtext',\s+before: '-# ', after: '', block: true \}/);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8')).format_picker.subtext, 'Small text');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8')).format_picker.subtext, 'Texto chico');
 });

@@ -181,7 +181,7 @@ test('the creator removes someone: they lose the group, the rest are told and re
 // The member menu offers "Remove from group" to the creator only.
 test('the member menu offers Remove from group only to the creator, for people in the group', async () => {
   const vm = require('node:vm');
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
   const t = (key, vars = {}) => String(key.split('.').reduce((o, k) => (o ? o[k] : undefined), en) || key)
     .replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
   const src = fs.readFileSync(path.join(__dirname, '..', 'public/js/modules/app-groups.js'), 'utf8');

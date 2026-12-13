@@ -162,6 +162,6 @@ test('the Direct Messages header has the sort button and its three choices', () 
   const html = read('public/app.html');
   assert.match(html, /id="dm-sort-btn"/);
   ['recent', 'alpha', 'manual'].forEach(mode => assert.match(html, new RegExp(`data-dm-sort="${mode}"`)));
-  const en = JSON.parse(read('public/locales/en.json')).channels;
+  const en = JSON.parse(read('public/locales/es.json')).channels;
   ['dm_sort', 'dm_sort_recent', 'dm_sort_alpha', 'dm_sort_manual'].forEach(key => assert.ok(en[key], key));
 });

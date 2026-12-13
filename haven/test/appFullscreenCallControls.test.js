@@ -1154,17 +1154,17 @@ test('the fullscreen settings button and popup are named Call settings', () => {
   assert.equal(gear.title, 'voice.panel.call_settings');
   assert.equal(gear.attributes['aria-label'], 'voice.panel.call_settings');
   assert.equal(tile.querySelector('.fullscreen-audio-popover').attributes['aria-label'], 'voice.panel.call_settings');
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
-  assert.equal(en.voice.panel.call_settings, 'Call settings');
-  assert.equal(en.voice.panel.settings, 'Voice Settings', 'the regular sidebar button keeps its name');
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
+  assert.equal(en.voice.panel.call_settings, 'Ajustes de la llamada');
+  assert.equal(en.voice.panel.settings, 'Configuración de voz', 'the regular sidebar button keeps its name');
 });
 
 test('the fullscreen toolbar is named as call controls, not voice settings', () => {
   const { tile } = renderWebcamTile();
   const toolbar = tile.querySelector('.fullscreen-call-toolbar');
   assert.equal(toolbar.attributes['aria-label'], 'voice.panel.call_controls');
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
-  assert.equal(en.voice.panel.call_controls, 'Call controls');
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
+  assert.equal(en.voice.panel.call_controls, 'Controles de la llamada');
 });
 
 // ── Several streams at once (#5899) ──────────────────────────────────────
@@ -1549,10 +1549,10 @@ test('cell buttons are named for the stream they act on', () => {
   assert.equal(focusButton.attributes['aria-label'], 'voice_runtime.focus_stream');
   assert.equal(removeButton.tagName, 'button');
   assert.equal(removeButton.attributes['aria-label'], 'voice_runtime.remove_from_view');
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
-  assert.equal(en.voice_runtime.focus_stream, 'Show {{name}} full size');
-  assert.equal(en.voice_runtime.remove_from_view, 'Remove {{name}} from view');
-  assert.equal(en.voice_runtime.back_to_grid, 'Back to grid');
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
+  assert.equal(en.voice_runtime.focus_stream, 'Ver a {{name}} en grande');
+  assert.equal(en.voice_runtime.remove_from_view, 'Sacar a {{name}} de la vista');
+  assert.equal(en.voice_runtime.back_to_grid, 'Volver a la cuadrícula');
 });
 
 test('keyboard focus moves to Back to grid and back to the stream it left', () => {
@@ -1829,10 +1829,10 @@ test('using a volume slider does not open its stream full size', () => {
   assert.equal(cameraTile.classList.contains('fullscreen-stream-focused'), false);
 });
 
-test('volume slider strings exist in English', () => {
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
-  assert.equal(en.voice_runtime.stream_volume_of, '{{name}} stream volume');
-  assert.equal(en.voice_runtime.voice_volume_of, '{{name}} voice volume');
+test('volume slider strings exist in the base catalog', () => {
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
+  assert.equal(en.voice_runtime.stream_volume_of, 'Volumen de la transmisión de {{name}}');
+  assert.equal(en.voice_runtime.voice_volume_of, 'Volumen de la voz de {{name}}');
 });
 
 // ── From #5905: the grid of every stream, reached here through Show all ──
@@ -1905,7 +1905,7 @@ test('leaving fullscreen while the grid is up takes the grid down', () => {
 });
 
 test('the one-click grid strings from #5905 are gone with its button', () => {
-  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/en.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public/locales/es.json'), 'utf8'));
   assert.equal(en.voice_runtime.fullscreen_grid, undefined);
   assert.equal(en.voice_runtime.fullscreen_grid_off, undefined);
 });

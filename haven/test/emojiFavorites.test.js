@@ -77,7 +77,7 @@ test('the picker opens with a Favorites section and both pickers bind the star g
   assert.match(src, /const allCategories = \{ Favorites: \[\] \};/);
   assert.match(src, /'Favorites':'🌟'/);
   assert.equal((src.match(/(?:this|self)\._bindEmojiFavorite\(btn, emoji,/g) || []).length, 2);
-  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/en.json'), 'utf8'));
+  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/locales/es.json'), 'utf8'));
   assert.ok(en.emoji.categories.favorites && en.emoji.favorites_hint);
 });
 test('the quick reaction row leads with favorites, then most-used reactions, and a hand-picked row still wins', () => {
