@@ -417,7 +417,9 @@ cvTemprano('juegos', function () {
     const abierta = page && stack.length ? String(stack[stack.length - 1][1] || '') : '';
     const aca = !!page && abierta === String(z.id);
     sonarZumbido();
-    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch { /* sin vibrar */ }
+    // Si estoy mirando esa mesa no vibra: me toca jugar y el celular que se mueve me puede arruinar el tiro (el dueño,
+    // 12/12/2026). Afuera de la mesa, si.
+    if (!aca) { try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch { /* sin vibrar */ } }
     sacudir(aca ? page : document.body);
     toast(aca ? `${z.de} te mandó un zumbido` : `${z.de} te mandó un zumbido: te toca en el ${z.titulo}`, 'info');
   }
@@ -458,6 +460,8 @@ cvTemprano('juegos', function () {
     b.addEventListener('click', () => emit(juego + ':accion', { id: s.id, tipo: 'pedirChat' }).then(r => { if (r && r.error) toast(r.error, 'error'); else toast('Pedido enviado', 'success'); }));
     pe.appendChild(b);
   }
+  // la hora de un mensaje del chat de la partida (el dueño, 12/12/2026: "los chats deberian tener la hora")
+  const horaChat = (t) => { try { return new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch { return ''; } };
   // el nombre en el chat: el espectador, "Nombre (espectador)"
   const nombreChat = (m, otro) => (m.esp ? `${m.quien || 'Alguien'} (espectador)` : m.mio ? (m.quien || 'Vos') : (m.quien || otro || '?'));
   function chatPartida(padre, s, enviar, juego) {
@@ -505,6 +509,11 @@ cvTemprano('juegos', function () {
     if (!msgs.length) lista.appendChild(el('div', 'jg-chat-vacio', 'Todavía no hay mensajes. ¡Saludá!'));
     for (const m of msgs) {
       const x = el('div', 'jg-msg' + (m.mio ? ' mio' : '') + (m.esp ? ' esp' : ''));
+      if (m.t) {
+        const h = el('span', 'jg-chat-hora', horaChat(m.t));
+        h.style.cssText = 'color: #949ba4; font-size: 0.75em; margin-right: 0.4em; font-variant-numeric: tabular-nums;';
+        x.appendChild(h);
+      }
       const b = el('b', '', nombreChat(m));
       if (m.color && !m.mio && !m.esp) b.style.color = m.color;
       x.append(b, document.createTextNode(': ' + m.text));
