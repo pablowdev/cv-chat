@@ -52,6 +52,8 @@ cvTemprano('atras-celu', function () {
     [() => byId('puente-historia-capa'), () => byId('puente-historia-capa').remove()],
     [() => byId('puente-vincular-capa'), () => byId('puente-vincular-capa').querySelector('.pv-luego')?.click()],
     [() => window.puenteAdjuntar && window.puenteAdjuntar.abierto(), () => window.puenteAdjuntar.cerrar()],
+    [() => window.puenteAjustes && window.puenteAjustes.enDetalle(), () => window.puenteAjustes.volver()], // configuracion: de una categoria a la lista
+    [() => [...document.querySelectorAll('.modal-overlay')].find(shown), () => { const m = [...document.querySelectorAll('.modal-overlay')].find(shown); if (m) m.style.display = 'none'; }],
     // Si el panel izquierdo está abierto encima de Foro, Juegos o Market, "atrás" cierra el panel (o vuelve de DMs a canales) sin cerrar la pantalla de atrás
     [() => drawerOpen() && ((window.puenteJuegos && window.puenteJuegos.abierto()) || (window.puenteMercado && window.puenteMercado.abierto()) || (window.puenteForo && window.puenteForo.abierto())), (app) => {
       if (enDms() && typeof window.puenteVolverACanales === 'function') { window.puenteVolverACanales(); return; }
@@ -83,8 +85,6 @@ cvTemprano('atras-celu', function () {
       if (shown(p)) p.style.display = 'none';
       byId('puente-emoji-backdrop')?.remove();
     }],
-    [() => window.puenteAjustes && window.puenteAjustes.enDetalle(), () => window.puenteAjustes.volver()], // configuracion: de una categoria a la lista
-    [() => [...document.querySelectorAll('.modal-overlay')].find(shown), () => { const m = [...document.querySelectorAll('.modal-overlay')].find(shown); if (m) m.style.display = 'none'; }],
     [() => shown(byId('search-panel')), () => { byId('search-panel').style.display = 'none'; }],
     [() => byId('puente-miembros'), () => byId('puente-miembros').querySelector('.pm-cerrar')?.click()],
     conBoton('#puente-gente', '.pm-cerrar'), // la lista de miembros para todos (cv-gente.js)

@@ -51,7 +51,10 @@ _setupMobile() {
   const visible = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
   const hojaAbierta = () => visible(document.getElementById('emoji-picker')) || visible(document.getElementById('gif-picker'))
     || !!document.getElementById('puente-emoji-backdrop') || !!document.getElementById('puente-gif-backdrop')
-    || !!document.querySelector('.cvb-hoja') || [...document.querySelectorAll('.modal-overlay')].some(visible);
+    || !!document.querySelector('.cvb-hoja') || [...document.querySelectorAll('.modal-overlay')].some(visible)
+    || !!(window.puenteForo && window.puenteForo.abierto())
+    || !!(window.puenteJuegos && window.puenteJuegos.abierto())
+    || !!(window.puenteMercado && window.puenteMercado.abierto());
 
   document.addEventListener('touchstart', (e) => {
     touchStartX = e.touches[0].clientX;
