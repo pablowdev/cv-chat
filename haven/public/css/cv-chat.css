@@ -1323,7 +1323,7 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
 }
 
 /* ── Celular: mensajes directos como la app de Discord ── (aviso.js) */
-.puente-dm-avatar, .puente-dm-time, .puente-dm-new { display: none; }
+.puente-dm-avatar, .puente-dm-time, .puente-dm-new, .puente-dm-volver { display: none; }
 @media (max-width: 768px) {
   html body .puente-ver-dms .sidebar-header { display: none !important; }
   html body .puente-ver-dms #dm-pane { border-top-left-radius: 1rem; background: var(--cv-fondo-1a191e); padding-top: env(safe-area-inset-top, 0px); }
@@ -1333,6 +1333,12 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
     font-size: 1.5rem !important; font-weight: 800 !important; color: var(--cv-texto-fbfbfb) !important;
     text-transform: none !important; letter-spacing: 0 !important; opacity: 1 !important; white-space: nowrap;
   }
+  html body .puente-ver-dms #dm-toggle-header .puente-dm-volver {
+    display: inline-flex !important; flex: none; align-items: center; justify-content: center;
+    width: 2.125rem; height: 2.125rem; margin-left: -0.375rem; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; color: var(--cv-texto-dbdee1); cursor: pointer;
+  }
+  html body .puente-ver-dms #dm-toggle-header .puente-dm-volver:active { background: var(--cv-fondo-2e2d32); }
   html body .puente-ver-dms #dm-toggle-header #new-group-dm-btn,
   html body .puente-ver-dms #dm-toggle-header #organize-dms-btn,
   html body .puente-ver-dms #dm-toggle-header #dm-unread-badge { display: none !important; }
@@ -4145,11 +4151,25 @@ html body .puente-club-tarjeta:hover { background: var(--cv-fondo-26252b); }
 /* "Perfil completo" en la tarjeta de perfil (cv-medallas.js): la pagina de esa persona, el perfil unico */
 html body .puente-perfil-completo { display: block; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff) !important; font-size: 0.875rem; font-weight: 700; text-align: center; text-decoration: none !important; }
 html body .puente-perfil-completo:hover { background: var(--cv-fondo-4752c4); }
-/* CV Foro en el menu (cv-club.js): una linea como la de la Guia del club (el dueño, 5/12/2026). Con temas nuevos desde la
-   ultima vez que se abrio el foro, el nombre en negrita, la cuenta mas clara y el punto rosa */
-html body .puente-foro-fila { margin-top: 0.5rem; }
+/* CV Foro en el menu (cv-club.js, opcion C): dos lineas compactas — arriba titulo + tiempo/actividad + punto rosa;
+   abajo quien respondio (o publico) y en que tema */
+html body .puente-foro-fila {
+  margin-top: 0.5rem; flex-direction: column; align-items: stretch; gap: 0.25rem;
+  padding: 0.5625rem 0.75rem;
+}
 html body .puente-foro-fila[hidden] { display: none; }
+html body .puente-foro-top { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-width: 0; }
 html body .puente-foro-fila .puente-guia-punto { background: var(--cv-fondo-ee2d6f); }
+html body .puente-foro-fila.puente-guia-nuevo .puente-guia-sub { color: var(--cv-texto-dbdee1); font-weight: 600; }
+html body .puente-foro-act {
+  display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.75rem; line-height: 1.3; color: var(--cv-texto-949ba4);
+}
+html body .puente-foro-act b { color: var(--cv-texto-f2f3f5); font-weight: 600; }
+
+/* Destapa la app apenas carga cv-chat.css (cv-tapa-carga en app.html); si fallo style.css, html.cv-sin-css la mantiene tapada */
+html:not(.cv-sin-css) body #app { visibility: visible; }
+html:not(.cv-sin-css) body #cv-tapa-carga { display: none !important; }
 html body .puente-foro-fila.puente-guia-nuevo .puente-guia-sub { color: var(--cv-texto-dbdee1); }
 /* La Guía del club, un boton chico en la cabecera de la columna, al lado de "N miembros" (cv-club.js; el dueño, 12/12/2026,
    eligio la opcion A de las fotos en lugar de la fila entera arriba de los canales). Va suelto contra la columna

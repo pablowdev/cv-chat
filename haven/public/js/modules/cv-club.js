@@ -85,12 +85,14 @@ cvTemprano('club', function () {
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
     tarjeta.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a[href]')) return; abrirHoy(); });
     tarjeta.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirHoy(); });
-    // CV Foro, en una linea como la Guia (el dueño, 5/12/2026: la tarjeta con los temas cargaba mucho el menu): cuantos
-    // temas tienen movimiento desde la ultima vez que se abrio el foro en este dispositivo (cv-foro-app.js lo anota) o,
-    // si no hay, el ultimo tema. Tocarla abre el foro aca mismo
+    // CV Foro (el dueño, 15/12/2026, opcion C): dos lineas compactas — arriba "CV Foro" + tiempo relativo o cantidad
+    // con actividad + puntito rosa; abajo quien respondio (o publico) y en que tema, para que no parezca que un tema
+    // viejo con una respuesta nueva es un tema recien creado.
     foroFila = el('button', 'puente-guia-fila puente-foro-fila');
     foroFila.type = 'button'; foroFila.hidden = true;
-    foroFila.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
+    const foroTop = el('span', 'puente-foro-top');
+    foroTop.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
+    foroFila.append(foroTop, el('span', 'puente-foro-act'));
     foroFila.addEventListener('click', () => { if (window.puenteForo) window.puenteForo.abrir(); });
     arriba.append(tarjeta, foroFila);
     pedirForo();
@@ -105,17 +107,46 @@ cvTemprano('club', function () {
       pintarForo();
     }).catch(() => {});
   }
+  function haceCorto(ms) {
+    if (!ms) return '';
+    const min = Math.max(0, Math.floor((Date.now() - Number(ms)) / 60000));
+    if (min < 1) return 'ahora';
+    if (min < 60) return 'hace ' + min + ' min';
+    const h = Math.floor(min / 60);
+    if (h < 24) return 'hace ' + h + ' h';
+    const d = Math.floor(h / 24);
+    if (d === 1) return 'ayer';
+    return 'hace ' + d + ' d';
+  }
   function pintarForo() {
-    if (!foroFila || !foroTemas) return;
+    if (!foroFila || !foroTemas || !foroTemas.length) return;
     // (la primera vez en este dispositivo: lo de los ultimos 3 dias)
     let desde = 0; try { desde = Number(localStorage.getItem('cv_foro_visto')) || 0; } catch { /* sin almacenamiento */ }
     if (!desde) desde = Date.now() - 3 * 864e5;
     const nuevos = foroTemas.filter((t) => Number(t.ultimo) > desde).length;
-    foroFila.querySelector('.puente-guia-sub').textContent = nuevos
-      ? (nuevos >= foroTemas.length ? nuevos + '+ nuevos' : nuevos + (nuevos === 1 ? ' nuevo' : ' nuevos'))
-      : (foroTemas[0].tema || '');
+    const top = foroTemas[0];
+    const esResp = Number(top.respuestas) > 0;
+    const quien = (esResp ? (top.ultimoAutor || top.autor) : top.autor) || 'Alguien';
+    const titulo = top.tema || '';
+    const sub = foroFila.querySelector('.puente-guia-sub');
+    if (sub) {
+      sub.textContent = nuevos > 1
+        ? (nuevos >= foroTemas.length ? nuevos + '+ con actividad' : nuevos + ' con actividad')
+        : haceCorto(top.ultimo);
+    }
+    const act = foroFila.querySelector('.puente-foro-act');
+    if (act) {
+      act.textContent = '';
+      if (titulo) {
+        act.append(
+          el('b', null, quien),
+          document.createTextNode(esResp ? ' respondió en ' : ' publicó '),
+          el('b', null, titulo)
+        );
+      }
+    }
     foroFila.classList.toggle('puente-guia-nuevo', nuevos > 0);
-    foroFila.title = foroTemas[0].tema ? 'Lo último en CV Foro: ' + foroTemas[0].tema : 'CV Foro';
+    foroFila.title = titulo ? (quien + (esResp ? ' respondió en ' : ' publicó ') + titulo) : 'CV Foro';
     foroFila.hidden = false;
   }
 

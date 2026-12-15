@@ -9,8 +9,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.webmanifest">
   <title>CV Chat</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDMgOTMsMjggOTMsNzIgNTAsOTcgNyw3MiA3LDI4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2YjRmZGIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjx0ZXh0IHg9IjUwIiB5PSI2MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iYm9sZCIgZm9udC1zaXplPSIzOCIgZmlsbD0iIzZiNGZkYiIgb3BhY2l0eT0iMC45NSI+SDwvdGV4dD48L3N2Zz4=">
-  <link rel="stylesheet" href="/css/style.css?v=4.31.7441">
+  <link rel="icon" type="image/png" href="/puente/icono-192.png">
+  <style id="cv-tapa-css">html,body{background:#121116;color:#f2f3f5;margin:0}#app{visibility:hidden}#cv-tapa-carga{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#121116;color:#b5bac1;font:500 15px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}#cv-tapa-carga .cv-tapa-logo{font:800 28px/1 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;color:#fbfbfb}#cv-tapa-carga .cv-tapa-logo b{color:#ee2d6f}#cv-tapa-carga .cv-tapa-spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.14);border-top-color:#ee2d6f;border-radius:50%;animation:cv-tapa-gira .8s linear infinite}@keyframes cv-tapa-gira{to{transform:rotate(360deg)}}#cv-tapa-carga .cv-tapa-err{display:none;flex-direction:column;align-items:center;gap:12px;max-width:280px}#cv-tapa-carga.cv-tapa-fallo .cv-tapa-spin{display:none}#cv-tapa-carga.cv-tapa-fallo .cv-tapa-err{display:flex}#cv-tapa-carga .cv-tapa-btn{padding:10px 22px;border:0;border-radius:10px;background:#ee2d6f;color:#fff;font:700 15px/1 system-ui,-apple-system,sans-serif;cursor:pointer}</style>
+  <link rel="stylesheet" href="/css/style.css?v=4.31.7441" onerror="document.documentElement.classList.add('cv-sin-css');window._cvFalloCss=1">
   <!-- CV Chat: la letra del aspecto del chat, pedida de entrada (el aspecto, css/cv-chat.css, va al principio del body) -->
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/js/theme-init.js?v=4.27.20"></script>
@@ -23,9 +24,18 @@
   <style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style>
 </head>
 <body data-haven-page="app">
+  <div id="cv-tapa-carga" role="status" aria-live="polite">
+    <div class="cv-tapa-logo"><b>CV</b> Chat</div>
+    <div class="cv-tapa-spin" aria-hidden="true"></div>
+    <div class="cv-tapa-err">
+      <div>Sin buena conexión.<br>No se pudo terminar de cargar CV Chat.</div>
+      <button type="button" class="cv-tapa-btn" onclick="location.reload()">Reintentar</button>
+    </div>
+  </div>
+  <script>(function(){var f=function(){var t=document.getElementById('cv-tapa-carga');if(t&&getComputedStyle(t).display!=='none')t.classList.add('cv-tapa-fallo');};window._cvMostrarFalloCarga=f;if(window._cvFalloCss)f();setTimeout(f,8000);})();</script>
   <!-- CV Chat: el aspecto del chat. Va aca (y no en el head) para quedar despues de todos los estilos del head, tambien
        los que las partes del chat agregan al arrancar, como cuando era un tema de Haven -->
-  <link rel="stylesheet" href="/css/cv-chat.css?v=cv7ab1bd">
+  <link rel="stylesheet" href="/css/cv-chat.css?v=cvc1f01c" onerror="document.documentElement.classList.add('cv-sin-css');window._cvMostrarFalloCarga&&window._cvMostrarFalloCarga()">
   <!-- (y los temas de CV Chat, solo colores: css/cv-temas.css) -->
   <link rel="stylesheet" href="/css/cv-temas.css?v=1">
   <!-- CV Chat: la barra de CV, la misma de todo el club (tools/puente/web/barra.js): arriba en la compu, abajo en el celular -->
@@ -37,8 +47,8 @@
 
       <!-- ─── Server Bar (far left, like Discord) ─────── -->
       <nav class="server-bar" id="server-bar" data-haven-region="server-rail" data-panel-pos="left">
-        <div class="server-icon home active" id="home-server" data-i18n-title="app.sidebar.this_server" title="This Server">
-          <span class="server-icon-text">⬡</span>
+        <div class="server-icon home active" id="home-server" data-i18n-title="app.sidebar.this_server" title="CV Chat">
+          <span class="server-icon-text"></span>
           <span class="server-status-dot online"></span>
         </div>
       </nav>
@@ -48,8 +58,8 @@
         <div class="sidebar-resize-handle" id="sidebar-resize-handle"></div>
         <div class="sidebar-header">
           <div class="brand">
-            <span class="logo-sm">⬡</span>
-            <span class="brand-text">HAVEN</span>
+            <span class="logo-sm"></span>
+            <span class="brand-text">CV Chat</span>
           </div>
           <button id="mobile-sidebar-close" class="mobile-panel-close" data-i18n-title="modals.common.close" data-i18n-aria-label="app.actions.close_sidebar" title="Close" aria-label="Close sidebar">&times;</button>
           <div class="user-bar" data-haven-region="account">
@@ -304,7 +314,7 @@
         <!-- Welcome Screen -->
         <div id="no-channel-msg" class="welcome-screen" data-haven-region="welcome">
           <div class="welcome-content">
-            <div class="welcome-icon">⬡</div>
+            <div class="welcome-icon"></div>
             <h2 data-i18n="welcome.title">Welcome to CV Chat</h2>
             <p data-i18n="welcome.subtitle">Join a channel with a code from your friends,<br>
                or create one if you're the admin.</p>
@@ -4356,7 +4366,7 @@
   <!-- Shared with the server (src/automod.js requires the same file) so both
        sides reach identical verdicts on a link. Must load before app.js. -->
   <script src="/js/automod-rules.js?v=4.29.8"></script>
-  <script type="module" src="/js/app.js?v=4.31.7441-cv111c5f"></script>
+  <script type="module" src="/js/app.js?v=4.31.7441-cvbdff4f"></script>
   <script src="/js/password-eye.js?v=4.21.0"></script>
   <!-- CV Chat: de donde llego la gente (tools/puente/origenes.js) -->
   <script src="/puente/origen.js" defer></script>

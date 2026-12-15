@@ -1994,9 +1994,27 @@ async function buscarParaChat(db, q, cuantos = 12) {
 // Misma forma que tenian los del foro viejo: { tema, canal, autor, respuestas, url, ultimo (ms) }
 function recientes(db, cuantos = 5) {
   const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f])), s = sitios();
+  const ultResp = db.prepare(`SELECT ${AUTOR} AS autor FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`);
   return temasFeed(db, foros, { orden: 'activos' }).filas.slice(0, Math.min(10, Math.max(1, cuantos))).map((t) => {
     const d = fechaDe(t.actividad);
-    return { tema: tituloDe(t), canal: (porId.get(t.channel_id) || {}).nombre || '', autor: t.autor, respuestas: t.respuestas, url: s.foro + dirTema(t), ultimo: d ? d.getTime() : null };
+    const cr = fechaDe(t.created_at);
+    let ultimoAutor = t.autor;
+    if (Number(t.respuestas) > 0) {
+      try {
+        const row = ultResp.get(t.id);
+        if (row && row.autor) ultimoAutor = row.autor;
+      } catch { /* sigue con el autor del tema */ }
+    }
+    return {
+      tema: tituloDe(t),
+      canal: (porId.get(t.channel_id) || {}).nombre || '',
+      autor: t.autor,
+      ultimoAutor,
+      respuestas: t.respuestas,
+      url: s.foro + dirTema(t),
+      ultimo: d ? d.getTime() : null,
+      creado: cr ? cr.getTime() : null,
+    };
   });
 }
 

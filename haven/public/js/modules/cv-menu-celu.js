@@ -138,6 +138,7 @@ cvTemprano('menu-lateral-celu', function () {
       const list = document.getElementById('dm-list');
       if (on && list && list.style.display === 'none') document.getElementById('dm-toggle-header')?.click();
     };
+    window.puenteVolverACanales = () => showDms(false);
     dm.addEventListener('click', () => showDms(true));
     srv.addEventListener('click', () => {
       showDms(false);
@@ -437,6 +438,19 @@ cvTemprano('mensajes-directos-celu', function () {
     plus.addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('new-group-dm-btn')?.click(); });
     const head = document.getElementById('dm-toggle-header');
     if (head) {
+      if (!document.getElementById('puente-dm-volver')) {
+        const volver = el('button', 'puente-dm-volver');
+        volver.id = 'puente-dm-volver';
+        volver.type = 'button';
+        volver.title = 'Volver a canales';
+        volver.setAttribute('aria-label', 'Volver a canales');
+        volver.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        volver.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof window.puenteVolverACanales === 'function') window.puenteVolverACanales();
+        });
+        head.prepend(volver);
+      }
       head.appendChild(plus);
       // Titulo corto como en Discord ("Mensajes"); el de Haven queda para la PC
       const label = head.querySelector('.section-label-text');

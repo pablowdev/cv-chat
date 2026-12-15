@@ -173,6 +173,19 @@
 
   // Las paginas: la que se ve (actual) y las guardadas para volver (id -> { id, ruta, nodo, C, titulo, clase, y, ac })
   const guardadas = new Map();
+  // Pila interna de ids para saber si se puede volver atras en navegadores sin window.navigation (iOS/Safari/Firefox)
+  const pilaNav = [];
+  let posNav = -1;
+  window.cvForoPuedeVolver = () => posNav > 0;
+  function limpiarCacheForo() {
+    precargas.clear();
+    for (const [k, v] of guardadas) {
+      if (v !== actual) {
+        try { v.ac.abort(); } catch { /* nada */ }
+        guardadas.delete(k);
+      }
+    }
+  }
   let actual = null, idPag = 0, navegando = 0;
   const nuevoId = () => 'p' + Date.now().toString(36) + '-' + (++idPag);
   function guardar(pag) {
@@ -266,8 +279,16 @@
     dejarActual();
     const pag = { id: nuevoId(), ruta: destino.pathname + destino.search, nodo: document.adoptNode(nodo), C: nuevoC, titulo: doc.title, clase: doc.body.className, ac: new AbortController(), y: 0 };
     try {
-      if (empujar && !sobreBusqueda) history.pushState({ cvf: pag.id }, '', destino.href);
-      else history.replaceState({ cvf: pag.id }, '', destino.href);
+      if (empujar && !sobreBusqueda) {
+        history.pushState({ cvf: pag.id }, '', destino.href);
+        pilaNav.splice(posNav + 1);
+        pilaNav.push(pag.id);
+        posNav = pilaNav.length - 1;
+      } else {
+        history.replaceState({ cvf: pag.id }, '', destino.href);
+        if (posNav >= 0) pilaNav[posNav] = pag.id;
+        else { pilaNav.push(pag.id); posNav = 0; }
+      }
     } catch { location.assign(destino.href); return; }
     const tiras = actual.tiras;
     actual.nodo.replaceWith(pag.nodo);
@@ -297,6 +318,12 @@
     if (location.pathname + location.search === actual.ruta) return;
     ++navegando;
     document.documentElement.classList.remove('cvf-cargando');
+    if (e.state && e.state.cvf) {
+      const idx = pilaNav.lastIndexOf(e.state.cvf);
+      if (idx >= 0) posNav = idx;
+    } else if (posNav > 0) {
+      posNav--;
+    }
     const g = e.state && e.state.cvf && guardadas.get(e.state.cvf);
     if (g && g.nodo && g !== actual) volverA(g);
     else irA(location.href, { empujar: false });
@@ -662,6 +689,7 @@
         abrirPuente().catch(() => {});
         try {
           const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice(), encuesta: leerEncuesta() });
+          limpiarCacheForo();
           msg.textContent = '¡Listo! Abriendo tu publicación…';
           location.href = C.foro + '/tema/' + r.tema + '?nuevo=1';
         } catch (err) {
@@ -847,6 +875,7 @@
       };
       async function mandar(t, fs) {
         await pedir('responder', { tema: P.tema, texto: t, fotos: fs, respondeA });
+        limpiarCacheForo();
         terminado = true;
         try { localStorage.removeItem(clave); } catch { /* sin borrador */ }
         irALaNueva();
@@ -2113,6 +2142,8 @@
       history.scrollRestoration = 'manual';
     } catch { actual = null; return; }
     guardar(actual);
+    pilaNav.push(actual.id);
+    posNav = 0;
     document.addEventListener('click', (e) => {
       if (!actual || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target instanceof Element && e.target.closest('a[href]');

@@ -130,7 +130,14 @@
   function irEnApp(id) {
     try { const b = document.getElementById('app-body'); if (b && b.classList.contains('mobile-sidebar-open') && app() && app()._closeMobilePanels) app()._closeMobilePanels(); } catch { /* sigue */ }
     if (id === 'chat') { cerrarTodoEnApp(); try { alServidor(); } catch { /* sigue */ } }
-    else if (id === 'foro') { if (window.puenteForo) window.puenteForo.abrir(FORO + '/'); }
+    else if (id === 'foro') {
+      if (window.puenteForo) {
+        // Si ya estabas en el foro y volves a tocar "Foro", vuelve al inicio del feed;
+        // si venis del chat u otra seccion, retoma el tema donde estabas
+        if (appActual() === 'foro') window.puenteForo.abrir(FORO + '/');
+        else window.puenteForo.abrir();
+      }
+    }
     else if (id === 'juegos') { cerrarTodoEnApp(); if (window.puenteJuegos) window.puenteJuegos.abrir(); }
     else if (id === 'market') { cerrarTodoEnApp(); if (window.puenteMercado) window.puenteMercado.abrir(); }
     else if (id === 'wiki' || id === 'ffs' || id === 'inicio' || id === 'podcast') {
@@ -872,28 +879,16 @@
               const r = window.navigation.back();
               if (r && r.finished) { r.committed.catch(() => {}); r.finished.catch(() => {}); }
               hecho = true;
+            } else if (!window.navigation && typeof window.cvForoPuedeVolver === 'function' && window.cvForoPuedeVolver()) {
+              history.back();
+              hecho = true;
             }
           } catch { /* sigue */ }
         }
         try { window.parent.postMessage({ cv: 'atras-listo', n: e.data.n, hecho }, CHAT); } catch { /* nada */ }
       });
-      // Celular: deslizar desde el borde izquierdo abre el menu de CV Chat, como en el chat (desde ahi se sale del foro;
-      // lo pidio el dueño el 4/12, en lugar de la ✕). No desde algo que se corre de costado ni con el editor grande abierto
-      // (sin el "ir atras" del navegador al deslizar de costado: se iba el chat entero, no solo esta pagina)
+      // Sin el "ir atras" del navegador al deslizar de costado (evita salir del chat entero al scrollear horizontalmente)
       try { document.documentElement.style.overscrollBehaviorX = 'none'; document.body.style.overscrollBehaviorX = 'none'; } catch { /* sigue */ }
-      let x0 = null, y0 = 0;
-      const corrido = (n) => { for (; n && n !== document.body; n = n.parentElement) if (n.scrollLeft > 0) return true; return false; };
-      addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        x0 = e.touches.length === 1 && t.clientX < 40 && !corrido(e.target) && !document.documentElement.classList.contains('ed-abierto') ? t.clientX : null;
-        y0 = t.clientY;
-      }, { passive: true });
-      addEventListener('touchend', (e) => {
-        if (x0 === null) return;
-        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-        x0 = null;
-        if (dx >= 60 && Math.abs(dy) < Math.abs(dx)) { try { window.parent.postMessage({ cv: 'menu' }, CHAT); } catch { /* nada */ } }
-      }, { passive: true });
       document.addEventListener('click', (e) => {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;

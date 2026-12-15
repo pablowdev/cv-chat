@@ -52,12 +52,17 @@ cvTemprano('atras-celu', function () {
     [() => byId('puente-historia-capa'), () => byId('puente-historia-capa').remove()],
     [() => byId('puente-vincular-capa'), () => byId('puente-vincular-capa').querySelector('.pv-luego')?.click()],
     [() => window.puenteAdjuntar && window.puenteAdjuntar.abierto(), () => window.puenteAdjuntar.cerrar()],
-    [() => window.puenteJuegos && window.puenteJuegos.abierto() && !shown(byId('profile-popup')), () => { window.puenteJuegos.atras(); if (!window.puenteJuegos.abierto()) alCanales(); }],
-    [() => window.puenteMercado && window.puenteMercado.abierto() && !shown(byId('profile-popup')) && !shown(byId('image-lightbox')), () => { window.puenteMercado.atras(); if (!window.puenteMercado.abierto()) alCanales(); }],
+    // Si el panel izquierdo está abierto encima de Foro, Juegos o Market, "atrás" cierra el panel (o vuelve de DMs a canales) sin cerrar la pantalla de atrás
+    [() => drawerOpen() && ((window.puenteJuegos && window.puenteJuegos.abierto()) || (window.puenteMercado && window.puenteMercado.abierto()) || (window.puenteForo && window.puenteForo.abierto())), (app) => {
+      if (enDms() && typeof window.puenteVolverACanales === 'function') { window.puenteVolverACanales(); return; }
+      if (app._closeMobilePanels) app._closeMobilePanels();
+    }],
+    [() => window.puenteJuegos && window.puenteJuegos.abierto() && !shown(byId('profile-popup')), () => { window.puenteJuegos.atras(); }],
+    [() => window.puenteMercado && window.puenteMercado.abierto() && !shown(byId('profile-popup')) && !shown(byId('image-lightbox')), () => { window.puenteMercado.atras(); }],
     // (el foro: primero lo de su pagina, que cierra lo que tenga abierto o vuelve a su pagina anterior; si no queda
-    // nada, se cierra y quedan los canales. cv-foro-app.js)
+    // nada, se cierra y vuelve directo al canal activo sin abrir el panel de canales. cv-foro-app.js)
     [() => window.puenteForo && window.puenteForo.abierto() && !shown(byId('profile-popup')), () => {
-      const salir = () => { window.puenteForo.cerrar(); alCanales(); };
+      const salir = () => { window.puenteForo.cerrar(); };
       if (typeof window.puenteForo.atras === 'function') window.puenteForo.atras(salir); else salir();
     }],
     [() => window.puenteLupa && window.puenteLupa.abierta() && !shown(byId('profile-popup')), () => window.puenteLupa.cerrar()],
@@ -108,9 +113,11 @@ cvTemprano('atras-celu', function () {
     if (l) { try { l[1](app); } catch (err) { console.warn('[puente] atras:', err); } return true; }
     // Menu cerrado: se abre (en una conversacion privada, con la lista de mensajes directos; en un canal, con los canales)
     if (!drawerOpen()) { const b = byId('mobile-menu-btn'); if (b) { b.click(); return true; } return false; }
-    // La lista de mensajes directos: los canales de CV Chat, con el menu abierto (el boton del servidor de la columna:
-    // vuelve al ultimo canal si se estaba en una conversacion privada y deja el menu abierto)
-    if (enDms()) { const s = document.querySelector('#puente-rail .puente-rail-server'); if (s) { s.click(); return true; } }
+    // La lista de mensajes directos: cambia en el lugar a la lista de canales sin cerrar/reabrir el panel
+    if (enDms()) {
+      if (typeof window.puenteVolverACanales === 'function') { window.puenteVolverACanales(); return true; }
+      const s = document.querySelector('#puente-rail .puente-rail-server'); if (s) { s.click(); return true; }
+    }
     // El menu de canales: en la app se cierra y queda el canal (nunca se sale); en el navegador, sale de la pagina
     if (enLaApp && app._closeMobilePanels) { app._closeMobilePanels(); return true; }
     return false;
