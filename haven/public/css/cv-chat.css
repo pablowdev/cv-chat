@@ -4169,7 +4169,7 @@ html body #puente-guia-btn.puente-guia-nuevo .puente-guia-punto { display: block
   html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 7.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 769px) {
-  html body #puente-guia-btn { top: 35px; right: 16px; height: 20px; gap: 0.25rem; padding: 0 9px 0 7px; font-size: 12px; }
+  html body #puente-guia-btn { top: 30px; right: 16px; height: 20px; gap: 0.25rem; padding: 0 9px 0 7px; font-size: 12px; }
   html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 7.25rem); }
 }
 /* (sin la fila de la Guía, lo primero de arriba de los canales va sin espacio extra arriba) */

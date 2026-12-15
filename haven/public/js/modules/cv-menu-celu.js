@@ -207,15 +207,23 @@ cvTemprano('menu-lateral-celu', function () {
     const st = await r.json().catch(() => null);
     if (!st) return false;
     const brand = document.querySelector('[data-haven-region="navigation-sidebar"] .sidebar-header .brand');
-    // Debajo del nombre del servidor (en el celular): cuantos miembros hay en CV Chat, de un vistazo
-    if (brand && typeof st.miembros === 'number' && !document.getElementById('puente-server-info')) {
-      const info = el('div', 'puente-server-info');
-      info.append(el('b', '', st.miembros.toLocaleString('es-AR')), ' miembros');
-      info.id = 'puente-server-info';
-      brand.insertAdjacentElement('afterend', info);
-      // (es un boton que abre la lista de miembros, y a los administradores Admin en "Miembros": cv-gente.js, si ya sabe
-      // quien entro)
-      try { if (window.puenteGente && window.puenteGente.contador) window.puenteGente.contador(info); } catch { /* queda el texto */ }
+    // Debajo del nombre del servidor: cuantos miembros hay en CV Chat, de un vistazo (se actualiza cada unos minutos)
+    if (brand && typeof st.miembros === 'number') {
+      const txt = st.miembros.toLocaleString('es-AR');
+      const existing = document.getElementById('puente-server-info');
+      if (existing) {
+        const b = existing.querySelector('b');
+        if (b) { if (b.textContent !== txt) b.textContent = txt; }
+        else { existing.textContent = ''; existing.append(el('b', '', txt), ' miembros'); }
+      } else {
+        const info = el('div', 'puente-server-info');
+        info.append(el('b', '', txt), ' miembros');
+        info.id = 'puente-server-info';
+        brand.insertAdjacentElement('afterend', info);
+        // (es un boton que abre la lista de miembros, y a los administradores Admin en "Miembros": cv-gente.js, si ya sabe
+        // quien entro)
+        try { if (window.puenteGente && window.puenteGente.contador) window.puenteGente.contador(info); } catch { /* queda el texto */ }
+      }
     }
     const account = document.querySelector('[data-haven-region="account"]');
     if (account && !account.querySelector('.puente-account-avatar')) {
@@ -269,7 +277,21 @@ cvTemprano('menu-lateral-celu', function () {
     const ok = build();
     if (!ok && ++tries < 120) { setTimeout(wait, 500); return; }
     let t2 = 0;
-    (async function again() { if (!(await details()) && ++t2 < 60) setTimeout(again, 5000); })();
+    (async function again() {
+      if (await details()) {
+        // Refresca la cantidad de miembros cada 3 minutos (y al volver a la pestaña si paso ese tiempo)
+        let last = Date.now();
+        const refrescar = () => {
+          if (document.hidden || Date.now() - last < 3 * 60 * 1000) return;
+          last = Date.now();
+          details();
+        };
+        setInterval(refrescar, 3 * 60 * 1000);
+        document.addEventListener('visibilitychange', refrescar);
+        return;
+      }
+      if (++t2 < 60) setTimeout(again, 5000);
+    })();
   })();
 });
 
