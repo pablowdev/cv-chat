@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+
+const require = createRequire(import.meta.url);
+const mod = require('./bienvenida-mail.js');
+
+function crearDb() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE users (
+      id INTEGER PRIMARY KEY,
+      username TEXT NOT NULL,
+      display_name TEXT,
+      is_guest INTEGER DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE puente_emails (
+      haven_user_id INTEGER PRIMARY KEY,
+      email TEXT NOT NULL,
+      confirmado INTEGER NOT NULL DEFAULT 0,
+      idioma TEXT
+    );
+    CREATE TABLE puente_resumen_bajas (
+      user_id INTEGER PRIMARY KEY,
+      cuando INTEGER NOT NULL
+    );
+    CREATE TABLE puente_email_envios (
+      enviado INTEGER NOT NULL,
+      tipo TEXT NOT NULL,
+      clave TEXT
+    );
+  `);
+  return db;
+}
+
+const isoDe = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 19);
+
+test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7d sin baja y sin repetir', async () => {
+  const db = crearDb();
+  const prevFlag = process.env.PUENTE_BIENVENIDA_MAIL;
+  process.env.PUENTE_BIENVENIDA_MAIL = '0';
+  mod.setup({ db, log: () => {}, warn: () => {}, publicUrl: 'https://chat.circulovicioso.club' });
+  if (prevFlag === undefined) delete process.env.PUENTE_BIENVENIDA_MAIL; else process.env.PUENTE_BIENVENIDA_MAIL = prevFlag;
+
+  const ahora = Date.UTC(2026, 11, 15, 12, 0, 0);
+  const insU = db.prepare('INSERT INTO users (id, username, display_name, is_guest, created_at) VALUES (?, ?, ?, ?, ?)');
+  const insE = db.prepare('INSERT INTO puente_emails (haven_user_id, email, confirmado, idioma) VALUES (?, ?, ?, ?)');
+
+  // 1: confirmado hace 4h -> SI
+  insU.run(1, 'juan', 'Juan', 0, isoDe(ahora - 4 * 3600e3));
+  insE.run(1, 'juan@example.com', 1, 'es');
+  // 2: confirmado hace 1h -> todavia no (menos de 3h)
+  insU.run(2, 'reciente', 'Reciente', 0, isoDe(ahora - 1 * 3600e3));
+  insE.run(2, 'reciente@example.com', 1, 'es');
+  // 3: confirmado hace 10 dias -> muy viejo (>7d)
+  insU.run(3, 'viejo', 'Viejo', 0, isoDe(ahora - 10 * 864e5));
+  insE.run(3, 'viejo@example.com', 1, 'es');
+  // 4: confirmado hace 5h pero dado de baja -> NO
+  insU.run(4, 'baja', 'Baja', 0, isoDe(ahora - 5 * 3600e3));
+  insE.run(4, 'baja@example.com', 1, 'es');
+  db.prepare('INSERT INTO puente_resumen_bajas (user_id, cuando) VALUES (4, ?)').run(ahora - 1000);
+  // 5: invitado -> NO
+  insU.run(5, 'inv', 'Inv', 1, isoDe(ahora - 5 * 3600e3));
+  insE.run(5, 'inv@example.com', 1, 'es');
+  // 6: confirmado hace 6h en ingles -> SI (en)
+  insU.run(6, 'mike', 'Mike', 0, isoDe(ahora - 6 * 3600e3));
+  insE.run(6, 'mike@example.com', 1, 'en');
+
+  const enviados = [];
+  const fakeEmail = {
+    on: () => true,
+    hayLugarMasivo: () => true,
+    idiomaDe: (uid) => (uid === 6 ? 'en' : 'es'),
+    enviarRecordatorioConfirmacion: async () => ({ ok: true }),
+    sendMail: async (to, asunto, titulo, parrafos, boton, pie, opts) => {
+      enviados.push({ to, asunto, titulo, parrafos, boton, pie, opts });
+      return true;
+    },
+  };
+
+  const foro = [{ titulo: 'Torneo de Worms el sabado', respuestas: 12, url: 'https://foro.circulovicioso.club/tema/1' }];
+  const r1 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, foro, baja: (uid) => `https://chat.circulovicioso.club/puente/resumen/baja?u=${uid}&t=abc` });
+  assert.equal(r1.bienvenidas, 2);
+  assert.equal(r1.recordatorios, 0);
+  assert.deepEqual(enviados.map((x) => x.to), ['juan@example.com', 'mike@example.com']);
+  assert.match(enviados[0].asunto, /Bienvenido a Círculo Vicioso, Juan/);
+  assert.equal(enviados[0].opts.en, false);
+  assert.match(enviados[0].opts.baja, /u=1/);
+  assert.match(enviados[1].asunto, /Welcome to Círculo Vicioso, Mike/);
+  assert.equal(enviados[1].opts.en, true);
+
+  // Segunda pasada inmediata: no repite nada
+  const r2 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, foro });
+  assert.equal(r2.bienvenidas, 0);
+});
+
+test('bienvenida-mail: manda recordatorios #1 (3h+) y #2 (36h+ y 24h despues del #1) a sin confirmar y frena con cupo', async () => {
+  const db = crearDb();
+  const prevFlag = process.env.PUENTE_BIENVENIDA_MAIL;
+  process.env.PUENTE_BIENVENIDA_MAIL = '0';
+  mod.setup({ db, log: () => {}, warn: () => {}, publicUrl: 'https://chat.circulovicioso.club' });
+  if (prevFlag === undefined) delete process.env.PUENTE_BIENVENIDA_MAIL; else process.env.PUENTE_BIENVENIDA_MAIL = prevFlag;
+
+  const t0 = Date.UTC(2026, 11, 15, 12, 0, 0);
+  const insU = db.prepare('INSERT INTO users (id, username, display_name, is_guest, created_at) VALUES (?, ?, ?, ?, ?)');
+  const insE = db.prepare('INSERT INTO puente_emails (haven_user_id, email, confirmado) VALUES (?, ?, ?)');
+
+  // 10: sin confirmar hace 4h -> recordatorio #1
+  insU.run(10, 'ana', 'Ana', 0, isoDe(t0 - 4 * 3600e3));
+  insE.run(10, 'ana@example.com', 0);
+  // 11: sin confirmar hace 1h -> todavia no
+  insU.run(11, 'nuevo', 'Nuevo', 0, isoDe(t0 - 1 * 3600e3));
+  insE.run(11, 'nuevo@example.com', 0);
+  // 12: sin confirmar hace 20 dias -> fuera de ventana (>14d)
+  insU.run(12, 'antiguo', 'Antiguo', 0, isoDe(t0 - 20 * 864e5));
+  insE.run(12, 'antiguo@example.com', 0);
+
+  const llamados = [];
+  let cupo = true;
+  const fakeEmail = {
+    on: () => true,
+    hayLugarMasivo: () => cupo,
+    idiomaDe: () => 'es',
+    enviarRecordatorioConfirmacion: async (uid, intento) => {
+      llamados.push({ uid, intento });
+      return { ok: true };
+    },
+    sendMail: async () => true,
+  };
+
+  // Pasada 1: llega el #1 a Ana
+  const r1 = await mod.revisar({ email: fakeEmail, ahora: t0, pausaMs: 0, foro: [] });
+  assert.equal(r1.recordatorios, 1);
+  assert.deepEqual(llamados, [{ uid: 10, intento: 1 }]);
+
+  // 20 horas despues: todavia no paso 24h desde #1 (ni 36h desde registro) -> no manda #2
+  const r2 = await mod.revisar({ email: fakeEmail, ahora: t0 + 20 * 3600e3, pausaMs: 0, foro: [] });
+  assert.equal(r2.recordatorios, 1); // (el que si llega es #1 para user 11!)
+  assert.deepEqual(llamados, [{ uid: 10, intento: 1 }, { uid: 11, intento: 1 }]);
+
+  // 34 horas despues (Ana lleva 38h desde registro y 34h desde #1): llega el #2 a Ana
+  const r3 = await mod.revisar({ email: fakeEmail, ahora: t0 + 34 * 3600e3, pausaMs: 0, foro: [] });
+  assert.equal(r3.recordatorios, 1);
+  assert.deepEqual(llamados[2], { uid: 10, intento: 2 });
+
+  // Si no hay cupo masivo, no manda nada
+  cupo = false;
+  const r4 = await mod.revisar({ email: fakeEmail, ahora: t0 + 60 * 3600e3, pausaMs: 0, foro: [] });
+  assert.equal(r4.recordatorios, 0);
+  assert.equal(r4.bienvenidas, 0);
+});

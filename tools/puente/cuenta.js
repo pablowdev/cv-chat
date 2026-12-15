@@ -58,7 +58,11 @@ const on = () => !!dominio;
 // Las paginas propias que pueden preguntar quien es: la web (con y sin www), el Marketplace, los juegos (su pagina, con
 // la barra de CV), el podcast (CV Podcast, desde la unificacion), el foro y el chat
 function origins() {
-  const list = [`https://${dominio}`, `https://www.${dominio}`, `https://marketplace.${dominio}`, `https://juegos.${dominio}`, `https://podcast.${dominio}`];
+  const list = [
+    `https://${dominio}`, `https://www.${dominio}`, `https://marketplace.${dominio}`,
+    `https://juegos.${dominio}`, `https://podcast.${dominio}`,
+    `https://worms.${dominio}`, `https://cs.${dominio}`, `https://elastomania.${dominio}`,
+  ];
   if (foroUrl) list.push(new URL(foroUrl).origin);
   if (publicUrl) list.push(new URL(publicUrl).origin);
   return list;
@@ -162,6 +166,8 @@ const APPS = {
   capa2: { nombre: 'Capa 2', sub: 'capa2' },
   cs16: { nombre: 'Cstrike', sub: 'cs' },
   hanzi: { nombre: 'Hanzi Quest', sub: 'hanzi' },
+  worms: { nombre: 'Worms Armageddon', sub: 'worms' },
+  elasto: { nombre: 'Elastomania', sub: 'elastomania' },
 };
 const origenApp = (a) => `https://${APPS[a].sub}.${dominio}`;
 const permisos = new Map(), codigos = new Map(); // nonce del boton -> { uid, app, volver, vence }; codigo -> { uid, app, vence }

@@ -17,8 +17,8 @@ let db = null, io = null, log = () => {}, warn = () => {};
 const TOPE_DIA = 4;
 const MISMO_CREADOR_MS = 60 * 60e3;
 const AR = 3 * 3600e3;
-// Los juegos que anuncian sus mesas abiertas (llaman a juegos-aviso.anunciar); los demas se suman cuando lo hagan
-const AVISAN = ['truco', 'pool', 'ajedrez', 'funball', 'globalsiege'];
+// Los juegos que avisan cuando hay mesa abierta o gente entrando (los demas se suman cuando lo hagan)
+const AVISAN = ['truco', 'pool', 'ajedrez', 'globalsiege', 'worms', 'cs16'];
 const ultimoDe = new Map(); // "destino:creador" -> cuando se aviso
 
 function setup(ctx) {
@@ -80,16 +80,18 @@ function jugando(juego) {
   return out;
 }
 
-// La mesa nueva (juegos-aviso.js, despues de anunciarla): juego, quien la armo, su nombre, lo que dice y el enlace
-function avisar({ juego, quien, nombre, texto, enlace }) {
+// La mesa nueva (juegos-aviso.js, despues de anunciarla) o gente entrando (worms.js, cs16.js):
+// juego, quien la armo (puede ser 0), su nombre, lo que dice, el enlace y ocupados opcionales (Set o Array de user ids).
+function avisar({ juego, quien, nombre, texto, enlace, ocupados: extraOcupados }) {
   if (!db || !AVISAN.includes(juego)) return;
   try {
     const ficha = juegos().find((j) => j.id === juego);
     if (!ficha) return;
     const destinos = db.prepare(`SELECT b.user_id id FROM puente_busco b JOIN users u ON u.id = b.user_id
-      WHERE b.juego = ? AND b.user_id != ? AND IFNULL(u.is_guest, 0) = 0`).all(juego, quien).map((r) => r.id);
+      WHERE b.juego = ? AND b.user_id != ? AND IFNULL(u.is_guest, 0) = 0`).all(juego, quien || 0).map((r) => r.id);
     if (!destinos.length) return;
     const ocupados = jugando(juego);
+    if (extraOcupados) { for (const x of extraOcupados) if (x > 0) ocupados.add(Number(x)); }
     const dia = diaAR();
     const cuenta = db.prepare('SELECT n FROM puente_busco_envios WHERE user_id = ? AND dia = ?');
     const sumar = db.prepare('INSERT INTO puente_busco_envios (user_id, dia, n) VALUES (?, ?, 1) ON CONFLICT(user_id, dia) DO UPDATE SET n = n + 1');
@@ -98,7 +100,7 @@ function avisar({ juego, quien, nombre, texto, enlace }) {
     let n = 0;
     for (const id of destinos) {
       if (ocupados.has(id)) continue;
-      const k = id + ':' + quien;
+      const k = id + ':' + (quien || juego);
       if (Date.now() - (ultimoDe.get(k) || 0) < MISMO_CREADOR_MS) continue;
       if (((cuenta.get(id, dia) || {}).n || 0) >= TOPE_DIA) continue;
       ultimoDe.set(k, Date.now());
@@ -113,4 +115,28 @@ function avisar({ juego, quien, nombre, texto, enlace }) {
   } catch (err) { warn('busco:', err.message); }
 }
 
-module.exports = { setup, avisar, _test: { juegos, jugando } };
+// HTTP para dominios propios de los juegos (worms., cs., elastomania.) sin depender del socket del chat:
+//   GET  /puente/api/busco              -> { juegos, mios }
+//   POST /puente/api/busco { juego, si } -> { ok, mios }
+async function handle(req, res, p, u, { sessionUser, json, readJson }) {
+  if (p !== '/puente/api/busco') return false;
+  if (!db) return json(res, 503, { error: 'todavia no esta listo' });
+  const user = sessionUser(req);
+  if (!user) return json(res, 401, { error: 'sin sesion' });
+  const row = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id);
+  if (!row || row.is_guest) return json(res, 403, { error: 'Solo con cuenta.' });
+  if (req.method === 'GET') {
+    return json(res, 200, { juegos: juegos(), mios: mios(user.id) });
+  }
+  if (req.method === 'POST') {
+    const body = await readJson(req);
+    const juego = body && String(body.juego || '');
+    if (!juegos().some((j) => j.id === juego)) return json(res, 400, { error: 'Ese juego no avisa.' });
+    if (body.si) db.prepare('INSERT OR IGNORE INTO puente_busco (user_id, juego, desde) VALUES (?, ?, ?)').run(user.id, juego, Date.now());
+    else db.prepare('DELETE FROM puente_busco WHERE user_id = ? AND juego = ?').run(user.id, juego);
+    return json(res, 200, { ok: true, mios: mios(user.id) });
+  }
+  return json(res, 405, { error: 'metodo' });
+}
+
+module.exports = { setup, avisar, handle, _test: { juegos, jugando } };

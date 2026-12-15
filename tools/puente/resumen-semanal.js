@@ -214,4 +214,4 @@ async function handle(req, res, p, u, h) {
     `<form method="post" action="${accion}&volver=1"><button type="submit">Volver a recibirlo</button></form>`));
 }
 
-module.exports = { setup, handle, _test: { armar, comun, destinatarios, mandarA, enlaceBaja, firmaOk, semanaDe } };
+module.exports = { setup, handle, enlaceBaja, _test: { armar, comun, destinatarios, mandarA, enlaceBaja, firmaOk, semanaDe } };

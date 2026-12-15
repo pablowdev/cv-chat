@@ -176,6 +176,8 @@ function start(deps) {
   // Los juegos de cada uno en su tarjeta, y "La semana en CV Chat" por mail los domingos
   try { require('./perfil-juegos.js').setup({ warn }); } catch (err) { warn('perfil juegos:', err.message); }
   try { require('./resumen-semanal.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('resumen:', err.message); }
+  // Mail de bienvenida diferido (3h) + recordatorios de confirmacion para cuentas nuevas sin confirmar
+  try { require('./bienvenida-mail.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('bienvenida-mail:', err.message); }
   // "Mandar mi opinión" sobre la app (para la prueba de Google Play)
   try { require('./opiniones.js').setup({ db, log, warn }); } catch (err) { warn('opiniones:', err.message); }
   // La medalla "Tester de la app" (quien usa la app de Google Play durante la prueba)

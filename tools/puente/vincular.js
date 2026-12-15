@@ -1653,6 +1653,11 @@ async function handle(req, res) {
     const r = await require('./club.js').handle(req, res, p, u, { sessionUser, json, db, io, warn });
     if (r !== false) return;
   }
+  // "Avisame cuando haya partida" por HTTP para dominios sueltos de los juegos (busco-partida.js)
+  if (p === '/puente/api/busco') {
+    const r = await require('./busco-partida.js').handle(req, res, p, u, { sessionUser, json, readJson });
+    if (r !== false) return;
+  }
   if (p === '/puente/api/medir') {
     const r = await require('./medidas.js').handle(req, res, p, u, { json, allowedOrigin: cuenta.allowedOrigin });
     if (r !== false) return;
