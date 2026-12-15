@@ -209,7 +209,76 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
       elastoAhora = { juego: 'elasto', nombre: nombreDeJuego('elasto', 'Elastomania'), enlace: '/app?juegos=' + paramDeJuego('elasto'), gente: a.gente, invitados: a.invitados | 0, quienes };
     }
   } catch (err) { warn('club: elasto:', err.message); }
-  return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora, worms: wormsAhora, elasto: elastoAhora });
+  // Curveball (curveball.js): salas online activas en memoria + envíos individuales recientes (últimos 3 min)
+  let curveballAhora = null;
+  try {
+    let CB = null; try { CB = require('./curveball.js'); } catch { /* sin curveball */ }
+    const est = CB && typeof CB._estado === 'function' ? CB._estado() : null;
+    const puedeCb = est && !est.apagado && (est.abierto || !!(db.prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id) || {}).is_admin);
+    if (puedeCb) {
+      const vistos = new Set();
+      const ids = [];
+      let invitados = 0;
+      const salas = est.online && typeof est.online._salas === 'function' ? est.online._salas() : null;
+      if (salas && typeof salas.forEach === 'function') {
+        salas.forEach((g) => {
+          if (!g || (g.estado !== 'esperando' && g.estado !== 'jugando')) return;
+          for (const jid of (g.jugadores || [])) {
+            const id = Number(jid);
+            if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+            vistos.add(id);
+            const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(id);
+            if (u && Number(u.is_guest) === 1) invitados++;
+            else ids.push(id);
+          }
+        });
+      }
+      try {
+        const rec = db.prepare('SELECT DISTINCT user_id FROM puente_curveball_envios WHERE t > ? LIMIT 30').all(Date.now() - 3 * 60e3);
+        for (const r of rec) {
+          const id = Number(r.user_id);
+          if (!Number.isInteger(id) || id <= 0 || vistos.has(id)) continue;
+          vistos.add(id);
+          const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(id);
+          if (u && Number(u.is_guest) === 1) invitados++;
+          else ids.push(id);
+        }
+      } catch { /* sin tabla */ }
+      const gente = ids.length + invitados;
+      if (gente > 0) {
+        const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
+        const quienes = ids.slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+        curveballAhora = { juego: 'curveball', nombre: nombreDeJuego('curveball', 'Curveball'), enlace: '/app?juegos=' + paramDeJuego('curveball'), gente, invitados, quienes };
+      }
+    }
+  } catch (err) { warn('club: curveball:', err.message); }
+  // Hanzi Quest (hanzi.js): sesiones abiertas con actividad en los últimos 5 minutos
+  let hanziAhora = null;
+  try {
+    let HZ = null; try { HZ = require('./hanzi.js'); } catch { /* sin hanzi */ }
+    const abiertoHz = HZ && typeof HZ.abierto === 'function' ? HZ.abierto() : true;
+    const puedeHz = abiertoHz || !!(db.prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id) || {}).is_admin;
+    if (HZ && puedeHz) {
+      const ahoraTs = Date.now();
+      const filas = db.prepare("SELECT DISTINCT user_id FROM puente_hanzi_sesiones WHERE estado = 'abierta' AND ultimo > ? AND expira > ? LIMIT 30").all(ahoraTs - 5 * 60e3, ahoraTs);
+      if (filas.length > 0) {
+        const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar, is_guest FROM users WHERE id = ?');
+        const quienes = [];
+        let invitados = 0;
+        for (const f of filas) {
+          const u = q.get(Number(f.user_id));
+          if (!u) continue;
+          if (Number(u.is_guest) === 1) invitados++;
+          else quienes.push({ nombre: u.n, foto: u.avatar || null });
+        }
+        const gente = quienes.length + invitados;
+        if (gente > 0) {
+          hanziAhora = { juego: 'hanzi', nombre: nombreDeJuego('hanzi', 'Hanzi Quest'), enlace: '/app?juegos=' + paramDeJuego('hanzi'), gente, invitados, quienes };
+        }
+      }
+    }
+  } catch (err) { warn('club: hanzi:', err.message); }
+  return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora, worms: wormsAhora, elasto: elastoAhora, curveball: curveballAhora, hanzi: hanziAhora });
 }
 
 module.exports = { handle, enDiscord, cuentas, enLaCiudad, veCiudad };
