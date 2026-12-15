@@ -153,14 +153,22 @@ cvTemprano('club', function () {
     if (resto > 0) partes.push(partes.length ? (resto === 1 ? '1 más' : resto + ' más') : (resto === 1 ? '1 invitado' : resto + ' invitados'));
     return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : (partes[0] || 'alguien');
   };
-  // Los lugares donde se "anda" (BACITY y CV Hotel): como se dicen
+  // Los lugares donde se "anda" (BACITY, CV Hotel, Cstrike, Worms, Elastomania): como se dicen
   const LUGAR = {
     bacity: { fila: ['anda', 'andan', 'por la ciudad'], ventana: 'en la ciudad ahora', sub: ['Anda', 'Andan'], link: 'Entrar a la ciudad ›', ico: '🏙️' },
     hotel: { fila: ['está', 'están', 'en el hotel'], ventana: 'en el hotel ahora', sub: ['Está', 'Están'], link: 'Entrar al hotel ›', ico: '🏨' },
-    cs16: { fila: ['está', 'están', 'en Dust2'], ventana: 'en Dust2 ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a la partida ›', ico: '🎯' },
+    cs16: { fila: ['está', 'están', 'jugando'], ventana: 'en la partida ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a la partida ›', ico: '🎯' },
+    worms: { fila: ['está', 'están', 'en Worms'], ventana: 'en Worms ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a Worms ›', ico: '🪱' },
+    elasto: { fila: ['está', 'están', 'en Elastomania'], ventana: 'en Elastomania ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a Elastomania ›', ico: '🏍️' },
   };
-  const lugar = (b) => LUGAR[b.juego] || LUGAR.bacity;
-  const lugares = () => [datos && datos.bacity, datos && datos.hotel, datos && datos.cs16].filter(b => b && b.gente > 0 && b.enlace);
+  const lugar = (b) => {
+    const base = LUGAR[b.juego] || LUGAR.bacity;
+    if (b.juego === 'cs16' && b.mapa) {
+      return { ...base, fila: ['está', 'están', 'en ' + b.mapa], ventana: 'en ' + b.mapa + ' ahora' };
+    }
+    return base;
+  };
+  const lugares = () => [datos && datos.bacity, datos && datos.hotel, datos && datos.cs16, datos && datos.worms, datos && datos.elasto].filter(b => b && b.gente > 0 && b.enlace);
   function filaCiudad(b) {
     if (!b || !(b.gente > 0) || !b.enlace) return null;
     const L = lugar(b);

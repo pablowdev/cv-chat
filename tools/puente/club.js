@@ -95,7 +95,7 @@ function enCs16(db) {
             try { f = (q.get(Number(c.uid)) || {}).avatar || null; } catch { /* sin foto */ }
             return { nombre: String(c.nombre || 'Jugador'), foto: f };
           });
-          d = { gente, invitados: Math.max(0, gente - quienes.length), quienes };
+          d = { gente, invitados: Math.max(0, gente - quienes.length), quienes, mapa: String((e && e.map) || 'de_dust2').slice(0, 32) };
         }
         cs16 = { at: Date.now(), d, pidiendo: null };
         return d;
@@ -179,7 +179,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
       hotel = { juego: 'hotel', nombre: 'CV Hotel', enlace: '/app?juegos=cvhotel', gente: a.gente, invitados: 0, quienes };
     }
   } catch (err) { warn('club: hotel:', err.message); }
-  // CS 1.6 (su stack): quiénes están en Dust2 ahora, si esta cuenta puede entrar
+  // CS 1.6 (su stack): quiénes están en la sala ahora, si esta cuenta puede entrar
   let cs16Ahora = null;
   try {
     if (veCs16(db, user.id)) {
@@ -187,7 +187,29 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
       if (c) cs16Ahora = { juego: 'cs16', nombre: nombreDeJuego('cs16', 'Cstrike'), enlace: '/app?juegos=' + paramDeJuego('cs16'), ...c };
     }
   } catch (err) { warn('club: cs16:', err.message); }
-  return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora });
+  // Worms Armageddon (worms.js): quiénes están en sala o jugando ahora
+  let wormsAhora = null;
+  try {
+    let W = null; try { W = require('./worms.js'); } catch { /* sin worms */ }
+    const a = W && typeof W.ahora === 'function' ? W.ahora(user.id) : null;
+    if (a && a.gente > 0) {
+      const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
+      const quienes = (a.ids || []).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+      wormsAhora = { juego: 'worms', nombre: nombreDeJuego('worms', 'Worms Armageddon'), enlace: '/app?juegos=' + paramDeJuego('worms'), gente: a.gente, invitados: a.invitados | 0, quienes };
+    }
+  } catch (err) { warn('club: worms:', err.message); }
+  // Elastomania (elasto.js): quiénes están jugando ahora (cuentas registradas e invitados)
+  let elastoAhora = null;
+  try {
+    let E = null; try { E = require('./elasto.js'); } catch { /* sin elasto */ }
+    const a = E && typeof E.ahora === 'function' ? E.ahora(user.id) : null;
+    if (a && a.gente > 0) {
+      const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
+      const quienes = (a.ids || []).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+      elastoAhora = { juego: 'elasto', nombre: nombreDeJuego('elasto', 'Elastomania'), enlace: '/app?juegos=' + paramDeJuego('elasto'), gente: a.gente, invitados: a.invitados | 0, quienes };
+    }
+  } catch (err) { warn('club: elasto:', err.message); }
+  return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora, worms: wormsAhora, elasto: elastoAhora });
 }
 
 module.exports = { handle, enDiscord, cuentas, enLaCiudad, veCiudad };
