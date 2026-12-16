@@ -1,0 +1,41 @@
+# Lleva a la rama principal lo que una IA sube como integrar/<tema>, solo si es un avance directo (fast-forward),
+# y después borra esa rama. Es para la app de Gemini en la nube, que no puede subir directo a la rama principal
+# (pedido de PabloW, 16/12/2026; ver cv-coordinacion/CONTEXTO-OTRA-IA.md, sección 0.D). Nunca fuerza: si la
+# principal avanzó mientras tanto, falla sin tocar nada y hay que rebasar y volver a subir.
+name: Integrar a la rama principal
+on:
+  push:
+    branches: ['integrar/**']
+permissions:
+  contents: write
+concurrency:
+  group: integrar-principal
+  cancel-in-progress: false
+jobs:
+  integrar:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Avance directo a la rama principal
+        env:
+          TOKEN: ${{ github.token }}
+          PRINCIPAL: ${{ github.event.repository.default_branch }}
+          RAMA: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -eu
+          git init -q r && cd r
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --no-tags origin "+refs/heads/${PRINCIPAL}:refs/remotes/origin/${PRINCIPAL}" "+refs/heads/${RAMA}:refs/remotes/origin/${RAMA}"
+          if [ "$(git rev-parse "origin/${RAMA}")" != "${COMMIT}" ]; then
+            echo "::error::La rama ${RAMA} cambió mientras tanto: se integra en la corrida de ese último push."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "origin/${PRINCIPAL}" "${COMMIT}"; then
+            echo "::error::No es un avance directo sobre ${PRINCIPAL}: hacé git fetch, git rebase origin/${PRINCIPAL} y volvé a subir ${RAMA}."
+            exit 1
+          fi
+          git push -q origin "${COMMIT}:refs/heads/${PRINCIPAL}"
+          git push -q origin --delete "${RAMA}"
+          echo "Integrado: ${PRINCIPAL} = ${COMMIT}"
