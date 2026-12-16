@@ -287,6 +287,162 @@ cvTemprano('miembros', function () {
     });
     return svg + '</svg>';
   }
+  // Grafico de linea estilo X Analytics (SVG con gradiente, guia vertical y tooltip interactivo al pasar el mouse o el dedo)
+  let modoRegLinea = 'nuevos';
+  try { modoRegLinea = localStorage.getItem('puente_pe_reg_modo') || 'nuevos'; } catch { /* sin almacenamiento */ }
+  const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  function etiquetaLarga(e, paso) {
+    if (paso === 'mes') { const [a, m] = e.split('-'); const ms = MESES[Number(m) - 1] || m; return ms.charAt(0).toUpperCase() + ms.slice(1) + ' ' + a; }
+    const [a, m, d] = e.split('-').map(Number);
+    const ms = MESES[m - 1] || String(m);
+    if (paso === 'semana') return 'Semana del ' + d + ' ' + ms;
+    const dt = new Date(Date.UTC(a, m - 1, d));
+    return DIAS_SEM[dt.getUTCDay()] + ' ' + d + ' ' + ms;
+  }
+  function graficoLineaX(valores, etiquetas, paso, opts) {
+    const W = 680, H = 228, izq = 44, der = 14, arriba = 16, abajo = 28;
+    const n = etiquetas.length;
+    const color = (opts && opts.color) || '#1d9bf0';
+    const uid = 'pe-lg-' + Math.random().toString(36).slice(2, 8);
+    const minRaw = Math.min(...valores), maxRaw = Math.max(...valores);
+    let minY = 0, maxY = Math.max(4, maxRaw);
+    if (opts && opts.zoom) {
+      const span = Math.max(1, maxRaw - minRaw);
+      minY = Math.max(0, Math.floor(minRaw - span * 0.15));
+      maxY = Math.ceil(maxRaw + span * 0.12);
+      if (maxY <= minY) maxY = minY + 4;
+    } else if (maxRaw > 4) {
+      const step = Math.pow(10, Math.floor(Math.log10(maxRaw / 3)));
+      const nice = [1, 2, 2.5, 5, 10].find(m => m * step * 3 >= maxRaw) || 10;
+      maxY = Math.ceil(nice * step * 3);
+    }
+    const plotW = W - izq - der, plotH = H - arriba - abajo;
+    const xOf = i => n <= 1 ? izq + plotW / 2 : izq + (i / (n - 1)) * plotW;
+    const yOf = v => arriba + plotH - ((v - minY) / Math.max(1, maxY - minY)) * plotH;
+    const pts = valores.map((v, i) => [xOf(i), yOf(v), v]);
+    const pathD = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const areaD = pathD + ' L' + pts[n - 1][0].toFixed(1) + ' ' + (H - abajo) + ' L' + pts[0][0].toFixed(1) + ' ' + (H - abajo) + ' Z';
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="pe-svg pe-linea-svg" role="img" aria-label="Gráfico de registros de usuarios">`;
+    svg += `<defs><linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.26"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+    for (let k = 0; k <= 3; k++) {
+      const v = Math.round(minY + ((maxY - minY) * k) / 3), yy = yOf(v);
+      svg += `<line x1="${izq}" x2="${W - der}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="${k === 0 ? 'pe-guia' : 'pe-linea-guia'}"/>`;
+      svg += `<text x="${izq - 8}" y="${(yy + 4).toFixed(1)}" class="pe-eje" text-anchor="end">${fmt(v)}</text>`;
+    }
+    const cada = Math.max(1, Math.ceil(n / 7));
+    etiquetas.forEach((e, i) => {
+      if (i % cada === 0 || i === n - 1) {
+        if (i === n - 1 && n > 2 && (i % cada) < cada * 0.45 && (i % cada) !== 0) return;
+        const anc = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+        svg += `<text x="${xOf(i).toFixed(1)}" y="${H - 7}" class="pe-eje" text-anchor="${anc}">${etiqueta(e, paso)}</text>`;
+      }
+    });
+    svg += `<path d="${areaD}" fill="url(#${uid})"/>`;
+    svg += `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="pe-linea-trazo"/>`;
+    if (n <= 14) {
+      for (const p of pts) svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="${color}" stroke="#1e1e22" stroke-width="1.5"/>`;
+    }
+    svg += `<line x1="0" x2="0" y1="${arriba}" y2="${H - abajo}" class="pe-linea-cursor" style="display:none"/>`;
+    svg += `<circle cx="0" cy="0" r="8" fill="${color}" fill-opacity="0.22" class="pe-linea-halo" style="display:none"/>`;
+    svg += `<circle cx="0" cy="0" r="4.5" fill="${color}" stroke="#ffffff" stroke-width="2" class="pe-linea-punto" style="display:none"/>`;
+    svg += '</svg>';
+    const wrap = el('div', 'pe-linea-wrap');
+    wrap.innerHTML = svg;
+    const tip = el('div', 'pe-linea-tip');
+    tip.hidden = true;
+    wrap.appendChild(tip);
+    const svgEl = wrap.querySelector('svg');
+    const cursor = svgEl.querySelector('.pe-linea-cursor');
+    const halo = svgEl.querySelector('.pe-linea-halo');
+    const punto = svgEl.querySelector('.pe-linea-punto');
+    const mostrar = (clientX) => {
+      const r = svgEl.getBoundingClientRect();
+      if (!r.width) return;
+      const sx = ((clientX - r.left) / r.width) * W;
+      const frac = Math.max(0, Math.min(1, (sx - izq) / Math.max(1, plotW)));
+      const idx = n <= 1 ? 0 : Math.round(frac * (n - 1));
+      const [px, py, val] = pts[idx];
+      cursor.setAttribute('x1', px.toFixed(1)); cursor.setAttribute('x2', px.toFixed(1)); cursor.style.display = '';
+      halo.setAttribute('cx', px.toFixed(1)); halo.setAttribute('cy', py.toFixed(1)); halo.style.display = '';
+      punto.setAttribute('cx', px.toFixed(1)); punto.setAttribute('cy', py.toFixed(1)); punto.style.display = '';
+      tip.textContent = '';
+      tip.append(el('div', 'pe-linea-tip-f', etiquetaLarga(etiquetas[idx], paso)), el('div', 'pe-linea-tip-v', opts && opts.textoTip ? opts.textoTip(idx, val) : fmt(val)));
+      tip.hidden = false;
+      const leftPct = (px / W) * 100;
+      const topPct = Math.max(6, (py / H) * 100 - 8);
+      tip.style.left = leftPct + '%';
+      tip.style.top = topPct + '%';
+      tip.classList.toggle('izq', leftPct > 68);
+      tip.classList.toggle('der', leftPct < 24);
+    };
+    const ocultar = () => { cursor.style.display = 'none'; halo.style.display = 'none'; punto.style.display = 'none'; tip.hidden = true; };
+    svgEl.addEventListener('pointermove', e => mostrar(e.clientX));
+    svgEl.addEventListener('pointerdown', e => mostrar(e.clientX));
+    wrap.addEventListener('pointerleave', ocultar);
+    return wrap;
+  }
+  function tarjetaRegistrosLinea(d) {
+    const c = el('div', 'pe-caja pe-ancha pe-linea-caja');
+    const nuevos = (d.serie && d.serie.nuevos) || [];
+    const tieneAcum = Array.isArray(d.serie && d.serie.acumulado) && d.serie.acumulado.length === nuevos.length;
+    const acumulado = tieneAcum ? d.serie.acumulado : null;
+    if (!tieneAcum && modoRegLinea === 'acumulado') modoRegLinea = 'nuevos';
+    const pasoLbl = d.paso === 'dia' ? 'Por día' : d.paso === 'semana' ? 'Por semana' : 'Por mes';
+    const cab = el('div', 'pe-linea-cab');
+    const izq = el('div', 'pe-linea-izq');
+    izq.appendChild(el('div', 'pe-titulo', 'Registros de usuarios'));
+    const kpi = el('div', 'pe-linea-kpi');
+    const meta = el('div', 'pe-linea-meta');
+    izq.append(kpi, meta);
+    const modoBox = el('div', 'pe-linea-modo');
+    const bNuevos = el('button', 'pe-linea-btn', pasoLbl); bNuevos.type = 'button';
+    const bAcum = el('button', 'pe-linea-btn', 'Acumulado'); bAcum.type = 'button';
+    if (tieneAcum) modoBox.append(bNuevos, bAcum);
+    cab.append(izq, modoBox);
+    const cuerpo = el('div');
+    c.append(cab, cuerpo);
+    const [act, ant] = (d.totales && d.totales.nuevos) || [0, 0];
+    const pintar = () => {
+      bNuevos.classList.toggle('actual', modoRegLinea === 'nuevos');
+      bAcum.classList.toggle('actual', modoRegLinea === 'acumulado');
+      kpi.textContent = ''; meta.textContent = ''; cuerpo.textContent = '';
+      if (modoRegLinea === 'acumulado' && acumulado && acumulado.length) {
+        const ult = acumulado[acumulado.length - 1];
+        const base = typeof d.baseAcumulado === 'number' ? d.baseAcumulado : Math.max(0, ult - act);
+        kpi.appendChild(el('span', 'pe-linea-num', fmt(ult)));
+        if (act > 0) {
+          const pctC = base > 0 ? ' (+' + Math.round((act / base) * 100) + '%)' : '';
+          kpi.appendChild(el('span', 'pe-var sube', '↑ +' + fmt(act) + pctC));
+        }
+        meta.textContent = 'Total de cuentas registradas · De ' + fmt(base) + ' a ' + fmt(ult) + ' en este período';
+        cuerpo.appendChild(graficoLineaX(acumulado, d.etiquetas, d.paso, {
+          color: '#1d9bf0', zoom: true,
+          textoTip: (i, v) => fmt(v) + ' miembros' + (nuevos[i] ? ' (+' + fmt(nuevos[i]) + ')' : ''),
+        }));
+      } else {
+        kpi.appendChild(el('span', 'pe-linea-num', fmt(act)));
+        const [txt, cls] = variacion(act, ant);
+        if (txt) {
+          const v = el('span', 'pe-var ' + cls, txt);
+          v.title = ant ? 'Comparado con el período anterior del mismo largo' : 'En el período anterior no hubo datos para comparar';
+          kpi.appendChild(v);
+        }
+        const n = Math.max(1, nuevos.length);
+        const prom = (act / n).toFixed(1).replace('.', ',');
+        const pico = nuevos.length ? Math.max(...nuevos) : 0;
+        const unidad = d.paso === 'dia' ? 'día' : d.paso === 'semana' ? 'semana' : 'mes';
+        meta.textContent = 'Promedio: ' + prom + ' por ' + unidad + ' · Pico: ' + fmt(pico);
+        cuerpo.appendChild(graficoLineaX(nuevos, d.etiquetas, d.paso, {
+          color: '#1d9bf0', zoom: false,
+          textoTip: (_i, v) => fmt(v) + (v === 1 ? ' registro' : ' registros'),
+        }));
+      }
+    };
+    bNuevos.addEventListener('click', () => { modoRegLinea = 'nuevos'; try { localStorage.setItem('puente_pe_reg_modo', 'nuevos'); } catch {} pintar(); });
+    bAcum.addEventListener('click', () => { modoRegLinea = 'acumulado'; try { localStorage.setItem('puente_pe_reg_modo', 'acumulado'); } catch {} pintar(); });
+    pintar();
+    return c;
+  }
   function tarjeta(titulo, cuerpo, extra) {
     const c = el('div', 'pe-caja' + (extra ? ' ' + extra : ''));
     c.appendChild(el('div', 'pe-titulo', titulo));
@@ -596,6 +752,8 @@ cvTemprano('miembros', function () {
     const S = d.serie;
     // (el "Termometro de la mudanza", que comparaba los mensajes de CV Chat con los de Discord, se saco el 10/12/2026: la
     // mudanza termino y Discord quedo para leer)
+    // Grafico de linea de registros (estilo X Analytics), arriba de todo en Crecimiento
+    box.appendChild(tarjetaRegistrosLinea(d));
     // Nuevos miembros, segun de donde llegaron (origenes.js); si eso no cargo, solo cuantos
     box.appendChild(o ? nuevosPorOrigen(o) : tarjeta('Nuevos miembros', barras([S.nuevos], d.etiquetas, d.paso, ['#3ba55d'])));
     const act = el('div'); act.innerHTML = barras([S.activos], d.etiquetas, d.paso, ['#f0b232']);
@@ -657,7 +815,7 @@ cvTemprano('miembros', function () {
   const SECCIONES = [['resumen', 'Resumen'], ['crecimiento', 'Crecimiento'], ['uso', 'Uso'], ['retencion', 'Retención'], ['web', 'Web y mails'], ['tecnico', 'Técnico']];
   const SECCION_DE = [
     ['Resumen', 'resumen'],
-    ['Nuevos miembros', 'crecimiento'], ['Embudo de los nuevos', 'crecimiento'], ['De dónde', 'crecimiento'], ['Sitios y enlaces', 'crecimiento'],
+    ['Registros de usuarios', 'crecimiento'], ['Nuevos miembros', 'crecimiento'], ['Embudo de los nuevos', 'crecimiento'], ['De dónde', 'crecimiento'], ['Sitios y enlaces', 'crecimiento'],
     ['Enlaces a canales', 'crecimiento'], ['Los nuevos, uno por uno', 'crecimiento'], ['Armá un enlace', 'crecimiento'],
     ['Argentina, por provincia', 'crecimiento'], ['Cada persona, con su país', 'crecimiento'],
     ['Activos por', 'uso'], ['Horas de actividad', 'uso'], ['Canales más activos', 'uso'], ['Dispositivo', 'uso'], ['Tiempo de uso', 'uso'],

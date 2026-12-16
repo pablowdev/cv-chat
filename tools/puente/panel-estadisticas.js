@@ -162,13 +162,19 @@ function calcular(rango) {
     .map(([id, c]) => ({ nombre: nombres.get(id).name, code: nombres.get(id).code, n: c.n, ant: c.ant }))
     .sort((a, b) => b.n - a.n);
 
-  // Nuevos miembros
-  const nuevos = vacio(); let nuevosTot = 0, nuevosAnt = 0;
-  for (const u of db.prepare("SELECT created_at FROM users WHERE username != 'discord-historial' AND created_at >= ?").all(iniAnt + ' 00:00:00')) {
+  // Nuevos miembros y acumulado histórico (para el gráfico de línea de registros)
+  const nuevos = vacio(); let nuevosTot = 0, nuevosAnt = 0, baseAcum = 0;
+  for (const u of db.prepare("SELECT created_at FROM users WHERE username != 'discord-historial'").all()) {
     const dh = diaHora(u.created_at); if (!dh) continue;
-    if (dh.dia < ini) { if (dh.dia <= finAnt) nuevosAnt++; continue; }
+    if (dh.dia < ini) {
+      baseAcum++;
+      if (dh.dia >= iniAnt && dh.dia <= finAnt) nuevosAnt++;
+      continue;
+    }
     nuevosTot++; const i = enPeriodo(ps, dh.dia); if (i >= 0) nuevos[i]++;
   }
+  let acc = baseAcum;
+  const acumulado = nuevos.map(n => (acc += n));
 
   // Activos (desde que se empezo a anotar)
   const activos = vacio();
@@ -398,7 +404,8 @@ function calcular(rango) {
   return {
     rango, desde: ini, hasta: fin, paso: r.paso, tiempo, retencion, extra,
     etiquetas: ps.map(p => p.etiqueta),
-    serie: { nuevos, cv: serie.cv, dc: serie.dc, dm: serie.dm, activos },
+    serie: { nuevos, acumulado, cv: serie.cv, dc: serie.dc, dm: serie.dm, activos },
+    baseAcumulado: baseAcum,
     totales: {
       nuevos: [nuevosTot, nuevosAnt], cv: [tot.cv, totAnt.cv], dc: [tot.dc, totAnt.dc], dm: [tot.dm, totAnt.dm],
       reacciones: [reacciones, reaccionesAnt], partidas: [partidas, partidasAnt], publicaciones: [publicaciones, publicacionesAnt],
