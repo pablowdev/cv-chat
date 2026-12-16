@@ -78,8 +78,8 @@ cvTemprano('club', function () {
   function armarArriba() {
     arriba = el('div', 'puente-club-arriba');
     fila = el('button', 'puente-guia-btn');
-    fila.id = 'puente-guia-btn'; fila.type = 'button'; fila.title = 'Guía del club: bienvenida, CV Coins y reglas';
-    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', 'Guía del club'), el('span', 'puente-guia-punto'));
+    fila.id = 'puente-guia-btn'; fila.type = 'button'; fila.title = window.t ? window.t('cv.sidebar.club_guide_tip') : 'Guía del club: bienvenida, CV Coins y reglas';
+    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', window.t ? window.t('cv.sidebar.club_guide') : 'Guía del club'), el('span', 'puente-guia-punto'));
     fila.addEventListener('click', abrirGuia);
     tarjeta = el('div', 'puente-club-tarjeta');
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
@@ -126,12 +126,12 @@ cvTemprano('club', function () {
     const nuevos = foroTemas.filter((t) => Number(t.ultimo) > desde).length;
     const top = foroTemas[0];
     const esResp = Number(top.respuestas) > 0;
-    const quien = (esResp ? (top.ultimoAutor || top.autor) : top.autor) || 'Alguien';
+    const quien = (esResp ? (top.ultimoAutor || top.autor) : top.autor) || (window.t ? window.t('cv.club.someone') : 'Alguien');
     const titulo = top.tema || '';
     const sub = foroFila.querySelector('.puente-guia-sub');
     if (sub) {
       sub.textContent = nuevos > 1
-        ? (nuevos >= foroTemas.length ? nuevos + '+ con actividad' : nuevos + ' con actividad')
+        ? (window.t ? window.t(nuevos >= foroTemas.length ? 'cv.club.active_count_plus' : 'cv.club.active_count', { n: nuevos }) : (nuevos >= foroTemas.length ? nuevos + '+ con actividad' : nuevos + ' con actividad'))
         : haceCorto(top.ultimo);
     }
     const act = foroFila.querySelector('.puente-foro-act');
@@ -140,13 +140,13 @@ cvTemprano('club', function () {
       if (titulo) {
         act.append(
           el('b', null, quien),
-          document.createTextNode(esResp ? ' respondió en ' : ' publicó '),
+          document.createTextNode(window.t ? window.t(esResp ? 'cv.club.replied_in' : 'cv.club.posted') : (esResp ? ' respondió en ' : ' publicó ')),
           el('b', null, titulo)
         );
       }
     }
     foroFila.classList.toggle('puente-guia-nuevo', nuevos > 0);
-    foroFila.title = titulo ? (quien + (esResp ? ' respondió en ' : ' publicó ') + titulo) : 'CV Foro';
+    foroFila.title = titulo ? (quien + (window.t ? window.t(esResp ? 'cv.club.replied_in' : 'cv.club.posted') : (esResp ? ' respondió en ' : ' publicó ')) + titulo) : 'CV Foro';
     foroFila.hidden = false;
   }
 
@@ -160,7 +160,7 @@ cvTemprano('club', function () {
   const inicial = (p) => String((p && p.nombre) || '?').trim().charAt(0).toUpperCase() || '?';
   const mesaTexto = (m) => m.quien + (fichaClub(m.juego).jugadores === 2 ? ' espera rival' : ' espera jugadores');
   // (una mesa que espera rival: el boton pregunta si jugar o mirar, en la ventanita)
-  function entrar(m) { const b = el('button', 'puente-club-entrar', 'Entrar'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); ventanaMesa(m, true); }); return b; }
+  function entrar(m) { const b = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); ventanaMesa(m, true); }); return b; }
   // Abre un enlace del club aca mismo (lo agarra el que abre las mesas de los juegos); antes cierra la hoja de "El club hoy" si estaba abierta
   const irA = (href) => { cerrar(); const a = document.createElement('a'); a.href = href; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
   // Sumarse a una mesa que espera rival: el evento de cada juego, y despues se abre la mesa
@@ -214,7 +214,7 @@ cvTemprano('club', function () {
     const r = el('div', 'puente-club-mesa puente-club-ciudad');
     const t = el('span', 'puente-club-mesa-txt');
     t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + ciudadLista(b, 3) + ' ' + (b.gente === 1 ? L.fila[0] : L.fila[1]) + ' ' + L.fila[2]));
-    const a = el('button', 'puente-club-entrar', 'Entrar'); a.type = 'button'; a.title = 'Entrar a ' + b.nombre;
+    const a = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); a.type = 'button'; a.title = window.t ? window.t('cv.club.join_game', { name: b.nombre }) : ('Entrar a ' + b.nombre);
     r.append(el('span', 'puente-club-mesa-ico', fichaClub(b.juego).icono || L.ico), t, a);
     // tocar el renglon (o su boton): primero la ventanita con quienes estan, y ahi Entrar o Cerrar
     r.title = 'Ver quiénes están';
@@ -243,7 +243,7 @@ cvTemprano('club', function () {
     v.append(l);
     const acc = el('div', 'puente-club-ventana-acc');
     const c = el('button', 'puente-club-ventana-cerrar', 'Cerrar'); c.type = 'button'; c.addEventListener('click', cerrar);
-    const en = el('button', 'puente-club-entrar', 'Entrar'); en.type = 'button';
+    const en = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); en.type = 'button';
     en.addEventListener('click', () => { cerrar(); irA(b.enlace); });
     acc.append(c, en);
     v.append(acc);
@@ -257,8 +257,8 @@ cvTemprano('club', function () {
     tarjeta.replaceChildren();
     const cab = el('div', 'puente-club-cab');
     const n = el('span', 'puente-club-n');
-    n.append(el('span', 'puente-club-punto'), document.createTextNode(datos.conectados === 1 ? '1 conectado' : num(datos.conectados) + ' conectados'));
-    cab.append(el('span', 'puente-club-titulo', 'AHORA EN EL CLUB'), el('span', 'puente-club-flecha', '›'));
+    n.append(el('span', 'puente-club-punto'), document.createTextNode(window.t ? window.t(datos.conectados === 1 ? 'cv.club.online_one' : 'cv.club.online_many', { n: num(datos.conectados) }) : (datos.conectados === 1 ? '1 conectado' : num(datos.conectados) + ' conectados')));
+    cab.append(el('span', 'puente-club-titulo', window.t ? window.t('cv.club.now_in_club') : 'AHORA EN EL CLUB'), el('span', 'puente-club-flecha', '›'));
     tarjeta.append(cab);
     const fotos = el('div', 'puente-club-fotos');
     tarjeta.append(fotos);

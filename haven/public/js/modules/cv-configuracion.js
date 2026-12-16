@@ -12,17 +12,17 @@ cvTemprano('configuracion', function () {
   const mobile = () => matchMedia('(max-width: 768px)').matches;
   const USER = [
     // (puente-bloqueados: las personas bloqueadas, cv-final.js; hasta el 4/12/2026 se veia en todas las categorias)
-    { id: 'cuenta', icon: '👤', name: 'Mi cuenta', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'puente-bloqueados', 'section-delete-account'] },
-    { id: 'perfil', icon: '✨', name: 'Perfil', extra: 'perfil', ids: [] },
-    { id: 'notif', icon: '🔔', name: 'Notificaciones', ids: ['section-push', 'section-sounds'] },
-    { id: 'idioma', icon: '🌐', name: 'Idioma y hora', ids: ['section-language'] },
-    { id: 'acces', icon: '♿', name: 'Accesibilidad y chat', ids: ['section-zoom', 'section-chat-behavior'] },
+    { id: 'cuenta', icon: '👤', name: 'Mi cuenta', key: 'cv.settings.my_account', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'puente-bloqueados', 'section-delete-account'] },
+    { id: 'perfil', icon: '✨', name: 'Perfil', key: 'cv.settings.profile', extra: 'perfil', ids: [] },
+    { id: 'notif', icon: '🔔', name: 'Notificaciones', key: 'cv.settings.notifications', ids: ['section-push', 'section-sounds'] },
+    { id: 'idioma', icon: '🌐', name: 'Idioma y hora', key: 'cv.settings.language_time', ids: ['section-language'] },
+    { id: 'acces', icon: '♿', name: 'Accesibilidad y chat', key: 'cv.settings.accessibility_chat', ids: ['section-zoom', 'section-chat-behavior'] },
   ];
   const ADMIN = [
-    { id: 'servidor', icon: '🏠', name: 'Servidor', ids: ['section-branding', 'section-presence', 'section-custom-tos'] },
-    { id: 'personas', icon: '🛡️', name: 'Miembros y moderación', ids: ['section-members', 'section-roles', 'section-moderation', 'section-security', 'section-automod'] },
-    { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
-    { id: 'manten', icon: '🧰', name: 'Mantenimiento', ids: ['section-backup', 'section-audit-log'] },
+    { id: 'servidor', icon: '🏠', name: 'Servidor', key: 'cv.settings.server', ids: ['section-branding', 'section-presence', 'section-custom-tos'] },
+    { id: 'personas', icon: '🛡️', name: 'Miembros y moderación', key: 'cv.settings.members_mod', ids: ['section-members', 'section-roles', 'section-moderation', 'section-security', 'section-automod'] },
+    { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', key: 'cv.settings.emojis_files', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
+    { id: 'manten', icon: '🧰', name: 'Mantenimiento', key: 'cv.settings.maintenance', ids: ['section-backup', 'section-audit-log'] },
   ];
   // Lo que no se usa en CV Chat (o choca con su diseño): no se muestra
   const REMOVED = ['section-layout', 'section-reaction-size', 'section-role-display', 'section-toolbar-icons', 'section-image-display', 'section-embed-size',
@@ -312,7 +312,7 @@ cvTemprano('configuracion', function () {
       nav.appendChild(el('div', 'pas-grupo', title));
       for (const c of cats) {
         const b = el('button', 'pas-item'); b.type = 'button'; b.dataset.cat = c.id;
-        b.append(el('span', 'pas-ico', c.icon), el('span', 'pas-nombre', c.name), el('span', 'pas-flecha', '›'));
+        b.append(el('span', 'pas-ico', c.icon), el('span', 'pas-nombre', (c.key && window.t ? window.t(c.key) : c.name)), el('span', 'pas-flecha', '›'));
         b.addEventListener('click', () => show(c));
         nav.appendChild(b);
       }

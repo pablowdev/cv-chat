@@ -352,7 +352,7 @@ cvTemprano('actividad', function () {
     const list = document.getElementById('channel-list');
     if (!list || document.getElementById('puente-actividad-btn')) return;
     const b = el('button', 'puente-miembros-btn'); b.id = 'puente-actividad-btn'; b.type = 'button';
-    b.innerHTML = ICON; b.appendChild(el('span', '', 'Actividad'));
+    b.innerHTML = ICON; b.appendChild(el('span', '', window.t ? window.t('cv.sidebar.activity') : 'Actividad'));
     b.addEventListener('click', () => (page ? close() : open()));
     // Admin, Actividad y Guardados van juntos en una fila arriba de los canales (#puente-atajos)
     let fila = document.getElementById('puente-atajos');
@@ -518,7 +518,7 @@ cvTemprano('guardados', function () {
     if (small) page.classList.add('pm-celular');
     page.style.left = (small ? 0 : side ? side.getBoundingClientRect().right : 0) + 'px';
     const head = el('div', 'pm-head');
-    const title = el('div', 'pm-titulo'); title.innerHTML = LLENO; title.appendChild(el('span', 'pg-titulo', 'Guardados'));
+    const title = el('div', 'pm-titulo'); title.innerHTML = LLENO; title.appendChild(el('span', 'pg-titulo', window.t ? window.t('cv.sidebar.saved') : 'Guardados'));
     const x = el('button', 'pm-cerrar'); x.type = 'button'; x.title = 'Cerrar (Esc)';
     x.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z"/></svg>';
     x.addEventListener('click', close);
@@ -544,7 +544,7 @@ cvTemprano('guardados', function () {
     const list = document.getElementById('channel-list');
     if (!list || document.getElementById('puente-guardados-btn')) return;
     const b = el('button', 'puente-miembros-btn'); b.id = 'puente-guardados-btn'; b.type = 'button';
-    b.innerHTML = LLENO; b.appendChild(el('span', '', 'Guardados'));
+    b.innerHTML = LLENO; b.appendChild(el('span', '', window.t ? window.t('cv.sidebar.saved') : 'Guardados'));
     b.addEventListener('click', () => (page ? close() : open()));
     // Admin, Actividad y Guardados van juntos en una fila arriba de los canales (#puente-atajos)
     let fila = document.getElementById('puente-atajos');

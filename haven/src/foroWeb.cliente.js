@@ -2167,4 +2167,27 @@
       irA(u.href);
     });
   })();
+
+  // Idioma del foro (Fase 2 i18n): lee la cookie compartida cv_lang sin romper el cache HTML de 60s
+  (function () {
+    try {
+      const m = String(document.cookie || '').match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (!m || !decodeURIComponent(m[1]).toLowerCase().startsWith('en')) return;
+      document.documentElement.lang = 'en';
+      const MAP = {
+        'Todas': 'All', 'Activos': 'Active', 'Nuevos': 'New', 'Populares': 'Popular',
+        'Siguiendo': 'Following', 'Seguir': 'Follow', 'Responder': 'Reply',
+        'Nuevo tema': 'New thread', 'Todas las categorías': 'All categories',
+        'Temas': 'Threads', 'Respuestas': 'Replies', 'Personas': 'People'
+      };
+      document.querySelectorAll('.chips-m a.chip, nav.pestanas a, button[data-citar], .item span, option[value=""]').forEach((el) => {
+        const t = (el.textContent || '').trim();
+        if (MAP[t]) el.textContent = MAP[t];
+      });
+      document.querySelectorAll('input[placeholder="Buscar en el foro"]').forEach((el) => {
+        el.placeholder = 'Search the forum';
+        el.setAttribute('aria-label', 'Search the forum');
+      });
+    } catch { /* nada */ }
+  })();
 })();

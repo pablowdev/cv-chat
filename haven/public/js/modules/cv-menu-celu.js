@@ -26,7 +26,7 @@ cvTemprano('menu-lateral-celu', function () {
     if (!main) return;
     if (!box) { box = el('div', 'puente-dm-home'); box.id = 'puente-dm-home'; main.appendChild(box); }
     box.textContent = '';
-    box.appendChild(el('div', 'puente-dm-home-title', 'Mensajes directos'));
+    box.appendChild(el('div', 'puente-dm-home-title', (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos')));
     // Las solicitudes de mensajes (solicitudes, mas abajo en este archivo): la misma fila de la lista
     const sol = document.querySelector('#dm-list .puente-sol-fila-lista');
     if (sol) { const f = sol.cloneNode(true); f.addEventListener('click', () => sol.click()); box.appendChild(f); }
@@ -93,7 +93,7 @@ cvTemprano('menu-lateral-celu', function () {
     rail.id = 'puente-rail';
     const dm = el('button', 'puente-rail-btn puente-rail-dm');
     dm.type = 'button';
-    dm.title = 'Mensajes directos';
+    dm.title = (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos');
     dm.innerHTML = CHAT_ICON;
     const dmBadge = el('span', 'puente-rail-badge');
     dm.appendChild(dmBadge);
@@ -117,7 +117,7 @@ cvTemprano('menu-lateral-celu', function () {
     let pcDm = null, pcBadge = null;
     if (bar && home) {
       pcDm = el('div', 'server-icon puente-pc-dm');
-      pcDm.title = 'Mensajes directos';
+      pcDm.title = (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos');
       pcDm.innerHTML = CHAT_ICON;
       pcBadge = el('span', 'puente-rail-badge');
       pcDm.appendChild(pcBadge);
@@ -169,8 +169,8 @@ cvTemprano('menu-lateral-celu', function () {
     if (brand && !brand.querySelector('.puente-celu-dm')) {
       const sobre = el('button', 'puente-celu-dm');
       sobre.type = 'button';
-      sobre.title = 'Mensajes directos';
-      sobre.setAttribute('aria-label', 'Mensajes directos');
+      sobre.title = (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos');
+      sobre.setAttribute('aria-label', (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos'));
       sobre.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>';
       sobreBadge = el('span', 'puente-celu-dm-n');
       sobreBadge.style.display = 'none';
@@ -210,15 +210,15 @@ cvTemprano('menu-lateral-celu', function () {
     const brand = document.querySelector('[data-haven-region="navigation-sidebar"] .sidebar-header .brand');
     // Debajo del nombre del servidor: cuantos miembros hay en CV Chat, de un vistazo (se actualiza cada unos minutos)
     if (brand && typeof st.miembros === 'number') {
-      const txt = st.miembros.toLocaleString('es-AR');
+      const txt = st.miembros.toLocaleString(window.i18n && window.i18n.locale === 'en' ? 'en-US' : 'es-AR');
       const existing = document.getElementById('puente-server-info');
       if (existing) {
         const b = existing.querySelector('b');
         if (b) { if (b.textContent !== txt) b.textContent = txt; }
-        else { existing.textContent = ''; existing.append(el('b', '', txt), ' miembros'); }
+        else { existing.textContent = ''; existing.append(el('b', '', txt), (window.t ? window.t(st.miembros === 1 ? 'cv.sidebar.members_one' : 'cv.sidebar.members_many') : ' miembros')); }
       } else {
         const info = el('div', 'puente-server-info');
-        info.append(el('b', '', txt), ' miembros');
+        info.append(el('b', '', txt), (window.t ? window.t(st.miembros === 1 ? 'cv.sidebar.members_one' : 'cv.sidebar.members_many') : ' miembros'));
         info.id = 'puente-server-info';
         brand.insertAdjacentElement('afterend', info);
         // (es un boton que abre la lista de miembros, y a los administradores Admin en "Miembros": cv-gente.js, si ya sabe
@@ -426,7 +426,7 @@ cvTemprano('mensajes-directos-celu', function () {
       mas.setAttribute('aria-label', 'Nuevo mensaje');
       mas.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
       mas.addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('new-group-dm-btn')?.click(); });
-      fila.append(el('h2', 'puente-dms-cab-titulo', 'Mensajes directos'), mas);
+      fila.append(el('h2', 'puente-dms-cab-titulo', (window.t ? window.t('cv.sidebar.dm') : 'Mensajes directos')), mas);
       cab.appendChild(fila);
     }
     const pane = document.getElementById('dm-pane');

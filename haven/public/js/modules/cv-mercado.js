@@ -134,7 +134,7 @@ cvTemprano('mercado', function () {
     b.appendChild(sbox);
     // Chips
     const chips = el('div', 'mk-chips');
-    const CH = [['', '', 'Todo'], ['', 'producto', 'Productos'], ['', 'servicio', 'Servicios'], ['guardados', '', 'Guardados'], ['mias', '', 'Mis publicaciones']];
+    const _tr = (k, d) => (window.t ? window.t(k) : d); const CH = [['', '', _tr('cv.market.all', 'Todo')], ['', 'producto', _tr('cv.market.products', 'Productos')], ['', 'servicio', _tr('cv.market.services', 'Servicios')], ['guardados', '', _tr('cv.market.saved', 'Guardados')], ['mias', '', _tr('cv.market.my_listings', 'Mis publicaciones')]];
     for (const [ver, tipo, label] of CH) {
       const c = el('button', 'mk-chip', label); c.type = 'button';
       c.classList.toggle('on', filters.ver === ver && filters.tipo === tipo);
