@@ -32,13 +32,22 @@
       return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'No se pudo. Probá de nuevo.'); e.status = r.status; e.data = d; throw e; } return d; });
     });
   }
-  var fecha = function (t) { return new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
-  var fechaCorta = function (t) { return new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  function esEn() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (m) return decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0] === 'en';
+    } catch (_) {}
+    return false;
+  }
+  var EN = esEn();
+  var tr = function (esTxt, enTxt) { return EN ? enTxt : esTxt; };
+  var fecha = function (t) { return new Date(t).toLocaleDateString(EN ? 'en-US' : 'es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  var fechaCorta = function (t) { return new Date(t).toLocaleDateString(EN ? 'en-US' : 'es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
   var entrar = function () { return CHAT + '/?volver=' + encodeURIComponent(location.href); };
   var urlEntrada = function (slug) { return '/wiki/' + encodeURIComponent(slug); };
   function titulo(t) { document.title = (t ? t + ' · ' : '') + 'Wiki - Círculo Vicioso Club'; }
   function aviso(texto, tipo) { return h('p', { class: 'aviso' + (tipo ? ' aviso--' + tipo : '') }, texto); }
-  function cargando() { return h('p', { class: 'chico wk-cargando' }, 'Cargando…'); }
+  function cargando() { return h('p', { class: 'chico wk-cargando' }, tr('Cargando…', 'Loading…')); }
   function frag() { var f = document.createDocumentFragment(); for (var i = 0; i < arguments.length; i++) { var x = arguments[i]; if (x != null) f.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); } return f; }
 
   // ── El armado: costado (buscar, navegar, categorias) + lo principal ──
@@ -50,23 +59,23 @@
   function pintarCostado() {
     costado.textContent = '';
     costado.appendChild(h('form', { class: 'wk-buscar', role: 'search', action: '/wiki' },
-      h('input', { class: 'input', type: 'search', name: 'buscar', placeholder: 'Buscar…', 'aria-label': 'Buscar en la wiki', value: q.get('buscar') || '' }),
-      h('button', { class: 'btn btn--degrade', type: 'submit', 'aria-label': 'Buscar' }, '→')));
+      h('input', { class: 'input', type: 'search', name: 'buscar', placeholder: tr('Buscar…', 'Search…'), 'aria-label': tr('Buscar en la wiki', 'Search the wiki'), value: q.get('buscar') || '' }),
+      h('button', { class: 'btn btn--degrade', type: 'submit', 'aria-label': tr('Buscar', 'Search') }, '→')));
     var nav = h('nav', { class: 'wk-nav' });
     var item = function (t, href, extra) { nav.appendChild(h('a', { href: href, class: extra || null }, t)); };
-    item('Portada', '/wiki');
-    item('Todas las entradas', '/wiki?todas=1');
-    item('Cambios recientes', '/wiki?cambios=1');
-    nav.appendChild(h('a', { href: '#', onclick: function (e) { e.preventDefault(); azar(); } }, 'Una al azar'));
-    item('+ Aportar un artículo', '/wiki?aportar=1', 'wk-nav__aportar');
-    if (lista && lista.yo && lista.yo.admin) item('Revisar propuestas' + (lista.pendientes ? ' (' + lista.pendientes + ')' : ''), '/wiki?revisar=1', lista.pendientes ? 'wk-nav__alerta' : null);
+    item(tr('Portada', 'Home'), '/wiki');
+    item(tr('Todas las entradas', 'All articles'), '/wiki?todas=1');
+    item(tr('Cambios recientes', 'Recent changes'), '/wiki?cambios=1');
+    nav.appendChild(h('a', { href: '#', onclick: function (e) { e.preventDefault(); azar(); } }, tr('Una al azar', 'Random article')));
+    item(tr('+ Aportar un artículo', '+ Contribute an article'), '/wiki?aportar=1', 'wk-nav__aportar');
+    if (lista && lista.yo && lista.yo.admin) item(tr('Revisar propuestas', 'Review proposals') + (lista.pendientes ? ' (' + lista.pendientes + ')' : ''), '/wiki?revisar=1', lista.pendientes ? 'wk-nav__alerta' : null);
     costado.appendChild(nav);
     if (lista && lista.categorias.length) {
       var ul = h('ul', { class: 'lista-limpia' });
       lista.categorias.forEach(function (c) { ul.appendChild(h('li', null, h('a', { href: '/wiki-categorias/' + c.slug }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n))); });
-      costado.appendChild(h('div', { class: 'wk-cats' }, h('p', { class: 'rotulo' }, 'categorías'), ul));
+      costado.appendChild(h('div', { class: 'wk-cats' }, h('p', { class: 'rotulo' }, tr('categorías', 'categories')), ul));
     }
-    if (lista && !lista.yo) costado.appendChild(h('p', { class: 'chico wk-lado__sesion' }, h('a', { href: entrar() }, 'Iniciá sesión'), ' para aportar a la wiki.'));
+    if (lista && !lista.yo) costado.appendChild(h('p', { class: 'chico wk-lado__sesion' }, h('a', { href: entrar() }, tr('Iniciá sesión', 'Sign in')), tr(' para aportar a la wiki.', ' to contribute to the wiki.')));
   }
   function azar() {
     var e = (lista && lista.entradas) || [];
@@ -83,7 +92,7 @@
         (pedazo || w.resumen) ? h('span', { class: 'wk-tarjeta__resumen' }, pedazo || w.resumen) : null));
   }
   function grilla(entradas, vacia) {
-    if (!entradas.length) return h('p', { class: 'chico' }, vacia || 'No hay nada por acá todavía.');
+    if (!entradas.length) return h('p', { class: 'chico' }, vacia || tr('No hay nada por acá todavía.', 'Nothing here yet.'));
     var g = h('div', { class: 'wk-grilla' });
     entradas.forEach(function (w) { g.appendChild(tarjeta(w)); });
     return g;
@@ -98,20 +107,20 @@
     var n = lista.entradas.length;
     principal.appendChild(h('section', { class: 'caja wk-portada' },
       h('div', { class: 'caja__cuerpo' },
-        cabecera('wiki', 'La wiki del Círculo', 'La enciclopedia del club: el lore, los efectos, los personajes y todo lo que hay que saber. La escribe la comunidad.'),
+        cabecera('wiki', tr('La wiki del Círculo', 'The Círculo Wiki'), tr('La enciclopedia del club: el lore, los efectos, los personajes y todo lo que hay que saber. La escribe la comunidad.', 'The club encyclopedia: lore, sound effects, characters, and everything worth knowing. Written by the community.')),
         h('p', { class: 'wk-portada__n' }, (n === 1 ? '1 artículo' : n + ' artículos') + (lista.categorias.length ? ' · ' + lista.categorias.length + (lista.categorias.length === 1 ? ' categoría' : ' categorías') : '')),
-        h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: '/wiki?aportar=1' }, 'Aportar un artículo'), h('a', { class: 'btn', href: '/wiki?todas=1' }, 'Ver todas')))));
+        h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: '/wiki?aportar=1' }, tr('Aportar un artículo', 'Contribute an article')), h('a', { class: 'btn', href: '/wiki?todas=1' }, tr('Ver todas', 'View all'))))));
     lista.categorias.forEach(function (c) {
       var de = lista.entradas.filter(function (w) { return w.categoriaSlug === c.slug; });
       principal.appendChild(h('section', { class: 'wk-bloque' },
         h('h2', { class: 'wk-bloque__t' }, h('a', { href: '/wiki-categorias/' + c.slug }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n)), grilla(de.slice(0, 6))));
     });
-    if (!n) principal.appendChild(aviso('La wiki está vacía. ¡Escribí la primera entrada!'));
+    if (!n) principal.appendChild(aviso(tr('La wiki está vacía. ¡Escribí la primera entrada!', 'The wiki is empty. Write the first article!')));
   }
 
   function todas() {
-    titulo('Todas las entradas');
-    principal.appendChild(cabecera('wiki', 'Todas las entradas', lista.entradas.length + ' artículos, de la A a la Z.'));
+    titulo(tr('Todas las entradas', 'All articles'));
+    principal.appendChild(cabecera('wiki', tr('Todas las entradas', 'All articles'), lista.entradas.length + tr(' artículos, de la A a la Z.', ' articles, A to Z.')));
     var porLetra = {};
     lista.entradas.forEach(function (w) { var l = w.titulo.normalize('NFD').charAt(0).toUpperCase(); (porLetra[l] = porLetra[l] || []).push(w); });
     var box = h('div', { class: 'wk-az' });

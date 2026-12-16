@@ -993,3 +993,88 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
   window.__cvJuegosI18n = { aplicar: aplicar };
 })();
+
+// Selector de idioma ES/EN en la barra del club (web, foro y juegos) + traduccion de circulovicioso.club
+(function () {
+  if (window.__cvSitioI18n) return;
+  window.__cvSitioI18n = true;
+  var MAPA = {"Ir al contenido": "Skip to content", "Club social de gordos internet del tipo GGG": "An internet social club for the terminally online", "El chat, el foro, los juegos, el Marketplace, el podcast y la wiki del club, con una sola cuenta.": "The club's chat, forum, games, Marketplace, podcast, and wiki — all with one account.", "Crear cuenta": "Create account", "Entrar": "Sign in", "Todo CV": "All of CV", "El chat del club, en vivo": "The club chat, live", "Los canales del club, los mensajes directos, los juegos y la gente, en vivo durante el programa y toda la semana.": "Club channels, direct messages, games, and the community — live during the show and all week long.", "Entrar a CV Chat →": "Open CV Chat →", "Foro": "Forum", "Lo que se está hablando": "What everyone's talking about", "Temas, debates, artículos y años de historia del club. Con la misma cuenta que el chat.": "Topics, debates, articles, and years of club history. Same account as the chat.", "Ir a CV Foro →": "Go to CV Forum →", "Juegos": "Games", "Contra la compu o contra la gente del club": "Play against the CPU or club members", "Truco, Pool, Ajedrez, GlobalSiege, Funball, Curveball y más. Se puede jugar sin cuenta.": "Truco, Pool, Chess, GlobalSiege, Funball, Curveball, and more. Play with no account required.", "Ver CV Juegos →": "Browse CV Games →", "Compra, venta y servicios del club": "Club classifieds, goods & services", "Lo que publican los miembros, sin comisiones: se arregla por mensaje en el chat.": "Posted by club members with zero fees: arrange everything directly via chat message.", "Ver CV Marketplace →": "Open CV Marketplace →", "El programa del club, en pausa": "The club's show, on hiatus", "Buscar": "Search", "Ir a CV Podcast →": "Go to CV Podcast →", "El lore, los efectos y los personajes": "The lore, sound effects & characters", "La wiki del club, escrita por la comunidad.": "The club encyclopedia, written by the community.", "Ver CV Wiki →": "Open CV Wiki →", "la app": "the app", "CV Chat en tu celular y tu PC": "CV Chat on your phone and PC", "El chat, el foro y los juegos del club, con avisos cuando te escriben.": "The club's chat, forum, and games with instant message notifications.", "El podcast se encuentra en pausa indefinida, podés ver los episodios en": "The podcast is currently on indefinite hiatus — you can watch past episodes on", "Ir al canal": "Visit channel", "Entrar a CV Chat": "Open CV Chat", "último episodio": "latest episode", "Todos los episodios ↗": "All episodes ↗", "¿En qué episodio se dijo…?": "Which episode was it said in…?", "Buscá cualquier palabra en todo lo que se habló en el programa.": "Search any word across everything ever said on the show.", "redes": "socials", "compra, venta y servicios del club": "club classifieds, goods & services", "Lo que publican los miembros en CV Chat. La compra, el pago y la entrega quedan entre ustedes: se arregla por mensaje en el chat.": "Items and services posted by members on CV Chat. Purchase, payment, and delivery are arranged directly between you via chat.", "Para escribirle a alguien o publicar lo tuyo, hacete una cuenta en CV Chat: es gratis y sin comisiones.": "To message a seller or post your own listing, create a free CV Chat account — zero fees.", "Crear mi cuenta": "Create my account", "Publicar en CV Chat": "Post on CV Chat", "Mis publicaciones": "My listings", "Todo": "All", "Productos": "Products", "Servicios": "Services", "Lo más nuevo": "Newest", "Más barato": "Lowest price", "Más caro": "Highest price", "ya vencidas": "expired", "No se renovaron en 90 días: puede que ya no estén disponibles.": "Not renewed in 90 days — may no longer be available.", "Ver más": "See more", "Escribirle en CV Chat": "Message on CV Chat", "Ver en CV Chat": "View on CV Chat", "Solo para miembros": "Members only", "La compra y venta del club es para los que tienen cuenta. Entrá con tu cuenta de CV Chat (la misma del foro) para verlo.": "The club marketplace is for registered members. Sign in with your CV Chat account (same as the forum) to view it.", "Iniciar sesión": "Sign in", "Crear una cuenta": "Create an account", "cv coins · en vivo": "cv coins · live", "La economía del club": "The club economy", "Las CV Coins de todas las cuentas juntas: cuántas hay, cuántas se crearon y se gastaron esta semana, y cómo está la economía. Nunca se muestra lo de nadie en particular.": "Combined CV Coins across all accounts: total supply, weekly minted and spent, and overall economic health. Individual balances are never shown.", "Cómo está": "Current status", "Juntando los números…": "Gathering numbers…", "Ver el panel completo en CV Chat": "View full dashboard in CV Chat", "Descargá CV Chat": "Download CV Chat", "celular": "mobile", "Bajala de Google Play": "Get it on Google Play", "iPhone y iPad": "iPhone & iPad", "Bajala de Microsoft Store": "Get it on Microsoft Store", "¿Preferís el instalador?": "Prefer the standalone installer?", "Bajalo de acá": "Download it here", "Cargando…": "Loading…", "La app": "The app", "Privacidad": "Privacy", "Contacto": "Contact"};
+  function leerLang() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (m) { var c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0]; if (c === 'en' || c === 'es') return c; }
+    } catch (_) {}
+    try {
+      var nv = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().split(/[-_]/)[0];
+      if (nv === 'en') return 'en';
+    } catch (_) {}
+    return 'es';
+  }
+  function guardarLang(lang) {
+    try {
+      var h = location.hostname || '';
+      var dom = h === 'circulovicioso.club' || h.endsWith('.circulovicioso.club') ? '; Domain=.circulovicioso.club' : '';
+      var sec = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = 'cv_lang=' + encodeURIComponent(lang) + '; Path=/; Max-Age=31536000; SameSite=Lax' + dom + sec;
+      localStorage.setItem('cv_lang', lang);
+    } catch (_) {}
+    try {
+      fetch('https://chat.circulovicioso.club/puente/api/idioma', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idioma: lang })
+      }).catch(function () {});
+    } catch (_) {}
+  }
+  function montarPillBarra() {
+    var h = location.hostname || '';
+    if (h.indexOf('chat.') === 0) return;
+    var der = document.getElementById('cvb-der');
+    if (!der || der.querySelector('.cvb-lang-pill')) return;
+    if (!document.getElementById('cvb-lang-css')) {
+      var st = document.createElement('style'); st.id = 'cvb-lang-css';
+      st.textContent = '.cvb-lang-pill{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);margin-right:4px;}.cvb-lang-pill button{border:0;background:transparent;color:#b5bac1;font:700 11px/1 system-ui,sans-serif;padding:4px 6px;border-radius:999px;cursor:pointer;}.cvb-lang-pill button.activo{background:#5865f2;color:#fff;}';
+      document.head.appendChild(st);
+    }
+    var actual = leerLang();
+    var wrap = document.createElement('div');
+    wrap.className = 'cvb-lang-pill';
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Idioma / Language');
+    ['es', 'en'].forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.lang = c; b.textContent = c.toUpperCase();
+      b.classList.toggle('activo', c === actual);
+      b.addEventListener('click', function () {
+        if (leerLang() === c) return;
+        guardarLang(c);
+        location.reload();
+      });
+      wrap.appendChild(b);
+    });
+    der.insertBefore(wrap, der.firstChild);
+  }
+  function traducirSitio() {
+    var h = location.hostname || '';
+    if (h !== 'circulovicioso.club' && h !== 'www.circulovicioso.club') return;
+    if (leerLang() !== 'en' || !document.body) return;
+    document.documentElement.lang = 'en';
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement;
+      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.closest('#cvb, .cvb-lang-pill')) continue;
+      var cur = n.nodeValue || '';
+      var t = cur.replace(/\s+/g, ' ').trim();
+      if (MAPA[t]) n.nodeValue = cur.replace(t, MAPA[t]);
+    }
+  }
+  function arrancar() {
+    montarPillBarra();
+    traducirSitio();
+    if (document.body) {
+      new MutationObserver(function () { montarPillBarra(); }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
+  else arrancar();
+})();
