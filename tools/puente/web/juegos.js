@@ -9,40 +9,112 @@
   const box = document.getElementById('mesas');
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+
+  function lang() {
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (m) {
+        const c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0];
+        if (c === 'en' || c === 'es') return c;
+      }
+    } catch (_) {}
+    try {
+      const n = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().split(/[-_]/)[0];
+      if (n === 'en') return 'en';
+    } catch (_) {}
+    return 'es';
+  }
+  const esEn = () => lang() === 'en';
+  let conectado = false;
+
+  const SUBS_EN = {
+    truco: 'Argentine card game, 1v1',
+    pool: '8-ball, 1v1',
+    ajedrez: '1v1, with or without clock',
+    globalsiege: 'Classic world conquest strategy',
+    curveball: 'Neon, solo or 1v1, 5 lives',
+    cs16: 'de_dust2 · up to 12 players',
+    hotel: 'Rooms, Javos & furniture',
+    bacity: 'Layer 1 of reality let you down. Time to move to Layer 2.',
+    hanzi: 'Chinese from scratch · HSK 1 to 3',
+    elasto: 'Elastic physics · levels & time ranking',
+    worms: 'Turn-based battle · up to 6 players'
+  };
+
+  function aplicarIdioma() {
+    const en = esEn();
+    document.documentElement.lang = en ? 'en' : 'es';
+    const rot = document.querySelector('.puente-sala-rotulo');
+    if (rot) rot.innerHTML = en ? '<span>CV</span> Games' : '<span>CV</span> Juegos';
+    const h = document.querySelector('.puente-sala-hero h1');
+    const p = document.querySelector('.puente-sala-hero h1 + p');
+    if (h) {
+      h.textContent = conectado
+        ? (en ? 'Choose a game' : 'Elegí un juego')
+        : (en ? 'Play now, no account needed' : 'Jugá ahora, sin cuenta');
+    }
+    if (p) {
+      p.textContent = conectado
+        ? (en ? 'Against the CPU or club members, online or on the same device.' : 'Contra la compu, contra la gente del club, online o de a varios en el mismo dispositivo.')
+        : (en ? 'Against the CPU or club members, online or on the same device. Pick a game and choose a nickname to play — no sign-up required.' : 'Contra la compu, contra la gente del club, online o de a varios en el mismo dispositivo. Elegí un juego y después un nombre para jugar: no hace falta registrarte.');
+    }
+    const pie = document.querySelector('.puente-sala-pie a');
+    if (pie) {
+      pie.textContent = en
+        ? 'Explore the rest of the club: CV Chat, CV Forum & CV Marketplace →'
+        : 'Conocé el resto del club: CV Chat, CV Foro y CV Marketplace →';
+    }
+    for (const a of document.querySelectorAll('.puente-sala-juego[data-juego]')) {
+      const id = a.dataset.juego;
+      const sub = a.querySelector('.puente-sala-sub, p');
+      if (sub && SUBS_EN[id]) {
+        if (sub.dataset.esOrig === undefined) sub.dataset.esOrig = sub.textContent;
+        sub.textContent = en ? SUBS_EN[id] : sub.dataset.esOrig;
+      }
+    }
+  }
+
   // Lo que pasa en cada juego, en su tarjeta (si no pasa nada, queda solo su descripcion)
   function vivos(por) {
+    const en = esEn();
     for (const a of document.querySelectorAll('.puente-sala-juego[data-juego]')) {
       const v = a.querySelector('.puente-sala-vivo');
       if (!v) continue;
       const d = por[a.dataset.juego] || {}, bits = [];
-      if (d.ciudad > 0) bits.push(plural(d.ciudad, 'persona en la ciudad', 'personas en la ciudad'));
-      if (d.jugando > 0) bits.push(plural(d.jugando, 'partida ahora', 'partidas ahora'));
-      if (d.esperando > 0) bits.push(plural(d.esperando, 'mesa esperando', 'mesas esperando'));
+      if (d.ciudad > 0) bits.push(plural(d.ciudad, en ? 'person in the city' : 'persona en la ciudad', en ? 'people in the city' : 'personas en la ciudad'));
+      if (d.jugando > 0) bits.push(plural(d.jugando, en ? 'match now' : 'partida ahora', en ? 'matches now' : 'partidas ahora'));
+      if (d.esperando > 0) bits.push(plural(d.esperando, en ? 'table waiting' : 'mesa esperando', en ? 'tables waiting' : 'mesas esperando'));
       v.textContent = bits.join(' · ');
       v.hidden = !bits.length;
     }
   }
   function mesas(l) {
     if (!box) return;
+    const en = esEn();
     box.textContent = '';
     if (!l.length) return;
     const ul = mk('ul', 'puente-mesas');
     for (const m of l) {
       if (!/^\/app\?[a-z]+=[\w-]+$/.test(m.enlace || '')) continue;
       const li = mk('li', 'puente-mesa');
-      const t = mk('div', 'puente-mesa-txt'); t.append(mk('b', '', m.nombre + (m.detalle ? ' ' + m.detalle : '')), mk('span', '', m.quien + ' busca rival'));
-      const a = mk('a', 'puente-sala-btn', 'Jugar'); a.href = chat + m.enlace;
+      const t = mk('div', 'puente-mesa-txt');
+      t.append(
+        mk('b', '', m.nombre + (m.detalle ? ' ' + m.detalle : '')),
+        mk('span', '', en ? (m.quien + ' is looking for an opponent') : (m.quien + ' busca rival'))
+      );
+      const a = mk('a', 'puente-sala-btn', en ? 'Play' : 'Jugar'); a.href = chat + m.enlace;
       li.append(t, a);
       ul.appendChild(li);
     }
     if (!ul.children.length) return;
-    box.append(mk('h2', '', 'Te están esperando para jugar'), ul);
+    box.append(mk('h2', '', en ? 'Waiting for you to play' : 'Te están esperando para jugar'), ul);
   }
-  let ultimo = 0;
+  let ultimo = 0, ultimoDato = null;
   function pedir() {
     ultimo = Date.now();
     fetch('/puente/api/portada').then(r => (r.ok ? r.json() : null)).then(d => {
       if (!d) return;
+      ultimoDato = d;
       vivos(d.porJuego || {});
       mesas(d.abiertas || []);
     }).catch(() => {});
@@ -50,10 +122,14 @@
   // Con la sesion abierta (la barra de CV lo cuenta: evento cv-yo), el titulo no dice "sin cuenta"
   document.addEventListener('cv-yo', (e) => {
     if (!e.detail || !e.detail.conectado) return;
-    const h = document.querySelector('.puente-sala-hero h1'), p = document.querySelector('.puente-sala-hero h1 + p');
-    if (h) h.textContent = 'Elegí un juego';
-    if (p) p.textContent = 'Contra la compu, contra la gente del club, online o de a varios en el mismo dispositivo.';
+    conectado = true;
+    aplicarIdioma();
   });
+  window.addEventListener('cv:idioma', () => {
+    aplicarIdioma();
+    if (ultimoDato) { vivos(ultimoDato.porJuego || {}); mesas(ultimoDato.abiertas || []); }
+  });
+  aplicarIdioma();
   pedir();
   setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - ultimo > 55e3) pedir(); }, 15e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - ultimo > 30e3) pedir(); });

@@ -922,3 +922,21 @@
   window.cvBarra = { buscar: (q) => { abrirBusqueda(); if (capaBuscar && capaBuscar.__form) capaBuscar.__form.__poner(q); }, ir: (id) => (enApp ? irEnApp(id) : null), marcar, abierto: hayAbierto, atras: atrasBarra, lista: abrirLista };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+// Traductor liviano de la biblioteca de Juegos y juegos en pantalla (#puente-juegos)
+(function () {
+  if (window.__cvJuegosI18nLoader) return;
+  window.__cvJuegosI18nLoader = true;
+  var cargado = false;
+  function cargar() {
+    if (cargado || !document.getElementById('puente-juegos')) return;
+    cargado = true;
+    var s = document.createElement('script');
+    s.src = '/puente/juegos-i18n.js?v=1';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  if (document.readyState !== 'loading') cargar();
+  else document.addEventListener('DOMContentLoaded', cargar);
+  new MutationObserver(cargar).observe(document.documentElement, { childList: true, subtree: true });
+})();
