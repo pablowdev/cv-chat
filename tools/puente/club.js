@@ -10,6 +10,8 @@
 //  GET /puente/api/club   (sesion; lo comun se arma como mucho cada 30 segundos)
 
 const ESTADOS_OCULTOS = new Set(['invisible', 'offline']);
+// (tampoco en las filas de los juegos de "Ahora en el club", ni en la cuenta de gente de cada una; 16/12/2026)
+const oculto = (db, id) => { try { return ESTADOS_OCULTOS.has(String((db.prepare('SELECT status FROM users WHERE id = ?').get(Number(id)) || {}).status || '').toLowerCase()); } catch { return false; } };
 let hecho = { at: 0, datos: null };
 
 // Hoy en Argentina, como texto de la base ("2026-11-04 03:00:00" en UTC)
@@ -86,8 +88,9 @@ function enCs16(db) {
       .then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((e) => {
         let d = null;
-        const conectados = e && Array.isArray(e.conectados) ? e.conectados : [];
-        const gente = Math.max(Number(e && e.webPlayers) || 0, conectados.length);
+        const todos = e && Array.isArray(e.conectados) ? e.conectados : [];
+        const conectados = todos.filter((c) => !oculto(db, c.uid));
+        const gente = Math.max(Number(e && e.webPlayers) || 0, todos.length) - (todos.length - conectados.length);
         if (gente > 0) {
           const q = db.prepare('SELECT avatar FROM users WHERE id = ?');
           const quienes = conectados.slice(0, 30).map((c) => {
@@ -173,10 +176,11 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   try {
     let H = null; try { H = require('./hotel.js'); } catch { /* sin hotel */ }
     const a = H && typeof H.ahora === 'function' ? H.ahora(user.id) : null;
-    if (a && a.gente > 0) {
+    const ocultosH = a ? (a.ids || []).filter((id) => oculto(db, id)).length : 0;
+    if (a && a.gente - ocultosH > 0) {
       const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
-      const quienes = (a.ids || []).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
-      hotel = { juego: 'hotel', nombre: 'CV Hotel', enlace: '/app?juegos=cvhotel', gente: a.gente, invitados: 0, quienes };
+      const quienes = (a.ids || []).filter((id) => !oculto(db, id)).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+      hotel = { juego: 'hotel', nombre: 'CV Hotel', enlace: '/app?juegos=cvhotel', gente: a.gente - ocultosH, invitados: 0, quienes };
     }
   } catch (err) { warn('club: hotel:', err.message); }
   // CS 1.6 (su stack): quiénes están en la sala ahora, si esta cuenta puede entrar
@@ -192,10 +196,11 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   try {
     let W = null; try { W = require('./worms.js'); } catch { /* sin worms */ }
     const a = W && typeof W.ahora === 'function' ? W.ahora(user.id) : null;
-    if (a && a.gente > 0) {
+    const ocultosW = a ? (a.ids || []).filter((id) => oculto(db, id)).length : 0;
+    if (a && a.gente - ocultosW > 0) {
       const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
-      const quienes = (a.ids || []).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
-      wormsAhora = { juego: 'worms', nombre: nombreDeJuego('worms', 'Worms Armageddon'), enlace: '/app?juegos=' + paramDeJuego('worms'), gente: a.gente, invitados: a.invitados | 0, quienes };
+      const quienes = (a.ids || []).filter((id) => !oculto(db, id)).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+      wormsAhora = { juego: 'worms', nombre: nombreDeJuego('worms', 'Worms Armageddon'), enlace: '/app?juegos=' + paramDeJuego('worms'), gente: a.gente - ocultosW, invitados: a.invitados | 0, quienes };
     }
   } catch (err) { warn('club: worms:', err.message); }
   // Elastomania (elasto.js): quiénes están jugando ahora (cuentas registradas e invitados)
@@ -203,10 +208,11 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   try {
     let E = null; try { E = require('./elasto.js'); } catch { /* sin elasto */ }
     const a = E && typeof E.ahora === 'function' ? E.ahora(user.id) : null;
-    if (a && a.gente > 0) {
+    const ocultosE = a ? (a.ids || []).filter((id) => oculto(db, id)).length : 0;
+    if (a && a.gente - ocultosE > 0) {
       const q = db.prepare('SELECT COALESCE(display_name, username) n, avatar FROM users WHERE id = ?');
-      const quienes = (a.ids || []).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
-      elastoAhora = { juego: 'elasto', nombre: nombreDeJuego('elasto', 'Elastomania'), enlace: '/app?juegos=' + paramDeJuego('elasto'), gente: a.gente, invitados: a.invitados | 0, quienes };
+      const quienes = (a.ids || []).filter((id) => !oculto(db, id)).slice(0, 30).map((id) => q.get(id)).filter(Boolean).map((x) => ({ nombre: x.n, foto: x.avatar || null }));
+      elastoAhora = { juego: 'elasto', nombre: nombreDeJuego('elasto', 'Elastomania'), enlace: '/app?juegos=' + paramDeJuego('elasto'), gente: a.gente - ocultosE, invitados: a.invitados | 0, quienes };
     }
   } catch (err) { warn('club: elasto:', err.message); }
   // Curveball (curveball.js): salas online activas en memoria + envíos individuales recientes (últimos 3 min)
@@ -229,7 +235,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
             vistos.add(id);
             const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(id);
             if (u && Number(u.is_guest) === 1) invitados++;
-            else ids.push(id);
+            else if (!oculto(db, id)) ids.push(id);
           }
         });
       }
@@ -241,7 +247,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
           vistos.add(id);
           const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(id);
           if (u && Number(u.is_guest) === 1) invitados++;
-          else ids.push(id);
+          else if (!oculto(db, id)) ids.push(id);
         }
       } catch { /* sin tabla */ }
       const gente = ids.length + invitados;
@@ -269,7 +275,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
           const u = q.get(Number(f.user_id));
           if (!u) continue;
           if (Number(u.is_guest) === 1) invitados++;
-          else quienes.push({ nombre: u.n, foto: u.avatar || null });
+          else if (!oculto(db, f.user_id)) quienes.push({ nombre: u.n, foto: u.avatar || null });
         }
         const gente = quienes.length + invitados;
         if (gente > 0) {

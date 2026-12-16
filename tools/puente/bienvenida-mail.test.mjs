@@ -26,6 +26,10 @@ function crearDb() {
       user_id INTEGER PRIMARY KEY,
       cuando INTEGER NOT NULL
     );
+    CREATE TABLE bans (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL UNIQUE
+    );
     CREATE TABLE puente_email_envios (
       enviado INTEGER NOT NULL,
       tipo TEXT NOT NULL,
@@ -67,6 +71,10 @@ test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7
   // 6: confirmado hace 6h en ingles -> SI (en)
   insU.run(6, 'mike', 'Mike', 0, isoDe(ahora - 6 * 3600e3));
   insE.run(6, 'mike@example.com', 1, 'en');
+  // 7: confirmado hace 5h pero baneado -> NO
+  insU.run(7, 'baneado', 'Baneado', 0, isoDe(ahora - 5 * 3600e3));
+  insE.run(7, 'baneado@example.com', 1, 'es');
+  db.prepare('INSERT INTO bans (user_id) VALUES (7)').run();
 
   const enviados = [];
   const fakeEmail = {
@@ -80,12 +88,14 @@ test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7
     },
   };
 
-  const foro = [{ titulo: 'Torneo de Worms el sabado', respuestas: 12, url: 'https://foro.circulovicioso.club/tema/1' }];
+  // (con la forma real de foroWeb.recientes: el titulo viene en "tema")
+  const foro = [{ tema: 'Torneo de Worms el sabado', respuestas: 12, url: 'https://foro.circulovicioso.club/tema/1' }];
   const r1 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, foro, baja: (uid) => `https://chat.circulovicioso.club/puente/resumen/baja?u=${uid}&t=abc` });
   assert.equal(r1.bienvenidas, 2);
   assert.equal(r1.recordatorios, 0);
   assert.deepEqual(enviados.map((x) => x.to), ['juan@example.com', 'mike@example.com']);
   assert.match(enviados[0].asunto, /Bienvenido a Círculo Vicioso, Juan/);
+  assert.ok(enviados[0].parrafos.some((x) => x && x.texto === 'Torneo de Worms el sabado (12)'), 'el tema del foro aparece en el mail');
   assert.equal(enviados[0].opts.en, false);
   assert.match(enviados[0].opts.baja, /u=1/);
   assert.match(enviados[1].asunto, /Welcome to Círculo Vicioso, Mike/);
@@ -116,6 +126,10 @@ test('bienvenida-mail: manda recordatorios #1 (3h+) y #2 (36h+ y 24h despues del
   // 12: sin confirmar hace 20 dias -> fuera de ventana (>14d)
   insU.run(12, 'antiguo', 'Antiguo', 0, isoDe(t0 - 20 * 864e5));
   insE.run(12, 'antiguo@example.com', 0);
+  // 14: sin confirmar hace 4h pero baneado -> nunca
+  insU.run(14, 'baneado', 'Baneado', 0, isoDe(t0 - 4 * 3600e3));
+  insE.run(14, 'baneado@example.com', 0);
+  db.prepare('INSERT INTO bans (user_id) VALUES (14)').run();
 
   const llamados = [];
   let cupo = true;

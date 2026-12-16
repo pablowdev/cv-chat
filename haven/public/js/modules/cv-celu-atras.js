@@ -59,12 +59,12 @@ cvTemprano('atras-celu', function () {
       if (enDms() && typeof window.puenteVolverACanales === 'function') { window.puenteVolverACanales(); return; }
       if (app._closeMobilePanels) app._closeMobilePanels();
     }],
-    [() => window.puenteJuegos && window.puenteJuegos.abierto() && !shown(byId('profile-popup')), () => { window.puenteJuegos.atras(); }],
-    [() => window.puenteMercado && window.puenteMercado.abierto() && !shown(byId('profile-popup')) && !shown(byId('image-lightbox')), () => { window.puenteMercado.atras(); }],
+    [() => window.puenteJuegos && window.puenteJuegos.abierto() && !shown(byId('profile-popup')), () => { window.puenteJuegos.atras(); if (!window.puenteJuegos.abierto()) alCanales(); }],
+    [() => window.puenteMercado && window.puenteMercado.abierto() && !shown(byId('profile-popup')) && !shown(byId('image-lightbox')), () => { window.puenteMercado.atras(); if (!window.puenteMercado.abierto()) alCanales(); }],
     // (el foro: primero lo de su pagina, que cierra lo que tenga abierto o vuelve a su pagina anterior; si no queda
-    // nada, se cierra y vuelve directo al canal activo sin abrir el panel de canales. cv-foro-app.js)
+    // nada, se cierra y quedan los canales. cv-foro-app.js)
     [() => window.puenteForo && window.puenteForo.abierto() && !shown(byId('profile-popup')), () => {
-      const salir = () => { window.puenteForo.cerrar(); };
+      const salir = () => { window.puenteForo.cerrar(); alCanales(); };
       if (typeof window.puenteForo.atras === 'function') window.puenteForo.atras(salir); else salir();
     }],
     [() => window.puenteLupa && window.puenteLupa.abierta() && !shown(byId('profile-popup')), () => window.puenteLupa.cerrar()],

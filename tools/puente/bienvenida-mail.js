@@ -95,6 +95,7 @@ function pendientesBienvenida(ahoraMs = Date.now()) {
     JOIN puente_emails e ON e.haven_user_id = u.id AND e.confirmado = 1
     WHERE IFNULL(u.is_guest, 0) = 0
       AND u.username != 'discord-historial'
+      AND NOT EXISTS (SELECT 1 FROM bans bn WHERE bn.user_id = u.id)
       AND CAST(strftime('%s', u.created_at) AS INTEGER) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM puente_resumen_bajas b WHERE b.user_id = u.id)
       AND NOT EXISTS (SELECT 1 FROM puente_bienvenida_mail m WHERE m.user_id = u.id AND m.tipo = 'bienvenida')
@@ -115,6 +116,7 @@ function pendientesConfirmacion(ahoraMs = Date.now()) {
     JOIN puente_emails e ON e.haven_user_id = u.id AND e.confirmado = 0
     WHERE IFNULL(u.is_guest, 0) = 0
       AND u.username != 'discord-historial'
+      AND NOT EXISTS (SELECT 1 FROM bans bn WHERE bn.user_id = u.id)
       AND CAST(strftime('%s', u.created_at) AS INTEGER) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM puente_bienvenida_mail m WHERE m.user_id = u.id AND m.tipo = 'confirmar-1')
     ORDER BY u.id ASC
@@ -127,6 +129,7 @@ function pendientesConfirmacion(ahoraMs = Date.now()) {
     JOIN puente_bienvenida_mail m1 ON m1.user_id = u.id AND m1.tipo = 'confirmar-1' AND m1.cuando <= ?
     WHERE IFNULL(u.is_guest, 0) = 0
       AND u.username != 'discord-historial'
+      AND NOT EXISTS (SELECT 1 FROM bans bn WHERE bn.user_id = u.id)
       AND CAST(strftime('%s', u.created_at) AS INTEGER) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM puente_bienvenida_mail m2 WHERE m2.user_id = u.id AND m2.tipo = 'confirmar-2')
     ORDER BY u.id ASC
@@ -147,7 +150,7 @@ function armarBienvenida(u, foro, en) {
     if (foro && foro.length) {
       p.push({ titulo: '📰 Active discussions on CV Forum' });
       for (const f of foro) {
-        p.push({ texto: `${corto(f.titulo, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
+        p.push({ texto: `${corto(f.tema, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
       }
       if (foroUrl) p.push({ texto: 'Open CV Forum →', url: foroUrl });
     }
@@ -171,7 +174,7 @@ function armarBienvenida(u, foro, en) {
   if (foro && foro.length) {
     p.push({ titulo: '📰 Lo que se está hablando en el foro' });
     for (const f of foro) {
-      p.push({ texto: `${corto(f.titulo, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
+      p.push({ texto: `${corto(f.tema, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
     }
     if (foroUrl) p.push({ texto: 'Entrar a CV Foro →', url: foroUrl });
   }

@@ -301,8 +301,8 @@ cvTemprano('foro', function () {
       if (e.data.cv === 'donde') { document.documentElement.classList.remove('cvb-visor'); origenMarco = e.origin; titular(String(e.data.titulo || '').slice(0, 40), typeof e.data.url === 'string' && /^https:\/\//.test(e.data.url) ? e.data.url : null); return; }
       if (e.data.cv === 'atras-listo') { atrasListo(e.data); return; }
       if (e.data.cv === 'chat') { alChat(String(e.data.url || '')); return; }
-      // (ya no se abre el panel del chat por swipe desde el foro; ignoramos mensajes viejos en cache)
-      if (e.data.cv === 'menu') return;
+      // (deslizar desde el borde izquierdo, en el celular: el menu de la izquierda, arriba del foro)
+      if (e.data.cv === 'menu') { if (mobile()) abrirMenu(); return; }
       if (e.data.cv === 'marketplace') {
         cerrar();
         try { if (window.puenteMercado) { window.puenteMercado.abrir(); return; } } catch { /* sigue */ }

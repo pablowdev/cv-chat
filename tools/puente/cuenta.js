@@ -61,7 +61,8 @@ function origins() {
   const list = [
     `https://${dominio}`, `https://www.${dominio}`, `https://marketplace.${dominio}`,
     `https://juegos.${dominio}`, `https://podcast.${dominio}`,
-    `https://worms.${dominio}`, `https://cs.${dominio}`, `https://elastomania.${dominio}`,
+    // (Worms, Cstrike y Elastomania no van aca: como CV Hotel, Capa 2 y Hanzi, entran con el codigo de un solo uso de
+    // APPS y llaman solo a su propio dominio; aca podrian leer la cuenta, las monedas y la campana, y enmarcar el chat)
   ];
   if (foroUrl) list.push(new URL(foroUrl).origin);
   if (publicUrl) list.push(new URL(publicUrl).origin);

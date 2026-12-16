@@ -337,19 +337,18 @@ async function resend(userId) {
 }
 
 // Recordatorio automatico para cuentas que todavia no confirmaron su email (bienvenida-mail.js).
-// Renueva el enlace (7 dias) y el codigo de 6 numeros (1 hora), y manda fuera de la reserva de codigos de entrada.
+// Renueva el enlace (7 dias) y manda fuera de la reserva de codigos de entrada. Sin codigo de 6 numeros (16/12/2026): vence
+// en una hora y el recordatorio sale a cualquier hora, y al renovarlo pisaba el que la persona pudiera estar escribiendo.
+// Tampoco a cuentas baneadas.
 async function enviarRecordatorioConfirmacion(userId, intento = 1) {
   if (!on()) return { skip: true };
   const cur = db.prepare('SELECT email, confirmado FROM puente_emails WHERE haven_user_id = ?').get(userId);
   if (!cur || cur.confirmado) return { skip: true };
   if (takenByOther(cur.email, userId)) return { skip: true };
+  if (db.prepare('SELECT 1 FROM bans WHERE user_id = ?').get(userId)) return { skip: true };
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('UPDATE puente_emails SET token_hash = ?, token_vence = ? WHERE haven_user_id = ? AND confirmado = 0')
     .run(hash(token), Date.now() + VERIFY_TTL_MS, userId);
-  const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-  db.prepare(`INSERT INTO puente_email_codigos (haven_user_id, email, hash, vence, intentos) VALUES (?, ?, ?, ?, 0)
-              ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, hash = excluded.hash, vence = excluded.vence, intentos = 0`)
-    .run(userId, cur.email, hash(userId + ':' + codigo), Date.now() + CODIGO_TTL_MS);
   const u = db.prepare('SELECT COALESCE(display_name, username) nombre, username FROM users WHERE id = ?').get(userId);
   const nombre = (u && (u.nombre || u.username)) ? String(u.nombre || u.username).trim() : '';
   const en = idiomaDe(userId) === 'en';
@@ -359,23 +358,23 @@ async function enviarRecordatorioConfirmacion(userId, intento = 1) {
     ? (segundo
       ? await sendMail(cur.email, `Final reminder: confirm your email on ${appName()}`, 'Final reminder to confirm your email',
         [`Hi${nombre ? ' ' + nombre : ''}!`, `Just one last nudge: your ${appName()} account still needs email confirmation.`,
-          `Tap the button below (or use code ${codigo}) to unlock CV Chat, the forum, password recovery, and all club games (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel & more).`],
+          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel & more).`],
         ['Confirm my email now', enlace],
         "This is the last reminder we'll send about this. If this wasn't you, ignore this email.", { en: true })
-      : await sendMail(cur.email, `Confirm your email on ${appName()} (${codigo})`, 'One last step: confirm your email',
+      : await sendMail(cur.email, `Confirm your email on ${appName()}`, 'One last step: confirm your email',
         [`Hi${nombre ? ' ' + nombre : ''}!`, `You created your account on ${appName()}, and you just need to confirm your email to finish setting it up.`,
-          `Tap the button below or enter code ${codigo} in the app. That unlocks CV Chat & Forum, password recovery, and your welcome CV Coins.`],
+          `Tap the button below. That unlocks CV Chat & Forum, password recovery, and your welcome CV Coins.`],
         ['Confirm my email', enlace],
         "If you didn't create this account, just ignore this email.", { en: true }))
     : (segundo
       ? await sendMail(cur.email, `Último aviso: confirmá tu email en ${appName()}`, 'Último recordatorio para confirmar tu email',
         [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Te avisamos una última vez: tu cuenta en ${appName()} sigue sin email confirmado.`,
-          `Con un toque abajo (o con el código ${codigo}) queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel y más).`],
+          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel y más).`],
         ['Confirmar mi email ahora', enlace],
         'Es el último recordatorio que te mandamos por esto. Si no fuiste vos, ignorá este mail.')
-      : await sendMail(cur.email, `Confirmá tu email en ${appName()} (${codigo})`, 'Te falta confirmar tu email',
+      : await sendMail(cur.email, `Confirmá tu email en ${appName()}`, 'Te falta confirmar tu email',
         [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Creaste tu cuenta en ${appName()}, pero todavía falta confirmar tu email para terminarla.`,
-          `Tocá el botón de abajo o poné el código ${codigo} cuando entres. Así vas a poder entrar a CV Chat y al foro, recuperar tu contraseña si la olvidás y sumar tus CV Coins de bienvenida.`],
+          `Tocá el botón de abajo para confirmarlo. Así vas a poder entrar a CV Chat y al foro, recuperar tu contraseña si la olvidás y sumar tus CV Coins de bienvenida.`],
         ['Confirmar mi email', enlace],
         'Si no creaste esta cuenta, podés ignorar este mail.'));
   if (ok) log(`email: recordatorio #${intento} de confirmacion para Haven #${userId}${en ? ' (en ingles)' : ''}`);
