@@ -925,18 +925,71 @@
 
 // Traductor liviano de la biblioteca de Juegos y juegos en pantalla (#puente-juegos)
 (function () {
-  if (window.__cvJuegosI18nLoader) return;
-  window.__cvJuegosI18nLoader = true;
-  var cargado = false;
-  function cargar() {
-    if (cargado || !document.getElementById('puente-juegos')) return;
-    cargado = true;
-    var s = document.createElement('script');
-    s.src = '/puente/juegos-i18n.js?v=1';
-    s.async = true;
-    document.head.appendChild(s);
+  if (window.__cvJuegosI18n) return;
+  var MAPA = {"Juegos": "Games", "Crear partida": "Create match", "Nueva partida": "New match", "Mesas abiertas": "Open tables", "Tus partidas": "Your matches", "Desafíos": "Challenges", "Ranking": "Ranking", "Ranking del mes": "Monthly ranking", "Reglas": "Rules", "Jugar contra la compu": "Play vs CPU", "Contra la compu": "vs CPU", "Mesa abierta": "Open table", "Desafiar a alguien": "Challenge someone", "Jugar": "Play", "Unirme": "Join", "Mirar": "Watch", "Volver": "Back", "Salir": "Exit", "Cancelar": "Cancel", "Copiar enlace": "Copy link", "Esperando rival": "Waiting for opponent", "En curso": "In progress", "Tu turno": "Your turn", "Turno del rival": "Opponent's turn", "¡Ganaste!": "You won!", "Perdiste": "You lost", "Empate": "Draw", "Revancha": "Rematch", "Rendirse": "Resign", "Ofrecer tablas": "Offer draw", "Aceptar": "Accept", "Rechazar": "Decline", "Cerrar": "Close", "Pasar": "Pass", "Listo": "Ready", "Empezar": "Start", "Argentino, 1 contra 1": "Argentine card game, 1v1", "8 bolas, 1 contra 1": "8-ball, 1v1", "1 contra 1, con o sin reloj": "1v1, with or without clock", "El MissionRisk de siempre": "Classic world conquest strategy", "Neón, solo o 1 contra 1, 5 vidas": "Neon, solo or 1v1, 5 lives", "de_dust2 · hasta 12 jugadores": "de_dust2 · up to 12 players", "Salas, Javos y muebles": "Rooms, Javos & furniture", "La capa 1 de la realidad te defraudó. Es momento de pasar a la capa 2.": "Layer 1 of reality let you down. Time to move to Layer 2.", "Chino desde cero · HSK 1 a 3": "Chinese from scratch · HSK 1 to 3", "Física elástica · niveles y ranking por tiempo": "Elastic physics · levels & time ranking", "Batalla por turnos · hasta 6 jugadores": "Turn-based battle · up to 6 players", "Irse al mazo": "Fold", "Quiero": "Accept", "No quiero": "Decline", "Lisas": "Solids", "Rayadas": "Stripes", "Bola blanca": "Cue ball", "Blancas": "White", "Negras": "Black", "Sin reloj": "No clock", "Jaque": "Check", "Jaque mate": "Checkmate", "Refuerzos": "Reinforcements", "Atacar": "Attack", "Reagrupar": "Regroup", "Terminar turno": "End turn", "Cartas": "Cards", "Misión": "Mission", "Jugar solo": "Play solo", "1 contra 1": "1v1", "5 vidas": "5 lives"};
+  var PATRONES = [
+    [/^1\s+en\s+la\s+ciudad$/, '1 in the city'],
+    [/^(\d+)\s+en\s+la\s+ciudad$/, '$1 in the city'],
+    [/^1\s+en\s+el\s+hotel$/, '1 in the hotel'],
+    [/^(\d+)\s+en\s+el\s+hotel$/, '$1 in the hotel'],
+    [/^1\s+en\s+Dust2$/, '1 in Dust2'],
+    [/^(\d+)\s+en\s+Dust2$/, '$1 in Dust2'],
+    [/^1\s+en\s+la\s+sala$/, '1 in lobby'],
+    [/^(\d+)\s+en\s+la\s+sala$/, '$1 in lobby'],
+    [/^1\s+partida\s+ahora$/, '1 match now'],
+    [/^(\d+)\s+partidas\s+ahora$/, '$1 matches now'],
+    [/^1\s+mesa\s+esperando$/, '1 table waiting'],
+    [/^(\d+)\s+mesas\s+esperando$/, '$1 tables waiting'],
+    [/^(.+)\s+busca\s+rival$/, '$1 is looking for an opponent'],
+    [/^Turno\s+de\s+(.+)$/, "$1's turn"]
+  ];
+  var aplicando = false;
+  function langActual() {
+    try {
+      if (window.i18n && typeof window.i18n.getLocale === 'function') {
+        var l = String(window.i18n.getLocale() || '').toLowerCase().split(/[-_]/)[0];
+        if (l === 'en' || l === 'es') return l;
+      }
+    } catch (_) {}
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (m) { var c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0]; if (c === 'en' || c === 'es') return c; }
+    } catch (_) {}
+    return 'es';
   }
-  if (document.readyState !== 'loading') cargar();
-  else document.addEventListener('DOMContentLoaded', cargar);
-  new MutationObserver(cargar).observe(document.documentElement, { childList: true, subtree: true });
+  function tr(str, lang) {
+    if (!str || lang !== 'en') return str;
+    var t = str.trim();
+    if (MAPA[t]) return str.replace(t, MAPA[t]);
+    for (var i = 0; i < PATRONES.length; i++) if (PATRONES[i][0].test(t)) return t.replace(PATRONES[i][0], PATRONES[i][1]);
+    return str;
+  }
+  function aplicar() {
+    var root = document.getElementById('puente-juegos');
+    if (!root || aplicando) return;
+    var lang = langActual();
+    aplicando = true;
+    try {
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = w.nextNode())) {
+        var p = n.parentElement;
+        if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+        if (lang === 'es') { if (n._cvJgEs !== undefined && n.nodeValue !== n._cvJgEs) n.nodeValue = n._cvJgEs; }
+        else { var cur = n.nodeValue || '', out = tr(cur, lang); if (out !== cur) { if (n._cvJgEs === undefined) n._cvJgEs = cur; n.nodeValue = out; } }
+      }
+    } finally { aplicando = false; }
+  }
+  var tm = null;
+  function iniciar() {
+    if (!document.body) return;
+    new MutationObserver(function () {
+      if (aplicando || !document.getElementById('puente-juegos')) return;
+      clearTimeout(tm); tm = setTimeout(aplicar, 45);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    aplicar();
+  }
+  window.addEventListener('i18n:changed', aplicar);
+  window.addEventListener('cv:idioma', aplicar);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  window.__cvJuegosI18n = { aplicar: aplicar };
 })();
