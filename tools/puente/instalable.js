@@ -154,7 +154,7 @@ function pageHead(db, html) {
   // 10/12/2026 cada apertura de la app preguntaba por los dos, uno despues del otro, antes de poder conectarse
   try {
     const partes = [];
-    for (const l of fs.readdirSync('/app/public/locales').filter(n => n.endsWith('.json')).map(n => n.slice(0, -5)).sort()) {
+    for (const l of fs.readdirSync('/app/public/locales').filter(n => /^[a-z]{2}\.json$/.test(n)).map(n => n.slice(0, -5)).sort()) {
       const f = path.join('/app/public/locales', l + '.json');
       if (!fs.existsSync(f)) continue;
       locale(f);

@@ -35,7 +35,7 @@ const I18n = (() => {
   // Locales shipped: only complete catalogs. Spanish is the base; a new language is a
   // complete public/locales/<code>.json plus its code here (test/i18n.test.js checks
   // the files, the language selects and the server's list agree).
-  const SUPPORTED = ['es'];
+  const SUPPORTED = ['es', 'en'];
   const DEFAULT   = 'es';
   // CV Chat: el español con la bandera argentina (ar.svg; hasta el 4/12/2026 la cambiaba cv-pc-mensajes.js mirando toda la pagina)
   const FLAGS = { en: 'gb', fr: 'fr', de: 'de', es: 'ar', pl: 'pl', ru: 'ru', uk: 'ua', zh: 'cn', pt: 'br', ja: 'jp', ko: 'kr' };
