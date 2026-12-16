@@ -2293,9 +2293,10 @@ html body .pip-input-resizer { display: none !important; }
    con el aspecto de las de CV Chat: textos y botones legibles, campos que se distinguen del fondo, la ✕
    sin recuadro. La de Configuración tiene el suyo. (aviso.js les saca el emoji del título) */
 /* Las ventanas (.modal-overlay): arriba de Juegos, Marketplace y Foro (100004-100005) y de los paneles de la campana y las
-   monedas en la compu (100006); abajo de la tarjeta de perfil (100010) y del visor de fotos (100020), que se abren desde
-   ellas (con 100020 empataban y la galeria tapaba la foto). 16/12/2026 */
-html body .modal-overlay { z-index: 100007; }
+   monedas (100006 en la compu, 100008 en el celular, donde ocupan toda la pantalla); abajo de la tarjeta de perfil
+   (100010) y del visor de fotos (100020), que se abren desde ellas (con 100020 empataban y la galeria tapaba la foto).
+   16/12/2026 */
+html body .modal-overlay { z-index: 100009; }
 html body .modal-overlay:not(#settings-modal) > .modal { border-color: var(--cv-borde-2e2d32); box-shadow: 0 0.5rem 1.5rem var(--cv-sombra-000000-50); }
 html body .modal-overlay:not(#settings-modal) > .modal > h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--cv-texto-f2f3f5); }
 html body .modal-overlay:not(#settings-modal) > .modal .muted-text,
