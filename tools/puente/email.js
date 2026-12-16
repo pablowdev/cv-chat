@@ -129,6 +129,10 @@ const ipDe = (req) => String((req && req.headers && req.headers['x-forwarded-for
 // El idioma de una cuenta para cualquier mail: el guardado, o se calcula (y se guarda) con su ultima IP
 function idiomaDe(userId) {
   try {
+    const exp = require('./idioma.js').explicitoDe(userId);
+    if (exp) return exp;
+  } catch { /* sin idioma.js */ }
+  try {
     if (!columnaIdioma()) return 'es';
     const r = db.prepare('SELECT idioma FROM puente_emails WHERE haven_user_id = ?').get(userId);
     if (r && r.idioma) return r.idioma;

@@ -152,6 +152,7 @@ function start(deps) {
   require('./denuncias.js').setup({ db, io, log, warn });
   require('./presencia.js').setup({ db, io, log, warn });
   require('./panel-estadisticas.js').setup({ db, io, log, warn });
+  require('./idioma.js').setup({ db, warn });
   require('./juegos-estadisticas.js').setup({ db, warn });
   // De donde es cada cuenta, por la IP (geo.js; arma la base de DB-IP una vez por mes)
   require('./geo.js').setup({ db, log, warn });

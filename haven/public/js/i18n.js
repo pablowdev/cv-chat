@@ -57,11 +57,56 @@ const I18n = (() => {
   //   2. server-configured `default_locale` from /api/public-config (#5386)
   //   3. browser language
   //   4. DEFAULT ('es')
+  function _readCvLangCookie() {
+    try {
+      const m = String(document.cookie || '').match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (!m) return null;
+      const v = decodeURIComponent(m[1]).trim().toLowerCase().split('-')[0];
+      return SUPPORTED.includes(v) ? v : null;
+    } catch { return null; }
+  }
+  function _writeCvLangCookie(preference) {
+    try {
+      const host = String(location.hostname || '').toLowerCase();
+      const esProd = host === 'circulovicioso.club' || host.endsWith('.circulovicioso.club');
+      const dom = esProd ? '; Domain=.circulovicioso.club; Secure' : '';
+      if (preference === 'auto') {
+        document.cookie = `cv_lang=; Path=/; Max-Age=0; SameSite=Lax${dom}`;
+      } else {
+        document.cookie = `cv_lang=${preference}; Path=/; Max-Age=31536000; SameSite=Lax${dom}`;
+      }
+    } catch { /* sin cookies */ }
+  }
+  function _syncIdiomaServidor(preference) {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      let tok = null;
+      try { tok = localStorage.getItem('haven_token'); } catch { /* nada */ }
+      if (tok) headers.Authorization = 'Bearer ' + tok;
+      fetch('/puente/api/idioma', {
+        method: 'POST', credentials: 'same-origin', headers,
+        body: JSON.stringify({ idioma: preference }), keepalive: true
+      }).catch(() => {});
+    } catch { /* sin red */ }
+    try {
+      document.querySelectorAll('iframe').forEach(f => {
+        try { f.contentWindow.postMessage({ type: 'cv:idioma', idioma: preference === 'auto' ? _browserLocale() : preference, preferencia: preference }, '*'); } catch { /* cross-origin */ }
+      });
+    } catch { /* nada */ }
+  }
+
   async function _detect() {
+    const cookieLang = _readCvLangCookie();
+    if (cookieLang && SUPPORTED.includes(cookieLang)) {
+      _preference = cookieLang;
+      try { localStorage.setItem('haven_locale', cookieLang); } catch { /* nada */ }
+      return cookieLang;
+    }
     let stored = null;
     try { stored = localStorage.getItem('haven_locale'); } catch { /* storage blocked (private mode): keep the default */ }
     if (stored && SUPPORTED.includes(stored)) {
       _preference = stored;
+      _writeCvLangCookie(stored);
       return stored;
     }
     _preference = 'auto';
@@ -269,6 +314,8 @@ const I18n = (() => {
     const preference = locale === 'auto' ? 'auto' : (SUPPORTED.includes(locale) ? locale : DEFAULT);
     _preference = preference;
     try { localStorage.setItem('haven_locale', preference); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
+    _writeCvLangCookie(preference);
+    _syncIdiomaServidor(preference);
     try {
       window.location.reload();
       return;

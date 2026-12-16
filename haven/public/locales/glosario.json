@@ -1,0 +1,36 @@
+{
+  "fuenteDeVerdad": "es",
+  "idiomasActivos": ["es", "en"],
+  "noTraducir": [
+    "Círculo Vicioso",
+    "CV Chat",
+    "CV Foro",
+    "CV Coins",
+    "CV Juegos",
+    "CV Marketplace",
+    "CV Wiki",
+    "Cstrike",
+    "Worms",
+    "Elastomania",
+    "CV Hotel",
+    "Capa 2",
+    "Hanzi Quest",
+    "Curveball",
+    "Worgs",
+    "Full Fat Search"
+  ],
+  "tono": {
+    "es": "Rioplatense cercano (voseo: tocá, elegí, entrá, guardá), directo y claro, sin formalismos.",
+    "en": "Friendly, casual, concise everyday English (natural gamer/community tone, no corporate jargon)."
+  },
+  "terminosFijos": {
+    "miembro": { "en": "member" },
+    "canal": { "en": "channel" },
+    "hilo": { "en": "thread" },
+    "partida": { "en": "match" },
+    "sala": { "en": "room" },
+    "invitado": { "en": "guest" },
+    "guía del club": { "en": "club guide" },
+    "ahora en el club": { "en": "now in the club" }
+  }
+}
