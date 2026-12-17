@@ -10,8 +10,7 @@ cvTemprano('nombre-libre', function () {
   function fixForm() {
     const input = document.getElementById('rename-input');
     if (input) input.maxLength = MAX;
-    const desc = document.querySelector('[data-i18n="modals.edit_profile.display_name_desc"]');
-    if (desc) desc.textContent = 'Cualquier nombre de hasta 32 caracteres.';
+    // (su explicacion, "Cualquier nombre de hasta 32 caracteres.", esta en es.json desde el 17/12/2026)
   }
   let tries = 0;
   (function wait() {

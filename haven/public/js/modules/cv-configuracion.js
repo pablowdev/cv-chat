@@ -73,32 +73,9 @@ cvTemprano('configuracion', function () {
     partes.forEach(x => x.classList.remove('pas-primera'));
     const primera = partes.find(x => x.offsetParent !== null);
     if (primera) primera.classList.add('pas-primera');
-    textosAjustes();
   }
-  // Textos de Haven que quedaban en ingles, nombrando a Haven o poco claros
-  function textosAjustes() {
-    const fila = (input) => { const i = document.getElementById(input); return i && i.closest('label'); };
-    const ayuda = (lab) => { let n = lab && lab.nextElementSibling; return n && n.matches('.settings-hint') ? n : null; };
-    const poner = (input, nombre, explica) => {
-      const lab = fila(input); if (!lab) return;
-      const sp = lab.querySelector('span'); if (sp && nombre) sp.textContent = nombre;
-      const h = ayuda(lab); if (h && explica) h.textContent = explica;
-    };
-    poner('server-title-input', null, 'Se muestra en la pantalla para entrar, debajo del logo.');
-    const tos = document.querySelector('#section-custom-tos .settings-hint');
-    if (tos) tos.textContent = 'Los términos de CV Chat: se muestran al crear una cuenta, para aceptarlos. Texto sin formato; una línea en blanco separa los párrafos.';
-    const tosT = document.querySelector('#section-custom-tos .settings-section-subtitle span');
-    if (tosT) tosT.textContent = 'Términos y condiciones';
-    for (const h of refs.modal.querySelectorAll('.settings-hint')) {
-      if (/CV Chat Desktop/.test(h.textContent)) h.textContent = h.textContent.replace(/CV Chat Desktop/g, 'la app de PC');
-    }
-    // Ejemplos que nombraban a Haven: el nombre del servidor y la base anterior a una restauracion
-    const nombre = document.getElementById('server-name-input');
-    if (nombre && /haven/i.test(nombre.placeholder)) nombre.placeholder = 'CV Chat';
-    for (const c of refs.modal.querySelectorAll('code')) {
-      if (/haven\.db\.pre-restore/.test(c.textContent)) c.textContent = c.textContent.replace(/haven\.db\.pre-restore/g, 'la base anterior (.pre-restore)');
-    }
-  }
+  // (Los textos de Haven que quedaban en ingles, nombrando a Haven o poco claros, estan en es.json y app.html desde el
+  // 17/12/2026; antes se cambiaban aca, textosAjustes)
   function backToList() { refs.modal.classList.remove('pas-detalle'); current = null; }
 
   // Partes de otras secciones que son de Haven y CV Chat no usa (se ocultan; lo guardado sigue igual)
@@ -129,47 +106,9 @@ cvTemprano('configuracion', function () {
     fuera(document.getElementById('open-sound-manager-user-btn'));
   }
 
-  // Los textos de "Mi cuenta", en castellano de aca y mas claros. Se ponen cada vez que se abre
-  // (si Haven vuelve a traducir la pagina, quedan los suyos hasta la proxima vez)
-  const TEXTOS = [
-    ['#section-password .settings-section-title span', 'Contraseña'],
-    ['#current-password', 'Tu contraseña actual', 'placeholder'],
-    ['#new-password', 'Contraseña nueva (8 caracteres o más)', 'placeholder'],
-    ['#confirm-password', 'Repetí la contraseña nueva', 'placeholder'],
-    ['#change-password-btn', 'Cambiar contraseña'],
-    ['#section-2fa .settings-section-title span', 'Verificación en dos pasos'],
-    ['#totp-enable-area .settings-hint', 'Además de tu contraseña, para entrar te va a pedir un código de 6 números que te da una app en el celular (Google Authenticator, Authy). Aunque alguien sepa tu contraseña, sin tu celular no puede entrar.'],
-    ['#totp-enable-btn', 'Activar verificación en dos pasos'],
-    ['#totp-setup-area > .settings-hint:first-child', '1. Abrí la app (Google Authenticator, Authy…) y escaneá este código:'],
-    ['#totp-setup-area > .settings-hint:nth-of-type(2)', 'Si no podés escanearlo, cargá esta clave a mano:'],
-    ['#totp-setup-password', '2. Tu contraseña de CV Chat', 'placeholder'],
-    ['#totp-verify-code', '3. El código de 6 números que muestra la app', 'placeholder'],
-    ['#totp-verify-setup-btn', 'Verificar y activar'],
-    ['#totp-backup-area .settings-hint', 'Guardá estos códigos en un lugar seguro: si perdés el celular, cada uno te deja entrar una vez.'],
-    ['#totp-disable-password', 'Tu contraseña, para hacer cambios', 'placeholder'],
-    ['#totp-manage-area .settings-hint:first-child span', 'La verificación en dos pasos está activada'],
-    ['#totp-disable-btn', 'Desactivar'],
-    ['#totp-regen-backup-btn', 'Nuevos códigos de respaldo'],
-    ['#totp-backup-area h5 span', 'Códigos de respaldo'],
-    ['#totp-copy-backup-btn span', 'Copiar los códigos'],
-    ['#section-sessions .settings-hint[data-i18n]', 'Los dispositivos que tienen CV Chat abierto ahora. Si creés que alguien más entró a tu cuenta, cerrá la sesión en los demás y cambiá la contraseña.'],
-    ['#revoke-sessions-btn', 'Cerrar sesión en los demás dispositivos'],
-    ['#section-recovery .settings-section-title span', 'Códigos de recuperación'],
-    ['#section-recovery > .settings-hint[data-i18n]', 'Códigos para volver a entrar si te olvidás la contraseña y no podés usar tu email. Guardalos en un lugar seguro: cada uno sirve una sola vez.'],
-    ['#recovery-e2e-warning > span', '⚠️ Ojo: si cambiás la contraseña con uno de estos códigos, tus mensajes privados anteriores ya no se van a poder leer.'],
-    ['#recovery-gen-password', 'Tu contraseña', 'placeholder'],
-    ['#recovery-generate-btn', 'Crear códigos de recuperación'],
-    ['#section-delete-account > .settings-section-title span', 'Eliminar cuenta'],
-    ['#section-delete-account > .settings-hint', 'Borra tu cuenta para siempre. No se puede deshacer.'],
-    ['#delete-account-btn', 'Eliminar mi cuenta'],
-  ];
+  // "Mi cuenta": "Recomendado" al lado del titulo de la verificacion en dos pasos mientras no esta activada. (Sus textos,
+  // en castellano de aca y mas claros, estan en es.json desde el 17/12/2026; antes se cambiaban aca al abrir)
   function textosCuenta() {
-    for (const [sel, txt, attr] of TEXTOS) {
-      const e = document.querySelector('#settings-modal ' + sel);
-      if (!e) continue;
-      if (attr) e.setAttribute(attr, txt); else e.textContent = txt;
-    }
-    // "Recomendado" al lado del titulo mientras no esta activada
     const sec = document.getElementById('section-2fa');
     const off = document.getElementById('totp-enable-area');
     if (sec) sec.classList.toggle('pas-2fa-apagada', !!(off && off.style.display !== 'none'));
@@ -285,8 +224,7 @@ cvTemprano('configuracion', function () {
     if (!box) return;
     built = true;
     box.classList.add('pas');
-    const h3 = box.querySelector('h3');
-    if (h3) h3.textContent = 'Configuración';
+    // (el titulo, "Configuración" sin el ⚙️, esta escrito asi en app.html desde el 17/12/2026)
     // El menu propio (las categorias) en lugar del de Haven y sus pestañas
     const nav = el('nav', 'pas-nav');
     const group = (title, cats) => {
