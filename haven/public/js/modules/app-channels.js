@@ -1162,12 +1162,10 @@ _renderChannels() {
         this._openDmCtxMenu(ch.code, el, e);
       });
       el.addEventListener('click', () => {
-        // Single-click on a DM opens it in a floating PiP panel overlaid
-        // on the user's current channel. Does NOT switch channels.
-        // Users can flip this in Settings → Chat: when "Open DMs in
-        // fullscreen on single click" is on, single-click switches to the
-        // full DM and double-click opens the PiP. (#5295)
-        if (localStorage.getItem('haven_dm_fullscreen_default') === 'true') {
+        // CV Chat: un clic abre la conversación entera (_openDMPiP, app-pip-panels.js). En el celular (hasta 768 px
+        // de ancho) va directo a la conversación, como cuando cv-menu-celu.js prendía para ese toque el ajuste
+        // "abrir en pantalla completa" del original (sacado el 17/12/2026: ya no había ventanita flotante).
+        if (window.innerWidth <= 768) {
           this._closeDMPiP?.();
           this.switchChannel(ch.code);
         } else {
@@ -1178,13 +1176,9 @@ _renderChannels() {
         this._closeMobilePanels?.();
       });
       el.addEventListener('dblclick', () => {
-        if (localStorage.getItem('haven_dm_fullscreen_default') === 'true') {
-          this._openDMPiP?.(ch.code);
-        } else {
-          // Double-click switches to the full DM pane (legacy behavior).
-          this._closeDMPiP?.();
-          this.switchChannel(ch.code);
-        }
+        // Double-click switches to the full DM pane (legacy behavior).
+        this._closeDMPiP?.();
+        this.switchChannel(ch.code);
         this._closeMobilePanels?.();
       });
       return el;

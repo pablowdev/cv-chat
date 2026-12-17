@@ -1687,11 +1687,6 @@
         </label>
         <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.emote_words_hint">A word that is exactly a custom emote's name, capitals included, is sent as that emote, with no colons. Code, links and mentions are left alone. Only changes this device.</small>
         <label class="toggle-row">
-          <span data-i18n="settings.chat_behavior.dm_fullscreen">Open DMs in fullscreen on single click</span>
-          <input type="checkbox" id="dm-fullscreen-default">
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.dm_fullscreen_hint">Single-click a DM to open it in the full pane instead of a floating PiP. Double-click opens the PiP.</small>
-        <label class="toggle-row">
           <span data-i18n="settings.chat_behavior.hover_profile_card">Show profile card on hover</span>
           <input type="checkbox" id="hover-profile-card" checked>
         </label>
@@ -1700,8 +1695,8 @@
           <span data-i18n="settings.chat_behavior.mouse_nav">Mouse side buttons go back and forward</span>
           <input type="checkbox" id="mouse-nav-toggle" checked>
         </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.mouse_nav_hint">Back closes the thread or pop-out DM you opened, or returns to the channel you came from. Turn this off if a side button is your push to talk or a hotkey in another program: the side buttons then do nothing in CV Chat.</small>
-        <label class="select-row">
+        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.mouse_nav_hint">Back closes the thread you opened, or returns to the channel you came from. Turn this off if a side button is your push to talk or a hotkey in another program: the side buttons then do nothing in CV Chat.</small>
+        <label class="select-row" id="official-style-row">
           <span data-i18n="settings.chat_behavior.official_style">Official messages</span>
           <select id="official-style-select" style="max-width:160px">
             <option value="badge" data-i18n="settings.chat_behavior.official_style_badge">Badge</option>
@@ -1709,7 +1704,7 @@
             <option value="off" data-i18n="settings.chat_behavior.official_style_off">Off</option>
           </select>
         </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.official_style_hint">How messages posted as a role look to you. Badge: the role's name next to the message. Colored text: the text in the role's color, and a run of them reads as one block. Off: they look like any other message. Saved on this device.</small>
+        <small class="settings-hint" id="official-style-hint" style="display:block;margin-bottom:6px" data-i18n="settings.chat_behavior.official_style_hint">How messages posted as a role look to you. Badge: the role's name next to the message. Colored text: the text in the role's color, and a run of them reads as one block. Off: they look like any other message. Saved on this device.</small>
         <div id="official-mode-setting" style="display:none">
           <label class="toggle-row">
             <span data-i18n="settings.chat_behavior.official_mode">Keep official mode on</span>

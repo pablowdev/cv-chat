@@ -475,15 +475,6 @@ _setupNotifications() {
     });
   }
 
-  // DM single-click default: open fullscreen DM instead of PiP. (#5295)
-  const dmFsToggle = document.getElementById('dm-fullscreen-default');
-  if (dmFsToggle) {
-    dmFsToggle.checked = localStorage.getItem('haven_dm_fullscreen_default') === 'true';
-    dmFsToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_dm_fullscreen_default', String(dmFsToggle.checked));
-    });
-  }
-
   // Hide the Send button for people who only ever press Enter (#5654).
   const hideSendToggle = document.getElementById('hide-send-btn');
   if (hideSendToggle) {

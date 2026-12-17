@@ -107,7 +107,8 @@ function script(db) {
 }
 
 const HIDE_CSS = '<style id="puente-tema-fijo">' +
-  'html:not(.puente-ui-admin) .settings-subsection:has(#official-style-select),html:not(.puente-ui-admin) #official-style-select{display:none!important}' +
+  // "Mensajes oficiales": el titulo con la lista y su ayuda (antes quedaban el titulo y la ayuda sin la lista)
+  'html:not(.puente-ui-admin) #official-style-row,html:not(.puente-ui-admin) #official-style-hint{display:none!important}' +
   UI_SECTIONS.map(s => `html:not(.puente-ui-admin) .settings-nav-item[data-target="${s}"],html:not(.puente-ui-admin) #${s}`).join(',') +
   '{display:none!important}</style>';
 
