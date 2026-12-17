@@ -1,13 +1,15 @@
 // La app instalable (Chrome > "Instalar app" / "Agregar a pantalla principal")
-// con el nombre y el icono del servidor en vez de "Haven".
+// con el nombre y el icono del servidor.
 //
-//  /manifest.webmanifest       el de Haven, con nombre PUENTE_TITULO, colores
-//                              del tema Discord+ y el icono del servidor
+//  /manifest.webmanifest       el del chat (haven/public/manifest.webmanifest, que desde
+//                              el 17/12/2026 ya trae lo de CV Chat), con el nombre
+//                              PUENTE_TITULO, la descripcion con el nombre del servidor
+//                              y el icono del servidor
 //  /puente/icono-192.png       icono del servidor achicado (y 512, y la version
 //                              "maskable" con margen, que Android recorta en circulo)
 //
 // Solo se activa si PUENTE_TITULO esta configurado. Si el servidor no tiene icono
-// o no es PNG, se dejan los iconos de Haven.
+// o no es PNG, quedan los iconos que trae el manifest.
 
 const fs = require('fs');
 const path = require('path');
