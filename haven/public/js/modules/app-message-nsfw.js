@@ -1,7 +1,7 @@
 // Marking one message NSFW from its menu (right-click, or the toolbar's ⋯).
 //
 // A marked message keeps its text, pictures, videos and link cards blurred
-// until it is clicked, in the channel, a thread and the DM pop-out. The blur
+// until it is clicked, in the channel and a thread. The blur
 // follows the "Blur NSFW" setting that forum topics use, and a click only
 // shows the message: it does not also open the picture viewer, a link or a
 // video. The server decides who may set the mark (src/messageNsfw.js).
@@ -15,7 +15,7 @@ _setupMessageNsfw() {
   this.socket.on('message-nsfw', (data) => {
     if (!data || !Number.isInteger(data.messageId)) return;
     const id = data.messageId;
-    document.querySelectorAll(`#messages [data-msg-id="${id}"], #thread-messages .thread-message[data-msg-id="${id}"], #dm-pip-messages [data-msg-id="${id}"]`)
+    document.querySelectorAll(`#messages [data-msg-id="${id}"], #thread-messages .thread-message[data-msg-id="${id}"]`)
       .forEach(el => {
         this._applyMessageNsfw(el, !!data.nsfw);
         // The toolbar button offers the other way round now.

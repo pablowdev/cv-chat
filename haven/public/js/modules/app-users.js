@@ -6,7 +6,6 @@ _renderOnlineUsers(users) {
   this._lastOnlineUsers = users;
   try { this._restyleMessageAuthors?.(); this._syncBirthdayMarks?.(); } catch { /* cosmetic */ }
   this._refreshOpenProfileCard();
-  if (this._activeDMPip) this._refreshDMPipHeader?.();   // (#5574)
   const el = document.getElementById('online-users');
   const searchWrap = document.getElementById('user-search-wrap');
   if (searchWrap) searchWrap.style.display = users.length ? '' : 'none';
@@ -596,9 +595,9 @@ _activityProgressHtml(act) {
     </span>`;
 },
 
-/** Presence dot class (shared by the sidebar, the profile card and the
- *  pop-out DM). Offline comes first: the status someone last chose (Away,
- *  Do Not Disturb) is kept while they are gone, and showed them as idle. */
+/** Presence dot class (shared by the sidebar and the profile card). Offline
+ *  comes first: the status someone last chose (Away, Do Not Disturb) is kept
+ *  while they are gone, and showed them as idle. */
 _statusDotClass(u) {
   if (u.online === false) return 'offline';
   return u.status === 'dnd' ? 'dnd' : u.status === 'away' ? 'away'

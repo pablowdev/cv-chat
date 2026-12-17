@@ -41,7 +41,7 @@ _getLightboxImages() {
   // A picture from a grid steps through that message's pictures only (#5799),
   // the ones behind its "+N" too.
   if (this._lightboxScope && this._lightboxScope.isConnected) return Array.from(this._lightboxScope.querySelectorAll('.chat-image'));
-  // Use whichever container opened the lightbox (main feed, thread panel, DM PiP)
+  // Use whichever container opened the lightbox (main feed, thread panel)
   const container = this._lightboxContainer || document.getElementById('messages');
   if (!container) return [];
   return Array.from(container.querySelectorAll('.chat-image'));

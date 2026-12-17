@@ -118,7 +118,7 @@ _checkMentionTrigger(inputEl) {
 _showMentionDropdown() {
   const dropdown = document.getElementById('mention-dropdown');
   // Re-parent so the absolute-positioned dropdown anchors above the active
-  // input (works for thread input + DM PiP input + main input). (#5296)
+  // input (works for thread input + main input). (#5296)
   const host = (this._mentionInput && this._mentionInput.parentElement) || null;
   if (host && dropdown.parentElement !== host) host.appendChild(dropdown);
   const query = this.mentionQuery;
@@ -400,7 +400,7 @@ _showEmojiDropdown(query) {
     dd.style.display = 'none';
   }
   // Re-parent so the absolute-positioned dropdown anchors above the active
-  // input (works for thread input + DM PiP input + main input). (#5296)
+  // input (works for thread input + main input). (#5296)
   const host = (this._emojiAcInput && this._emojiAcInput.parentElement) || null;
   if (host && dd.parentElement !== host) host.appendChild(dd);
   dd.innerHTML = '';
@@ -505,7 +505,7 @@ _showEmojiDropdown(query) {
 // the edit box: a sent message cannot turn into a sticker.
 _stickerAcMatches(query) {
   const input = this._emojiAcInput;
-  const ctx = { 'message-input': 'main', 'thread-input': 'thread', 'dm-pip-input': 'dmpip' }[input?.id];
+  const ctx = { 'message-input': 'main', 'thread-input': 'thread' }[input?.id];
   if (!ctx || !Array.isArray(this.stickers) || !this.stickers.length) return [];
   if (input.value.trim() !== input.value.slice(this._emojiColonStart, input.selectionStart).trim()) return [];
   return this.stickers.filter(s => s.url && (s.name || '').toLowerCase().includes(query)).slice(0, 4);
@@ -514,7 +514,7 @@ _stickerAcMatches(query) {
 // Picking a suggested sticker sends it straight away, like the picker does.
 _sendStickerAc(sticker) {
   const input = this._emojiAcInput;
-  const ctx = { 'message-input': 'main', 'thread-input': 'thread', 'dm-pip-input': 'dmpip' }[input?.id];
+  const ctx = { 'message-input': 'main', 'thread-input': 'thread' }[input?.id];
   if (!ctx) return;
   input.value = '';
   input.style.height = 'auto';
@@ -589,7 +589,7 @@ _checkSlashTrigger(inputEl) {
 _showSlashDropdown(query) {
   const dropdown = document.getElementById('slash-dropdown');
   // Re-parent so the absolute-positioned dropdown anchors above the active
-  // input (works for thread input + DM PiP input + main input). (#5296)
+  // input (works for thread input + main input). (#5296)
   const host = (this._slashInput && this._slashInput.parentElement) || null;
   if (host && dropdown.parentElement !== host) host.appendChild(dropdown);
   const q = String(query || '').toLowerCase();

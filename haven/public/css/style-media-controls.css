@@ -123,7 +123,7 @@ body.pause-offscreen-off .media-keep { display: none; }
 .lp-collapsed .lp-collapse .media-icon { transform: rotate(-90deg); }
 .lp-size-menu {
   position: fixed;
-  /* Above the thread panel and the pop-out DM, which show previews too. */
+  /* Above the thread panel, which shows previews too. */
   z-index: 100020;
   display: flex;
   flex-direction: column;

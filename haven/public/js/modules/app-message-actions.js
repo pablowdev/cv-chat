@@ -35,7 +35,7 @@ _bindCodeBlockCopy() {
   // stays put, so the toolbar has to follow. Once a frame at most.
   let scrollFrame = 0;
   document.addEventListener('scroll', (e) => {
-    if (scrollFrame || !e.target?.matches?.('#messages, #thread-messages, #dm-pip-messages')) return;
+    if (scrollFrame || !e.target?.matches?.('#messages, #thread-messages')) return;
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = 0;
       e.target.querySelectorAll('.message:hover, .message-compact:hover, .thread-message:hover')
@@ -78,7 +78,7 @@ _placeMessageToolbar(msgEl) {
     }
   }
 
-  const list = msgEl.closest('#messages, #thread-messages, #dm-pip-messages');
+  const list = msgEl.closest('#messages, #thread-messages');
   const below = list ? bar.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom : 0;
   if (below > 0) {
     const now = bottom ?? (boxRect.bottom - bar.getBoundingClientRect().bottom);
@@ -130,10 +130,10 @@ _bindMessageClicks() {
     }
   });
 
-  // Image click in thread panel, DM PiP, and the search results panel: same
+  // Image click in the thread panel and the search results panel: same
   // lightbox with container-aware navigation, spoiler reveal, and image
   // right-click menu. Search reuses this wholesale. (search-overhaul phase 3)
-  for (const containerId of ['thread-messages', 'dm-pip-messages', 'search-panel-list']) {
+  for (const containerId of ['thread-messages', 'search-panel-list']) {
     const el = document.getElementById(containerId);
     if (el) {
       el.addEventListener('click', (e) => {
@@ -156,11 +156,11 @@ _bindMessageClicks() {
     }
   }
   // Middle click on a picture opens it in a new tab, like a link (#5663).
-  // One handler for every message list: the pop-out DM and the thread panel
-  // had ended up with two each, so one click asked for two tabs. The
-  // mousedown half stops Windows from starting its middle-button autoscroll
-  // on the picture, which swallows the click before it gets here.
-  const MIDCLICK_LISTS = '#messages, #thread-messages, #dm-pip-messages, #search-panel-list';
+  // One handler for every message list: the thread panel had ended up with
+  // two, so one click asked for two tabs. The mousedown half stops Windows
+  // from starting its middle-button autoscroll on the picture, which
+  // swallows the click before it gets here.
+  const MIDCLICK_LISTS = '#messages, #thread-messages, #search-panel-list';
   const midClickImage = (e) => {
     if (e.button !== 1 || !e.target || !e.target.closest) return null;
     const img = e.target.closest('img.chat-image');
@@ -218,8 +218,8 @@ _bindMessageClicks() {
   });
 
   // Risky file download and masked link warnings. Delegated on document so
-  // threads, the DM PiP, pins, search and forum views get them too; one
-  // listener each, so a click never prompts twice.
+  // threads, pins, search and forum views get them too; one listener each,
+  // so a click never prompts twice.
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || !e.target.closest) return;
     const risky = e.target.closest('a.risky-file');
@@ -264,8 +264,8 @@ _bindMessageClicks() {
   });
 
   // #channel-name link click: switch to the referenced channel.
-  // Delegated globally so it works inside the main pane, thread panel, and
-  // DM PiP without per-container wiring.
+  // Delegated globally so it works inside the main pane and the thread
+  // panel without per-container wiring.
   document.addEventListener('click', (e) => {
     const link = e.target.closest('.channel-link[data-channel-code]');
     if (!link) return;
@@ -494,7 +494,7 @@ _bindMessageActions() {
 
     overflow.classList.remove('flip-below');
 
-    const container = moreWrap.closest('#messages, #thread-messages, #dm-pip-messages');
+    const container = moreWrap.closest('#messages, #thread-messages');
     const containerRect = container
       ? container.getBoundingClientRect()
       : { top: 0, bottom: window.innerHeight };
@@ -527,7 +527,6 @@ _bindMessageActions() {
 
   bindOverflowDirection(document.getElementById('messages'));
   bindOverflowDirection(threadMessages);
-  bindOverflowDirection(document.getElementById('dm-pip-messages'));
 
   // Reaction badge hover: show popout with user list. The popout sits a few
   // pixels away from its badge, so hiding waits a moment: the pointer can
@@ -556,7 +555,7 @@ _bindMessageActions() {
         this._hideReactionPopout();
       }, 300);
     };
-    for (const id of ['messages', 'thread-messages', 'dm-pip-messages']) {
+    for (const id of ['messages', 'thread-messages']) {
       document.getElementById(id)?.addEventListener('mouseover', onBadgeOver);
     }
     document.addEventListener('mouseover', (e) => {

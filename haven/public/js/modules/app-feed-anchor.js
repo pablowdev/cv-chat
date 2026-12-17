@@ -18,7 +18,7 @@
 // only by the coupling flag. The flag is set from scroll events, and some
 // moves never send one (a jump to a message already on screen), so a reader
 // looking at the newest message could have a reaction or a picture push it
-// out of view. Threads, forum topics and the DM window get the same rule.
+// out of view. Threads and forum topics get the same rule.
 
 // How close to the end counts as reading the newest messages.
 const FEED_STICK_PX = 40;
@@ -37,7 +37,7 @@ export default {
 // until the reader scrolls themselves.
 _scrollToMessage(el) {
   if (!el || !el.isConnected) return;
-  const sc = el.closest('#messages, #thread-messages, #dm-pip-messages') || el.parentElement;
+  const sc = el.closest('#messages, #thread-messages') || el.parentElement;
   // A message taller than the list (a big picture, a grid of them) lines up
   // its top instead, so its name and the start of the picture show.
   const block = () => (sc && el.getBoundingClientRect().height > sc.clientHeight * 0.9 ? 'start' : 'center');
@@ -234,13 +234,11 @@ _setupFeedAnchor() {
   for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
     window.addEventListener(ev, () => this._releaseNewDivider(), { capture: true, passive: true });
   }
-  // A thread, a forum topic and the DM window are read the same way. The
-  // browser's own scroll anchoring is on there, so they only need help
-  // staying at the bottom.
-  for (const id of ['thread-messages', 'dm-pip-messages']) {
-    const box = document.getElementById(id);
-    if (box) this._watchFeedBox(box, false);
-  }
+  // A thread and a forum topic are read the same way. The browser's own
+  // scroll anchoring is on there, so they only need help staying at the
+  // bottom.
+  const box = document.getElementById('thread-messages');
+  if (box) this._watchFeedBox(box, false);
 },
 
 _watchFeedBox(sc, main) {
@@ -311,7 +309,7 @@ _watchFeedBox(sc, main) {
   };
 
   A.ro = new ResizeObserver((entries) => {
-    // A closed thread or DM window reports every message at no height; the
+    // A closed thread reports every message at no height; the
     // sizes start over when it opens again.
     if (sc.clientHeight <= 0) {
       for (const e of entries) A.heights.delete(e.target);
@@ -384,7 +382,7 @@ _watchFeedBox(sc, main) {
   A.alto = sc.clientHeight;
   A.caja = new ResizeObserver(() => {
     const h = sc.clientHeight;
-    // (a closed thread or DM window has no height: nothing to keep)
+    // (a closed thread has no height: nothing to keep)
     if (h <= 0) return;
     const antes = A.alto;
     A.alto = h;

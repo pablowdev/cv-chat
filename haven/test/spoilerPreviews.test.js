@@ -55,13 +55,11 @@ test('forum titles and snippets hide it too', () => {
   assert.equal(app._forumSnippetOf({ content: 'Title\nreal ending ||he lives||' }), 'real ending ▒▒▒');
 });
 
-test('the reply bars and notifications read through the mask', () => {
+test('the reply bar and notifications read through the mask', () => {
   const content = MOD('app-message-content.js');
-  const pip = MOD('app-pip-panels.js');
   const unread = MOD('app-channel-unread.js');
   const bar = /const content = this\._replyPreviewText\(msgEl\.dataset\.rawContent \|\|/;
   assert.match(content, bar);
-  assert.match(pip, bar);
   assert.match(unread, /rawContent = this\._maskSpoilers\(rawContent\)/);
 });
 

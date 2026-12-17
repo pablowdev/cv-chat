@@ -457,8 +457,7 @@
 }
 
 /* One-time identity disclosure at the top of a DM. Haven doesn't verify who
-   anyone is, so this reminds people to check before trusting a name. z-index
-   keeps it above the DM PiP's decorative banner backdrop. */
+   anyone is, so this reminds people to check before trusting a name. */
 .dm-safety-notice {
   display: flex;
   align-items: center;

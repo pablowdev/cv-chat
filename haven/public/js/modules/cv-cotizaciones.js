@@ -42,7 +42,7 @@ cvTemprano('cotizaciones', function () {
   const token = () => { try { return localStorage.getItem('haven_token') || ''; } catch { return ''; } };
   const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
   const AR = 'America/Argentina/Buenos_Aires';
-  const LISTAS = '#messages, #thread-messages, #dm-pip-messages';
+  const LISTAS = '#messages, #thread-messages';
   const PALABRAS = new Set(['BLUE', 'MEP', 'CCL', 'OFICIAL', 'MAYORISTA', 'TARJETA', 'CRIPTO', 'DOLAR', 'DOLARES', 'USDARS', 'ARSUSD', 'EUR', 'BRL']);
   const RE = /(^|[\s([{¿¡"'“‘«,;:])\$([A-Za-zÑñÁÉÍÓÚÜáéíóúü][A-Za-z0-9ÑñÁÉÍÓÚÜáéíóúü]{0,9}(?:[.\-=][A-Za-z]{1,4})?)(?=$|[\s)\]}?!.,;:"'”’»…])/g;
   const FUERA = 'a, code, pre, blockquote, .puente-cotizas, .puente-embeds, .link-preview, .edited-tag, .mention, .spoiler, .spoiler-text, .reply-banner';
@@ -325,7 +325,7 @@ cvTemprano('cotizaciones', function () {
     }
   });
   obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-  setTimeout(() => { for (const m of document.querySelectorAll('#messages [data-msg-id], #thread-messages [data-msg-id], #dm-pip-messages [data-msg-id]')) anotar(m); }, 1500);
+  setTimeout(() => { for (const m of document.querySelectorAll('#messages [data-msg-id], #thread-messages [data-msg-id]')) anotar(m); }, 1500);
   // Le quitaron la vista previa a un mensaje (la ✕): las tarjetas tambien se van, para todos
   (function esperar(n) {
     const app = window.app;
@@ -340,14 +340,14 @@ cvTemprano('cotizaciones', function () {
 
 // Mientras se escribe, los simbolos que van a tener tarjeta ($UMAC, $BTC, $BLUE) se ven en azul, como en X: asi se
 // sabe que se detectaron. En la PC el cuadro principal es el de los emojis dibujados, que los marca el mismo (ped-tic).
-// Los demas (el del celular, el de los hilos y el de la ventanita de mensajes directos) son cuadros de texto, que no
+// Los demas (el del celular y el de los hilos) son cuadros de texto, que no
 // pueden pintar una parte de su texto: encima va una copia exacta (misma letra, tamaño, margenes, ancho y
 // desplazamiento; no se puede tocar ni seleccionar) con los simbolos en azul, y el texto propio del cuadro se vuelve
 // transparente (el cursor y la seleccion siguen siendo los suyos). Solo mientras hay alguno: sin simbolos, el cuadro
 // queda como siempre. Si algo falla, vuelve a lo normal.
 // (puente-tickers-al-escribir)
 cvTemprano('simbolos-en-azul', function () {
-  const CAJAS = '#message-input, #thread-input, #dm-pip-input';
+  const CAJAS = '#message-input, #thread-input';
   const COPIAR = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'fontStretch', 'fontFeatureSettings', 'fontKerning',
     'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'textTransform', 'textAlign', 'tabSize', 'direction',
     'wordBreak', 'overflowWrap', 'hyphens', 'textRendering', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',

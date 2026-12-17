@@ -983,7 +983,6 @@
     "toggle_fullscreen": "Alternar pantalla completa",
     "popout_panel": "Sacar a panel flotante",
     "pop_back_sidebar": "Devolver a la barra lateral",
-    "open_full_pane": "Abrir en panel completo",
     "toggle_soundboard": "Mostrar u ocultar el panel de soundboard",
     "music_play_pause": "Reproducir/Pausar",
     "music_next": "Siguiente pista",
@@ -4067,13 +4066,9 @@
     "jump_latest": "Ir a la última respuesta"
   },
   "dm_runtime": {
-    "title": "DM",
     "emoji": "Emoji",
-    "reply_placeholder": "Responder…",
     "send": "Enviar",
-    "self_title": "{{name}} (vos)",
     "offline_away": "Desconectado / Ausente",
-    "no_messages": "Aún no hay mensajes.",
     "safety_notice": "CV Chat no puede verificar la identidad de nadie. Los nombres no son únicos, así que asegurate de saber con quién hablás antes de compartir nada.",
     "safety_dismiss": "Entendido, no volver a mostrar",
     "gps_notice": "Los archivos en DMs se cifran antes de llegar al servidor, por lo que CV Chat no puede quitarles los datos de ubicación como hace en los canales. Desactivá la ubicación en tu cámara antes de tomar fotos o vídeos que vayas a enviar, y quitala de los archivos más antiguos.",

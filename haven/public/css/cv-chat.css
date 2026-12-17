@@ -4482,50 +4482,50 @@ html body #thread-panel:not(:has(#thread-image-queue-bar > *)) #thread-input:pla
    las listas del ancho del cuadro con titulo y la fila marcada en gris, la edicion en un cuadro oscuro con
    "escape para cancelar • enter para guardar" abajo, y las fotos por mandar adentro del cuadro. */
 
-/* -- Barra de responder (canal, hilo y ventanita de mensajes directos) y la de "Editando mensaje" del celu -- */
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar, #puente-editando) {
+/* -- Barra de responder (canal e hilo) y la de "Editando mensaje" del celu -- */
+html body :is(#reply-bar, #thread-reply-bar, #puente-editando) {
   align-items: center; justify-content: flex-start; gap: 0.25rem; min-height: 2.125rem; box-sizing: border-box;
   padding: 0.125rem 0.375rem 0.125rem 1rem; background: var(--cv-fondo-121214); border: 0; color: var(--cv-texto-b5bac1);
   font-size: 0.875rem; line-height: 1.125rem;
 }
-html body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text, #puente-editando .reply-bar-text) {
+html body :is(#reply-preview-text, #thread-reply-preview-text, #puente-editando .reply-bar-text) {
   order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cv-texto-b5bac1);
 }
 /* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto (si el nombre no vino en negrita, se ve todo) */
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong) { font-size: 0 !important; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong)::before { content: 'Respondiendo a '; font-size: 0.875rem; }
-html[lang^="en"] body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong)::before { content: 'Replying to '; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text):has(> strong) > strong { font-size: 0.875rem; }
-html body :is(#reply-preview-text, #thread-reply-preview-text, #dm-pip-reply-preview-text) > strong { font-weight: 600; color: var(--cv-texto-fbfbfb); }
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) { font-size: 0 !important; }
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Respondiendo a '; font-size: 0.875rem; }
+html[lang^="en"] body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Replying to '; }
+html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.875rem; }
+html body :is(#reply-preview-text, #thread-reply-preview-text) > strong { font-weight: 600; color: var(--cv-texto-fbfbfb); }
 /* La campanita de Haven (si a quien respondes le llega la notificacion) como el "@ SÍ / @ NO" de Discord */
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn {
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn {
   order: 2; display: inline-flex; align-items: baseline; gap: 0.25rem; width: auto; height: auto; margin: 0; padding: 0.3125rem 0.375rem;
   border: 0; border-radius: 0.25rem; background: transparent !important; color: var(--cv-texto-00a8fc); font-size: 0; font-weight: 700; cursor: pointer;
 }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn > svg { display: none; }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::before { content: '@'; font-size: 1rem; line-height: 1.125rem; }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::after { content: 'SÍ'; font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"] { color: var(--cv-texto-949ba4); }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'NO'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn::after { content: 'ON'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'OFF'; }
-html body :is(#reply-bar, #thread-reply-bar, #dm-pip-reply-bar) > .reply-ping-btn:hover { filter: brightness(1.2); }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn > svg { display: none; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::before { content: '@'; font-size: 1rem; line-height: 1.125rem; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'SÍ'; font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"] { color: var(--cv-texto-949ba4); }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'NO'; }
+html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'ON'; }
+html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'OFF'; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn:hover { filter: brightness(1.2); }
 /* La ✕ como el circulo con la cruz de Discord, separada del "@" por una rayita */
-html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x) {
+html body :is(#reply-close-btn, #thread-reply-close-btn, .puente-editando-x) {
   order: 3; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
   width: 1.75rem; height: 1.75rem; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 50%;
   background: transparent !important; color: var(--cv-texto-b5bac1); font-size: 0 !important; cursor: pointer;
 }
-html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn) { margin-left: 0.5rem; }
-html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn)::before {
+html body :is(#reply-close-btn, #thread-reply-close-btn) { margin-left: 0.5rem; }
+html body :is(#reply-close-btn, #thread-reply-close-btn)::before {
   content: ''; position: absolute; left: -0.3125rem; top: 0.375rem; bottom: 0.375rem; width: 1px; background: var(--cv-fondo-3f3e44); pointer-events: none;
 }
-html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x)::after {
+html body :is(#reply-close-btn, #thread-reply-close-btn, .puente-editando-x)::after {
   content: ''; width: 1.125rem; height: 1.125rem; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html body :is(#reply-close-btn, #thread-reply-close-btn, #dm-pip-reply-close-btn, .puente-editando-x):hover { color: var(--cv-texto-dbdee1); }
+html body :is(#reply-close-btn, #thread-reply-close-btn, .puente-editando-x):hover { color: var(--cv-texto-dbdee1); }
 html body #puente-editando .reply-bar-text { color: var(--cv-texto-dbdee1); font-weight: 600; }
 /* PC: la barra va pegada arriba del cuadro de escribir, del mismo ancho, y el cuadro pierde sus puntas de arriba */
 @media (min-width: 769px) {
@@ -4562,7 +4562,6 @@ html body #thread-panel .thread-input-area > :is(.mention-dropdown, .emoji-dropd
 }
 html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 2.375rem; }
 @media (max-width: 768px) { html body #thread-panel:has(#thread-reply-bar:not([style*="none"])) .thread-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 2.875rem; } }
-html body .dm-pip-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { left: 0.375rem; right: 0.375rem; width: auto; min-width: 0; max-width: none; }
 html body .editing :is(.message-content, .thread-msg-content) > :is(.mention-dropdown, .emoji-dropdown) { left: 0; right: 0; width: auto; min-width: 0; max-width: 40rem; margin-bottom: 0.375rem; }
 @media (max-width: 768px) {
   html body #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { left: 0.5rem; right: 0.5rem; margin-bottom: 0.375rem; }

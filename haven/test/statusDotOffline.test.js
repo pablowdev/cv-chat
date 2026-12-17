@@ -1,8 +1,8 @@
 'use strict';
 
 // The presence dot. A status someone chose (Away, Do Not Disturb) is kept
-// while they are gone, so offline has to be checked first: the pop-out DM
-// and the profile card showed offline people as idle.
+// while they are gone, so offline has to be checked first: the profile card
+// showed offline people as idle.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,14 +36,9 @@ test('someone who is here shows the status they chose', () => {
   assert.equal(users._statusLabel({ online: true }), 'app.profile.online');
 });
 
-test('the sidebar and the pop-out DM use the shared rule, and every dot has an offline look', () => {
+test('the sidebar uses the shared rule, and every dot has an offline look', () => {
   const sidebar = read('public/js/modules/app-users.js');
   assert.match(sidebar, /const statusClass = this\._statusDotClass\(u\);/);
-  const pip = read('public/js/modules/app-pip-panels.js');
-  assert.match(pip, /const shown = ch\.is_self_dm \? \{ online: true \} : \(onlinePartner \|\| \{ online: false \}\);/);
-  assert.match(pip, /const statusClass = this\._statusDotClass\(shown\);/);
-  assert.doesNotMatch(pip, /offline_away/);
   assert.match(read('public/css/style-messages.css'), /\.user-status-dot\.offline,\s*\.user-status-dot\.invisible \{/);
   assert.match(read('public/css/style-messages.css'), /\.profile-popup-status-dot\.offline \{ background: var\(--bg-primary\); box-shadow: inset/);
-  assert.match(read('public/css/style-sidebar.css'), /\.dm-pip-status-dot\.offline\s*\{/);
 });

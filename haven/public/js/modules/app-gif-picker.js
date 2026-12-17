@@ -65,16 +65,8 @@ _setupGifPicker() {
   this._gifTab = 'search';
 
   btn.addEventListener('click', () => this._toggleGifPicker('main', btn));
-  // The DM pop-out window has its own GIF button; the same picker opens
-  // above it and the GIF goes out from that window.
-  const pipBtn = document.getElementById('dm-pip-gif-btn');
-  if (pipBtn) {
-    pipBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._toggleGifPicker('dmpip', pipBtn);
-    });
-  }
-  // The thread panel's reply box has one too.
+  // The thread panel's reply box has its own GIF button; the same picker
+  // opens above it and the GIF goes out as a reply.
   const threadBtn = document.getElementById('thread-gif-btn');
   if (threadBtn) {
     threadBtn.addEventListener('click', (e) => {
@@ -90,7 +82,7 @@ _setupGifPicker() {
   // Close when clicking outside
   document.addEventListener('click', (e) => {
     if (picker.style.display !== 'none' &&
-        !picker.contains(e.target) && !e.target.closest('#gif-btn, #dm-pip-gif-btn, #thread-gif-btn')) {
+        !picker.contains(e.target) && !e.target.closest('#gif-btn, #thread-gif-btn')) {
       this._closeGifPicker();
     }
   });
@@ -129,16 +121,15 @@ _setupGifPicker() {
     if (!img || !img.dataset.full) return;
     const target = this._gifTarget;
     this._closeGifPicker();
-    if (target === 'dmpip') this._sendGifToDMPiP(img.dataset.full);
-    else if (target === 'thread') this._sendGifToThread(img.dataset.full);
+    if (target === 'thread') this._sendGifToThread(img.dataset.full);
     else this._sendGifMessage(img.dataset.full);
   });
 },
 
-// Opens the picker for the main message box ('main') or the DM pop-out
-// ('dmpip'), or closes it when it is already open for that one. The pop-out
-// floats above the message box, so for it the picker moves to the page
-// itself while open and goes back afterwards.
+// Opens the picker for the main message box ('main') or the thread panel's
+// reply box ('thread'), or closes it when it is already open for that one.
+// For the thread the picker moves to the page itself while open, above its
+// button, and goes back afterwards.
 _toggleGifPicker(target, anchor) {
   const picker = document.getElementById('gif-picker');
   const searchInput = document.getElementById('gif-search-input');
@@ -148,13 +139,13 @@ _toggleGifPicker(target, anchor) {
   if (wasOpen) return;
   document.getElementById('emoji-picker').style.display = 'none';
   this._gifTarget = target;
-  if (target === 'dmpip' || target === 'thread') {
+  if (target === 'thread') {
     this._gifPickerHome = { parent: picker.parentNode, next: picker.nextSibling };
     document.body.appendChild(picker);
     picker.classList.add('gif-picker-floating');
   }
   picker.style.display = 'flex';
-  if ((target === 'dmpip' || target === 'thread') && anchor) {
+  if (target === 'thread' && anchor) {
     const r = anchor.getBoundingClientRect();
     const w = picker.offsetWidth;
     const h = picker.offsetHeight;
@@ -193,24 +184,6 @@ _sendGifToThread(url) {
     if (resp && resp.error) { this._showToast?.(resp.error, 'error'); return; }
     this._clearThreadReply?.();
   });
-},
-
-// A GIF from the pop-out goes through the pop-out's own send, so it is
-// encrypted like anything else typed there. Whatever was typed in that box
-// is put back afterwards.
-_sendGifToDMPiP(url) {
-  const input = document.getElementById('dm-pip-input');
-  if (!input || !url || !this._activeDMPip || typeof this._sendDMPiPMessage !== 'function') return;
-  const draft = input.value;
-  // The pop-out's send also takes the pictures waiting in its queue; those
-  // wait for the person's own send.
-  const queued = this._pipImageQueue;
-  this._pipImageQueue = [];
-  input.value = url;
-  this._sendDMPiPMessage();
-  this._pipImageQueue = queued;
-  input.value = draft;
-  if (draft) input.dispatchEvent(new Event('input', { bubbles: true }));
 },
 
 _switchGifTab(tab) {
@@ -476,8 +449,8 @@ _sendGifMessage(url) {
 },
 
 // Send a sticker URL as a message. Routes to the active picker context
-// (main composer, thread composer, or DM PiP) so stickers respect the
-// surrounding scope, replies, and E2E encryption that each composer applies.
+// (main composer or thread composer) so stickers respect the surrounding
+// scope, replies, and E2E encryption that each composer applies.
 _sendStickerMessage(url) {
   if (!url) return;
   const ctx = this._emojiPickerContext || 'main';
@@ -487,14 +460,6 @@ _sendStickerMessage(url) {
     if (!input) return;
     input.value = url;
     this._sendThreadMessage();
-    return;
-  }
-  if (ctx === 'dmpip') {
-    if (!this._activeDMPip) return;
-    const input = document.getElementById('dm-pip-input');
-    if (!input) return;
-    input.value = url;
-    this._sendDMPiPMessage();
     return;
   }
   // Main composer: go through _sendMessage so E2E DMs and slash-command

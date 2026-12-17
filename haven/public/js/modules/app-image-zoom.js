@@ -2,8 +2,8 @@
 // toward the pointer, a drag pans, a double-click or double-tap toggles
 // between fit and 2.5x, + - 0 work from the keyboard, and on a touch screen
 // a sideways swipe at fit steps to the next or previous picture. Every way of
-// opening a picture (chat, threads, the DM pop-out, search, the media
-// gallery, profile avatars) shares #image-lightbox, so this one file covers
+// opening a picture (chat, threads, search, the media gallery, profile
+// avatars) shares #image-lightbox, so this one file covers
 // them all. app-media.js calls _imageZoomReset whenever the picture changes
 // or the lightbox closes.
 

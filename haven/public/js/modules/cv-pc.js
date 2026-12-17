@@ -3,8 +3,8 @@
 
 // PC: el panel de emojis de Discord, en todos lados. Para reaccionar (en vez de
 // la barrita de Haven con 8 emojis y un "..." que abre un panel chico) y para
-// escribir (el boton de la carita del cuadro de escribir, tambien al editar, en
-// los hilos y en la ventanita de mensajes directos; ahi con la pestaña de
+// escribir (el boton de la carita del cuadro de escribir, tambien al editar y en
+// los hilos; ahi con la pestaña de
 // stickers del servidor): buscador arriba, categorias a la izquierda, "Usados
 // frecuentemente", los emojis del servidor y todas las categorias, y abajo el
 // nombre del emoji que esta debajo del mouse. Un clic reacciona (o saca la
@@ -58,8 +58,7 @@ cvTemprano('panel-emojis-pc', function () {
     if (current && current.key === openKey) { close(); return; } // el mismo boton lo cierra
     close();
     if (!insert) {
-      const root = msgEl && msgEl.closest('#dm-pip-messages, #messages, #thread-messages');
-      const code = root && root.id === 'dm-pip-messages' ? app._activeDMPip : app.currentChannel;
+      const code = app.currentChannel;
       if (app._channelAllowsReactions && !app._channelAllowsReactions(code)) {
         if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', 'Las reacciones están desactivadas en este canal'), 'info');
         return;
@@ -306,7 +305,7 @@ cvTemprano('panel-emojis-pc', function () {
     const ADD_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm-3.5-9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm7 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM12 17.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5Z"/></svg>';
     document.addEventListener('mouseover', (e) => {
       const msgEl = e.target instanceof Element && e.target.closest('.message, .message-compact');
-      if (!msgEl || !msgEl.dataset.msgId || msgEl.closest('.dm-pip-panel, .thread-panel.pip')) return;
+      if (!msgEl || !msgEl.dataset.msgId || msgEl.closest('.thread-panel.pip')) return;
       const row = msgEl.querySelector('.reactions-row');
       if (!row || row.querySelector('.puente-rp-add') || !row.querySelector('.reaction-badge')) return;
       const b = document.createElement('button');
@@ -321,10 +320,10 @@ cvTemprano('panel-emojis-pc', function () {
       });
       row.appendChild(b);
     }, { passive: true });
-    // (momentos de cv-base.js: el panel de Discord toma el de Haven; queda el de Haven en la ventanita flotante de
-    // mensajes directos, si el de Haven ya estaba abierto, o si algo falla)
+    // (momentos de cv-base.js: el panel de Discord toma el de Haven; queda el de Haven en el hilo flotante, si el de
+    // Haven ya estaba abierto, o si algo falla)
     cvAl('_showReactionPicker', function (msgEl, msgId) {
-      if (!msgEl || msgEl.closest('.dm-pip-panel, .thread-panel.pip')) return;
+      if (!msgEl || msgEl.closest('.thread-panel.pip')) return;
       try { open(this, { msgEl, msgId }); return false; } catch (err) {
         console.warn('[puente] selector de reacciones (PC):', err);
         close();

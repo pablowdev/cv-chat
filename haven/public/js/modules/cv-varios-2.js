@@ -230,7 +230,7 @@ cvTemprano('tarjetas-al-instante', function () {
   }
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (!(t instanceof HTMLTextAreaElement) || !t.matches('#message-input, #thread-input, #dm-pip-input') || t.value.indexOf('http') < 0) return;
+    if (!(t instanceof HTMLTextAreaElement) || !t.matches('#message-input, #thread-input') || t.value.indexOf('http') < 0) return;
     clearTimeout(timer);
     timer = setTimeout(() => pedir(t.value), 500);
   }, true);

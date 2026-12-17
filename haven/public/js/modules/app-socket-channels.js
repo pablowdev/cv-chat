@@ -38,12 +38,8 @@ _listenChannelsAndMessages() {
     // sends every 1:1 and group DM this person is still a member of. Keeping
     // older local copies here let a deleted conversation come back on the
     // next list refresh whenever its channel-deleted broadcast was missed
-    // (a reconnect or server switch around the delete), which is what #5848
-    // saw when the DM had been deleted from the pop-out DM window.
-    const openPiPCode = this._activeDMPip;
+    // (a reconnect or server switch around the delete), as in #5848.
     this.channels = channels.map(c => c.is_group ? { ...c, dm_target: null } : c);
-    // A DM that is gone from the fresh list must not stay open in the pop-out.
-    if (openPiPCode && !this.channels.some(c => c.code === openPiPCode)) this._closeDMPiP?.();
     this._persistChannelCodeMap(channels);
     // Streams or Listen Together switched on or off in the voice room you are in.
     this._applyVoiceRoomLimits?.();
@@ -218,23 +214,6 @@ _listenChannelsAndMessages() {
         clearTimeout(this._switchChannelSafetyTimer);
         this._switchChannelSafetyTimer = null;
       }
-    }
-    // DM PiP: if this history is for the active PiP DM, render it there.
-    // We render the PiP regardless of currentChannel so the loading
-    // placeholder always clears even when the same DM is also the active
-    // main channel (e.g. user opened the DM in fullscreen previously,
-    // then opened the PiP; issue: SerChiz v3.10.3).
-    if (this._activeDMPip && data.channelCode === this._activeDMPip) {
-      // E2E: ensure partner key is fetched before decrypting (self-DMs included)
-      const pipCh = this.channels.find(c => c.code === data.channelCode);
-      if (pipCh && pipCh.is_dm && pipCh.dm_target && !this._dmPublicKeys[pipCh.dm_target.id]) {
-        await this._fetchDMPartnerKey(pipCh);
-      }
-      await this._decryptMessages(data.messages, data.channelCode);
-      this._renderDMPiPHistory?.(data.messages);
-      // If the PiP DM isn't ALSO the current channel, we're done.
-      if (data.channelCode !== this.currentChannel) return;
-      // Otherwise fall through so the main pane renders too.
     }
     if (data.channelCode !== this.currentChannel) return;
     // E2E: decrypt DM messages before rendering
@@ -415,11 +394,6 @@ _listenChannelsAndMessages() {
     // E2E: decrypt single message if encrypted
     await this._decryptMessages([data.message], data.channelCode);
 
-    // DM PiP: if message is for the active PiP DM, append to the floating panel
-    if (this._activeDMPip && data.channelCode === this._activeDMPip) {
-      this._appendDMPiPMessage?.(data.message);
-    }
-
     if (data.channelCode === this.currentChannel) {
       const isOwnMessage = data.message.user_id === this.user.id;
       // Treat the channel as "not actively being read" when the page is
@@ -513,34 +487,11 @@ _listenChannelsAndMessages() {
       // Muting the server quiets notifications, not the unread counts in your
       // own sidebar; that is decided below (app-server-mute.js).
       const _isMuted2 = _mutedChs2.includes(data.channelCode);
-      // If this message is for the active DM PiP and the user is actively
-      // viewing the app, treat it as read instead of bumping the unread
-      // badge. The message is already visible in the floating PiP panel.
-      const _inActivePiP = this._activeDMPip && data.channelCode === this._activeDMPip && !document.hidden;
       // Only count unread for messages from other users. Own message echoes arriving after a
       // channel switch (race condition) would otherwise trigger a ghost badge.
-      if (data.message.user_id !== this.user.id) {
-        if (_inActivePiP) {
-          // Keep the PiP DM cleared and tell the server we've read it.
-          // Emit synchronously (not via the shared `_markReadTimer` debounce):
-          // the timer is `clearTimeout`'d every time the user switches main
-          // channels, and a debounced PiP mark-read used to get dropped on
-          // the floor whenever the user clicked anything else within 500 ms,
-          // leaving the server's read position stale.  After the next
-          // unrelated `channels-list` snapshot the unread count would pop
-          // back up on the sidebar and the OS would re-notify the same
-          // already-read message.  Server uses MAX so the immediate emit
-          // can't ever clobber a newer real id.
-          this.unreadCounts[data.channelCode] = 0;
-          this._updateBadge(data.channelCode);
-          try { this.socket.emit('mark-read', { code: data.channelCode, messageId: data.message.id }); } catch (err) { console.warn('[DM] could not mark the conversation read', err); }
-          try { this._updateDmSectionBadge?.(); } catch (err) { console.warn('[DM] _updateDmSectionBadge failed', err); }
-          try { this._updateTabTitle?.(); } catch (err) { console.warn('[DM] _updateTabTitle failed', err); }
-          try { this._updateDesktopBadge?.(); } catch (err) { console.warn('[DM] _updateDesktopBadge failed', err); }
-        } else if (!_isMuted2) {
-          this.unreadCounts[data.channelCode] = (this.unreadCounts[data.channelCode] || 0) + 1;
-          this._updateBadge(data.channelCode);
-        }
+      if (data.message.user_id !== this.user.id && !_isMuted2) {
+        this.unreadCounts[data.channelCode] = (this.unreadCounts[data.channelCode] || 0) + 1;
+        this._updateBadge(data.channelCode);
       }
       // Don't play notification sounds for your own messages in other channels
       if (data.message.user_id !== this.user.id && !_isMuted2) {
@@ -627,11 +578,10 @@ _listenPresenceAndVoice() {
 
   const applyOnlineUsers = (data) => {
     // Every list is kept by channel (the socket sits in every room it
-    // belongs to), so a DM PiP can read its own partner's presence instead
-    // of the list for whatever channel is on screen (#5574).
+    // belongs to): online-users-delta merges into it, and the group DM
+    // picker offers everyone in these lists.
     if (!this._onlineByChannel) this._onlineByChannel = new Map();
     this._onlineByChannel.set(data.channelCode, data.users || []);
-    if (this._activeDMPip && data.channelCode === this._activeDMPip) this._refreshDMPipHeader?.();
     if (data.channelCode === this.currentChannel) {
       this._renderOnlineUsers(data.users);
     }
@@ -911,19 +861,16 @@ _listenPresenceAndVoice() {
 },
 
 /**
- * Drop a channel from this client for good: its sidebar row, its unread count
- * and a pop-out DM showing it. Used both for the server's channel-deleted
- * broadcast and for the reply to our own delete-dm, so a conversation deleted
- * in this window goes at once even when the broadcast is missed (a reconnect
- * or server switch around the delete) and cannot be put back by the next
- * channel list. (#5848)
+ * Drop a channel from this client for good: its sidebar row and its unread
+ * count. Used both for the server's channel-deleted broadcast and for the
+ * reply to our own delete-dm, so a conversation deleted in this window goes
+ * at once even when the broadcast is missed (a reconnect or server switch
+ * around the delete) and cannot be put back by the next channel list. (#5848)
  */
 _removeChannelLocally(code) {
   if (!code) return;
   this.channels = (this.channels || []).filter(c => c.code !== code);
   if (this.unreadCounts) delete this.unreadCounts[code];
-  // A DM gone while open in the pop-out DM window closes it too.
-  if (this._activeDMPip === code) this._closeDMPiP?.();
   this._renderChannels?.();
   this._updateDmSectionBadge?.();
 },

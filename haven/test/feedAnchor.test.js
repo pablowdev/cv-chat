@@ -32,9 +32,9 @@ test('it follows the bottom, holds the reader otherwise, and leaves history load
   assert.match(src, /sc\.scrollTop \+= drift;/);
 });
 
-test('threads, forum topics and the DM window are watched too', () => {
+test('threads and forum topics are watched too', () => {
   const src = read('public/js/modules/app-feed-anchor.js');
-  assert.match(src, /\['thread-messages', 'dm-pip-messages'\]/);
+  assert.match(src, /const box = document\.getElementById\('thread-messages'\);\n {2}if \(box\) this\._watchFeedBox\(box, false\);/);
 });
 
 test('a coupled feed always stays at the bottom', () => {

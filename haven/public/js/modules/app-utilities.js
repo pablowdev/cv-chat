@@ -393,13 +393,7 @@ _wireBurnMessages(root) {
     const btn = content.querySelector('.burn-reveal-btn');
     btn.addEventListener('click', () => {
       content.innerHTML = el.dataset.burnRealContent || '';
-      // In a PiP DM the main pane is on a different channel, so currentChannel
-      // is wrong. Resolve the channel code from the element's container.
-      const pipList = document.getElementById('dm-pip-messages');
-      const burnCode = (pipList && pipList.contains(el))
-        ? (this._activeDMPip || this.currentChannel)
-        : this.currentChannel;
-      this.socket.emit('mark-burning', { code: burnCode, messageId });
+      this.socket.emit('mark-burning', { code: this.currentChannel, messageId });
       this._startBurnCountdown(el, burnSeconds, new Date().toISOString());
     }, { once: true });
   });

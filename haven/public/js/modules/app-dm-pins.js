@@ -3,7 +3,7 @@
 // of the list uses. Only you see it. The pins are saved on your account
 // (preference pinned_dms, a JSON list of DM codes) so every device shows the
 // same ones; the server keeps only DMs you are in (src/pinnedDms.js).
-// Pins only change the sidebar's DM list; the pop-out DM window is untouched.
+// Pins only change the sidebar's DM list.
 
 const MAX_PINS = 50;
 

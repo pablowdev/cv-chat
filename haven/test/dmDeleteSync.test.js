@@ -1,11 +1,10 @@
 'use strict';
 
-// Deleting a 1:1 DM from the pop-out DM window (#5848). The menu's Delete DM
-// is the same button in both views, but a pop-out can miss the server's
+// Deleting a 1:1 DM from its menu (#5848). A window can miss the server's
 // channel-deleted broadcast (a reconnect or a server switch around the click),
-// so the menu now waits for the delete-dm reply and drops the conversation
-// from this client when the server says it is gone. A refused delete leaves
-// the conversation alone, and the next channel list cannot put a DM back.
+// so the menu waits for the delete-dm reply and drops the conversation from
+// this client when the server says it is gone. A refused delete leaves the
+// conversation alone, and the next channel list cannot put a DM back.
 //
 //   node --test test/dmDeleteSync.test.js
 
@@ -31,7 +30,7 @@ function load(name, globals) {
 }
 
 /** The DM context menu with only its Delete DM click wired up. */
-function setupMenu({ currentChannel = null, activeDMPip = CODE } = {}) {
+function setupMenu({ currentChannel = null } = {}) {
   const clicks = {};
   const menu = { style: { display: 'none' }, querySelector: () => null };
   const document = {
@@ -49,14 +48,12 @@ function setupMenu({ currentChannel = null, activeDMPip = CODE } = {}) {
   const emitted = [];
   const toasts = [];
   let welcomeShown = 0;
-  let closedPiP = 0;
   let rendered = 0;
   const app = {
     ...methods,
     channels: [{ code: CODE, name: 'DM', is_dm: 1, dm_target: { id: 9, username: 'zed' } }],
     unreadCounts: { [CODE]: 3 },
     currentChannel,
-    _activeDMPip: activeDMPip,
     _dmCtxMenuCode: CODE,
     _dmCtxMenuEl: menu,
     _closeChannelCtxMenu: () => {},
@@ -66,7 +63,6 @@ function setupMenu({ currentChannel = null, activeDMPip = CODE } = {}) {
     _showWelcome: () => { welcomeShown++; },
     _renderChannels: () => { rendered++; },
     _updateDmSectionBadge: () => {},
-    _closeDMPiP() { closedPiP++; this._activeDMPip = null; },
     socket: {
       emit(ev, data, cb) { emitted.push({ ev, data, cb }); },
     },
@@ -77,7 +73,6 @@ function setupMenu({ currentChannel = null, activeDMPip = CODE } = {}) {
   return {
     app, clicks, emitted, toasts,
     welcomeShown: () => welcomeShown,
-    closedPiP: () => closedPiP,
     rendered: () => rendered,
   };
 }
@@ -91,26 +86,24 @@ function setupSocket(fields) {
     window: { location: { search: '', pathname: '/app' }, history: { replaceState() {} } },
   };
   const methods = load('app-socket-channels.js', globals);
-  let closedPiP = 0;
   const base = {
     ...methods,
     socket: { on: (ev, h) => { handlers[ev] = h; }, emit() {}, off() {} },
     unreadCounts: {},
     channels: [],
     _collectChannelCodeRotations: () => [],
-    _closeDMPiP() { closedPiP++; this._activeDMPip = null; },
     ...fields,
   };
   const app = new Proxy(base, { get: (o, k) => (k in o ? o[k] : (typeof k === 'string' && k.startsWith('_') ? () => {} : undefined)) });
   base._listenChannelsAndMessages.call(app);
-  return { app, handlers, closedPiP: () => closedPiP };
+  return { app, handlers };
 }
 
 const lounge = { id: 1, code: 'aaaaaaaa', name: 'lounge', is_dm: 0 };
 const dm = { id: 2, code: CODE, name: 'DM', is_dm: 1, dm_target: { id: 9, username: 'zed' } };
 
-test('a delete from the pop-out waits for the server and drops the DM here', async () => {
-  const { app, clicks, emitted, closedPiP, rendered } = setupMenu();
+test('a delete from the DM menu waits for the server and drops the DM here', async () => {
+  const { app, clicks, emitted, rendered } = setupMenu();
 
   await clicks['dm-delete']();
 
@@ -126,13 +119,11 @@ test('a delete from the pop-out waits for the server and drops the DM here', asy
 
   assert.deepEqual(app.channels, [], 'the conversation goes even if channel-deleted is missed');
   assert.equal(CODE in app.unreadCounts, false);
-  assert.equal(app._activeDMPip, null);
-  assert.equal(closedPiP(), 1, 'the pop-out showing it closes');
   assert.ok(rendered() > 0, 'the sidebar is redrawn');
 });
 
 test('deleting from the full-screen DM leaves the view as well', async () => {
-  const { app, clicks, emitted, welcomeShown } = setupMenu({ currentChannel: CODE, activeDMPip: null });
+  const { app, clicks, emitted, welcomeShown } = setupMenu({ currentChannel: CODE });
 
   await clicks['dm-delete']();
   emitted[0].cb({ success: true });
@@ -142,28 +133,25 @@ test('deleting from the full-screen DM leaves the view as well', async () => {
 });
 
 test('a refused delete keeps the conversation and says why', async () => {
-  const { app, clicks, emitted, toasts, closedPiP } = setupMenu();
+  const { app, clicks, emitted, toasts } = setupMenu();
 
   await clicks['dm-delete']();
   emitted[0].cb({ error: 'DM not found' });
 
   assert.equal(app.channels.length, 1);
-  assert.equal(app._activeDMPip, CODE);
-  assert.equal(closedPiP(), 0);
+  assert.equal(CODE in app.unreadCounts, true);
   assert.deepEqual(toasts, [{ message: 'DM not found', type: 'error' }]);
 });
 
 test('a DM deleted in a missed broadcast stays gone on the next channel list', () => {
-  // The pop-out's delete broadcast was missed (a reconnect or server switch
-  // around it), so this window still holds the row when the fresh list
-  // arrives without the conversation.
-  const { app, handlers, closedPiP } = setupSocket({ channels: [lounge, dm], _activeDMPip: CODE });
+  // The delete broadcast was missed (a reconnect or server switch around
+  // it), so this window still holds the row when the fresh list arrives
+  // without the conversation.
+  const { app, handlers } = setupSocket({ channels: [lounge, dm] });
 
   handlers['channels-list']([lounge]);
 
   assert.deepEqual(app.channels.map((c) => c.code), [lounge.code]);
-  assert.equal(app._activeDMPip, null, 'the pop-out showing the deleted DM closes');
-  assert.equal(closedPiP(), 1);
 });
 
 test('a DM still in the server list stays', () => {

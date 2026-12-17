@@ -99,10 +99,10 @@ _bindEmojiFavorite(btn, emoji, onChange) {
   ['touchmove', 'touchcancel'].forEach(ev => btn.addEventListener(ev, () => clearTimeout(timer), { passive: true }));
 },
 // Where a picked emoji (or a formatting insert) goes: the box being edited,
-// or the thread / DM PiP box whose button opened the picker, else the main
-// message box. A target that has left the page or is hidden (a closed thread
-// or PiP, an edit wiped by a re-render) no longer counts, or every pick would
-// vanish into it until a reload.
+// or the thread box whose button opened the picker, else the main message
+// box. A target that has left the page or is hidden (a closed thread, an edit
+// wiped by a re-render) no longer counts, or every pick would vanish into it
+// until a reload.
 _emojiInsertTarget() {
   const t = this._activeEditTextarea;
   if (t && t.isConnected && t.getClientRects().length) return t;
@@ -110,11 +110,11 @@ _emojiInsertTarget() {
   return document.getElementById('message-input');
 },
 
-// The main box's own picker buttons send to the main box, not to a thread or
-// PiP box that opened the picker earlier. An edit in progress keeps its box.
+// The main box's own picker buttons send to the main box, not to a thread
+// box that opened the picker earlier. An edit in progress keeps its box.
 _aimEmojiAtComposer() {
   const t = this._activeEditTextarea;
-  if (t && (t.id === 'thread-input' || t.id === 'dm-pip-input')) this._activeEditTextarea = null;
+  if (t && t.id === 'thread-input') this._activeEditTextarea = null;
 },
 
 // CV Chat: _toggleEmojiPicker pasa por aca: lo que hacen las partes de CV Chat antes (momento '_toggleEmojiPicker' de cv-base.js; devolver
@@ -573,11 +573,10 @@ _toggleEmojiPickerHaven(anchorEl) {
     }
   }
 
-  // Anchor-based positioning: used when opening from PiP or thread input buttons.
+  // Anchor-based positioning: used when opening from the thread input's button.
   // Move the picker to document.body so it escapes any overflow clipping context,
   // then position it with fixed coords above the anchor button. Boost z-index so
-  // it renders above the dm-pip-panel (z-index 99999) and pip-mode thread-panel
-  // (z-index 99999).
+  // it renders above the pip-mode thread-panel (z-index 99999).
   if (anchorEl) {
     if (picker.parentElement !== document.body) {
       picker._havenOrigParent = picker.parentElement;
@@ -841,7 +840,7 @@ _showQuickEmojiEditor(picker, msgEl, msgId) {
   // positioned by CSS alone (always above the message), so opening it on a
   // message near the top of the viewport (or inside a PiP panel, which clips
   // overflow) pushes the slot row off-screen.
-  const pipParent = msgEl.closest('.dm-pip-panel, .thread-panel.pip');
+  const pipParent = msgEl.closest('.thread-panel.pip');
   if (pipParent) {
     const msgRect = msgEl.getBoundingClientRect();
     document.body.appendChild(editor);
@@ -867,7 +866,7 @@ _showQuickEmojiEditor(picker, msgEl, msgId) {
 // big image, gets the popup just under its hover toolbar, because below the
 // message would be off screen.
 _keepPopupInView(el, msgEl) {
-  const container = msgEl.closest('#thread-messages, #messages, #dm-pip-messages');
+  const container = msgEl.closest('#thread-messages, #messages');
   if (!container || !el.isConnected) return;
   const view = container.getBoundingClientRect();
   const r = el.getBoundingClientRect();
@@ -902,9 +901,7 @@ _showReactionPicker(...a) {
 },
 
 _showReactionPickerHaven(msgEl, msgId) {
-  const pickerRoot = msgEl?.closest('#dm-pip-messages, #messages, #thread-messages');
-  const pickerCode = pickerRoot?.id === 'dm-pip-messages' ? this._activeDMPip : this.currentChannel;
-  if (this._channelAllowsReactions && !this._channelAllowsReactions(pickerCode)) {
+  if (this._channelAllowsReactions && !this._channelAllowsReactions(this.currentChannel)) {
     this._showToast?.(t('channel_functions.reactions_disabled'), 'info');
     return;
   }
@@ -984,11 +981,10 @@ _showReactionPickerHaven(msgEl, msgId) {
 
   msgEl.appendChild(picker);
 
-  // PiP context: the dm-pip-panel and pip-mode thread-panel both have
-  // `overflow: hidden`, which clips this absolute-positioned picker. Pop the
-  // picker out to <body> with fixed positioning so it can render above the
-  // floating panel.
-  const pipParent = msgEl.closest('.dm-pip-panel, .thread-panel.pip');
+  // PiP context: the pip-mode thread-panel has `overflow: hidden`, which
+  // clips this absolute-positioned picker. Pop the picker out to <body> with
+  // fixed positioning so it can render above the floating panel.
+  const pipParent = msgEl.closest('.thread-panel.pip');
   if (pipParent) {
     const msgRect = msgEl.getBoundingClientRect();
     document.body.appendChild(picker);
@@ -1040,7 +1036,7 @@ _showReactionPickerHaven(msgEl, msgId) {
 // Close every reaction picker: the quick row on a message, the full panel
 // and the quick-row editor (both live on <body>), and the listener that
 // closes them on an outside click. Also called when the view they were
-// opened in goes away (a thread or pop-out DM closing, a channel switch).
+// opened in goes away (a thread closing, a channel switch).
 _closeReactionPickers() {
   document.querySelectorAll('.reaction-picker, .reaction-full-picker, .quick-emoji-editor').forEach(el => el.remove());
   document.querySelectorAll('.showing-picker').forEach(el => el.classList.remove('showing-picker'));

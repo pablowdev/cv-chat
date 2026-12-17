@@ -8,7 +8,7 @@
 // dura 10 segundos, como alla); el de cada uno se va cuando llega su mensaje.
 // Desde Haven 4.26 Haven lleva la cuenta de quien escribe en cada canal (app-typing.js) y la
 // dibuja con _typingRender como texto solo: se dibuja encima con los puntitos, junto con los de
-// Discord, abajo del chat y en la ventanita de mensajes directos.
+// Discord, abajo del chat.
 cvTemprano('escribiendo', function () {
   const typers = new Map(); // clave -> { nombre, hasta }
   let timer = null;
@@ -16,17 +16,6 @@ cvTemprano('escribiendo', function () {
   const DOTS = '<span class="puente-escribe-puntos" aria-hidden="true"><i></i><i></i><i></i></span>';
   // Los que escriben segun Haven en ese canal (4.26: app-typing.js)
   const deHaven = (code) => { try { const a = window.app; return code && a && typeof a._typingNames === 'function' ? a._typingNames(code) : []; } catch { return []; } };
-  function pintar(box, names) {
-    if (!box) return;
-    if (!names.length) { box.innerHTML = ''; box.classList.remove('puente-escribe'); return; }
-    const b = n => `<b>${esc(n)}</b>`;
-    const text = names.length === 1 ? `${b(names[0])} está escribiendo…`
-      : names.length === 2 ? `${b(names[0])} y ${b(names[1])} están escribiendo…`
-        : names.length === 3 ? `${b(names[0])}, ${b(names[1])} y ${b(names[2])} están escribiendo…`
-          : 'Varias personas están escribiendo…';
-    box.innerHTML = DOTS + `<span class="puente-escribe-texto">${text}</span>`;
-    box.classList.add('puente-escribe');
-  }
   function render() {
     const box = document.getElementById('typing-indicator');
     if (!box) return;
@@ -34,7 +23,6 @@ cvTemprano('escribiendo', function () {
     for (const [k, v] of typers) if (v.hasta <= now) typers.delete(k);
     clearTimeout(timer);
     const app = window.app;
-    if (app && app._activeDMPip) { const pip = document.getElementById('dm-pip-typing'); pintar(pip, [...new Set(deHaven(app._activeDMPip))]); }
     const names = [...new Set([...deHaven(app && app.currentChannel), ...[...typers.values()].map(v => v.nombre)])];
     if (!names.length) { box.innerHTML = ''; box.classList.remove('puente-escribe'); return; }
     const b = n => `<b>${esc(n)}</b>`;

@@ -1,4 +1,4 @@
-// Where a pop-out (the DM and thread PiP panels) sits, and what is remembered.
+// Where a pop-out (the thread PiP panel) sits, and what is remembered.
 //
 // The saved rect is what the user chose. A window smaller than the pop-out
 // only shrinks and moves it on screen, and that is never written back, so the

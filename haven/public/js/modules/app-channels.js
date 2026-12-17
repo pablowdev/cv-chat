@@ -1166,7 +1166,6 @@ _renderChannels() {
         // de ancho) va directo a la conversación, como cuando cv-menu-celu.js prendía para ese toque el ajuste
         // "abrir en pantalla completa" del original (sacado el 17/12/2026: ya no había ventanita flotante).
         if (window.innerWidth <= 768) {
-          this._closeDMPiP?.();
           this.switchChannel(ch.code);
         } else {
           this._openDMPiP?.(ch.code);
@@ -1177,7 +1176,6 @@ _renderChannels() {
       });
       el.addEventListener('dblclick', () => {
         // Double-click switches to the full DM pane (legacy behavior).
-        this._closeDMPiP?.();
         this.switchChannel(ch.code);
         this._closeMobilePanels?.();
       });

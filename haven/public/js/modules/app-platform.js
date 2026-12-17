@@ -679,8 +679,7 @@ _getE2EPartner() {
   return this._getE2EPartnerFor(this.currentChannel);
 },
 
-/** Like _getE2EPartner but for an arbitrary DM channel code (used by the
- *  DM PiP, which sends to its own code while another channel is active). */
+/** Like _getE2EPartner but for an arbitrary DM channel code. */
 _getE2EPartnerFor(code) {
   if (!this.e2e || !this.e2e.ready) return null;
   const ch = this.channels.find(c => c.code === code);
@@ -1114,10 +1113,7 @@ _decryptE2EFiles(root) {
   if (!root) return;
   const rows = root.querySelectorAll('.e2e-file-pending');
   if (!rows.length) return;
-  const inPip = !!(root.id === 'dm-pip-messages' || (root.closest && root.closest('#dm-pip-messages')));
-  const partner = inPip && this._activeDMPip
-    ? this._getE2EPartnerFor(this._activeDMPip)
-    : this._getE2EPartner();
+  const partner = this._getE2EPartner();
   rows.forEach(row => {
     row.classList.remove('e2e-file-pending');
     const url = row.dataset.e2eUrl;
@@ -1241,12 +1237,7 @@ _decryptE2EImages(root) {
   const imgs = root.querySelectorAll('img.e2e-img-pending');
   if (!imgs.length) return;
 
-  // If the root is inside the DM PiP overlay, derive the partner from the
-  // active PiP channel rather than the currently-focused main channel.
-  const inPip = !!(root.id === 'dm-pip-messages' || (root.closest && root.closest('#dm-pip-messages')));
-  const partner = inPip && this._activeDMPip
-    ? this._getE2EPartnerFor(this._activeDMPip)
-    : this._getE2EPartner();
+  const partner = this._getE2EPartner();
   if (!partner) return;
 
   imgs.forEach(img => {
@@ -1284,15 +1275,6 @@ _decryptE2EImages(root) {
   });
 },
 
-/** The DM partner whose key decrypts media under `node`: the PiP's partner
- *  when the node lives in the PiP, otherwise the open DM's. */
-_e2ePartnerForNode(node) {
-  const inPip = !!(node && node.closest && node.closest('#dm-pip-messages'));
-  return inPip && this._activeDMPip
-    ? this._getE2EPartnerFor(this._activeDMPip)
-    : this._getE2EPartner();
-},
-
 /** Fetch and decrypt one E2E image to a Blob. The feed uses it to paint, and
  *  the lightbox uses it again on click, because the feed's object URL is
  *  revoked as soon as the image has painted (#5426) and a second look needs
@@ -1300,7 +1282,7 @@ _e2ePartnerForNode(node) {
 _e2eImageBlob(img, partner = null) {
   const url = img && img.dataset ? img.dataset.e2eSrc : '';
   const mime = (img && img.dataset && img.dataset.e2eMime) || 'image/png';
-  if (!partner) partner = this._e2ePartnerForNode(img);
+  if (!partner) partner = this._getE2EPartner();
   if (!partner || !url || !url.startsWith('/uploads/')) return Promise.reject(new Error('not decryptable here'));
   return fetch(url)
     .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })

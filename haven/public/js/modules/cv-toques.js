@@ -375,7 +375,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
 cvTemprano('apretar-mensaje', function () {
   if (!matchMedia('(pointer: coarse)').matches) return;
   const DELAY = 350, SLOP = 10;
-  const LISTS = '#messages, #thread-messages, #dm-pip-messages';
+  const LISTS = '#messages, #thread-messages';
   let timer = null, start = null, fired = false, until = 0;
   const cancel = () => { clearTimeout(timer); timer = null; };
   document.addEventListener('touchstart', (e) => {
@@ -454,8 +454,7 @@ cvTemprano('reacciones-tactil', function () {
 
   function open(app, msgEl, msgId) {
     close();
-    const root = msgEl && msgEl.closest('#dm-pip-messages, #messages, #thread-messages');
-    const code = root && root.id === 'dm-pip-messages' ? app._activeDMPip : app.currentChannel;
+    const code = app.currentChannel;
     if (app._channelAllowsReactions && !app._channelAllowsReactions(code)) {
       if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', 'Las reacciones están desactivadas en este canal'), 'info');
       return;

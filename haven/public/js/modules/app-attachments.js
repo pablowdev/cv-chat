@@ -1,5 +1,5 @@
-// Files waiting to be sent: the picture and file queues for the message box,
-// the pop-out DM and threads, spoiler toggles, and attachment tags.
+// Files waiting to be sent: the picture and file queues for the message box
+// and threads, spoiler toggles, and attachment tags.
 
 export default {
 
@@ -609,91 +609,11 @@ async _flushFileQueue() {
   }
 },
 
-// ── PiP DM Image Queue (#5324) ──────────────────────────
-
-_queueImageForPiP(file, targetCode) {
-  if (!file || !file.type.startsWith('image/')) return;
-  const _maxMb = this._uploadCapMb();
-  if (file.size > _maxMb * 1024 * 1024) {
-    return this._showToast(t('media.image_too_large', { maxMb: _maxMb }), 'error');
-  }
-  if (!this._pipImageQueue) this._pipImageQueue = [];
-  if (!this._pipImageQueueTarget) this._pipImageQueueTarget = targetCode;
-  if (this._pipImageQueue.length >= this._maxAttachments()) {
-    return this._showToast(t('media.max_attachments_n', { n: this._maxAttachments() }), 'error');
-  }
-  this._pipImageQueue.push(file);
-  this._pipImageQueueTarget = targetCode;
-  this._renderPiPImageQueue();
-  document.getElementById('dm-pip-input')?.focus();
-},
-
-_renderPiPImageQueue() {
-  const bar = document.getElementById('dm-pip-image-queue-bar');
-  if (!bar) return;
-  if (!this._pipImageQueue || this._pipImageQueue.length === 0) {
-    bar.style.display = 'none';
-    bar.innerHTML = '';
-    return;
-  }
-  bar.style.display = 'flex';
-  bar.innerHTML = '';
-  this._pipImageQueue.forEach((file, idx) => {
-    const thumb = document.createElement('div');
-    thumb.className = 'image-queue-thumb' + (file._spoiler ? ' is-spoiler' : '');
-    const img = document.createElement('img');
-    img.src = URL.createObjectURL(file);
-    img.alt = file.name;
-    img.onload = () => URL.revokeObjectURL(img.src);
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'image-queue-remove';
-    removeBtn.title = t('media.remove');
-    removeBtn.textContent = '×';
-    removeBtn.addEventListener('click', () => {
-      this._pipImageQueue.splice(idx, 1);
-      this._renderPiPImageQueue();
-    });
-    thumb.appendChild(img);
-    thumb.appendChild(this._makeSpoilerToggle(file, true));
-    thumb.appendChild(removeBtn);
-    bar.appendChild(thumb);
-  });
-  if (this._pipImageQueue.length > 1) {
-    const clearAll = document.createElement('button');
-    clearAll.className = 'image-queue-clear-all';
-    clearAll.textContent = t('media.clear_all');
-    clearAll.addEventListener('click', () => {
-      this._pipImageQueue = [];
-      this._renderPiPImageQueue();
-    });
-    bar.appendChild(clearAll);
-  }
-},
-
-// The pop-out's pictures go out together as one message (#5799), with the
-// text when `text` is given (the pop-out already asked about encryption and
-// passes `partner`).
-async _flushPiPImageQueue(bundled = false, { text = '', base = {}, partner } = {}) {
-  if (!this._pipImageQueue || this._pipImageQueue.length === 0) return;
-  let to = partner;
-  if (to === undefined) {
-    const gate = await this._dmSendGate(this._pipImageQueueTarget);
-    if (!gate) return;
-    to = gate.partner;
-  }
-  const files = [...this._pipImageQueue];
-  const target = this._pipImageQueueTarget;
-  this._pipImageQueue = [];
-  this._pipImageQueueTarget = null;
-  this._renderPiPImageQueue();
-  await this._sendMediaGroups({ code: target, files, text, base, partner: to, bundled: bundled && !text });
-},
-
 // ── Thread attachment queue (#thread-paste-instant) ──────────────────
 // Pasting or dropping a file into a thread used to upload and post it
 // immediately, so an accidental Ctrl+V dumped an image into the thread with
 // no chance to cancel. Hold attachments here instead and flush them only when
-// the reply is actually sent, matching the main and DM composers.
+// the reply is actually sent, matching the main composer.
 _queueThreadFile(file) {
   if (!file) return;
   const _maxMb = this._uploadCapMb();

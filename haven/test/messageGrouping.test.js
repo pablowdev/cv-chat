@@ -1,7 +1,7 @@
 'use strict';
 
-// One grouping rule for channels, DMs, the pop-out DM and threads: the same
-// author within five minutes folds under the message before it.
+// One grouping rule for channels, DMs and threads: the same author within
+// five minutes folds under the message before it.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -73,16 +73,14 @@ test('a message rebuilt from its element groups like the message itself', () => 
   assert.equal(groupInfoFromElement(null), null);
 });
 
-test('channels, DMs, the pop-out DM and threads all use the shared rule', () => {
+test('channels, DMs and threads all use the shared rule', () => {
   const messages = read('public/js/modules/app-messages.js');
   assert.match(messages, /this\._groupsWithPrevious\(prevMsg, msg\)/);
   assert.equal((messages.match(/this\._groupInfoFromElement\(/g) || []).length, 2);
   assert.equal((messages.match(/this\._stampGroupSource\(el, msg\);/g) || []).length, 2);
   assert.doesNotMatch(messages, /5 \* 60 \* 1000/);
-  // The pop-out DM goes by its own channel, not the one open behind it.
-  assert.match(messages, /const viewCode = \(msg && msg\._isDmRender && this\._activeDMPip\) \|\| this\.currentChannel;/);
-  const pip = read('public/js/modules/app-pip-panels.js');
-  assert.match(pip, /const prevMsg = this\._groupInfoFromElement\(list\.lastElementChild\);/);
+  // A message is drawn for the open channel, which decides forum and DM rules.
+  assert.match(messages, /const curCh = this\.channels && this\.channels\.find\(c => c\.code === this\.currentChannel\);\n {2}const isAnnouncement/);
   const threads = read('public/js/modules/app-threads.js');
   assert.match(threads, /threadCompact = this\._groupsWithPrevious\(this\._groupInfoFromElement\(prevEl\)/);
   assert.match(threads, /this\._stampGroupSource\(el, msg\);/);

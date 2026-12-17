@@ -2,9 +2,8 @@
 
 // What the app does when a DM goes away for this user (#5740, #5848): the
 // server's channel list is authoritative, so a DM missing from it is dropped
-// (keeping the old local row put a conversation deleted from the pop-out DM
-// window back on the next list refresh), a kick from a group says so, and the
-// group closes in the pop-out DM window as well.
+// (keeping the old local row put a deleted conversation back on the next list
+// refresh), a kick from a group says so, and a deleted group leaves the list.
 //
 //   node --test test/groupDmClient.test.js
 
@@ -94,12 +93,10 @@ test('a kick from a channel names the channel instead of sounding like the serve
   assert.deepEqual(toasts.map((x) => x.message), ['Fuiste expulsado de #lounge', 'Fuiste expulsado de #lounge: spam', 'Fuiste expulsado']);
 });
 
-test('a group that goes away closes in the pop-out DM window too', () => {
-  let closed = 0;
-  const { app, handlers } = makeApp({ channels: [lounge, group], _activeDMPip: group.code, _closeDMPiP() { closed++; this._activeDMPip = null; } });
+test('a channel or group that goes away leaves the list', () => {
+  const { app, handlers } = makeApp({ channels: [lounge, group] });
   handlers['channel-deleted']({ code: lounge.code });
-  assert.equal(closed, 0);
+  assert.deepEqual(app.channels.map((c) => c.code), [group.code]);
   handlers['channel-deleted']({ code: group.code });
-  assert.equal(closed, 1);
   assert.equal(app.channels.length, 0);
 });

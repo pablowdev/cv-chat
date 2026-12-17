@@ -19,9 +19,9 @@ test('Ctrl+Enter and Cmd+Enter still act on a phone or tablet', () => {
   assert.equal(enterSends(true, false, { metaKey: true }), true);
 });
 test('Hide the Send button keeps Enter as send on a phone or tablet', () => assert.equal(enterSends(true, true), true));
-test('the message box, thread box, DM pop-out and message edit all ask before sending on Enter', () => {
+test('the message box, thread box and message edit all ask before sending on Enter', () => {
   const count = (file) => (fs.readFileSync(path.join(modules, file), 'utf8').match(/e\.key === 'Enter' && !e\.shiftKey && this\._enterSends\(e\)/g) || []).length;
   assert.equal(count('app-composer.js'), 1);
-  assert.equal(count('app-pip-panels.js'), 2);
+  assert.equal(count('app-pip-panels.js'), 1);
   assert.equal(count('app-message-content.js'), 1);
 });

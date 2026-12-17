@@ -7,8 +7,8 @@
 // is remembered for every card on this device.
 //
 // "Pause videos and audio scrolled out of view" (Settings > Link Previews,
-// on by default): a video, an audio file or a YouTube card in the channel,
-// a thread or the DM pop-out stops when it leaves the screen. A video popped
+// on by default): a video, an audio file or a YouTube card in the channel
+// or a thread stops when it leaves the screen. A video popped
 // out into the browser's own picture-in-picture keeps playing, and so does one
 // pinned with its Keep playing button (until the page reloads).
 //
@@ -18,7 +18,7 @@
 
 const VOLUME_KEY = 'haven_embed_volume';
 const PAUSE_KEY = 'haven_pause_offscreen_media';
-const FEEDS = ['messages', 'thread-messages', 'dm-pip-messages'];
+const FEEDS = ['messages', 'thread-messages'];
 const MEDIA = 'video, audio, .link-preview-yt iframe';
 
 // Each drawing is on a 24 by 24 square.

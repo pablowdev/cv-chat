@@ -345,8 +345,8 @@ cvTemprano('orden-columna', function () {
 // Celular: los mensajes directos como en la app de Discord. Arriba "Mensajes"
 // (en vez del nombre del servidor) con un boton + para empezar una conversacion,
 // y cada conversacion con el avatar de la otra persona, su nombre y hace cuanto
-// fue la ultima actividad. Al tocar una, se abre en pantalla completa (en vez de
-// la ventanita flotante de Haven), como en Discord.
+// fue la ultima actividad. Al tocar una, se abre en pantalla completa, como en
+// Discord.
 cvTemprano('mensajes-directos-celu', function () {
   const mobile = () => window.innerWidth <= 768;
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };

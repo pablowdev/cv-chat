@@ -306,7 +306,7 @@ _bindAppChrome() {
     if (document.querySelector('.edit-textarea')) return;
     // getClientRects().length is 0 for hidden/display:none nodes, the same popup
     // detection the type-to-focus guard uses above.
-    // The PiP DM, thread and pins panels each own Escape for their own input;
+    // The thread and pins panels each own Escape for their own input;
     // jumping the main channel behind them is never what was meant. Haven's
     // context menu is .channel-ctx-menu; there is no .context-menu element.
     const somethingOpen = [...document.querySelectorAll(
@@ -314,7 +314,7 @@ _bindAppChrome() {
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
       '#mention-dropdown, #channel-dropdown, #persona-dropdown, #gif-slash-picker, ' +
-      '#dm-pip-panel, #thread-panel, #pins-pip-panel'
+      '#thread-panel, #pins-pip-panel'
     )].some(el => el.getClientRects().length > 0);
     if (somethingOpen) return;
     this._jumpToLatest();
@@ -423,8 +423,6 @@ _applyGuestMode() {
   if (dmPane) dmPane.style.display = 'none';
   const split = document.getElementById('sidebar-split-handle');
   if (split) split.style.display = 'none';
-  const dmPip = document.getElementById('dm-pip-panel');
-  if (dmPip) dmPip.style.display = 'none';
   document.body.classList.add('is-guest');
 },
 

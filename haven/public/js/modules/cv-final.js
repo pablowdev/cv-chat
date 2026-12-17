@@ -519,7 +519,7 @@ cvTemprano('solicitudes', function () {
 
 // (puente-privados) Los mensajes privados de CV Chat para la consola de CV Hotel (cv-hotel web/src/app/consola.js).
 // Es el mismo sistema de privados: lee con get-messages y descifra con las claves de este dispositivo
-// (app._decryptMessages), cifra y manda con send-message como el panel flotante de Haven. Solo las conversaciones 1 a
+// (app._decryptMessages), cifra y manda con send-message como el cuadro de escribir del chat. Solo las conversaciones 1 a
 // 1. Las solicitudes recibidas pendientes salen marcadas (solicitud: true) y se aceptan o rechazan desde aca; las
 // rechazadas o vencidas no salen. Las conversaciones sin ningun mensaje tampoco (como en la lista del chat): el
 // hotel escribe el primero con mandarA, que recien ahi abre la conversacion (y el servidor decide si es una

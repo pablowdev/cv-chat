@@ -1,5 +1,5 @@
 // When a message folds under the one before it (no avatar or name of its
-// own). One rule for channels, DMs, group DMs, the pop-out DM and threads.
+// own). One rule for channels, DMs, group DMs and threads.
 //
 // Pure, with no DOM, so it can be tested on its own.
 
@@ -38,7 +38,7 @@ export function groupsWithPrevious(prev, msg) {
 }
 
 // What the grouping rule needs from a message element already on screen
-// (channel, DM, pop-out DM or thread rows all keep it in data attributes).
+// (channel, DM or thread rows all keep it in data attributes).
 // Null when the element is not a message, such as a divider or system line.
 export function groupInfoFromElement(el) {
   const d = el && el.dataset;
@@ -58,8 +58,8 @@ export function groupInfoFromElement(el) {
 }
 
 // Keeps where a message came from on its element, so the next message can
-// be compared with it once only the element is left (a live message, the
-// pop-out DM, every thread reply).
+// be compared with it once only the element is left (a live message,
+// every thread reply).
 export function stampGroupSource(el, msg) {
   if (!el || !msg) return;
   if (msg.is_webhook) el.dataset.webhook = '1';
@@ -67,7 +67,7 @@ export function stampGroupSource(el, msg) {
   if (msg.imported_from) el.dataset.importedFrom = msg.imported_from;
 }
 
-// The same three, as app methods for the message, thread and pop-out DM code.
+// The same three, as app methods for the message and thread code.
 export default {
   _groupsWithPrevious: groupsWithPrevious,
   _groupInfoFromElement: groupInfoFromElement,

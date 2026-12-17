@@ -228,8 +228,8 @@ _fetchLinkPreviews(...a) {
 },
 
 _fetchLinkPreviewsHaven(containerEl) {
-  // Per-URL client cache so re-rendering a channel (or scrolling history,
-  // or popping out a DM PiP) doesn't re-fetch previews we already have.
+  // Per-URL client cache so re-rendering a channel (or scrolling history)
+  // doesn't re-fetch previews we already have.
   // Without this, opening a chat with N links emits N requests every time
   // the message list is re-rendered, which trips the server's per-IP rate
   // limit and turns most cards into 429s. (#5337)

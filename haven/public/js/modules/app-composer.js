@@ -206,7 +206,7 @@ _bindComposerPickers() {
     const btn = document.getElementById('emoji-btn');
     if (picker && picker.style.display !== 'none' &&
         !picker.contains(e.target) && !btn.contains(e.target) &&
-        !e.target.closest('#dm-pip-emoji-btn') && !e.target.closest('#thread-emoji-btn')) {
+        !e.target.closest('#thread-emoji-btn')) {
       picker.style.display = 'none';
       if (picker._havenOrigParent) {
         picker._havenOrigParent.appendChild(picker);

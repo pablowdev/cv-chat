@@ -163,8 +163,7 @@ _restoreRefusedDraft(msg, always = false) {
   if (!d || (!tooLong && !sdRefused && !inTimeout && !slowRefused && !always)) return;
   this._lastSendDraft = null;
   const inputId = d.inputId || 'message-input';
-  const open = inputId === 'dm-pip-input' ? this._activeDMPip
-    : inputId === 'thread-input' ? this._activeThreadParent
+  const open = inputId === 'thread-input' ? this._activeThreadParent
     : this.currentChannel;
   if (Date.now() - d.at > 15000 || d.code !== open) return;
   const input = document.getElementById(inputId);

@@ -350,7 +350,7 @@ cvTemprano('seleccion-pc', function () {
 
   let bar = null, target = null;
 
-  const isComposer = (t) => t instanceof HTMLTextAreaElement && (['message-input', 'thread-input', 'dm-pip-input'].includes(t.id) || t.classList.contains('edit-textarea'));
+  const isComposer = (t) => t instanceof HTMLTextAreaElement && (['message-input', 'thread-input'].includes(t.id) || t.classList.contains('edit-textarea'));
   // El cuadro con emojis dibujados (mas abajo) escribe en el de Haven, que queda invisible
   const resolve = (t) => (t && t.id === 'puente-editor' ? document.getElementById('message-input') : t);
   const onEditor = () => document.activeElement && document.activeElement.id === 'puente-editor';

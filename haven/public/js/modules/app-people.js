@@ -60,7 +60,7 @@ _bindPeople() {
   };
 
   // ── Profile popup: click on an @mention of a person, wherever the message
-  // is shown (channel, thread, pop-out DM). Role and @everyone mentions have
+  // is shown (channel, thread). Role and @everyone mentions have
   // no account behind them. (#5878)
   document.addEventListener('click', (e) => {
     const mention = e.target.closest?.('.mention[data-mention-user]');

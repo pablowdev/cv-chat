@@ -310,8 +310,8 @@
   overflow: hidden;
 }
 
-/* Opened from the DM pop-out window: placed by the app next to its button,
-   above the pop-out (99999) and below dialogs (100001). */
+/* Opened from the thread's reply box: placed by the app next to its button,
+   above the popped-out thread (99999) and below dialogs (100001). */
 .gif-picker.gif-picker-floating {
   position: fixed;
   bottom: auto;

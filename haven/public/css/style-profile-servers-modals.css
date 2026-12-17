@@ -540,10 +540,10 @@ img[data-lazy="loaded"] { animation: lazy-media-in 0.15s ease; }
 /* Image context menu (right-click Save/Copy/Open) */
 .image-context-menu {
   position: fixed;
-  /* 3.20.2: must sit above the image lightbox (100010) and the
-     PiP DM panel (99999) so right-clicking an enlarged image OR an
-     image inside a PiP DM shows the menu on top, not buried behind
-     the overlay. Was 10001 which lost to both. */
+  /* 3.20.2: must sit above the image lightbox (100010) and a
+     popped-out thread (99999) so right-clicking an enlarged image OR an
+     image inside a popped-out thread shows the menu on top, not buried
+     behind the overlay. Was 10001 which lost to both. */
   z-index: 100020;
   background: var(--bg-secondary, #23263a);
   border: 1px solid var(--border, rgba(255,255,255,0.12));

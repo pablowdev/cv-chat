@@ -26,7 +26,6 @@ _setupGroupListeners() {
   s.on('group-dm-updated', () => s.emit('get-channels'));
   s.on('group-notice', (d) => {
     if (!d || !d.message) return;
-    if (this._activeDMPip === d.channelCode) this._appendDMPiPMessage?.(d.message);
     if (d.channelCode !== this.currentChannel || this._noMoreFuture === false) return;
     this._appendMessage(d.message);
     if (Number.isInteger(d.message.id) && d.message.id > 0) this._newestMsgId = d.message.id;
@@ -513,7 +512,7 @@ _groupNoteChange(code, userId) {
   if (st.changed.has(userId)) return;
   st.changed.add(userId);
   this._showToast(t('groups.key_changed', { name: this._groupMemberName(code, userId) }), 'warning');
-  if (this.currentChannel === code || this._activeDMPip === code) {
+  if (this.currentChannel === code) {
     this._groupReviewKeys(code).catch(err => console.warn('[Groups] key review failed:', err.message));
   }
 },
@@ -572,7 +571,7 @@ async _groupSendGate(code) {
   }
   return { partner: this._getE2EPartnerFor(code) };
 },
-/** Load the group's messages again, wherever it is open. */
+/** Load the group's messages again, if it is open. */
 _groupRerender(code) {
   if (this.currentChannel === code) {
     this._oldestMsgId = null;
@@ -585,7 +584,6 @@ _groupRerender(code) {
     this._historyAfter = null;
     this.socket.emit('get-messages', { code });
   }
-  if (this._activeDMPip === code) this._openDMPiP?.(code);
 },
 _e2eEncryptText(partner, text) {
   return partner.group ? this._groupEncrypt(partner.code, text) : this.e2e.encrypt(text, partner.userId, partner.publicKeyJwk);

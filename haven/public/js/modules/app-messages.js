@@ -1022,20 +1022,16 @@ _createMessageEl(msg, prevMsg) {
     return el;
   }
   const isImage = this._isImageUrl(msg.content);
-  // The channel this message is drawn in. The pop-out DM draws while another
-  // channel is open in the main pane, so it goes by the DM, not by the open
-  // channel: a forum open behind it stopped every DM message from grouping.
-  const viewCode = (msg && msg._isDmRender && this._activeDMPip) || this.currentChannel;
-  const curCh = this.channels && this.channels.find(c => c.code === viewCode);
+  // The channel this message is drawn in: the open one.
+  const curCh = this.channels && this.channels.find(c => c.code === this.currentChannel);
   const isAnnouncement = curCh && curCh.notification_type === 'announcement';
   // Forum topics never fold into each other: every topic keeps its own header,
   // which also keeps _bumpForumTopic's node move safe. (#144)
   const isForum = !!(curCh && curCh.is_forum);
-  // Threads were intentionally removed from DMs entirely. The PiP appenders
-  // mark their messages with `_isDmRender`; main-pane DM views are caught by
-  // `curCh.is_dm`. Either signal suppresses the thread button + preview so
-  // there is no entry point left in any DM surface.
-  const isDmContext = !!(msg && msg._isDmRender) || !!(curCh && curCh.is_dm);
+  // Threads were intentionally removed from DMs entirely: in a DM
+  // (`curCh.is_dm`) there is no thread button or preview, so no entry point
+  // is left in any DM surface.
+  const isDmContext = !!(curCh && curCh.is_dm);
   // Same author within five minutes folds under the message before it
   // (message-grouping.js). Official messages group by the look the reader
   // picked (_highlightGroups in app-message-highlights.js).

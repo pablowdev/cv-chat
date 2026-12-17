@@ -21,7 +21,7 @@ _listenFeatureEvents() {
 
   // ── Reactions ──────────────────────────────────────
   this.socket.on('reactions-updated', (data) => {
-    if (data.channelCode === this.currentChannel || data.channelCode === this._activeDMPip) {
+    if (data.channelCode === this.currentChannel) {
       this._updateMessageReactions(data.messageId, data.reactions);
     }
   });
@@ -279,8 +279,8 @@ _listenFeatureEvents() {
       if (arrow) arrow.classList.remove('collapsed');
       localStorage.setItem('haven_dm_collapsed', false);
     }
-    // Open the new/existing DM as a PiP overlay rather than switching the
-    // active channel. Single-click on the sidebar entry, the "Message [User]"
+    // Open the new/existing DM (_openDMPiP switches to the whole
+    // conversation). Single-click on the sidebar entry, the "Message [User]"
     // button, and right-click → DM all funnel through here.
     this._openDMPiP?.(data.code);
     // Scroll the DM channel into view in the sidebar
@@ -493,7 +493,7 @@ _listenMessageChanges() {
   });
 
   // ── Message edit / delete ──────────────────────────
-  this.socket.on('message-edited', async (data) => {    if (data.channelCode === this.currentChannel || data.channelCode === this._activeDMPip) {
+  this.socket.on('message-edited', async (data) => {    if (data.channelCode === this.currentChannel) {
       const msgEls = document.querySelectorAll(`[data-msg-id="${data.messageId}"]`);
       if (!msgEls.length) return;
       // E2E: decrypt once if needed (same content for both copies)
@@ -557,7 +557,7 @@ _listenMessageChanges() {
   });
 
   this.socket.on('message-deleted', (data) => {
-    if (data.channelCode === this.currentChannel || data.channelCode === this._activeDMPip) {
+    if (data.channelCode === this.currentChannel) {
       const msgEls = document.querySelectorAll(`[data-msg-id="${data.messageId}"]`);
       msgEls.forEach((msgEl) => {
         const next = msgEl.nextElementSibling;
@@ -589,7 +589,6 @@ _listenMessageChanges() {
     const uid = String(data.userId);
     const views = [
       ['messages', this.currentChannel], ['thread-messages', this.currentChannel],
-      ['dm-pip-messages', this._activeDMPip],
     ];
     for (const [id, code] of views) {
       if (code !== data.channelCode) continue;
@@ -1064,7 +1063,7 @@ _listenAdminAndPrefs() {
   // ── Burn-after-read DM events (#5280) ──────────────
   this.socket.on('message-burning', (data) => {
     if (!data || !data.messageId) return;
-    const el = document.querySelector(`#messages [data-msg-id="${data.messageId}"], #dm-pip-messages [data-msg-id="${data.messageId}"]`);
+    const el = document.querySelector(`#messages [data-msg-id="${data.messageId}"]`);
     if (!el) return;
     el.dataset.burnStartedAt = data.burningStartedAt || new Date().toISOString();
     el.dataset.burnSeconds = String(data.burnSeconds || 0);

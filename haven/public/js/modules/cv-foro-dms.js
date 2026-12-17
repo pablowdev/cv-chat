@@ -565,7 +565,7 @@ cvTemprano('privados-del-foro', function () {
       cerrarVista();
     });
     cvAl('cambio', () => { setTimeout(() => { aplicar(); enConversacion(); marcarHuerfanos(); ponerAvisoHuerfano(); }, 50); });
-    // Abrir otra cosa (un mensaje directo en la ventanita, los canales, la pantalla de mensajes): se cierra la del foro
+    // Abrir otra cosa (un mensaje directo de la lista, los canales, la pantalla de mensajes): se cierra la del foro
     document.addEventListener('click', (e) => {
       if (!byId('puente-foro-vista') || !(e.target instanceof Element)) return;
       if (e.target.closest('#dm-list .dm-item, .server-icon, .puente-rail-btn, #channel-list .channel-item:not(.puente-dm-foro), .puente-dm-home-row')) cerrarVista();

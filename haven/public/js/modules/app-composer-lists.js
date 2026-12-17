@@ -1,4 +1,4 @@
-// Lists while typing, in every message box (main, thread, DM PiP, edit).
+// Lists while typing, in every message box (main, thread, edit).
 // Start a line with "- " (or "* ", "+ ") or "1. " and it is a list item:
 //   Shift+Enter   the next item, numbered on from the last one
 //   Shift+Enter on an empty item   ends the list

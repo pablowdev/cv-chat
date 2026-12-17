@@ -68,7 +68,6 @@ _endIncomingCall(code, reason, callerName) {
 },
 async _acceptCall(code) {
   this._endIncomingCall(code, 'answered');
-  this._closeDMPiP?.();
   await this.switchChannel(code);
   await this._joinVoice();
 },

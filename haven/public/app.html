@@ -11,7 +11,7 @@
   <title>CV Chat</title>
   <link rel="icon" type="image/png" href="/puente/icono-192.png">
   <style id="cv-tapa-css">html,body{background:#121116;color:#f2f3f5;margin:0}#app{visibility:hidden}#cv-tapa-carga{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#121116;color:#b5bac1;font:500 15px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}#cv-tapa-carga .cv-tapa-logo{font:800 28px/1 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;color:#fbfbfb}#cv-tapa-carga .cv-tapa-logo b{color:#ee2d6f}#cv-tapa-carga .cv-tapa-spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.14);border-top-color:#ee2d6f;border-radius:50%;animation:cv-tapa-gira .8s linear infinite,cv-tapa-sin-rueda 0s 8s forwards}@keyframes cv-tapa-gira{to{transform:rotate(360deg)}}#cv-tapa-carga .cv-tapa-err{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:280px;max-height:0;margin-top:-14px;overflow:hidden;visibility:hidden;animation:cv-tapa-con-error 0s 8s forwards}@keyframes cv-tapa-sin-rueda{to{visibility:hidden;width:0;height:0;border-width:0;margin-top:-14px}}@keyframes cv-tapa-con-error{to{visibility:visible;max-height:20em;margin-top:0}}#cv-tapa-carga .cv-tapa-btn{padding:10px 22px;border:0;border-radius:10px;background:#ee2d6f;color:#fff;font:700 15px/1 system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}</style>
-  <link rel="stylesheet" href="/css/style.css?v=4.31.7441.207863524.136106205.209216588.83502606.208992020.14488886.216586000.10363022.133920503.225290234.250586417.151132664.133856509.236491161.58846543.238394924">
+  <link rel="stylesheet" href="/css/style.css?v=4.31.7441.207863524.136106205.209216588.83502606.208992020.14488886.216586000.10363022.133920503.225290234.250586417.151132664.133856509.236491161.58846543.238394924.123717594">
   <!-- CV Chat: la letra del aspecto del chat, pedida de entrada (el aspecto, css/cv-chat.css, va al principio del body) -->
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/js/theme-init.js?v=4.27.20"></script>
@@ -38,7 +38,7 @@
        "Reintentar": todo con CSS, porque la politica de seguridad del chat no deja correr codigo escrito en la pagina) -->
   <!-- CV Chat: el aspecto del chat. Va aca (y no en el head) para quedar despues de todos los estilos del head, tambien
        los que las partes del chat agregan al arrancar, como cuando era un tema de Haven -->
-  <link rel="stylesheet" href="/css/cv-chat.css?v=cv6a2aaf">
+  <link rel="stylesheet" href="/css/cv-chat.css?v=cva0162c">
   <!-- (y los temas de CV Chat, solo colores: css/cv-temas.css) -->
   <link rel="stylesheet" href="/css/cv-temas.css?v=1">
   <!-- CV Chat: la barra de CV, la misma de todo el club (tools/puente/web/barra.js): arriba en la compu, abajo en el celular -->
@@ -719,38 +719,6 @@
       <button id="pins-pip-close" class="icon-btn small" data-i18n-title="modals.common.close" title="Close">&times;</button>
     </div>
     <div id="pins-pip-list" class="pins-pip-list pinned-list"></div>
-  </div>
-  <!-- DM PiP floating panel (overlay; doesn't switch the active channel) -->
-  <div id="dm-pip-panel" class="dm-pip-panel" style="display:none">
-    <div id="dm-pip-banner" class="dm-pip-banner" aria-hidden="true"></div>
-    <div class="dm-pip-header">
-      <div id="dm-pip-avatar-wrap" class="dm-pip-avatar-wrap" aria-hidden="true"></div>
-      <span id="dm-pip-title" class="dm-pip-title" data-i18n="dm_runtime.title">DM</span>
-      <div class="dm-pip-spacer"></div>
-      <button id="dm-pip-fullscreen" class="icon-btn small" data-i18n-title="media.open_full_pane" title="Open in full pane">▣</button>
-      <button id="dm-pip-close" class="icon-btn small" data-i18n-title="modals.common.close" title="Close">&times;</button>
-    </div>
-    <div id="dm-pip-messages" class="dm-pip-messages"></div>
-    <div id="dm-pip-reply-bar" class="dm-pip-reply-bar" style="display:none">
-      <button class="reply-bar-close reply-ping-btn" type="button" aria-pressed="true" data-i18n-title="header.reply_ping_on" title="A push notification will be sent to this user if applicable"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
-      <span id="dm-pip-reply-preview-text"></span>
-      <button id="dm-pip-reply-close-btn" class="icon-btn small" data-i18n-aria-label="header.cancel_reply" aria-label="Cancel reply">&times;</button>
-    </div>
-    <div id="dm-pip-image-queue-bar" class="image-queue-bar" style="display:none"></div>
-    <div class="typing-indicator dm-pip-typing" id="dm-pip-typing" aria-live="polite"></div>
-    <div class="dm-pip-input-area">
-      <div class="pip-input-resizer" aria-hidden="true"></div>
-      <button id="dm-pip-upload-btn" class="pip-input-emoji-btn" data-i18n-title="media.upload_file_title" title="Upload File"><span class="tb-icon tb-icon-emoji" aria-hidden="true">📎</span><span class="tb-icon tb-icon-mono" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span></button>
-      <input type="file" id="dm-pip-file-input" multiple style="display:none">
-      <button id="dm-pip-emoji-btn" class="pip-input-emoji-btn" data-i18n-title="dm_runtime.emoji" title="Emoji"><span class="tb-icon tb-icon-emoji" aria-hidden="true">😀</span><span class="tb-icon tb-icon-mono" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg></span></button>
-      <button id="dm-pip-gif-btn" class="pip-input-emoji-btn pip-input-gif-btn" data-i18n-title="app.input_bar.gif_btn" title="Search GIFs"><span data-i18n="app.input_bar.gif_label">GIF</span></button>
-      <textarea dir="auto" id="dm-pip-input" class="dm-pip-input" data-i18n-placeholder="dm_runtime.reply_placeholder" placeholder="Reply…" rows="1"></textarea>
-      <button id="dm-pip-send" class="dm-pip-send" data-i18n-title="dm_runtime.send" title="Send">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
-        </svg>
-      </button>
-    </div>
   </div>
 
   <div id="thread-panel" class="thread-panel" data-haven-region="thread-panel" style="display:none">

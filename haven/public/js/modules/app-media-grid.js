@@ -1,6 +1,6 @@
 // Pictures sent together (#5799). They used to go out as one message per
 // picture, which pushed everything else out of view. Now a batch from the
-// message box, a thread or the DM pop-out goes out as one message: the text on
+// message box or a thread goes out as one message: the text on
 // top, then one line per upload, the form forum topics already use. In the
 // feed, two or more pictures (and videos) in a row show as one grid, laid out
 // by count; clicking a tile opens the lightbox on that message's pictures.
@@ -258,7 +258,7 @@ _mediaGridHtml(lines, layout = this._mediaGroupLayoutPref()) {
   return `<div class="${cls}" data-count="${lines.length}" data-layout="${frame.stacked ? 'stacked' : 'grid'}" role="group" aria-label="${label}"${style}>${tiles}</div>`;
 },
 
-// Puts every group on the page (chat, threads, DM pop-outs, search) into the
+// Puts every group on the page (chat, threads, search) into the
 // layout in effect. The tiles stay where they are, so loaded, decrypted and
 // revealed pictures are kept as they were.
 _relayoutMediaGrids(root = document) {

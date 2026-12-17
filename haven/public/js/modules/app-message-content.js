@@ -909,12 +909,12 @@ _updateMessageReactions(...a) {
 },
 
 _updateMessageReactionsHaven(messageId, reactions) {
-  // Update both the main pane and the DM PiP if either contains this message.
+  // Update every copy of this message on the page.
   const els = document.querySelectorAll(`[data-msg-id="${messageId}"]`);
   if (!els.length) return;
 
-  // A reader at the bottom of the chat, a thread or the DM window stays
-  // there while the row grows the message, and again when a custom emoji in
+  // A reader at the bottom of the chat or a thread stays there while the
+  // row grows the message, and again when a custom emoji in
   // it loads: the feed anchor (app-feed-anchor.js) sees every change in a
   // message's height.
   const wasAtBottom = this._coupledToBottom;
@@ -1188,21 +1188,15 @@ _startEditMessageHaven(msgEl, msgId) {
       // Enter confirms the prompt via the shared confirm modal.
       cancel();
       if (await this._showConfirmModal(t('confirm.delete_message'), '', { danger: true, confirmLabel: t('msg_toolbar.delete') })) {
-        const pip = msgEl.closest('#dm-pip-messages') ? this._activeDMPip : null;
         const attachments = this._getMessageAttachments?.(msgId);
-        this.socket.emit('delete-message', pip
-          ? { messageId: msgId, channelCode: pip, attachments }
-          : { messageId: msgId, attachments });
+        this.socket.emit('delete-message', { messageId: msgId, attachments });
       }
       return;
     }
     if (newContent === rawText) return cancel();
 
-    // E2E: encrypt edited DM content. The PiP can edit a DM that isn't
-    // the active channel, so resolve the partner against the container's
-    // channel code when available.
-    const pipContext = msgEl.closest('#dm-pip-messages') ? this._activeDMPip : null;
-    const partner = pipContext ? this._getE2EPartnerFor(pipContext) : this._getE2EPartner();
+    // E2E: encrypt edited DM content.
+    const partner = this._getE2EPartner();
     if (partner) {
       try {
         newContent = await this._e2eEncryptText(partner, newContent);
@@ -1211,7 +1205,7 @@ _startEditMessageHaven(msgEl, msgId) {
       }
     }
 
-    const channelCode = pipContext || this.currentChannel;
+    const channelCode = this.currentChannel;
     this.socket.emit('edit-message', { messageId: msgId, content: newContent, channelCode });
     cancel(); // will be updated by the server event
   });
@@ -1313,20 +1307,11 @@ _startEditMessageHaven(msgEl, msgId) {
 // The rules themselves come from /js/automod-rules.js, the same file the
 // server requires, so the two cannot drift into disagreeing.
 
-// Is this container showing DM content?
-//
-// The first version of this looked for a [data-dm-render] attribute that does
-// not exist: the DM PiP renderer marks a JS property on the message object,
-// not the DOM. So the only branch that ever fired was the current-channel
-// check, and a DM popped out over a normal channel was never recognised.
-// @birdcrazy caught it (#5483). Detect the PiP container by its actual id.
+// Is this container showing DM content? Messages are only drawn for the open
+// channel (its list, a message in it, or its thread panel), so the open
+// channel decides and the container itself is not looked at.
 _isDmContainer(containerEl) {
   try {
-    if (containerEl) {
-      if (containerEl.id === 'dm-pip-messages') return true;
-      if (containerEl.closest && containerEl.closest('#dm-pip-messages, #dm-pip')) return true;
-      if (containerEl.querySelector && containerEl.querySelector('#dm-pip-messages')) return true;
-    }
     const ch = (this.channels || []).find(c => c.code === this.currentChannel);
     return !!(ch && ch.is_dm);
   } catch { return false; }

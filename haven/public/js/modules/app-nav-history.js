@@ -1,12 +1,11 @@
 // Back and forward, on the mouse's two side buttons (often called Mouse 4
 // and Mouse 5), the way a browser uses them.
 //
-// A "place" is what the main view shows: the channel, the thread or forum
-// topic open in it, and the pop-out DM if one is open. Haven remembers the
-// places you pass through. Back returns to the one before, forward undoes a
-// back. So back closes a thread you opened, leaves a forum topic for the
-// forum's list, closes a pop-out DM, or returns to the channel you came
-// from, whichever was your last step.
+// A "place" is what the main view shows: the channel, and the thread or
+// forum topic open in it. Haven remembers the places you pass through. Back
+// returns to the one before, forward undoes a back. So back closes a thread
+// you opened, leaves a forum topic for the forum's list, or returns to the
+// channel you came from, whichever was your last step.
 //
 // Back first closes a window that is open on top (settings, a picture, a
 // picker), without moving through the places.
@@ -31,7 +30,7 @@ const NAV_THREAD_WAIT_MS = 3000;
 const NAV_ON_TOP = '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
   '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, #gif-picker';
 
-const samePlace = (a, b) => !!a && !!b && a.channel === b.channel && a.thread === b.thread && a.dm === b.dm;
+const samePlace = (a, b) => !!a && !!b && a.channel === b.channel && a.thread === b.thread;
 
 export default {
 
@@ -42,9 +41,9 @@ _setupNavHistory() {
   this._navTimer = null;
   this._navRun = 0;
 
-  // Every way of moving between places goes through these five methods, so
+  // Every way of moving between places goes through these four methods, so
   // watching them here keeps the history out of the rest of the code.
-  for (const name of ['switchChannel', '_openThread', '_closeThread', '_openDMPiP', '_closeDMPiP']) {
+  for (const name of ['switchChannel', '_openThread', '_closeThread', '_openDMPiP']) {
     const original = this[name];
     if (typeof original !== 'function') continue;
     this[name] = function (...args) {
@@ -93,7 +92,6 @@ _navPlace() {
   return {
     channel: this.currentChannel || null,
     thread: threadOpen ? Number(this._activeThreadParent) : null,
-    dm: this._activeDMPip || null,
   };
 },
 
@@ -118,35 +116,10 @@ _navRecord() {
   // direction available.
   if (samePlace(now, places[this._navIndex - 1])) { this._navIndex--; return; }
   if (samePlace(now, places[this._navIndex + 1])) { this._navIndex++; return; }
-  // A pop-out DM closed by hand is closed for good: back should not bring
-  // it up again in every place it floated over.
-  if (here && here.dm && !now.dm && here.channel === now.channel && here.thread === now.thread) {
-    this._navForgetDm(here.dm);
-    return;
-  }
   places.length = this._navIndex + 1;
   places.push(now);
   if (places.length > NAV_MAX) places.shift();
   this._navIndex = places.length - 1;
-},
-
-// Take a pop-out DM out of every remembered place, then drop the places
-// that became the same as their neighbor.
-_navForgetDm(code) {
-  const current = this._navPlaces[this._navIndex];
-  const kept = [];
-  let index = 0;
-  for (const place of this._navPlaces) {
-    if (place.dm === code) place.dm = null;
-    if (kept.length && samePlace(kept[kept.length - 1], place)) {
-      if (place === current) index = kept.length - 1;
-      continue;
-    }
-    kept.push(place);
-    if (place === current) index = kept.length - 1;
-  }
-  this._navPlaces = kept;
-  this._navIndex = index;
 },
 
 async _navFromMouse(button) {
@@ -167,10 +140,9 @@ _navBack() {
   }
   if (this._navTimer) this._navRecord();
   if (this._navIndex > 0) { this._navGo(-1); return; }
-  // Nothing earlier is remembered (a thread or pop-out DM that was already
-  // open when Haven loaded): close what is open, newest idea of "back".
-  if (this._activeDMPip) this._closeDMPiP();
-  else if (this._navPlace().thread != null) this._closeThread();
+  // Nothing earlier is remembered (a thread that was already open when Haven
+  // loaded): close it, newest idea of "back".
+  if (this._navPlace().thread != null) this._closeThread();
 },
 
 _navForward() {
@@ -201,9 +173,6 @@ async _navGo(step) {
     const thread = this._navPlace().thread;
     if (target.thread == null && thread != null) this._closeThread();
     else if (target.thread != null && target.thread !== thread) await this._navOpenThread(target, run);
-    if (run !== this._navRun) return;
-    if (!target.dm && this._activeDMPip) this._closeDMPiP();
-    else if (target.dm && target.dm !== this._activeDMPip && exists(target.dm)) this._openDMPiP(target.dm);
   } finally {
     this._navBusy--;
     // The place actually reached is what is remembered (a deleted thread
