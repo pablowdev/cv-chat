@@ -24,7 +24,11 @@
   <style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style>
   <!-- CV Chat: el cartel propio para instalar la app y los enlaces directos antes de entrar (tools/puente/web/instalar.js) -->
   <script src="/puente/instalar.js"></script>
-</head>
+  <!-- CV Chat: la pantalla de carga con el logo, como Discord: tapa la pagina mientras se conecta y se acomoda todo, con
+       el logo grande girando (4 vueltas); cv-entrada.js la saca con un fundido cuando ya estan los canales y los
+       mensajes, y si algo falla se va sola a los 8 s. Lo que agrega el puente (cv-config...) va antes; en la ventanita de
+       mensajes (?ventana=1) el puente la cambia por la suya (tools/puente/vincular.js, pagina) -->
+<link rel="preload" href="/puente/logo-carga.png?w=640" as="image"><style id="puente-carga">html::before,html::after{content:"";position:fixed;opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s linear .3s}html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}html::after{left:50%;top:50%;width:min(62vmin,520px);height:min(62vmin,520px);margin:calc(min(62vmin,520px) / -2) 0 0 calc(min(62vmin,520px) / -2);z-index:2147483646;background:url(/puente/logo-carga.png?w=640) center/contain no-repeat;animation:puente-carga-gira 2.4s linear 4,puente-carga-fin .3s ease 8s forwards}html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none;animation:none}@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes puente-carga-fin{to{opacity:0;visibility:hidden}}</style></head>
 <body data-haven-page="app">
   <div id="cv-tapa-carga" role="status" aria-live="polite">
     <div class="cv-tapa-logo"><b>CV</b> Chat</div>

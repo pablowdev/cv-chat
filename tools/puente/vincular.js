@@ -350,6 +350,15 @@ async function tweetPreview(req, res, target, pedida) {
 // La pagina de inicio de sesion ('inicio', /) o la del chat ('app', /app) con lo de CV Chat: login.js o aviso.js antes
 // de </body>, el logo, la pantalla de carga, las tarjetas para compartir... La arma Haven y la manda asi (haven/server.js,
 // por src/cvchat.js, enviarPagina). null hasta que termina setup: va la de Haven tal cual
+// La pantalla de carga con el logo esta escrita al final del <head> de app.html (desde el 17/12/2026; antes se agregaba
+// aca): lo que se agrega antes de ella va en el mismo orden de siempre, y la ventanita de mensajes pone la suya en su lugar
+const CARGA = '<link rel="preload" href="/puente/logo-carga.png?w=640" as="image">';
+const antesDeLaCarga = (html, s) => (html.includes(CARGA) ? html.replace(CARGA, () => s + CARGA) : html.replace('</head>', () => s + '</head>'));
+function enLugarDeLaCarga(html, s) {
+  const i = html.indexOf(CARGA);
+  const j = i < 0 ? -1 : html.indexOf('</style>', i);
+  return j < 0 ? html.replace('</head>', () => s + '</head>') : html.slice(0, i) + s + html.slice(j + '</style>'.length);
+}
 function pagina(req, html, cual) {
   if (!preparado || typeof html !== 'string') return null;
   // (desde el 4/12/2026 lo fijo esta escrito en haven/public/index.html y app.html: login.js, origen.js, el logo y el
@@ -365,18 +374,18 @@ function pagina(req, html, cual) {
       app: appName(),
     };
     const attr = JSON.stringify(cfg).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    html = html.replace('</head>', `<meta name="cv-config" content="${attr}"></head>`);
+    html = antesDeLaCarga(html, `<meta name="cv-config" content="${attr}">`);
   }
   // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno
   // de los juegos: a jugar como invitado (afuera.js, antes que Haven; origen.js primero, para que cuente de
   // donde llego)
-  if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script></head>');
+  if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = antesDeLaCarga(html, '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script>');
   // La ventanita de mensajes de la web y del foro (/app?ventana=1): no se ve el chat entero mientras
   // carga, solo cuando ya esta la lista de mensajes (aviso.js pone puente-ventana-lista); si no, a los 4 s
-  if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = html.replace('</head>', '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
+  if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = enLugarDeLaCarga(html, '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
     // mientras tanto, una ruedita en el medio
     '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
-    'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear 6,puente-ventana-fin 0s 4s forwards}</style></head>');
+    'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear 6,puente-ventana-fin 0s 4s forwards}</style>');
   // Pantalla de inicio de sesion ("/"; el nombre, el logo, el saludo y login.css estan en index.html): si hay email
   // (email.js), la marca para que login.js ponga el campo del email al crear la cuenta (el servidor lo pide:
   // antesDeRegistrar) y "¿Olvidaste tu contraseña?"; y llegando a jugar como invitado (?jugar=, afuera.js),
@@ -387,25 +396,7 @@ function pagina(req, html, cual) {
     if (email.on() && !html.includes('name="puente-email"')) html = html.replace('</head>', '<meta name="puente-email" content="1"></head>');
     if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
   }
-  // Pantalla de carga con el logo, como Discord: tapa la pagina vacia de Haven
-  // mientras se conecta y se acomoda todo, con el logo grande girando como las
-  // agujas del reloj; aviso.js la saca con un fundido cuando ya cargaron los canales y los
-  // mensajes. Si algo falla, se va sola a los 8 s. El logo da 4 vueltas (9,6 s) y deja de girar apenas carga el chat:
-  // escondido seguia girando para siempre y el navegador redibujaba la pagina en cada cuadro (el dueño, 6/12/2026)
-  if (html.includes('id="no-channel-msg"') && !html.includes('puente-carga') && !/[?&]ventana=1(&|$)/.test(req.url)) {
-    const size = 'min(62vmin,520px)';
-    html = html.replace('</head>', '<link rel="preload" href="/puente/logo-carga.png?w=640" as="image">' +
-      '<style id="puente-carga">' +
-      'html::before,html::after{content:"";position:fixed;opacity:1;visibility:visible;' +
-      'transition:opacity .3s ease,visibility 0s linear .3s}' +
-      'html::before{inset:0;z-index:2147483645;background:#121214;animation:puente-carga-fin .3s ease 8s forwards}' +
-      'html::after{left:50%;top:50%;width:' + size + ';height:' + size + ';margin:calc(' + size + ' / -2) 0 0 calc(' + size + ' / -2);' +
-      'z-index:2147483646;background:url(/puente/logo-carga.png?w=640) center/contain no-repeat;' +
-      'animation:puente-carga-gira 2.4s linear 4,puente-carga-fin .3s ease 8s forwards}' +
-      'html.puente-listo::before,html.puente-listo::after{opacity:0;visibility:hidden;pointer-events:none;animation:none}' +
-      '@keyframes puente-carga-gira{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}' +
-      '@keyframes puente-carga-fin{to{opacity:0;visibility:hidden}}</style></head>');
-  }
+  // (La pantalla de carga con el logo, como Discord, esta escrita en app.html desde el 17/12/2026: CARGA, arriba)
   // Cartel para agregar un email de recuperacion (email.js)
   if (email.on() && html.includes('id="no-channel-msg"') && !html.includes('/puente/email.js')) {
     html = html.replace('</body>', '<script src="/puente/email.js" defer></script></body>');
