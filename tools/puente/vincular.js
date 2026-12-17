@@ -1599,6 +1599,11 @@ async function handle(req, res) {
     const r = await require('./anuncio.js').handle(req, res, p, u, { json, readJson });
     if (r !== false) return;
   }
+  // Quien esta conectado ahora, para el control de partidas en juego: solo desde adentro del servidor (conectados.js)
+  if (p === '/puente/interno/conectados') {
+    const r = await require('./conectados.js').handle(req, res, p, u, { json });
+    if (r !== false) return;
+  }
   // Agregar un emoji o una pegatina al club con CV Coins (agregar.js; antes, las propuestas y las pegatinas propias)
   if (p === '/puente/api/agregar') {
     const r = await require('./agregar.js').handle(req, res, p, u, { sessionUser, json, readJson });

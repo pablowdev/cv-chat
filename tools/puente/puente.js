@@ -171,6 +171,8 @@ function start(deps) {
   try { require('./agregar.js').setup({ db, io, log, warn }); } catch (err) { warn('agregar:', err.message); }
   // Anuncios como "CV Chat" (el bot del club), solo desde adentro del servidor (anuncio.js)
   try { require('./anuncio.js').setup({ db, io, log, warn }); } catch (err) { warn('anuncio:', err.message); }
+  // Quien esta conectado, para el control de partidas en juego de antes de reiniciar, solo desde adentro (conectados.js)
+  try { require('./conectados.js').setup({ io }); } catch (err) { warn('conectados:', err.message); }
   // "Avisame cuando alguien busque partida" de cada juego (la campanita de Juegos)
   // (lo nuevo, cada uno por su lado: si uno falla, el resto del puente sigue)
   try { require('./busco-partida.js').setup({ db, io, log, warn }); } catch (err) { warn('busco:', err.message); }
