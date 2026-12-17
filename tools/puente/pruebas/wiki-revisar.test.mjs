@@ -1,5 +1,5 @@
-// Rechazar una propuesta de la wiki (wiki.js avisarRechazo; el dueño, 17/12/2026): el motivo le llega a quien la
-// propuso, a la campanita y al celular, y lleva a "Tu cuenta" de la web. Correr: node --test tools/puente/pruebas/
+// Como quedo una propuesta de la wiki (wiki.js avisarRechazo y avisarAprobacion; el dueño, 17/12/2026): a quien la
+// propuso, a la campanita y al celular; el rechazo con el motivo y a "Tu cuenta" de la web, la aprobacion a la entrada. Correr: node --test tools/puente/pruebas/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -28,5 +28,24 @@ test('rechazar le avisa a quien la propuso, con el motivo; sin motivo, solo que 
     assert.equal(wiki._test.avisarRechazo({ id: 9, autor_id: null, titulo: 'De la wiki de antes' }, 'x'), false);
     assert.equal(reg.length, 2);
     assert.equal(push.length, 2);
+  } finally { campana.registrar = antesReg; avisos.avisarUsuario = antesPush; }
+});
+
+test('aprobar le avisa a quien la propuso y lleva a la entrada', () => {
+  const reg = [], push = [];
+  const antesReg = campana.registrar, antesPush = avisos.avisarUsuario;
+  campana.registrar = (uid, d) => { reg.push([uid, d]); };
+  avisos.avisarUsuario = (uid, d) => { push.push([uid, d]); };
+  try {
+    assert.equal(wiki._test.avisarAprobacion({ id: 12, autor_id: 5, titulo: 'GIF de pappos' }, 'gif-de-pappos'), true);
+    assert.equal(reg[0][0], 5);
+    assert.equal(reg[0][1].origen, 'wiki');
+    assert.equal(reg[0][1].titulo, 'Tu propuesta para la wiki se aprobó');
+    assert.equal(reg[0][1].texto, '«GIF de pappos» ya está en la wiki.');
+    assert.match(reg[0][1].url, /^https:\/\/[^/]*\/wiki\/gif-de-pappos$/);
+    assert.equal(reg[0][1].clave, 'wiki-rev-12');
+    assert.deepEqual(push[0], [5, { title: 'Tu propuesta para la wiki se aprobó', body: '«GIF de pappos» ya está en la wiki.', url: reg[0][1].url, tag: 'wiki-rev-12' }]);
+    assert.equal(wiki._test.avisarAprobacion({ id: 13, autor_id: null, titulo: 'De la wiki de antes' }, 'x'), false, 'sin autor, nada');
+    assert.equal(reg.length, 1);
   } finally { campana.registrar = antesReg; avisos.avisarUsuario = antesPush; }
 });

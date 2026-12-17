@@ -387,7 +387,7 @@
         var est = h('p', { class: 'chico' });
         var ap = h('button', { class: 'btn btn--rosa', type: 'button' }, 'Aprobar'), re = h('button', { class: 'btn', type: 'button' }, 'Rechazar…');
         var botones = h('div', { class: 'wk-prop__botones' }, ap, re);
-        ap.onclick = function () { ap.disabled = re.disabled = true; api('revisar', { id: p.id, accion: 'aprobar' }).then(function (r) { est.textContent = 'Aprobada. '; est.appendChild(h('a', { href: urlEntrada(r.slug) }, 'Ver la entrada')); card.classList.add('is-hecha'); }).catch(function (e) { est.textContent = e.message; ap.disabled = re.disabled = false; }); };
+        ap.onclick = function () { ap.disabled = re.disabled = true; api('revisar', { id: p.id, accion: 'aprobar' }).then(function (r) { est.textContent = 'Aprobada. ' + (r && r.avisado ? 'Le avisamos a ' + (p.autor || 'quien la propuso') + '. ' : ''); est.appendChild(h('a', { href: urlEntrada(r.slug) }, 'Ver la entrada')); card.classList.add('is-hecha'); }).catch(function (e) { est.textContent = e.message; ap.disabled = re.disabled = false; }); };
         // Rechazar (el dueño, 17/12/2026): el motivo se escribe aca mismo, sin ventanitas (prompt() no existe en la app de
         // Windows: el boton no hacia nada), y le llega a quien la propuso (wiki.js del servidor: la campanita y el celular)
         re.onclick = function () {
