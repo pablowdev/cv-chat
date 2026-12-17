@@ -377,13 +377,13 @@ function pagina(req, html, cual) {
     // mientras tanto, una ruedita en el medio
     '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
     'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear 6,puente-ventana-fin 0s 4s forwards}</style></head>');
-  // Pantalla de inicio de sesion ("/"): el nombre del servidor en vez de "HAVEN" (el logo, el saludo y login.css estan en
-  // index.html), si hay email (email.js) y, llegando a jugar como invitado (?jugar=, afuera.js), html.puente-pre: la
-  // tarjeta no se ve hasta que login.js pone la entrada de invitado (index.html, como mucho 2,5 s)
-  if (html.includes('data-haven-page="auth"') && html.includes('<h1>HAVEN</h1>')) {
-    const row = db.prepare("SELECT value FROM server_settings WHERE key = 'server_name'").get();
-    const name = String((row && row.value) || 'Haven').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    html = html.replace('<h1>HAVEN</h1>', `<h1>${name}</h1>`);
+  // Pantalla de inicio de sesion ("/"; el nombre, el logo, el saludo y login.css estan en index.html): si hay email
+  // (email.js), la marca para que login.js ponga el campo del email al crear la cuenta (el servidor lo pide:
+  // antesDeRegistrar) y "¿Olvidaste tu contraseña?"; y llegando a jugar como invitado (?jugar=, afuera.js),
+  // html.puente-pre: la tarjeta no se ve hasta que login.js pone la entrada de invitado (index.html, como mucho 2,5 s).
+  // (Hasta el 17/12/2026 esto pasaba solo si el titulo seguia diciendo HAVEN, que aca se cambiaba por el nombre del
+  // servidor: desde que index.html dice "CV Chat", el 15/12, no aparecia el campo del email y nadie podia crearse la cuenta)
+  if (html.includes('data-haven-page="auth"')) {
     if (email.on() && !html.includes('name="puente-email"')) html = html.replace('</head>', '<meta name="puente-email" content="1"></head>');
     if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
   }
