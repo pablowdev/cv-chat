@@ -1,7 +1,5 @@
 'use strict';
 
-const path = require('path');
-const fs   = require('fs');
 const { utcStamp, isString, sanitizeText, isValidUploadPath, normalizeDisplayName, cleanHexColor, cleanProfileTheme } = require('./helpers');
 const { generateConnectToken } = require('../auth');
 const { setEnvValue, clearEnvValue, isWritableKey } = require('../envStore');
@@ -43,7 +41,7 @@ function cleanChannelOrder(raw) {
 module.exports = function register(socket, ctx) {
   const { io, db, state, getChannelRoleChain, userHasPermission, getUserEffectiveLevel,
           emitOnlineUsers, emitDmPresence, broadcastVoiceUsers, generateToken,
-          touchVoiceActivity, enforceAutomod, DATA_DIR, logAudit } = ctx;
+          touchVoiceActivity, enforceAutomod, logAudit } = ctx;
   const { channelUsers, voiceUsers } = state;
   const keyReads = createEncryptionKeyReads(db);
   const asyncDb = db.async || db;
@@ -668,11 +666,10 @@ module.exports = function register(socket, ctx) {
       // OFF (absent row = not sharing); the two sub-toggles default ON but
       // only matter once the master is enabled.
       'share_activity', 'share_game_activity', 'share_music_activity',
-      // "Don't show again" for the desktop / mobile promo modals and the
-      // recovery-codes notice. Persisted per-account (not localStorage) so
+      // "Don't show again" for the mobile promo modal. Persisted per-account (not localStorage) so
       // hardened browsers that wipe local storage every session still honour a
       // prior dismissal instead of re-showing the modal on every login.
-      'promo_seen_android', 'recovery_notice_seen',
+      'promo_seen_android',
       // The top-bar Android banner, closed once (#5594).
       'android_banner_seen',
       // Persisted localization. timezone is an IANA zone id (e.g.
@@ -750,30 +747,6 @@ module.exports = function register(socket, ctx) {
       socket.emit('preference-deleted', { key });
     } catch (err) {
       console.error('Delete preference error:', err);
-    }
-  });
-
-  // ── Recovery-codes notice gating ────────────────────────
-  // The client asks whether to surface the one-time "generate recovery codes"
-  // notice; the decision is made entirely server-side. Skip it when the account
-  // already has at least one usable recovery code (nothing to nudge), or when
-  // the user ticked "never show again" (persisted in user_preferences, exactly
-  // like the promo-modal dismissals).
-  socket.on('get-recovery-notice-state', () => {
-    try {
-      const codes = db.prepare(
-        'SELECT COUNT(*) AS c FROM account_recovery_codes WHERE user_id = ? AND used = 0'
-      ).get(socket.user.id);
-      const pref = db.prepare(
-        "SELECT value FROM user_preferences WHERE user_id = ? AND key = 'recovery_notice_seen'"
-      ).get(socket.user.id);
-      const hasCodes = (codes?.c || 0) > 0;
-      const dismissed = pref?.value === 'true';
-      socket.emit('recovery-notice-state', { show: !hasCodes && !dismissed });
-    } catch (err) {
-      console.error('recovery-notice-state error:', err);
-      // Fail closed: never nag if we couldn't determine the state.
-      socket.emit('recovery-notice-state', { show: false });
     }
   });
 
@@ -976,53 +949,6 @@ module.exports = function register(socket, ctx) {
       activity.disableListening(socket.user.id);
     }
     socket.emit('listening-state', { token });
-  });
-
-  // ── Android Beta Signup ─────────────────────────────────
-  socket.on('android-beta-signup', (data, callback) => {
-    if (typeof callback !== 'function') return;
-    if (!data || !data.email || typeof data.email !== 'string') {
-      return callback({ ok: false, error: 'Invalid email.' });
-    }
-    const email = data.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
-      return callback({ ok: false, error: 'Invalid email address.' });
-    }
-
-    try {
-      const filePath = path.join(DATA_DIR, 'beta-signups.json');
-      let signups = [];
-      try { signups = JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch (err) {
-        // No file yet means this is the first signup. Anything else (an
-        // unreadable or corrupt file) must not be treated as empty, or the
-        // write below would wipe every earlier signup.
-        if (err.code !== 'ENOENT') throw err;
-      }
-
-      if (signups.some(s => s.email === email)) {
-        return callback({ ok: true });
-      }
-      // One entry per account, and a ceiling on the file: it is read and
-      // rewritten whole on each signup.
-      if (signups.some(s => s.username === socket.user.username)) {
-        return callback({ ok: false, error: 'You are already signed up.' });
-      }
-      if (signups.length >= 5000) {
-        return callback({ ok: false, error: 'The beta list is full.' });
-      }
-
-      signups.push({
-        email,
-        username: socket.user.username,
-        date: new Date().toISOString()
-      });
-      fs.writeFileSync(filePath, JSON.stringify(signups, null, 2));
-      console.log(`📱 Android beta signup: ${email} (${socket.user.username})`);
-      callback({ ok: true });
-    } catch (err) {
-      console.error('Beta signup error:', err);
-      callback({ ok: false, error: 'Server error. Try again later.' });
-    }
   });
 
   // ── Nicknames (#5394) ───────────────────────────────────

@@ -523,11 +523,6 @@ _listenSession() {
       this.socket.emit('set-status', this._pendingStatus);
       this._pendingStatus = null;
     }
-    // Ask the server whether to surface the recovery-codes notice. It decides:
-    // skipped when the account already has recovery codes, or the user ticked
-    // "never show again" (both checked server-side). Reply is handled by the
-    // 'recovery-notice-state' listener registered in _setupSocketListeners.
-    this.socket.emit('get-recovery-notice-state');
   });
   document.addEventListener('visibilitychange', () => {
     this.socket?.emit('visibility-change', { visible: !document.hidden });

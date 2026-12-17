@@ -3048,13 +3048,6 @@
       "failed": "Falló la limpieza.",
       "done": "Se eliminaron {n} cuenta(s)."
     },
-    "recovery_notice": {
-      "title": "Códigos de recuperación de cuenta",
-      "body": "Ahora podés generar códigos de recuperación de un solo uso en <strong>Configuración → 🔑 Recuperación</strong>. Si alguna vez olvidás tu contraseña, estos códigos te permiten restablecerla sin necesidad de un admin.",
-      "warning": "<strong>Aviso:</strong> Usar un código de recuperación restablece tu contraseña <em>y</em> borrá tus claves de cifrado E2E en otros dispositivos. Los DMs cifrados serán ilegibles en cualquier dispositivo que no hayas usado recientemente.",
-      "dsa": "No mostrar esto de nuevo",
-      "go_btn": "Ir a configuración de recuperación"
-    },
     "code_settings": {
       "title": "Configuración del código del canal",
       "visibility_label": "Visibilidad del código",

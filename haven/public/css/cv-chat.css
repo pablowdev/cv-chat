@@ -3341,9 +3341,6 @@ html body .puente-vista-foro:hover .puente-vista-tema { text-decoration: underli
 html body .puente-vista-pie { font-size: 0.75rem; font-weight: 600; color: var(--cv-texto-ee2d6f); margin-top: 0.375rem; }
 html body .puente-vista-imagen { display: block; max-width: 10rem; max-height: 6rem; margin-top: 0.25rem; border-radius: 0.25rem; object-fit: cover; }
 
-/* Sin el cartel de Haven de "Codigos de recuperacion de cuenta" (aviso.js; esto por si acaso) */
-html body .recovery-notice-overlay { display: none !important; }
-
 /* Vistas previas con el embed de Discord, armadas como en Discord (aviso.js, puente-embeds) */
 .puente-embeds { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.25rem; }
 .puente-embed {

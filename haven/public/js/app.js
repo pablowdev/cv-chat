@@ -4,9 +4,9 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv61bf83';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cvb70cd9';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv2770a4';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
@@ -57,7 +57,7 @@ import StreamTileMethods from './modules/app-stream-tiles.js?v=4.27.56';
 import MusicMethods from './modules/app-music.js?v=4.27.17';
 import MusicFileMethods from './modules/app-music-file.js?v=4.27.49';
 import MusicKeyMethods from './modules/app-music-keys.js?v=4.24.19';
-import UtilityMethods  from './modules/app-utilities.js?v=4.29.91.1.219051240.98903578.6602777';
+import UtilityMethods  from './modules/app-utilities.js?v=4.29.91.1.219051240.98903578.6602777.144390979';
 import MessageContentMethods from './modules/app-message-content.js?v=4.29.87.36677918.249518948';
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714';
@@ -70,7 +70,7 @@ import StatusMethods from './modules/app-status.js?v=4.29.2';
 import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084.246062826';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451.75059907';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
-import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501';
+import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501.65941075';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
 import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334';

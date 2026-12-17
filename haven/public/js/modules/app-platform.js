@@ -135,16 +135,12 @@ _initWelcomePopups() {
       try { seen = JSON.parse(localStorage.getItem('haven_welcome_seen_v1') || '{}') || {}; } catch { seen = {}; }
       const legacy = {
         promo_seen_android: seen.android_app_promo || localStorage.getItem('haven_ab_promo_nodisplay'),
-        recovery_notice_seen: localStorage.getItem('haven_recovery_notice_v1'),
       };
       for (const [prefKey, wasDismissed] of Object.entries(legacy)) {
         if (!wasDismissed || this._userPrefs[prefKey] === 'true') continue;
         this._userPrefs[prefKey] = 'true';
         this.socket.emit('set-preference', { key: prefKey, value: 'true' });
       }
-      // The server already answered get-recovery-notice-state for this
-      // connection before the pref landed, so cover this session by hand.
-      if (legacy.recovery_notice_seen) this._recoveryNoticeShown = true;
       localStorage.setItem('haven_promo_prefs_migrated', '1');
     }
   } catch { /* storage unavailable: nothing to carry over */ }

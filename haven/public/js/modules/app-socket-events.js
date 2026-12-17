@@ -1015,13 +1015,6 @@ _listenAdminAndPrefs() {
     this._updateTimezoneSummary?.();
   });
 
-  // Server's verdict on the recovery-codes notice (see the connect handler's
-  // get-recovery-notice-state emit). Only shows when the account has no
-  // recovery codes and the user hasn't ticked "never show again".
-  this.socket.on('recovery-notice-state', ({ show } = {}) => {
-    if (show) setTimeout(() => this._showRecoveryNotice(), 2500);
-  });
-
   // ── Rich presence: linked accounts ─────────────────
   this.socket.on('connections', (data) => {
     const prev = new Set((this._connections?.connections || []).map(c => c.provider));

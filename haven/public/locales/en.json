@@ -3048,13 +3048,6 @@
       "failed": "Cleanup failed.",
       "done": "Removed {n} account(s)."
     },
-    "recovery_notice": {
-      "title": "Account Recovery Codes",
-      "body": "You can now generate one-time recovery codes in <strong>Settings → 🔑 Recovery</strong>. If you ever forget your password, these codes let you reset it, no admin needed.",
-      "warning": "<strong>Heads up:</strong> Using a recovery code resets your password <em>and</em> wipes your E2E encryption keys on other devices. Encrypted DMs will be unreadable on any device you haven't used recently.",
-      "dsa": "Don't show this again",
-      "go_btn": "Go to Recovery Settings"
-    },
     "code_settings": {
       "title": "Channel Code Settings",
       "visibility_label": "Code Visibility",
