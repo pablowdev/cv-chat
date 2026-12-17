@@ -1023,7 +1023,9 @@ app.get('/app', (req, res) => {
   // assets are never served stale after an update (especially in Electron).
   const ver = CLIENT_VERSION; // CV Chat: con la huella de los archivos (arriba)
   let html = fs.readFileSync(path.join(__dirname, 'public', 'app.html'), 'utf8');
-  html = html.replace(/(\?v=)[^"']*/g, `$1${ver}`);
+  // (CV Chat: solo los archivos del chat, .js y .css; el icono de la pestaña lleva su propia version, ?v=2, como en el
+  // manifest: tools/puente/instalable.js)
+  html = html.replace(/(\.(?:js|css)\?v=)[^"']*/g, `$1${ver}`);
   // CV Chat: con lo de CV Chat (src/cvchat.js)
   res.type('html');
   require('./src/cvchat').enviarPagina(req, res, 'app', html);
