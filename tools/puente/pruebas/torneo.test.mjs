@@ -145,38 +145,105 @@ test('los anuncios salen una vez cada uno, y con el interruptor en 0, ninguno', 
   await torneo.ciclo(ar('2026-12-14T12:31:00'));
   await torneo.ciclo(ar('2026-12-14T12:32:00'));
   assert.equal(avisos().length, 1, 'el del lunes, una vez');
-  assert.match(avisos()[0], /Torneo del sábado: Truco/);
+  assert.match(avisos()[0], /Torneo del fin de semana: Truco\.\*\* El sábado 19\/12 y el domingo 20\/12, a la hora que quieras, hasta el domingo a las 23\./);
   await torneo.ciclo(ar('2026-12-15T21:05:00'));   // martes: noche de Truco
   assert.match(avisos()[1], /noche de Truco/);
   await torneo.ciclo(ar('2026-12-15T21:56:00'));
   assert.ok(JSON.parse(db.prepare("SELECT avisos FROM puente_torneo_noches WHERE dia = '2026-12-15'").get().avisos).aviso > 0, 'el aviso a los que pidieron "Avisame"');
   await torneo.ciclo(ar('2026-12-17T21:05:00'));   // jueves: noche de Pool
   assert.match(avisos()[2], /noche de Pool/);
-  await torneo.ciclo(ar('2026-12-19T20:10:00'));   // sabado a las 20: el recordatorio
-  assert.match(avisos()[3], /Hoy a las 21 empieza el torneo de Truco/);
-  await torneo.ciclo(ar('2026-12-19T23:12:00'));   // sin anotados: no se jugo
-  assert.match(avisos()[4], /no se jugó/);
-  await torneo.ciclo(ar('2026-12-19T23:20:00'));
+  await torneo.ciclo(ar('2026-12-19T09:59:00'));
+  assert.equal(avisos().length, 3, 'el sabado antes de las 10, nada');
+  await torneo.ciclo(ar('2026-12-19T10:01:00'));   // sabado a las 10: que empezo
+  assert.match(avisos()[3], /Empezó el torneo de Truco: se juega hoy y mañana, a la hora que quieras, hasta el domingo a las 23\. Van 0 anotados/);
+  await torneo.ciclo(ar('2026-12-20T20:05:00'));
+  assert.equal(avisos().length, 4, 'sin anotados, el domingo a las 20 no hay "ultimas horas"');
+  await torneo.ciclo(ar('2026-12-20T23:05:00'));
+  assert.equal(avisos().length, 4, 'antes del cierre (23:10 del domingo) nada');
+  await torneo.ciclo(ar('2026-12-20T23:12:00'));   // sin anotados: no se jugo
+  assert.match(avisos()[4], /Truco de este fin de semana no se jugó.*El fin de semana que viene: Pool\./);
+  await torneo.ciclo(ar('2026-12-20T23:20:00'));
   assert.equal(avisos().length, 5, 'nada repetido');
 });
 
-test('a las 21 del sabado, un aviso al celular de cada anotado, una sola vez; sin torneo, ninguno', async () => {
-  db.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('puente_torneo_anuncios', '1')").run();
+test('el de dos dias (desde el 19/12): del sabado a las 0 al domingo a las 23, y el lunes a la mañana los resultados', () => {
+  assert.deepEqual(torneo.horario('2026-12-12'), { empieza: ar('2026-12-12T21:00:00'), termina: ar('2026-12-12T23:00:00'), cierre: ar('2026-12-12T23:10:00'), anotarHasta: ar('2026-12-12T21:00:00'), dosDias: false }, 'los de antes, como se jugaron');
+  assert.deepEqual(torneo.horario('2026-12-26'), { empieza: ar('2026-12-26T00:00:00'), termina: ar('2026-12-27T23:00:00'), cierre: ar('2026-12-27T23:10:00'), anotarHasta: ar('2026-12-27T23:00:00'), dosDias: true });
+  assert.equal(torneo.sabadoDe(ar('2026-12-20T15:00:00')), '2026-12-19', 'el domingo, el que se esta jugando');
+  assert.equal(torneo.sabadoDe(ar('2026-12-21T11:59:00')), '2026-12-19', 'el lunes a la mañana, el que termino (con los resultados)');
+  assert.equal(torneo.sabadoDe(ar('2026-12-21T12:00:00')), '2026-12-26', 'desde el lunes a las 12, el que viene');
+  assert.equal(torneo.sabadoDe(ar('2026-12-14T10:00:00')), '2026-12-19', 'el lunes despues de uno de los de antes, como antes');
+  assert.equal(torneo.estado(1, ar('2026-12-21T10:00:00')).fase, 'cancelado');
+  assert.equal(torneo.estado(1, ar('2026-12-21T10:00:00')).puedeAnotarse, false);
+});
+
+test('el de dos dias: anotarse con el torneo empezado, borrarse sin partidas y las partidas que cuentan', () => {
+  const T = 'puente_pool_partidas', sa = '2026-12-26T', dom = '2026-12-27T';
+  db.exec('CREATE TABLE IF NOT EXISTS puente_pool_mesas (id TEXT PRIMARY KEY, estado TEXT NOT NULL, actualizado INTEGER NOT NULL)');
+  assert.deepEqual(torneo.anotar(3, ar('2026-12-21T12:30:00')), { ok: true }, 'desde el lunes a las 12, al que viene');
+  const antes = torneo.estado(3, ar('2026-12-25T20:00:00'));
+  assert.equal(antes.fase, 'inscripcion'); assert.equal(antes.dosDias, true); assert.equal(antes.fecha, '26/12'); assert.equal(antes.domingo, '27/12'); assert.equal(antes.nombre, 'Pool');
+  assert.equal(antes.puedeBorrarse, true);
+  assert.deepEqual(torneo.anotar(1, ar(sa + '12:00:00')), { ok: true }, 'con el torneo empezado tambien se anota');
+  assert.equal(torneo.estado(1, ar(sa + '12:00:00')).fase, 'jugando');
+  const s1 = saldo(1);
+  assert.equal(torneo.estado(1, ar(sa + '13:00:00')).puedeBorrarse, true, 'sin partidas se puede borrar');
+  assert.deepEqual(torneo.borrar(1, ar(sa + '13:00:00')), { ok: true });
+  assert.equal(saldo(1), s1 + 20, 'y se le devuelven');
+  partida(T, 3, 4, 3, sa + '14:00:00', sa + '14:10:00');   // no: dani todavia no estaba anotado
+  assert.equal(torneo.estado(4, ar(sa + '15:00:00')).puedeAnotarse, true);
+  assert.deepEqual(torneo.anotar(4, ar(sa + '15:00:00')), { ok: true });
+  partida(T, 3, 4, 4, sa + '16:00:00', sa + '16:10:00');   // cuenta (la primera de la pareja)
+  assert.equal(torneo.estado(4, ar(sa + '17:00:00')).puedeBorrarse, false);
+  assert.match(torneo.borrar(4, ar(sa + '17:00:00')).error, /Ya jugaste/, 'con una partida que cuenta, no se borra');
+  partida(T, 3, 5, 3, sa + '17:00:00', sa + '17:10:00');   // no: eze todavia no estaba anotado
+  assert.deepEqual(torneo.anotar(5, ar(sa + '18:00:00')), { ok: true });
+  db.prepare('INSERT OR REPLACE INTO puente_pool_mesas (id, estado, actualizado) VALUES (?, ?, ?)').run('p1', JSON.stringify({ estado: 'jugando', jugadores: [5, 3] }), Date.now());
+  assert.match(torneo.borrar(5, ar(sa + '18:35:00')).error, /Estás jugando/, 'jugando una partida, no se borra');
+  db.exec('DELETE FROM puente_pool_mesas');
+  partida(T, 3, 5, 5, sa + '18:30:00', sa + '18:40:00');   // cuenta
+  partida(T, 3, 4, 3, dom + '22:58:00', dom + '23:05:00');   // cuenta (empezo antes de las 23 del domingo y termino antes del cierre)
+  partida(T, 4, 5, 5, dom + '23:01:00', dom + '23:08:00');   // no: empezo despues de las 23 del domingo
+  assert.match(torneo.anotar(6, ar(dom + '23:00:00')).error, /ya terminó/, 'a las 23 del domingo ya no se anota');
+  assert.deepEqual(torneo.tabla('2026-12-26').map((x) => [x.u, x.ganadas, x.perdidas]), [[5, 1, 0], [4, 1, 1], [3, 1, 2]]);
+  assert.deepEqual(monedas.revisar(), []);
+});
+
+test('los avisos del de dos dias: el sabado a las 10 que empezo; el domingo a las 20, las ultimas horas a quien le falta jugar', async () => {
   const avisosMod = require('../avisos.js');
   const antes = avisosMod.avisarUsuario;
   const enviados = [];
   avisosMod.avisarUsuario = (id, d) => { enviados.push([id, d]); };
   try {
-    await torneo.ciclo(ar('2026-12-19T21:05:00'));   // Truco, sin anotados: no se juega
-    assert.deepEqual(enviados, []);
-    assert.deepEqual(torneo.anotar(3, ar('2026-12-21T10:00:00')), { ok: true });
-    assert.deepEqual(torneo.anotar(4, ar('2026-12-21T10:01:00')), { ok: true });
-    await torneo.ciclo(ar('2026-12-26T20:59:00'));
-    assert.deepEqual(enviados, [], 'antes de las 21, nada');
-    await torneo.ciclo(ar('2026-12-26T21:05:00'));
-    assert.deepEqual(enviados.map(([id]) => id), [3, 4]);
-    assert.deepEqual(enviados[0][1], { title: '🎱 ¡Empezó el torneo de Pool!', body: 'Tenés hasta las 23 para jugar tus partidas. Tocá para entrar.', url: '/app?juegos=pool', tag: 'puente-torneo-2026-12-26' });
-    await torneo.ciclo(ar('2026-12-26T21:20:00'));
-    assert.equal(enviados.length, 2, 'una sola vez');
+    // el de Pool del 26/12: caro (3), dani (4) y eze (5)
+    await torneo.ciclo(ar('2026-12-26T09:59:00'));
+    assert.deepEqual(enviados, [], 'antes de las 10, nada');
+    await torneo.ciclo(ar('2026-12-26T10:01:00'));
+    assert.match(avisos().at(-1), /Empezó el torneo de Pool: .* Van 3 anotados y el pozo es de 🪙 51\./);
+    await torneo.ciclo(ar('2026-12-26T10:02:00'));
+    assert.deepEqual(enviados.map(([id]) => id), [3, 4, 5]);
+    assert.deepEqual(enviados[0][1], { title: '🎱 ¡Empezó el torneo de Pool!', body: 'Tenés hasta el domingo a las 23 para jugar tus partidas. Tocá para entrar.', url: '/app?juegos=pool', tag: 'puente-torneo-2026-12-26' });
+    await torneo.ciclo(ar('2026-12-26T10:30:00'));
+    assert.equal(enviados.length, 3, 'una sola vez');
+    await torneo.ciclo(ar('2026-12-27T20:01:00'));
+    assert.match(avisos().at(-1), /Últimas horas del torneo de Pool: se juega hasta las 23\. Van 3 anotados/);
+    await torneo.ciclo(ar('2026-12-27T20:02:00'));
+    assert.deepEqual(enviados.slice(3).map(([id]) => id), [3, 4, 5], 'a los tres les queda alguna pareja por jugar');
+    assert.deepEqual(enviados[3][1], { title: '🎱 Últimas horas del torneo de Pool', body: 'Se juega hasta las 23. Tocá para jugar las partidas que te faltan.', url: '/app?juegos=pool', tag: 'puente-torneo-2026-12-26' });
+    await torneo.ciclo(ar('2026-12-27T20:30:00'));
+    assert.equal(enviados.length, 6, 'una sola vez');
+    await torneo.ciclo(ar('2026-12-27T23:12:00'));
+    assert.match(avisos().at(-1), /Terminó el torneo de Pool\.\*\* 🥇 eze \(1 ganada, 🪙 151\) · 🥈 dani \(1 ganada, 🪙 50\) · 🥉 caro \(1 ganada, 🪙 25\).*El fin de semana que viene: Truco\./);
+    // el de Truco del 2/1: ana y beto ya jugaron entre ellos las 2 que cuentan, asi que el de las ultimas horas no les llega
+    assert.deepEqual(torneo.anotar(1, ar('2026-12-28T12:30:00')), { ok: true });
+    assert.deepEqual(torneo.anotar(2, ar('2026-12-28T12:31:00')), { ok: true });
+    partida('puente_truco_partidas', 1, 2, 1, '2027-01-02T11:00:00', '2027-01-02T11:20:00');
+    partida('puente_truco_partidas', 1, 2, 2, '2027-01-02T12:00:00', '2027-01-02T12:20:00');
+    const n = enviados.length;
+    await torneo.ciclo(ar('2027-01-03T20:01:00'));
+    assert.match(avisos().at(-1), /Últimas horas del torneo de Truco/);
+    await torneo.ciclo(ar('2027-01-03T20:02:00'));
+    assert.equal(enviados.length, n, 'sin partidas por jugar, sin aviso');
+    assert.ok(JSON.parse(db.prepare("SELECT avisos FROM puente_torneos WHERE sabado = '2027-01-02'").get().avisos).ultimasAviso > 0);
   } finally { avisosMod.avisarUsuario = antes; }
 });

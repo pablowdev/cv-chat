@@ -1,7 +1,7 @@
 // CV Chat: partes del chat que vivian en tools/puente/web/aviso.js, encima de Haven, y pasaron al codigo del chat tal
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
-// Juegos (truco.js, funball.js y ajedrez.js): el Truco argentino, el Funball (el de DOS de 1995)
+// Juegos (truco.js y ajedrez.js): el Truco argentino
 // y el Ajedrez, 1 contra 1, contra otra persona o contra la compu. Se entra con el icono de las cartas, debajo del
 // Marketplace en la columna de la izquierda. La sala: crear partida (a 15 o 30,
 // con o sin flor; mesa abierta, desafiar a alguien o la compu), las que te
@@ -186,7 +186,7 @@ cvTemprano('juegos', function () {
     document.querySelectorAll('.puente-jg-btn').forEach(b => { b.title = t; });
   }
   window.puenteJuegos = { abierto: () => !!page && !oculto, enSegundoPlano: () => !!page && oculto, ocultar, mostrar, juego: juegoActual, atras: back,
-    salir: salirDelJuego, actual: () => (page && hayJuego() ? idActual() : null), abrir: (id) => { if (!id && mostrar()) return; stack = []; id ? go('mesa', id) : go('inicio'); }, abrirFunball: (id) => { stack = [['inicio']]; id ? go('fbMesa', id) : go('inicio', 'funball'); }, abrirJuego: (id) => { if (!/^[a-z0-9-]{2,24}$/.test(String(id || ''))) return; if (oculto && idActual() === id && mostrar()) return; if (hayJuego()) stack = []; go('inicio', id); }, /* (las mesas de juego de CV Hotel: Atrás vuelve al hotel) */ desafiar: (p, texto) => desafioDM(p, texto) };
+    salir: salirDelJuego, actual: () => (page && hayJuego() ? idActual() : null), abrir: (id) => { if (!id && mostrar()) return; stack = []; id ? go('mesa', id) : go('inicio'); }, abrirJuego: (id) => { if (!/^[a-z0-9-]{2,24}$/.test(String(id || ''))) return; if (oculto && idActual() === id && mostrar()) return; if (hayJuego()) stack = []; go('inicio', id); }, /* (las mesas de juego de CV Hotel: Atrás vuelve al hotel) */ desafiar: (p, texto) => desafioDM(p, texto) };
   function frame() {
     if (page) { mostrar(); return page; }
     if (window.puenteMercado && window.puenteMercado.abierto()) { try { while (window.puenteMercado.abierto()) window.puenteMercado.atras(); } catch { /* sigue */ } }
@@ -370,7 +370,7 @@ cvTemprano('juegos', function () {
     try { propias[view](arg); } catch (err) { console.warn('[puente] juegos:', err); }
   }
 
-  // ── El chat de la partida (chat-partida.js): Funball, Ajedrez y GlobalSiege ──
+  // ── El chat de la partida (chat-partida.js): Ajedrez y GlobalSiege ──
   // Para hablar con los rivales mientras se juega (el Truco tiene el suyo, al costado). La caja queda
   // fija debajo de la mesa, fuera de lo que se vuelve a dibujar en cada jugada (asi no se pierde lo
   // que se esta escribiendo), y solo cambia la lista. Es temporal: se borra cuando se cierra la mesa
@@ -535,7 +535,7 @@ cvTemprano('juegos', function () {
 
   // ── Los juegos de pantalla (cada uno en su repositorio; sus fichas, juegos-registro.js) ──
   // Su pantalla esta aparte (/puente/<web>/ y lo que diga su ficha) y se baja recien la primera vez que se abre. La
-  // ficha dice que vistas de la pila son suyas ('mesa', 'fbMesa', 'mrCrear'...) y que funcion del juego abre cada una,
+  // ficha dice que vistas de la pila son suyas ('mesa', 'plMesa', 'mrCrear'...) y que funcion del juego abre cada una,
   // su vista de mesa, lo que hay que bajar antes (el mapa de GlobalSiege) y su hoja de estilo.
   let fichasP = null;
   let fichasYa = []; // (las que ya llegaron: para lo que no puede esperar, como el clic en un enlace)
@@ -660,7 +660,7 @@ cvTemprano('juegos', function () {
     const b = el('div', 'jg-bib'); page.appendChild(b);
     const seguir = el('div'); b.appendChild(seguir);
     const mesasBox = el('div'); b.appendChild(mesasBox); // las mesas que esperan rival, de todos los juegos (pintarMesas)
-    // el torneo del sabado (torneo.js), arriba de las mesas
+    // el torneo del fin de semana (torneo.js), arriba de las mesas
     const torneoBox = el('div'); b.insertBefore(torneoBox, mesasBox);
     if (!esInvitado()) pintarTorneo(torneoBox);
     const titulo = el('div', 'jg-bib-titulo', `Tus juegos (${JUEGOS.filter(j => !j.tarjeta.aparte).length})`); b.appendChild(titulo);
@@ -747,7 +747,7 @@ cvTemprano('juegos', function () {
     }
   }
   // Las mesas que esperan rival en cualquier juego, como "Esperando rival" de El club hoy: primero los
-  // desafios para vos. Tocar una entra a jugar (truco, funball y ajedrez) o abre la sala de ese juego.
+  // desafios para vos. Tocar una entra a jugar (truco y ajedrez) o abre la sala de ese juego.
   function pintarMesas(box, JUEGOS_EN_RED, datos) {
     const lista = [];
     JUEGOS_EN_RED.forEach((j, i) => { const d = datos[i]; if (d && !d.error) for (const a of d.abiertas || []) lista.push({ j, a }); });
@@ -813,8 +813,9 @@ cvTemprano('juegos', function () {
     ifr.addEventListener('load', () => { if (oculto) { try { ifr.contentWindow.postMessage({ puente: 'segundo-plano', oculto: true }, location.origin); } catch { /* otro origen */ } } /* (si se recarga estando en segundo plano, que lo sepa) */ try { const w = ifr.contentWindow; for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) w.addEventListener(ev, marcar, { passive: true, capture: true }); if (c.foco) w.focus(); } catch { /* otro origen */ } });
     marco.appendChild(ifr); b.appendChild(marco); page.appendChild(b);
   }
-  // El torneo del sabado (torneo.js): en la biblioteca, arriba de las mesas. Anotarse y borrarse antes de que empiece,
-  // la tabla mientras se juega y el podio despues (hasta el lunes, cuando abre el de la semana que viene)
+  // El torneo del fin de semana (torneo.js; desde el 19/12/2026 dura el sabado y el domingo): en la biblioteca, arriba de
+  // las mesas. Anotarse (hasta el final) y borrarse (antes de jugar una partida que cuente), la tabla mientras se juega y
+  // el podio despues (hasta el lunes a las 12, cuando abre el de la semana que viene)
   function pintarTorneo(box) {
     let tok = ''; try { tok = localStorage.getItem('haven_token') || ''; } catch { /* sin almacenamiento */ }
     const pedir = (p, post) => fetch('/puente/api/torneo' + p, { method: post ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
@@ -873,7 +874,7 @@ cvTemprano('juegos', function () {
       b.addEventListener('click', () => {
         const url = 'https://' + location.hostname.replace(/^chat\./, '') + '/torneo-' + t.juego;
         if (navigator.share && mobile()) {
-          navigator.share({ title: `Torneo de ${t.nombre}`, text: `Torneo de ${t.nombre} en CV Juegos: el sábado ${t.fecha}, de 21 a 23. Anotate y jugá por el pozo.`, url }).catch(() => {});
+          navigator.share({ title: `Torneo de ${t.nombre}`, text: `Torneo de ${t.nombre} en CV Juegos: el sábado ${t.fecha} y el domingo ${t.domingo}, a la hora que quieras. Anotate y jugá por el pozo.`, url }).catch(() => {});
           return;
         }
         const listo = () => toast('Copiamos el enlace del torneo: pegalo en X, WhatsApp o donde quieras', 'success');
@@ -936,39 +937,53 @@ cvTemprano('juegos', function () {
       c.append(el('div', 'jg-torneo-ico', '🏆'), tx);
       const linea = (cls, s) => tx.appendChild(el('div', cls, s));
       const boton = (txt, cls, fn) => { const b = el('button', 'jg-torneo-btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; };
-      if (t.fase === 'inscripcion') {
-        linea('jg-torneo-t', `Torneo del sábado ${t.fecha}: ${t.nombre}`);
-        linea('jg-torneo-s', `De 21 a 23 · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`);
-        const af = anotadosFila(t); if (af) tx.appendChild(af);
-        linea('jg-torneo-s', `Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`);
+      // Anotarme (se puede hasta que termina) o Borrarme (antes de jugar una partida que cuente), y Compartir
+      const acciones = () => {
         const acc = el('div', 'jg-torneo-acc');
         if (t.yo) {
-          acc.append(el('span', 'jg-torneo-ok', '✓ Estás anotado'), boton('Borrarme', 'suave', (b) => {
+          acc.appendChild(el('span', 'jg-torneo-ok', '✓ Estás anotado'));
+          if (t.puedeBorrarse !== false) acc.appendChild(boton('Borrarme', 'suave', (b) => {
             b.disabled = true;
             pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('Te borraste del torneo: se te devolvieron las CV Coins', 'success'); pintar(d); });
           }));
-        } else acc.append(boton(`Anotarme (${mon(t.precio)})`, '', (b) => {
+        } else if (t.puedeAnotarse !== false) acc.append(boton(`Anotarme (${mon(t.precio)})`, '', (b) => {
           b.disabled = true;
-          pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('¡Listo! Estás anotado en el torneo del sábado', 'success'); pintar(d); });
+          pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('¡Listo! Estás anotado en el torneo', 'success'); pintar(d); });
         }));
         if (t.juego === 'truco' || t.juego === 'pool') acc.appendChild(compartir(t));
         tx.appendChild(acc);
+      };
+      const dias = t.domingo ? `${t.fecha} y ${t.domingo}` : t.fecha;
+      if (t.fase === 'inscripcion') {
+        linea('jg-torneo-t', `Torneo del fin de semana: ${t.nombre}`);
+        linea('jg-torneo-s', `Sábado ${t.fecha} y domingo ${t.domingo} · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`);
+        const af = anotadosFila(t); if (af) tx.appendChild(af);
+        linea('jg-torneo-s', `Se juega a la hora que quieras, hasta el domingo a las 23. Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`);
+        acciones();
       } else if (t.fase === 'jugando') {
-        linea('jg-torneo-t', `Torneo de ${t.nombre}: se está jugando hasta las 23`);
-        linea('jg-torneo-s', t.yo ? `Jugá contra los otros anotados: cada partida que les ganás suma 1 (con cada uno cuentan hasta ${t.porPareja}). Valen las que empiezan antes de las 23.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.`);
+        linea('jg-torneo-t', `Torneo de ${t.nombre}: se juega hasta el domingo a las 23`);
+        linea('jg-torneo-s', t.yo ? `Jugá contra los otros anotados cuando quieras: cada partida que les ganás suma 1 (con cada uno cuentan hasta ${t.porPareja}). Valen las que empiezan antes del domingo a las 23.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.${t.puedeAnotarse ? ' Todavía te podés anotar: cuentan las partidas que juegues desde que te anotás.' : ''}`);
         if (t.yo && Array.isArray(t.fixture)) tx.appendChild(fixtureDe(t, boton));
         else { const af = anotadosFila(t); if (af) tx.appendChild(af); }
         tx.appendChild(tablaVivo(t));
-        // (mientras se juega, se pone al dia sola: quien esta jugando, los desafios y la tabla)
+        // (anotarse sigue abierto mientras se juega; borrarse, solo antes de jugar una partida que cuente)
+        if ((!t.yo && t.puedeAnotarse) || (t.yo && t.puedeBorrarse)) acciones();
+        // (mientras se juega, se pone al dia sola: quien esta jugando, los desafios y la tabla. Con Juegos escondido o la
+        // pestaña en segundo plano no pregunta: el torneo dura todo el fin de semana)
         clearTimeout(box.__refresco);
-        box.__refresco = setTimeout(() => { if (box.isConnected) pedir('').then((d) => { if (box.isConnected && d && !d.error) pintar(d); }).catch(() => {}); }, 15000);
+        const refrescar = () => {
+          if (!box.isConnected) return;
+          if (document.hidden || !box.offsetParent) { box.__refresco = setTimeout(refrescar, 15000); return; }
+          pedir('').then((d) => { if (!box.isConnected) return; if (d && !d.error) pintar(d); else box.__refresco = setTimeout(refrescar, 15000); }).catch(() => { box.__refresco = setTimeout(refrescar, 15000); });
+        };
+        box.__refresco = setTimeout(refrescar, 15000);
       } else if (t.fase === 'pagado' && t.podio) {
-        linea('jg-torneo-t', `Torneo de ${t.nombre} del ${t.fecha}`);
+        linea('jg-torneo-t', `Torneo de ${t.nombre} del ${dias}`);
         linea('jg-torneo-s', t.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${x.nombre} (${mon(x.premio)})`).join(' · '));
-        linea('jg-torneo-s', `El sábado que viene: ${t.proximo}.`);
+        linea('jg-torneo-s', `El fin de semana que viene: ${t.proximo}.`);
       } else if (t.fase === 'cancelado') {
-        linea('jg-torneo-t', `El torneo del ${t.fecha} no se jugó`);
-        linea('jg-torneo-s', `Se devolvieron las inscripciones. El sábado que viene: ${t.proximo}.`);
+        linea('jg-torneo-t', `El torneo del ${dias} no se jugó`);
+        linea('jg-torneo-s', `Se devolvieron las inscripciones. El fin de semana que viene: ${t.proximo}.`);
       } else return;
       box.appendChild(c);
     };
@@ -1064,7 +1079,7 @@ cvTemprano('juegos', function () {
     page.appendChild(w);
   }
   // Al terminar una partida, quien jugo sin cuenta (invitado, login.js): la invitacion a hacerse la cuenta.
-  // La temporal se borra al salir, asi que se sale de esa y se va a crear la nueva (truco, funball, ajedrez)
+  // La temporal se borra al salir, asi que se sale de esa y se va a crear la nueva (truco, ajedrez)
   function ctaInvitado(w, acts) {
     if (!(window.app && window.app.user && window.app.user.isGuest)) return;
     w.appendChild(el('div', 'jg-hero-s', 'Jugaste como invitado. Con tu cuenta (gratis) quedan tus partidas y el ranking, y entrás al chat del club.'));
@@ -1099,9 +1114,6 @@ cvTemprano('juegos', function () {
     b.addEventListener('click', () => { navigator.share({ title: titulo || CV_APP, text: texto || '', url }).catch(() => { /* lo cerro */ }); });
     return b;
   }
-  // ── Funball (funball.js) ──
-  // Su pantalla esta aparte (/puente/funball/juego.js, con su propio repositorio): la carga abrirJuego, con su ficha
-
   // ── Ajedrez (ajedrez.js) ──
   // La sala como las otras; la mesa: el tablero (de tu lado tus piezas), arriba el rival y abajo
   // vos, con las piezas comidas y el reloj; al costado las jugadas, las tablas y el final.

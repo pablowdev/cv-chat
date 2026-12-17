@@ -504,8 +504,8 @@ cvTemprano('monedas', function () {
     g.appendChild(el('summary', 'pmo-bloque-t', '¿Cómo gano más?'));
     // (lo mismo que explica la Guía del club, en #monedas, mas corto; el dueño, 12/12/2026: al dia con todo lo nuevo)
     for (const t of ['💬 Charlando y entrando seguido: 10 por cada día activo (un mensaje, una partida o 10 minutos en CV Chat) y 30 más cada 7 días seguidos. Cada semana, más por los días que escribiste y las reacciones que recibiste, y premios para los 3 que más participaron.',
-      '🎮 Jugando partidas contra otras personas: Truco, Pool, Ajedrez, Funball, Curveball y GlobalSiege (contra la compu, un poco).',
-      '🏆 En el torneo de los sábados (de 21 a 23): 100 más el pozo para el primero, 50 para el segundo y 25 para el tercero.',
+      '🎮 Jugando partidas contra otras personas: Truco, Pool, Ajedrez, Curveball y GlobalSiege (contra la compu, un poco).',
+      '🏆 En el torneo del fin de semana (sábado y domingo, a la hora que quieras): 100 más el pozo para el primero, 50 para el segundo y 25 para el tercero.',
       '🎯 Con los premios de cada semana en Cstrike y Hanzi Quest, y 100 por salir primero en el ranking de Curveball (una vez por mes).',
       '🏨 Estando en CV Hotel, y 🌆 trabajando en Capa 2 (taxi, delivery, colectivo, carreras) o con la renta de tus negocios.',
       '📝 Escribiendo en el foro: temas y respuestas, y más cuando otros te responden o les gusta tu tema. Un artículo útil puede llevarse 300, 500 o 1000.',

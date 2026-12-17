@@ -1,24 +1,31 @@
 // El torneo semanal y las noches de juego (plan de diciembre, fila 20; aprobado por el dueño el 1/12/2026: por ranking).
 //
-// El torneo: los sabados de 21 a 23 (hora de Argentina), un juego por semana (Truco el 5/12, despues Pool, y asi).
-//  - Se anota cualquiera con cuenta: 20 monedas, que van al pozo. Hasta que empieza se puede borrar y se le devuelven.
-//  - Cuentan las partidas entre anotados (de a dos, sin la compu) que empiezan entre las 21 y las 23, terminan antes de
-//    las 23:10 y duran al menos 2 minutos; como mucho 2 por pareja (asi dos amigos no se regalan partidas).
+// El torneo: un juego por fin de semana (Truco el 5/12, despues Pool, y asi). Hasta el del 12/12 fue los sabados de 21 a
+// 23; desde el del 19/12 (el dueño, 16/12/2026: "que duren un dia entero para que todos los involucrados tengan tiempo de
+// jugar cuando quieran", "torneo de 2 dias desde el sabado 19") dura el sabado y el domingo: desde el sabado a las 0
+// hasta el domingo a las 23 (hora de Argentina), y cada uno juega sus partidas cuando puede.
+//  - Se anota cualquiera con cuenta: 20 monedas, que van al pozo. Se puede anotar hasta que termina. Se puede borrar (y se
+//    le devuelven) antes de que empiece o, ya empezado, mientras no jugo ninguna partida que cuente ni esta jugando una.
+//  - Cuentan las partidas entre anotados (de a dos, sin la compu) que empiezan en el horario con los dos ya anotados,
+//    terminan antes del cierre (el final mas 10 minutos) y duran al menos 2 minutos; como mucho 2 por pareja (asi dos
+//    amigos no se regalan partidas).
 //  - Gana el que mas partidas gana; si empatan, el que menos perdio, y despues el que llego antes.
 //  - Premios (con al menos una partida ganada): 100 mas el pozo al primero, 50 al segundo y 25 al tercero. Con menos
 //    de 2 anotados, o si nadie gano una partida, no hay torneo y se devuelven las inscripciones.
 // Las noches de juego: Truco los martes y Pool los jueves, a las 22. A las 21 un aviso en #que-paso y a las 21:55 a
 // los que pidieron "Avisame" de ese juego (busco-partida.js), con el mismo tope por dia.
-// Los anuncios (el del torneo el lunes, el recordatorio del sabado a las 20 y los resultados) y los avisos de las
-// noches: el dueño aprobo los textos el 1/12/2026. Se apagan con server_settings puente_torneo_anuncios = '0'.
-// A las 21 del sabado, si el torneo se juega (2 o mas anotados), un aviso al celular de cada anotado, una sola vez (el
-// dueño, 12/12/2026, con su texto aprobado ese dia).
+// Los anuncios en #que-paso: el del torneo el lunes a las 12, que empezo el sabado a las 10, las ultimas horas el domingo
+// a las 20 (si se juega) y los resultados al cierre. Al celular de cada anotado, si el torneo se juega (2 o mas anotados):
+// el sabado a las 10 que empezo y el domingo a las 20 que quedan pocas horas (este, solo a quien le queda alguna partida).
+// Textos aprobados por el dueño el 1/12 y el 12/12/2026 y, los del torneo de dos dias, el 17/12/2026. Se apagan con
+// server_settings puente_torneo_anuncios = '0'.
 //
-//  GET  /puente/api/torneo           (sesion) el torneo que se ve: { sabado, fecha, juego, nombre, icono, empieza, termina,
-//                                     fase: 'inscripcion'|'jugando'|'pagado'|'cancelado', precio, premios, pozo, anotados,
-//                                     yo, tabla: [{ nombre, ganadas, perdidas, yo }], podio }
+//  GET  /puente/api/torneo           (sesion) el torneo que se ve: { sabado, fecha, domingo, dosDias, juego, nombre, icono,
+//                                     empieza, termina, fase: 'inscripcion'|'jugando'|'pagado'|'cancelado', puedeAnotarse,
+//                                     puedeBorrarse, precio, premios, pozo, anotados, lista, yo, tabla: [{ nombre, ganadas,
+//                                     perdidas, yo }], fixture, podio, proximo }
 //  POST /puente/api/torneo/anotarme  (sesion) cobra 20
-//  POST /puente/api/torneo/borrarme  (sesion) devuelve los 20 (solo antes de que empiece)
+//  POST /puente/api/torneo/borrarme  (sesion) devuelve los 20 (antes de que empiece, o sin partidas jugadas)
 
 let db = null, io = null, log = () => {}, warn = () => {};
 const M = () => require('./monedas.js');
@@ -26,6 +33,7 @@ const AR = 3 * 3600e3, DIA = 864e5, MIN = 60e3;
 const PRECIO = 20, QUEMA = 0.15, PREMIOS = [100, 50, 25], POR_PAREJA = 2, DURA_MIN = 2 * MIN, MINIMO = 2;
 const pozoDe = (n) => { const bruto = n * PRECIO, quema = Math.floor(bruto * QUEMA); return { bruto, quema, neto: bruto - quema }; };
 const PRIMERO = '2026-12-05';   // el primer torneo (Truco); despues alterna
+const DOS_DIAS = '2026-12-19';  // desde este, el torneo dura el sabado y el domingo (los de antes quedan como se jugaron)
 const ORDEN = ['truco', 'pool'];
 const JUEGOS = {
   truco: { nombre: 'Truco', tabla: 'puente_truco_partidas', mesas: 'puente_truco_mesas', icono: '🃏' },
@@ -39,14 +47,22 @@ const aLas = (dia, hh, mm = 0) => Date.parse(`${dia}T${String(hh).padStart(2, '0
 const sumarDias = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * DIA).toISOString().slice(0, 10);
 const diaSemana = (dia) => new Date(dia + 'T12:00:00Z').getUTCDay();
 const fecha = (dia) => { const [, m, d] = dia.split('-').map(Number); return `${d}/${m}`; };
-// el sabado del torneo que se ve: de lunes a sabado, el de esa semana; el domingo, el de ayer (con los resultados)
+// el sabado del torneo que se ve: de lunes a sabado, el de esa semana; el domingo, el de ayer. Desde el de dos dias, el
+// lunes hasta las 12 (cuando sale el anuncio del que viene) todavia el del fin de semana que termino, con los resultados
 function sabadoDe(ahora) {
   const hoy = diaAR(ahora), d = diaSemana(hoy);
-  const s = d === 0 ? sumarDias(hoy, -1) : sumarDias(hoy, 6 - d);
+  let s = d === 0 ? sumarDias(hoy, -1) : sumarDias(hoy, 6 - d);
+  if (d === 1 && ahora < aLas(hoy, 12) && sumarDias(hoy, -2) >= DOS_DIAS) s = sumarDias(hoy, -2);
   return s < PRIMERO ? PRIMERO : s;
 }
 const juegoDe = (sabado) => ORDEN[(((Math.round((Date.parse(sabado) - Date.parse(PRIMERO)) / (7 * DIA))) % ORDEN.length) + ORDEN.length) % ORDEN.length];
-const horario = (sabado) => ({ empieza: aLas(sabado, 21), termina: aLas(sabado, 23), cierre: aLas(sabado, 23, 10) });
+// empieza y termina: las partidas que empiezan en ese rato; cierre: hasta cuando pueden terminar (y se paga);
+// anotarHasta: hasta cuando se puede anotar
+function horario(sabado) {
+  if (sabado < DOS_DIAS) return { empieza: aLas(sabado, 21), termina: aLas(sabado, 23), cierre: aLas(sabado, 23, 10), anotarHasta: aLas(sabado, 21), dosDias: false };
+  const domingo = sumarDias(sabado, 1);
+  return { empieza: aLas(sabado, 0), termina: aLas(domingo, 23), cierre: aLas(domingo, 23, 10), anotarHasta: aLas(domingo, 23), dosDias: true };
+}
 
 function setup(ctx) {
   ({ db, io, log, warn } = ctx);
@@ -68,7 +84,7 @@ function fila(sabado) {
   }
   return f;
 }
-const anotados = (sabado) => db.prepare('SELECT user_id u, clave FROM puente_torneo_anotados WHERE sabado = ? ORDER BY t').all(sabado);
+const anotados = (sabado) => db.prepare('SELECT user_id u, clave, t FROM puente_torneo_anotados WHERE sabado = ? ORDER BY t').all(sabado);
 const nombreDe = (u) => { const r = db.prepare('SELECT COALESCE(display_name, username) n FROM users WHERE id = ?').get(Number(u)); return r ? String(r.n) : '#' + u; };
 const esCuenta = (u) => { const r = db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(Number(u)); return !!r && !r.g; };
 // Quien esta anotado, para la tarjeta del torneo: las caras y los nombres (el dueño eligio mostrarlos el 5/12/2026)
@@ -80,7 +96,7 @@ const personaDe = (u, uid) => {
 // La tabla del torneo de ese sabado (en vivo o la final)
 function contadas(sabado) {
   const f = fila(sabado), J = JUEGOS[f.juego], h = horario(sabado);
-  const st = new Map(anotados(sabado).map((a) => [Number(a.u), { u: Number(a.u), ganadas: 0, perdidas: 0, ultima: 0 }]));
+  const st = new Map(anotados(sabado).map((a) => [Number(a.u), { u: Number(a.u), ganadas: 0, perdidas: 0, ultima: 0, desde: Number(a.t) || 0 }]));
   let filas = [];
   try {
     filas = db.prepare(`SELECT id, j1, j2, ganador, inicio, fin FROM ${J.tabla} WHERE inicio >= ? AND inicio < ? AND fin > 0 AND fin <= ?
@@ -90,6 +106,8 @@ function contadas(sabado) {
   for (const p of filas) {
     const a = Number(p.j1), b = Number(p.j2), g = Number(p.ganador);
     if (!st.has(a) || !st.has(b) || a === b || (g !== a && g !== b) || Number(p.fin) - Number(p.inicio) < DURA_MIN) continue;
+    // (uno se puede anotar con el torneo empezado: cuentan las partidas que empezaron con los dos ya anotados)
+    if (Number(p.inicio) < Math.max(st.get(a).desde, st.get(b).desde)) continue;
     const k = a < b ? a + '-' + b : b + '-' + a, n = pares.get(k) || 0;
     if (n >= POR_PAREJA) continue;
     pares.set(k, n + 1);
@@ -135,10 +153,33 @@ function fixture(sabado, uid) {
   }).filter(Boolean);
 }
 
+// Si esta jugando ahora una partida de ese juego (con movimiento en los ultimos 20 minutos, como el control de antes de
+// reiniciar y el fixture)
+function jugandoAhora(J, uid) {
+  let filas = [];
+  try { filas = db.prepare(`SELECT estado FROM ${J.mesas} WHERE actualizado > ?`).all(Date.now() - 20 * 60e3); } catch { return false; }
+  for (const r of filas) {
+    let g = null; try { g = JSON.parse(r.estado); } catch { continue; }
+    if (g && g.estado === 'jugando' && (g.jugadores || []).map(Number).includes(Number(uid))) return true;
+  }
+  return false;
+}
+
+// Por que no se puede borrar (null: se puede). Antes de que empiece, siempre; ya empezado (el de dos dias), mientras no
+// jugo ninguna partida que cuente ni esta jugando una (asi nadie se borra para que no le cuente una que va perdiendo)
+function noSePuedeBorrar(s, f, h, uid, ahora) {
+  if (f.estado !== 'abierto' || ahora >= h.anotarHasta) return h.dosDias ? 'El torneo ya terminó: no se puede borrar.' : 'El torneo ya empezó: no se puede borrar.';
+  if (ahora < h.empieza) return null;
+  const yo = contadas(s).st.get(Number(uid));
+  if (yo && yo.ganadas + yo.perdidas > 0) return 'Ya jugaste partidas del torneo: no te podés borrar.';
+  if (jugandoAhora(JUEGOS[f.juego], uid)) return 'Estás jugando una partida: cuando termine te podés borrar.';
+  return null;
+}
+
 function anotar(uid, ahora = Date.now()) {
   if (!esCuenta(uid)) return { error: 'El torneo es para cuentas del club.' };
-  const s = sabadoDe(ahora), f = fila(s);
-  if (f.estado !== 'abierto' || ahora >= horario(s).empieza) return { error: 'Ya no se puede anotar: el torneo de esta semana ya empezó.' };
+  const s = sabadoDe(ahora), f = fila(s), h = horario(s);
+  if (f.estado !== 'abierto' || ahora >= h.anotarHasta) return { error: h.dosDias ? 'Ya no se puede anotar: el torneo de este fin de semana ya terminó.' : 'Ya no se puede anotar: el torneo de esta semana ya empezó.' };
   const clave = `torneo-inscripcion:${s}:${uid}:${ahora}`;
   // primero el lugar (si ya estaba, nada) y despues el cobro; si no alcanza, se saca
   if (!db.prepare('INSERT OR IGNORE INTO puente_torneo_anotados (sabado, user_id, t, clave) VALUES (?, ?, ?, ?)').run(s, Number(uid), ahora, clave).changes) return { ok: true, ya: true };
@@ -155,7 +196,8 @@ function borrar(uid, ahora = Date.now()) {
   const s = sabadoDe(ahora), f = fila(s);
   const a = db.prepare('SELECT clave FROM puente_torneo_anotados WHERE sabado = ? AND user_id = ?').get(s, Number(uid));
   if (!a) return { ok: true };
-  if (f.estado !== 'abierto' || ahora >= horario(s).empieza) return { error: 'El torneo ya empezó: no se puede borrar.' };
+  const no = noSePuedeBorrar(s, f, horario(s), uid, ahora);
+  if (no) return { error: no };
   db.prepare('DELETE FROM puente_torneo_anotados WHERE sabado = ? AND user_id = ?').run(s, Number(uid));
   M().dar(Number(uid), PRECIO, { tipo: 'torneo-devolucion', origen: 'juegos', clave: 'torneo-devolucion:' + a.clave, detalle: `Te borraste del torneo del ${fecha(s)}` });
   log(`torneo: se borro #${uid} del de ${s}`);
@@ -192,11 +234,12 @@ function estado(uid, ahora = Date.now()) {
   const fase = f.estado !== 'abierto' ? f.estado : ahora < h.empieza ? 'inscripcion' : 'jugando';
   let podio = null;
   try { const r = JSON.parse(f.resultado || 'null'); podio = r && r.podio ? r.podio.map((x) => ({ nombre: x.nombre, ganadas: x.ganadas, premio: x.premio })) : null; } catch { /* sin resultado */ }
-  const pz = pozoDe(anot.length);
-  return { sabado: s, fecha: fecha(s), juego: f.juego, nombre: J.nombre, icono: J.icono, empieza: h.empieza, termina: h.termina, fase,
+  const pz = pozoDe(anot.length), yo = anot.some((a) => Number(a.u) === Number(uid));
+  return { sabado: s, fecha: fecha(s), domingo: fecha(sumarDias(s, 1)), dosDias: h.dosDias, juego: f.juego, nombre: J.nombre, icono: J.icono, empieza: h.empieza, termina: h.termina, fase,
+    puedeAnotarse: f.estado === 'abierto' && ahora < h.anotarHasta, puedeBorrarse: yo && !noSePuedeBorrar(s, f, h, uid, ahora),
     precio: PRECIO, premios: PREMIOS, porPareja: POR_PAREJA, pozo: pz.neto, pozoBruto: pz.bruto, quema: pz.quema, quemaPct: Math.round(QUEMA * 100), anotados: anot.length,
     lista: anot.map((a) => personaDe(a.u, uid)).filter(Boolean),
-    yo: anot.some((a) => Number(a.u) === Number(uid)),
+    yo,
     tabla: tabla(s).slice(0, 10).map((x) => ({ uid: x.u, nombre: nombreDe(x.u), ganadas: x.ganadas, perdidas: x.perdidas, yo: x.u === Number(uid) })),
     fixture: fase === 'jugando' ? fixture(s, uid) : null,
     podio, proximo: JUEGOS[juegoDe(sumarDias(s, 7))].nombre };
@@ -215,12 +258,14 @@ function publicar(content) {
   return true;
 }
 const base = () => String(process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+// (los del torneo de dos dias; los de antes decian "de 21 a 23", "Hoy a las 21 empieza" y "El sábado que viene")
 const textos = {
-  lunes: (s, J) => `🏆 **Torneo del sábado: ${J.nombre}.** El sábado ${fecha(s)} de 21 a 23. Anotate en Juegos por 🪙 ${PRECIO} (${Math.round((1 - QUEMA) * 100)}% va al pozo y ${Math.round(QUEMA * 100)}% se quema). Gana el que más partidas le gane a otros anotados. Premios: 🪙 ${PREMIOS[0]} más el pozo al primero, 🪙 ${PREMIOS[1]} al segundo y 🪙 ${PREMIOS[2]} al tercero. [Anotarme](${base()}/app?juegos)`,
-  sabado: (s, J, n, pozo) => `🏆 Hoy a las 21 empieza el torneo de ${J.nombre}: van ${n} anotado${n === 1 ? '' : 's'} y el pozo es de 🪙 ${pozo}. Todavía te podés anotar en Juegos. [Anotarme](${base()}/app?juegos)`,
+  lunes: (s, J) => `🏆 **Torneo del fin de semana: ${J.nombre}.** El sábado ${fecha(s)} y el domingo ${fecha(sumarDias(s, 1))}, a la hora que quieras, hasta el domingo a las 23. Anotate en Juegos por 🪙 ${PRECIO} (${Math.round((1 - QUEMA) * 100)}% va al pozo y ${Math.round(QUEMA * 100)}% se quema). Gana el que más partidas le gane a otros anotados. Premios: 🪙 ${PREMIOS[0]} más el pozo al primero, 🪙 ${PREMIOS[1]} al segundo y 🪙 ${PREMIOS[2]} al tercero. [Anotarme](${base()}/app?juegos)`,
+  sabado: (s, J, n, pozo) => `🏆 Empezó el torneo de ${J.nombre}: se juega hoy y mañana, a la hora que quieras, hasta el domingo a las 23. Van ${n} anotado${n === 1 ? '' : 's'} y el pozo es de 🪙 ${pozo}. Todavía te podés anotar en Juegos. [Anotarme](${base()}/app?juegos)`,
+  ultimas: (s, J, n, pozo) => `🏆 Últimas horas del torneo de ${J.nombre}: se juega hasta las 23. Van ${n} anotados y el pozo es de 🪙 ${pozo}. [Ir al torneo](${base()}/app?juegos)`,
   resultado: (s, J, r, proximo) => (r.cancelado
-    ? `🏆 El torneo de ${J.nombre} de hoy no se jugó: hacían falta al menos ${MINIMO} anotados con partidas. Se devolvieron las inscripciones. El sábado que viene: ${proximo}.`
-    : `🏆 **Terminó el torneo de ${J.nombre}.** ${r.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${String(x.nombre).replace(/[*_~\`|[\]]/g, '')} (${x.ganadas} ganada${x.ganadas === 1 ? '' : 's'}, 🪙 ${x.premio})`).join(' · ')}. ¡Gracias a los ${r.anotados} que jugaron! El sábado que viene: ${proximo}.`),
+    ? `🏆 El torneo de ${J.nombre} de este fin de semana no se jugó: hacían falta al menos ${MINIMO} anotados con partidas. Se devolvieron las inscripciones. El fin de semana que viene: ${proximo}.`
+    : `🏆 **Terminó el torneo de ${J.nombre}.** ${r.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${String(x.nombre).replace(/[*_~\`|[\]]/g, '')} (${x.ganadas} ganada${x.ganadas === 1 ? '' : 's'}, 🪙 ${x.premio})`).join(' · ')}. ¡Gracias a los ${r.anotados} que jugaron! El fin de semana que viene: ${proximo}.`),
   noche: (J, juego) => `${J.icono} **Hoy a las 22, noche de ${J.nombre}.** Entrá a Juegos, armá una mesa o sumate a una. [Jugar](${base()}/app?juegos=${juego})`,
 };
 // anota que ya salio un aviso (avisos: lo que ya estaba anotado; que: cual salio)
@@ -247,16 +292,24 @@ function avisarNoche(juego, J) {
   return n;
 }
 
-// A los anotados, cuando empieza el torneo: un aviso al celular de cada uno (avisos.js)
-function avisarAnotados(s, J, juego) {
+// A los anotados, un aviso al celular de cada uno (avisos.js): cuando empieza el torneo y, el domingo a las 20, que quedan
+// pocas horas (este, solo a quien le queda alguna partida que cuente por jugar con otro anotado). Con la misma etiqueta: el
+// segundo reemplaza al primero si sigue en el celular
+function avisarAnotados(s, J, juego, tipo = 'empieza') {
   let n = 0;
   try {
     const avisos = require('./avisos.js');
-    for (const a of anotados(s)) {
-      avisos.avisarUsuario(a.u, { title: `${J.icono} ¡Empezó el torneo de ${J.nombre}!`, body: 'Tenés hasta las 23 para jugar tus partidas. Tocá para entrar.', url: `/app?juegos=${juego}`, tag: 'puente-torneo-' + s });
+    const lista = anotados(s).map((a) => Number(a.u));
+    const pares = tipo === 'ultimas' ? contadas(s).pares : new Map();
+    const clave = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
+    for (const u of lista) {
+      if (tipo === 'ultimas' && !lista.some((o) => o !== u && (pares.get(clave(u, o)) || 0) < POR_PAREJA)) continue;
+      avisos.avisarUsuario(u, tipo === 'ultimas'
+        ? { title: `${J.icono} Últimas horas del torneo de ${J.nombre}`, body: 'Se juega hasta las 23. Tocá para jugar las partidas que te faltan.', url: `/app?juegos=${juego}`, tag: 'puente-torneo-' + s }
+        : { title: `${J.icono} ¡Empezó el torneo de ${J.nombre}!`, body: 'Tenés hasta el domingo a las 23 para jugar tus partidas. Tocá para entrar.', url: `/app?juegos=${juego}`, tag: 'puente-torneo-' + s });
       n++;
     }
-  } catch (err) { warn('torneo: empieza:', err.message); }
+  } catch (err) { warn('torneo: aviso:', err.message); }
   return n;
 }
 
@@ -267,10 +320,14 @@ async function ciclo(ahora = Date.now()) {
   const r = cerrar(s, ahora);
   if (!anunciosOn()) return;
   const av = JSON.parse(db.prepare('SELECT avisos FROM puente_torneos WHERE sabado = ?').get(s).avisos || '{}');
-  const anot = anotados(s).length;
+  const anot = anotados(s).length, dom = sumarDias(s, 1);
+  // (el sabado a las 10 y el domingo a las 20, con dos horas de margen por si el servidor estaba reiniciando; uno por vuelta)
+  const enRato = (dia, hh) => ahora >= aLas(dia, hh) && ahora < aLas(dia, hh + 2);
   if (!av.lunes && ahora >= aLas(sumarDias(s, -5), 12) && ahora < h.empieza - 2 * 3600e3) { if (publicar(textos.lunes(s, J))) marcar('puente_torneos', 'sabado', s, av, 'lunes'); }
-  else if (!av.sabado && ahora >= aLas(s, 20) && ahora < h.empieza) { if (publicar(textos.sabado(s, J, anot, pozoDe(anot).neto))) marcar('puente_torneos', 'sabado', s, av, 'sabado'); }
-  else if (!av.empieza && anot >= 2 && ahora >= h.empieza && ahora < h.empieza + 30 * 60e3) { const n = avisarAnotados(s, J, f.juego); marcar('puente_torneos', 'sabado', s, av, 'empieza'); if (n) log(`torneo: ${n} aviso${n === 1 ? '' : 's'} de que empezo`); }
+  else if (!av.sabado && enRato(s, 10)) { if (publicar(textos.sabado(s, J, anot, pozoDe(anot).neto))) marcar('puente_torneos', 'sabado', s, av, 'sabado'); }
+  else if (!av.empieza && anot >= MINIMO && enRato(s, 10)) { const n = avisarAnotados(s, J, f.juego, 'empieza'); marcar('puente_torneos', 'sabado', s, av, 'empieza'); if (n) log(`torneo: ${n} aviso${n === 1 ? '' : 's'} de que empezo`); }
+  else if (!av.ultimas && anot >= MINIMO && enRato(dom, 20)) { if (publicar(textos.ultimas(s, J, anot, pozoDe(anot).neto))) marcar('puente_torneos', 'sabado', s, av, 'ultimas'); }
+  else if (!av.ultimasAviso && anot >= MINIMO && enRato(dom, 20)) { const n = avisarAnotados(s, J, f.juego, 'ultimas'); marcar('puente_torneos', 'sabado', s, av, 'ultimasAviso'); if (n) log(`torneo: ${n} aviso${n === 1 ? '' : 's'} de las ultimas horas`); }
   const fin = db.prepare('SELECT estado, resultado FROM puente_torneos WHERE sabado = ?').get(s);
   if (!av.resultado && fin.estado !== 'abierto' && ahora < h.cierre + 3 * 3600e3) {
     const res = r || JSON.parse(fin.resultado || '{}');
@@ -297,4 +354,4 @@ async function handle(req, res, p, u, h) {
   return h.json(res, 404, { error: 'no existe' });
 }
 
-module.exports = { setup, handle, ciclo, estado, anotar, borrar, cerrar, tabla, sabadoDe, juegoDe, textos, PRECIO, QUEMA, PREMIOS, pozoDe };
+module.exports = { setup, handle, ciclo, estado, anotar, borrar, cerrar, tabla, sabadoDe, juegoDe, horario, textos, PRECIO, QUEMA, PREMIOS, pozoDe };

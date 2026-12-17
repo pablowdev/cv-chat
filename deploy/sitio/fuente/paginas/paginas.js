@@ -24,19 +24,19 @@ module.exports = {
   // Para los tuits y los mensajes que piden testers: solo los 3 pasos de la prueba de Google Play
   'tester.html': { fuente: 'tester.html', titulo: 'Sé tester de CV Chat para Android', actual: 'tester', canonica: '/tester', css: ['/css/paginas.css', '/css/tester.css'],
     descripcion: 'La app de CV Chat para Android está en prueba en Google Play: sumate en 3 pasos y llevate la medalla Tester de la app.' },
-  // Para compartir el torneo del sabado en X (5/12/2026): la tarjeta grande con la portada del juego. Una pagina por
-  // juego y sin fecha ("Este sabado"): el boton Compartir de la tarjeta del torneo en Juegos (cv-juegos.js) lleva a la
+  // Para compartir el torneo en X (5/12/2026; desde el 19/12 dura el sabado y el domingo): la tarjeta grande con la
+  // portada del juego. Una pagina por juego y sin fecha ("Este sabado y domingo"): el boton Compartir de la tarjeta del torneo en Juegos (cv-juegos.js) lleva a la
   // del juego de esa semana, y el mismo enlace sirve todas las semanas de ese juego. /torneo (el primero, del 5/12)
   // queda como la de Truco. Las tarjetas (images/torneo-truco.jpg y torneo-pool.jpg) estan solo en el servidor
-  'torneo.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
-    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
-  'torneo-truco.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Truco de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
-    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=1' },
-  'torneo-pool.html': { fuente: 'torneo-pool.html', titulo: 'Torneo de Pool: este sábado de 21 a 23 h - Círculo Vicioso Club', actual: null, canonica: '/torneo-pool', css: ['/css/paginas.css'],
-    descripcion: 'El torneo de Pool de CV Juegos: este sábado, de 21 a 23 h. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
-    imagen: 'https://circulovicioso.club/images/torneo-pool.jpg?v=1' },
+  'torneo.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado y domingo - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado y domingo, a la hora que quieras. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=2' },
+  'torneo-truco.html': { fuente: 'torneo-truco.html', titulo: 'Torneo de Truco: este sábado y domingo - Círculo Vicioso Club', actual: null, canonica: '/torneo-truco', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Truco de CV Juegos: este sábado y domingo, a la hora que quieras. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-truco.jpg?v=2' },
+  'torneo-pool.html': { fuente: 'torneo-pool.html', titulo: 'Torneo de Pool: este sábado y domingo - Círculo Vicioso Club', actual: null, canonica: '/torneo-pool', css: ['/css/paginas.css'],
+    descripcion: 'El torneo de Pool de CV Juegos: este sábado y domingo, a la hora que quieras. Anotate por 20 CV Coins. Premios: 100 más el pozo, 50 y 25.',
+    imagen: 'https://circulovicioso.club/images/torneo-pool.jpg?v=2' },
   // La economia del club, en vivo y sin cuenta (economia-publica.js: /puente/api/economia/resumen): los numeros grandes y el
   // semaforo; el panel completo esta en el chat (/puente/economia). La tarjeta (images/economia.jpg) esta solo en el servidor
   'economia.html': { fuente: 'economia.html', titulo: 'La economía del club - Círculo Vicioso Club', actual: null, canonica: '/economia', css: ['/css/paginas.css', '/css/economia.css'],
