@@ -1932,7 +1932,7 @@
     "recovery_section": {
       "title": "Account Recovery",
       "desc": "Generate one-time recovery codes to regain access if you forget your password. Store them somewhere safe: they work like a last-resort key.",
-      "e2e_warning": "<strong>Important:</strong> Using a recovery code to reset your password will permanently and irreversibly destroy your end-to-end encryption keys. All encrypted direct message history will become unreadable. There is no way to undo this.",
+      "e2e_warning": "Important: Using a recovery code to reset your password will permanently and irreversibly destroy your end-to-end encryption keys. All encrypted direct message history will become unreadable. There is no way to undo this.",
       "save_hint": "Save these codes now. They will not be shown again. Each code can only be used once.",
       "confirm_password_placeholder": "Confirm your password",
       "generate_btn": "Generate Recovery Codes",
