@@ -13,8 +13,6 @@
 //    Configuracion.
 
 const on = () => process.env.PUENTE_TEMA_FIJO === '1';
-// channel_order: el orden de canales propio de cada uno (Haven 4.23); todos ven el del servidor
-const BLOCKED_PREFS = new Set(['channel_order']);
 
 // Opciones de diseño que Haven guarda en el navegador
 const UI_KEYS = [
@@ -41,24 +39,7 @@ function setup({ db, io, log }) {
     valores TEXT NOT NULL,
     actualizado TEXT NOT NULL DEFAULT (datetime('now'))
   )`);
-  require('./sockets.js').entrante('tema fijo: preferencias', (socket, packet, next) => {
-    const [event, data] = packet;
-    if (event === 'set-preference' && data && BLOCKED_PREFS.has(data.key)) return; // no se guarda
-    next();
-  });
-  // (y las preferencias que se le mandan a cada uno: preferencias, que llama sockets.js antes de que Haven las mande)
-  // Los ordenes propios viejos ya no sirven: se borran para que no vuelvan si se apaga esto.
-  const n = db.prepare("DELETE FROM user_preferences WHERE key = 'channel_order'").run().changes;
-  log(`tema fijo para todos${n ? ` (${n} elecciones propias borradas)` : ''}`);
-}
-
-// Las preferencias que se le mandan a cada uno (sockets.js, antes de mandarlas): sin el orden propio de los canales
-// (todos ven el del servidor). Un objeto nuevo: el original queda igual
-function preferencias(payload) {
-  if (!on() || !payload || typeof payload !== 'object') return payload;
-  const p = { ...payload };
-  for (const k of BLOCKED_PREFS) delete p[k];
-  return p;
+  log('tema fijo para todos');
 }
 
 function published(db) {
@@ -125,7 +106,7 @@ function script(db) {
     `}}catch(e){}})();`;
 }
 
-const HIDE_CSS = '<style id="puente-tema-fijo">#arrange-channels-btn{display:none!important}' +
+const HIDE_CSS = '<style id="puente-tema-fijo">' +
   'html:not(.puente-ui-admin) .settings-subsection:has(#official-style-select),html:not(.puente-ui-admin) #official-style-select{display:none!important}' +
   UI_SECTIONS.map(s => `html:not(.puente-ui-admin) .settings-nav-item[data-target="${s}"],html:not(.puente-ui-admin) #${s}`).join(',') +
   '{display:none!important}</style>';
@@ -139,4 +120,4 @@ function pageHead(db, html) {
   return html.replace(marker, `<script src="/puente/tema-fijo.js"></script>${HIDE_CSS}${marker}`);
 }
 
-module.exports = { setup, script, pageHead, publish, on, preferencias };
+module.exports = { setup, script, pageHead, publish, on };

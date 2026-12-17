@@ -685,13 +685,6 @@
     "notice_removed": "{{name}} removed {{names}} from the group"
   },
   "channels": {
-    "arrange": {
-      "button": "Arrange my channels",
-      "hint": "Drag channels within their category, or drag categories, to put them in the order you like. Only you see this order.",
-      "done": "Done",
-      "reset": "Reset to server order",
-      "reset_confirm": "Go back to the server's channel order?"
-    },
     "dm_cleanup_notice": "Messages older than {{days}} days are auto-deleted on this server.",
     "topic_edit_hint": "Click to edit topic",
     "topic_placeholder": "Click to set a topic...",

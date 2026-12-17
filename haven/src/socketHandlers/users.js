@@ -12,31 +12,9 @@ const createEncryptionKeyReads = require('../db/encryptionKeys');
 const profile = require('../db/userProfiles');
 const { savePreference, deletePreference, nicknameUpsert, deleteNickname, nicknameEntries } = require('../db/userPreferences');
 const { parseStatus, updateStatus } = require('./profileStatus');
-// CV Chat: las preferencias van sin las que fija el tema de CV Chat (../cvchat.js)
-const cvchat = require('../cvchat');
 
 const PUSH_SCOPES = ['all', 'mentions'];
-const deletableKeys = ['timezone', 'time_format', 'channel_order', 'server_mute', 'muted_users', 'media_group_layout', 'dm_sort', 'dm_order', 'pinned_dms'];
-
-// A personal sidebar order (#5779): category keys and, per category, channel
-// codes. Only that shape is kept, within limits, so the value cannot carry
-// anything else.
-function cleanChannelOrder(raw) {
-  let o;
-  try { o = JSON.parse(raw); } catch { return null; } // not JSON: refused
-  if (!o || typeof o !== 'object') return null;
-  const key = (k) => typeof k === 'string' && k.length <= 60 ? k : null;
-  const cats = Array.isArray(o.cats) ? o.cats.map(key).filter(Boolean).slice(0, 200) : [];
-  const ch = {};
-  if (o.ch && typeof o.ch === 'object') {
-    for (const [k, list] of Object.entries(o.ch).slice(0, 200)) {
-      if (!key(k) || !Array.isArray(list)) continue;
-      ch[k] = list.filter(c => typeof c === 'string' && /^[a-f0-9]{8}$/i.test(c)).slice(0, 500);
-    }
-  }
-  const out = JSON.stringify({ cats, ch });
-  return out.length <= 20000 ? out : null;
-}
+const deletableKeys = ['timezone', 'time_format', 'server_mute', 'muted_users', 'media_group_layout', 'dm_sort', 'dm_order', 'pinned_dms'];
 
 module.exports = function register(socket, ctx) {
   const { io, db, state, getChannelRoleChain, userHasPermission, getUserEffectiveLevel,
@@ -649,7 +627,7 @@ module.exports = function register(socket, ctx) {
     const rows = db.prepare('SELECT key, value FROM user_preferences WHERE user_id = ?').all(socket.user.id);
     const prefs = {};
     rows.forEach(r => { prefs[r.key] = r.value; });
-    socket.emit('preferences', cvchat.preferencias(prefs)); // CV Chat: ../cvchat.js
+    socket.emit('preferences', prefs);
   });
 
   socket.on('set-preference', (data) => {
@@ -670,8 +648,6 @@ module.exports = function register(socket, ctx) {
       // "America/New_York") so DST is resolved per-instant by Intl, never a
       // frozen offset. time_format is '12' or '24'.
       'timezone', 'time_format',
-      // Your own sidebar order (#5779, app-channel-personal-order.js).
-      'channel_order',
       // Muting, for yourself (app-server-mute.js): this server ('all' or
       // 'mentions') and members muted for you (a JSON list of user ids).
       'server_mute', 'muted_users',
@@ -686,13 +662,9 @@ module.exports = function register(socket, ctx) {
       // DMs pinned to the top of your own DM list (src/pinnedDms.js).
       'pinned_dms',
     ];
-    const maxLen = key === 'channel_order' ? 20000 : key === 'muted_users' ? 6000 : key === 'emoji_favorites' ? 1700 : key === 'pinned_dms' ? 4000 : key === 'dm_order' ? 20000 : 50;
+    const maxLen = key === 'muted_users' ? 6000 : key === 'emoji_favorites' ? 1700 : key === 'pinned_dms' ? 4000 : key === 'dm_order' ? 20000 : 50;
     if (!allowedKeys.includes(key) || !value || value.length > maxLen) return;
     let stored = value;
-    if (key === 'channel_order') {
-      stored = cleanChannelOrder(value);
-      if (!stored) return;
-    }
     if (key === 'emoji_favorites') {
       stored = cleanEmojiFavorites(value);
       if (!stored) return;
@@ -1120,5 +1092,4 @@ module.exports = function register(socket, ctx) {
   });
 };
 
-module.exports.cleanChannelOrder = cleanChannelOrder;
 module.exports.deletableKeys = deletableKeys;

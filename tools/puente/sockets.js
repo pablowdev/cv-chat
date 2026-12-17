@@ -2,8 +2,8 @@
 //  - Lo que llega, antes de sus manejadores (paquete: el ultimo socket.use de haven/src/socketHandlers/index.js): las
 //    revisiones de cada modulo (entrante), en el orden en que se anotan al arrancar el puente.
 //  - Lo que manda, desde sus manejadores, cada uno en su lugar, antes de mandar: el historial de un canal
-//    ('message-history') o de un hilo ('thread-messages'), las preferencias de una persona ('preferences') y lo que
-//    encontro el buscador ('search-results').
+//    ('message-history') o de un hilo ('thread-messages') y lo que encontro el buscador
+//    ('search-results').
 // Hasta el 2/12/2026 cada modulo se enganchaba solo a cada conexion (socket.use, y reemplazando socket.emit). Hasta que
 // termina setup (o si algo falla), va lo de Haven, tal cual.
 
@@ -11,7 +11,6 @@ const reacciones = require('./reacciones.js');
 const embeds = require('./embeds.js');
 const previas = require('./previas.js');
 const medicion = require('./medicion.js');
-const temaFijo = require('./tema-fijo.js');
 
 let warn = (...a) => console.warn('[puente]', ...a);
 let listo = false;
@@ -154,10 +153,4 @@ function historial(evento, payload, extra) {
   return payload;
 }
 
-// Las preferencias de una persona, antes de mandarlas: sin las que fija el tema (tema-fijo.js)
-function preferencias(payload) {
-  if (!listo || !payload || typeof payload !== 'object') return payload;
-  try { return temaFijo.preferencias(payload); } catch (err) { warn('tema fijo:', err.message); return payload; }
-}
-
-module.exports = { setup, admision, conexion, entrante, paquete, difusion, alCanal, resultadosBusqueda, historial, preferencias };
+module.exports = { setup, admision, conexion, entrante, paquete, difusion, alCanal, resultadosBusqueda, historial };

@@ -181,13 +181,6 @@ function historial(evento, payload, extra) {
   try { return sockets.historial(evento, payload, extra) || payload; } catch (err) { console.warn('[puente] historial:', err.message); return payload; }
 }
 
-// Las preferencias de una persona ('preferences', src/socketHandlers/users.js), antes de mandarlas: sin las que fija
-// el tema de CV Chat (sockets.js). Hasta que arranca el puente, las de Haven tal cual.
-function preferencias(payload) {
-  if (!sockets || typeof sockets.preferencias !== 'function') return payload;
-  try { return sockets.preferencias(payload) || payload; } catch (err) { console.warn('[puente] preferencias:', err.message); return payload; }
-}
-
 // Un invitado que se fue (src/socketHandlers/index.js: 5 segundos despues de su ultima conexion, si no volvio): CV Chat
 // le da un rato para volver, y lo borra si no vuelve (tools/puente/invitados.js). true si CV Chat se ocupa; false (todavia
 // no arranco, o algo fallo): lo borra Haven, como siempre.
@@ -216,4 +209,4 @@ function sinAvisoSolicitudes(db, channelId, senderUserId) {
   try { return modulo('solicitudes.js').sinAviso(db, channelId, senderUserId); } catch { return []; }
 }
 
-module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, conexion, paquete, resultadosBusqueda, historial, preferencias, Difusion, invitadoSeFue, nombre, direccion, sinAvisoSolicitudes, DIR };
+module.exports = { arrancar, http, antesDeEntrar, antesDeRegistrar, sesionNueva, enviarPagina, vistaPrevia, vistaPreviaGuardar, conexion, paquete, resultadosBusqueda, historial, Difusion, invitadoSeFue, nombre, direccion, sinAvisoSolicitudes, DIR };

@@ -6,7 +6,7 @@
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv61bf83';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv405caf';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv6add07';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
@@ -38,7 +38,7 @@ import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
 import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181.268408742.139154987.239180616';
-import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc14797';
+import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cv5ec74b';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=4.29.99-cv213616';
@@ -153,7 +153,6 @@ import MediaPlaybackMethods from './modules/app-media-playback.js?v=4.27.49';
 import PermDraftMethods from './modules/app-perm-draft.js?v=4.26.1';
 import ThreadScrollMethods from './modules/app-thread-scroll.js?v=4.24.26-cv70106b';
 import ChannelCategoryMethods from './modules/app-channel-categories.js?v=4.22.2';
-import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js?v=4.22.23';
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
@@ -739,7 +738,6 @@ Object.assign(HavenApp.prototype,
   MoveToThreadMethods,
   UnthreadMethods,
   ChannelCategoryMethods,
-  ChannelPersonalOrderMethods,
   SilentMethods,
   ReplyPingMethods,
   MentionsMethods,

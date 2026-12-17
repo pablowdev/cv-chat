@@ -685,13 +685,6 @@
     "notice_removed": "{{name}} quitó a {{names}} del grupo"
   },
   "channels": {
-    "arrange": {
-      "button": "Ordenar mis canales",
-      "hint": "Arrastrá canales dentro de su categoría, o arrastrá categorías, para ponerlos en el orden que prefieras. Solo vos ves este orden.",
-      "done": "Listo",
-      "reset": "Restablecer al orden del servidor",
-      "reset_confirm": "¿Volver al orden de canales del servidor?"
-    },
     "dm_cleanup_notice": "Los mensajes con más de {{days}} días se eliminan automáticamente en este servidor.",
     "topic_edit_hint": "Clic para editar el tema",
     "topic_placeholder": "Clic para establecer un tema...",
