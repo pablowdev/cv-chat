@@ -8,6 +8,10 @@
 // Uso:
 //   node scripts/check-i18n.mjs                         (revisa haven/public/locales y carpetas estándar)
 //   node scripts/check-i18n.mjs --dir ruta/a/locales    (revisa una carpeta puntual, p. ej. un juego)
+//
+// El glosario para traducir (lo que no se traduce, el tono, los términos fijos) está al lado, en
+// scripts/glosario.json. No va entre los catálogos: lo de haven/public se publica tal cual y las
+// pruebas del chat toman cada .json de locales/ como un idioma.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +52,7 @@ let errores = 0;
 let revisados = 0;
 
 for (const dir of dirs) {
-  const archivos = fs.readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'glosario.json');
+  const archivos = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
   // Agrupar por prefijo de namespace: `es.json` + `en.json` -> ns ''; `cv-es.json` + `cv-en.json` -> ns 'cv-'
   const grupos = new Map();
   for (const f of archivos) {

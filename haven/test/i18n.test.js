@@ -105,8 +105,9 @@ function jsonResponse(value) {
   return { ok: true, status: 200, json: async () => value };
 }
 
-// `supported` swaps the shipped languages for a made-up list, so the logic for several
-// languages stays tested while CV Chat ships Spanish only.
+// `supported` swaps the shipped languages for a fixed list, so the logic for several
+// languages is tested the same whatever CV Chat ships. Without it, the real list counts
+// (Spanish and English since 16/12/2026).
 async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported } = {}) {
   const storage = new Map();
   if (storedLocale !== undefined) storage.set('haven_locale', storedLocale);
@@ -175,7 +176,7 @@ async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale =
 }
 
 test('automatic language follows the first supported browser language without freezing it', async () => {
-  // A made-up second language, so the browser-language logic stays tested.
+  // The first browser language is not shipped, so the next one decides.
   const env = await createI18n({ supported: ['es', 'en'], languages: ['xx-ZZ', 'en-US'] });
   assert.equal(env.i18n.locale, 'en');
   assert.equal(env.i18n.preference, 'auto');
@@ -186,8 +187,8 @@ test('automatic language follows the first supported browser language without fr
   assert.equal(env.reloads, 1);
 });
 
-test('with only Spanish shipped, any browser language gets Spanish and only es.json is asked for', async () => {
-  const env = await createI18n({ languages: ['en-US', 'pt-BR'] });
+test('a browser language that is not shipped gets Spanish and only es.json is asked for', async () => {
+  const env = await createI18n({ languages: ['pt-BR', 'fr-FR'] });
   assert.equal(env.i18n.locale, 'es');
   assert.equal(env.i18n.preference, 'auto');
   assert.equal(env.document.documentElement.lang, 'es');
@@ -202,7 +203,7 @@ test('automatic language honors the server default before browser languages', as
 });
 
 test('a server default that is no longer shipped falls back to Spanish', async () => {
-  const env = await createI18n({ defaultLocale: 'en', languages: ['en-US'] });
+  const env = await createI18n({ defaultLocale: 'pt', languages: ['pt-BR'] });
   assert.equal(env.i18n.locale, 'es');
   assert.equal(env.storage.get('cv_locale_servidor'), '');
 });
@@ -217,8 +218,8 @@ test('an explicit language remains authoritative over server and browser default
 });
 
 test('a stored language that is no longer shipped counts as automatic and gets Spanish', async () => {
-  for (const stored of ['en', 'pt']) {
-    const env = await createI18n({ storedLocale: stored, languages: ['en-US'] });
+  for (const stored of ['fr', 'pt']) {
+    const env = await createI18n({ storedLocale: stored, languages: ['pt-BR'] });
     assert.equal(env.i18n.locale, 'es', stored);
     assert.equal(env.i18n.preference, 'auto', stored);
     assert.equal(env.i18n.t('marker'), 'es', stored);
@@ -227,17 +228,37 @@ test('a stored language that is no longer shipped counts as automatic and gets S
 });
 
 test('changing language persists once and reloads without waiting for another fetch', async () => {
-  const env = await createI18n({ supported: ['es', 'en'], storedLocale: 'es' });
+  // The choice is also sent to the account (POST /puente/api/idioma, for the forum, the site and
+  // the games), with keepalive so it survives the reload. Here that request never answers: the
+  // page reloads anyway, without asking for any text first. The reload is checked before awaiting
+  // setLocale, so code that waited for the answer fails here instead of hanging the suite.
+  const synced = [];
+  const env = await createI18n({
+    supported: ['es', 'en'],
+    storedLocale: 'es',
+    fetchOverride: (url, options) => {
+      if (url !== '/puente/api/idioma') return undefined;
+      synced.push({ method: options.method, keepalive: options.keepalive, body: options.body });
+      return new Promise(() => {});
+    }
+  });
   const requestCount = env.requests.length;
-  await env.i18n.setLocale('en');
+  let changing = env.i18n.setLocale('en');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(env.reloads, 1);
+  await changing;
   assert.equal(env.storage.get('haven_locale'), 'en');
   assert.equal(env.i18n.preference, 'en');
-  assert.equal(env.reloads, 1);
-  assert.equal(env.requests.length, requestCount);
+  assert.deepEqual(env.requests.slice(requestCount), ['/puente/api/idioma']);
+  assert.deepEqual(synced, [{ method: 'POST', keepalive: true, body: '{"idioma":"en"}' }]);
 
-  await env.i18n.setLocale('auto');
-  assert.equal(env.storage.get('haven_locale'), 'auto');
+  changing = env.i18n.setLocale('auto');
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(env.reloads, 2);
+  await changing;
+  assert.equal(env.storage.get('haven_locale'), 'auto');
+  assert.deepEqual(env.requests.slice(requestCount), ['/puente/api/idioma', '/puente/api/idioma']);
+  assert.equal(synced[1].body, '{"idioma":"auto"}');
 });
 
 test('choosing a language that is not shipped stores Spanish', async () => {
