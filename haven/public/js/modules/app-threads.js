@@ -517,7 +517,6 @@ _appendThreadMessage(msg, opts = {}) {
   if (msg.border) el.dataset.border = msg.border;
   if (msg.borderTransform) el.dataset.borderTransform = JSON.stringify(msg.borderTransform);
   if (msg.animateProfile) el.dataset.animateProfile = msg.animateProfile;
-  if (msg.persona_id) el.dataset.personaId = String(msg.persona_id);
   this._stampGroupSource(el, msg);
   if (msg.silent) el.dataset.silent = '1';
   const silentHtml = this._silentTagHtml?.(msg) || '';

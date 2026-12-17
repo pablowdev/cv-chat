@@ -110,7 +110,7 @@ _foroEsTema(id) {
 _foroTemaFila(topic, body) {
   if (!topic || !body) return null;
   const nombre = (this._getNickname && topic.user_id ? this._getNickname(topic.user_id, topic.username) : '') || topic.username || '?';
-  const foto = topic.avatar || topic.persona_avatar || topic.webhook_avatar || null;
+  const foto = topic.avatar || topic.webhook_avatar || null;
   const color = this._getUserColor ? this._getUserColor(topic.username || '?') : 'var(--accent)';
   const rol = topic.user_id && this._chatNameRole ? this._chatNameRole(topic.user_id) : null;
   const colorNombre = rol && this._roleLook ? this._roleLook(rol).c1 : color;

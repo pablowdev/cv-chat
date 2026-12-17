@@ -16,7 +16,6 @@ function freshDb() {
     CREATE TABLE upload_ownership (rel_path TEXT PRIMARY KEY, user_id INTEGER, bytes INTEGER DEFAULT 0, scope TEXT DEFAULT 'channel');
     CREATE TABLE messages (id INTEGER PRIMARY KEY, content TEXT, is_archived INTEGER DEFAULT 0);
     CREATE TABLE users (id INTEGER PRIMARY KEY, avatar TEXT, border TEXT, banner TEXT);
-    CREATE TABLE user_personas (avatar TEXT);
     CREATE TABLE webhooks (avatar_url TEXT);
     CREATE TABLE roles (icon TEXT);
     CREATE TABLE server_settings (key TEXT, value TEXT);

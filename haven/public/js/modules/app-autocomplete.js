@@ -371,8 +371,9 @@ _checkEmojiTrigger(inputEl) {
   }
 
   // No emoji token under the cursor: bail and close any open dropdown. A
-  // leading "::" counts as "no token": it's the persona trigger, and since no
-  // emoji shortcode starts with ':', that colon can only belong to a persona.
+  // leading "::" counts as "no token" too (no emoji shortcode starts with ':').
+  // CV Chat: era el atajo de las Personas del original (sacadas en la etapa 3g, 17/12/2026); queda para que escribir
+  // "::" al principio de un mensaje siga sin abrir la lista de emojis, como hasta ahora.
   if (colonIdx === -1 || (colonIdx === 1 && text.startsWith('::'))) {
     this._hideEmojiDropdown();
     return;

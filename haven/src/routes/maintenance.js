@@ -63,8 +63,8 @@ module.exports = function registerMaintenance(deps) {
       // if no surviving message still references them (a file can be linked from
       // more than one message via copy/paste). This is the ONLY way auto-cleanup
       // removes files: it follows the messages it deletes. It never scans the
-      // uploads/ directory directly, so avatars, persona avatars, custom emojis,
-      // soundboard sounds, stickers, and the server icon are never at risk (#5423).
+      // uploads/ directory directly, so avatars, custom emojis, soundboard
+      // sounds, stickers, and the server icon are never at risk (#5423).
       //
       // The paths come from message text, which anyone can write. So a path
       // is only followed when it is a message attachment that nothing else

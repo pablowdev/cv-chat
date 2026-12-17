@@ -313,7 +313,7 @@ _bindAppChrome() {
       '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
-      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #gif-slash-picker, ' +
+      '#mention-dropdown, #channel-dropdown, #gif-slash-picker, ' +
       '#thread-panel, #pins-pip-panel'
     )].some(el => el.getClientRects().length > 0);
     if (somethingOpen) return;
@@ -335,7 +335,7 @@ _bindAppChrome() {
       '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
       '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, ' +
       '#gif-picker, .channel-ctx-menu, #emoji-dropdown, #slash-dropdown, ' +
-      '#mention-dropdown, #channel-dropdown, #persona-dropdown, #gif-slash-picker'
+      '#mention-dropdown, #channel-dropdown, #gif-slash-picker'
     )].some(el => el.getClientRects().length > 0);
     if (inFront) return;
     this._closeThread?.();
@@ -676,7 +676,7 @@ _maybeRevealConcealed(e) {
   return false;
 },
 
-async _uploadImage(file, targetCode, bundled = false, personaPrefix = '', spoiler = false, opts = {}) {
+async _uploadImage(file, targetCode, bundled = false, spoiler = false, opts = {}) {
   if (!this.currentChannel && !targetCode) return;
   // The queue stores the per-image spoiler choice on the File object itself.
   if (!spoiler && file && file._spoiler) spoiler = true;
@@ -750,8 +750,7 @@ async _uploadImage(file, targetCode, bundled = false, personaPrefix = '', spoile
     }
 
     // Send the image URL as a message to the channel that was active at upload time.
-    // Prepend persona prefix if this image is bundled with a persona text message.
-    const line = personaPrefix + (spoiler ? 'spoiler-img:' : '') + data.url;
+    const line = (spoiler ? 'spoiler-img:' : '') + data.url;
     // A forum topic sent with text collects its picture lines and goes out as
     // one message instead (#5653).
     if (opts.returnContent) return line;

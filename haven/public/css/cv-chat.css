@@ -4396,9 +4396,6 @@ html body #puente-franja-nuevos button:active { opacity: 0.75; }
 html body .pm-respaldo { margin: 0 0 0.75rem; padding: 0.625rem 0.875rem; border-radius: 0.5rem; background: var(--cv-fondo-f23f43-14); border: 1px solid var(--cv-borde-f23f43-45); color: var(--cv-texto-f2f3f5); font-size: 0.875rem; line-height: 1.4; }
 html body .pm-respaldo.leve { background: var(--cv-fondo-f0b232-12); border-color: var(--cv-borde-f0b232-45); }
 
-/* Sin "Personas" de Haven (escribir como otro personaje): ni en Editar perfil ni la lista de :: (vincular.js no deja crearlas) */
-html body .personas-section, html body #persona-dropdown { display: none !important; }
-
 /* ── Hilos con el aspecto del chat ──
    El panel de un hilo tenia el aspecto de Haven: "🧵 Hilo" arriba, el mensaje que lo empezo con los ** a la vista,
    letras y avatares de otro tamaño y otro cuadro de escribir. Ahora: el nombre del hilo como titulo (app-threads.js),
@@ -4546,12 +4543,11 @@ html body #puente-editando .reply-bar-text { color: var(--cv-texto-dbdee1); font
   html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.8125rem; }
 }
 
-/* -- Listas de sugerencias de @miembros, #canales, :emojis:, /comandos (y las de personas) -- */
+/* -- Listas de sugerencias de @miembros, #canales, :emojis: y /comandos -- */
 html body :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
   padding: 0 0.5rem 0.5rem; background: var(--cv-fondo-1e1e22); border: 1px solid var(--cv-borde-29292d); border-radius: 0.5rem;
   box-shadow: 0 8px 24px var(--cv-sombra-000000-50); color: var(--cv-texto-dbdee1);
 }
-html body :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown):not(:is(#mention-dropdown, #channel-dropdown, #emoji-dropdown, #slash-dropdown)) { padding-top: 0.5rem; }
 /* Del ancho del cuadro de escribir, justo arriba (y arriba de la barra de responder, si esta) */
 html body #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) {
   left: 1rem; right: 1rem; width: auto; min-width: 0; max-width: none; margin-bottom: 0.5rem;

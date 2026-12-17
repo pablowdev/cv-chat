@@ -1,5 +1,5 @@
 // Profile pictures, picture borders and their fit, avatar shape and animation,
-// bot (webhook) avatars, and personas.
+// and bot (webhook) avatars.
 
 const fs = require('fs');
 const path = require('path');
@@ -16,8 +16,8 @@ module.exports = function registerProfile(deps) {
   // (releaseOwnUploads in server.js).
   const releaseOld = (url, userId, what) => releaseOwnUploads([url], userId)
     .catch(err => console.warn(`[${what}] Could not release the old picture:`, err.message));
-  // Profile pictures, borders and persona avatars share one size limit the
-  // admin sets (Settings, Uploads & Limits): 1 to 10 MB, 2 MB by default.
+  // Profile pictures and borders share one size limit the admin sets
+  // (Settings, Uploads & Limits): 1 to 10 MB, 2 MB by default.
   // Whose picture this is: the signed in account, or a bot it manages when
   // the request names one (src/botAccounts.js). Null when that is refused.
   const avatarOwner = (user, rawBotId) => {
@@ -33,7 +33,7 @@ module.exports = function registerProfile(deps) {
     return n >= 1 && n <= 10 ? n : 2;
   };
   // The checks every profile picture upload shares (avatars, banners,
-  // borders, bot and persona avatars), once multer has the file: under
+  // borders and bot avatars), once multer has the file: under
   // maxMb when the route has a limit, bytes that really are the image type
   // claimed, and the extension that type should have; then the file is
   // handed to storage. A failed check is answered here, the upload removed,
@@ -343,179 +343,6 @@ module.exports = function registerProfile(deps) {
             .run(avatarUrl, webhookId, user.id, verifyAdminFromDb(user) ? 1 : 0);
         } catch (dbErr) {
           console.error('Webhook avatar DB error:', dbErr);
-        }
-      }
-      res.json({ url: avatarUrl });
-    });
-  });
-
-  // ── Personas (proxy feature) (#86, #5349) ─────────────────
-  // CRUD + avatar upload for per-user personas. Triggered in chat with
-  // "PersonaName: message" (handled by send-message socket handler).
-  app.get('/api/personas', (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    try {
-      const { getDb } = require('../database');
-      const rows = getDb().prepare(
-        'SELECT id, name, avatar, bio, created_at FROM user_personas WHERE user_id = ? ORDER BY name COLLATE NOCASE ASC'
-      ).all(user.id);
-      res.json({ personas: rows });
-    } catch (err) {
-      console.error('GET /api/personas error:', err);
-      res.status(500).json({ error: 'Failed to load personas' });
-    }
-  });
-
-  const _validatePersonaName = (raw) => {
-    if (typeof raw !== 'string') return null;
-    const trimmed = raw.trim();
-    if (trimmed.length < 1 || trimmed.length > 32) return null;
-    // Disallow ":" and control/newline chars (the trigger uses "Name:")
-    if (/[\u0000-\u001F:\n\r]/.test(trimmed)) return null;
-    return trimmed;
-  };
-
-  app.post('/api/personas', express.json(), (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const name = _validatePersonaName(req.body?.name);
-    if (!name) return res.status(400).json({ error: 'Persona name must be 1-32 chars and may not contain ":" or line breaks' });
-    const bio = typeof req.body?.bio === 'string' ? req.body.bio.slice(0, 190) : null;
-    const avatar = typeof req.body?.avatar === 'string' && req.body.avatar.startsWith('/uploads/')
-      ? req.body.avatar : null;
-    try {
-      const { getDb } = require('../database');
-      const db = getDb();
-      // Cap personas per user to keep abuse / accidental spam in check.
-      const count = db.prepare('SELECT COUNT(*) as c FROM user_personas WHERE user_id = ?').get(user.id).c;
-      if (count >= 25) return res.status(400).json({ error: 'Persona limit reached (25 max)' });
-      // Block names that collide with real usernames to prevent impersonation.
-      const collision = db.prepare(
-        'SELECT id FROM users WHERE username = ? COLLATE NOCASE OR display_name = ? COLLATE NOCASE'
-      ).get(name, name);
-      if (collision) return res.status(400).json({ error: 'That name is already taken by a real user' });
-      const result = db.prepare(
-        'INSERT INTO user_personas (user_id, name, avatar, bio) VALUES (?, ?, ?, ?)'
-      ).run(user.id, name, avatar, bio);
-      const row = db.prepare(
-        'SELECT id, name, avatar, bio, created_at FROM user_personas WHERE id = ?'
-      ).get(result.lastInsertRowid);
-      res.json({ persona: row });
-    } catch (err) {
-      if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-        return res.status(400).json({ error: 'You already have a persona with that name' });
-      }
-      console.error('POST /api/personas error:', err);
-      res.status(500).json({ error: 'Failed to create persona' });
-    }
-  });
-
-  app.patch('/api/personas/:id', express.json(), async (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const id = parseInt(req.params.id);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Bad id' });
-    try {
-      const { getDb } = require('../database');
-      const db = getDb();
-      const persona = db.prepare('SELECT id, avatar FROM user_personas WHERE id = ? AND user_id = ?').get(id, user.id);
-      if (!persona) return res.status(404).json({ error: 'Persona not found' });
-
-      const updates = [];
-      const vals = [];
-      if (req.body?.name !== undefined) {
-        const name = _validatePersonaName(req.body.name);
-        if (!name) return res.status(400).json({ error: 'Persona name must be 1-32 chars and may not contain ":" or line breaks' });
-        const collision = db.prepare(
-          'SELECT id FROM users WHERE username = ? COLLATE NOCASE OR display_name = ? COLLATE NOCASE'
-        ).get(name, name);
-        if (collision) return res.status(400).json({ error: 'That name is already taken by a real user' });
-        updates.push('name = ?'); vals.push(name);
-      }
-      if (req.body?.avatar !== undefined) {
-        const avatar = req.body.avatar === null ? null
-          : (typeof req.body.avatar === 'string' && req.body.avatar.startsWith('/uploads/') ? req.body.avatar : null);
-        updates.push('avatar = ?'); vals.push(avatar);
-      }
-      if (req.body?.bio !== undefined) {
-        const bio = req.body.bio === null ? null
-          : (typeof req.body.bio === 'string' ? req.body.bio.slice(0, 190) : null);
-        updates.push('bio = ?'); vals.push(bio);
-      }
-      if (!updates.length) return res.status(400).json({ error: 'Nothing to update' });
-      vals.push(id, user.id);
-      db.prepare(`UPDATE user_personas SET ${updates.join(', ')} WHERE id = ? AND user_id = ?`).run(...vals);
-      const row = db.prepare(
-        'SELECT id, name, avatar, bio, created_at FROM user_personas WHERE id = ?'
-      ).get(id);
-      if (persona.avatar && persona.avatar !== row.avatar) await releaseOld(persona.avatar, user.id, 'Persona');
-      res.json({ persona: row });
-    } catch (err) {
-      if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-        return res.status(400).json({ error: 'You already have a persona with that name' });
-      }
-      console.error('PATCH /api/personas/:id error:', err);
-      res.status(500).json({ error: 'Failed to update persona' });
-    }
-  });
-
-  app.delete('/api/personas/:id', async (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-    const id = parseInt(req.params.id);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Bad id' });
-    try {
-      const { getDb } = require('../database');
-      const old = getDb().prepare('SELECT avatar FROM user_personas WHERE id = ? AND user_id = ?').get(id, user.id)?.avatar || null;
-      getDb().prepare('DELETE FROM user_personas WHERE id = ? AND user_id = ?').run(id, user.id);
-      await releaseOld(old, user.id, 'Persona');
-      res.json({ ok: true });
-    } catch (err) {
-      console.error('DELETE /api/personas/:id error:', err);
-      res.status(500).json({ error: 'Failed to delete persona' });
-    }
-  });
-
-  // Persona avatar upload: same validation as user avatar (size limit, magic-byte check)
-  app.post('/api/upload-persona-avatar', uploadLimiter, uploadDiskGuard, (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-
-    const { getDb } = require('../database');
-    const ban = getDb().prepare('SELECT id FROM bans WHERE user_id = ?').get(user.id);
-    if (ban) return res.status(403).json({ error: 'Banned users cannot upload' });
-
-    upload.single('avatar')(req, res, async (err) => {
-      if (err) return res.status(400).json({ error: err.message, code: err.code });
-      if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-      const finalName = await keepImageUpload(req, res, { maxMb: avatarMaxMb(), label: 'Avatar' });
-      if (!finalName) return;
-      const avatarUrl = `/uploads/${finalName}`;
-      recordUploadOwnership(user.id, finalName, req.file.size, 'profile');
-
-      // Optional: if a personaId is supplied, persist immediately (verifying ownership).
-      const personaId = parseInt(req.body?.personaId || req.query?.personaId);
-      if (Number.isFinite(personaId)) {
-        try {
-          const persona = getDb().prepare(
-            'SELECT id, avatar FROM user_personas WHERE id = ? AND user_id = ?'
-          ).get(personaId, user.id);
-          if (!persona) {
-            await storage.remove(finalName);
-            getDb().prepare('DELETE FROM upload_ownership WHERE rel_path = ?').run(finalName);
-            return res.status(403).json({ error: 'Not your persona' });
-          }
-          getDb().prepare('UPDATE user_personas SET avatar = ? WHERE id = ?').run(avatarUrl, personaId);
-          if (persona.avatar && persona.avatar !== avatarUrl) await releaseOld(persona.avatar, user.id, 'Persona');
-        } catch (dbErr) {
-          console.error('Persona avatar DB error:', dbErr);
-          return res.status(500).json({ error: 'Failed to save avatar' });
         }
       }
       res.json({ url: avatarUrl });

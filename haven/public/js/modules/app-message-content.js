@@ -418,30 +418,8 @@ _formatContentHaven(str, opts) {
       }
     }
   }
-  // Names that belong to an account, before persona names are added below:
-  // only these open a profile card, so a persona never leads to its owner.
-  const accountByName = new Map(nameToUserId);
   const selfLogin = (this.user.username || '').toLowerCase();
   if (selfLogin) validNames.add(selfLogin);
-  // Also include known persona names so @PersonaName lights up as a mention
-  // and pings the persona's owner. (#5349) Personas are tracked in
-  // _channelPersonas (lowercase name → { user_id, name, avatar }) and are
-  // populated as messages from personas are rendered.
-  if (this._channelPersonas instanceof Map) {
-    for (const [low, p] of this._channelPersonas.entries()) {
-      validNames.add(low);
-      if (p && p.user_id) nameToUserId.set(low, p.user_id);
-    }
-  }
-  // Also include the user's own personas so they can self-reference.
-  if (Array.isArray(this._personas)) {
-    for (const p of this._personas) {
-      if (!p || !p.name) continue;
-      const low = p.name.toLowerCase();
-      validNames.add(low);
-      if (this.user && this.user.id) nameToUserId.set(low, this.user.id);
-    }
-  }
   // Role mentions (#5579): every role name is a valid @target, styled as a
   // role and lit up for a viewer who holds it.
   const roleByName = new Map();
@@ -478,7 +456,7 @@ _formatContentHaven(str, opts) {
     const nick = uid && this._nicknames ? this._nicknames[uid] : null;
     const display = nick || loginToDisplay.get(lower) || name;
     // The account behind the name, so a click can open its profile card (#5878).
-    const cardId = Number(accountByName.get(lower) || (isSelf && this.user.id)) || 0;
+    const cardId = Number(uid || (isSelf && this.user.id)) || 0;
     const card = cardId ? ` data-mention-user="${cardId}"` : '';
     return `<span class="mention${isSelf ? ' mention-self' : ''}"${card}>@${this._escapeHtml(display)}</span>`;
   });
@@ -977,7 +955,7 @@ _renderReplyBanner(replyCtx) {
   // The same color the name has on the message itself: the role's color in
   // "colored name" mode, otherwise the color made from the username.
   let color = this._getUserColor(replyCtx.username);
-  const ownName = !replyCtx.is_webhook && !replyCtx.imported_from && !replyCtx.persona_username;
+  const ownName = !replyCtx.is_webhook && !replyCtx.imported_from;
   const member = ownName ? this._memberById?.(replyCtx.user_id) : null;
   const role = (localStorage.getItem('haven-role-display') || 'colored-name') === 'colored-name' && member?.role?.color ? member.role : null;
   if (role) color = this._safeColor(role.color, color);

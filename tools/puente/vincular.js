@@ -190,8 +190,8 @@ function setup(ctx) {
 }
 
 // ── HTTP ──
-// atender: /puente/*, el manifiesto y los iconos de la app, y lo que en CV Chat no va (la app de Haven, los
-// personajes...). Haven lo llama primero que nada en cada pedido (haven/server.js, por src/cvchat.js): o el pedido se
+// atender: /puente/*, el manifiesto y los iconos de la app, y lo que en CV Chat no va (la app de Haven...). Haven lo
+// llama primero que nada en cada pedido (haven/server.js, por src/cvchat.js): o el pedido se
 // atiende aca, o sigue a Haven (next). Lo demas lo llaman las rutas de Haven, cada una en su lugar: las paginas / y
 // /app (pagina, marcos), iniciar sesion y crearse la cuenta (usuarioParaEntrar, antesDeRegistrar, sesionNueva) y las
 // vistas previas de los enlaces (vistaPrevia, vistaPreviaGuardar). Hasta que termina setup (o si le falta algo de
@@ -223,11 +223,6 @@ function atender(req, res, next) {
     if (ruta === '/app.html') { redirect(res, '/app' + url.slice(ruta.length)); return; }
     if (ruta === '/index.html') { redirect(res, '/' + url.slice(ruta.length)); return; }
     // (solo los temas publicados, los de CV Chat: haven/server.js, temasPublicados)
-  }
-  // "Personas" de Haven (escribir con otro nombre y foto): en CV Chat no hay, para nadie
-  // (la seccion de Editar perfil no se muestra, tema)
-  if (req.method === 'POST' && (url === '/api/personas' || url.startsWith('/api/personas?'))) {
-    send(res, 403, 'application/json', JSON.stringify({ error: 'En CV Chat no hay personajes.' })); return;
   }
   // (la app de codigos muestra "CV Chat: usuario" con el logo: haven/src/auth.js, /totp/setup)
   // (iniciar sesion, crearse la cuenta y el codigo por email en un dispositivo nuevo: haven/src/auth.js, con

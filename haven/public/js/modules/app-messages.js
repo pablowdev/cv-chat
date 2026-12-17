@@ -78,7 +78,7 @@ async _sendMessageHaven() {
     const lines = [];
     const mediaTags = [];   // each picture keeps its own (#5799)
     for (const file of files) {
-      const line = await this._uploadImage(file, code, true, '', false, { returnContent: true });
+      const line = await this._uploadImage(file, code, true, false, { returnContent: true });
       if (line) lines.push(line);
       if (line && file?._tags?.length) mediaTags.push({ url: line.slice(line.indexOf('/uploads/')), tags: file._tags });
       if (this._uploadsCancelled) break;
@@ -295,28 +295,13 @@ async _sendMessageHaven() {
 
   // Upload queued images. Mark as bundled when text was also sent so
   // the server knows not to apply a second slow-mode tick for them (#5342).
-  // If the text message used a persona prefix (::Name ...), pass it along so
-  // the bundled images are attributed to the same persona.
   if (hasImages || hasFiles) {
-    let personaPrefix = '';
-    if (content && content.startsWith('::') && Array.isArray(this._personas)) {
-      const lower = content.toLowerCase();
-      const sorted = [...this._personas].sort((a, b) => b.name.length - a.name.length);
-      for (const p of sorted) {
-        const base = '::' + p.name.toLowerCase();
-        if (lower.startsWith(base + ' ') || lower.startsWith(base + ': ') ||
-            (lower.startsWith(base + ':') && content.length > base.length + 1)) {
-          personaPrefix = '::' + p.name + ' ';
-          break;
-        }
-      }
-    }
     // Everything queued goes out together, ten to a message (#5799).
-    if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content, replyTo: imageReplyTo, prefix: personaPrefix, destructAt, silent });
+    if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content, replyTo: imageReplyTo, destructAt, silent });
     // (#5425) These were both inside `if (hasImages)`, so a non-image file
     // queued on its own (no image) never flushed and the attachment was stuck
     // in the queue forever. Flush each queue based on its own contents.
-    if (hasImages) this._flushImageQueue(!!content, personaPrefix, imageReplyTo);
+    if (hasImages) this._flushImageQueue(!!content, imageReplyTo);
     if (hasFiles) this._flushFileQueue?.();
   }
 },
@@ -365,7 +350,7 @@ _restyleMessageAuthors() {
   if (!(this._lastOnlineUsers || []).length && !(this.channelMembers || []).length) return;
   const coloredNames = (localStorage.getItem('haven-role-display') || 'colored-name') === 'colored-name';
   container.querySelectorAll('.message[data-user-id]').forEach(el => {
-    if (el.dataset.personaId || el.classList.contains('webhook-message') || el.classList.contains('imported-message')) return;
+    if (el.classList.contains('webhook-message') || el.classList.contains('imported-message')) return;
     const header = el.querySelector('.message-header');
     const author = header && header.querySelector('.message-author');
     if (!author || header.querySelector('.msg-role-badge')) return;
@@ -454,18 +439,6 @@ _drawMessages(messages, lastReadMessageId) {
   // formatting after channel-members arrives on first load). (#5273)
   this._lastRenderedMessages = messages;
   this._lastRenderedReadId = lastReadMessageId;
-  // Track persona names seen in this channel so @PersonaName mentions
-  // resolve and ping the persona's owner. (#5349)
-  if (!(this._channelPersonas instanceof Map)) this._channelPersonas = new Map();
-  for (const m of messages) {
-    if (m && m.persona_id && m.persona_username) {
-      this._channelPersonas.set(String(m.persona_username).toLowerCase(), {
-        user_id: m.user_id,
-        name: m.persona_username,
-        avatar: m.persona_avatar || null,
-      });
-    }
-  }
   const container = document.getElementById('messages');
   container.innerHTML = '';
   container.classList.remove('forum-view', 'forum-gallery', 'forum-feed');
@@ -895,16 +868,6 @@ _appendMessage(message, forceScroll = false) {
   if (this._forumActive && this._forumInsertTopic) { this._forumInsertTopic(message); return; }
   const lastMsg = container.lastElementChild;
 
-  // Track persona name for @PersonaName mention resolution. (#5349)
-  if (message && message.persona_id && message.persona_username) {
-    if (!(this._channelPersonas instanceof Map)) this._channelPersonas = new Map();
-    this._channelPersonas.set(String(message.persona_username).toLowerCase(), {
-      user_id: message.user_id,
-      name: message.persona_username,
-      avatar: message.persona_avatar || null,
-    });
-  }
-
   // Only use last element for grouping if it's an actual message (not a system message)
   const prevMsg = this._groupInfoFromElement(lastMsg);
 
@@ -1173,8 +1136,6 @@ _createMessageEl(msg, prevMsg) {
     if (Number.isInteger(msg.id) && msg.id > 0) el.dataset.msgId = msg.id;
     el.dataset.rawContent = msg.content;
     if (Number.isInteger(msg.quoteOf)) el.dataset.quoteOf = msg.quoteOf;
-    if (msg.persona_id) el.dataset.personaId = String(msg.persona_id);
-    if (msg.persona_username) el.dataset.personaUsername = msg.persona_username;
     if (msg.break_chain) el.dataset.breakChain = '1';
     this._stampGroupSource(el, msg);
     if (msg.silent) el.dataset.silent = '1';
@@ -1265,18 +1226,13 @@ _createMessageEl(msg, prevMsg) {
     ? this._safeColor(onlineUser.role.color, color)
     : color;
   // The author name, painted by a gradient role when the author has one.
-  const authorText = msg.persona_id ? msg.username : this._getNickname(msg.user_id, msg.username);
+  const authorText = this._getNickname(msg.user_id, msg.username);
   const authorHtml = authorRoleStyled ? this._roleNameHtml(onlineUser.role, authorText) : this._escapeHtml(authorText);
-  const birthdayMark = msg.persona_id || msg.is_webhook || msg.imported_from ? '' : this._birthdayMarkHtml(onlineUser?.birthday);
+  const birthdayMark = msg.is_webhook || msg.imported_from ? '' : this._birthdayMarkHtml(onlineUser?.birthday);
 
   const botBadge = msg.imported_from === 'discord'
     ? '<span class="discord-badge">DISCORD</span>'
     : msg.is_webhook || msg.bot ? '<span class="bot-badge">BOT</span>' : '';
-
-  // Persona badge (#86, #5349), shown when message was sent via a user persona
-  const personaBadge = msg.persona_id
-    ? `<span class="persona-msg-badge" title="${this._escapeHtml(t('app.messages.via_persona', { name: msg.real_username || t('app.messages.real_account') }))}">${this._escapeHtml(t('app.messages.persona_badge'))}</span>`
-    : '';
 
   // (#5381) Guest badge, shown next to the username when the author is
   // an ephemeral guest account.
@@ -1293,9 +1249,8 @@ _createMessageEl(msg, prevMsg) {
     + (msg.is_webhook ? ' webhook-message' : '')
     + (msg.imported_from ? ' imported-message' : '')
     + (isAnnouncement ? ' announcement' : '');
-  // Add separator line between different users' message groups (or between
-  // different personas under the same user).
-  if (prevMsg && (prevMsg.user_id !== msg.user_id || (prevMsg.persona_id || null) !== (msg.persona_id || null))) el.classList.add('message-user-sep');
+  // Add separator line between different users' message groups.
+  if (prevMsg && prevMsg.user_id !== msg.user_id) el.classList.add('message-user-sep');
   el.dataset.userId = msg.user_id;
   el.dataset.username = msg.username;
   el.dataset.time = msg.created_at;
@@ -1303,8 +1258,6 @@ _createMessageEl(msg, prevMsg) {
   if (Number.isInteger(msg.id) && msg.id > 0) el.dataset.msgId = msg.id;
   el.dataset.rawContent = msg.content;
   if (Number.isInteger(msg.quoteOf)) el.dataset.quoteOf = msg.quoteOf;
-  if (msg.persona_id) el.dataset.personaId = String(msg.persona_id);
-  if (msg.persona_username) el.dataset.personaUsername = msg.persona_username;
   if (msg.break_chain) el.dataset.breakChain = '1';
   this._stampGroupSource(el, msg);
   if (msg.silent) el.dataset.silent = '1';
@@ -1327,10 +1280,9 @@ _createMessageEl(msg, prevMsg) {
         ${replyHtml}
         <div class="message-header">
           ${msgRoleIconBefore}${birthdayMark}
-          <span class="message-author" style="color:${authorColor}"${!msg.persona_id && this._nicknames[msg.user_id] ? ` title="${this._escapeHtml(msg.username)}"` : ''}>${authorHtml}</span>
+          <span class="message-author" style="color:${authorColor}"${this._nicknames[msg.user_id] ? ` title="${this._escapeHtml(msg.username)}"` : ''}>${authorHtml}</span>
           ${msgRoleIconAfter}
           ${botBadge}
-          ${personaBadge}
           ${guestBadge}
           ${msgRoleBadge}
           <span class="message-time"${this._timeAttr(msg.created_at)}>${this._formatTime(msg.created_at)}</span>
@@ -1434,7 +1386,7 @@ _promoteCompactToFull(compactEl) {
   const authorColor2 = roleStyled2 ? this._safeColor(onlineUser.role.color, color) : color;
   const authorText2 = this._getNickname(userId, username);
   const authorHtml2 = roleStyled2 ? this._roleNameHtml(onlineUser.role, authorText2) : this._escapeHtml(authorText2);
-  const birthdayMark2 = compactEl.dataset.personaId ? '' : this._birthdayMarkHtml(onlineUser?.birthday);
+  const birthdayMark2 = this._birthdayMarkHtml(onlineUser?.birthday);
 
   // Replace the compact element in-place
   const wasAnnouncement = compactEl.classList.contains('announcement');

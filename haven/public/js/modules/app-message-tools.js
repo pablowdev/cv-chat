@@ -496,7 +496,7 @@ _showMessageContextMenuHaven(e, msgEl) {
   // Official message: mark your own; take the mark off your own, or anyone's
   // you could delete.
   const isHighlighted = msgEl.dataset.highlighted === '1';
-  const isPlainOwn = isOwn && !msgEl.dataset.personaId && !msgEl.classList.contains('webhook-message');
+  const isPlainOwn = isOwn && !msgEl.classList.contains('webhook-message');
   if (!isDm && !isHighlighted && isPlainOwn && this._canHighlightMessages?.()) {
     items.push(`<button class="channel-ctx-item" data-action="highlight-on">📣 <span>${t('msg_toolbar.highlight_on')}</span></button>`);
   } else if (!isDm && isHighlighted && (isOwn || canDelete)) {

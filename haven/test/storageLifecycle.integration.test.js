@@ -84,35 +84,6 @@ test('a replaced or removed avatar or border leaves uploads', async () => {
   assert.ok(!live(border) && held(border), 'and a removed border');
 });
 
-test('a picture still shown somewhere else stays', async () => {
-  const { token } = await register('bob');
-  const pic = await upload('/api/upload-avatar', 'avatar', token);
-  assert.ok((await json('POST', '/api/personas', token, { name: 'Bobby', avatar: pic })).persona);
-  await json('POST', '/api/remove-avatar', token);
-  assert.ok(live(pic), 'his persona still shows it');
-});
-
-test("someone else's picture set as a persona avatar is never taken", async () => {
-  const { token: carol } = await register('carol');
-  const { token: dave } = await register('dave');
-  const carolsPic = await upload('/api/upload-avatar', 'avatar', carol);
-  const persona = (await json('POST', '/api/personas', dave, { name: 'Mask', avatar: carolsPic })).persona;
-  assert.ok(persona, 'persona made');
-  await json('POST', '/api/remove-avatar', carol);   // Carol's own avatar now only shows on Dave's persona
-  assert.ok(live(carolsPic), "still shown on Dave's persona");
-  await fetch(`${BASE}/api/personas/${persona.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${dave}` } });
-  assert.ok(live(carolsPic), "deleting Dave's persona does not take Carol's file");
-
-  const davesOwn = await upload('/api/upload-persona-avatar', 'avatar', dave);
-  const p2 = (await json('POST', '/api/personas', dave, { name: 'Mask2', avatar: carolsPic })).persona;
-  const next = await upload('/api/upload-persona-avatar', 'avatar', dave, { personaId: String(p2.id) });
-  assert.ok(live(next));
-  assert.ok(live(carolsPic), "replacing it on Dave's persona does not take it either");
-  assert.ok(live(davesOwn), 'an upload not on any persona is left alone here');
-  await fetch(`${BASE}/api/personas/${p2.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${dave}` } });
-  assert.ok(!live(next) && held(next), "Dave's own persona avatar goes with the persona");
-});
-
 test('the admin can rebuild the media index; nobody else can', async () => {
   const account = async (username) => tokens[username] || (await register(username)).token;
   const admin = { token: await account('admin') };

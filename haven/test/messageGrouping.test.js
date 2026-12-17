@@ -48,11 +48,9 @@ test('a new day starts its own group, even a minute later', () => {
   assert.equal(groupsWithPrevious(prev, msg({ created_at: at(late + 20 * 1000) })), true);
 });
 
-test('system lines, personas, webhooks, imports and /break never fold', () => {
+test('system lines, webhooks, imports and /break never fold', () => {
   const next = { created_at: at(NOON + 1000) };
   assert.equal(groupsWithPrevious(msg({ type: 'notice' }), msg(next)), false);
-  assert.equal(groupsWithPrevious(msg(), msg({ ...next, persona_id: 4, persona_username: 'Wizard' })), false);
-  assert.equal(groupsWithPrevious(msg({ persona_id: 4, persona_username: 'Wizard' }), msg({ ...next, persona_id: 4, persona_username: 'Wizard' })), true);
   assert.equal(groupsWithPrevious(msg(), msg({ ...next, is_webhook: 1, webhook_username: 'Hook' })), false);
   assert.equal(groupsWithPrevious(msg(), msg({ ...next, imported_from: 'discord' })), false);
   assert.equal(groupsWithPrevious(msg(), msg({ ...next, break_chain: 1 })), false);

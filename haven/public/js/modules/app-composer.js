@@ -84,21 +84,6 @@ _bindComposer() {
       if (e.key === 'Escape') { this._hideChannelDropdown(); return; }
     }
 
-    // If persona dropdown is visible, hijack arrow keys and enter (#5349)
-    const personaDd = document.getElementById('persona-dropdown');
-    if (personaDd && personaDd.style.display !== 'none') {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        this._navigatePersonaDropdown(e.key === 'ArrowDown' ? 1 : -1);
-        return;
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        const active = personaDd.querySelector('.mention-item.active');
-        if (active) { e.preventDefault(); active.click(); return; }
-      }
-      if (e.key === 'Escape') { this._hidePersonaDropdown(); return; }
-    }
-
     // Lists: Shift+Enter continues one, Tab nests (app-composer-lists.js).
     if (this._composerListKey(e, msgInput)) return;
 
@@ -144,8 +129,6 @@ _bindComposer() {
     this._checkEmojiTrigger();
     // Check for /command trigger
     this._checkSlashTrigger();
-    // Check for >>persona trigger (#86, #5349)
-    this._checkPersonaTrigger();
   });
 
   // insert a markdown link when a link is pasted over selected text
@@ -373,19 +356,6 @@ _handleAutocompleteKeydown(e) {
       if (active) { e.preventDefault(); active.click(); return true; }
     }
     if (e.key === 'Escape') { this._hideChannelDropdown(); return true; }
-  }
-  const personaDd = document.getElementById('persona-dropdown');
-  if (personaDd && personaDd.style.display !== 'none') {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      this._navigatePersonaDropdown(e.key === 'ArrowDown' ? 1 : -1);
-      return true;
-    }
-    if (e.key === 'Enter' || e.key === 'Tab') {
-      const active = personaDd.querySelector('.mention-item.active');
-      if (active) { e.preventDefault(); active.click(); return true; }
-    }
-    if (e.key === 'Escape') { this._hidePersonaDropdown(); return true; }
   }
   return false;
 },

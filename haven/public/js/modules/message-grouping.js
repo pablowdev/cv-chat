@@ -11,18 +11,16 @@ const localDay = (ms) => {
 };
 
 // prev and msg are message objects (or what groupInfoFromElement rebuilt
-// from the element on screen). A different author or persona, a system line,
-// /break, a webhook or imported message next to a normal one, a reply, more
-// than five minutes, or a new day each start a new group.
+// from the element on screen). A different author, a system line, /break,
+// a webhook or imported message next to a normal one, a reply, more than
+// five minutes, or a new day each start a new group.
 export function groupsWithPrevious(prev, msg) {
   if (!prev || !msg) return false;
   if ((prev.type || 'user') !== 'user' || (msg.type || 'user') !== 'user') return false;
   if (prev.user_id == null || prev.user_id !== msg.user_id) return false;
-  // Persona, webhook and Discord-imported messages each break the chain, so
-  // a different persona under the same account never folds under the last
-  // one's avatar (#5349, #5393).
-  if ((prev.persona_id || null) !== (msg.persona_id || null)) return false;
-  if ((prev.persona_username || null) !== (msg.persona_username || null)) return false;
+  // Webhook and Discord-imported messages each break the chain, so a
+  // different name under the same account never folds under the last one's
+  // avatar (#5393).
   if ((prev.username || null) !== (msg.username || null)) return false;
   if ((prev.is_webhook ? 1 : 0) !== (msg.is_webhook ? 1 : 0)) return false;
   if ((prev.webhook_username || null) !== (msg.webhook_username || null)) return false;
@@ -46,8 +44,6 @@ export function groupInfoFromElement(el) {
   return {
     user_id: parseInt(d.userId, 10),
     username: d.username || null,
-    persona_id: d.personaId ? parseInt(d.personaId, 10) : null,
-    persona_username: d.personaUsername || null,
     break_chain: d.breakChain === '1' ? 1 : 0,
     highlight: d.highlighted === '1' || undefined,
     is_webhook: d.webhook === '1' ? 1 : 0,

@@ -60,7 +60,7 @@ _syncBirthdayMarks() {
   if (!container) return;
   if (!(this._lastOnlineUsers || []).length && !(this.channelMembers || []).length) return;
   container.querySelectorAll('.message[data-user-id]').forEach(el => {
-    if (el.dataset.personaId || el.classList.contains('webhook-message') || el.classList.contains('imported-message')) return;
+    if (el.classList.contains('webhook-message') || el.classList.contains('imported-message')) return;
     const author = el.querySelector('.message-header .message-author');
     if (!author) return;
     const prev = author.previousElementSibling;

@@ -544,8 +544,9 @@ module.exports = function register(socket, ctx) {
       // ── Persona override (#86, #5349) ──
       // Persona display always wins over the real user's avatar/name
       // (it loses to webhook/imported because those represent different
-      // message types entirely). The real_username field is preserved so
-      // the client can show a "@real_username" hint to mods/owner.
+      // message types entirely).
+      // CV Chat: las Personas se sacaron en la etapa 3g (17/12/2026) y ningun mensaje tiene una. Esto solo lee las tres
+      // columnas persona_* de messages, que quedan hasta que se rearme la tabla, y se va con ellas.
       if (m.persona_id && !m.is_webhook && !m.imported_from) {
         obj.persona_id = m.persona_id;
         obj.persona_username = m.persona_username || null;
@@ -1353,10 +1354,9 @@ module.exports = function register(socket, ctx) {
     // slow-mode slot (via the text message). Skip the check so the media
     // arrives with its parent message instead of being blocked. (#5342)
     // The flag comes from the client, so it only counts for an attachment
-    // (optionally after a persona prefix) that follows the sender's own
-    // counted message within a minute; set on anything, it skipped slow mode.
-    const _bare = String(content || '').trim().replace(/^::\S+\s+/, '');
-    const _mediaOnly = mediaGroup.isMediaOnly(_bare) || (channel.is_dm && data.encrypted === true);
+    // that follows the sender's own counted message within a minute; set on
+    // anything, it skipped slow mode.
+    const _mediaOnly = mediaGroup.isMediaOnly(content) || (channel.is_dm && data.encrypted === true);
     const _lastCounted = slowModeTracker.get(`slow:${socket.user.id}:${channel.id}`) || 0;
     const _bundledOk = data.bundled === true && _mediaOnly && Date.now() - _lastCounted < 60000;
     if (channel.slow_mode_interval > 0 && !socket.user.isAdmin && getUserEffectiveLevel(socket.user.id, channel.id) < 25 && !_bundledOk) {
@@ -1371,7 +1371,7 @@ module.exports = function register(socket, ctx) {
       slowModeTracker.set(slowKey, now);
     }
 
-    // (el corte de grupo: lo marcan los mensajes de personas y webhooks; el comando /break se saco el 12/12/2026)
+    // (el corte de grupo: lo marcan los mensajes de webhooks; el comando /break se saco el 12/12/2026)
     const breakChain = 0;
 
     // Self-destructing messages (src/selfDestruct.js). Channels only: DMs
@@ -1473,45 +1473,6 @@ module.exports = function register(socket, ctx) {
       if (Number.isFinite(reqBurn) && reqBurn >= 1 && reqBurn <= 300) burnSeconds = reqBurn;
     }
 
-    // ── Persona detection (#86, #5349) ────────────────────
-    // Pattern: "::PersonaName actual message body"
-    // The leading "::" is a deliberate, unambiguous trigger that does not
-    // conflict with any markdown syntax. We iterate over the sender's own
-    // personas (longest name first to handle prefix ambiguity) and do a
-    // case-insensitive prefix match: this correctly handles persona names
-    // that contain spaces, which a single regex with [^\s] cannot do.
-    let personaId = null;
-    let personaUsername = null;
-    let personaAvatar = null;
-    let finalContent = safeContent;
-    if (safeContent.startsWith('::')) {
-      const userPersonas = db.prepare(
-        'SELECT id, name, avatar FROM user_personas WHERE user_id = ?'
-      ).all(socket.user.id);
-      // Sort longest name first to prefer the most specific match.
-      userPersonas.sort((a, b) => b.name.length - a.name.length);
-      const lower = safeContent.toLowerCase();
-      for (const persona of userPersonas) {
-        // Allow "::Name message" (space separator) or "::Name: message" (colon+space)
-        const base = '::' + persona.name.toLowerCase();
-        let body = null;
-        if (lower.startsWith(base + ' ')) {
-          body = safeContent.slice(base.length + 1).trim();
-        } else if (lower.startsWith(base + ': ')) {
-          body = safeContent.slice(base.length + 2).trim();
-        } else if (lower.startsWith(base + ':') && safeContent.length > base.length + 1) {
-          body = safeContent.slice(base.length + 1).trim();
-        }
-        if (body && body.length > 0) {
-          personaId = persona.id;
-          personaUsername = persona.name;
-          personaAvatar = persona.avatar || null;
-          finalContent = body;
-          break;
-        }
-      }
-    }
-
     // Encrypted DM files (#5699): the server cannot read an encrypted message
     // to find the file it points at, so the sender names it. Only files this
     // sender uploaded count, so nobody can get someone else's file removed.
@@ -1527,8 +1488,7 @@ module.exports = function register(socket, ctx) {
 
     try {
       const result = insertMessage(db, {
-        channelId: channel.id, userId: socket.user.id, content: finalContent, replyTo, burnSeconds,
-        personaId, personaUsername, personaAvatar, breakChain,
+        channelId: channel.id, userId: socket.user.id, content: safeContent, replyTo, burnSeconds, breakChain,
         topicTitle, topicTags, topicNsfw, e2eFiles, destructAt, silent,
       });
       if (destructAt) selfDestruct.schedule(destructAt);
@@ -1547,7 +1507,7 @@ module.exports = function register(socket, ctx) {
           const { maxTags, maxLen } = effectiveLimits(db);
           appliedTags = applyTagsToFiles(db, {
             messageId: result.lastInsertRowid,
-            content: finalContent,
+            content: safeContent,
             perFile: data.mediaTags,
             userId: socket.user.id,
             canCreate,
@@ -1564,7 +1524,7 @@ module.exports = function register(socket, ctx) {
           const { maxTags, maxLen } = effectiveLimits(db);
           appliedTags = applyTagsToMessage(db, {
             messageId: result.lastInsertRowid,
-            content: finalContent,
+            content: safeContent,
             tagNames: data.attachmentTags,
             userId: socket.user.id,
             canCreate,
@@ -1581,19 +1541,19 @@ module.exports = function register(socket, ctx) {
 
       const message = {
         id: result.lastInsertRowid,
-        content: finalContent,
+        content: safeContent,
         title: topicTitle || undefined,
         tags: topicTags ? JSON.parse(topicTags) : undefined,
         nsfw: topicNsfw ? true : undefined,
         created_at: new Date().toISOString(),
-        username: personaUsername || socket.user.displayName,
+        username: socket.user.displayName,
         user_id: socket.user.id,
         bot: socket.user.botAccount || undefined,
-        avatar: personaAvatar || socket.user.avatar || null,
-        avatar_shape: personaId ? 'circle' : (socket.user.avatar_shape || 'circle'),
-        border: personaId ? null : (socket.user.border || null),
-        borderTransform: personaId ? null : (socket.user.borderTransform || null),
-        animateProfile: personaId ? 'trigger' : (socket.user.animate_profile || 'trigger'),
+        avatar: socket.user.avatar || null,
+        avatar_shape: socket.user.avatar_shape || 'circle',
+        border: socket.user.border || null,
+        borderTransform: socket.user.borderTransform || null,
+        animateProfile: socket.user.animate_profile || 'trigger',
         reply_to: replyTo,
         replyContext: null,
         reactions: [],
@@ -1601,17 +1561,13 @@ module.exports = function register(socket, ctx) {
         thread: null,
         burn_seconds: burnSeconds || undefined,
         destruct_at: destructAt || undefined,
-        persona_id: personaId || undefined,
-        persona_username: personaUsername || undefined,
-        persona_avatar: personaAvatar || undefined,
-        real_username: personaId ? socket.user.displayName : undefined,
         break_chain: breakChain || undefined,
         attachmentTags: appliedTags.length ? appliedTags : undefined,
         silent: silent ? true : undefined,
       };
       // Sent as an official message (src/messageHighlights.js), when allowed.
       // The message is stored by now, so a failure here only drops the mark.
-      if (data.highlight === true && !channel.is_dm && !personaId) {
+      if (data.highlight === true && !channel.is_dm) {
         try {
           if (socket.user.isAdmin || userHasPermission(socket.user.id, 'highlight_messages', channel.id)) {
             message.highlight = highlights.mark(db, { messageId: message.id, userId: socket.user.id, channelId: channel.id, getUserHighestRole: ctx.getUserHighestRole });
@@ -1650,10 +1606,9 @@ module.exports = function register(socket, ctx) {
       // A self-destructing message is kept out of push for the same reason: a
       // notification outlives the message on the phone.
       const pushContent = burnSeconds > 0 ? '🔥 Sent a burn message'
-        : destructAt ? '🔥 Sent a self-destructing message' : finalContent;
-      const pushDisplayName = personaUsername || socket.user.displayName;
-      sendPushNotifications(channel.id, code, channel.name, socket.user.id, pushDisplayName, pushContent,
-        { replyToUserId: replyPing ? message.replyContext?.user_id : null, pingText: finalContent, silent: !!silent });
+        : destructAt ? '🔥 Sent a self-destructing message' : safeContent;
+      sendPushNotifications(channel.id, code, channel.name, socket.user.id, socket.user.displayName, pushContent,
+        { replyToUserId: replyPing ? message.replyContext?.user_id : null, pingText: safeContent, silent: !!silent });
       fireWebhookCallbacks(channel.id, code, message);
 
       readPositions.advance(socket.user.id, channel.id, result.lastInsertRowid)

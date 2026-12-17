@@ -284,7 +284,6 @@
       "placeholder_dm_group": "Mensaje privado para este grupo...",
       "read_only_note": "Canal de solo lectura. Los demás no pueden escribir aquí, pero vos sí.",
       "forum_empty_hint": "Esto es un foro. Cada mensaje que envíes aquí inicia un tema. Respondé dentro de un tema y volverá al extremo más reciente del canal, así nada queda enterrado.",
-      "via_persona": "Enviado como {{name}}",
       "spoiler": "Spoiler",
       "e2e_image_alt": "Imagen cifrada",
       "e2e_image_title": "🔒 Imagen con cifrado de extremo a extremo",
@@ -299,8 +298,6 @@
       "video_hidden": "Video oculto",
       "click_to_show": "hacé clic para mostrar",
       "only_visible_to_you": "Solo visible para vos",
-      "real_account": "cuenta real",
-      "persona_badge": "persona",
       "temporary_guest": "Cuenta de invitado temporal",
       "guest_badge": "INVITADO",
       "cannot_play_file": "{{name}} no se puede reproducir en este navegador",
@@ -1169,22 +1166,6 @@
       "link_failed": "No se pudo vincular {{provider}}. Intentalo de nuevo",
       "allow_popups": "Permite las ventanas emergentes de este sitio para vincular una cuenta"
     }
-  },
-  "personas": {
-    "load_failed": "No se pudieron cargar las personas",
-    "none": "Aún no hay personas. Hacé clic en \"+ Add Persona\" para crear una.",
-    "trigger_preview": "{{name}}: tu mensaje",
-    "delete_confirm": "¿Eliminar la persona \"{{name}}\"? Los mensajes anteriores siguen atribuidos a ella.",
-    "delete_failed": "No se pudo eliminar la persona",
-    "name_placeholder": "Nombre de la persona",
-    "upload_avatar": "Subir avatar",
-    "create": "Crear",
-    "avatar_too_large": "El avatar debe pesar menos de 2 MB",
-    "name_required": "El nombre es obligatorio",
-    "save_failed": "No se pudo guardar la persona",
-    "dropdown_none": "Aún no hay personas",
-    "dropdown_create": "crea una en Perfil → Personas",
-    "dropdown_preview": "::{{name}} mensaje"
   },
   "theme_effects": {
     "crt": "CRT",
@@ -2565,7 +2546,7 @@
       "tags_role_set": "Ahora solo {{role}} puede usar \"{{name}}\"",
       "tags_role_cleared": "Ahora cualquiera puede usar \"{{name}}\"",
       "max_sound_hint": "Tamaño máximo de carga de soundboard (256–10240 KB, predeterminado 1024 / 1 MB)",
-      "max_avatar_hint": "La foto de perfil, borde o imagen de personaje más grande que alguien puede subir (de 1 a 10 MB, predeterminado 2). Los GIF animados suelen superar los 2 MB, pero cada imagen se carga junto a cada mensaje que envía su dueño, así que mantén este valor lo más bajo posible.",
+      "max_avatar_hint": "La foto de perfil o el borde más grande que alguien puede subir (de 1 a 10 MB, predeterminado 2). Los GIF animados suelen superar los 2 MB, pero cada imagen se carga junto a cada mensaje que envía su dueño, así que mantené este valor lo más bajo posible.",
       "max_banner": "Tamaño máximo del banner del perfil (MB)",
       "max_banner_hint": "El banner de perfil más grande que se puede subir (de 1 a 20 MB, 5 si no se cambia). Las imágenes fijas se recortan al tamaño del banner antes de subirse, así que esto limita sobre todo los banners animados, que se cargan solo cuando alguien abre la tarjeta del perfil.",
       "max_emoji_hint": "Tamaño máximo de carga de emoji personalizado (64–1024 KB, predeterminado 256)",
@@ -3087,10 +3068,7 @@
       "groups_hint": "Los grupos se muestran como roles en tu tarjeta de perfil. No otorgan permisos, ¡pero pueden otorgar acceso a canales!",
       "no_groups": "Todavía no formas parte de ningún grupo. Hacé clic en «Gestionar grupos» para unirte a uno.",
       "groups_saved": "¡Grupos guardados!",
-      "group_channels_granted": "Accesos a canales otorgados",
-      "personas_title": "👥 Personajes",
-      "add_persona": "+ Añadir personaje",
-      "personas_hint": "Escribí <code>::Nombre tu mensaje</code> en el chat para enviarlo como ese personaje (o elige del autocompletado que aparece al empezar un mensaje con <code>::</code>). Tu cuenta real sigue vinculada para la moderación."
+      "group_channels_granted": "Accesos a canales otorgados"
     },
     "banner_crop": {
       "title": "Editar el banner",

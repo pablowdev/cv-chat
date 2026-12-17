@@ -268,7 +268,6 @@ async function relocateUnreferencedUploads(db, relPaths, { ownerId = null } = {}
     SELECT avatar AS reference FROM users WHERE avatar LIKE '%/uploads/%'
     UNION ALL SELECT border FROM users WHERE border LIKE '%/uploads/%'
     UNION ALL SELECT banner FROM users WHERE banner LIKE '%/uploads/%'
-    UNION ALL SELECT avatar FROM user_personas WHERE avatar LIKE '%/uploads/%'
     UNION ALL SELECT avatar_url FROM webhooks WHERE avatar_url LIKE '%/uploads/%'
     UNION ALL SELECT icon FROM roles WHERE icon LIKE '%/uploads/%'
     UNION ALL SELECT value FROM server_settings WHERE value LIKE '%/uploads/%'
@@ -951,7 +950,7 @@ app.get('/api/ice-servers', (req, res) => {
   res.json({ iceServers });
 });
 
-// ── Profile pictures, borders and personas: src/routes/profile.js ──
+// ── Profile pictures and borders: src/routes/profile.js ──
 // A profile picture someone replaced or removed goes to deleted-attachments,
 // if it was their own upload and nothing else still shows it.
 const releaseOwnUploads = (urls, ownerId) => relocateUnreferencedUploads(

@@ -284,7 +284,6 @@
       "placeholder_dm_group": "Private message to this group...",
       "read_only_note": "Read-only channel. Others can't post here, but you can.",
       "forum_empty_hint": "This is a forum. Every message you send here starts a topic. Reply inside a topic and it moves back to the newest end of the channel, so nothing gets buried.",
-      "via_persona": "Sent via {{name}}",
       "spoiler": "Spoiler",
       "e2e_image_alt": "Encrypted image",
       "e2e_image_title": "🔒 End-to-end encrypted image",
@@ -299,8 +298,6 @@
       "video_hidden": "Video hidden",
       "click_to_show": "click to show",
       "only_visible_to_you": "Only visible to you",
-      "real_account": "real account",
-      "persona_badge": "persona",
       "temporary_guest": "Temporary guest account",
       "guest_badge": "GUEST",
       "cannot_play_file": "{{name}} cannot be played in this browser",
@@ -1169,22 +1166,6 @@
       "link_failed": "Couldn't link {{provider}}. Please try again",
       "allow_popups": "Allow pop-ups for this site to link an account"
     }
-  },
-  "personas": {
-    "load_failed": "Failed to load personas",
-    "none": "No personas yet. Click \"+ Add Persona\" to create one.",
-    "trigger_preview": "{{name}}: your message",
-    "delete_confirm": "Delete persona \"{{name}}\"? Past messages stay attributed to it.",
-    "delete_failed": "Failed to delete persona",
-    "name_placeholder": "Persona name",
-    "upload_avatar": "Upload avatar",
-    "create": "Create",
-    "avatar_too_large": "Avatar must be under 2 MB",
-    "name_required": "Name is required",
-    "save_failed": "Failed to save persona",
-    "dropdown_none": "No personas yet",
-    "dropdown_create": "create one in Profile → Personas",
-    "dropdown_preview": "::{{name}} message"
   },
   "theme_effects": {
     "crt": "CRT",
@@ -2565,7 +2546,7 @@
       "tags_role_set": "Only {{role}} can use \"{{name}}\" now",
       "tags_role_cleared": "Anyone can use \"{{name}}\" now",
       "max_sound_hint": "Max soundboard upload size (256-10240 KB, default 1024 / 1 MB)",
-      "max_avatar_hint": "Largest profile picture, border or persona picture someone can upload (1 to 10 MB, default 2). Animated GIFs are often over 2 MB, but every picture is loaded next to every message its owner sends, so keep this as low as you can.",
+      "max_avatar_hint": "Largest profile picture or border someone can upload (1 to 10 MB, default 2). Animated GIFs are often over 2 MB, but every picture is loaded next to every message its owner sends, so keep this as low as you can.",
       "max_banner": "Max Profile Banner Size (MB)",
       "max_banner_hint": "Largest profile banner someone can upload (1 to 20 MB, default 5). Still pictures are cut to banner size before they upload, so this mostly limits animated banners, which load only when someone opens the profile card.",
       "max_emoji_hint": "Max custom emoji upload size (64-1024 KB, default 256)",
@@ -3087,10 +3068,7 @@
       "groups_hint": "Groups are displayed as roles on your profile card. They don't grant permissions, but they can grant channel access!",
       "no_groups": "You are not a part of any groups yet, click \"Manage Groups\" to join one.",
       "groups_saved": "Groups Saved!",
-      "group_channels_granted": "Channels Granted",
-      "personas_title": "👥 Personas",
-      "add_persona": "+ Add Persona",
-      "personas_hint": "Type <code>::Name your message</code> in chat to send as that persona (or pick from the autocomplete that appears when you start a message with <code>::</code>). Your real account stays linked for moderation."
+      "group_channels_granted": "Channels Granted"
     },
     "banner_crop": {
       "title": "Edit Banner",

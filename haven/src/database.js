@@ -767,9 +767,10 @@ function initDatabase() {
   addColumn('messages', 'webhook_id', "INTEGER DEFAULT NULL");
 
   // ── Migration: personas (proxy feature) (#86, #5349) ────
-  // Per-user personas: name + avatar override stored on the message so the
-  // real user_id stays intact for moderation / kicks / bans, but the
-  // displayed identity is the persona.
+  // CV Chat: las Personas del original (escribir con otro nombre y otra foto) se sacaron en la etapa 3g (17/12/2026).
+  // La tabla queda, vacía, porque messages.persona_id la nombra (REFERENCES user_personas): con foreign_keys prendido
+  // (db/sqlite.js), sin ella SQLite no deja agregar ni borrar mensajes ("no such table: main.user_personas"). Se va
+  // junto con las tres columnas persona_* cuando se rearme la tabla de mensajes.
   db.exec(`
     CREATE TABLE IF NOT EXISTS user_personas (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

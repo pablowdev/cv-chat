@@ -11,7 +11,6 @@
 //    CV Chat es gratis a la derecha. Usa las mismas piezas de Haven (foto, marco,
 //    forma, biografia, cumpleaños, animaciones, grupos) para guardarlas como
 //    siempre; el estilo, el tema y el banner los guarda perfil.js.
-//  - Las "Personas" de Haven quedan solo para los administradores.
 cvTemprano('perfil-nitro', function () {
   const CV_APP = window.cvConfig().app || 'CV Chat'; // (el nombre de la app; antes se escribia al servir aviso.js)
   const storage = (fn) => { try { return fn(); } catch { return null; } };
@@ -278,12 +277,10 @@ cvTemprano('perfil-nitro', function () {
     // actualizaba desde la segunda vez, 1/12/2026)
     box.querySelector('.avatar-settings')?.classList.add('pep-fuera');
 
-    // Mas opciones: grupos (y personas, solo admins)
+    // Mas opciones: grupos
     const more = el('details', 'pep-mas');
     more.appendChild(el('summary', null, 'Más opciones'));
     const groups = $('rename-modal-groups-section'); if (groups) more.appendChild(groups);
-    const personas = box.querySelector('.personas-section');
-    if (personas) { if (app && app.user && app.user.isAdmin) more.appendChild(personas); else personas.remove(); }
     left.appendChild(more);
 
     // Vista previa (al medio)

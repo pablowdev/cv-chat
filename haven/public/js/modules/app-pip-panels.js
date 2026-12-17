@@ -60,7 +60,6 @@ _bindThreadAndDmPanels() {
       this._checkChannelTrigger(threadInput);
       this._checkEmojiTrigger(threadInput);
       this._checkSlashTrigger(threadInput);
-      // Personas are not supported in threads, so omit _checkPersonaTrigger here
     });
     // Paste images / files into the thread input, upload then send as thread message
     threadInput.addEventListener('paste', (e) => {
