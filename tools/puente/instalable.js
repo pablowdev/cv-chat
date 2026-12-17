@@ -127,15 +127,10 @@ function manifest(db, base) {
   return m;
 }
 
-// En las paginas de Haven (/app y el login): color de la barra del celular y
-// icono de la pestana iguales a los de la app instalada.
+// En las paginas del chat (/app y la de entrar). (El color de la barra del celular y los iconos de la pestaña, iguales a
+// los de la app instalada, estan escritos en app.html e index.html desde el 17/12/2026; antes se cambiaban aca)
 function pageHead(db, html) {
   if (!title()) return html;
-  html = html.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${BG_HEX}">`);
-  if (iconFile(db)) {
-    html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="/puente/icono-192.png?v=2">' +
-      '<link rel="apple-touch-icon" href="/puente/icono-maskable-512.png">');
-  }
   // La huella de los textos de cada idioma que se manda (locale, abajo),
   // para que i18n.js los pida con ?h=<huella> y el navegador los guarde sin volver a preguntar (abajo, handle). Hasta el
   // 10/12/2026 cada apertura de la app preguntaba por los dos, uno despues del otro, antes de poder conectarse
