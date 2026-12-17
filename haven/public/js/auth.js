@@ -95,12 +95,7 @@
       if (titleEl) titleEl.textContent = d.server_title;
     }
     applyLoginBranding(d);
-    // Tab branding for the login page (issue #5284). Mirrors what the
-    // authenticated app does so multi-server tabs stay distinguishable
-    // even before signing in.
-    if (d.server_name && d.server_name.toLowerCase() !== 'haven') {
-      document.title = `Haven: ${d.server_name}`;
-    }
+    // (CV Chat: the tab title is the app's name, "CV Chat" (auth.page_title); the original set "Haven: <server>" here)
     // CV Chat: con el icono propio de la pestaña (/puente/icono-..., instalable.js) no se pone el del servidor (pesa
     // mucho y login.js lo volvia a cambiar), como en la app (app-branding.js)
     const iconoCv = document.querySelector('link[rel="icon"]');

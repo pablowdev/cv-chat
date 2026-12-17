@@ -15,7 +15,7 @@
     "direction": "ltr"
   },
   "auth": {
-    "page_title": "CV Chat | Login",
+    "page_title": "CV Chat",
     "tagline": "Private chat, your rules",
     "tabs": {
       "login": "Login",

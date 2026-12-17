@@ -30,28 +30,8 @@
   document.body.appendChild(box);
 })();
 
-// Titulo de la pestana: Haven pone "Haven: <servidor>" (o "(3) Haven: <servidor>"
-// con mensajes sin leer). Se cambia por el titulo elegido (PUENTE_TITULO en .env),
-// manteniendo el contador. Si no hay titulo configurado, no se toca nada.
-(function () {
-  'use strict';
-  const TITLE = '__PUENTE_TITULO__';
-  if (!TITLE || TITLE.indexOf('__PUENTE') === 0) return;
-  const desc = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
-  if (!desc || !desc.set) return;
-  const fix = (v) => {
-    const m = /^(\(\d+\)\s*)?Haven(?::.*)?$/.exec(String(v));
-    return m ? (m[1] || '') + TITLE : v;
-  };
-  try {
-    Object.defineProperty(document, 'title', {
-      configurable: true,
-      get() { return desc.get.call(document); },
-      set(v) { desc.set.call(document, fix(v)); },
-    });
-  } catch { return; }
-  document.title = desc.get.call(document);
-})();
+// (El titulo de la pestaña, "CV Chat", sale de los textos del chat, auth.page_title, desde el 17/12/2026; antes se
+// cambiaba aca el "Haven: <servidor>" que ponia auth.js)
 
 // Email de recuperacion (email.js del puente, con la marca puente-email en la
 // pagina): campo obligatorio al registrarse, y "¿Olvidaste tu contraseña?" lleva
@@ -130,22 +110,8 @@
   };
 })();
 
-// El aviso de los terminos sale en ingles (a la traduccion de Haven le falta):
-// en castellano, sin tocar el enlace (Haven le engancha la ventana de los terminos)
-(function () {
-  'use strict';
-  const note = document.querySelector('.auth-consent-note');
-  if (!note) return;
-  const fix = () => {
-    const link = note.querySelector('#login-tos-link');
-    if (!link || !/By clicking/.test(note.textContent)) return;
-    link.textContent = 'términos actuales';
-    note.textContent = '';
-    note.append('Al iniciar sesión aceptás los ', link, ', que pueden ser distintos de los que regían cuando te registraste.');
-  };
-  fix();
-  new MutationObserver(fix).observe(note, { childList: true, characterData: true, subtree: true });
-})();
+// (El aviso de los terminos ya sale en castellano desde la pagina, index.html, desde el 17/12/2026; antes se cambiaba
+// aca el texto en ingles que traia escrito)
 
 // "Entrar con Discord": un boton arriba del formulario de inicio y del de crear
 // cuenta. Con la cuenta vinculada se entra con un clic; si no hay cuenta, se
