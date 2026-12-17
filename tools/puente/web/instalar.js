@@ -16,7 +16,7 @@
   'use strict';
   // (las mesas: el id de cada juego con mesas, de su ficha; lo pone vincular.js al servir este archivo)
   const J = /*__PUENTE_JUEGOS__*/null;
-  const CLAVES = ['mercado', 'juegos'].concat(J ? J.mesas : ['truco', 'funball']);
+  const CLAVES = ['mercado', 'juegos'].concat(J ? J.mesas : ['truco', 'pool']);
   try {
     if (location.pathname !== '/app') return;
     const q = new URLSearchParams(location.search);

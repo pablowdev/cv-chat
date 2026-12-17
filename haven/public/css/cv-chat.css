@@ -3952,8 +3952,6 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 }
 @media (prefers-reduced-motion: reduce) { .puente-escribe-puntos i { animation-duration: 2.4s; } }
 
-/* Funball (funball.js): el tablero en perspectiva como el original, con bolas y bases
-   dibujadas de nuevo (aviso.js) */
 /* Biblioteca de Juegos (aviso.js, biblioteca): tarjetas con la tapa de cada juego, como Steam */
 .puente-jg .jg-bib { max-width: 72rem; margin: 0 auto; padding: 0.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
 /* El torneo del sabado (torneo.js): arriba de las mesas */

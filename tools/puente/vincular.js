@@ -841,28 +841,6 @@ async function handle(req, res) {
     return send(res, 200, 'image/jpeg', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=86400' });
   }
 
-  // Dibujos del Funball: tools/puente/web/funball/ (piezas, piedra, logo, losa y fondo .webp), propios de cada
-  // servidor (no van al repositorio); si no estan, el juego usa sus graficos dibujados
-  const fbArte = req.method === 'GET' && /^\/puente\/funball\/(piezas|piedra|logo|losa|fondo)\.webp$/.exec(p);
-  if (fbArte) {
-    const file = path.join(STATIC, 'funball', fbArte[1] + '.webp');
-    if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin dibujo');
-    return send(res, 200, 'image/webp', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
-  }
-
-  // Sonidos del Funball: tools/puente/web/funball/sonidos/<nombre>.mp3, propios de cada servidor
-  if (p === '/puente/funball/sonidos.json' && req.method === 'GET') {
-    let l = [];
-    try { l = fs.readdirSync(path.join(STATIC, 'funball', 'sonidos')).filter(n => /^[a-z-]{1,30}\.mp3$/.test(n)).map(n => n.slice(0, -4)); } catch { /* sin sonidos */ }
-    return send(res, 200, 'application/json', JSON.stringify(l), { 'Cache-Control': 'public, max-age=3600' });
-  }
-  const fbSon = req.method === 'GET' && /^\/puente\/funball\/sonidos\/([a-z-]{1,30})\.mp3$/.exec(p);
-  if (fbSon) {
-    const file = path.join(STATIC, 'funball', 'sonidos', fbSon[1] + '.mp3');
-    if (!fs.existsSync(file)) return send(res, 404, 'text/plain; charset=utf-8', 'Sin sonido');
-    return send(res, 200, 'audio/mpeg', fs.readFileSync(file), { 'Cache-Control': 'public, max-age=604800' });
-  }
-
   // Pool (pool.js): su pantalla (juego.js y juego.css), su tapa y sus sonidos (taco, bola, tronera, tunel y
   // campana .wav, propios del servidor: no van al repositorio), en web/pool/. Con huella, como aviso.js
   const plArch = req.method === 'GET' && /^\/puente\/pool\/(juego\.js|juego\.css|tapa\.jpg|(?:taco|bola|tronera|tunel|campana)\.wav)$/.exec(p);
@@ -877,10 +855,9 @@ async function handle(req, res) {
     return send(res, 200, tipo, body, { ETag: etag, 'Cache-Control': 'no-cache' });
   }
 
-  // Truco, Funball y Ajedrez (truco.js, funball.js, ajedrez.js): su pantalla (juego.js y su estilo, juego.css; cada uno
-  // tiene su repositorio aparte), en web/<juego>/. Con huella, como aviso.js. (Los dibujos y sonidos del Funball van por
-  // sus rutas, arriba)
-  const trArch = req.method === 'GET' && /^\/puente\/(truco|funball|ajedrez)\/(juego\.(?:js|css))$/.exec(p);
+  // Truco y Ajedrez (truco.js, ajedrez.js): su pantalla (juego.js y su estilo, juego.css; cada uno tiene su repositorio
+  // aparte), en web/<juego>/. Con huella, como aviso.js
+  const trArch = req.method === 'GET' && /^\/puente\/(truco|ajedrez)\/(juego\.(?:js|css))$/.exec(p);
   if (trArch) {
     const file = path.join(STATIC, trArch[1], trArch[2]);
     let st; try { st = fs.statSync(file); } catch { return send(res, 404, 'text/plain', 'No está'); }
@@ -930,7 +907,7 @@ async function handle(req, res) {
   // El registro de los Juegos (juegos-registro.js): las fichas que deja cada juego al instalarse, y los archivos
   // de los juegos que no tienen su propia ruta aca (las carpetas de abajo siguen con la suya)
   if (req.method === 'GET' && (p === '/puente/api/juegos/registro' || /^\/puente\/[a-z0-9-]{2,24}\/[^/]+$/.test(p))) {
-    const yaServidas = new Set(['truco', 'funball', 'ajedrez', 'misionrisk', 'pool', 'curveball', 'worgs', 'shoppa', 'cartas', 'tapas', 'descargas', 'fuentes', 'vista', 'tema', 'api']);
+    const yaServidas = new Set(['truco', 'ajedrez', 'misionrisk', 'pool', 'curveball', 'worgs', 'shoppa', 'cartas', 'tapas', 'descargas', 'fuentes', 'vista', 'tema', 'api']);
     if (require('./juegos-registro.js').handle(req, res, p, { json, send, appName, mismaHuella, yaServidas })) return;
   }
 

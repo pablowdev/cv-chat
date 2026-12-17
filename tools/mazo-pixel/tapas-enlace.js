@@ -1,5 +1,6 @@
 // Imagenes de vista previa (og:image) de los juegos, 1200x630, para cuando se comparte
-// /app?juegos o /app?juegos=truco|funball|ajedrez. Uso: node tapas-enlace.js <aviso.js> <carpeta>
+// /app?juegos o /app?juegos=truco|pool|ajedrez (Pool en el lugar de arriba a la derecha desde el 14/12/2026).
+// Uso: node tapas-enlace.js <cv-juegos.js> <carpeta> (el archivo con AJ_BASE y AJ_TAPA)
 const fs = require('fs'), path = require('path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const [, , avisoPath, destino] = process.argv;
 const SITIO = 'https://chat.circulovicioso.club';
@@ -10,7 +11,7 @@ const SITIO = 'https://chat.circulovicioso.club';
   const ajCodigo = aviso.slice(desde, hasta).join('\n');
   const mazo = fs.readFileSync(path.join(__dirname, 'mazo.js'), 'utf8');
   const dataUrl = async (u) => 'data:image/webp;base64,' + Buffer.from(await (await fetch(SITIO + u)).arrayBuffer()).toString('base64');
-  const fondoFb = await dataUrl('/puente/funball/fondo.webp'), logoFb = await dataUrl('/puente/funball/logo.webp');
+  const poolTapa = (await dataUrl('/puente/tapas/pool.jpg')).replace('image/webp', 'image/jpeg');
 
   const v = await (await fetch('http://127.0.0.1:9335/json/version')).json();
   const ws = new WebSocket(v.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
@@ -35,17 +36,17 @@ const SITIO = 'https://chat.circulovicioso.club';
     .aj-tapa-p svg{height:100%;width:auto;filter:drop-shadow(0 10px 12px rgba(0,0,0,.55))}
     .t{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#f2f3f5;font-weight:800;font-size:44px;text-shadow:0 3px 10px rgba(0,0,0,.8)}`;
   const truco = `<div class="c" style="background:#0a1a12"><img src="${banner}" style="display:block;height:630px;margin:0 auto"></div>`;
-  const funball = `<div class="c" style="background:url('${fondoFb}') 0 0/256px repeat,#4a3f37"><img src="${logoFb}" style="position:absolute;inset:40px;width:1120px;height:550px;object-fit:contain"></div>`;
+  const pool = `<div class="c" style="background:url('${poolTapa}') center/cover"></div>`;
   const ajedrez = `<div class="c" id="aj"></div>`;
   const paginas = {
-    truco, funball, ajedrez,
+    truco, pool, ajedrez,
   };
   fs.mkdirSync(destino, { recursive: true });
-  // la biblioteca: el truco grande a la izquierda, funball y ajedrez a la derecha (con las imagenes recien hechas)
+  // la biblioteca: el truco grande a la izquierda, pool y ajedrez a la derecha (con las imagenes recien hechas)
   const tile = (n, css) => `<div style="position:absolute;${css};border-radius:12px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.6);background:url(data:image/jpeg;base64,${fs.readFileSync(path.join(destino, n + '.jpg')).toString('base64')}) center/cover"></div>`;
   const orden = Object.entries(paginas).concat([['juegos', null]]);
   for (let [nombre, html] of orden) {
-    if (!html) html = `<div class="c" style="background:#17171a">` + tile('truco', 'left:30px;top:30px;width:615px;height:570px') + tile('funball', 'left:669px;top:30px;width:501px;height:273px') + tile('ajedrez', 'left:669px;top:327px;width:501px;height:273px') + `</div>`;
+    if (!html) html = `<div class="c" style="background:#17171a">` + tile('truco', 'left:30px;top:30px;width:615px;height:570px') + tile('pool', 'left:669px;top:30px;width:501px;height:273px') + tile('ajedrez', 'left:669px;top:327px;width:501px;height:273px') + `</div>`;
     await send('Page.navigate', { url: 'data:text/html,<body></body>' }, S); await sleep(200);
     await ev(`document.head.innerHTML=${JSON.stringify('<style>' + css + '</style>')};document.body.innerHTML=${JSON.stringify(html)};` +
       `${ajCodigo};const AJ_TAPA = () => \`<div class="aj-tapa"><div class="aj-tapa-tab">\${Array.from({ length: 16 }, (_, i) => \`<span class="\${(i + (i >> 2)) % 2 ? 'os' : 'cl'}"></span>\`).join('')}</div><div class="aj-tapa-p">\${ajPieza('n')}\${ajPieza('K')}</div></div>\`;` +

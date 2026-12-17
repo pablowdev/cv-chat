@@ -1,4 +1,4 @@
-// El chat de una partida (Funball, Ajedrez y GlobalSiege; el Truco tiene el suyo, igual): para que
+// El chat de una partida (Ajedrez y GlobalSiege; el Truco tiene el suyo, igual): para que
 // los que juegan hablen mientras juegan. Es temporal: vive solo dentro de la partida (en su fila de
 // puente_*_mesas) y se borra con ella cuando se cierra la mesa (una hora despues de terminar). No va
 // a ningun otro lado ni queda en ningun historial.

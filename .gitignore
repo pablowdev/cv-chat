@@ -20,10 +20,6 @@ tools/puente/vendor/
 # Dibujos de las cartas del truco: propios de cada servidor
 tools/puente/web/cartas/
 
-# Tableros del Funball original: propios de cada servidor
-tools/puente/funball-tableros.json
-# Dibujos del Funball: propios de cada servidor
-tools/puente/web/funball/
 
 # Apps: instaladores, firma, iconos y lo que arma cada herramienta
 tools/puente/web/descargas/
@@ -58,9 +54,6 @@ tools/puente/pool-motor.js
 tools/puente/web/pool/
 tools/puente/truco.js
 tools/puente/web/truco/
-tools/puente/funball.js
-tools/puente/funball-motor.js
-tools/puente/web/funball/juego.js
 tools/puente/ajedrez.js
 tools/puente/ajedrez-motor.js
 tools/puente/web/ajedrez/

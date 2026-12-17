@@ -56,7 +56,7 @@ const T = {
     '🗳️ **Nos gobernamos nosotros.** Las reglas, los canales y lo que se puede hacer los decidimos acá, no un algoritmo ni los términos de otro.',
     '🗄️ **Nada se pierde.** Todo lo que escribimos desde 2020 queda guardado y archivado: búsquedas, fotos y videos originales. Discord borra adjuntos, limita la búsqueda y en cualquier momento puede desaparecer todo. Acá la memoria del club es nuestra.',
     '',
-    'Además: juegos (truco, ajedrez, funball), marketplace, guardados, archivos más pesados y el foro integrado. Sin publicidad y gratis.',
+    'Además: juegos (truco, pool, ajedrez y más), marketplace, guardados, archivos más pesados y el foro integrado. Sin publicidad y gratis.',
     '',
     '🏅 Quien escriba en CV Chat antes del {corte_fecha} se lleva la insignia **Fundador**.',
     '',
