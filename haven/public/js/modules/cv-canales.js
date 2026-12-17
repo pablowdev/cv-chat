@@ -104,11 +104,11 @@ cvTemprano('campanita', function () {
         if (!avisos.length) lista.appendChild(el('div', 'pc-vacio', 'Todavía no tenés notificaciones. Acá vas a ver cuando te respondan o te mencionen, en CV Chat y en el foro.'));
         for (const a of avisos) {
           const it = el('button', 'pc-item' + (a.leido ? '' : ' pc-nueva')); it.type = 'button';
-          it.appendChild(el('span', 'pc-icono', a.origen === 'foro' ? '🗨️' : '💬'));
+          it.appendChild(el('span', 'pc-icono', a.origen === 'foro' ? '🗨️' : a.origen === 'wiki' ? '📚' : '💬'));
           const tx = el('span', 'pc-textos');
           tx.appendChild(el('span', 'pc-t1', a.titulo));
           if (a.texto) tx.appendChild(el('span', 'pc-t2', a.texto));
-          tx.appendChild(el('span', 'pc-t3', (a.origen === 'foro' ? 'Foro · ' : 'CV Chat · ') + ago(a.fecha)));
+          tx.appendChild(el('span', 'pc-t3', (a.origen === 'foro' ? 'Foro · ' : a.origen === 'wiki' ? 'Wiki · ' : 'CV Chat · ') + ago(a.fecha)));
           it.appendChild(tx);
           it.addEventListener('click', () => ir(a));
           lista.appendChild(it);

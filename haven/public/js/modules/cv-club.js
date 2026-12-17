@@ -93,7 +93,15 @@ cvTemprano('club', function () {
     const foroTop = el('span', 'puente-foro-top');
     foroTop.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
     foroFila.append(foroTop, el('span', 'puente-foro-act'));
-    foroFila.addEventListener('click', () => { if (window.puenteForo) window.puenteForo.abrir(); });
+    // Tocarla lleva directo a lo que dice (el dueño, 17/12/2026: "deberia llevar directamente a la respuesta nueva"): la
+    // ultima respuesta, en su pagina y marcada (/ir del foro), o el tema si no tiene; y lo del foro queda visto
+    foroFila.addEventListener('click', () => {
+      if (!window.puenteForo) return;
+      const top = foroTemas && foroTemas[0], ir = top && (top.ultima || top.url);
+      if (!ir) { window.puenteForo.abrir(); return; }
+      try { localStorage.setItem('cv_foro_visto', String(Date.now())); document.dispatchEvent(new CustomEvent('cv-foro-visto')); } catch { /* sin almacenamiento */ }
+      window.puenteForo.abrir(ir);
+    });
     arriba.append(tarjeta, foroFila);
     pedirForo();
     setInterval(() => { if (document.visibilityState === 'visible') pedirForo(); }, 120e3);

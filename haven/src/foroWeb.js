@@ -1994,15 +1994,16 @@ async function buscarParaChat(db, q, cuantos = 12) {
 // Misma forma que tenian los del foro viejo: { tema, canal, autor, respuestas, url, ultimo (ms) }
 function recientes(db, cuantos = 5) {
   const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f])), s = sitios();
-  const ultResp = db.prepare(`SELECT ${AUTOR} AS autor FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`);
+  const ultResp = db.prepare(`SELECT m.id, ${AUTOR} AS autor FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`);
   return temasFeed(db, foros, { orden: 'activos' }).filas.slice(0, Math.min(10, Math.max(1, cuantos))).map((t) => {
     const d = fechaDe(t.actividad);
     const cr = fechaDe(t.created_at);
-    let ultimoAutor = t.autor;
+    let ultimoAutor = t.autor, ultimaId = 0;
     if (Number(t.respuestas) > 0) {
       try {
         const row = ultResp.get(t.id);
         if (row && row.autor) ultimoAutor = row.autor;
+        if (row) ultimaId = Number(row.id) || 0;
       } catch { /* sigue con el autor del tema */ }
     }
     return {
@@ -2012,6 +2013,8 @@ function recientes(db, cuantos = 5) {
       ultimoAutor,
       respuestas: t.respuestas,
       url: s.foro + dirTema(t),
+      // la ultima respuesta (la fila "CV Foro" de la app lleva directo ahi: /ir la abre en su pagina, marcada)
+      ultima: ultimaId ? `${s.foro}/ir?mensaje=${ultimaId}` : null,
       ultimo: d ? d.getTime() : null,
       creado: cr ? cr.getTime() : null,
     };
