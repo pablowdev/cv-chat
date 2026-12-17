@@ -55,17 +55,6 @@
         "failed": "Guest login failed"
       }
     },
-    "e2e_pass": {
-      "label": "Passphrase",
-      "continue": "Continue",
-      "skip": "Skip for now",
-      "unlock_title": "Enter your encryption passphrase",
-      "unlock_desc_own": "This account keeps its encrypted messages locked with a separate passphrase. Enter it to unlock them on this device.",
-      "unlock_hint": "Wrong passphrase? Your other devices keep working. Nothing is overwritten.",
-      "errors": {
-        "too_short": "Passphrase must be at least 8 characters."
-      }
-    },
     "forced_change": {
       "instruction": "🔒 An admin reset your password. Set a new one to continue.",
       "dm_warning": "⚠️ Setting a new password here will <strong>permanently erase your encrypted DM history</strong>. The wrap key is derived from your password, so old DMs become unreadable once the password rotates. If you still remember your <em>original</em> password, expand the section below to cancel the reset and keep your DMs intact.",
@@ -1435,7 +1424,6 @@
       "call_settings": "Voice & Video",
       "push": "Push",
       "password": "Password",
-      "e2e_passphrase": "Encryption",
       "two_factor": "Two-Factor",
       "recovery": "Recovery",
       "account": "Account",
@@ -1893,27 +1881,6 @@
       "changed": "Password changed!",
       "failed": "Failed",
       "network_error": "Network error"
-    },
-    "e2e_passphrase": {
-      "title": "Encryption Passphrase",
-      "hint": "Your encrypted DMs use a key that is backed up on the server, so your other devices can use it too. Normally that backup is locked with your login password, which the server receives every time you sign in. Lock it with a separate passphrase instead and the server can never open it. You type the passphrase once on each new device, and nobody can reset it for you, including the server admin.",
-      "state_password": "Your encryption key backup is locked with your login password.",
-      "state_own": "Your encryption key backup is locked with your own passphrase.",
-      "new_placeholder": "New passphrase (8+ characters)",
-      "confirm_placeholder": "Confirm passphrase",
-      "save_btn": "Use This Passphrase",
-      "change_btn": "Change Passphrase",
-      "password_placeholder": "Your login password",
-      "revert_btn": "Go Back to My Login Password",
-      "too_short": "The passphrase must be at least 8 characters.",
-      "mismatch": "The passphrases do not match.",
-      "unlock_first": "Unlock encryption first, then it will finish.",
-      "saving": "Saving...",
-      "saved": "Your encryption key backup is now locked with your passphrase.",
-      "reverted": "Your encryption key backup is locked with your login password again.",
-      "enter_password": "Enter your login password.",
-      "wrong_password": "That password isn't right.",
-      "failed": "Something went wrong. Try again."
     },
     "sessions_section": {
       "title": "Active Sessions",
@@ -3282,12 +3249,6 @@
       "recommendation": "<strong>Recommended:</strong> Google Chrome, Microsoft Edge, or Opera on desktop.<br>iOS requires Safari 16.4+ with CV Chat added to your Home Screen.",
       "got_it": "Got It"
     },
-    "e2e_password": {
-      "title": "Password Required",
-      "desc": "End-to-end encryption requires your password to unlock your keys. Enter your account password to continue.",
-      "placeholder": "Enter your password",
-      "unlock_btn": "Unlock"
-    },
     "e2e_verify": {
       "desc": "Compare this safety number with <strong>{{name}}</strong> using another channel (in person, phone call, text, etc.). If they match, your conversation is end-to-end encrypted and no one is intercepting.",
       "copy_btn": "Copy Code"
@@ -3828,28 +3789,12 @@
     "e2e": {
       "keys_regenerated": "🔄 Encryption keys were regenerated ({{date}}). Previous encrypted messages may no longer be decryptable.",
       "keys_synced_device": "Encryption keys synced from another device",
-      "keys_changed": "Encryption keys changed on another device. Re-enter your password to sync",
       "partner_keys_changed": "🔄 {{name}}'s encryption keys changed ({{date}}). Previously encrypted messages may no longer be decryptable.",
       "keys_synced": "Encryption keys synced",
       "module_unavailable": "E2E module not available",
       "recovering": "Recovering encryption keys from backup...",
       "keys_recovered_notice": "🔄 Encryption keys recovered from backup ({{date}}).",
       "keys_recovered": "Encryption keys recovered successfully",
-      "unlock": "Unlock",
-      "passphrase_required": "Passphrase Required",
-      "passphrase_desc_own": "Enter your encryption passphrase to unlock your encrypted messages on this device.",
-      "passphrase_placeholder": "Enter your encryption passphrase",
-      "too_many_attempts": "Too many attempts. Try again in {{seconds}}s.",
-      "enter_password": "Please enter your password.",
-      "enter_passphrase": "Please enter your encryption passphrase.",
-      "verifying": "Verifying…",
-      "incorrect_one": "Incorrect password. {{count}} attempt remaining.",
-      "incorrect_other": "Incorrect password. {{count}} attempts remaining.",
-      "locked_out": "Incorrect password. Locked out for 60s.",
-      "unlocking": "Unlocking…",
-      "unlocked": "Encryption unlocked",
-      "init_failed": "Failed to initialize encryption. Please try again.",
-      "unexpected_error": "An error occurred. Please try again.",
       "no_partner_key": "No partner key available. The other user may not have E2E set up yet",
       "partner": "Partner",
       "verification_failed": "Could not generate verification code",
@@ -3880,9 +3825,7 @@
       "status_changed": "{{name}}'s encryption key changed. Compare verification codes before sending anything private.",
       "errors": {
         "no_backup": "No encrypted key backup exists on the server for this account yet. If this is a brand-new account, send a DM to create one. Do NOT reset unless you are certain. Reset destroys all existing encrypted DMs.",
-        "bad_password": "Backup could not be decrypted. The server backup was encrypted with a different password than the one in use now. Do NOT reset. That destroys all existing DMs. Try logging out and back in with the original account password, or contact support.",
         "network": "Could not reach the server to fetch the encrypted backup. Check your connection and try again.",
-        "no_password": "No password available for decryption. Re-enter your password and try again.",
         "recovery_failed": "Recovery failed due to an unexpected error. Check the console for details. Do NOT reset unless you have no encrypted DMs to preserve."
       }
     }

@@ -294,13 +294,12 @@ async _e2eSetupListeners() {
         if (_syncCh && _syncCh.is_dm) await this._fetchDMPartnerKey(_syncCh);
         this._showToast(t('platform.e2e.keys_synced_device'), 'success');
       } else {
-        this._showToast(this._e2eSyncErrorMessage(synced.reason), 'error', null, 8000);
+        const msg = this._e2eSyncErrorMessage(synced.reason);
+        if (msg) this._showToast(msg, 'error', null, 8000);
       }
     } else {
-      // No wrapping key: need password
-      this._showToast(t('platform.e2e.keys_changed'), 'error');
-      this._e2ePwPendingAction = () => this._syncE2EFromServer();
-      this._showE2EPasswordModal();
+      // CV Chat: sin el secreto en este dispositivo, lo pasan los otros de la cuenta (nunca la contraseña)
+      this._cvSinClave();
     }
   }
 
@@ -368,10 +367,9 @@ async _e2eSetupListeners() {
         return;
       }
     }
-    // No wrapping key or sync failed: prompt for password
-    this._showToast(t('platform.e2e.keys_changed'), 'error');
-    this._e2ePwPendingAction = () => this._syncE2EFromServer();
-    this._showE2EPasswordModal();
+    // CV Chat: sin el secreto (o si no se pudo bajar), lo pasan los otros dispositivos de la cuenta (nunca la
+    // contraseña)
+    this._cvSinClave();
   });
 },
 
@@ -389,9 +387,8 @@ async _e2eSetupListeners() {
 async _recoverE2EFromBackup() {
   const wrappingKey = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
   if (!wrappingKey) {
-    // Need password first. Set a pending action so the modal resolves here.
-    this._e2ePwPendingAction = () => this._recoverE2EFromBackup();
-    this._showE2EPasswordModal();
+    // CV Chat: sin el secreto en este dispositivo, lo pasan los otros de la cuenta (nunca la contraseña)
+    this._cvSinClave();
     return;
   }
 
@@ -433,242 +430,53 @@ async _recoverE2EFromBackup() {
       this.socket.emit('get-messages', { code: this.currentChannel });
     }
   } else {
-    this._showToast(this._e2eSyncErrorMessage(synced.reason), 'error', null, 10000);
+    const msg = this._e2eSyncErrorMessage(synced.reason);
+    if (msg) this._showToast(msg, 'error', null, 10000);
   }
 },
 
 /**
- * Build a user-facing error message for a syncFromServer failure reason.
+ * Build a user-facing error message for a syncFromServer failure reason, or null for none.
  * Critical: never advise Reset for 'bad-password' or 'network'; that destroys DMs.
+ * CV Chat: a backup this device's secret can't open, or no secret at all, says nothing: the password is
+ * never asked, and the account's other devices pass the right secret (cv-foro-dms.js, "cifrado").
  */
 _e2eSyncErrorMessage(reason) {
   switch (reason) {
     case 'no-backup':
       return t('platform.e2e.errors.no_backup');
     case 'bad-password':
-      return t('platform.e2e.errors.bad_password');
-    case 'network':
-      return t('platform.e2e.errors.network');
     case 'no_wrapping_key':
     case 'bad-password-empty':
-      return t('platform.e2e.errors.no_password');
+      return null;
+    case 'network':
+      return t('platform.e2e.errors.network');
     default:
       return t('platform.e2e.errors.recovery_failed');
   }
 },
 
 /**
- * Sync E2E keys from the server backup (called after password prompt or conflict detection).
- */
-async _syncE2EFromServer() {
-  const wrappingKey = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
-  if (!wrappingKey || !this.e2e) return;
-
-  const synced = await this.e2e.syncFromServer(this.socket, wrappingKey);
-  if (synced.ok) {
-    await this.e2e.publishKey(this.socket);
-    this._dmPublicKeys = {};
-    this._showToast(t('platform.e2e.keys_synced_device'), 'success');
-    // Re-fetch messages if in a DM
-    const ch = this.channels.find(c => c.code === this.currentChannel);
-    if (ch && ch.is_dm) {
-      this._oldestMsgId = null;
-      this._noMoreHistory = false;
-      this._loadingHistory = false;
-      this._historyBefore = null;
-      this._newestMsgId = null;
-      this._noMoreFuture = true;
-      this._loadingFuture = false;
-      this._historyAfter = null;
-      await this._fetchDMPartnerKey(ch);
-      this.socket.emit('get-messages', { code: this.currentChannel });
-    }
-  } else {
-    this._showToast(this._e2eSyncErrorMessage(synced.reason), 'error', null, 8000);
-  }
-},
-
-/**
  * Require E2E to be ready before executing an action.
- * If E2E isn't ready (no password was provided at login), shows the password prompt.
- * @param {Function} action - Callback to run once E2E is available
+ * CV Chat: if it isn't, the account's other devices pass the secret (never the password) and the action
+ * is not run (as before: the password prompt never showed and dropped its pending action).
+ * @param {Function} action - Callback to run when E2E is available
  */
 _requireE2E(action) {
   if (this.e2e && this.e2e.ready) {
     action();
     return;
   }
-  // E2E not available: prompt for password
-  this._e2ePwPendingAction = action;
-  this._showE2EPasswordModal();
+  this._cvSinClave();
 },
 
 /**
- * Show the E2E password prompt modal.
+ * CV Chat: this device has no secret for its encryption keys (or has old ones). The password is never
+ * asked (whoever signs in with Discord, the forum or an email code doesn't know one): on the 'sin-clave'
+ * moment (cv-base.js) the account's other devices pass the secret (cv-foro-dms.js, "cifrado").
  */
-_showE2EPasswordModal() {
-  // CV Chat: una parte de CV Chat lo toma (momento '_showE2EPasswordModal' de cv-base.js): la contraseña no se pide nunca
-  if (this._cvAvisar && this._cvAvisar('_showE2EPasswordModal') === false) return;
-  const modal = document.getElementById('e2e-password-modal');
-  const input = document.getElementById('e2e-pw-input');
-  const errorEl = document.getElementById('e2e-pw-error');
-  const submitBtn = document.getElementById('e2e-pw-submit-btn');
-
-  input.value = '';
-  errorEl.style.display = 'none';
-  errorEl.textContent = '';
-  submitBtn.disabled = false;
-  submitBtn.textContent = t('platform.e2e.unlock');
-
-  // An account that chose its own encryption passphrase has its key wrapped
-  // with that, not the password, so the prompt asks for the passphrase.
-  if (this._e2eUsesPassphrase()) {
-    const titleEl = modal.querySelector('h3 span');
-    const descEl = modal.querySelector('.e2e-pw-desc');
-    if (titleEl) titleEl.textContent = t('platform.e2e.passphrase_required');
-    if (descEl) descEl.textContent = t('platform.e2e.passphrase_desc_own');
-    input.placeholder = t('platform.e2e.passphrase_placeholder');
-  }
-
-  // Check rate limit
-  const now = Date.now();
-  this._e2ePwAttempts = (this._e2ePwAttempts || []).filter(t => now - t < 60_000);
-  if (this._e2ePwAttempts.length >= 5) {
-    const oldest = this._e2ePwAttempts[0];
-    const waitSec = Math.ceil((60_000 - (now - oldest)) / 1000);
-    errorEl.textContent = t('platform.e2e.too_many_attempts', { seconds: waitSec });
-    errorEl.style.display = 'block';
-    submitBtn.disabled = true;
-  }
-
-  modal.style.display = 'flex';
-  setTimeout(() => input.focus(), 50);
-},
-
-/**
- * Submit the E2E password prompt: verify against server, derive wrapping key, init E2E.
- */
-async _submitE2EPassword() {
-  const modal = document.getElementById('e2e-password-modal');
-  const input = document.getElementById('e2e-pw-input');
-  const errorEl = document.getElementById('e2e-pw-error');
-  const submitBtn = document.getElementById('e2e-pw-submit-btn');
-
-  const password = input.value;
-  if (!password) {
-    errorEl.textContent = t(this._e2eUsesPassphrase() ? 'platform.e2e.enter_passphrase' : 'platform.e2e.enter_password');
-    errorEl.style.display = 'block';
-    return;
-  }
-
-  // Rate limit check
-  const now = Date.now();
-  this._e2ePwAttempts = (this._e2ePwAttempts || []).filter(t => now - t < 60_000);
-  if (this._e2ePwAttempts.length >= 5) {
-    const oldest = this._e2ePwAttempts[0];
-    const waitSec = Math.ceil((60_000 - (now - oldest)) / 1000);
-    errorEl.textContent = t('platform.e2e.too_many_attempts', { seconds: waitSec });
-    errorEl.style.display = 'block';
-    submitBtn.disabled = true;
-    return;
-  }
-
-  // Record attempt
-  this._e2ePwAttempts.push(now);
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = t('platform.e2e.verifying');
-  errorEl.style.display = 'none';
-
-  try {
-    // An encryption passphrase has nothing on the server to check it against:
-    // it is deliberately never sent anywhere, so the server has no copy and no
-    // hash of it. Unwrapping the key IS the check: a wrong passphrase fails
-    // the AES-GCM auth tag below, and init() leaves the existing backup
-    // untouched rather than regenerating over it.
-    const data = this._e2eUsesPassphrase()
-      ? { valid: true }
-      : await (await fetch('/api/auth/verify-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-          body: JSON.stringify({ password })
-        })).json();
-
-    if (!data.valid) {
-      const remaining = 5 - this._e2ePwAttempts.length;
-      errorEl.textContent = remaining > 0
-        ? t(remaining === 1 ? 'platform.e2e.incorrect_one' : 'platform.e2e.incorrect_other', { count: remaining })
-        : t('platform.e2e.locked_out');
-      errorEl.style.display = 'block';
-      submitBtn.disabled = remaining <= 0;
-      submitBtn.textContent = t('platform.e2e.unlock');
-      input.value = '';
-      input.focus();
-      return;
-    }
-
-    // Password correct: derive wrapping key and init E2E
-    submitBtn.textContent = t('platform.e2e.unlocking');
-    const wrappingKey = await HavenE2E.deriveWrappingKey(password);
-    sessionStorage.setItem('haven_e2e_wrap', wrappingKey);
-    this._e2eWrappingKey = wrappingKey;
-
-    // If a key reset is pending, skip normal init (it may fail if backup
-    // is encrypted with a different password). Reset generates fresh keys.
-    if (this._e2eResetPending) {
-      this._e2eResetPending = false;
-      this._closeE2EPasswordModal();
-      await this._performE2EKeyReset();
-      return;
-    }
-
-    // Re-initialize E2E with the wrapping key
-    if (!this.e2e) this.e2e = new HavenE2E();
-    const ok = await this.e2e.init(this.socket, wrappingKey);
-
-    if (ok) {
-      // Set up E2E listeners (handles publish + conflict resolution)
-      await this._e2eSetupListeners();
-      this._updateE2EIndicator();
-      this._closeE2EPasswordModal();
-      this._showToast(t('platform.e2e.unlocked'), 'success');
-
-      // Execute the pending action
-      if (this._e2ePwPendingAction) {
-        const action = this._e2ePwPendingAction;
-        this._e2ePwPendingAction = null;
-        action();
-      }
-    } else {
-      errorEl.textContent = t('platform.e2e.init_failed');
-      errorEl.style.display = 'block';
-      submitBtn.disabled = false;
-      submitBtn.textContent = t('platform.e2e.unlock');
-    }
-  } catch (err) {
-    console.error('[E2E] Password prompt error:', err);
-    errorEl.textContent = t('platform.e2e.unexpected_error');
-    errorEl.style.display = 'block';
-    submitBtn.disabled = false;
-    submitBtn.textContent = t('platform.e2e.unlock');
-  }
-},
-
-/** Accounts that chose an encryption passphrase unlock E2E with it, which the
- *  server never sees, rather than with the login password. */
-_e2eUsesPassphrase() {
-  return !!this.user?.e2ePassphrase;
-},
-
-/**
- * Close the E2E password prompt modal.
- */
-_closeE2EPasswordModal() {
-  const modal = document.getElementById('e2e-password-modal');
-  modal.style.display = 'none';
-  document.getElementById('e2e-pw-input').value = '';
-  this._e2ePwPendingAction = null;
-  this._e2eResetPending = false;
+_cvSinClave() {
+  this._cvAvisar?.('sin-clave');
 },
 
 /**
@@ -1000,12 +808,9 @@ async _performE2EKeyReset() {
   // We need the wrapping key from memory, sessionStorage, or password prompt.
   let wrappingKey = this._e2eWrappingKey || sessionStorage.getItem('haven_e2e_wrap') || null;
   if (!wrappingKey) {
-    // Wrapping key was cleared after init, so prompt for password directly,
-    // then retry the reset (no need to show RESET confirmation again).
-    // Use a custom pending action that bypasses _requireE2E.
-    this._e2ePwPendingAction = null; // clear normal pending action
-    this._e2eResetPending = true;
-    this._showE2EPasswordModal();
+    // CV Chat: sin el secreto en este dispositivo, lo pasan los otros de la cuenta (nunca la contraseña).
+    // Empezar de cero sin el secreto esta en el aviso de los mensajes privados (cv-foro-dms.js, "cifrado").
+    this._cvSinClave();
     return;
   }
 

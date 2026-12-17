@@ -181,7 +181,8 @@ _bindAppChrome() {
   });
 
   // E2E recover-from-backup button: re-fetches the server-side encrypted
-  // backup and unwraps it with the user's password. Works even when the
+  // backup and unwraps it with this device's secret (CV Chat: without it, the
+  // account's other devices pass it; never the password). Works even when the
   // local key is in ghost-state or IndexedDB is stale. Does NOT generate
   // new keys, so existing encrypted messages remain readable once recovered.
   document.getElementById('e2e-recover-btn')?.addEventListener('click', () => {
@@ -196,21 +197,6 @@ _bindAppChrome() {
     document.getElementById('e2e-dropdown').style.display = 'none';
     this._showE2EResetConfirmation();
   });
-
-  // E2E password prompt modal handlers
-  document.getElementById('e2e-pw-submit-btn')?.addEventListener('click', () => this._submitE2EPassword());
-  document.getElementById('e2e-pw-cancel-btn')?.addEventListener('click', () => this._closeE2EPasswordModal());
-  document.getElementById('e2e-pw-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') this._submitE2EPassword();
-  });
-  document.getElementById('e2e-password-modal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'e2e-password-modal') this._closeE2EPasswordModal();
-  });
-
-  // Rate limit tracking for E2E password prompt
-  this._e2ePwAttempts = [];
-  this._e2ePwLocked = false;
-  this._e2ePwPendingAction = null;
 
   document.addEventListener('paste', () => { this._lastPasteAt = Date.now(); }, true);
   // Global keyboard shortcuts

@@ -72,12 +72,6 @@ test('guessing from many addresses closes the account to strangers, not to its o
   const owner = await login(PW, '198.51.100.1');
   assert.strictEqual(owner.status, 200, 'the owner still gets in: ' + JSON.stringify(owner.body));
 
-  // verify-password answers only for the signed-in account.
-  const anon = await post('/api/auth/verify-password', { username: 'owner', password: PW }, { ip: '198.51.100.1' });
-  assert.strictEqual(anon.status, 401, 'no session, no answer');
-  const own = await post('/api/auth/verify-password', { password: PW }, { ip: '198.51.100.1', token: owner.body.token });
-  assert.strictEqual(own.body.valid, true);
-
   // admin-recover gives a wrong name the same answer as a wrong password.
   const notAdmin = await post('/api/auth/admin-recover', { username: 'owner', password: PW }, { ip: '198.51.100.7' });
   assert.strictEqual(notAdmin.status, 401);

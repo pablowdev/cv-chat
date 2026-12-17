@@ -686,14 +686,12 @@ cvTemprano('cifrado', function () {
     + '.puente-espera .pe-msj{display:flex;gap:8px;align-items:flex-start;margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.18);color:#dbdee1;font-size:14px;white-space:pre-wrap;word-break:break-word}'
     + '.puente-espera .pe-msj span{flex:1}.puente-espera .pe-x{border:0;background:none;color:#96969e;font-size:16px;cursor:pointer;padding:0 2px}'
     + '.puente-llave-aviso{margin:8px 16px;padding:10px 14px;border-radius:8px;border-left:3px solid #5865f2;background:#222327;color:#b5bac1;font-size:13px;line-height:1.45}'
-    + '.puente-llave-aviso button{margin-top:6px;border:0;background:none;padding:0;color:#949cf7;font:inherit;text-decoration:underline;cursor:pointer}'
-    // (la ventana "Contraseña requerida" de Haven no se muestra nunca: ver "Sin la contraseña", abajo)
-    + '#e2e-password-modal{display:none!important}';
+    + '.puente-llave-aviso button{margin-top:6px;border:0;background:none;padding:0;color:#949cf7;font:inherit;text-decoration:underline;cursor:pointer}';
   document.head.appendChild(st);
 
   // ── Las claves ──
-  // bloqueado: este dispositivo tiene claves viejas (distintas de las del servidor) y Haven iba a pedir
-  // la contraseña para bajar las nuevas. Hasta que llegan, nada se manda con las viejas.
+  // bloqueado: este dispositivo tiene claves viejas (distintas de las del servidor) y le faltan las nuevas
+  // (momento 'sin-clave', abajo). Hasta que llegan, nada se manda con las viejas.
   let bloqueado = false;
   async function coinciden() {
     const a = app();
@@ -851,30 +849,15 @@ cvTemprano('cifrado', function () {
     msgs.scrollTop = msgs.scrollHeight;
   }
 
-  // ── Sin la contraseña: Haven nunca muestra "Contraseña requerida" (quien entra con Discord, el foro
-  // o la pagina no la sabe). Cuando la iba a pedir, el secreto se pide a los otros dispositivos de la
-  // cuenta, como en un dispositivo nuevo, y en los mensajes privados queda el aviso de siempre.
-  // Tampoco sus avisos que piden la contraseña.
-  function sinContrasena(a) {
-    a._e2ePwPendingAction = null; a._e2eResetPending = false;
+  // ── Sin la clave: la contraseña no se pide nunca (quien entra con Discord, el foro o la pagina no la
+  // sabe). Cuando el chat necesita el secreto y este dispositivo no lo tiene, o tiene claves viejas
+  // (momento 'sin-clave': _cvSinClave, app-platform.js), se pide a los otros dispositivos de la cuenta,
+  // como en un dispositivo nuevo, y en los mensajes privados queda el aviso de siempre.
+  cvAl('sin-clave', function () {
     bloqueado = true; esperandoOtro = true;
-    if (a.socket && a.socket.connected) pedirLlave().catch(() => {});
+    if (this.socket && this.socket.connected) pedirLlave().catch(() => {});
     setTimeout(mostrarAvisoLlave, 300);
-  }
-  let tc = 0;
-  (function tapar() {
-    const a = app();
-    if (!a || typeof a._showE2EPasswordModal !== 'function') { if (++tc < 2400) setTimeout(tapar, 50); return; }
-    // (momento '_showE2EPasswordModal', cv-base.js: lo toma siempre)
-    cvAl('_showE2EPasswordModal', function () { try { sinContrasena(this); } catch (err) { console.warn('[puente] cifrado:', err); } return false; });
-    const tx = (k) => { try { return typeof window.t === 'function' ? window.t(k) : null; } catch { return null; } };
-    const callar = ['platform.e2e.keys_changed', 'platform.e2e.errors.bad_password', 'platform.e2e.errors.no_password'].map(tx).filter(Boolean);
-    // (sin los avisos de claves cambiadas o contraseña: momento '_showToast' de cv-base.js)
-    cvAl('_showToast', (msg) => (typeof msg === 'string' && callar.includes(msg) ? false : undefined));
-    // Si ya se habia abierto antes de esto
-    const m = byId('e2e-password-modal');
-    if (m && m.style.display === 'flex') { m.style.display = 'none'; sinContrasena(a); }
-  })();
+  });
 
   let t = 0;
   (function enganchar() {

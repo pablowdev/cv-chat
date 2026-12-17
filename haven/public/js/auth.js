@@ -33,18 +33,8 @@
   await window.i18n.init();
 
   // Opens the app after a password sign-in, with the key that unlocks the
-  // encrypted-DM backup. An account with its own encryption passphrase is not
-  // unlocked from the password (the server receives that at every sign-in,
-  // which is what the passphrase avoids), so it asks for the passphrase.
-  async function enterApp(user, password) {
-    if (user && user.e2ePassphrase) {
-      sessionStorage.removeItem('haven_e2e_wrap');
-      showE2EPassStep((wrapKey) => {
-        if (wrapKey) sessionStorage.setItem('haven_e2e_wrap', wrapKey);
-        window.location.href = _appUrl;
-      });
-      return;
-    }
+  // encrypted-DM backup.
+  async function enterApp(password) {
     sessionStorage.setItem('haven_e2e_wrap', await deriveE2EWrappingKey(password));
     window.location.href = _appUrl;
   }
@@ -339,7 +329,7 @@
       if (!res.ok) return showError(data.error || t('auth.errors.recovery_failed'));
       localStorage.setItem('haven_token', data.token);
       localStorage.setItem('haven_user', JSON.stringify(data.user));
-      await enterApp(data.user, password);
+      await enterApp(password);
     } catch {
       showError(t('auth.errors.connection_error'));
     }
@@ -453,7 +443,7 @@
       localStorage.setItem('haven_user', JSON.stringify(data.user));
       localStorage.setItem('haven_eula_accepted', '2.0');
       // The E2E key is derived here, client-side, and never sent anywhere.
-      await enterApp(data.user, password);
+      await enterApp(password);
     } catch (err) {
       showError(t('auth.errors.connection_error'));
     }
@@ -532,7 +522,7 @@
       // The E2E key comes from the original password.
       const password = _pendingChallenge.password;
       _pendingChallenge = null;
-      await enterApp(data.user, password);
+      await enterApp(password);
     } catch (err) {
       showError(t('auth.errors.connection_error'));
     }
@@ -624,8 +614,7 @@
       localStorage.setItem('haven_user', JSON.stringify(data.user));
       localStorage.setItem('haven_eula_accepted', '2.0');
       _pendingForcedChange = null;
-      // A separate encryption passphrase is untouched by the password change.
-      await enterApp(data.user, wrapSource);
+      await enterApp(wrapSource);
     } catch (err) {
       showError(t('auth.errors.connection_error'));
     }
@@ -830,37 +819,6 @@
       } catch {
         showError(t('auth.errors.connection_error'));
       }
-    });
-  }
-
-  // The encryption passphrase step, for an account whose key backup has its
-  // own passphrase: it unlocks the key on this device. finish(wrapKey) gets
-  // the derived key, or null when the user skips.
-  function showE2EPassStep(finish) {
-    const passForm = document.getElementById('e2e-pass-form');
-    const passInput = document.getElementById('e2e-pass-input');
-
-    // Hide every other form and show the passphrase step.
-    document.querySelectorAll('.auth-form').forEach(f => { f.style.display = 'none'; });
-    document.querySelector('.auth-tabs')?.style.setProperty('display', 'none');
-    passForm.style.display = 'block';
-
-    passForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      hideError();
-      const pass = passInput.value;
-      if (!pass || pass.length < 8) return showError(t('auth.e2e_pass.errors.too_short'));
-      // Only the derived key is kept. The passphrase itself never leaves this
-      // function, and never goes to the server in any form.
-      finish(await deriveE2EWrappingKey(pass));
-    });
-
-    document.getElementById('e2e-pass-skip').addEventListener('click', (ev) => {
-      ev.preventDefault();
-      // Same state as any auto-login without a password: the app runs, and DMs
-      // stay locked on this device until the passphrase is supplied. Nothing
-      // is generated or overwritten, so no history is lost by skipping.
-      finish(null);
     });
   }
 })();

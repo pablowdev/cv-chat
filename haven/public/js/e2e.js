@@ -204,13 +204,11 @@ class HavenE2E {
 
   /**
    * Re-wrap and upload the private key with a new wrapping key.
-   * Call after password change (derive new key from new password), or with
-   * { separatePassphrase } when switching between the login password and a
-   * passphrase of the user's own.
+   * Call after password change (derive new key from new password).
    */
-  async reWrapKey(socket, newWrappingKey, extra = {}) {
+  async reWrapKey(socket, newWrappingKey) {
     if (!this._ready || !this._keyPair) return;
-    await this._uploadBackup(socket, newWrappingKey, extra);
+    await this._uploadBackup(socket, newWrappingKey);
   }
 
   /**
@@ -456,12 +454,12 @@ class HavenE2E {
     });
   }
 
-  async _uploadBackup(socket, secret, extra = {}) {
+  async _uploadBackup(socket, secret) {
     const { encryptedKey, salt } = await this._wrap(secret);
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('Upload timeout')), 5000);
       socket.once('encrypted-key-stored', () => { clearTimeout(t); resolve(); });
-      socket.emit('store-encrypted-key', { encryptedKey, salt, ...extra });
+      socket.emit('store-encrypted-key', { encryptedKey, salt });
     });
   }
 

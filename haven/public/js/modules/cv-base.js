@@ -10,6 +10,8 @@
 //      'antes-de-cambiar' (codigo)            antes de cambiar de canal; devolver false lo frena (y no sigue nadie mas)
 //      'cambio' (codigo, anterior, promesa)   ya cambiado (lo de una vez; la promesa termina con el historial pedido)
 //      'bienvenida-mostrada' ()               Haven mostro "Bienvenido" (no habia canal abierto)
+//      'sin-clave' ()                         falta el secreto del cifrado en este dispositivo (o tiene claves viejas):
+//                                             lo pasan los otros dispositivos de la cuenta; la contraseña no se pide nunca
 //      '<funcion>' y '<funcion>:listo'        antes y despues de una funcion de Haven con frente (la de Haven queda en
 //                                             <funcion>Haven); devolver false en el de antes la toma la parte
 //    Los que se contestan (_cvContestar): la parte devuelve { valor } y esa es la respuesta de la funcion.

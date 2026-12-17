@@ -811,7 +811,7 @@ router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
     // CV Chat: en un dispositivo nuevo, antes de la sesion se pide el codigo que llega por email
     res.json(await cvchat.sesionNueva(req, res, 'entrar', {
       token,
-      user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName, e2ePassphrase: !!user.e2e_passphrase },
+      user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName },
       // (#5300) Set when an admin reset this user's password to a temp
       // placeholder AND the user just logged in with that temp pw. Client
       // must funnel the user through a mandatory change-password screen
@@ -954,7 +954,7 @@ router.post('/change-password-required', authLimiter, async (req, res) => {
       JWT_SECRET,
       _sessionSignOptions()
     );
-    res.json({ token: freshToken, user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName, e2ePassphrase: !!user.e2e_passphrase }, preserved });
+    res.json({ token: freshToken, user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName }, preserved });
   } catch (err) {
     console.error('change-password-required error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -1082,7 +1082,7 @@ router.post('/totp/validate', authLimiter, async (req, res) => {
     // CV Chat: el dispositivo queda recordado (no pide el codigo por email)
     res.json(await cvchat.sesionNueva(req, res, 'app', {
       token,
-      user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName, e2ePassphrase: !!user.e2e_passphrase },
+      user: { id: user.id, username: user.username, isAdmin: !!user.is_admin, displayName },
       mustChangePassword: !!challenge.mustChangePassword
     }));
   } catch (err) {
@@ -1446,30 +1446,6 @@ router.post('/revoke-sessions', authLimiter, async (req, res) => {
   }
 });
 
-// Checks the signed-in user's own password (before an E2E backup is wrapped
-// with it). Open to anyone, it was a password check for any account with no
-// per-account limit.
-router.post('/verify-password', authLimiter, async (req, res) => {
-  try {
-    const session = await verifyTokenAsync(req.headers.authorization?.split(' ')[1]);
-    if (!session) return res.status(401).json({ valid: false, error: 'Unauthorized' });
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
-    if (!password) return res.status(400).json({ valid: false, error: 'Password required' });
-    const user = await getAsyncDb().prepare('SELECT id, password_hash FROM users WHERE id = ?').get(session.id);
-    if (!user || !hasLocalPassword(user)) return res.status(401).json({ valid: false, error: 'Invalid credentials' });
-    if (_pwBlocked(user.id, req.ip)) return res.status(429).json({ valid: false, error: PW_BLOCKED_MSG });
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) {
-      _notePwFail(user.id, req.ip);
-      return res.status(401).json({ valid: false, error: 'Invalid credentials' });
-    }
-    res.json({ valid: true });
-  } catch (err) {
-    console.error('Verify password error:', err);
-    res.status(500).json({ valid: false, error: 'Server error' });
-  }
-});
-
 // Session tokens carry a `pwv` claim matching the account's password_version.
 // Bumping that column is Haven's only way to revoke tokens, since they are
 // stateless. The socket handshake has always rejected a stale pwv, but this
@@ -1665,7 +1641,6 @@ router.post('/recover-account', authLimiter, async (req, res) => {
         encrypted_private_key = NULL,
         e2e_key_salt = NULL,
         e2e_secret = NULL,
-        e2e_passphrase = 0,
         temp_password_hash = NULL,
         must_change_password = 0
       WHERE id = ?
@@ -1782,7 +1757,7 @@ router.post('/admin-recover', authLimiter, async (req, res) => {
     );
 
     console.log(`🔑 Admin recovery used for "${user.username}" from ${req.ip || 'unknown'}`);
-    res.json({ token, user: { id: user.id, username: user.username, isAdmin: true, displayName, e2ePassphrase: !!user.e2e_passphrase } });
+    res.json({ token, user: { id: user.id, username: user.username, isAdmin: true, displayName } });
   } catch (err) {
     console.error('Admin recovery error:', err);
     res.status(500).json({ error: 'Server error' });

@@ -4,10 +4,10 @@
 //           notifications, volume sliders, status bar
 // ═══════════════════════════════════════════════════════════
 
-import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458.200625042';
+import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458.200625042.111368226';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cv3d0cbd';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv1a6afa';
-import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070.206314839.55932098';
+import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070.206314839.55932098.52266339';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022.203312303.69856315';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
 import DraftMethods from './modules/app-drafts.js?v=4.29.94';
@@ -18,7 +18,7 @@ import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40.211790354';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cv18d9fb';
 import PeopleMethods from './modules/app-people.js?v=4.29.76.95936595.238437859.97398639';
-import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776.6385340.185526532';
+import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776.6385340.185526532.48775090';
 import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959.213567993.248496481.196417651';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8.240838750';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv903d92';
@@ -70,7 +70,7 @@ import StatusMethods from './modules/app-status.js?v=4.29.2';
 import RoleMethods from './modules/app-roles.js?v=4.29.95.187307342.125133167.40680084.246062826';
 import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.199260451.75059907';
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
-import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501.65941075.13100049.220955133';
+import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501.65941075.13100049.220955133.202900709';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
 import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv0147bd';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334.3653053';
@@ -96,7 +96,7 @@ import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2';
 // CV Chat: el foro en su propia seccion (cv-foro.js)
 import ForoMethods from './modules/cv-foro.js?v=cv8b1fcc';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
-import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv64cce5';
+import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cv05cf4f';
 // CV Chat: las partes que estaban en aviso.js, en el mismo orden (cada una se anota y arranca con arrancarTemprano)
 import './modules/cv-comun.js?v=cv82ddec';
 import './modules/cv-inicio.js?v=cv1';
@@ -130,10 +130,10 @@ import './modules/cv-juegos.js?v=cvf86959';
 import './modules/cv-escribiendo.js?v=cvf0d3d5';
 import './modules/cv-perfil-nitro.js?v=cv578495';
 import './modules/cv-celu-atras.js?v=cv15e2a4';
-import './modules/cv-configuracion.js?v=cv059e2c';
+import './modules/cv-configuracion.js?v=cv6821bf';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
-import './modules/cv-foro-dms.js?v=cv7b24c6';
+import './modules/cv-foro-dms.js?v=cv45ae5a';
 import './modules/cv-foro-app.js?v=cvf77c88';
 import './modules/cv-pegatinas.js?v=cvfe1681';
 import './modules/cv-varios-2.js?v=cv854af2';

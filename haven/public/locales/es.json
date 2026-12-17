@@ -55,17 +55,6 @@
         "failed": "Falló el acceso como invitado"
       }
     },
-    "e2e_pass": {
-      "label": "Frase de cifrado",
-      "continue": "Continuar",
-      "skip": "Omitir por ahora",
-      "unlock_title": "Ingresá tu frase de cifrado",
-      "unlock_desc_own": "Esta cuenta mantiene sus mensajes cifrados bloqueados con una frase de cifrado aparte. Ingrésala para desbloquearlos en este dispositivo.",
-      "unlock_hint": "¿Frase incorrecta? Tus otros dispositivos siguen funcionando. No se sobrescribe nada.",
-      "errors": {
-        "too_short": "La frase de cifrado debe tener al menos 8 caracteres."
-      }
-    },
     "forced_change": {
       "instruction": "🔒 Un admin restableció tu contraseña. Establecé una nueva para continuar.",
       "dm_warning": "⚠️ Establecer una nueva contraseña aquí <strong>borrará permanentemente tu historial de DMs cifrados</strong>. La clave de envoltura se deriva de tu contraseña, por lo que los DMs antiguos quedan ilegibles cuando la contraseña cambia. Si aún recordás tu contraseña <em>original</em>, expande la sección de abajo para cancelar el restablecimiento y conservar tus DMs intactos.",
@@ -1435,7 +1424,6 @@
       "call_settings": "Voz y video",
       "push": "Push",
       "password": "Contraseña",
-      "e2e_passphrase": "Cifrado",
       "two_factor": "Dos factores",
       "recovery": "Recuperación",
       "account": "Cuenta",
@@ -1893,27 +1881,6 @@
       "changed": "¡Contraseña cambiada!",
       "failed": "Fallido",
       "network_error": "Error de red"
-    },
-    "e2e_passphrase": {
-      "title": "Frase de contraseña de cifrado",
-      "hint": "Tus mensajes directos cifrados usan una clave que tiene una copia de seguridad en el servidor, para que tus otros dispositivos también puedan usarla. Normalmente esa copia está protegida con tu contraseña de inicio de sesión, que el servidor recibe cada vez que inicias sesión. Protegela con una frase de contraseña distinta y el servidor nunca podrá abrirla. Escribís la frase una vez en cada dispositivo nuevo, y nadie puede restablecerla por vos, ni siquiera el admin del servidor.",
-      "state_password": "La copia de seguridad de tu clave de cifrado está protegida con tu contraseña de inicio de sesión.",
-      "state_own": "La copia de seguridad de tu clave de cifrado está protegida con tu propia frase de contraseña.",
-      "new_placeholder": "Nueva frase de contraseña (8+ caracteres)",
-      "confirm_placeholder": "Confirmar frase de contraseña",
-      "save_btn": "Usar esta frase de contraseña",
-      "change_btn": "Cambiar frase de contraseña",
-      "password_placeholder": "Tu contraseña de inicio de sesión",
-      "revert_btn": "Volver a mi contraseña de inicio de sesión",
-      "too_short": "La frase de contraseña debe tener al menos 8 caracteres.",
-      "mismatch": "Las frases de contraseña no coinciden.",
-      "unlock_first": "Desbloquea primero el cifrado y luego se completará.",
-      "saving": "Guardando...",
-      "saved": "La copia de seguridad de tu clave de cifrado ahora está protegida con tu frase de contraseña.",
-      "reverted": "La copia de seguridad de tu clave de cifrado vuelve a estar protegida con tu contraseña de inicio de sesión.",
-      "enter_password": "Ingresá tu contraseña de inicio de sesión.",
-      "wrong_password": "Esa contraseña no es correcta.",
-      "failed": "Algo salió mal. Intentalo de nuevo."
     },
     "sessions_section": {
       "title": "Sesiones activas",
@@ -3282,12 +3249,6 @@
       "recommendation": "<strong>Recomendado:</strong> Google Chrome, Microsoft Edge u Opera en escritorio.<br>iOS requiere Safari 16.4+ con CV Chat agregado a tu pantalla de inicio.",
       "got_it": "Entendido"
     },
-    "e2e_password": {
-      "title": "Contraseña requerida",
-      "desc": "El cifrado de extremo a extremo requiere tu contraseña para desbloquear tus claves. Ingresá la contraseña de tu cuenta para continuar.",
-      "placeholder": "Ingresá tu contraseña",
-      "unlock_btn": "Desbloquear"
-    },
     "e2e_verify": {
       "desc": "Compara este número de seguridad con <strong>{{name}}</strong> usando otro canal (en persona, llamada, SMS, etc.). Si coinciden, tu conversación está cifrada de extremo a extremo y nadie la intercepta.",
       "copy_btn": "Copiar código"
@@ -3828,28 +3789,12 @@
     "e2e": {
       "keys_regenerated": "🔄 Se regeneraron las claves de cifrado ({{date}}). Es posible que los mensajes cifrados anteriores ya no se puedan descifrar.",
       "keys_synced_device": "Claves de cifrado sincronizadas desde otro dispositivo",
-      "keys_changed": "Las claves de cifrado cambiaron en otro dispositivo. Volvé a ingresar tu contraseña para sincronizar",
       "partner_keys_changed": "🔄 Las claves de cifrado de {{name}} cambiaron ({{date}}). Es posible que los mensajes cifrados anteriores ya no se puedan descifrar.",
       "keys_synced": "Claves de cifrado sincronizadas",
       "module_unavailable": "Módulo E2E no disponible",
       "recovering": "Recuperando las claves de cifrado desde la copia de seguridad...",
       "keys_recovered_notice": "🔄 Claves de cifrado recuperadas desde la copia de seguridad ({{date}}).",
       "keys_recovered": "Claves de cifrado recuperadas correctamente",
-      "unlock": "Desbloquear",
-      "passphrase_required": "Se requiere la frase de contraseña",
-      "passphrase_desc_own": "Ingresá tu frase de contraseña de cifrado para desbloquear tus mensajes cifrados en este dispositivo.",
-      "passphrase_placeholder": "Ingresá tu frase de contraseña de cifrado",
-      "too_many_attempts": "Demasiados intentos. Volvé a intentarlo en {{seconds}} s.",
-      "enter_password": "Ingresá tu contraseña.",
-      "enter_passphrase": "Ingresá tu frase de contraseña de cifrado.",
-      "verifying": "Verificando…",
-      "incorrect_one": "Contraseña incorrecta. Queda {{count}} intento.",
-      "incorrect_other": "Contraseña incorrecta. Quedan {{count}} intentos.",
-      "locked_out": "Contraseña incorrecta. Bloqueado por 60 s.",
-      "unlocking": "Desbloqueando…",
-      "unlocked": "Cifrado desbloqueado",
-      "init_failed": "No se pudo inicializar el cifrado. Intentalo de nuevo.",
-      "unexpected_error": "Ocurrió un error. Intentalo de nuevo.",
       "no_partner_key": "No hay clave del otro usuario disponible. Puede que aún no tenga E2E configurado",
       "partner": "Contacto",
       "verification_failed": "No se pudo generar el código de verificación",
@@ -3880,9 +3825,7 @@
       "status_changed": "La clave de cifrado de {{name}} cambió. Compara los códigos de verificación antes de enviar algo privado.",
       "errors": {
         "no_backup": "Aún no existe una copia de seguridad de claves cifrada en el servidor para esta cuenta. Si es una cuenta nueva, envía un DM para crear una. NO restablezcas a menos que estés seguro. Restablecer destruye todos los DMs cifrados existentes.",
-        "bad_password": "No se pudo descifrar la copia de seguridad. La copia del servidor se cifró con una contraseña distinta a la que se usa ahora. NO restablezcas. Eso destruye todos los DMs existentes. Probá a cerrar sesión y volver a iniciarla con la contraseña original de la cuenta, o contacta con soporte.",
         "network": "No se pudo conectar con el servidor para obtener la copia de seguridad cifrada. Revisá tu conexión e intentalo de nuevo.",
-        "no_password": "No hay contraseña disponible para descifrar. Volvé a ingresar tu contraseña e intentalo de nuevo.",
         "recovery_failed": "La recuperación falló por un error inesperado. Revisá la consola para más detalles. NO restablezcas a menos que no tengas DMs cifrados que conservar."
       }
     }

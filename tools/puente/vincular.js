@@ -1854,7 +1854,7 @@ async function setPassword(user, password, how) {
   const bcrypt = require('/app/node_modules/bcryptjs');
   const hash = await bcrypt.hash(password, 12);
   db.prepare(`UPDATE users SET password_hash = ?, password_version = ?, temp_password_hash = NULL, must_change_password = 0,
-                public_key = NULL, encrypted_private_key = NULL, e2e_key_salt = NULL, e2e_secret = NULL, e2e_passphrase = 0
+                public_key = NULL, encrypted_private_key = NULL, e2e_key_salt = NULL, e2e_secret = NULL
               WHERE id = ?`).run(hash, (user.password_version || 1) + 1, user.id);
   clave.desmarcar(user.id); // ya tiene una contraseña que sabe
   try {

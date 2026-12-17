@@ -74,7 +74,6 @@ const SQL = {
   duration: "SELECT value FROM server_settings WHERE key = 'session_duration_days'",
   eula: 'INSERT INTO eula_acceptances (user_id, version, ip_address, age_verified) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, version) DO NOTHING',
   validate: 'SELECT username, display_name, avatar FROM users WHERE id = ?',
-  password: 'SELECT id, password_hash FROM users WHERE id = ?',
   totp: 'SELECT totp_enabled FROM users WHERE id = ?',
   backup: 'SELECT COUNT(*) as count FROM totp_backup_codes WHERE user_id = ? AND used = 0',
   recovery: 'SELECT COUNT(*) as count FROM account_recovery_codes WHERE user_id = ? AND used = 0',
@@ -128,7 +127,6 @@ async function flows() {
   assert.deepEqual(await call('GET', '/validate'), { status: 200, body: {
     username: 'alice', displayName: 'Alice Example', avatar: '/uploads/alice.png',
   } });
-  assert.deepEqual(await call('POST', '/verify-password', { password: PASSWORD }), { status: 200, body: { valid: true } });
   assert.deepEqual(await call('GET', '/totp/status'), { status: 200, body: { enabled: false, backupCodesRemaining: 2 } });
   assert.deepEqual(await call('GET', '/recovery-codes/status'), { status: 200, body: { count: 1 } });
   assert.deepEqual(await call('GET', '/guest-info', null, ''), { status: 200, body: { guestsEnabled: true } });
@@ -140,7 +138,7 @@ test('sqlite auth lookups', async (t) => {
   SQL.login = `SELECT * FROM users WHERE ${driver.sql.caseInsensitiveEqual('username')}`;
   const versionSql = 'SELECT password_version, bot_disabled FROM users WHERE id = ?';
   const expectedQueries = Object.values(SQL).flatMap(sql =>
-    [SQL.validate, SQL.password, SQL.totp, SQL.recovery].includes(sql) ? [versionSql, sql] : [sql]);
+    [SQL.validate, SQL.totp, SQL.recovery].includes(sql) ? [versionSql, sql] : [sql]);
   t.after(() => { db.async = sqliteAsync; });
 
   await t.test('the real backend preserves every entry-point query result', flows);
@@ -231,8 +229,6 @@ test('sqlite auth lookups', async (t) => {
       },
     }));
     assert.deepEqual(await call('GET', '/validate'), { status: 404, body: { error: 'User not found' } });
-    assert.deepEqual(await call('POST', '/verify-password', { password: PASSWORD }),
-      { status: 401, body: { valid: false, error: 'Invalid credentials' } });
     assert.deepEqual(await call('GET', '/totp/status'), { status: 404, body: { error: 'User not found' } });
   });
 
@@ -244,7 +240,6 @@ test('sqlite auth lookups', async (t) => {
       [SQL.ban, () => login(), 500, { error: 'Server error' }],
       [SQL.admin, () => login(), 500, { error: 'Server error' }],
       [SQL.validate, () => call('GET', '/validate'), 500, { error: 'Server error' }],
-      [SQL.password, () => call('POST', '/verify-password', { password: PASSWORD }), 500, { valid: false, error: 'Server error' }],
       [SQL.totp, () => call('GET', '/totp/status'), 500, { error: 'Server error' }],
       [SQL.backup, () => call('GET', '/totp/status'), 500, { error: 'Server error' }],
       [SQL.recovery, () => call('GET', '/recovery-codes/status'), 401, { error: 'Invalid token' }],
@@ -374,7 +369,6 @@ test('sqlite auth lookups', async (t) => {
       for (const route of ['/validate', '/totp/status', '/recovery-codes/status']) {
         assert.equal((await call('GET', route, null, auth)).status, 401);
       }
-      assert.equal((await call('POST', '/verify-password', { password: PASSWORD }, auth)).status, 401);
     }
   });
 
