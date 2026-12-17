@@ -119,10 +119,12 @@ async _bootstrapChannelPrefs() {
       headers: { 'Authorization': `Bearer ${tok}` },
     });
     if (!resp.ok) { this._channelPrefsSynced = false; return; }
-    const { muted: serverMuted = [] } = await resp.json();
+    const { muted: serverMuted = [], unmuted: serverUnmuted = [] } = await resp.json();
     // CV Chat: the saved list, without the message requests (muted only when read: _mutedChannels), so they
-    // are not muted on the server as well (the server already sends no pushes for them: solicitudes.js sinAviso)
-    const local = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+    // are not muted on the server as well (the server already sends no pushes for them: solicitudes.js sinAviso).
+    // A channel the server knows as unmuted (unmuted on another device) leaves this list too: before, this device
+    // still had it and muted it again for every device
+    const local = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]').filter(c => !serverUnmuted.includes(c));
     const union = Array.from(new Set([...serverMuted, ...local]));
     this._saveMutedChannels(union);
     // If local had entries the server didn't know about, push the union

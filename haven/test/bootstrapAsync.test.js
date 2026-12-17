@@ -91,15 +91,16 @@ test('sqlite server discovery and notification preferences', async (t) => {
   });
 
   await t.test('mute insert, update and unmute affect only the signed-in member', async () => {
-    assert.deepEqual(await prefs(), { status: 200, body: { muted: ['shared'] } });
-    assert.deepEqual(await prefs(bobToken), { status: 200, body: { muted: ['bob-only'] } });
+    assert.deepEqual(await prefs(), { status: 200, body: { muted: ['shared'], unmuted: [] } });
+    assert.deepEqual(await prefs(bobToken), { status: 200, body: { muted: ['bob-only'], unmuted: [] } });
     const code = "new'; SELECT 1; --";
     assert.deepEqual(await mute(code, true), { status: 200, body: { ok: true } });
     assert.deepEqual(await mute(code, true), { status: 200, body: { ok: true } });
     assert.deepEqual(new Set((await prefs()).body.muted), new Set(['shared', code]));
     assert.deepEqual(await mute(code, false), { status: 200, body: { ok: true } });
-    assert.deepEqual(await prefs(), { status: 200, body: { muted: ['shared'] } });
-    assert.deepEqual(await prefs(bobToken), { status: 200, body: { muted: ['bob-only'] } });
+    // the unmuted channel is still known to the server, so another device that has it muted takes its word
+    assert.deepEqual(await prefs(), { status: 200, body: { muted: ['shared'], unmuted: [code] } });
+    assert.deepEqual(await prefs(bobToken), { status: 200, body: { muted: ['bob-only'], unmuted: [] } });
   });
 
   await t.test('late query results preserve discovery and saved notification preferences', async (t) => {
@@ -168,7 +169,7 @@ test('sqlite server discovery and notification preferences', async (t) => {
     assert.deepEqual(await prefs(), failure);
     assert.deepEqual(await mute('shared', false), failure);
   });
-  assert.deepEqual(await prefs(), { status: 200, body: { muted: ['shared'] } });
+  { const after = await prefs(); assert.deepEqual(after.body.muted, ['shared']); assert.ok(after.body.unmuted.includes('delayed')); }
 
   await t.test('bad tokens and invalid channel codes are refused before querying', async (t) => {
     t.mock.method(driver, 'prepare', () => { throw new Error('must not query'); });

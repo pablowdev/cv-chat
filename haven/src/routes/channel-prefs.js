@@ -28,9 +28,15 @@ module.exports = function registerChannelPrefs({ app, verifyToken }) {
     try {
       const { getAsyncDb } = require('../database');
       const rows = await getAsyncDb().prepare(
-        'SELECT channel_code FROM user_channel_prefs WHERE user_id = ? AND muted = 1'
+        'SELECT channel_code, muted FROM user_channel_prefs WHERE user_id = ?'
       ).all(user.id);
-      res.json({ muted: rows.map(r => r.channel_code) });
+      // CV Chat: also the channels this member unmuted, so a device that still has one in its own list takes the
+      // server's word for it (app-utilities.js _bootstrapChannelPrefs). Before, opening the chat on that device
+      // muted it again for every device
+      res.json({
+        muted: rows.filter(r => r.muted).map(r => r.channel_code),
+        unmuted: rows.filter(r => !r.muted).map(r => r.channel_code),
+      });
     } catch (err) {
       console.error('[user/channel-prefs GET]', err);
       res.status(500).json({ error: 'Internal server error' });
