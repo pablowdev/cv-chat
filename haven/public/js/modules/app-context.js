@@ -526,7 +526,6 @@ _setupNotifications() {
       if (this._forumActive && this._forumReload) this._forumReload();
     });
   }
-  this._setupSettingsSearch?.();
 
   // ── Activity sharing (rich presence) ──
   // All three are server-side preferences because other people's clients need

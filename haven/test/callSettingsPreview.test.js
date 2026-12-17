@@ -497,9 +497,7 @@ test('the camera test does not fight a call that already uses the camera', async
   } finally { done(); }
 });
 
-test('the page is listed in Settings and every new label exists in English', () => {
-  const pages = fs.readFileSync(path.join(ROOT, 'public/js/modules/app-settings-pages.js'), 'utf8');
-  assert.match(pages, /\['voice', '🎧', 'settings\.pages\.voice', 'Voice & video', \['section-call-settings'\]\]/);
+test('the section is in Settings and every new label exists in English', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public/app.html'), 'utf8');
   assert.match(html, /data-target="section-call-settings"/);
   assert.equal((html.match(/id="section-call-settings"/g) || []).length, 1);
@@ -507,6 +505,5 @@ test('the page is listed in Settings and every new label exists in English', () 
     'camera_missing', 'camera_in_call', 'permission_denied', 'preview_failed']) {
     assert.ok(en.settings.call[key], `settings.call.${key}`);
   }
-  assert.ok(en.settings.pages.voice);
   assert.ok(en.settings.nav.call_settings);
 });

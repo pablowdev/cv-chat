@@ -958,42 +958,6 @@ async _forumEditTags(code) {
   this.socket.emit('set-forum-tags', { code, tags });
 },
 
-// ── Settings search (Ctrl+F inside Settings) ───────────────
-
-_setupSettingsSearch() {
-  const nav = document.getElementById('settings-nav');
-  const modal = document.getElementById('settings-modal');
-  if (!nav || !modal || document.getElementById('settings-search')) return;
-  const wrap = document.createElement('div');
-  wrap.className = 'settings-search-wrap';
-  wrap.innerHTML = `<input type="search" id="settings-search" class="settings-search" placeholder="${t('settings.search_placeholder')}" autocomplete="off">`;
-  nav.insertBefore(wrap, nav.firstChild);
-  const input = wrap.querySelector('input');
-  const apply = () => {
-    const q = input.value.trim().toLowerCase();
-    modal.querySelectorAll('.settings-section:not(#admin-mod-panel), #admin-mod-panel > .admin-settings').forEach(sec => {
-      const navItem = sec.id ? nav.querySelector(`.settings-nav-item[data-target="${sec.id}"]`) : null;
-      // A section this person cannot use (desktop-only in a browser, for
-      // one) is not a result: search used to show it with dead buttons.
-      const usable = !q || !navItem || navItem.style.display !== 'none';
-      const hit = usable && (!q || sec.textContent.toLowerCase().includes(q));
-      sec.classList.toggle('settings-search-hidden', !hit);
-      if (navItem) navItem.classList.toggle('settings-search-hidden', !hit);
-    });
-    nav.querySelectorAll('.settings-nav-group-label').forEach(label => {
-      let sib = label.nextElementSibling, any = false;
-      while (sib && !sib.classList.contains('settings-nav-group-label')) { if (sib.classList.contains('settings-nav-item') && !sib.classList.contains('settings-search-hidden')) any = true; sib = sib.nextElementSibling; }
-      label.classList.toggle('settings-search-hidden', !any && !!q);
-    });
-    modal.querySelectorAll('.settings-body').forEach(body => { body.scrollTop = 0; });
-  };
-  input.addEventListener('input', apply);
-  modal.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && this._shortcutKey(e) === 'f') { e.preventDefault(); input.focus(); input.select(); }
-    if (e.key === 'Escape' && document.activeElement === input && input.value) { e.stopPropagation(); input.value = ''; apply(); }
-  });
-},
-
 // ── Full-width topic view (#5659) ──────────────────────────
 // Opening a topic from a forum used to slide out the same narrow thread
 // panel a chat message gets, which read as a room inside a room. A forum

@@ -37,7 +37,7 @@ import SoundMethods from './modules/app-sounds.js?v=4.25.23';
 import EmojiStickerMethods from './modules/app-emoji-stickers.js?v=4.29.12';
 import EmojiSearchMethods from './modules/app-emoji-search.js?v=4.29.94';
 import BotMethods from './modules/app-bots.js?v=4.27.52.187276594';
-import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181.268408742.139154987';
+import ContextMethods  from './modules/app-context.js?v=4.29.95.155785267.228641613.189644596.1934197.2.90258448.6393706.210767181.268408742.139154987.239180616';
 import ChannelMethods  from './modules/app-channels.js?v=4.29.95-cvc14797';
 import ChannelContextMethods from './modules/app-channel-context.js?v=4.29.69.65908730.234913356.41162165.4230260';
 import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65';
@@ -72,7 +72,7 @@ import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.1
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862';
 import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501.65941075.13100049';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
-import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv2';
+import ForumMethods    from './modules/app-forum.js?v=4.29.94-cv0147bd';
 import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334';
 import ForumVoteMethods from './modules/app-forum-votes.js?v=4.24.3';
 import ForumPictureVoteMethods from './modules/app-forum-picture-votes.js?v=4.24.3';
@@ -130,7 +130,7 @@ import './modules/cv-juegos.js?v=cvf86959';
 import './modules/cv-escribiendo.js?v=cv0e83a4';
 import './modules/cv-perfil-nitro.js?v=cv76ec0d';
 import './modules/cv-celu-atras.js?v=cv15e2a4';
-import './modules/cv-configuracion.js?v=cvde0e0e';
+import './modules/cv-configuracion.js?v=cv059e2c';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv80a6c9';
@@ -157,7 +157,6 @@ import ChannelPersonalOrderMethods from './modules/app-channel-personal-order.js
 import SilentMethods from './modules/app-silent.js?v=4.24.32';
 import ReplyPingMethods from './modules/app-reply-ping.js?v=4.29.61';
 import MentionsMethods from './modules/app-mentions.js?v=4.29.11';
-import SettingsPageMethods from './modules/app-settings-pages.js?v=4.29.95.1675730.215661778.163885831.247472347.77139367.84996076.119243724.215377557.123149979.231257248.198716570.99723537';
 import EmojiChooseMethods from './modules/app-emoji-choose.js?v=4.29.12';
 import { startGlyphIcons } from './modules/glyph-icons.js?v=4.27.36';
 import { createCallSettings } from './modules/call-settings.js?v=4.29.77';
@@ -557,7 +556,6 @@ class HavenApp {
     document.getElementById('messages')?.addEventListener('error', avatarErrorHandler, true);
     document.getElementById('online-users')?.addEventListener('error', avatarErrorHandler, true);
     this._setupHeldUploadNotes();
-    this._setupSettingsPages();
 
     // CV Chat: salen apenas se conecta; la primera conexion ya no los vuelve a pedir (app-socket.js, 'connect')
     this._inicioPidio = !this.socket.connected;
@@ -744,7 +742,6 @@ Object.assign(HavenApp.prototype,
   ChannelPersonalOrderMethods,
   SilentMethods,
   ReplyPingMethods,
-  SettingsPageMethods,
   MentionsMethods,
 );
 

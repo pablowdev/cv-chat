@@ -1041,10 +1041,6 @@ html.reduce-motion .forum-unread-dot { animation: none; }
 .forum-post-modal .modal-footer .forum-post-delete { margin-right: auto; font-size: 0.85rem; }
 .content-media-part { margin: 0.3rem 0; }
 .content-media-part:first-child { margin-top: 0; }
-/* Settings search */
-.settings-search-wrap { padding: 0.5rem 0.75rem 0.25rem; }
-.settings-search { width: 100%; background: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.6rem; font-size: 0.82rem; }
-.settings-search-hidden { display: none !important; }
 
 /* ── Role tools: templates, gates, self-assign menus ───────────── */
 .tool-modal .tool-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }

@@ -1520,24 +1520,6 @@
       "audit_log": "Audit Log",
       "whats_new": "What's New"
     },
-    "pages": {
-      "look": "Appearance",
-      "chat": "Chat & media",
-      "voice": "Voice & video",
-      "alerts": "Notifications",
-      "profile": "Profile & activity",
-      "security": "Account & security",
-      "language": "Language",
-      "access": "Accessibility",
-      "server": "Server",
-      "people": "People & roles",
-      "safety": "Safety",
-      "content": "Content",
-      "network": "Network & scale",
-      "tools": "Bots & data",
-      "more": "More",
-      "more_info": "More info"
-    },
     "localization_section": {
       "title": "Localization"
     },
@@ -2940,7 +2922,6 @@
       "blur": "Blur NSFW topics and messages until clicked",
       "blur_hint": "Topics and messages marked 🔞 sit behind a blur, like a spoiler. Turn this off to see them plainly."
     },
-    "search_placeholder": "Search settings (Ctrl+F)",
     "whats_new": {
       "title": "What's New",
       "show_label": "Show what's new after",

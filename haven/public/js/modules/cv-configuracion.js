@@ -42,22 +42,6 @@ cvTemprano('configuracion', function () {
     'section-call-settings', 'section-bot-accounts'];
   const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
   let built = false, current = null, refs = {};
-  // Haven 4.31 arma sus propias paginas en Configuracion (app-settings-pages.js): esconde las secciones que no son de
-  // su pagina (sp-off), achica los textos de ayuda a un boton ⓘ (sp-tip) y cambia margenes (sp-body). Aca las paginas
-  // son las de CV Chat, asi que eso se deshace (1/12/2026: no se veian la contraseña, los dos pasos, los avisos...).
-  // (las paginas son las de CV Chat: momento '_showSettingsPage', cv-base.js, lo frena siempre)
-  cvAl('_showSettingsPage', () => false);
-  function sinPaginasHaven() {
-    const m = document.getElementById('settings-modal');
-    if (!m) return;
-    m.classList.remove('sp-search');
-    m.querySelectorAll('.sp-body').forEach((x) => x.classList.remove('sp-body'));
-    m.querySelectorAll('.sp-nav').forEach((x) => x.classList.remove('sp-nav'));
-    m.querySelectorAll('.sp-off').forEach((x) => x.classList.remove('sp-off'));
-    m.querySelectorAll('.sp-list').forEach((x) => x.classList.add('pas-fuera'));
-    m.querySelectorAll('.sp-tip-btn').forEach((x) => x.remove());
-    m.querySelectorAll('.sp-tip').forEach((x) => x.classList.remove('sp-tip', 'sp-tip-open'));
-  }
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
   const esInv = () => !!(window.app && window.app.user && window.app.user.isGuest);
   // El tema de CV Chat (js/cv-temas.js): su pantalla aparece cuando hay mas de uno para elegir
@@ -365,7 +349,6 @@ cvTemprano('configuracion', function () {
     box.querySelector('#settings-tab-bar')?.classList.add('pas-fuera');
     for (const id of REMOVED) { document.getElementById(id)?.classList.add('pas-fuera'); navItemFor(id)?.classList.add('pas-fuera'); }
     sinHaven();
-    sinPaginasHaven();
     const pw = document.getElementById('section-password'), tf = document.getElementById('section-2fa');
     if (pw && tf) pw.insertAdjacentElement('afterend', tf);
     // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo
@@ -396,7 +379,6 @@ cvTemprano('configuracion', function () {
   function opened() {
     const modal = document.getElementById('settings-modal');
     if (!modal) return;
-    try { sinPaginasHaven(); } catch (err) { console.warn('[puente] configuracion (paginas de Haven):', err); }
     build(modal);
     if (!built) return;
     // En la computadora se abre en "Mi cuenta"; en el celular, en la lista
@@ -559,7 +541,6 @@ cvTemprano('configuracion', function () {
   (function wait() {
     const m = document.getElementById('settings-modal');
     if (!m || !window.app) { if (++tries < 120) setTimeout(wait, 500); return; }
-    try { sinPaginasHaven(); } catch (err) { console.warn('[puente] configuracion (paginas de Haven):', err); }
     let was = m.style.display === 'flex';
     new MutationObserver(() => {
       const now = m.style.display === 'flex';
