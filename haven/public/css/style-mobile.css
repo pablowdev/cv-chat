@@ -352,9 +352,6 @@
   .channel-info h3 { font-size: 0.8125rem; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .channel-code-tag { display: none !important; }
 
-  /* Android beta banner: hide on phone, it eats header space */
-  .android-beta-banner { display: none !important; }
-
   .disk-low-banner { padding: 0.1875rem 0.5rem; font-size: 0.6875rem; }
   .disk-low-dot { width: 0.375rem; height: 0.375rem; }
 

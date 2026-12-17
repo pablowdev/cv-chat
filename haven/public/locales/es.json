@@ -913,7 +913,6 @@
     "recover_encryption": "Recuperar claves desde la copia de seguridad",
     "reset_encryption": "Restablecer claves de cifrado",
     "search_placeholder": "Buscar mensajes...",
-    "android_beta": "Android Beta",
     "results": "Resultados",
     "pinned_count": "Mensajes fijados",
     "uploading": "Subiendo...",
@@ -3354,20 +3353,6 @@
       "confirm_placeholder": "RESET",
       "confirm_btn": "Restablecer mis claves"
     },
-    "android_beta": {
-      "title": "CV Chat Android App",
-      "badge": "BETA CERRADA",
-      "subtitle": "¡Una app Android nativa para CV Chat, construida desde cero!",
-      "feature_native": "Experiencia Android nativa",
-      "feature_push": "Notificaciones push",
-      "feature_chat": "Soporte completo de chat y voz",
-      "feature_built": "Construida desde cero para CV Chat",
-      "note": "Solicitá acceso a la beta cerrada en Google Play:",
-      "request_btn": "Solicitar acceso beta",
-      "later_btn": "Quizás después",
-      "dont_show": "No mostrar esto de nuevo",
-      "credit": "Desarrollado con ❤️ por <strong>Amnibro</strong> — ¡gracias por tu increíble trabajo en la app Android de Haven!"
-    },
     "listen_together": {
       "title": "Escuchar juntos",
       "desc": "Pegá un enlace de Spotify, YouTube o SoundCloud para compartir con todos en voz",
@@ -3891,11 +3876,6 @@
     "confirm_clear_ok": "Quitar todas las etiquetas"
   },
   "platform": {
-    "welcome": {
-      "position": "{{current}} de {{total}}",
-      "skip_all": "Omitir todo",
-      "next": "Siguiente"
-    },
     "e2e": {
       "keys_regenerated": "🔄 Se regeneraron las claves de cifrado ({{date}}). Es posible que los mensajes cifrados anteriores ya no se puedan descifrar.",
       "keys_synced_device": "Claves de cifrado sincronizadas desde otro dispositivo",

@@ -913,7 +913,6 @@
     "recover_encryption": "Recover Keys from Backup",
     "reset_encryption": "Reset Encryption Keys",
     "search_placeholder": "Search... from:user in:#channel has:image",
-    "android_beta": "Android App",
     "results": "Results",
     "pinned_count": "Pinned Messages",
     "uploading": "Uploading...",
@@ -3354,20 +3353,6 @@
       "confirm_placeholder": "RESET",
       "confirm_btn": "Reset My Keys"
     },
-    "android_beta": {
-      "title": "CV Chat Android App",
-      "badge": "NOW AVAILABLE",
-      "subtitle": "A native Android app for CV Chat, built from the ground up!",
-      "feature_native": "Native Android experience",
-      "feature_push": "Push notifications via Google Play",
-      "feature_chat": "Full chat & voice support",
-      "feature_built": "Built from the ground up for CV Chat",
-      "note": "Available now on Google Play:",
-      "request_btn": "Get it on Google Play",
-      "later_btn": "Maybe later",
-      "dont_show": "Don't show this again",
-      "credit": "Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-Haven Android app!"
-    },
     "listen_together": {
       "title": "Listen Together",
       "desc": "Paste a link from Spotify, YouTube, or SoundCloud to share with everyone in voice",
@@ -3891,11 +3876,6 @@
     "confirm_clear_ok": "Remove all tags"
   },
   "platform": {
-    "welcome": {
-      "position": "{{current}} of {{total}}",
-      "skip_all": "Skip all",
-      "next": "Next"
-    },
     "e2e": {
       "keys_regenerated": "🔄 Encryption keys were regenerated ({{date}}). Previous encrypted messages may no longer be decryptable.",
       "keys_synced_device": "Encryption keys synced from another device",

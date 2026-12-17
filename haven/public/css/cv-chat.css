@@ -1129,9 +1129,6 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
 /* El codigo del canal (8b293fed) y su boton de copiar: Discord no los muestra.
    Siguen en los ajustes del canal (boton del engranaje). */
 #channel-code-display, #copy-code-btn { display: none !important; }
-/* Avisos de "Obtener la app de escritorio" / "Android Beta" en la barra superior.
-   Las apps se siguen pudiendo descargar desde Ajustes. */
-.android-beta-banner { display: none !important; }
 /* Nombre del canal en la barra superior */
 #channel-header-name { font-family: var(--font-heading); font-weight: 600; }
 

@@ -666,12 +666,6 @@ module.exports = function register(socket, ctx) {
       // OFF (absent row = not sharing); the two sub-toggles default ON but
       // only matter once the master is enabled.
       'share_activity', 'share_game_activity', 'share_music_activity',
-      // "Don't show again" for the mobile promo modal. Persisted per-account (not localStorage) so
-      // hardened browsers that wipe local storage every session still honour a
-      // prior dismissal instead of re-showing the modal on every login.
-      'promo_seen_android',
-      // The top-bar Android banner, closed once (#5594).
-      'android_banner_seen',
       // Persisted localization. timezone is an IANA zone id (e.g.
       // "America/New_York") so DST is resolved per-instant by Intl, never a
       // frozen offset. time_format is '12' or '24'.

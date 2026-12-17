@@ -132,13 +132,6 @@ function manifest(db, base) {
 function pageHead(db, html) {
   if (!title()) return html;
   html = html.replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${BG_HEX}">`);
-  // En /app: el cartel del codigo original que recomienda su app de Android se reemplaza por el propio
-  // (web/instalar.js). Sin el id, la cola de bienvenida no lo encuentra y lo saltea; el boton de la barra
-  // superior que lo abre tampoco hace nada.
-  if (html.includes('id="android-beta-modal"')) {
-    html = html.replace('id="android-beta-modal"', 'id="android-beta-modal-apagado"')
-      .replace('</head>', '<script src="/puente/instalar.js"></script></head>');
-  }
   if (iconFile(db)) {
     html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="/puente/icono-192.png?v=2">' +
       '<link rel="apple-touch-icon" href="/puente/icono-maskable-512.png">');

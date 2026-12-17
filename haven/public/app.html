@@ -11,7 +11,7 @@
   <title>CV Chat</title>
   <link rel="icon" type="image/png" href="/puente/icono-192.png">
   <style id="cv-tapa-css">html,body{background:#121116;color:#f2f3f5;margin:0}#app{visibility:hidden}#cv-tapa-carga{position:fixed;inset:0;z-index:2147483640;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#121116;color:#b5bac1;font:500 15px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}#cv-tapa-carga .cv-tapa-logo{font:800 28px/1 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;color:#fbfbfb}#cv-tapa-carga .cv-tapa-logo b{color:#ee2d6f}#cv-tapa-carga .cv-tapa-spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.14);border-top-color:#ee2d6f;border-radius:50%;animation:cv-tapa-gira .8s linear infinite,cv-tapa-sin-rueda 0s 8s forwards}@keyframes cv-tapa-gira{to{transform:rotate(360deg)}}#cv-tapa-carga .cv-tapa-err{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:280px;max-height:0;margin-top:-14px;overflow:hidden;visibility:hidden;animation:cv-tapa-con-error 0s 8s forwards}@keyframes cv-tapa-sin-rueda{to{visibility:hidden;width:0;height:0;border-width:0;margin-top:-14px}}@keyframes cv-tapa-con-error{to{visibility:visible;max-height:20em;margin-top:0}}#cv-tapa-carga .cv-tapa-btn{padding:10px 22px;border:0;border-radius:10px;background:#ee2d6f;color:#fff;font:700 15px/1 system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}</style>
-  <link rel="stylesheet" href="/css/style.css?v=4.31.7441">
+  <link rel="stylesheet" href="/css/style.css?v=4.31.7441.207863524.136106205.209216588.83502606.208992020.14488886.216586000.10363022.133920503.225290234.250586417.151132664.133856509.236491161">
   <!-- CV Chat: la letra del aspecto del chat, pedida de entrada (el aspecto, css/cv-chat.css, va al principio del body) -->
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/js/theme-init.js?v=4.27.20"></script>
@@ -22,6 +22,8 @@
   <!-- CV Chat: la pantalla "Bienvenido a Haven" (y el banner del servidor que la acompaña) no se muestra ni un instante:
        el chat abre un canal enseguida. Va en la pagina para que valga desde el primer cuadro -->
   <style id="puente-sin-bienvenida">html:not(.puente-bienvenida) #no-channel-msg,html:not(.puente-bienvenida):not(.puente-con-canal) #server-banner-display,html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name{visibility:hidden!important}</style>
+  <!-- CV Chat: el cartel propio para instalar la app y los enlaces directos antes de entrar (tools/puente/web/instalar.js) -->
+  <script src="/puente/instalar.js"></script>
 </head>
 <body data-haven-page="app">
   <div id="cv-tapa-carga" role="status" aria-live="polite">
@@ -36,7 +38,7 @@
        "Reintentar": todo con CSS, porque la politica de seguridad del chat no deja correr codigo escrito en la pagina) -->
   <!-- CV Chat: el aspecto del chat. Va aca (y no en el head) para quedar despues de todos los estilos del head, tambien
        los que las partes del chat agregan al arrancar, como cuando era un tema de Haven -->
-  <link rel="stylesheet" href="/css/cv-chat.css?v=cva1da5f">
+  <link rel="stylesheet" href="/css/cv-chat.css?v=cv6a2aaf">
   <!-- (y los temas de CV Chat, solo colores: css/cv-temas.css) -->
   <link rel="stylesheet" href="/css/cv-temas.css?v=1">
   <!-- CV Chat: la barra de CV, la misma de todo el club (tools/puente/web/barra.js): arriba en la compu, abajo en el celular -->
@@ -282,15 +284,6 @@
             <span class="disk-low-dot"></span>
             <span class="disk-low-text" data-i18n="banners.disk_low">Server disk almost full</span>
           </span>
-          <!-- Android beta banner (must be <div>, not <button>; nesting
-               <button> inside <button> is invalid HTML and causes the
-               dismiss ×  to be hoisted out of its parent by the parser,
-               creating a phantom X in the channel header on mobile) -->
-          <div id="android-beta-banner" class="android-beta-banner" role="button" tabindex="0" style="display:none">
-            <span class="android-beta-icon">📱</span>
-            <span class="android-beta-text" data-i18n="header.android_beta">Android App</span>
-            <button class="android-beta-dismiss" id="android-beta-dismiss" data-i18n-title="modals.common.dismiss" data-i18n-aria-label="modals.common.dismiss" title="Dismiss" aria-label="Dismiss">&times;</button>
-          </div>
           <!-- Spacer pushes voice controls to the right -->
           <div style="flex:1"></div>
           <!-- Right-side: dynamic indicators, then voice (always furthest right) -->
@@ -4228,34 +4221,6 @@
         <button class="btn-accent" id="e2e-pw-submit-btn" data-i18n="modals.e2e_password.unlock_btn">Unlock</button>
         <button class="btn-sm" id="e2e-pw-cancel-btn" data-i18n="modals.common.cancel">Cancel</button>
       </div>
-    </div>
-  </div>
-
-  <!-- Desktop App Promo Popup -->
-  <!-- Android App Promo Modal -->
-  <div class="modal-overlay" id="android-beta-modal" style="display:none">
-    <div class="modal android-beta-promo">
-      <div class="android-beta-promo-icon">📱</div>
-      <span class="android-beta-promo-badge" data-i18n="modals.android_beta.badge" style="background:var(--accent-bright,#4caf50)">NOW AVAILABLE</span>
-      <h3 class="android-beta-promo-title"><span data-i18n="modals.android_beta.title">Amni-CV Chat Android</span></h3>
-      <p class="android-beta-promo-subtitle" data-i18n="modals.android_beta.subtitle">A native Android app for Haven, built from the ground up by Amnibro!</p>
-      <ul class="android-beta-promo-features">
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_native">Native Android experience</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_push">Push notifications via Google Play</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_chat">Full chat &amp; voice support</span></li>
-        <li><span class="promo-check">✓</span> <span data-i18n="modals.android_beta.feature_built">Built from the ground up for CV Chat</span></li>
-      </ul>
-      <p class="android-beta-promo-note" data-i18n="modals.android_beta.note">Available now on Google Play:</p>
-      <div class="android-beta-form">
-        <a id="android-beta-submit" href="https://play.google.com/store/apps/details?id=com.havenapp.mobile&gl=US" target="_blank" rel="noopener" class="btn btn-accent android-beta-submit" style="text-decoration:none;display:inline-block">📲 <span data-i18n="modals.android_beta.request_btn">Get it on Google Play</span></a>
-      </div>
-      <p class="android-beta-promo-credit" data-i18n-html="modals.android_beta.credit">Built with ❤️ by <strong>Amnibro</strong>. Thank you for your incredible work on the Amni-CV Chat Android app!</p>
-      <div class="android-beta-promo-actions">
-        <button id="android-beta-later" class="btn android-beta-promo-later" data-i18n="modals.android_beta.later_btn">Maybe later</button>
-      </div>
-      <label class="android-beta-promo-dismiss-label">
-        <input type="checkbox" id="android-beta-dismiss-check"> <span data-i18n="modals.android_beta.dont_show">Don't show this again</span>
-      </label>
     </div>
   </div>
 

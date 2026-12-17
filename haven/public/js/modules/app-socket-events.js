@@ -995,8 +995,6 @@ _listenAdminAndPrefs() {
     // sidebar was drawn (#5779, app-dm-pins.js, app-dm-sort.js).
     this._adoptAccountDmSort();
     if ((this._userPrefs.channel_order || this._userPrefs.pinned_dms || this._userPrefs.dm_sort) && Array.isArray(this.channels) && this.channels.length) this._renderChannels();
-    // The top-bar Android banner waits for this record before it shows (#5594).
-    this._syncAndroidBanner?.();
     // (CV Chat: sin temas ni efectos de Haven; el tema de cada uno es de CV Chat, cv-temas.js)
     if (prefs.cv_tema && window.cvTemas) window.cvTemas.desdeServidor(prefs.cv_tema);
     // Sync the NSFW toggle to the server's stored value so reopening
