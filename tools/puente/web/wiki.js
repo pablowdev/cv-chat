@@ -325,7 +325,8 @@
     var barra = h('div', { class: 'wk-ed__barra', role: 'toolbar', 'aria-label': 'Formato' },
       bot('T', 'Título', function () { linea('# '); }), bot('B', 'Negrita', function () { envolver('**', '**', 'negrita'); }), bot('I', 'Cursiva', function () { envolver('*', '*', 'cursiva'); }),
       bot('•', 'Lista', function () { linea('- '); }), bot('❝', 'Cita', function () { linea('> '); }),
-      bot('↗', 'Enlace', function () { var u = prompt('Dirección del enlace', 'https://'); if (u) envolver('[', '](' + u + ')', 'texto'); }),
+      // (sin prompt(), que no existe en la app de Windows: queda [texto](https://) con la direccion marcada para pegarla)
+      bot('↗', 'Enlace', function () { var s = txt.selectionStart, e = txt.selectionEnd, sel = txt.value.slice(s, e) || 'texto'; txt.setRangeText('[' + sel + '](https://)', s, e, 'end'); txt.focus(); var ini = s + sel.length + 3; txt.setSelectionRange(ini, ini + 8); }),
       bot('▣', 'Foto en el texto', function () { fotoTexto.click(); }), fotoTexto);
     var vista = h('div', { class: 'wk-texto wk-ed__vista', hidden: true });
     var escBtn = h('button', { class: 'wk-ed__tab is-actual', type: 'button' }, 'Escribir'), verBtn = h('button', { class: 'wk-ed__tab', type: 'button' }, 'Vista previa');
@@ -384,10 +385,29 @@
         } else c.appendChild(h('div', { class: 'wk-texto wk-prop__vista', html: p.html }));
         if (p.imagen && (p.nueva || p.imagen !== p.antes.imagen)) c.appendChild(h('img', { class: 'wk-ed__foto', src: p.imagen, alt: '' }));
         var est = h('p', { class: 'chico' });
-        var ap = h('button', { class: 'btn btn--rosa', type: 'button' }, 'Aprobar'), re = h('button', { class: 'btn', type: 'button' }, 'Rechazar');
+        var ap = h('button', { class: 'btn btn--rosa', type: 'button' }, 'Aprobar'), re = h('button', { class: 'btn', type: 'button' }, 'Rechazar…');
+        var botones = h('div', { class: 'wk-prop__botones' }, ap, re);
         ap.onclick = function () { ap.disabled = re.disabled = true; api('revisar', { id: p.id, accion: 'aprobar' }).then(function (r) { est.textContent = 'Aprobada. '; est.appendChild(h('a', { href: urlEntrada(r.slug) }, 'Ver la entrada')); card.classList.add('is-hecha'); }).catch(function (e) { est.textContent = e.message; ap.disabled = re.disabled = false; }); };
-        re.onclick = function () { var nota = prompt('¿Por qué? (lo ve quien la propuso; podés dejarlo vacío)', ''); if (nota === null) return; ap.disabled = re.disabled = true; api('revisar', { id: p.id, accion: 'rechazar', nota: nota }).then(function () { est.textContent = 'Rechazada.'; card.classList.add('is-hecha'); }).catch(function (e) { est.textContent = e.message; ap.disabled = re.disabled = false; }); };
-        c.appendChild(h('div', { class: 'wk-prop__botones' }, ap, re)); c.appendChild(est);
+        // Rechazar (el dueño, 17/12/2026): el motivo se escribe aca mismo, sin ventanitas (prompt() no existe en la app de
+        // Windows: el boton no hacia nada), y le llega a quien la propuso (wiki.js del servidor: la campanita y el celular)
+        re.onclick = function () {
+          if (c.querySelector('.wk-prop__motivo')) return;
+          var autor = p.autor || 'quien la propuso';
+          var ta = h('textarea', { class: 'textarea', maxlength: '500', rows: '3', placeholder: 'Motivo (opcional; le llega a ' + autor + ')' });
+          var si = h('button', { class: 'btn btn--rosa', type: 'button' }, 'Rechazar'), no = h('button', { class: 'btn', type: 'button' }, 'Cancelar');
+          var f = h('div', { class: 'wk-prop__motivo' }, h('b', null, 'Rechazar «' + (p.nueva ? p.titulo : p.antes.titulo) + '» de ' + autor), ta, h('div', { class: 'wk-prop__botones' }, si, no));
+          botones.hidden = true; est.textContent = '';
+          c.insertBefore(f, est);
+          no.onclick = function () { f.remove(); botones.hidden = false; };
+          si.onclick = function () {
+            si.disabled = no.disabled = ta.disabled = ap.disabled = re.disabled = true;
+            api('revisar', { id: p.id, accion: 'rechazar', nota: ta.value }).then(function (r) {
+              f.remove(); est.textContent = r && r.avisado ? 'Rechazada. Le avisamos a ' + autor + '.' : 'Rechazada.'; card.classList.add('is-hecha');
+            }).catch(function (e) { est.textContent = e.message; si.disabled = no.disabled = ta.disabled = ap.disabled = re.disabled = false; });
+          };
+          ta.focus();
+        };
+        c.appendChild(botones); c.appendChild(est);
         card.appendChild(c); box.appendChild(card);
       });
     }).catch(function (e) { box.textContent = ''; box.appendChild(aviso(e.message, 'mal')); });

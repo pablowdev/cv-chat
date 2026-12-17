@@ -12,7 +12,8 @@
 //  POST /puente/api/wiki/proponer     articulo nuevo o edicion { slug?, titulo, categoria, contenido, imagen }
 //  POST /puente/api/wiki/imagen       sube una foto (el cuerpo es la imagen) -> { url }
 //  GET  /puente/api/wiki/pendientes   (administradores) las propuestas por revisar
-//  POST /puente/api/wiki/revisar      (administradores) { id, accion: aprobar|rechazar, nota }
+//  POST /puente/api/wiki/revisar      (administradores) { id, accion: aprobar|rechazar, nota } (al rechazar, el motivo le
+//                                     llega a quien la propuso: la campanita y el celular -> { ok, avisado })
 //  POST /puente/api/wiki/volver       (administradores) { id }: vuelve a esa version
 //  POST /puente/api/wiki/borrar       (administradores) { slug }: la saca de la wiki (se puede volver)
 //  GET  /puente/api/wiki/mias         mis propuestas y como quedaron
@@ -29,6 +30,20 @@ const POR_HORA = 15;
 const FOTOS = path.join(path.dirname(process.env.PUENTE_ADJUNTOS_DIR || '/data/uploads/discord'), 'wiki');
 
 let db, log, warn, h, publicUrl, cuenta;
+
+// Que no se aprobo una propuesta, con el motivo (el dueño, 17/12/2026: "quisiera poder ponerle una razon escrita del
+// porque del rechazo, para que le llegue la informacion al usuario", como los muebles de CV Hotel): la campanita y el
+// celular (o el cartelito, con la app abierta). Lleva a "Tu cuenta" de la web, donde estan sus aportes y como quedaron
+function avisarRechazo(r, nota) {
+  if (!r.autor_id) return false;
+  const titulo = 'Tu propuesta para la wiki no se aprobó';
+  const texto = `«${String(r.titulo || '').replace(/\s+/g, ' ').trim().slice(0, 80)}» no se aprobó.${nota ? ' Motivo: ' + nota : ''}`;
+  const url = `https://${(cuenta || require('./cuenta.js')).dominio()}/cuenta`;
+  let ok = false;
+  try { require('./campana.js').registrar(Number(r.autor_id), { origen: 'wiki', titulo, texto, url, clave: 'wiki-rev-' + r.id }); ok = true; } catch (err) { if (warn) warn('wiki: campana:', err.message); }
+  try { require('./avisos.js').avisarUsuario(Number(r.autor_id), { title: titulo, body: texto, url, tag: 'wiki-rev-' + r.id }); } catch (err) { if (warn) warn('wiki: aviso:', err.message); }
+  return ok;
+}
 
 function setup(ctx) {
   ({ db, log, warn, publicUrl, helpers: h } = ctx);
@@ -353,9 +368,10 @@ async function handle(req, res, p, u) {
       return json(res, 200, { ok: true, slug });
     }
     if (body.accion === 'rechazar') {
-      db.prepare("UPDATE puente_wiki_rev SET estado = 'rechazada', revisor_id = ?, revisada = ?, nota = ? WHERE id = ?").run(yo.id, Date.now(), limpio(body.nota, 500) || null, r.id);
+      const nota = limpio(body.nota, 500).replace(/\s+/g, ' ') || null;
+      db.prepare("UPDATE puente_wiki_rev SET estado = 'rechazada', revisor_id = ?, revisada = ?, nota = ? WHERE id = ?").run(yo.id, Date.now(), nota, r.id);
       log(`wiki: ${yo.usuario} rechazo "${r.titulo}" (#${r.id})`);
-      return json(res, 200, { ok: true });
+      return json(res, 200, { ok: true, avisado: avisarRechazo(r, nota) });
     }
     return json(res, 400, { error: 'accion' });
   }
@@ -397,4 +413,4 @@ function importar(e) {
   return true;
 }
 
-module.exports = { setup, handle, importar, _test: { markdown, slugify } };
+module.exports = { setup, handle, importar, _test: { markdown, slugify, avisarRechazo } };

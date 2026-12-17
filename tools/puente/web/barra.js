@@ -422,7 +422,7 @@
         for (const a of d.avisos || []) {
           const it = el('a', 'cvb-aviso' + (a.leido ? '' : ' es-nuevo')); it.href = a.url || '#';
           if (enApp && a.url) it.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); cerrarMenus(); abrirEnApp(a.url); });
-          it.appendChild(el('span', 'cvb-aviso-origen', a.origen === 'foro' ? 'Foro' : 'Chat'));
+          it.appendChild(el('span', 'cvb-aviso-origen', a.origen === 'foro' ? 'Foro' : a.origen === 'wiki' ? 'Wiki' : 'Chat'));
           const tx = el('span', 'cvb-aviso-texto');
           tx.appendChild(el('b', null, a.titulo));
           if (a.texto) tx.appendChild(el('span', null, a.texto));

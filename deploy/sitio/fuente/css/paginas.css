@@ -36,6 +36,10 @@
 .estado-chip { flex: 0 0 auto; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 2px 10px; border: 1px solid var(--line-soft); border-radius: 999px; align-self: center; }
 .estado-chip.aprobada { border-color: var(--ok); color: var(--ok); }
 .estado-chip.rechazada { border-color: var(--accent); color: var(--accent); }
+/* El motivo de una propuesta que no se aprobo (cuenta.js): abajo, en su renglon */
+.mis-aportes li.con-motivo { flex-wrap: wrap; }
+.mis-aportes li.con-motivo > a { flex: 1 1 0; min-width: 0; }
+.aporte-motivo { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--fg-2); }
 
 @media (max-width: 860px) {
   .cuenta { grid-template-columns: 1fr; }

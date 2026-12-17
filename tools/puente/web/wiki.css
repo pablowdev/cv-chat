@@ -114,6 +114,9 @@
 .wk-prop p { margin: 0; }
 .wk-prop__vista { max-height: 420px; overflow: auto; padding: 12px; border: 1px dashed var(--line-soft); }
 .wk-prop__botones { display: flex; gap: 10px; flex-wrap: wrap; }
+/* El motivo de un rechazo (wiki.js revisar): el cuadro aca mismo, mas bajo que el del editor */
+.wk-prop__motivo { display: flex; flex-direction: column; gap: 10px; }
+.wk-prop__motivo .textarea { min-height: 90px; }
 .wk-diff { font: 400 12px/1.6 var(--letra); max-height: 420px; overflow: auto; border: 1px dashed var(--line-soft); white-space: pre-wrap; word-break: break-word; }
 .wk-diff > div { padding: 0 10px; }
 .wk-diff__igual { color: var(--fg-3); }

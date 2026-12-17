@@ -73,7 +73,11 @@
           var li = document.createElement('li'), a = document.createElement('a'), c = document.createElement('span');
           a.textContent = p.titulo; a.href = p.slug ? '/wiki/' + p.slug + '?version=' + p.id : '/wiki';
           c.className = 'estado-chip ' + p.estado; c.textContent = EST[p.estado] || p.estado; if (p.nota) c.title = p.nota;
-          li.appendChild(a); li.appendChild(c); ul.appendChild(li);
+          li.appendChild(a); li.appendChild(c);
+          // El motivo de una propuesta que no se aprobo, a la vista (el dueño, 17/12/2026: que le llegue a quien la propuso;
+          // antes solo salia al pasar el mouse por el chip, y en el celular no se veia)
+          if (p.estado === 'rechazada' && p.nota) { var mo = document.createElement('p'); mo.className = 'aporte-motivo'; mo.textContent = 'Motivo: ' + p.nota; li.classList.add('con-motivo'); li.appendChild(mo); }
+          ul.appendChild(li);
         });
       }).catch(function () { $('c-aportes').innerHTML = '<li class="chico">No se pudieron cargar.</li>'; });
     }).catch(function (e) {
