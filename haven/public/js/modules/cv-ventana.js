@@ -48,8 +48,7 @@ _cvTitulo() {
 // ── Los no leidos en el icono de la app instalada ──
 _cvGlobitoPoner() {
   if (!('setAppBadge' in navigator)) return;
-  let silenciados;
-  try { silenciados = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]')); } catch { silenciados = new Set(); }
+  const silenciados = new Set(this._mutedChannels());
   const servidorCallado = (typeof this._serverMuteMode === 'function' && this._serverMuteMode()) || 'off';
   // (los foros se leen en la web del foro y los canales escondidos del club no estan en la lista: no cuentan; con ellos
   // el icono quedaba con el punto blanco sin nada para leer, el dueño 6/12/2026)

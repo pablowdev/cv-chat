@@ -136,12 +136,12 @@ _bindChannelMenu() {
     const code = this._ctxMenuChannel;
     if (!code) return;
     this._closeChannelCtxMenu();
-    const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+    const muted = this._mutedChannels();
     const idx = muted.indexOf(code);
     const willBeMuted = idx < 0;
     if (idx >= 0) { muted.splice(idx, 1); this._showToast(t('toasts.channel_unmuted'), 'success'); }
     else { muted.push(code); this._showToast(t('toasts.channel_muted'), 'success'); }
-    localStorage.setItem('haven_muted_channels', JSON.stringify(muted));
+    this._saveMutedChannels(muted);
     this._syncChannelMutePref(code, willBeMuted);
     this._renderChannels();
   });

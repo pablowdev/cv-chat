@@ -58,8 +58,7 @@ _onThreadReply(data) {
   const code = data.channelCode;
   const mine = msg.user_id != null && msg.user_id === this.user.id;
   if (mine) return;
-  let mutedChs = [];
-  try { mutedChs = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]'); } catch (err) { console.warn('[Thread] could not read muted channels', err); }
+  const mutedChs = this._mutedChannels();
   const channelMuted = mutedChs.includes(code);
   const content = msg.content || '';
   const meEsc = (this.user.username || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -175,8 +174,7 @@ _updateThreadsButtonBadge() {
 _updateThreadDot(code, el = null) {
   el = el || document.querySelector(`.channel-item[data-code="${code}"]`);
   if (!el) return;
-  let muted = false;
-  try { muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]').includes(code); } catch (err) { console.warn('[Thread] could not read muted channels', err); }
+  const muted = this._mutedChannels().includes(code);
   let any = false;
   for (const e of (this._threadUnread || new Map()).values()) if (e.code === code && e.followed && e.count > 0) { any = true; break; }
   const show = any && !muted && !this._isForumCode(code);

@@ -61,7 +61,7 @@ _listenChannelsAndMessages() {
     // Skip muted channels entirely; server has no knowledge of client-side
     // mute state, so bot/webhook messages can leave stale unread counts on
     // the server that would otherwise re-appear on every reconnect.
-    const _mutedChsAtSeed = new Set(JSON.parse(localStorage.getItem('haven_muted_channels') || '[]'));
+    const _mutedChsAtSeed = new Set(this._mutedChannels());
     for (const ch of channels) {
       if (_mutedChsAtSeed.has(ch.code)) {
         // Pre-populate with 0 so future channels-list snapshots won't re-seed.
@@ -437,7 +437,7 @@ _listenChannelsAndMessages() {
           // count it as unread even though it's the "current" channel, so
           // the sidebar dot + taskbar badge actually fire.
           // Skip the unread bump for muted channels; muting should also silence badges.
-          const _hiddenMutedChs = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+          const _hiddenMutedChs = this._mutedChannels();
           if (!_hiddenMutedChs.includes(data.channelCode)) {
             this.unreadCounts[data.channelCode] = (this.unreadCounts[data.channelCode] || 0) + 1;
             this._updateBadge(data.channelCode);
@@ -445,7 +445,7 @@ _listenChannelsAndMessages() {
         }
       }
       if (data.message.user_id !== this.user.id) {
-        const _mutedChs = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+        const _mutedChs = this._mutedChannels();
         // Server mute and members muted for you are decided below, once it is
         // known whether this is a DM or mentions you (app-server-mute.js).
         const _isMuted = _mutedChs.includes(data.channelCode);
@@ -483,7 +483,7 @@ _listenChannelsAndMessages() {
         }
       }
     } else {
-      const _mutedChs2 = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+      const _mutedChs2 = this._mutedChannels();
       // Muting the server quiets notifications, not the unread counts in your
       // own sidebar; that is decided below (app-server-mute.js).
       const _isMuted2 = _mutedChs2.includes(data.channelCode);
@@ -765,7 +765,7 @@ _listenPresenceAndVoice() {
     // In a channel that is not open it counts as unread, the same as it does
     // after a reload, when the server counts it (#5930).
     if (data.channelCode !== this.currentChannel) {
-      const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]').includes(data.channelCode);
+      const muted = this._mutedChannels().includes(data.channelCode);
       if (data.message.user_id === this.user.id || muted || !this.channels.some(c => c.code === data.channelCode)) return;
       this.unreadCounts[data.channelCode] = (this.unreadCounts[data.channelCode] || 0) + 1;
       this._updateBadge(data.channelCode);

@@ -53,6 +53,7 @@ function setup({ members, cached, confirmed = true, admin = false }) {
     user: { id: ME, isAdmin: admin },
     channels: [{ code: CODE, name: 'Crew', is_dm: 1, is_group: 1, group_members: cached }],
     unreadCounts: {},
+    _mutedChannels: () => [],
     _dmCtxMenuEl: menu,
     // Opening a DM menu closes the channel menu (#5744); there is no page here.
     _closeChannelCtxMenu: () => {},

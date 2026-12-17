@@ -73,12 +73,7 @@ _requestForumUnread(code, spread = false) {
 _updateForumDot(code, el = null) {
   el = el || document.querySelector(`.channel-item[data-code="${code}"]`);
   if (!el) return;
-  let muted = false;
-  try {
-    muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]').includes(code);
-  } catch (err) {
-    console.warn('[Forum] could not read muted channels', err);
-  }
+  const muted = this._mutedChannels().includes(code);
   const hasCount = !!el.querySelector('.channel-badge:not(.channel-badge-bubble):not(.thread-mention-badge)');
   const show = !muted && !hasCount && (this.forumUnread?.[code] || 0) > 0;
   let dot = el.querySelector('.channel-forum-dot');

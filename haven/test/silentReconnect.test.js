@@ -130,6 +130,7 @@ function clientApp() {
     _updateTabTitle() {},
     _updateDesktopBadge() {},
     _updateDmSectionBadge() {},
+    _mutedChannels: () => [],
     _renderOnlineUsers() {},
     _decryptMessages: async () => {},
     notifications: { play() {}, speak() {} },

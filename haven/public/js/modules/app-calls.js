@@ -26,7 +26,7 @@ _ringIncomingCall(c) {
   // Calls are DMs, which still come through a muted server; a caller you
   // muted for yourself, or a muted conversation, rings quietly.
   let muted = this._mutedUserIds?.().has(Number(c.callerId)) || false;
-  try { muted = muted || JSON.parse(localStorage.getItem('haven_muted_channels') || '[]').includes(c.code); } catch { /* corrupt mute list: only a muted caller counts */ }
+  muted = muted || this._mutedChannels().includes(c.code);
   const caller = this._getNickname(c.callerId, c.callerName);
   const el = document.createElement('div');
   el.className = 'call-ring';

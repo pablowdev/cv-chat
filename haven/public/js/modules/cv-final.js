@@ -102,8 +102,8 @@ cvTemprano('aviso-eliminar-cuenta', function () {
 // (puente-solicitudes) Solicitudes de mensajes y bloqueos (servidor: solicitudes.js).
 //  - Lo que es solicitud recibida no aparece en la lista de mensajes directos: arriba se ve
 //    "Solicitudes de mensajes (N)", que abre la lista con quien escribe y lo que ayuda a decidir.
-//  - Una solicitud no suena ni cuenta como no leida: para Haven esa conversacion esta silenciada
-//    (se agrega a haven_muted_channels solo al leerla, nunca se guarda).
+//  - Una solicitud no suena ni cuenta como no leida: para el chat esa conversacion esta silenciada
+//    (app._mutedChannels la suma a las silenciadas al leerlas; nunca se guarda: app._saveMutedChannels).
 //  - Adentro de una solicitud: los mensajes tapados hasta "Mostrar los mensajes", los links sin tocar y
 //    las fotos sin cargar hasta aceptar; Aceptar, Rechazar o Bloquear. Contestar tambien acepta.
 //  - Quien escribe ve "Solicitud enviada" y cuantos mensajes puede mandar hasta que la acepten.
@@ -132,23 +132,6 @@ cvTemprano('solicitudes', function () {
     },
   };
   const vistas = new Set();        // solicitudes cuyos mensajes ya se destaparon (hasta recargar)
-
-  // ── Silencio solo de lectura: Haven lee la lista de silenciadas en cada mensaje ──
-  const CLAVE = 'haven_muted_channels';
-  try {
-    const leer = Storage.prototype.getItem, guardar = Storage.prototype.setItem;
-    Storage.prototype.getItem = function (k) {
-      const v = leer.apply(this, arguments);
-      if (k !== CLAVE || !silenciadas.size || this !== window.localStorage) return v;
-      try { const l = JSON.parse(v || '[]'); if (!Array.isArray(l)) return v; return JSON.stringify([...new Set([...l, ...silenciadas])]); } catch { return v; }
-    };
-    Storage.prototype.setItem = function (k, v) {
-      if (k === CLAVE && silenciadas.size && this === window.localStorage) {
-        try { const l = JSON.parse(v); if (Array.isArray(l)) v = JSON.stringify(l.filter(c => !silenciadas.has(c))); } catch { /* como vino */ }
-      }
-      return guardar.call(this, k, v);
-    };
-  } catch { /* sin almacenamiento */ }
 
   async function pedir() {
     try {

@@ -72,6 +72,23 @@ export default {
 
 // ── Utilities ─────────────────────────────────────────
 
+/** CV Chat: the muted channels, as every part of the chat reads them: the saved list plus the message
+ *  requests received (pending, rejected or expired: cv-final.js, puenteSolicitudes), which are muted only
+ *  when read and never saved, so they neither ring nor count as unread. */
+_mutedChannels() {
+  let list = [];
+  try { const v = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]'); if (Array.isArray(v)) list = v; } catch { /* corrupt list: nothing muted */ }
+  const requests = window.puenteSolicitudes?.ocultas?.();
+  return requests && requests.size ? [...new Set([...list, ...requests])] : list;
+},
+
+/** CV Chat: saves the muted channels, without the message requests (see _mutedChannels). */
+_saveMutedChannels(list) {
+  const requests = window.puenteSolicitudes?.ocultas?.();
+  const keep = requests && requests.size ? list.filter(c => !requests.has(c)) : list;
+  try { localStorage.setItem('haven_muted_channels', JSON.stringify(keep)); } catch { /* storage blocked: lasts until reload */ }
+},
+
 /** (3.20.2, #5399 follow-up) Mirror a per-channel mute toggle to the
  *  server so sendPushNotifications can skip muted recipients. Fire-and-
  *  forget: localStorage stays the local source of truth and any sync
@@ -103,9 +120,11 @@ async _bootstrapChannelPrefs() {
     });
     if (!resp.ok) { this._channelPrefsSynced = false; return; }
     const { muted: serverMuted = [] } = await resp.json();
+    // CV Chat: the saved list, without the message requests (muted only when read: _mutedChannels), so they
+    // are not muted on the server as well (the server already sends no pushes for them: solicitudes.js sinAviso)
     const local = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
     const union = Array.from(new Set([...serverMuted, ...local]));
-    localStorage.setItem('haven_muted_channels', JSON.stringify(union));
+    this._saveMutedChannels(union);
     // If local had entries the server didn't know about, push the union
     // back so the next message blast filters correctly.
     const localOnly = local.filter(c => !serverMuted.includes(c));

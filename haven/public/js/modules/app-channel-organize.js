@@ -37,7 +37,7 @@ _renderSubChannelPanel() {
   if (!container) return;
   container.innerHTML = '';
 
-  const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+  const muted = this._mutedChannels();
   const regularChannels = (this.channels || []).filter(c => !c.is_dm);
   const subChannels = regularChannels.filter(c => c.parent_channel_id);
 
@@ -120,7 +120,7 @@ _createSubPanelTile(ch, isSubbed) {
   const checkbox = tile.querySelector('input[type="checkbox"]');
   checkbox.addEventListener('change', (e) => {
     e.stopPropagation();
-    const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+    const muted = this._mutedChannels();
     const idx = muted.indexOf(ch.code);
     if (checkbox.checked) {
       // Subscribe: remove from muted
@@ -131,7 +131,7 @@ _createSubPanelTile(ch, isSubbed) {
       if (idx < 0) muted.push(ch.code);
       this._showToast(t('channels.unsubscribed_from', { name: ch.name }), 'success');
     }
-    localStorage.setItem('haven_muted_channels', JSON.stringify(muted));
+    this._saveMutedChannels(muted);
     this._syncChannelMutePref(ch.code, !checkbox.checked);
     // Re-render the panel and sidebar
     this._renderSubChannelPanel();

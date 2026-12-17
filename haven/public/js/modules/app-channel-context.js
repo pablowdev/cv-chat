@@ -163,7 +163,7 @@ _openChannelCtxMenuHaven(code, btnEl) {
   // Update Channel Functions panel with current channel values
   if (canManageSettings) this._updateChannelFunctionsPanel(ch);
   // Update mute label
-  const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+  const muted = this._mutedChannels();
   const muteBtn = menu.querySelector('[data-action="mute"]');
   if (muteBtn) muteBtn.textContent = muted.includes(code) ? `🔕 ${t('channels.unmute_channel')}` : `🔔 ${t('channels.mute_channel')}`;
   // Show/hide voice options based on current voice state
@@ -542,12 +542,12 @@ _initDmContextMenu() {
     const code = this._dmCtxMenuCode;
     if (!code) return;
     this._closeDmCtxMenu();
-    const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+    const muted = this._mutedChannels();
     const idx = muted.indexOf(code);
     const willBeMuted = idx < 0;
     if (idx >= 0) { muted.splice(idx, 1); this._showToast(t('channels.dm_unmuted'), 'success'); }
     else { muted.push(code); this._showToast(t('channels.dm_muted'), 'success'); }
-    localStorage.setItem('haven_muted_channels', JSON.stringify(muted));
+    this._saveMutedChannels(muted);
     this._syncChannelMutePref(code, willBeMuted);
   });
 
@@ -656,7 +656,7 @@ _openDmCtxMenu(code, anchorEl, mouseEvent) {
   if (!menu) return;
 
   // Update mute label
-  const muted = JSON.parse(localStorage.getItem('haven_muted_channels') || '[]');
+  const muted = this._mutedChannels();
   const muteBtn = menu.querySelector('[data-action="dm-mute"]');
   if (muteBtn) muteBtn.textContent = muted.includes(code) ? `🔕 ${t('channels.unmute_dm')}` : `🔔 ${t('channels.mute_dm')}`;
   const pinBtn = menu.querySelector('[data-action="dm-pin"]');
