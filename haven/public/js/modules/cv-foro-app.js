@@ -54,6 +54,9 @@ cvTemprano('foro', function () {
   // aca como en el navegador: la web del foro (el feed, los temas como articulo, publicar y responder; src/foroWeb.js).
   // El foro de la app (cv-foro.js) queda para moderar: "Moderar" arriba, solo para los administradores (moderar=true)
   function abrir(ruta, moderar) {
+    // (en el celular, desde el menu de la izquierda abierto: la fila de CV Foro, un enlace del club. El menu se cierra y el
+    // foro queda a la vista; antes se abria abajo del menu, sin poder verlo. El dueño, 17/12/2026)
+    if (mobile() && menuAbierto()) { try { window.app._closeMobilePanels(); } catch { /* sigue */ } }
     let delForo = !ruta || (typeof ruta === 'string' && ruta.startsWith('/'));
     if (ruta && /^https:\/\//.test(ruta)) { try { delForo = new URL(ruta).origin === FORO; } catch { delForo = false; } }
     // Solo marca el foro como "visto" al entrar al feed (no al abrir un enlace directo a un tema puntual)

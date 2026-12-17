@@ -1344,6 +1344,19 @@
   // dónde estaba previamente que es el timeline general y no solamente la categoría" ──
   function volverDondeEstaba() {
     const v = $('.art .volver');
+    // Adentro de CV Chat, un tema abierto desde el chat (la fila de CV Foro, un enlace, un aviso): vuelve al inicio del
+    // foro, con todas las categorias, en el lugar del tema (asi el atras siguiente sale del foro). El dueño, 17/12/2026:
+    // "debería ir atrás hacia el timeline con todas las categorías completas". En el navegador, a la categoria como siempre
+    if (v && enChat && !(posNav > 0)) {
+      const s = $('span', v); if (s) s.textContent = 'Inicio';
+      v.setAttribute('aria-label', 'Volver a Inicio');
+      v.addEventListener('click', (e) => {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        irA('/', { empujar: false });
+      });
+      return;
+    }
     const nav = window.navigation;
     if (!v || !nav || !nav.currentEntry || !nav.canGoBack) return;
     const antes = nav.entries()[nav.currentEntry.index - 1];
@@ -1827,6 +1840,8 @@
     if ($('.hoja-fondo')) { cerrarHoja(); return true; }
     const otros = $('[data-fijados] .fij-otros');
     if (otros && !otros.hidden) { otros.hidden = true; const m = $('[data-fijados-mas]'); if (m) m.setAttribute('aria-expanded', 'false'); return true; }
+    // (un tema abierto desde el chat: como su flecha de arriba, al inicio del foro; desde ahi atras sale del foro)
+    if (enChat && !(posNav > 0) && C.vista === 'tema') { irA('/', { empujar: false }); return true; }
     return false;
   };
   // (la lupa del celu: una sola vez para todas las paginas)
