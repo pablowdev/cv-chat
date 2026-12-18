@@ -2131,7 +2131,6 @@
       "import_bad_response": "CV Chat recibió una respuesta inesperada (HTTP {{status}}). Es posible que un proxy o túnel delante del servidor haya cortado la solicitud. Intentalo de nuevo y, si sigue ocurriendo, revisa el registro del servidor.",
       "invite_links": {
         "no_public_channels": "Aún no hay canales públicos.",
-        "count": "({{active}} activos / {{total}})",
         "none": "Aún no hay enlaces de invitación. Crea uno abajo.",
         "local_address_hint": "Estos enlaces usan la dirección propia de este equipo, así que solo funcionan en este equipo. Establecé PUBLIC_URL en el archivo .env de CV Chat con tu dirección pública (o activá un túnel) y usarán esa en su lugar.",
         "disabled": "Desactivado",

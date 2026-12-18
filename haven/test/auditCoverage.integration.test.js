@@ -2,9 +2,9 @@
 
 /**
  * Moderator and admin actions that used to leave no trace now go on the
- * audit log: deleting someone else's message, pins, channel settings, the
- * whitelist, removing someone from a channel, and settings with the value
- * they had before.
+ * audit log: deleting someone else's message, pins, channel settings,
+ * removing someone from a channel, and settings with the value they had
+ * before. (CV Chat: sin la lista permitida, que salio en la etapa 3i)
  *
  *   node --test test/auditCoverage.integration.test.js
  */

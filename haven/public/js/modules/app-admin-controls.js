@@ -411,11 +411,6 @@ _bindAdminControls() {
 
   const _renderInviteCodes = (list) => {
     this._inviteCodes = Array.isArray(list) ? list : [];
-    const countEl = document.getElementById('invite-links-count');
-    if (countEl) {
-      const active = this._inviteCodes.filter(c => c.enabled && !c.is_expired).length;
-      countEl.textContent = this._inviteCodes.length ? t('settings.admin.invite_links.count', { active, total: this._inviteCodes.length }) : '';
-    }
     const host = document.getElementById('invite-codes-list');
     if (!host) return;
     if (!this._inviteCodes.length) {
