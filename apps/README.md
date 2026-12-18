@@ -1,16 +1,17 @@
 # Apps de CV Chat (Android y Windows)
 
 Las dos son una ventana propia que abre la página de CV Chat (`/app`), así que se actualizan
-solas con cada cambio del servidor y no hace falta reinstalarlas. Se descargan desde
-`/puente/descargar`; la de Windows también está en la Microsoft Store y la de Android, en camino a
-Google Play. En iPhone y iPad se instala desde Safari ("Agregar a inicio").
+solas con cada cambio del servidor y no hace falta reinstalarlas. La de Android está en
+[Google Play](https://play.google.com/store/apps/details?id=club.circulovicioso.chat) (pública desde el 15/12/2026) y la
+de Windows en la [Microsoft Store](https://apps.microsoft.com/detail/9P65MDQMNRRR); `/puente/descargar` y la web llevan
+ahí, con el instalador `.exe` de Windows como alternativa. En iPhone y iPad se instala desde Safari ("Agregar a inicio").
 
 Las imágenes (íconos) y la clave de firma son propias de cada servidor y no están acá.
 
 ## Windows (`windows/`)
 
 Electron con instalador NSIS (`CV-Chat-Windows.exe`). Cerrar la ventana la deja junto al reloj.
-En el juego CS 1.6 (que va en un iframe), **Ctrl+W no cierra la app**: se intercepta y se reenvía al juego
+En Cstrike (el juego que va en un iframe), **Ctrl+W no cierra la app**: se intercepta y se reenvía al juego
 para agacharse y caminar. Con pantalla completa, además, el propio juego bloquea el atajo.
 Desde la 1.0.4 se abre con Windows, como Discord: prendido de entrada la primera vez, arranca escondida
 junto al reloj (`--oculto`) y se apaga con "Abrir al iniciar Windows" en el menú del ícono. Al desinstalar,
@@ -87,6 +88,9 @@ Para armarla:
 - **Windows** (desde la 1.0.2): al abrir, como Discord, una ventanita con el logo busca una versión nueva en `/puente/descargas/latest.yml`; si hay, la baja mostrando el avance, la instala sin preguntar y CV Chat se vuelve a abrir solo. Sin internet o si tarda, abre igual. Con la app abierta se fija cada 6 horas y ofrece "Reiniciar y actualizar". Hay que subir `latest.yml` y `CV-Chat-Windows.exe.blockmap` junto con el `.exe`.
 - **Android**: desde la 1.1.0 solo la de Google Play, que se actualiza desde la tienda (el APK de la página ya no se reparte desde noviembre de 2026). Lo de abajo es de las 1.0.4 a 1.0.7: al abrir se fijaba en `/puente/descargas.json` (la versión de `versiones.json`); si hay una más nueva que la instalada, muestra el logo con "Descargando la actualización..." y el avance, y abre el instalador de Android (que pide tocar "Actualizar"; la primera vez, además, permitir que CV Chat instale sus actualizaciones). Sin internet o si tarda más de 2,5 s, abre igual. Adentro de CV Chat sigue el aviso "Hay una versión nueva de la app" (la app abre `/app?app=android&v=<versión>`). En `AndroidManifest.xml`, el `v=` del `DEFAULT_URL` tiene que ser igual a `versionName`.
 
-Para publicar una versión nueva: subir `versionCode`/`versionName` (Android) o `version`
-(Windows), armar, copiar el archivo a `tools/puente/web/descargas/` como `CV-Chat-Android.apk`
-o `CV-Chat-Windows.exe` y actualizar `tools/puente/web/descargas/versiones.json`.
+Para publicar una versión nueva:
+
+- **Android:** subir `versionCode`/`versionName`, armar el AAB y subirlo a Google Play (el APK ya no se reparte).
+- **Windows:** subir `version` en `package.json`; para la Microsoft Store, `npm run tienda` y un envío nuevo; para el
+  instalador de la página, `npm run armar`, copiar `CV-Chat-Windows.exe`, `CV-Chat-Windows.exe.blockmap` y `latest.yml` a
+  `tools/puente/web/descargas/` y actualizar `tools/puente/web/descargas/versiones.json`.

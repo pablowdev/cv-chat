@@ -1,8 +1,9 @@
 # El foro de CV Chat
 
-Desde diciembre de 2026 el foro es parte de CV Chat: cada foro es un foro de Haven (el código de `haven/`), con las
-cuentas, las monedas y los avisos del chat. El foro viejo (vBulletin 5, en foro.circulovicioso.club hasta el 30/11/2026)
-se pasa entero a este foro con lo de esta carpeta.
+Desde diciembre de 2026 el foro es parte de CV Chat (`haven/src/foro.js`, `haven/src/foroWeb.js`), con las cuentas, las
+monedas y los avisos del chat. El foro viejo (vBulletin 5, en foro.circulovicioso.club hasta el 30/11/2026) se pasó
+entero a este foro con lo de esta carpeta, en diciembre de 2026. Lo que sigue explica cómo se hizo, y cómo se exporta
+el foro para llevarlo a otro sistema ([EXPORTACION.md](EXPORTACION.md)).
 
 ## Qué se pasa
 

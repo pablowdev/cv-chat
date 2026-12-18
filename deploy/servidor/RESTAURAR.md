@@ -102,7 +102,7 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
    - `docker ps` tiene que mostrar a `haven` como `healthy`.
    - `docker logs haven` tiene que mostrar los módulos que dicen "listo": truco, pool, ajedrez, hotel, curveball...
 
-9. **DNS**: apuntar los dominios a la IP nueva: `circulovicioso.club`, `chat.`, `hotel.`, `capa2.`, `juegos.`, `marketplace.`, `cs.`, `hanzi.` y `foro.`. Caddy usa los certificados de `caddy-data` o saca nuevos solo.
+9. **DNS**: apuntar los dominios a la IP nueva: `circulovicioso.club`, `chat.`, `hotel.`, `capa2.`, `juegos.`, `marketplace.`, `cs.`, `hanzi.`, `worms.`, `elastomania.` y `foro.`. Caddy usa los certificados de `caddy-data` o saca nuevos solo.
 
 10. **La página principal**: sale de `foro-config`, carpeta `sitio/`. Se copia a `/opt/sitio` y se levanta con `cd /opt/sitio && docker compose up -d`.
 

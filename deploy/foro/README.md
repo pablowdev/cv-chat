@@ -1,5 +1,11 @@
 # Foro (vBulletin) en el mismo servidor, aislado de CV Chat
 
+> **Archivo.** Este foro ya no existe: dejó de estar abierto al público el 30/11/2026, se apagó del todo el 9/12/2026 y se
+> borró del servidor el 10/12/2026. Desde diciembre de
+> 2026 el foro es parte de CV Chat (`haven/src/foro.js`, `haven/src/foroWeb.js`), con todo lo de este pasado por
+> [tools/foro/](../../tools/foro/). Lo de esta carpeta queda como registro de cómo estaba armado y no se instala más.
+> Lo único que se sigue usando es `exportar/phpbb/`, para comprobar la exportación del foro en un phpBB.
+
 Va en `/opt/foro`, con su propio `docker compose` (proyecto `foro`):
 
 - **web** (`imagen/`): PHP 8.2 + Apache, para que las `.htaccess` de vBulletin funcionen tal cual.
