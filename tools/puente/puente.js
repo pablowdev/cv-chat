@@ -222,7 +222,6 @@ function start(deps) {
   escribiendo.setup({ db, io, api: (m, e, b) => api(m, e, b), log, warn, isBridged: id => isBridged(id), getBotUserId: () => botUserId });
   reacciones.setup({ db, io, api: (m, e, b) => api(m, e, b), log, warn, adjuntos, getBotUserId: () => botUserId });
   vigia.setup({ db, api: (m, e, b) => api(m, e, b), log, warn, getGuildId: () => guildId, getBotUserId: () => botUserId });
-  require('./tema-fijo.js').setup({ db, io, log });
   require('./medicion.js').setup({ io, db });
   require('./buscar.js').setup({ db, io, log, warn });
   embeds.setup({ db, io, api: (m, e, b) => api(m, e, b), log, warn });

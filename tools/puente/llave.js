@@ -3,7 +3,7 @@
 // programas que hablan con el servidor (la app de Haven de Google Play, la de escritorio de Haven,
 // otras apps) no la traen y no se conectan, aunque cambien como se identifican.
 //
-//  - La llave se arma sola la primera vez (puente_llave) y va en /puente/tema-fijo.js, que corre
+//  - La llave se arma sola la primera vez (puente_llave) y va en /puente/arranque.js (arranque.js), que corre
 //    antes que Haven: al crear la conexion, Haven la manda junto con la sesion (auth.puente).
 //  - Las primeras horas despues de prenderla todavia entran las conexiones sin llave (las pestañas
 //    que ya estaban abiertas, hasta que se recargan solas) y quedan anotadas en el registro.
@@ -15,7 +15,7 @@ const GRACIA_MS = 6 * 3600 * 1000;
 let llave = null;
 
 function setup({ db, io, log, appName, publicUrl }) {
-  // La llave viaja en /puente/tema-fijo.js, que solo se pone en la pagina con el tema fijo
+  // La llave viaja en /puente/arranque.js, que solo se pone en la pagina con PUENTE_TEMA_FIJO=1 (arranque.js)
   if (process.env.PUENTE_TEMA_FIJO !== '1') { log('llave: apagada (sin PUENTE_TEMA_FIJO)'); return; }
   db.exec(`CREATE TABLE IF NOT EXISTS puente_llave (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -48,7 +48,7 @@ function setup({ db, io, log, appName, publicUrl }) {
   log(Date.now() < hasta ? `llave: las conexiones sin llave entran hasta ${new Date(hasta).toISOString()}` : 'llave: solo entran las conexiones de CV Chat');
 }
 
-// Va en /puente/tema-fijo.js: cuando carga socket.io (window.io), cada conexion lleva la llave. Tambien las que se
+// Va en /puente/arranque.js: cuando carga socket.io (window.io), cada conexion lleva la llave. Tambien las que se
 // arman con io.Manager(...).socket(...) (js/cv-conexion.js: la conexion que empieza al cargar la pagina, 10/12/2026):
 // se le pone en Manager.prototype.socket, por donde pasan las dos
 function script() {

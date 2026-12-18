@@ -11,8 +11,7 @@
 //  /puente/api/recuperar/*     recuperar la contraseña iniciando sesion con Discord
 //  /puente/api/clave/*         "Poné una contraseña" para las cuentas creadas con Discord o el foro (clave.js)
 //  /puente/api/entrar/codigo   entrar con un codigo por mail, sin contraseña (clave.js)
-//  /puente/tema-fijo.js        el tema y el diseño del servidor para todos (tema-fijo.js)
-//  /puente/api/ui-fija         POST -> un administrador publica su diseño (tema-fijo.js)
+//  /puente/arranque.js         lo primero que corre en las paginas del chat: la llave y la app de escritorio (arranque.js)
 //  /manifest.webmanifest       app instalable con el nombre e icono del servidor (instalable.js)
 //
 // Recuperar con Discord: quien entra con la cuenta de Discord vinculada puede
@@ -35,7 +34,7 @@ const fs = require('fs');
 const path = require('path');
 const adjuntos = require('./adjuntos.js');
 const instalable = require('./instalable.js');
-const temaFijo = require('./tema-fijo.js');
+const arranque = require('./arranque.js');
 const llave = require('./llave.js');
 const email = require('./email.js');
 const dospasos = require('./dospasos.js');
@@ -403,7 +402,7 @@ function pagina(req, html, cual) {
   }
   html = shareTags(html, req.url);
   { const quien = lectorDe(req); if (quien) log(`tarjeta: ${quien} leyo ${String(req.url || '').slice(0, 120)}`); }
-  return temaFijo.pageHead(db, instalable.pageHead(db, html));
+  return arranque.pageHead(instalable.pageHead(db, html));
 }
 
 // La politica de contenido de esas paginas (src/cvchat.js, enviarPagina, que tambien les saca X-Frame-Options): los
@@ -437,7 +436,7 @@ function appVersion() {
   const v = {
     // (y app.js: el programa del navegador esta en la imagen; cada imagen nueva lo trae con otra fecha y la app abierta se
     // recarga cuando no molesta)
-    js: huella([path.join(STATIC, 'aviso.js'), path.join(STATIC, 'instalar.js'), path.join(__dirname, 'tema-fijo.js'), path.join(__dirname, 'llave.js'), '/app/public/js/app.js']) + '-' + haven,
+    js: huella([path.join(STATIC, 'aviso.js'), path.join(STATIC, 'instalar.js'), path.join(__dirname, 'arranque.js'), path.join(__dirname, 'llave.js'), '/app/public/js/app.js']) + '-' + haven,
     css: huella(['/app/public/css/cv-chat.css']), // (el aspecto del chat, en la imagen desde el 4/12/2026)
   };
   versionCache = { t: Date.now(), v };
@@ -967,20 +966,10 @@ async function handle(req, res) {
     return json(res, 200, appVersion());
   }
 
-  if (p === '/puente/tema-fijo.js' && req.method === 'GET') {
-    return send(res, 200, 'application/javascript', llave.script() + temaFijo.script(db));
-  }
-
-  // Un administrador publica su diseño para todos (tema-fijo.js)
-  if (p === '/puente/api/ui-fija' && req.method === 'POST') {
-    if (!temaFijo.on()) return json(res, 404, { error: 'apagado' });
-    const user = sessionUser(req);
-    if (!user) return json(res, 401, { error: 'sin sesion' });
-    const admin = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id);
-    if (!admin || !admin.is_admin) return json(res, 403, { error: 'solo administradores' });
-    const body = await readJson(req, 200000);
-    if (!body || !temaFijo.publish(db, body.forma, body.valores)) return json(res, 400, { error: 'datos invalidos' });
-    return json(res, 200, { ok: true });
+  // (CV Chat: aca estaba /puente/api/ui-fija, por donde un administrador publicaba su diseño para todos; salio con
+  // tema-fijo.js en la etapa 3l, 18/12/2026: el diseño esta escrito en el chat)
+  if (p === '/puente/arranque.js' && req.method === 'GET') {
+    return send(res, 200, 'application/javascript', arranque.script());
   }
 
   // Pagina "Miembros" (web/aviso.js), como la de Discord: solo administradores
