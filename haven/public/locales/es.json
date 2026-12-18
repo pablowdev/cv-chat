@@ -1134,10 +1134,6 @@
     "all_files_too_large": "Todos los archivos superaron el límite de {{max}} KB",
     "bulk_upload_failed": "Falló la subida en lote",
     "skipped": "({{count}} omitidos)",
-    "toolbar": {
-      "pin": "Fijar / Desfijar",
-      "protect": "Proteger / Desproteger"
-    },
     "avatar": {
       "alt": "Avatar",
       "preview_alt": "Vista previa del avatar",
@@ -2387,9 +2383,6 @@
         "max_picks_label": "Cuántos puede elegir cada persona",
         "max_picks_hint": "0 permite elegir cualquier cantidad. Con 1, elegir otro rol lo cambia por el que tenían."
       }
-    },
-    "nsfw": {
-      "blur": "Difuminar temas y mensajes NSFW hasta hacer clic"
     },
     "whats_new": {
       "title": "Novedades",

@@ -1134,10 +1134,6 @@
     "all_files_too_large": "All files exceeded the {{max}} KB limit",
     "bulk_upload_failed": "Bulk upload failed",
     "skipped": "({{count}} skipped)",
-    "toolbar": {
-      "pin": "Pin / Unpin",
-      "protect": "Protect / Unprotect"
-    },
     "avatar": {
       "alt": "Avatar",
       "preview_alt": "Avatar preview",
@@ -2387,9 +2383,6 @@
         "max_picks_label": "How many each person can pick",
         "max_picks_hint": "0 lets people take any number. With 1, picking another role swaps it for the one they had."
       }
-    },
-    "nsfw": {
-      "blur": "Blur NSFW topics and messages until clicked"
     },
     "whats_new": {
       "title": "What's New",
