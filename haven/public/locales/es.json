@@ -25,6 +25,7 @@
       "password_label": "Contraseña",
       "submit": "Iniciar sesión",
       "forgot_password": "¿Olvidaste tu contraseña?",
+      "use_recovery_code": "Usar una clave de recuperación",
       "locked_out": "¿Bloqueado? Recuperación de admin",
       "admin_recover_hint": "Ingresá tus credenciales de admin arriba y hacé clic en Recuperar",
       "admin_recover_code": "Código de dos factores",

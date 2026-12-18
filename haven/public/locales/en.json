@@ -25,6 +25,7 @@
       "password_label": "Password",
       "submit": "Login",
       "forgot_password": "Forgot password?",
+      "use_recovery_code": "Use a recovery code",
       "locked_out": "Locked out? Admin recovery",
       "admin_recover_hint": "Enter your admin credentials above and click Recover",
       "admin_recover_code": "Two-factor code",

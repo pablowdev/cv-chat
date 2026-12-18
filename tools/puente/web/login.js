@@ -73,7 +73,14 @@
     const discord = document.getElementById('puente-recuperar');
     if (discord) discord.className = '';
     const codes = document.getElementById('forgot-password-show');
-    if (codes) { codes.removeAttribute('data-i18n'); codes.textContent = 'Usar una clave de recuperación'; }
+    // (el de Haven abre la recuperacion con un codigo de recuperacion: con su texto de es.json, auth.login.use_recovery_code,
+    // desde el 18/12/2026; si los textos ya llegaron se pone el del idioma, si no el castellano hasta que lleguen)
+    if (codes) {
+      const k = 'auth.login.use_recovery_code';
+      codes.setAttribute('data-i18n', k);
+      const v = window.t ? window.t(k) : k;
+      codes.textContent = v && v !== k ? v : 'Usar una clave de recuperación';
+    }
   }
 })();
 
