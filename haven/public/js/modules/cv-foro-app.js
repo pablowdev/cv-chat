@@ -631,6 +631,29 @@ cvTemprano('imagenes-discord', function () {
     'puente-copiar-enlace': ['Copiar enlace de la imagen', I.enlace, 2],
     'edit-tags': ['Editar etiquetas', I.etiqueta, 3], hide: ['Ocultar imagen', I.ocultar, 3],
   };
+  // En el celular, el menu es una hoja como la del menu de un mensaje (cv-toques.js): sube desde abajo, con la rayita,
+  // los iconos a la izquierda y "Ocultar imagen" aparte, al final. El menucito flotante "se ve muy de haven" (el dueño,
+  // 18/12/2026, con fotos de la imagen abierta: el boton ⋯ y mantenerla apretada). En la compu sigue el de siempre.
+  // (el de una foto de un mensaje ya va adentro de la hoja del mensaje: ahi el menu llega escondido y no se toca)
+  const EMOJI = { view: '🔍', 'puente-abrir-img': '🖼️', copy: '📋', save: '💾', 'cv-pegatina': '✨', 'puente-copiar-enlace': '🔗', 'edit-tags': '🏷️', hide: '🙈' };
+  const enHoja = (menu) => matchMedia('(pointer: coarse)').matches && menu.style.display !== 'none';
+  function hoja(app, menu, botones) {
+    menu.classList.add('cv-img-hoja');
+    menu.classList.remove('puente-pc-msgmenu');
+    menu.style.left = ''; menu.style.top = '';
+    menu.appendChild(el('div', 'puente-sheet-handle'));
+    for (const lista of [botones.filter((b) => !b.classList.contains('danger')), botones.filter((b) => b.classList.contains('danger'))]) {
+      if (!lista.length) continue;
+      const g = el('div', 'puente-sheet-group');
+      lista.forEach((b) => g.appendChild(b));
+      menu.appendChild(g);
+    }
+    if (!document.getElementById('cv-img-hoja-fondo')) { const f = el('div'); f.id = 'cv-img-hoja-fondo'; document.body.appendChild(f); }
+    // (tocar el fondo cierra: Haven cierra su menu con cualquier toque afuera; cuando el menu se va, el fondo tambien)
+    const vigia = new MutationObserver(() => { if (!menu.isConnected) { vigia.disconnect(); document.getElementById('cv-img-hoja-fondo')?.remove(); } });
+    vigia.observe(document.body, { childList: true });
+    if (typeof window.sheetDrag === 'function') window.sheetDrag(menu, { close: () => app._hideImageContextMenu() });
+  }
   function arreglarMenu(app, src) {
     const menu = document.getElementById('image-context-menu');
     if (!menu || menu.classList.contains('puente-img-menu')) return;
@@ -652,17 +675,22 @@ cvTemprano('imagenes-discord', function () {
     const abrirB = by.get('open');
     if (abrirB) { abrirB.remove(); by.delete('open'); }
     const grupos = [[], [], [], []];
+    const comoHoja = enHoja(menu);
     for (const [a, b] of by) {
       const it = ITEMS[a] || [null, I.imagen, 3];
       const nombre = it[0] || b.textContent.replace(/^\s*[^\p{L}\p{N}\s]+\s*/u, '').trim();
       b.textContent = '';
       b.classList.add('channel-ctx-item', 'puente-mm-item');
       if (a === 'hide') b.classList.add('danger');
-      b.append(el('span', 'puente-mm-label', nombre));
-      const ic = el('span', 'puente-mm-icon'); ic.innerHTML = it[1].charAt(0) === '<' ? it[1] : svg(it[1]); b.appendChild(ic);
+      if (comoHoja) b.append(el('span', 'puente-sheet-icon', EMOJI[a] || '🖼️'), el('span', 'puente-mm-label', nombre));
+      else {
+        b.append(el('span', 'puente-mm-label', nombre));
+        const ic = el('span', 'puente-mm-icon'); ic.innerHTML = it[1].charAt(0) === '<' ? it[1] : svg(it[1]); b.appendChild(ic);
+      }
       grupos[it[2]].push(b);
     }
     menu.textContent = '';
+    if (comoHoja) { hoja(app, menu, grupos.flat()); return; }
     grupos.filter(g => g.length).forEach((g, i) => { if (i) menu.appendChild(el('div', 'puente-mm-sep')); g.forEach(b => menu.appendChild(b)); });
     const r = menu.getBoundingClientRect();
     if (r.right > innerWidth - 8) menu.style.left = Math.max(8, innerWidth - r.width - 8) + 'px';
