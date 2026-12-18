@@ -91,13 +91,6 @@ const isSteamConfigured   = () => !!steamApiKey();
 const isSpotifyConfigured = () => !!(spotifyClientId() && spotifySecret());
 const isLastfmConfigured  = () => !!lastfmApiKey();
 
-/**
- * Last.fm usernames: 2-15 chars, letters/digits/underscore/hyphen. Anchored
- * because this value goes straight into an API URL: no path traversal, no
- * query-string smuggling.
- */
-const LASTFM_USERNAME_RE = /^[a-zA-Z0-9_-]{2,15}$/;
-
 // Trim anything coming from an external API before it reaches other clients.
 function clean(str, max = 120) {
   if (typeof str !== 'string') return '';
@@ -365,40 +358,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
     if (!entry) return;
     if (entry.playing && entry.playing.source === provider) setSlot(userId, 'playing', null);
     if (entry.listening && entry.listening.source === provider) setSlot(userId, 'listening', null);
-  }
-
-  // ── Listening presence webhook token ────────────────────
-  // A per-user bearer secret for the reserved /api/webhooks/listening/:token
-  // path. Stored rather than derived so it can be revoked: regenerating
-  // replaces the row and the old token 404s on its next request, since the
-  // webhook does a live lookup with no cache. 32 random bytes → 64 hex chars,
-  // matching the length the webhook routes already validate against.
-  function getListeningToken(userId) {
-    try {
-      return db.prepare('SELECT token FROM listening_tokens WHERE user_id = ?').get(userId)?.token || null;
-    } catch {
-      return null;
-    }
-  }
-
-  function enableListening(userId) {
-    const token = crypto.randomBytes(32).toString('hex');
-    db.prepare(
-      `INSERT INTO listening_tokens (user_id, token) VALUES (?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET token = excluded.token, created_at = CURRENT_TIMESTAMP`
-    ).run(userId, token);
-    return token;
-  }
-
-  function disableListening(userId) {
-    try {
-      db.prepare('DELETE FROM listening_tokens WHERE user_id = ?').run(userId);
-    } catch (err) {
-      // A DELETE that matches nothing does not throw, so the old webhook token
-      // is still valid here.
-      console.error('[Haven activity] Failed to revoke listening token:', err.message);
-    }
-    clearListeningPresence(userId);
   }
 
   // ── Source: Listening webhook (any music player) ────────
@@ -712,23 +671,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
   // It also covers whatever the user actually listens with (Spotify, Apple
   // Music, YouTube Music, Navidrome, Plex), because they all scrobble here.
 
-  /** Confirm a username exists before saving it, so typos fail loudly. */
-  async function verifyLastfmUser(username) {
-    if (!isLastfmConfigured()) return { ok: false, reason: 'Last.fm is not configured on this server' };
-    if (!LASTFM_USERNAME_RE.test(username)) return { ok: false, reason: 'That is not a valid Last.fm username' };
-    try {
-      const data = await fetchJson(
-        `https://ws.audioscrobbler.com/2.0/?method=user.getinfo&user=${encodeURIComponent(username)}` +
-        `&api_key=${encodeURIComponent(lastfmApiKey())}&format=json`
-      );
-      // Last.fm signals "no such user" with a 200 + error body, not a 404.
-      if (data?.error || !data?.user) return { ok: false, reason: 'No Last.fm user by that name' };
-      return { ok: true, name: clean(data.user.name, 30) || username };
-    } catch (err) {
-      return { ok: false, reason: 'Could not reach Last.fm. Try again in a moment' };
-    }
-  }
-
   async function pollLastfmUser(userId) {
     const conn = getConnection(userId, 'lastfm');
     if (!conn?.external_id) return;
@@ -837,9 +779,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
     saveConnection,
     removeConnection,
     getConnection,
-    getListeningToken,
-    enableListening,
-    disableListening,
     setListeningPresence,
     clearListeningPresence,
     getListeningCover,
@@ -847,7 +786,6 @@ function createActivity({ db, getOnlineUserIds, onChange, onConnectionsChanged }
     pollSteam,
     pollSpotifyUser,
     pollLastfmUser,
-    verifyLastfmUser,
     start,
     stop,
     // config probes for the client-side settings UI

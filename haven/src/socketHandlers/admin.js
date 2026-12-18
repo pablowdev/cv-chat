@@ -31,14 +31,6 @@ module.exports = function register(socket, ctx) {
 
   const ENV_BACKED_SETTINGS = [
     { key: 'server_name',   env: 'SERVER_NAME' },
-    { key: 'stun_urls',     env: 'STUN_URLS' },
-    { key: 'turn_url',      env: 'TURN_URL' },
-    { key: 'turn_username', env: 'TURN_USERNAME' },
-    { key: 'turn_password', env: 'TURN_PASSWORD', secret: true },
-    // No field of its own: TURN_SECRET switches env TURN to time-limited
-    // HMAC credentials, and is ignored entirely once a TURN server is set
-    // here. Reported so that isn't a silent surprise.
-    { key: 'turn_secret',   env: 'TURN_SECRET',   secret: true },
     { key: 'giphy_api_key', env: 'GIPHY_API_KEY', secret: true },
     { key: 'klipy_api_key', env: 'KLIPY_API_KEY', secret: true },
     { key: 'tenor_api_key', env: 'TENOR_API_KEY', secret: true },
@@ -109,12 +101,14 @@ module.exports = function register(socket, ctx) {
     let value = typeof data.value === 'string' ? data.value.trim() : '';
 
     const allowedKeys = [
-      'member_visibility', 'cleanup_enabled', 'cleanup_max_age_days', 'cleanup_max_size_mb', 'cleanup_max_uploads_mb',
-      'deleted_retention_days', // how long files from deleted messages and channels are kept before they are removed for good
-      'keep_self_destructed_attachments', // off removes a self destructed message's files for good instead of holding them
+      // (CV Chat: sin la limpieza, quien puede registrarse, el codigo de invitacion, los canales por defecto, los
+      // invitados, la conexion de la voz ni el maximo de usos de los enlaces de invitacion, que solo cambiaban las
+      // secciones escondidas de Configuracion que salieron en la etapa 3i, 17/12/2026: lo guardado queda fijo y lo
+      // siguen leyendo quienes lo usan)
+      'member_visibility',
       'giphy_api_key', 'klipy_api_key', 'tenor_api_key', 'preferred_gif_search', 'server_name', 'server_title', 'server_icon', 'server_banner',
       'banner_default_height', 'banner_default_offset', // what members see until they set their own
-      'server_code', 'max_upload_mb', 'max_attachments', 'max_poll_options', 'channel_templates',
+      'max_upload_mb', 'max_attachments', 'max_poll_options', 'channel_templates',
       'max_tags_per_attachment', 'max_tag_len', // (#tagging phase 4) upload-tag limits
       'blocked_upload_extensions', // (#5833) file types members cannot upload
       'max_sound_kb', 'max_avatar_mb', 'max_banner_mb', 'max_emoji_kb', 'max_sticker_kb', 'hide_disabled_channel_badges',
@@ -122,19 +116,12 @@ module.exports = function register(socket, ctx) {
       'media_group_layout', // (#5799) pictures sent together: 'grid' or 'stacked'
       'allow_self_purge', // (#5686) members may delete every message they wrote
       'channel_sort_mode', 'channel_cat_order', 'channel_cat_sort',
-      'channel_tag_sorts', 'custom_tos', 'welcome_message', 'vanity_code', 'default_locale',
+      'channel_tag_sorts', 'custom_tos', 'welcome_message', 'default_locale',
       'login_show_icon', 'login_show_banner', 'login_message', 'login_css', // (#5819) the login page's look
       'role_icon_sidebar', 'role_icon_chat', 'role_icon_after_name',
       'auto_backup_enabled', 'auto_backup_interval_hours', 'auto_backup_retention', 'auto_backup_sections',
       'session_duration_days', 'max_message_chars', 'auto_away_visible_minutes', 'auto_away_hidden_minutes', 'auto_away_enabled',
-      'default_join_channels', 'registration_token_enabled', 'invites_bypass_registration_token', // (#5344, #5345), registration_token has its own generate/clear handlers
       'admin_password_reset_enabled', // (#5300) admin password reset feature gate
-      'guests_enabled', 'guest_channels', // (#5381) Join-as-Guest toggle + per-channel whitelist (CSV of channel ids)
-      'guests_allow_voice', // (#5687) whether guests may join voice and video
-      'stun_urls', 'turn_url', 'turn_username', 'turn_password', 'voice_ice_disabled', // (#5399) voice connectivity (STUN/TURN)
-      'registration_captcha_enabled', 'turnstile_site_key', 'turnstile_secret_key', // opt-in Cloudflare Turnstile on registration
-      'registration_rate_limit_enabled', 'registration_rate_limit_per_hour', // opt-in global new-account velocity cap
-      'max_invite_uses', // invite uses limiter for non-admin/mannage-server invite-links
       'channel_creator_role', // (#5461) role auto-granted to a non-admin who creates a channel
       'referrer_policy', // Referrer-Policy header, admin-configurable under Settings → Security
       // (v3.42.0) Auto-moderation + voice privacy
@@ -153,16 +140,11 @@ module.exports = function register(socket, ctx) {
     ];
     if (!allowedKeys.includes(key)) return;
 
-    if (key === 'deleted_retention_days') {
-      const n = parseInt(value, 10);
-      if (!Number.isInteger(n) || n < 1 || n > 3650 || String(n) !== String(value).trim()) return;
-    }
     if (key === 'auto_away_visible_minutes' || key === 'auto_away_hidden_minutes') {
       const n = parseInt(value, 10);
       if (!Number.isInteger(n) || n < 1 || n > 60 || String(n) !== String(value).trim()) return;
     }
     if (key === 'auto_away_enabled' && !['true', 'false'].includes(value)) return;
-    if (key === 'keep_self_destructed_attachments' && !['true', 'false'].includes(value)) return;
 
     // ── Auto-mod validation (v3.42.0) ─────────────────────
     const automodBools = [
@@ -237,22 +219,12 @@ module.exports = function register(socket, ctx) {
       }
     }
 
-    if (key === 'registration_captcha_enabled' && !['true', 'false'].includes(value)) return;
-    if ((key === 'turnstile_site_key' || key === 'turnstile_secret_key') && value.length > 200) return;
-    if (key === 'registration_rate_limit_enabled' && !['true', 'false'].includes(value)) return;
-    if (key === 'registration_rate_limit_per_hour') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 100000) return; }
-    if (key === 'max_invite_uses') { const n = parseInt(value); if (isNaN(n) || n < 0 || n > 100000) return; }
-
     // 'unsafe-url' and 'no-referrer-when-downgrade' are intentionally absent:
     // both leak the full URL cross-origin, and Haven's invite links live in the
     // query string. See the note on VALID_REFERRER_POLICIES in server.js, which
     // this list must match.
     if (key === 'referrer_policy' && !['no-referrer', 'origin', 'origin-when-cross-origin', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin'].includes(value)) return;
     if (key === 'member_visibility' && !['all', 'online', 'none'].includes(value)) return;
-    if (key === 'cleanup_enabled' && !['true', 'false'].includes(value)) return;
-    if (key === 'cleanup_max_age_days') { const n = parseInt(value); if (isNaN(n) || n < 0 || n > 3650) return; }
-    if (key === 'cleanup_max_size_mb') { const n = parseInt(value); if (isNaN(n) || n < 0 || n > 100000) return; }
-    if (key === 'cleanup_max_uploads_mb') { const n = parseInt(value); if (isNaN(n) || n < 0 || n > 10000000) return; value = String(n); }
     if (key === 'max_upload_mb') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 102400) return; }
     if (key === 'max_attachments') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 50) return; } // (#5561)
     if (key === 'max_tags_per_attachment') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 20) return; } // (#tagging phase 4)
@@ -330,73 +302,9 @@ module.exports = function register(socket, ctx) {
       if (!socket.user.isAdmin) return socket.emit('error-msg', 'Only the server admin can change the login page CSS.');
       if (value.length > 20000) return socket.emit('error-msg', 'The login page CSS can be up to 20,000 characters.');
     }
-    if (key === 'server_code') return; // managed via generate/rotate events
     if (key === 'server_banner') { if (value && !isValidUploadPath(value)) return; }
     if (key === 'banner_default_height') { const n = parseInt(value, 10); if (String(n) !== value || n < 80 || n > 400) return; }
     if (key === 'banner_default_offset') { const n = parseInt(value, 10); if (String(n) !== value || n < 0 || n > 100) return; }
-    if (key === 'vanity_code') {
-      if (value && (value.length < 3 || value.length > 32 || !/^[a-zA-Z0-9_-]+$/.test(value))) return;
-      if (value) {
-        const conflicts =
-          db.prepare('SELECT 1 FROM channels WHERE code = ?').get(value) ||
-          db.prepare('SELECT 1 FROM invite_codes WHERE code = ?').get(value) ||
-          db.prepare("SELECT 1 FROM server_settings WHERE key = 'server_code' AND value = ?").get(value);
-        if (conflicts) return socket.emit('error-msg', 'That code is already in use. Pick another.');
-      }
-    }
-    if (key === 'registration_token_enabled') {
-      if (!['true', 'false'].includes(value)) return;
-    }
-    if (key === 'invites_bypass_registration_token') {
-      if (!['true', 'false'].includes(value)) return;
-    }
-    if (key === 'guests_enabled' || key === 'guests_allow_voice') {
-      if (!['true', 'false'].includes(value)) return;
-    }
-    if (key === 'guest_channels') {
-      // (#5381) CSV of channel ids guests can see/post in. Empty string =
-      // no channels (guests can log in but have nowhere to go). DMs are
-      // never auto-joined (checked again at auto-join time).
-      if (value !== '') {
-        const parts = value.split(',').map(s => s.trim());
-        if (!parts.every(p => /^\d+$/.test(p) && parseInt(p) > 0)) return;
-        if (parts.length > 500) return;
-        // Guests can read what they are given. Someone who is not the admin
-        // may not hand them a private or role-gated channel.
-        if (!socket.user.isAdmin) {
-          const closed = db.prepare(`SELECT 1 FROM channels WHERE id IN (${parts.map(() => '?').join(',')}) AND (is_private = 1 OR role_gate IS NOT NULL OR is_dm = 1) LIMIT 1`).get(...parts.map(Number));
-          if (closed) return;
-        }
-      }
-    }
-    if (key === 'stun_urls') {
-      // (#5399) Newline- or comma-separated stun:/stuns: URIs. Empty = built-in
-      // defaults. Reject anything that isn't a STUN scheme so a typo can't
-      // silently kill ICE for everyone.
-      if (value !== '') {
-        const urls = value.split(/[\n,]/).map(u => u.trim()).filter(Boolean);
-        if (urls.length > 20) return;
-        if (!urls.every(u => /^stuns?:[^\s]+$/i.test(u) && u.length <= 200)) return;
-      }
-    }
-    if (key === 'turn_url') {
-      // Optional. Single turn:/turns: URI. Empty disables admin TURN.
-      if (value !== '' && !(/^turns?:[^\s]+$/i.test(value) && value.length <= 200)) return;
-    }
-    if (key === 'turn_username') { if (value.length > 200) return; }
-    if (key === 'turn_password') { if (value.length > 200) return; }
-    if (key === 'voice_ice_disabled' && !['true', 'false'].includes(value)) return;
-    if (key === 'default_join_channels') {
-      // (#5345) JSON array of channel IDs (integers). Empty string = "all public".
-      if (value !== '') {
-        try {
-          const arr = JSON.parse(value);
-          if (!Array.isArray(arr)) return;
-          if (!arr.every(n => Number.isInteger(n) && n > 0)) return;
-          if (arr.length > 500) return;
-        } catch { return; }
-      }
-    }
     const previousValue = db.prepare('SELECT value FROM server_settings WHERE key = ?').get(key)?.value ?? null;
     try {
       db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run(key, value);
@@ -432,86 +340,10 @@ module.exports = function register(socket, ctx) {
     }
   });
 
-  // ── Whitelist management ────────────────────────────────
-  socket.on('get-whitelist', () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) return;
-    const rows = db.prepare('SELECT id, username, created_at FROM whitelist ORDER BY username').all();
-    rows.forEach(r => { r.created_at = utcStamp(r.created_at); });
-    socket.emit('whitelist-list', rows);
-  });
-
   // Admin panel actions with no setting of their own to log under.
   const auditAdmin = (action, targetName = null, details = undefined) => {
     if (typeof logAudit === 'function') logAudit({ actor: socket.user, action, target_name: targetName, details });
   };
-
-  socket.on('whitelist-add', (data) => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) return;
-    if (!data || typeof data !== 'object') return;
-    const username = typeof data.username === 'string' ? data.username.trim() : '';
-    if (!username || username.length < 3 || username.length > 20) {
-      return socket.emit('error-msg', 'Username must be 3-20 characters');
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      return socket.emit('error-msg', 'Invalid username format');
-    }
-
-    try {
-      db.prepare('INSERT OR IGNORE INTO whitelist (username, added_by) VALUES (?, ?)').run(username, socket.user.id);
-      auditAdmin('whitelist_add', username);
-      socket.emit('error-msg', `Added "${username}" to whitelist`);
-      const rows = db.prepare('SELECT id, username, created_at FROM whitelist ORDER BY username').all();
-      rows.forEach(r => { r.created_at = utcStamp(r.created_at); });
-      socket.emit('whitelist-list', rows);
-    } catch {
-      socket.emit('error-msg', 'Failed to add to whitelist');
-    }
-  });
-
-  socket.on('whitelist-remove', (data) => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) return;
-    if (!data || typeof data !== 'object') return;
-    const username = typeof data.username === 'string' ? data.username.trim() : '';
-    if (!username) return;
-
-    db.prepare('DELETE FROM whitelist WHERE username = ?').run(username);
-    auditAdmin('whitelist_remove', username);
-    socket.emit('error-msg', `Removed "${username}" from whitelist`);
-    const rows = db.prepare('SELECT id, username, created_at FROM whitelist ORDER BY username').all();
-    rows.forEach(r => { r.created_at = utcStamp(r.created_at); });
-    socket.emit('whitelist-list', rows);
-  });
-
-  socket.on('whitelist-toggle', (data) => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) return;
-    if (!data || typeof data !== 'object') return;
-    const enabled = data.enabled === true ? 'true' : 'false';
-    db.prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('whitelist_enabled', ?)").run(enabled);
-    auditAdmin('server_setting_update', 'whitelist_enabled', { key: 'whitelist_enabled', value: enabled });
-    socket.emit('error-msg', `Whitelist ${enabled === 'true' ? 'enabled' : 'disabled'}`);
-  });
-
-  // ── Server invite code ──────────────────────────────────
-  socket.on('generate-server-code', () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) {
-      return socket.emit('error-msg', 'Only admins can manage server codes');
-    }
-    const code = generateUniqueSharedCode();
-    db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run('server_code', code);
-    auditAdmin('server_code_new');
-    emitSettingChanged('server_code', code);
-    socket.emit('error-msg', `Server invite code generated: ${code}`);
-  });
-
-  socket.on('clear-server-code', () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) {
-      return socket.emit('error-msg', 'Only admins can manage server codes');
-    }
-    db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run('server_code', '');
-    auditAdmin('server_code_clear');
-    emitSettingChanged('server_code', '');
-    socket.emit('error-msg', 'Server invite code cleared');
-  });
 
   // ── Managed invite links (multi-code menu) ──────────────
   // (#5470) invite_users lets a trusted member hand out invite links without
@@ -733,45 +565,6 @@ module.exports = function register(socket, ctx) {
     }
     socket.emit('toast', { message: `Invite link ${row.code} deleted`, type: 'success' });
     _emitInviteCodes();
-  });
-
-  // ── Registration token (#5344) ──────────────────────────
-  // Independent of the whitelist: admin can use either, both, or
-  // neither. The token is a 16-char hex string the admin shares
-  // out-of-band; new registrants must enter it on the signup form.
-  socket.on('generate-registration-token', () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) {
-      return socket.emit('error-msg', 'Only admins can manage the registration token');
-    }
-    const token = crypto.randomBytes(8).toString('hex');
-    db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run('registration_token', token);
-    auditAdmin('registration_token_new');
-    emitSettingChanged('registration_token', token);
-    socket.emit('error-msg', `Registration token generated: ${token}`);
-  });
-
-  socket.on('clear-registration-token', () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) {
-      return socket.emit('error-msg', 'Only admins can manage the registration token');
-    }
-    db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run('registration_token', '');
-    auditAdmin('registration_token_clear');
-    emitSettingChanged('registration_token', '');
-    socket.emit('error-msg', 'Registration token cleared');
-  });
-
-  // ── Run cleanup ─────────────────────────────────────────
-  socket.on('run-cleanup-now', async () => {
-    if (!socket.user.isAdmin && !userHasPermission(socket.user.id, 'manage_server')) {
-      return socket.emit('error-msg', 'Only admins can run cleanup');
-    }
-    if (typeof global.runAutoCleanup === 'function') {
-      auditAdmin('cleanup_run');
-      await global.runAutoCleanup();
-      socket.emit('error-msg', 'Cleanup ran. Check server console for details');
-    } else {
-      socket.emit('error-msg', 'Cleanup function not available');
-    }
   });
 
   // ── Webhooks / Bot integrations (consolidated) ──────────

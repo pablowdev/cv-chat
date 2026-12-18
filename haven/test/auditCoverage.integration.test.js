@@ -58,10 +58,6 @@ test('moderator actions are on the audit log', async () => {
   assert.deepStrictEqual(JSON.parse(row.details), { setting: 'slow_mode_seconds', value: 10 });
   assert.strictEqual(row.target_name, 'lobby');
 
-  A.emit('whitelist-add', { username: 'carol' });
-  await wait(200);
-  assert.strictEqual((await latest(A, 'whitelist_add')).target_name, 'carol');
-
   A.emit('update-server-setting', { key: 'server_name', value: 'First' });
   await wait(150);
   A.emit('update-server-setting', { key: 'server_name', value: 'Second' });

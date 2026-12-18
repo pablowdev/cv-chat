@@ -313,40 +313,4 @@ module.exports = function registerProfile(deps) {
     }
   });
 
-  // ── Webhook/Bot avatar upload endpoint ──
-  app.post('/api/upload-webhook-avatar', uploadLimiter, uploadDiskGuard, (req, res) => {
-    const token = req.headers.authorization?.split(' ')[1];
-    const user = token ? verifyToken(token) : null;
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
-
-    // Admins or users with manage_webhooks permission can upload webhook avatars
-    const { getDb } = require('../database');
-    const dbUser = getDb().prepare('SELECT is_admin FROM users WHERE id = ?').get(user.id);
-    if (!dbUser || (!dbUser.is_admin && !userHasPermission(user.id, 'manage_webhooks'))) {
-      return res.status(403).json({ error: 'Insufficient permissions' });
-    }
-
-    upload.single('avatar')(req, res, async (err) => {
-      if (err) return res.status(400).json({ error: err.message, code: err.code });
-      if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-      const finalName = await keepImageUpload(req, res);
-      if (!finalName) return;
-      const avatarUrl = `/uploads/${finalName}`;
-
-      // Update the webhook's avatar in DB
-      const webhookId = parseInt(req.body?.webhookId || req.query?.webhookId);
-      if (!isNaN(webhookId)) {
-        try {
-          // Only a bot of their own, or any bot for the admin, the same rule
-          // as editing a bot's other details.
-          getDb().prepare('UPDATE webhooks SET avatar_url = ? WHERE id = ? AND (created_by = ? OR ?)')
-            .run(avatarUrl, webhookId, user.id, verifyAdminFromDb(user) ? 1 : 0);
-        } catch (dbErr) {
-          console.error('Webhook avatar DB error:', dbErr);
-        }
-      }
-      res.json({ url: avatarUrl });
-    });
-  });
-
 };

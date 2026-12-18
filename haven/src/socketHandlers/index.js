@@ -80,7 +80,6 @@ const registerForumPictureVotes = require('./forumPictureVotes');
 const registerMoveToThread = require('./moveToThread');
 const registerChannelAddAll = require('./channelAddAll');
 const registerMessageNsfw = require('./messageNsfw');
-const registerBlockedNames = require('./blockedNames');
 // CV Chat: la portada del foro y las direcciones del foro viejo (./foro.js)
 const registerForo = require('./foro');
 const createLiveAccess = require('./liveAccess');
@@ -2646,7 +2645,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerMoveToThread(socket, ctx);
     registerChannelAddAll(socket, ctx);
     registerMessageNsfw(socket, ctx);
-    registerBlockedNames(socket, ctx);
     // CV Chat: el foro (./foro.js)
     registerForo(socket, ctx);
 

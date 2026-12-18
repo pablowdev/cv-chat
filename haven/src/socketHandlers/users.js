@@ -2,7 +2,6 @@
 
 const { utcStamp, isString, sanitizeText, isValidUploadPath, normalizeDisplayName, cleanHexColor, cleanProfileTheme } = require('./helpers');
 const { generateConnectToken } = require('../auth');
-const { setEnvValue, clearEnvValue, isWritableKey } = require('../envStore');
 const { saveFcmToken } = require('../fcm');
 const { MEDIA_GROUP_LAYOUTS } = require('../mediaGroup');
 const { cleanEmojiFavorites } = require('../builtinEmojis');
@@ -627,7 +626,6 @@ module.exports = function register(socket, ctx) {
     const value = typeof data.value === 'string' ? data.value.trim() : '';
 
     const allowedKeys = [
-      'hide_nsfw',
       // CV Chat: el tema de CV Chat de cada uno (js/cv-temas.js), en todos sus dispositivos. Los temas y efectos de
       // Haven ('theme', 'effects') no existen mas desde el 4/12/2026.
       'cv_tema',
@@ -739,173 +737,6 @@ module.exports = function register(socket, ctx) {
       return socket.emit('error-msg', 'Spotify integration is not configured on this server');
     }
     socket.emit('connect-token', { provider, token: generateConnectToken(socket.user.id, provider) });
-  });
-
-  /**
-   * Admin-only: save integration credentials into .env from Settings, so an
-   * admin who has never opened a terminal can turn Steam/Spotify on. Writing
-   * also updates process.env, and activity.js reads config per-call, so the
-   * pollers pick it up on the next tick without a restart.
-   *
-   * The keys are secrets: they are never echoed back to any client, and the
-   * response is only "is this provider configured now". Validation lives in
-   * envStore.setEnvValue, which allow-lists the writable keys; a text field
-   * that could write arbitrary .env entries would be a server takeover.
-   */
-  /**
-   * Admin-only: forget an integration's credentials (#5529).
-   *
-   * The setup form could only ever replace a key, never remove one, because
-   * envStore.validate rejects an empty value. That left an admin who had set
-   * Steam or Spotify up with no way to turn it back off short of editing .env
-   * by hand, which is exactly the audience the setup form exists to spare.
-   *
-   * Takes a provider's keys together so Spotify's id and secret go at once and
-   * it cannot be left half-configured.
-   */
-  socket.on('clear-integration-key', (data) => {
-    if (!activity) return;
-    if (!socket.user.isAdmin) return socket.emit('error-msg', 'Admin only');
-    if (!data || typeof data !== 'object') return;
-
-    const keys = Array.isArray(data.keys) ? data.keys.filter(k => typeof k === 'string') : [];
-    if (!keys.length) return;
-    if (!keys.every(isWritableKey)) return socket.emit('error-msg', 'Unknown setting');
-
-    const cleared = [];
-    for (const key of keys) {
-      const result = clearEnvValue(key);
-      if (!result.ok) return socket.emit('error-msg', result.reason || 'Could not remove');
-      cleared.push(key);
-    }
-
-    _audit({
-      actor: socket.user,
-      action: 'integration_key_cleared',
-      target_type: 'server',
-      target_name: cleared.join(', '),
-      // Same rule as saving: record which keys changed, never their values.
-      details: { keys: cleared },
-    });
-
-    socket.emit('toast', { message: `${cleared.join(' and ')} removed`, type: 'success' });
-    socket.emit('connections', {
-      connections: activity.listConnections(socket.user.id),
-      available: {
-        steam: activity.isSteamConfigured(),
-        spotify: activity.isSpotifyConfigured(),
-        lastfm: activity.isLastfmConfigured(),
-      },
-    });
-  });
-
-  socket.on('set-integration-key', (data) => {
-    if (!activity) return;
-    if (!socket.user.isAdmin) return socket.emit('error-msg', 'Admin only');
-    if (!data || typeof data !== 'object') return;
-
-    const key = typeof data.key === 'string' ? data.key.trim() : '';
-    const value = typeof data.value === 'string' ? data.value : '';
-    if (!isWritableKey(key)) return socket.emit('error-msg', 'Unknown setting');
-
-    const result = setEnvValue(key, value);
-    if (!result.ok) return socket.emit('error-msg', result.reason || 'Could not save');
-
-    // Steam's presence poll is driven by a single server-wide key, so refresh
-    // it now rather than waiting up to STEAM_POLL_MS for the next tick to pick
-    // up the rotated key. Non-fatal: a failure here just means the old cadence.
-    if (key === 'STEAM_API_KEY') {
-      try { activity.pollSteam().catch((err) => console.warn('[Haven activity] Steam poll failed:', err.message)); } catch { /* the regular poll picks up the new key anyway */ }
-    }
-
-    _audit({
-      actor: socket.user,
-      action: 'integration_key_set',
-      target_type: 'server',
-      target_name: key,
-      // Deliberately records only which key changed, never the value. The
-      // audit log is readable in Settings and is not a place to store secrets.
-      details: { key },
-    });
-
-    socket.emit('toast', { message: `${key} saved`, type: 'success' });
-    socket.emit('connections', {
-      connections: activity.listConnections(socket.user.id),
-      available: {
-        steam: activity.isSteamConfigured(),
-        spotify: activity.isSpotifyConfigured(),
-        lastfm: activity.isLastfmConfigured(),
-      },
-    });
-  });
-
-  /**
-   * Last.fm linking: a username, not an OAuth round-trip.
-   *
-   * getRecentTracks is a public read, so there is no redirect, no popup, no
-   * token to store, and no callback URI to register. The username is verified
-   * against the API before saving so a typo fails here rather than silently
-   * never reporting anything.
-   */
-  socket.on('link-lastfm', async (data) => {
-    if (!activity) return;
-    const username = typeof data?.username === 'string' ? data.username.trim() : '';
-    if (!username) return socket.emit('error-msg', 'Enter your Last.fm username');
-
-    const check = await activity.verifyLastfmUser(username);
-    if (!check.ok) return socket.emit('error-msg', check.reason || 'Could not verify that username');
-
-    activity.saveConnection(socket.user.id, 'lastfm', {
-      externalId: check.name,
-      displayName: check.name,
-      accessToken: null,   // public API, nothing secret to keep
-      refreshToken: null,
-      expiresAt: 0,
-    });
-
-    // Populate straight away rather than waiting up to 30s for the next tick.
-    activity.pollLastfmUser(socket.user.id).catch((err) => console.warn('[Haven activity] Last.fm poll failed:', err.message));
-    if (socket.currentChannel) emitOnlineUsers(socket.currentChannel);
-  });
-
-  socket.on('unlink-connection', (data) => {
-    if (!activity) return;
-    const provider = typeof data?.provider === 'string' ? data.provider : '';
-    // lastfm belongs here too; without it a Last.fm account could be linked
-    // but never removed.
-    if (!['steam', 'spotify', 'lastfm'].includes(provider)) return;
-    activity.removeConnection(socket.user.id, provider);
-    socket.emit('connections', {
-      connections: activity.listConnections(socket.user.id),
-      available: {
-        steam: activity.isSteamConfigured(),
-        spotify: activity.isSpotifyConfigured(),
-        lastfm: activity.isLastfmConfigured(),
-      },
-    });
-    socket.emit('toast', { message: `Unlinked ${provider}`, type: 'success' });
-    if (socket.currentChannel) emitOnlineUsers(socket.currentChannel);
-  });
-
-  // ── Listening presence webhook (any music player) ──
-  // A per-user webhook token a player's plugin or script posts presence to.
-  // Enabling generates and stores a token; disabling removes it. Only the token
-  // travels to the client; it builds the full URL from its own origin, so the
-  // server never needs to know its public address.
-  socket.on('get-listening', () => {
-    if (!activity) return;
-    socket.emit('listening-state', { token: activity.getListeningToken(socket.user.id) });
-  });
-
-  socket.on('set-listening', (data) => {
-    if (!activity) return;
-    let token = null;
-    if (data && data.enabled) {
-      token = activity.enableListening(socket.user.id);
-    } else {
-      activity.disableListening(socket.user.id);
-    }
-    socket.emit('listening-state', { token });
   });
 
   // ── Nicknames (#5394) ───────────────────────────────────

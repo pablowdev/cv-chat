@@ -262,8 +262,6 @@ module.exports = function registerMaintenance(deps) {
   setInterval(releaseOnce, 5 * 60 * 1000);
   // Also run once at startup (delayed 30s to let DB settle)
   setTimeout(cleanupOnce, 30000);
-  // Expose globally so socketHandlers can trigger it
-  global.runAutoCleanup = cleanupOnce;
 
   // ── Auto-backup (runs hourly, decides per server settings) ───────
   // Stored under DATA_DIR/auto-backups. Pruned to keep N most recent.
