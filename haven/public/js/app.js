@@ -18,7 +18,7 @@ import MediaGalleryMethods from './modules/app-media-gallery.js?v=4.27.52';
 import MessageActionMethods from './modules/app-message-actions.js?v=4.29.40.211790354';
 import PipPanelMethods from './modules/app-pip-panels.js?v=4.31.1-cv18d9fb';
 import PeopleMethods from './modules/app-people.js?v=4.29.76.95936595.238437859.97398639';
-import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776.6385340.185526532.48775090.94107627';
+import SettingsMethods from './modules/app-settings.js?v=4.29.95.150805898.78450776.6385340.185526532.48775090.265089279';
 import AdminControlMethods from './modules/app-admin-controls.js?v=4.27.52.32134959.213567993.248496481.196417651.245295900';
 import AdminReauthMethods from './modules/app-admin-reauth.js?v=4.23.8.240838750';
 import ServerBarMethods from './modules/app-server-bar.js?v=4.29.106-cv903d92';
@@ -136,7 +136,7 @@ import './modules/cv-pegatinas.js?v=cvfe1681';
 import './modules/cv-varios-2.js?v=cv854af2';
 import './modules/cv-club-2.js?v=cv644896';
 import './modules/cv-cotizaciones.js?v=cv8513c0';
-import './modules/cv-final.js?v=cv9bf5be';
+import './modules/cv-final.js?v=cvc6b926';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv929aeb';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)

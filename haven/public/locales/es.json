@@ -1866,7 +1866,8 @@
       "deleting": "Eliminando...",
       "password_placeholder": "Ingresá tu contraseña",
       "delete_messages": "Eliminar todos mis mensajes",
-      "delete_messages_hint": "Si no está marcado, tus mensajes aparecerán como \"[Usuario eliminado]\"."
+      "messages_kept": "Tus mensajes se quedan donde están, también en las conversaciones privadas, pero sin tu nombre: van a aparecer como \"Usuario eliminado\".",
+      "messages_deleted": "Se borran todos tus mensajes, también los de las conversaciones privadas: a la otra persona le queda solo lo que escribió ella, con el aviso de que eliminaste tu cuenta."
     },
     "self_purge": {
       "title": "Eliminar todos mis mensajes",

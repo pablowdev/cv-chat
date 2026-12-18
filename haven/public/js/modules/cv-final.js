@@ -66,38 +66,9 @@ cvTemprano('teclado-iphone', function () {
 // (Las fotos de perfil que se pueden mover, copiadas chicas: ahora es parte de _frozenFrame y _freezePfpImg,
 // app-appearance.js.)
 
-// (puente-aviso-eliminar-cuenta) En la ventana de Haven para eliminar la cuenta, que quede claro
-// que pasa con los mensajes privados: con "Eliminar todos mis mensajes" se borran tambien de las
-// conversaciones de los demas; sin tildarlo, quedan con el nombre "Usuario eliminado".
-cvTemprano('aviso-eliminar-cuenta', function () {
-  const SIN = 'Tus mensajes se quedan donde están, también en las conversaciones privadas, pero sin tu nombre: van a aparecer como "Usuario eliminado".';
-  const CON = 'Se borran todos tus mensajes, también los de las conversaciones privadas: a la otra persona le queda solo lo que escribió ella, con el aviso de que eliminaste tu cuenta.';
-  function poner(ov) {
-    const tilde = ov.querySelector('#self-delete-scrub');
-    if (!tilde) return;
-    let nota = ov.querySelector('.puente-eliminar-nota');
-    if (!nota) {
-      nota = document.createElement('small');
-      nota.className = 'settings-hint puente-eliminar-nota';
-      nota.style.cssText = 'display:block;margin:0 0 8px;color:#f0b232';
-      const pista = ov.querySelector('.self-delete-status');
-      if (pista && pista.parentNode) pista.parentNode.insertBefore(nota, pista); else return;
-      tilde.addEventListener('change', () => { nota.textContent = tilde.checked ? CON : SIN; });
-      // La pista de Haven ("[Usuario eliminado]") queda tapada por esta, que es mas completa
-      const vieja = tilde.closest('label') && tilde.closest('label').nextElementSibling;
-      if (vieja && vieja.classList.contains('settings-hint') && vieja !== nota) vieja.style.display = 'none';
-    }
-    nota.textContent = tilde.checked ? CON : SIN;
-  }
-  function mirar() {
-    new MutationObserver((cambios) => {
-      for (const c of cambios) for (const n of c.addedNodes) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains('self-delete-overlay')) poner(n);
-      }
-    }).observe(document.body, { childList: true });
-  }
-  if (document.body) mirar(); else document.addEventListener('DOMContentLoaded', mirar);
-});
+// (puente-aviso-eliminar-cuenta) En la ventana para eliminar la cuenta, la nota de que pasa con los mensajes privados
+// ("Usuario eliminado" sin tildar "Eliminar todos mis mensajes", o que se borran tambien de las conversaciones de los
+// demas) la pone app-settings.js con sus textos de es.json desde el 18/12/2026; antes se ponia aca, tapando la de Haven.
 
 // (puente-solicitudes) Solicitudes de mensajes y bloqueos (servidor: solicitudes.js).
 //  - Lo que es solicitud recibida no aparece en la lista de mensajes directos: arriba se ve

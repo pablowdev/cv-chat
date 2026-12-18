@@ -1866,7 +1866,8 @@
       "deleting": "Deleting...",
       "password_placeholder": "Enter your password",
       "delete_messages": "Delete all my messages",
-      "delete_messages_hint": "If unchecked, your messages will show as \"[Deleted User]\" instead."
+      "messages_kept": "Your messages stay where they are, private conversations included, but without your name: they will show as a deleted user.",
+      "messages_deleted": "All your messages are deleted, private conversations included: the other person keeps only what they wrote, with a notice that you deleted your account."
     },
     "self_purge": {
       "title": "Delete All My Messages",
