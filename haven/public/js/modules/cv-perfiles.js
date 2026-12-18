@@ -73,7 +73,9 @@ cvTemprano('placeholder', function () {
       const label = ch.is_dm && !ch.is_group
         ? '@' + ((ch.dm_target && (app._getNickname ? app._getNickname(ch.dm_target.id, ch.dm_target.username) : ch.dm_target.username)) || '')
         : ch.is_group ? (app._groupName ? app._groupName(ch) : ch.name) : '#' + ch.name;
-      input.placeholder = 'Mensaje ' + label;
+      // (el texto, de es.json desde el 18/12/2026: app.messages.placeholder_to; el nombre se pone tal cual, aunque tenga $)
+      const plantilla = window.t ? window.t('app.messages.placeholder_to') : '';
+      input.placeholder = plantilla.includes('{{to}}') ? plantilla.replace('{{to}}', () => label) : 'Mensaje ' + label;
     };
     // (al cambiar de canal: momento 'cambio', cv-base.js)
     cvAl('cambio', () => { setTimeout(placeholder, 0); setTimeout(placeholder, 600); });
