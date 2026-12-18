@@ -32,9 +32,18 @@ test('Do Not Disturb silences incoming message, mention, reply, join and leave s
 
 test('Do Not Disturb still plays your own send sound and a sound picked in Settings', () => {
   const { m, heard } = manager('dnd');
+  m.sounds.sent = 'swoosh'; // CV Chat: off by default; this one was picked in Settings
   m.play('sent');
   m.play('mention', { preview: true });
   assert.deepEqual(heard, ['swoosh', 'bell']);
+});
+
+test('CV Chat: sending makes no sound unless one is picked in Settings', () => {
+  for (const status of ['online', 'away', 'dnd']) {
+    const { m, heard } = manager(status);
+    m.play('sent');
+    assert.deepEqual(heard, [], status);
+  }
 });
 
 test('every other status keeps sounding', () => {

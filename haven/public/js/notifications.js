@@ -27,7 +27,9 @@ class NotificationManager {
       // A pick saved before #5757 went under the 'message' key, which nothing
       // read back; it still counts until a new pick is saved.
       message: this._loadPref('haven_notif_msg_sound', this._loadPref('haven_notif_message_sound', 'ping')),
-      sent: this._loadPref('haven_notif_sent_sound', 'swoosh'),
+      // CV Chat: sending makes no sound unless one is picked in Settings > Notifications ("Mensaje enviado"); the
+      // swoosh on every message was a bother (18/12/2026). A sound already picked there stays.
+      sent: this._loadPref('haven_notif_sent_sound', 'none'),
       mention: this._loadPref('haven_notif_mention_sound', 'bell'),
       reply: this._loadPref('haven_notif_reply_sound', 'chime'),
       join: this._loadPref('haven_notif_join_sound', 'chime'),
