@@ -80,7 +80,6 @@ import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29
 import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479.184662323';
 import CallMethods from './modules/app-calls.js?v=4.22.24.126859880.36793584.16368777';
 import GroupMethods from './modules/app-groups.js?v=4.27.52-cv021673';
-import MemberDefaultsMethods from './modules/app-member-defaults.js?v=4.29.67.207536517.92484657';
 import LoginBrandingMethods from './modules/app-login-branding.js?v=4.27.4';
 import MessageHighlightMethods from './modules/app-message-highlights.js?v=4.22.2.171242171';
 import BotComponentMethods from './modules/app-bot-components.js?v=4.29.94';
@@ -127,7 +126,7 @@ import './modules/cv-juegos.js?v=cvf86959';
 import './modules/cv-escribiendo.js?v=cvf0d3d5';
 import './modules/cv-perfil-nitro.js?v=cv578495';
 import './modules/cv-celu-atras.js?v=cv15e2a4';
-import './modules/cv-configuracion.js?v=cve5b13b';
+import './modules/cv-configuracion.js?v=cv043cdd';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cv45ae5a';
@@ -504,8 +503,6 @@ class HavenApp {
     this._setupRoleDisplayPicker();
     this._setupNameColorPicker();
     this._setupToolbarIconPicker();
-    // After the pickers above: the defaults apply through them (#5739).
-    this._setupMemberDefaults();
     this._setupLoginBranding();
     this._setupMessageHighlights();
     this._setupBotComponents();
@@ -700,7 +697,6 @@ Object.assign(HavenApp.prototype,
   PermMatrixMethods,
   CallMethods,
   GroupMethods,
-  MemberDefaultsMethods,
   LoginBrandingMethods,
   MessageHighlightMethods,
   BotComponentMethods,

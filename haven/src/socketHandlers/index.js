@@ -64,7 +64,6 @@ const { createSettingEffects } = require('./settingEffects');
 const createRoleRefresh  = require('./roleRefresh');
 const registerGroupE2E   = require('./groupE2E');
 const registerTags       = require('./tags');
-const registerMemberDefaults = require('./memberDefaults');
 const registerMessageHighlights = require('./messageHighlights');
 const registerBotInteractions = require('./botInteractions');
 const registerBotAccounts = require('./botAccounts');
@@ -2632,7 +2631,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerAdmin(socket, ctx);
     registerGroupE2E(socket, ctx);
     registerTags(socket, ctx);
-    registerMemberDefaults(socket, ctx);
     registerMessageHighlights(socket, ctx);
     registerBotInteractions(socket, ctx);
     registerBotAccounts(socket, ctx);

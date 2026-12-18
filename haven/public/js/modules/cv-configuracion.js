@@ -72,16 +72,6 @@ cvTemprano('configuracion', function () {
   // 17/12/2026; antes se cambiaban aca, textosAjustes)
   function backToList() { refs.modal.classList.remove('pas-detalle'); current = null; }
 
-  // Partes de otras secciones que son de Haven y CV Chat no usa (se ocultan; lo guardado sigue igual)
-  function sinHaven() {
-    const fuera = (e) => { if (e) e.classList.add('pas-fuera'); };
-    // Servidor: los valores para miembros nuevos (los temas de Haven ya no existen)
-    fuera(document.getElementById('member-defaults-group'));
-    // (El banner ancho del servidor, la politica de Referer y la privacidad de la voz de Seguridad, y en
-    // Notificaciones lo de la voz, los sonidos de alguien que entra o sale y el boton del administrador de sonidos, se
-    // sacaron del chat con su codigo en la etapa 3j, 17/12/2026; lo guardado sigue valiendo)
-  }
-
   // "Mi cuenta": "Recomendado" al lado del titulo de la verificacion en dos pasos mientras no esta activada. (Sus textos,
   // en castellano de aca y mas claros, estan en es.json desde el 17/12/2026; antes se cambiaban aca al abrir)
   function textosCuenta() {
@@ -259,7 +249,6 @@ cvTemprano('configuracion', function () {
     if (navOld) navOld.classList.add('pas-fuera');
     box.querySelector('#settings-tab-bar')?.classList.add('pas-fuera');
     for (const id of REMOVED) { document.getElementById(id)?.classList.add('pas-fuera'); navItemFor(id)?.classList.add('pas-fuera'); }
-    sinHaven();
     const pw = document.getElementById('section-password'), tf = document.getElementById('section-2fa');
     if (pw && tf) pw.insertAdjacentElement('afterend', tf);
     // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo
@@ -352,8 +341,8 @@ cvTemprano('configuracion', function () {
     #settings-modal .pas-contenido .settings-hint:empty { display: none; }
     #settings-modal .pas-contenido .settings-hint { white-space: normal !important; min-height: 0 !important; flex: none !important; height: auto !important; }
     #settings-modal .pas-contenido .admin-settings { gap: .25rem !important; }
-    /* Listas y botones chicos de Haven (valores para miembros nuevos, roles, insignias, idioma, accesibilidad) */
-    #settings-modal .pas-contenido .member-defaults-row, #settings-modal .pas-contenido .member-defaults-row span, #settings-modal .pas-contenido .role-preview-item span, #settings-modal .pas-contenido .badge-admin-how, #settings-modal .pas-contenido .density-label, #settings-modal .pas-contenido .a11y-reset-btn, #settings-modal .pas-contenido .lang-name, #settings-modal .pas-contenido .zoom-value, #settings-modal .pas-contenido .whitelist-username, #settings-modal .pas-contenido .whitelist-username * { font-size: .875rem !important; }
+    /* Listas y botones chicos de Haven (roles, insignias, idioma, accesibilidad) */
+    #settings-modal .pas-contenido .role-preview-item span, #settings-modal .pas-contenido .badge-admin-how, #settings-modal .pas-contenido .density-label, #settings-modal .pas-contenido .a11y-reset-btn, #settings-modal .pas-contenido .lang-name, #settings-modal .pas-contenido .zoom-value, #settings-modal .pas-contenido .whitelist-username, #settings-modal .pas-contenido .whitelist-username * { font-size: .875rem !important; }
     #settings-modal .pas-contenido .badge-admin-group-label, #settings-modal .pas-contenido .muted-text { font-size: .8125rem !important; }
     #settings-modal .pas-contenido .notif-settings { gap: 0 !important; }
     #settings-modal .pas-contenido select { min-height: 2.5rem; font-size: .9375rem !important; padding: 0 2rem 0 .75rem; flex: 0 1 16rem; max-width: 60%; }
