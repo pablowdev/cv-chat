@@ -149,11 +149,6 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     app.socket.emit(own ? 'remove-reaction' : 'add-reaction', { messageId: msgId, emoji });
   }
 
-  const SPANISH = {
-    'Thread': 'Hilo', 'Mark as official': 'Marcar como oficial', 'Unmark as official': 'Quitar de oficial',
-    'Remove official': 'Quitar de oficial', 'Edit tags': 'Editar etiquetas',
-  };
-
   function toSheet(app, msgEl) {
     const menu = document.getElementById('message-context-menu');
     if (!menu || menu.classList.contains('puente-sheet')) return;
@@ -166,17 +161,12 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     const reactBtn = buttons.find(b => b.dataset.action === 'react');
     menu.textContent = '';
 
-    // Icono (el emoji del texto de Haven) y nombre, separados para alinearlos
+    // Icono (el emoji del texto de Haven) y nombre, separados para alinearlos. (Hasta el 18/12/2026 se traducian aca algunos
+    // nombres que Haven tenia en ingles; ya estaban en es.json y con el ingles elegido los dejaban en castellano)
     for (const b of buttons) {
       const first = b.firstChild;
       if (first && first.nodeType === 3 && first.nodeValue.trim()) {
         b.replaceChild(el('span', 'puente-sheet-icon', first.nodeValue.trim()), first);
-      }
-      // Los que Haven no tiene traducidos
-      const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const es = SPANISH[n.nodeValue.trim()];
-        if (es) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), es);
       }
     }
 

@@ -116,47 +116,14 @@ cvTemprano('canal-sin-voz', function () {
   revisar();
 });
 
-// Panel de la derecha: los grupos dicen "En línea — 4" como en Discord (Haven pone "En línea (4)")
-cvTemprano('en-linea', function () {
-  function grupos() {
-    const box = document.getElementById('online-users');
-    if (!box) return;
-    for (const g of box.querySelectorAll('.user-group-label')) {
-      const m = /^(.*\S)\s*\((\d+)\)\s*$/.exec(g.textContent);
-      if (m) g.textContent = m[1] + ' — ' + m[2];
-    }
-  }
-  let tries = 0;
-  (function wait() {
-    const box = document.getElementById('online-users');
-    if (!box) { if (++tries < 120) setTimeout(wait, 500); return; }
-    new MutationObserver(grupos).observe(box, { childList: true });
-    grupos();
-  })();
-});
+// (Panel de la derecha: los grupos dicen "En línea — 4" como en Discord desde es.json, users.online_count y
+// users.offline_count, desde el 18/12/2026; antes Haven ponia "En línea (4)" y se cambiaba aca)
 
-// Ventanas de Haven sin el emoji del título ("📊 Crear encuesta" -> "Crear encuesta"), como las de
-// CV Chat; tambien el 📌 de "Mensajes fijados". Las que se arman despues tambien.
-cvTemprano('ventanas-sin-emoji', function () {
-  const EMOJI = /^[\s\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]+/u;
-  function limpiar(raiz) {
-    const titulos = raiz.querySelectorAll ? raiz.querySelectorAll('.modal-overlay > .modal > h3, #pinned-count') : [];
-    for (const h of titulos) {
-      const t = h.firstChild;
-      if (t && t.nodeType === 3 && EMOJI.test(t.nodeValue) && h.textContent.replace(EMOJI, '').trim()) t.nodeValue = t.nodeValue.replace(EMOJI, '');
-    }
-  }
-  function empezar() {
-    limpiar(document);
-    new MutationObserver((muts) => {
-      for (const mu of muts) for (const n of mu.addedNodes) if (n.nodeType === 1 && (n.classList.contains('modal-overlay') || n.querySelector('.modal-overlay, #pinned-count'))) limpiar(n.parentNode || document);
-    }).observe(document.body, { childList: true });
-    // El contador de fijados se reescribe al cambiar de canal ("📌 3 mensajes fijados")
-    const pc = document.getElementById('pinned-count');
-    if (pc) new MutationObserver(() => limpiar(pc.parentNode)).observe(pc, { childList: true, characterData: true, subtree: true });
-  }
-  if (document.body) empezar(); else document.addEventListener('DOMContentLoaded', empezar);
-});
+// (Las ventanas sin el emoji del título ("📊 Crear encuesta" -> "Crear encuesta") y "Mensajes fijados" sin el 📌: desde
+// el 18/12/2026 los titulos ya vienen asi en app.html, es.json y donde se arman las ventanas (app-settings.js,
+// app-mod-cases.js, app-platform.js, app-groups.js...); antes se los sacaba aca, a todas las ventanas, al aparecer.
+// "Mover canal" y los miembros de un rol conservan su 📦 y su 👥, que se seguian viendo: su titulo se completa al abrir
+// la ventana, cuando aca ya se habia pasado)
 
 // Configuración → Miembros y moderación (solo administradores): "Descargar emails" baja una planilla
 // con los emails de todas las cuentas. Estaba en la página Admin y se tocaba sin querer.
@@ -268,16 +235,18 @@ cvTemprano('menu-reacciones', function () {
     flag: svg('M5 2h2v1.2C8.6 2.5 10.4 2.3 12.3 3c1.6.6 3.2.7 4.9.2L19 2.7V14l-1.4.5c-2.1.7-4.1.6-6-.1-1.6-.6-3.1-.6-4.6 0V22H5V2Z'),
     chevron: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4L14.6 12 9.3 6.7a1 1 0 0 1 0-1.4Z"/></svg>',
   };
-  // Opciones de Haven: nombre como en Discord, icono y grupo
+  // Opciones de Haven: nombre como en Discord (su clave de es.json y el castellano, por si los textos no llegaron; desde el
+  // 18/12/2026), icono y grupo
   const ITEMS = {
-    edit: ['Editar mensaje', I.edit, 1], reply: ['Responder', I.reply, 1], quote: ['Citar', I.quote, 1], thread: ['Crear hilo', I.thread, 1],
-    'puente-copiar': ['Copiar texto', I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: ['Fijar mensaje', I.pin, 2], unpin: ['Desfijar mensaje', I.pin, 2],
-    'copy-link': ['Copiar enlace del mensaje', I.link, 2], 'copy-href': ['Copiar dirección del enlace', I.link, 2],
-    'puente-foro': ['Publicar en el foro', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
+    edit: [['cv.msg_menu.edit', 'Editar mensaje'], I.edit, 1], reply: [['cv.msg_menu.reply', 'Responder'], I.reply, 1], quote: [['cv.msg_menu.quote', 'Citar'], I.quote, 1], thread: [['cv.msg_menu.thread', 'Crear hilo'], I.thread, 1],
+    'puente-copiar': [['cv.msg_menu.copy_text', 'Copiar texto'], I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: [['cv.msg_menu.pin', 'Fijar mensaje'], I.pin, 2], unpin: [['cv.msg_menu.unpin', 'Desfijar mensaje'], I.pin, 2],
+    'copy-link': [['cv.msg_menu.copy_link', 'Copiar enlace del mensaje'], I.link, 2], 'copy-href': [['cv.msg_menu.copy_href', 'Copiar dirección del enlace'], I.link, 2],
+    'puente-foro': [['cv.msg_menu.forum', 'Publicar en el foro'], '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
     archive: [null, I.shield, 3], unarchive: [null, I.shield, 3], 'edit-tags': [null, I.tag, 3], 'edit-role-menu': [null, I.tag, 3],
     'highlight-on': [null, I.megaphone, 3], 'highlight-off': [null, I.megaphone, 3],
-    'puente-denunciar': ['Denunciar mensaje', I.flag, 4], delete: ['Eliminar mensaje', I.trash, 4],
+    'puente-denunciar': [['cv.msg_menu.report', 'Denunciar mensaje'], I.flag, 4], delete: [['cv.msg_menu.delete', 'Eliminar mensaje'], I.trash, 4],
   };
+  const nombre = ([k, es]) => { const v = window.t ? window.t(k) : k; return v && v !== k ? v : es; };
   const ORDER = ['edit', 'reply', 'quote', 'thread', 'puente-foro', 'puente-copiar', 'puente-guardar', 'pin', 'unpin', 'copy-link', 'copy-href'];
 
   let quick = null;
@@ -482,7 +451,7 @@ cvTemprano('menu-reacciones', function () {
     // El nombre de Haven esta en su <span>; sin <span>, se le saca el emoji del principio
     const label = (b, a) => {
       const it = ITEMS[a];
-      if (it && it[0]) return it[0];
+      if (it && it[0]) return nombre(it[0]);
       const span = b.querySelector('span');
       return span ? span.textContent.trim() : b.textContent.replace(/^\s*[^\p{L}\p{N}\s]+\s*/u, '').trim();
     };
@@ -510,7 +479,7 @@ cvTemprano('menu-reacciones', function () {
     const groups = [[], [], [], []];
     if (by.has('react')) {
       const b = row(by.get('react'), 'react', I.chevron);
-      b.querySelector('.puente-mm-label').textContent = 'Agregar reacción';
+      b.querySelector('.puente-mm-label').textContent = nombre(['cv.msg_menu.react', 'Agregar reacción']);
       groups[0].push(b);
     }
     // Ver reacciones (si el mensaje tiene)

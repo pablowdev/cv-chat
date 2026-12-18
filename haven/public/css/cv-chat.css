@@ -1580,8 +1580,8 @@ html body #user-context-menu.puente-user-sheet {
   html body .puente-ver-dms #dm-toggle-header #organize-dms-btn,
   html body .puente-ver-dms #dm-toggle-header #dm-unread-badge,
   html body .puente-ver-dms #dm-toggle-header .section-label-text { display: none !important; }
-  html body .puente-ver-dms #dm-toggle-header .puente-dm-title { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  html body .puente-ver-dms #dm-toggle-header .puente-dm-title::after { content: "\00a0 directos"; }
+  /* (aca el titulo corto, "Mensajes", llevaba " directos" pintado atras; desde el 9/12/2026 esta fila no se ve en la PC: el
+     titulo esta arriba, en #puente-dms-cab, mas abajo en este archivo) */
   html body .puente-ver-dms .puente-dm-new {
     display: flex; margin-left: auto; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center;
     border: 0; border-radius: 0.25rem; background: transparent; color: var(--cv-texto-b5bac1); font-size: 1.25rem; line-height: 1; cursor: pointer;
@@ -2374,7 +2374,8 @@ html body #right-sidebar-users .panel-title { display: none !important; }
 /* Sin voz: la franja de arriba (lo que era "Voz") es la cabecera "Miembros", con la ✕ en el celular */
 html.puente-sin-voz body #right-sidebar-voice > .panel { padding: 0 0.75rem 0 1rem; border-bottom: 1px solid var(--cv-borde-29292d); }
 html.puente-sin-voz body #right-sidebar-voice .voice-panel-header { height: 3.75rem; margin: 0; align-items: center; gap: 0.5rem; }
-html.puente-sin-voz body #right-sidebar-voice .voice-panel-header::before { content: 'Miembros'; flex: 1; font-size: 1rem; font-weight: 600; color: var(--cv-texto-efeff1); }
+.cv-sin-voz-titulo { display: none; }
+html.puente-sin-voz body #right-sidebar-voice .voice-panel-header > .cv-sin-voz-titulo { display: block; flex: 1; font-size: 1rem; font-weight: 600; color: var(--cv-texto-efeff1); }
 html.puente-sin-voz body #right-sidebar #mobile-right-close {
   position: static; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin: 0; padding: 0;
   border: 0; border-radius: 0.375rem; background: transparent; color: var(--cv-texto-b5bac1); font-size: 1.625rem; line-height: 1;
@@ -2412,12 +2413,13 @@ html body #right-sidebar .user-status-dot.invisible,
 html body #right-sidebar .user-item.offline .user-status-dot { border: 0.1875rem solid var(--anillo); background: radial-gradient(circle, var(--anillo) 0 0.125rem, var(--cv-fondo-80848e) 0.1563rem); }
 /* "Invitar usuarios": un boton rosa del club, bien a la vista (abre "Invitar gente", aviso.js) */
 html body #right-sidebar #sidebar-invite-panel { padding: 0.75rem; border-top: 1px solid var(--cv-borde-29292d); background: none; }
-/* alrededor, un recuadro rosa con un titulo y una linea (para que se vea) */
-html body #right-sidebar #sidebar-invite-panel::before {
-  content: '🤝 Traé gente al club\A Invitá a tus amigos y sumá tu medalla de Reclutador.'; white-space: pre-line; display: block;
+/* alrededor, un recuadro rosa con un titulo y una linea (para que se vea): el texto, en dos renglones, esta en app.html
+   (right_sidebar.invite_box) */
+html body #right-sidebar #sidebar-invite-panel > .cv-invitar-texto {
+  white-space: pre-line; display: block;
   margin: 0 0 0.75rem; color: var(--cv-texto-b5bac1); font-size: 0.875rem; line-height: 1.4; text-align: center;
 }
-html body #right-sidebar #sidebar-invite-panel::first-line { color: var(--cv-texto-ffffff); font-size: 1.0625rem; font-weight: 800; }
+html body #right-sidebar #sidebar-invite-panel > .cv-invitar-texto::first-line { color: var(--cv-texto-ffffff); font-size: 1.0625rem; font-weight: 800; }
 html body #right-sidebar #sidebar-invite-panel { margin: 0.5rem 0.625rem 0.75rem; padding: 1rem 0.875rem 0.875rem; border: 1px solid var(--cv-borde-ee2d6f-55); border-radius: 1rem;
   background: radial-gradient(120% 90% at 50% 0%, var(--cv-fondo-ee2d6f-22), var(--cv-fondo-ee2d6f-06) 70%), var(--cv-fondo-1f1d22); box-shadow: 0 0 24px var(--cv-sombra-ee2d6f-15); }
 html body #right-sidebar #right-btn-invite-popout {
@@ -2431,8 +2433,8 @@ html body #right-sidebar #right-btn-invite-popout svg { width: 1.375rem; height:
 /* En la PC, mas tranquilo: el mismo recuadro sin brillo, letras y boton mas chicos (en el celular queda como arriba) */
 @media (min-width: 769px) {
   html body #right-sidebar #sidebar-invite-panel { padding: 0.75rem 0.75rem 0.75rem; border-color: var(--cv-borde-ee2d6f-25); background: var(--cv-fondo-1f1d22); box-shadow: none; }
-  html body #right-sidebar #sidebar-invite-panel::before { margin-bottom: 0.625rem; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
-  html body #right-sidebar #sidebar-invite-panel::first-line { font-size: 0.9375rem; font-weight: 700; color: var(--cv-texto-dbdee1); }
+  html body #right-sidebar #sidebar-invite-panel > .cv-invitar-texto { margin-bottom: 0.625rem; font-size: 0.8125rem; color: var(--cv-texto-949ba4); }
+  html body #right-sidebar #sidebar-invite-panel > .cv-invitar-texto::first-line { font-size: 0.9375rem; font-weight: 700; color: var(--cv-texto-dbdee1); }
   html body #right-sidebar #right-btn-invite-popout { min-height: 2.25rem; font-size: 0.9375rem; font-weight: 700; background: var(--cv-fondo-d8336f); box-shadow: none; }
   html body #right-sidebar #right-btn-invite-popout:hover { background: var(--cv-fondo-e63e7b); filter: none; box-shadow: none; }
   html body #right-sidebar #right-btn-invite-popout svg { width: 1.125rem; height: 1.125rem; stroke-width: 2; }
@@ -4488,11 +4490,10 @@ html body :is(#reply-bar, #thread-reply-bar, #puente-editando) {
 html body :is(#reply-preview-text, #thread-reply-preview-text, #puente-editando .reply-bar-text) {
   order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cv-texto-b5bac1);
 }
-/* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto (si el nombre no vino en negrita, se ve todo) */
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) { font-size: 0 !important; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Respondiendo a '; font-size: 0.875rem; }
-html[lang^="en"] body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Replying to '; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.875rem; }
+/* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto. "Respondiendo a " viene aparte en
+   thread_runtime.replying_to (.cv-resp-a); si no viene, se ve todo */
+html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) { font-size: 0 !important; }
+html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) > :is(.cv-resp-a, strong) { font-size: 0.875rem; }
 html body :is(#reply-preview-text, #thread-reply-preview-text) > strong { font-weight: 600; color: var(--cv-texto-fbfbfb); }
 /* La campanita de Haven (si a quien respondes le llega la notificacion) como el "@ SÍ / @ NO" de Discord */
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn {
@@ -4501,11 +4502,11 @@ html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn {
 }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn > svg { display: none; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::before { content: '@'; font-size: 1rem; line-height: 1.125rem; }
-html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'SÍ'; font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
+/* ("SÍ" o "NO": los dos estan en el boton, app.html, header.reply_ping_yes y reply_ping_no; se ve el que corresponde) */
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn > :is(.cv-aviso-si, .cv-aviso-no) { font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"] { color: var(--cv-texto-949ba4); }
-html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'NO'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'ON'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'OFF'; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"] > .cv-aviso-si,
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn:not([aria-pressed="false"]) > .cv-aviso-no { display: none; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn:hover { filter: brightness(1.2); }
 /* La ✕ como el circulo con la cruz de Discord, separada del "@" por una rayita */
 html body :is(#reply-close-btn, #thread-reply-close-btn, .puente-editando-x) {
@@ -4539,8 +4540,7 @@ html body #puente-editando .reply-bar-text { color: var(--cv-texto-dbdee1); font
     margin: 0.375rem 0.75rem 0; padding: 0.125rem 0.25rem 0.125rem 0.875rem; min-height: 2.25rem; border-radius: 0.75rem;
     background: var(--cv-fondo-252429); font-size: 0.8125rem;
   }
-  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before,
-  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.8125rem; }
+  html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) > :is(.cv-resp-a, strong) { font-size: 0.8125rem; }
 }
 
 /* -- Listas de sugerencias de @miembros, #canales, :emojis: y /comandos -- */
@@ -4563,19 +4563,11 @@ html body .editing :is(.message-content, .thread-msg-content) > :is(.mention-dro
   html body #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { left: 0.5rem; right: 0.5rem; margin-bottom: 0.375rem; }
   html body:where(.cv-respondiendo):is(#cv-esp, body):is(.cv-esp, body) #message-input-area > :is(.mention-dropdown, .emoji-dropdown, .slash-dropdown) { margin-bottom: 3rem; }
 }
-/* Titulo arriba, como en Discord */
-html body :is(#mention-dropdown, #channel-dropdown, #emoji-dropdown, #slash-dropdown)::before {
+/* Titulo arriba, como en Discord (lo pone app-autocomplete.js, con app.autocomplete.*) */
+html body :is(#mention-dropdown, #channel-dropdown, #emoji-dropdown, #slash-dropdown) > .cv-ac-titulo {
   display: block; position: sticky; top: 0; z-index: 1; margin: 0 -0.5rem; padding: 0.75rem 1rem 0.5rem; background: var(--cv-fondo-1e1e22);
   color: var(--cv-texto-b5bac1); font-size: 0.75rem; font-weight: 700; line-height: 1rem; letter-spacing: 0.02em; text-transform: uppercase;
 }
-html body #mention-dropdown::before { content: 'Miembros'; }
-html body #channel-dropdown::before { content: 'Canales'; }
-html body #emoji-dropdown::before { content: 'Emojis'; }
-html body #slash-dropdown::before { content: 'Comandos'; }
-html[lang^="en"] body #mention-dropdown::before { content: 'Members'; }
-html[lang^="en"] body #channel-dropdown::before { content: 'Channels'; }
-html[lang^="en"] body #emoji-dropdown::before { content: 'Emoji'; }
-html[lang^="en"] body #slash-dropdown::before { content: 'Commands'; }
 /* Filas: la marcada (con las flechas o el mouse) en gris, no en azul */
 html body :is(.mention-item, .emoji-ac-item, .slash-item) {
   display: flex; align-items: center; gap: 0.625rem; min-height: 2.25rem; box-sizing: border-box; padding: 0.375rem 0.5rem;
@@ -4609,7 +4601,10 @@ html body .edit-actions {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; margin: 0.125rem 0 0; padding: 0; color: var(--cv-texto-dbdee1); font-size: 0.75rem; line-height: 1rem;
 }
 html body .edit-actions .edit-cancel-btn { order: 1; }
-html body .edit-actions::after { content: '•'; order: 2; }
+/* (los textos de alrededor, de app-message-content.js: "escape para" y "• enter para" con el mouse, "•" en las tactiles) */
+html body .edit-actions .cv-ed-antes { order: 0; }
+html body .edit-actions .cv-ed-medio { order: 2; }
+html body .edit-actions .cv-ed-pc { display: none; }
 html body .edit-actions .edit-save-btn { order: 3; }
 html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn) {
   padding: 0; margin: 0; border: 0; border-radius: 0; background: none !important; color: var(--cv-texto-00a8fc) !important;
@@ -4617,10 +4612,8 @@ html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn) {
 }
 html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn):hover { text-decoration: underline; }
 @media (pointer: fine) {
-  html:is([lang^="es"], [lang^="en"]) body .edit-actions::before { content: 'escape para'; order: 0; }
-  html:is([lang^="es"], [lang^="en"]) body .edit-actions::after { content: '• enter para'; }
-  html[lang^="en"] body .edit-actions::before { content: 'escape to'; }
-  html[lang^="en"] body .edit-actions::after { content: '• enter to'; }
+  html body .edit-actions .cv-ed-pc { display: inline; }
+  html body .edit-actions .cv-ed-tactil { display: none; }
 }
 html body .edit-actions .edit-emoji-btn {
   position: absolute; top: 0.25rem; right: 0.25rem; z-index: 1; display: inline-flex; align-items: center; justify-content: center;

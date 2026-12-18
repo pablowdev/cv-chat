@@ -16,7 +16,6 @@
   },
   "auth": {
     "page_title": "CV Chat",
-    "tagline": "Private chat, your rules",
     "tabs": {
       "login": "Login",
       "register": "Register"
@@ -26,6 +25,7 @@
       "password_label": "Password",
       "submit": "Login",
       "forgot_password": "Forgot password?",
+      "use_recovery_code": "Use a recovery code",
       "locked_out": "Locked out? Admin recovery",
       "admin_recover_hint": "Enter your admin credentials above and click Recover",
       "admin_recover_code": "Two-factor code",
@@ -45,14 +45,23 @@
     },
     "guest": {
       "prompt": "No account? Just want to look around?",
-      "desc": "Pick a temporary username. No password, no recovery. Your account is wiped when you disconnect.",
-      "username_label": "Username",
-      "username_hint": "3-20 characters, letters/numbers/underscores",
+      "username_label": "Your name",
+      "username_hint": "3 to 20 letters, numbers or _ (no spaces or accents)",
+      "username_placeholder": "Your name to play",
       "submit": "Join as Guest",
-      "back": "← Back to login",
+      "back": "← Choose another game",
       "errors": {
         "empty": "Please enter a username",
-        "failed": "Guest login failed"
+        "failed": "Guest login failed",
+        "disabled": "Guest access is off right now.",
+        "name_required": "Enter a name to play.",
+        "name_length": "The name must be 3 to 20 characters long.",
+        "name_chars": "The name can only have letters, numbers and _ (no spaces or accents).",
+        "name_unusable": "That name can't be used. Pick another one (or tap the 🎲).",
+        "name_member": "That name belongs to a club member. Pick another one (or tap the 🎲).",
+        "name_in_use": "Another guest is using that name. Pick another one (or tap the 🎲).",
+        "accept": "Tick the box to come in.",
+        "too_many": "Too many tries. Wait a while and try again."
       }
     },
     "forced_change": {
@@ -72,12 +81,12 @@
       }
     },
     "totp": {
-      "instruction": "🔐 Enter the 6-digit code from your authenticator app",
-      "code_label": "Authentication Code",
+      "instruction": "🔐 Enter the 6-digit code the app on your phone shows",
+      "code_label": "App code",
       "submit": "Verify",
       "use_backup": "Use a backup code instead",
       "use_authenticator": "Use authenticator code instead",
-      "back": "← Back to login"
+      "back": "← Back"
     },
     "recover": {
       "instruction": "🔑 Reset password with a recovery code",
@@ -112,7 +121,6 @@
       "decline": "Decline",
       "accept": "I Accept",
       "modal_title_plain": "Terms of Service & Release of Liability Agreement",
-      "default_terms": "── Default CV Chat Terms of Service ──",
       "terms_body": "<p><strong>CV CHAT: TERMS OF SERVICE, END USER LICENSE AGREEMENT &amp; RELEASE OF LIABILITY</strong></p><p><em>Effective Date: February 12, 2026 &nbsp;|&nbsp; Version 2.0</em></p><p>By accessing, registering for, or using this CV Chat server instance (the &quot;Service&quot;), you (&quot;User,&quot; &quot;you,&quot; or &quot;your&quot;) acknowledge that you have read, understood, and agree to be legally bound by the following terms and conditions (&quot;Agreement&quot;). If you do not agree to every provision of this Agreement, you must immediately cease all use of the Service.</p><h4>1. AGE RESTRICTION &amp; ELIGIBILITY</h4><p>1.1. <strong>Minimum Age.</strong> You must be at least <strong>eighteen (18) years of age</strong> (or the age of legal majority in your jurisdiction, whichever is greater) to access or use the Service. By checking the age-confirmation box and using the Service, you represent and warrant that you meet this requirement.</p><p>1.2. <strong>Parental Notice.</strong> The Service is not intended for individuals under 18. We do not knowingly collect personal information from minors. If we learn that a minor has provided personal information, we will delete that information and terminate the associated account without notice.</p><p>1.3. <strong>Legal Capacity.</strong> You represent that you have the legal capacity to enter into a binding agreement in your jurisdiction.</p><h4>2. DESCRIPTION OF SERVICE</h4><p>2.1. CV Chat is self-hosted, open-source communication software provided under the AGPL-3.0 license. The Service enables text messaging, voice communication, file sharing, and related features between consenting adult users on a privately operated server instance.</p><p>2.2. <strong>Work in Progress.</strong> The software is provided in an active state of development. Features may be incomplete, unstable, or subject to change without notice.</p><h4>3. NO WARRANTY</h4><p>3.1. THE SERVICE IS PROVIDED <strong>&quot;AS IS&quot;</strong> AND <strong>&quot;AS AVAILABLE&quot;</strong>, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, ACCURACY, RELIABILITY, OR AVAILABILITY.</p><p>3.2. The Providers (defined below) do not warrant that the Service will be uninterrupted, error-free, secure, or free from harmful components.</p><h4>4. ASSUMPTION OF RISK</h4><p>4.1. You <strong>voluntarily assume all risk</strong> associated with your use of the Service, including but not limited to: data loss, service interruptions, security vulnerabilities, exposure to objectionable or unlawful content posted by other users, and any consequences arising from communications conducted through the Service.</p><p>4.2. You acknowledge that the Service involves real-time, user-generated content that is not pre-screened, moderated by artificial intelligence, or guaranteed to be free of harmful material.</p><h4>5. RELEASE OF LIABILITY &amp; LIMITATION OF DAMAGES</h4><p>5.1. <strong>Release.</strong> To the fullest extent permitted by applicable law, you hereby <strong>release, discharge, and hold harmless</strong> the developer(s), server operator(s), host(s), contributors, and any affiliated parties (collectively, &quot;Providers&quot;) from any and all claims, demands, causes of action, damages, losses, liabilities, costs, and expenses (including but not limited to attorneys' fees) arising out of or related to:</p><ul><li>your use of, or inability to use, the Service;</li><li>any content transmitted, received, or stored through the Service;</li><li>unauthorized access to or alteration of your data;</li><li>the conduct of any third party on the Service;</li><li>any violation of this Agreement.</li></ul><p>5.2. <strong>Limitation.</strong> In no event shall the aggregate liability of the Providers exceed the amount you paid to use the Service (which is $0.00 for free software). In no event shall any Provider be liable for indirect, incidental, special, consequential, or punitive damages of any kind.</p><h4>6. INDEMNIFICATION</h4><p>6.1. You agree to <strong>indemnify, defend, and hold harmless</strong> the Providers from and against any and all claims, liabilities, damages, losses, costs, and expenses (including reasonable attorneys' fees) arising from or related to: (a) your use of the Service; (b) your violation of this Agreement; (c) your violation of any applicable law or regulation; or (d) any content you transmit through the Service.</p><h4>7. USER CONDUCT &amp; CONTENT</h4><p>7.1. You are <strong>solely responsible</strong> for your conduct and any content you create, transmit, or share through the Service.</p><p>7.2. You agree not to use the Service to: (a) violate any applicable law or regulation; (b) transmit content that exploits or harms minors; (c) harass, threaten, or abuse other users; (d) distribute malware or engage in phishing; or (e) infringe on any third party's intellectual property rights.</p><p>7.3. The server operator reserves the right to remove any content and to restrict or terminate any user's access at any time, for any reason, without prior notice.</p><h4>8. DATA HANDLING &amp; PRIVACY</h4><p>8.1. Messages, files, and user data are stored on the server operator's hardware and managed at their sole discretion. <strong>No guarantee of privacy, backup, retention, or confidentiality is made.</strong></p><p>8.2. You acknowledge that communications on the Service may be accessed by the server operator and are not end-to-end encrypted by default.</p><p>8.3. CV Chat does not transmit data to third-party analytics, advertising, or tracking services. API calls to third-party services (e.g., Tenor or GIPHY) are made only when explicitly triggered by user action.</p><p>8.4. You consent to the collection and storage of your IP address, username, and agreement acceptance records for the purposes of security, abuse prevention, and legal compliance.</p><h4>9. INTELLECTUAL PROPERTY</h4><p>9.1. CV Chat software is licensed under the AGPL-3.0 License. You retain ownership of content you create, but grant the server operator a non-exclusive, royalty-free license to store, display, and transmit your content as necessary to operate the Service.</p><p>9.2. You represent that you have the right to share any content you upload and that such content does not infringe any third party's rights.</p><h4>10. DISPUTE RESOLUTION &amp; GOVERNING LAW</h4><p>10.1. <strong>Governing Law.</strong> This Agreement shall be governed by and construed in accordance with the laws of the State in which the server operator resides, without regard to conflict of law provisions.</p><p>10.2. <strong>Informal Resolution.</strong> Before initiating any formal proceedings, you agree to first attempt to resolve any dispute informally by contacting the server operator directly.</p><p>10.3. <strong>Limitation Period.</strong> Any claim arising out of this Agreement must be brought within <strong>one (1) year</strong> of the date on which the claim arose, or it is permanently barred.</p><p>10.4. <strong>Waiver of Class Action.</strong> You agree that any dispute resolution proceedings will be conducted only on an individual basis and not as a class, consolidated, or representative action.</p><h4>11. TERMINATION</h4><p>11.1. The server operator may terminate or suspend your access at any time, with or without cause, with or without notice.</p><p>11.2. Upon termination, all rights granted to you under this Agreement immediately cease. Sections 1, 3, 4, 5, 6, 8, 10, and 12 survive termination.</p><h4>12. GENERAL PROVISIONS</h4><p>12.1. <strong>Entire Agreement.</strong> This Agreement constitutes the entire agreement between you and the Providers and supersedes all prior agreements relating to the Service.</p><p>12.2. <strong>Severability.</strong> If any provision is found unenforceable, the remaining provisions remain in full force and effect.</p><p>12.3. <strong>Waiver.</strong> Failure to enforce any provision does not constitute a waiver of that provision.</p><p>12.4. <strong>Modification.</strong> The Providers reserve the right to modify this Agreement at any time. Continued use after changes are posted constitutes acceptance. Material changes will be communicated with a version number increment and, where feasible, an in-app notice.</p><p>12.5. <strong>No Legal Advice.</strong> This Agreement does not constitute legal advice. If you require legal counsel, you should consult a licensed attorney in your jurisdiction.</p><p>12.6. <strong>Assignment.</strong> You may not assign or transfer your rights under this Agreement. The Providers may assign their rights without restriction.</p><p class='eula-footer'><strong>BY CHECKING THE ACCEPTANCE BOXES AND USING THIS SERVICE, YOU AFFIRM THAT YOU ARE AT LEAST 18 YEARS OLD (OR THE AGE OF LEGAL MAJORITY IN YOUR JURISDICTION), THAT YOU HAVE READ AND UNDERSTOOD THIS AGREEMENT IN ITS ENTIRETY, AND THAT YOU VOLUNTARILY AGREE TO BE LEGALLY BOUND BY ALL OF ITS TERMS.</strong></p><p class='eula-footer'><em>If you do not agree to these terms, do not use this Service.</em></p>"
     },
     "aria": {
@@ -165,7 +173,6 @@
       "hours": "hours",
       "channels": "Channels",
       "direct_messages": "Direct Messages",
-      "this_server": "This Server",
       "templates": {
         "hint": "Start from a template: it ticks the boxes and sets topic, read-only, announcement and slow mode for you",
         "chat": "Chat",
@@ -268,6 +275,7 @@
       "unknown_user": "Unknown",
       "placeholder": "Type a message...",
       "placeholder_short": "Message...",
+      "placeholder_to": "Message {{to}}",
       "placeholder_forum": "Start a new topic... (/ for commands)",
       "placeholder_dm": "Private message to {{name}}...",
       "placeholder_dm_group": "Private message to this group...",
@@ -315,7 +323,9 @@
       "loop_on": "Looping (click to stop)",
       "collapse": "Collapse",
       "expand": "Expand",
-      "silent_hint": "Sent silently: nobody got a sound, pop-up or push for it"
+      "silent_hint": "Sent silently: nobody got a sound, pop-up or push for it",
+      "edit_escape_to": "escape to",
+      "edit_enter_to": "• enter to"
     },
     "input_bar": {
       "emoji_btn": "Emoji",
@@ -336,6 +346,12 @@
       "self_destruct_btn_armed": "Self-destruct is on: your next message deletes itself",
       "silent_btn": "Silent message: send without a sound, pop-up or push for anyone (or start it with @silent)",
       "silent_btn_armed": "Silent is on: your next message notifies nobody"
+    },
+    "autocomplete": {
+      "members": "Members",
+      "channels": "Channels",
+      "emoji": "Emoji",
+      "commands": "Commands"
     },
     "profile": {
       "login_username": "Your login username",
@@ -625,7 +641,9 @@
   },
   "groups": {
     "new_group": "New group DM",
+    "new_message": "New message",
     "add_people": "Add people",
+    "add_people_hint": "Each person gets an invitation and joins the group when they accept it.",
     "leave": "Leave group",
     "name_placeholder": "Group name (optional)",
     "search_people": "Search people",
@@ -890,12 +908,15 @@
     "recover_encryption": "Recover Keys from Backup",
     "reset_encryption": "Reset Encryption Keys",
     "search_placeholder": "Search... from:user in:#channel has:image",
+    "search_chat_placeholder": "Search the chat",
     "results": "Results",
     "pinned_count": "Pinned Messages",
     "uploading": "Uploading...",
     "cancel_reply": "Cancel reply",
     "reply_ping_on": "A push notification will be sent to this user if applicable",
     "reply_ping_off": "User will be notified within CV Chat, but no push notification will be sent",
+    "reply_ping_yes": "ON",
+    "reply_ping_no": "OFF",
     "message_placeholder_commands": "Type a message... (/ for commands)",
     "private_conversation": "🔒 Private conversation",
     "gif_search_placeholder": "Search GIFs...",
@@ -1023,14 +1044,16 @@
     "close_panel": "Close panel",
     "no_one_in_voice": "No one in voice",
     "online_title": "Online",
+    "members_title": "Members",
+    "invite_box": "🤝 Bring people to the club\nInvite your friends and earn your Reclutador medal.",
     "select_channel": "Select a channel",
     "search_members": "Search members...",
     "search_clear": "Clear"
   },
   "users": {
     "no_one_here": "No one here",
-    "online_count": "Online ({{count}})",
-    "offline_count": "Offline ({{count}})",
+    "online_count": "Online — {{count}}",
+    "offline_count": "Offline — {{count}}",
     "opening_dm": "Opening DM with {{name}}…",
     "direct_message": "Direct Message",
     "more_actions": "More Actions",
@@ -1677,7 +1700,8 @@
       "deleting": "Deleting...",
       "password_placeholder": "Enter your password",
       "delete_messages": "Delete all my messages",
-      "delete_messages_hint": "If unchecked, your messages will show as \"[Deleted User]\" instead."
+      "messages_kept": "Your messages stay where they are, private conversations included, but without your name: they will show as a deleted user.",
+      "messages_deleted": "All your messages are deleted, private conversations included: the other person keeps only what they wrote, with a notice that you deleted your account."
     },
     "self_purge": {
       "title": "Delete All My Messages",
@@ -1929,7 +1953,7 @@
       "no_themes": "No themes found. Add <code>.theme.css</code> files to the <code>themes/</code> folder and refresh.",
       "custom_themes": "Custom",
       "loading_channels": "Loading channels...",
-      "invite_links_title": "🔗 Invite Links",
+      "invite_links_title": "Invite Links",
       "invite_links_modal_hint": "Shareable links that drop people straight into the channels you pick. Share <code>https://your-server/?invite=CODE</code> or <code>/invite/CODE</code>. Private channels are never granted by a link.",
       "invite_links_loading": "Loading invite links…",
       "invite_links_create_title": "➕ Create a new invite link",
@@ -2492,11 +2516,15 @@
       "title": "Edit Profile",
       "avatar_title": "Avatar",
       "upload_btn": "Upload",
+      "avatar_upload_btn": "Change avatar",
       "clear_btn": "Clear",
+      "remove_btn": "Remove",
       "avatar_hint": "JPG, PNG, GIF (animated!), WebP · Max 2 MB",
       "avatar_edit_animated": "Animated images can't be edited.",
       "border_title": "Border",
       "border_hint": "JPG, PNG, GIF (animated!), WebP · Max 2 MB",
+      "border_upload_btn": "Upload decoration",
+      "border_adjust_btn": "Adjust",
       "crop_btn": "Crop",
       "edit_btn": "Edit",
       "animate_title": "Animated profile",
@@ -2542,7 +2570,8 @@
       "groups_hint": "Groups are displayed as roles on your profile card. They don't grant permissions, but they can grant channel access!",
       "no_groups": "You are not a part of any groups yet, click \"Manage Groups\" to join one.",
       "groups_saved": "Groups Saved!",
-      "group_channels_granted": "Channels Granted"
+      "group_channels_granted": "Channels Granted",
+      "save_btn": "Save changes"
     },
     "banner_crop": {
       "title": "Edit Banner",
@@ -3365,6 +3394,7 @@
   },
   "gifs": {
     "powered_by": "Powered by {{provider}}",
+    "search_in": "Search {{provider}}...",
     "load_failed": "Failed to load GIFs",
     "tab_search": "Search",
     "tab_favorites": "★ Favorites",
@@ -3447,7 +3477,7 @@
     "hours_ago": "{{count}}h ago",
     "days_ago": "{{count}}d ago",
     "starter": "Thread starter",
-    "replying_to": "Replying to <strong>{{author}}</strong>: {{preview}}",
+    "replying_to": "<span class=\"cv-resp-a\">Replying to </span><strong>{{author}}</strong>: {{preview}}",
     "wrote": "> @{{author}} wrote:",
     "mention_one": "1 mention in a thread (click to open)",
     "mention_other": "{{count}} mentions in threads (click to open the most recent)",
@@ -3698,8 +3728,24 @@
       "club_guide": "Club guide",
       "club_guide_tip": "Club guide: welcome, CV Coins & rules",
       "dm": "Direct messages",
+      "messages": "Messages",
       "activity": "Activity",
       "saved": "Saved"
+    },
+    "msg_menu": {
+      "react": "Add reaction",
+      "edit": "Edit message",
+      "reply": "Reply",
+      "quote": "Quote",
+      "thread": "Create thread",
+      "forum": "Post to the forum",
+      "copy_text": "Copy text",
+      "pin": "Pin message",
+      "unpin": "Unpin message",
+      "copy_link": "Copy message link",
+      "copy_href": "Copy link address",
+      "report": "Report message",
+      "delete": "Delete message"
     },
     "club": {
       "now_in_club": "NOW IN THE CLUB",

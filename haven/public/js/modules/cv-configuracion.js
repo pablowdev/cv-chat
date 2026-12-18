@@ -70,7 +70,7 @@ cvTemprano('configuracion', function () {
   // 17/12/2026; antes se cambiaban aca, textosAjustes)
   function backToList() { refs.modal.classList.remove('pas-detalle'); current = null; }
 
-  // "Mi cuenta": "Recomendado" al lado del titulo de la verificacion en dos pasos mientras no esta activada. (Sus textos,
+  // "Mi cuenta": la verificacion en dos pasos resaltada mientras no esta activada (pas-2fa-apagada). (Sus textos,
   // en castellano de aca y mas claros, estan en es.json desde el 17/12/2026; antes se cambiaban aca al abrir)
   function textosCuenta() {
     const sec = document.getElementById('section-2fa');
@@ -248,7 +248,7 @@ cvTemprano('configuracion', function () {
     box.querySelector('#settings-tab-bar')?.classList.add('pas-fuera');
     const pw = document.getElementById('section-password'), tf = document.getElementById('section-2fa');
     if (pw && tf) pw.insertAdjacentElement('afterend', tf);
-    // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo
+    // Al activarla o desactivarla Haven muestra otra parte: el resaltado se acomoda solo
     const zona = document.getElementById('totp-enable-area');
     if (zona && tf) new MutationObserver(() => tf.classList.toggle('pas-2fa-apagada', zona.style.display !== 'none')).observe(zona, { attributes: true, attributeFilter: ['style'] });
     refs = { modal: box, nav, content, title, links, temas, extras: [links, perfil, temas] };
@@ -387,7 +387,8 @@ cvTemprano('configuracion', function () {
     #settings-modal #totp-cancel-setup-btn { background: transparent !important; color: #b5bac1 !important; border: 0 !important; opacity: 1 !important; }
     /* Verificacion en dos pasos: resaltada mientras no esta activada */
     #settings-modal #section-2fa.pas-2fa-apagada { background: linear-gradient(135deg, rgba(88,101,242,.16), rgba(88,101,242,.05)); box-shadow: inset 0 0 0 1px rgba(88,101,242,.55); }
-    #settings-modal #section-2fa.pas-2fa-apagada .settings-section-title::after { content: 'Recomendado'; display: inline-block; margin-left: .375rem; padding: .125rem .5rem; border-radius: 1rem; background: #5865f2; color: #fff; font-size: .75rem; font-weight: 700; }
+    /* (aca habia un "Recomendado" pintado al lado del titulo, ::after, que no se veia: la regla de .pas-contenido de mas arriba
+       esconde el ::after de todos los titulos; salio el 18/12/2026) */
     #settings-modal #totp-enable-btn { min-height: 2.75rem; font-size: 1rem; font-weight: 700; }
     #settings-modal #totp-enable-area .settings-hint { margin: 0 0 .875rem !important; }
     #settings-modal #totp-setup-area img#totp-qr-img { max-width: 13rem !important; }

@@ -21,23 +21,5 @@ cvTemprano('enter-celu', function () {
   }, true);
 });
 
-// El buscador de GIFs decia siempre "Buscar en GIPHY..." (texto fijo de Haven),
-// aunque los GIFs salgan de KLIPY. Ahora dice el mismo que la linea de abajo
-// ("Powered by KLIPY"), que Haven actualiza con cada busqueda. (puente-gif-texto)
-cvTemprano('buscar-gifs', function () {
-  const LABELS = { klipy: 'KLIPY', giphy: 'GIPHY', tenor: 'Tenor' };
-  function setPlaceholder(text) {
-    const input = document.getElementById('gif-search-input');
-    if (!input) return;
-    input.removeAttribute('data-i18n-placeholder'); // si no, Haven le vuelve a poner el texto fijo
-    input.placeholder = text;
-  }
-  let tries = 0;
-  (function wait() {
-    const app = window.app;
-    if (!app || typeof app._setGifFooter !== 'function' || !document.getElementById('gif-search-input')) { if (++tries < 120) setTimeout(wait, 500); return; }
-    setPlaceholder('Buscar GIFs...');
-    // (momento '_setGifFooter:listo', cv-base.js)
-    cvAl('_setGifFooter:listo', (r, provider) => { try { if (LABELS[provider]) setPlaceholder('Buscar en ' + LABELS[provider] + '...'); } catch { /* queda el texto anterior */ } });
-  })();
-});
+// (El buscador de GIFs dice donde busca, "Buscar en KLIPY...", como la linea de abajo: desde el 18/12/2026 lo pone
+// app-gif-picker.js con gifs.search_in; antes se cambiaba aca)

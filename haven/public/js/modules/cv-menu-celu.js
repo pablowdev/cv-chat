@@ -454,7 +454,7 @@ cvTemprano('mensajes-directos-celu', function () {
       head.appendChild(plus);
       // Titulo corto como en Discord ("Mensajes"); el de Haven queda para la PC
       const label = head.querySelector('.section-label-text');
-      if (label) { const short = el('span', 'puente-dm-title', 'Mensajes'); label.insertAdjacentElement('afterend', short); }
+      if (label) { const short = el('span', 'puente-dm-title', (window.t ? window.t('cv.sidebar.messages') : 'Mensajes')); label.insertAdjacentElement('afterend', short); }
     }
   }
 

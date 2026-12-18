@@ -73,39 +73,31 @@
     const discord = document.getElementById('puente-recuperar');
     if (discord) discord.className = '';
     const codes = document.getElementById('forgot-password-show');
-    if (codes) { codes.removeAttribute('data-i18n'); codes.textContent = 'Usar una clave de recuperación'; }
+    // (el de Haven abre la recuperacion con un codigo de recuperacion: con su texto de es.json, auth.login.use_recovery_code,
+    // desde el 18/12/2026; si los textos ya llegaron se pone el del idioma, si no el castellano hasta que lleguen)
+    if (codes) {
+      const k = 'auth.login.use_recovery_code';
+      codes.setAttribute('data-i18n', k);
+      const v = window.t ? window.t(k) : k;
+      codes.textContent = v && v !== k ? v : 'Usar una clave de recuperación';
+    }
   }
 })();
 
-// La entrada de invitado: los errores de Haven llegan en ingles ("That username is currently in use"), aca en
-// castellano. Y el nombre con el que entro queda recordado en este navegador (la proxima vez ya esta escrito, login.js)
+// La entrada de invitado: el nombre con el que entro queda recordado en este navegador (la proxima vez ya esta escrito,
+// login.js). (Los errores salen en el idioma de la pagina, con su codigo y es.json, desde haven/public/js/auth.js desde el
+// 18/12/2026; antes se traducian aca por el texto en ingles)
 (function () {
   'use strict';
-  const ES = [
-    [/currently in use/i, 'Ese nombre lo está usando otro invitado. Elegí otro (o tocá el 🎲).'],
-    [/taken by a registered member/i, 'Ese nombre es de alguien del club. Elegí otro (o tocá el 🎲).'],
-    [/reserved|banned/i, 'Ese nombre no se puede usar. Elegí otro (o tocá el 🎲).'],
-    [/3-20 characters/i, 'El nombre tiene que tener entre 3 y 20 caracteres.'],
-    [/letters, numbers, underscores/i, 'El nombre solo puede tener letras, números y _ (sin espacios ni tildes).'],
-    [/username required/i, 'Poné un nombre para jugar.'],
-    [/18 years/i, 'Marcá la casilla para entrar.'],
-    [/Terms of Service/i, 'Marcá la casilla para entrar.'],
-    [/disabled/i, 'Ahora no se puede entrar como invitado.'],
-    [/too many/i, 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.'],
-  ];
   const orig = window.fetch;
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (!/\/api\/auth\/guest-login(\?|$)/.test(url)) return orig.call(this, input, init);
     let nombre = '';
     try { nombre = String(JSON.parse((init && init.body) || '{}').username || ''); } catch { nombre = ''; }
-    return orig.call(this, input, init).then(async (r) => {
-      if (r.ok) { try { if (/^[A-Za-z0-9_]{3,20}$/.test(nombre)) localStorage.setItem('puente_inv_nombre', nombre); } catch { /* sin almacenamiento */ } return r; }
-      let d = null;
-      try { d = await r.clone().json(); } catch { return r; }
-      const es = d && typeof d.error === 'string' && ES.find(([re]) => re.test(d.error));
-      if (!es) return r;
-      return new Response(JSON.stringify(Object.assign({}, d, { error: es[1] })), { status: r.status, statusText: r.statusText, headers: { 'Content-Type': 'application/json' } });
+    return orig.call(this, input, init).then((r) => {
+      if (r.ok) { try { if (/^[A-Za-z0-9_]{3,20}$/.test(nombre)) localStorage.setItem('puente_inv_nombre', nombre); } catch { /* sin almacenamiento */ } }
+      return r;
     });
   };
 })();
@@ -364,7 +356,6 @@
           + 'Elegí un nombre para jugar (letras, números o _). Es temporal: cuando te vas, se borra. Si te gusta, después te quedás con él y creás tu cuenta gratis.'));
       const u = document.getElementById('guest-username');
       if (u) {
-        u.placeholder = 'Tu nombre para jugar';
         // el que usó la vez pasada en este navegador, ya escrito
         if (!u.value) { try { const antes = localStorage.getItem('puente_inv_nombre'); if (antes && /^[A-Za-z0-9_]{3,20}$/.test(antes)) u.value = antes; } catch { /* sin almacenamiento */ } }
         // el dado: inventa uno
@@ -379,11 +370,8 @@
         }
         u.focus();
       }
-      // Los textos de Haven del formulario, puestos aca (sin esperar la traduccion: asi no se ven un instante en ingles)
-      for (const [sel, txt] of [['label[for="guest-username"]', 'Tu nombre'], ['#guest-username ~ small, .puente-inv-nombre ~ small', '3 a 20 letras, números o _ (sin espacios ni tildes)'], ['button[type="submit"]', 'Entrar como invitado']]) {
-        const x = form.querySelector(sel);
-        if (x) { x.removeAttribute('data-i18n'); x.textContent = txt; }
-      }
+      // (Los textos del formulario, el del cuadro del nombre y "← Elegir otro juego" estan en index.html y es.json desde el
+      // 18/12/2026; antes se ponian aca)
       // Una sola casilla, arriba del boton, en lugar de las dos de Haven de abajo (escondidas, login.css): las marca a
       // las dos. Sin marcarla, un solo aviso al lado (no los dos de Haven, uno despues del otro)
       if (!document.getElementById('puente-inv-acepto')) {
@@ -424,7 +412,6 @@
           ss.del('puente_jugar'); document.documentElement.classList.remove('puente-jugar');
         }, true);
       }
-      if (atras && document.documentElement.classList.contains('puente-nombre')) { atras.removeAttribute('data-i18n'); atras.textContent = '← Elegir otro juego'; }
     })();
   }
 
@@ -790,7 +777,8 @@
 })();
 
 // El paso del codigo de la app (verificacion en dos pasos): con los 6 numeros entra solo, sin tocar
-// "Verificar" (un codigo de respaldo, con letras y guion, sigue con el boton). Y sus textos, de aca
+// "Verificar" (un codigo de respaldo, con letras y guion, sigue con el boton). Sus textos estan en index.html y es.json
+// desde el 18/12/2026 (antes se ponian aca)
 (function () {
   'use strict';
   const form = document.getElementById('totp-form'), input = document.getElementById('totp-code');
@@ -803,15 +791,6 @@
     enviado = v;
     if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.querySelector('button[type="submit"]')?.click();
   });
-  const textos = () => {
-    const t = (sel, txt) => { const e = form.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
-    t('[data-i18n="auth.totp.instruction"]', '🔐 Escribí el código de 6 números que te muestra la app del celular');
-    t('[data-i18n="auth.totp.code_label"]', 'Código de la app');
-    t('[data-i18n="auth.totp.back"]', '← Volver');
-  };
-  textos();
-  // Haven vuelve a traducir la pagina al cambiar el idioma o al mostrar este paso
-  new MutationObserver(textos).observe(form, { attributes: true, attributeFilter: ['style'] });
 })();
 
 // En el celular el teclado ponia la primera letra del usuario en mayuscula y lo corregia: el cuadro del usuario

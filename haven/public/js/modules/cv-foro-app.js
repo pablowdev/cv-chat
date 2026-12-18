@@ -461,11 +461,10 @@ cvTemprano('crear-canal-categoria', function () {
 cvTemprano('mas-mensajes-directos', function () {
   const AYUDA_UNO = 'Elegí a una persona para mandarle un mensaje directo (cifrado), o a varias para armar un grupo.';
   const AYUDA_GRUPO = 'Los grupos van cifrados. Cada persona recibe una invitación y entra cuando la acepta.';
-  const AYUDA_SUMAR = 'Cada persona recibe una invitación y entra al grupo cuando la acepta.';
   // (la primera letra que se ve, aunque sea un emoji)
   const inicial = (s) => (Array.from(String(s || '').trim())[0] || '?').toUpperCase();
 
-  function vestir(app, modal, sumar) {
+  function vestir(app, modal) {
     const caja = modal.querySelector('.group-picker');
     if (!caja || caja.classList.contains('cv-gp')) return;
     caja.classList.add('cv-gp');
@@ -477,8 +476,7 @@ cvTemprano('mas-mensajes-directos', function () {
     x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     x.addEventListener('click', () => modal.remove());
     caja.appendChild(x);
-    const hint = caja.querySelector('.gp-hint');
-    if (hint && sumar) hint.textContent = AYUDA_SUMAR;
+    // (la ayuda de sumar gente a un grupo, groups.add_people_hint, la pone app-groups.js desde el 18/12/2026)
     const bus = caja.querySelector('.gp-search');
     if (bus) bus.setAttribute('aria-label', bus.placeholder || 'Buscar personas');
     // Las fotos: la lista de miembros (la misma que usa Haven para armar la lista) y los mensajes directos
@@ -542,13 +540,13 @@ cvTemprano('mas-mensajes-directos', function () {
       const modal = document.getElementById('group-picker-modal');
       if (!modal) return;
       const sumar = !!(opts && opts.code);
-      try { vestir(app, modal, sumar); } catch { /* queda como estaba */ }
+      try { vestir(app, modal); } catch { /* queda como estaba */ }
       if (sumar) return; // sumar gente a un grupo: como siempre
       const q = (sel) => modal.querySelector(sel);
-      const titulo = q('.gp-title'), nombre = q('.gp-name'), hint = q('.gp-hint'), viejo = q('.gp-go');
+      const nombre = q('.gp-name'), hint = q('.gp-hint'), viejo = q('.gp-go');
       if (!viejo) return;
-      if (titulo) titulo.textContent = 'Nuevo mensaje';
-      if (nombre) nombre.placeholder = 'Nombre del grupo (opcional)';
+      // (el titulo "Nuevo mensaje", groups.new_message, y el texto del nombre del grupo vienen de app-groups.js y es.json
+      // desde el 18/12/2026; antes se ponian aca)
       // el boton propio: el de Haven tiene sus manejadores (exige dos)
       const go = viejo.cloneNode(true); viejo.replaceWith(go);
       const marcados = () => [...modal.querySelectorAll('.gp-list input[type=checkbox]:checked')];

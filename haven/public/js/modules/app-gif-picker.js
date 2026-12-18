@@ -225,6 +225,10 @@ _setGifFooterHaven(provider) {
   const label = provider === 'tenor' ? 'Tenor' : provider === 'klipy' ? 'KLIPY' : 'GIPHY';
   const footer = document.querySelector('.gif-picker-footer');
   if (footer) footer.textContent = t('gifs.powered_by', { provider: label });
+  // CV Chat: el buscador dice donde busca ("Buscar en KLIPY..."), no siempre GIPHY. Hasta el 18/12/2026 lo cambiaba
+  // cv-escribir.js
+  const input = document.getElementById('gif-search-input');
+  if (input && ['tenor', 'klipy', 'giphy'].includes(provider)) input.placeholder = t('gifs.search_in', { provider: label });
 },
 
 _loadTrendingGifs() {

@@ -656,11 +656,13 @@ async _openGroupPickerHaven({ code = null } = {}) {
   modal.style.display = 'flex';
   modal.innerHTML = '<div class="modal group-picker"><h3 class="gp-title"></h3><input class="gp-name settings-text-input" maxlength="50"><input class="gp-search settings-text-input" type="search"><div class="gp-list"></div><p class="gp-hint"></p><div class="modal-actions"><button class="btn-sm gp-cancel"></button><button class="btn-sm btn-accent gp-go" disabled></button></div></div>';
   const q = (sel) => modal.querySelector(sel);
-  q('.gp-title').textContent = t(code ? 'groups.add_people' : 'groups.new_group');
+  // CV Chat: "Nuevo mensaje" (con una persona abre el mensaje directo, con varias arma el grupo: cv-foro-app.js) y, al
+  // sumar gente, su propia ayuda; hasta el 18/12/2026 cv-foro-app.js cambiaba estos textos al abrir la ventana
+  q('.gp-title').textContent = t(code ? 'groups.add_people' : 'groups.new_message');
   q('.gp-name').placeholder = t('groups.name_placeholder');
   q('.gp-name').style.display = code ? 'none' : '';
   q('.gp-search').placeholder = t('groups.search_people');
-  q('.gp-hint').textContent = t('groups.e2e_hint');
+  q('.gp-hint').textContent = t(code ? 'groups.add_people_hint' : 'groups.e2e_hint');
   q('.gp-cancel').textContent = t('modals.common.cancel');
   q('.gp-go').textContent = t(code ? 'groups.invite' : 'groups.create');
   const picked = new Set();
@@ -748,7 +750,7 @@ async _leaveGroup(code) {
 async _deleteGroup(code) {
   const ch = this.channels.find(c => c.code === code);
   if (!ch) return;
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.delete_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete') });
+  const ok = await this._showConfirmModal(t('groups.delete_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete') });
   if (!ok) return;
   if (!(await this._groupIsMineAlone(code))) return this._showToast(t('groups.delete_not_alone'), 'error');
   this._leavingGroup = code;
@@ -761,7 +763,7 @@ async _deleteGroup(code) {
 async _deleteGroupForEveryone(code) {
   const ch = this.channels.find(c => c.code === code);
   if (!ch || !this.user?.isAdmin) return;
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.delete_all_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete_all') });
+  const ok = await this._showConfirmModal(t('groups.delete_all_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete_all') });
   if (!ok) return;
   this._deletingGroup = code;
   const attachments = await this._collectDmAttachments(code);
@@ -787,7 +789,7 @@ async _removeFromGroup(code, userId, name) {
   const ch = this.channels.find(c => c.code === code);
   if (!this._canRemoveFromGroup(ch, userId)) return;
   const who = this._getNickname(userId, name);
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.remove_confirm', { name: who, group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.remove_member') });
+  const ok = await this._showConfirmModal(t('groups.remove_confirm', { name: who, group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.remove_member') });
   if (!ok) return;
   this.socket.emit('remove-group-member', { code, userId });
 },

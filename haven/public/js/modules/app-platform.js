@@ -698,7 +698,7 @@ async _showE2EVerification(channelCode = this.currentChannel) {
     }
     overlay.innerHTML = `
       <div class="modal" style="max-width:420px;text-align:center">
-        <h3 style="margin-bottom:8px">🔐 ${t('header.verify_encryption')}</h3>
+        <h3 style="margin-bottom:8px">${t('header.verify_encryption')}</h3>
         <p style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:16px">
           ${t('modals.e2e_verify.desc', { name: this._escapeHtml(partnerName) })}
         </p>
@@ -752,7 +752,7 @@ _showE2EResetConfirmation() {
   }
   overlay.innerHTML = `
     <div class="modal e2e-reset-modal">
-      <h3>⚠️ ${t('header.reset_encryption')}</h3>
+      <h3>${t('header.reset_encryption')}</h3>
       <div class="e2e-reset-warning">
         ${t('modals.e2e_reset.warning_irreversible')}
         <ul>

@@ -16,7 +16,6 @@
   },
   "auth": {
     "page_title": "CV Chat",
-    "tagline": "Chat privado, tus reglas",
     "tabs": {
       "login": "Iniciar sesión",
       "register": "Registrarse"
@@ -26,6 +25,7 @@
       "password_label": "Contraseña",
       "submit": "Iniciar sesión",
       "forgot_password": "¿Olvidaste tu contraseña?",
+      "use_recovery_code": "Usar una clave de recuperación",
       "locked_out": "¿Bloqueado? Recuperación de admin",
       "admin_recover_hint": "Ingresá tus credenciales de admin arriba y hacé clic en Recuperar",
       "admin_recover_code": "Código de dos factores",
@@ -45,14 +45,23 @@
     },
     "guest": {
       "prompt": "¿No tenés cuenta? ¿Solo querés echar un vistazo?",
-      "desc": "Elegí un usuario temporal. Sin contraseña y sin recuperación. Tu cuenta se borra al desconectarte.",
-      "username_label": "Usuario",
-      "username_hint": "3-20 caracteres, letras/números/guiones bajos",
+      "username_label": "Tu nombre",
+      "username_hint": "3 a 20 letras, números o _ (sin espacios ni tildes)",
+      "username_placeholder": "Tu nombre para jugar",
       "submit": "Entrar como invitado",
-      "back": "← Volver al inicio de sesión",
+      "back": "← Elegir otro juego",
       "errors": {
         "empty": "Ingresá un usuario",
-        "failed": "Falló el acceso como invitado"
+        "failed": "Falló el acceso como invitado",
+        "disabled": "Ahora no se puede entrar como invitado.",
+        "name_required": "Poné un nombre para jugar.",
+        "name_length": "El nombre tiene que tener entre 3 y 20 caracteres.",
+        "name_chars": "El nombre solo puede tener letras, números y _ (sin espacios ni tildes).",
+        "name_unusable": "Ese nombre no se puede usar. Elegí otro (o tocá el 🎲).",
+        "name_member": "Ese nombre es de alguien del club. Elegí otro (o tocá el 🎲).",
+        "name_in_use": "Ese nombre lo está usando otro invitado. Elegí otro (o tocá el 🎲).",
+        "accept": "Marcá la casilla para entrar.",
+        "too_many": "Hubo demasiados intentos. Esperá un rato y probá de nuevo."
       }
     },
     "forced_change": {
@@ -72,12 +81,12 @@
       }
     },
     "totp": {
-      "instruction": "🔐 Ingresa el código de 6 dígitos de tu aplicación de autenticación",
-      "code_label": "Código de autenticación",
+      "instruction": "🔐 Escribí el código de 6 números que te muestra la app del celular",
+      "code_label": "Código de la app",
       "submit": "Verificar",
       "use_backup": "Usar un código de respaldo",
       "use_authenticator": "Usar código de autenticación",
-      "back": "← Volver al inicio de sesión"
+      "back": "← Volver"
     },
     "recover": {
       "instruction": "🔑 Restablecer contraseña con un código de recuperación",
@@ -112,7 +121,6 @@
       "decline": "Rechazar",
       "accept": "Acepto",
       "modal_title_plain": "Términos de Servicio y Acuerdo de Exención de Responsabilidad",
-      "default_terms": "── Términos de Servicio predeterminados de CV Chat ──",
       "terms_body": "<p><strong>CV CHAT: TÉRMINOS DE SERVICIO, ACUERDO DE LICENCIA DE USUARIO FINAL Y EXENCIÓN DE RESPONSABILIDAD</strong></p><p><em>Fecha de entrada en vigor: 12 de febrero de 2026 &nbsp;|&nbsp; Versión 2.0</em></p><p>Al acceder, registrarte o usar esta instancia del servidor CV Chat (el &quot;Servicio&quot;), vos (el &quot;Usuario&quot; o &quot;vos&quot;) reconoces que has leído y entendido los siguientes términos y condiciones (el &quot;Acuerdo&quot;) y que aceptas quedar legalmente vinculado por ellos. Si no estás de acuerdo con todas las disposiciones de este Acuerdo, debés dejar de usar el Servicio de inmediato.</p><h4>1. RESTRICCIÓN DE EDAD Y ELEGIBILIDAD</h4><p>1.1. <strong>Edad mínima.</strong> Debés tener al menos <strong>dieciocho (18) años</strong> (o la mayoría de edad legal en tu jurisdicción, la que sea mayor) para acceder o usar el Servicio. Al marcar la casilla de confirmación de edad y usar el Servicio, declaras y garantizas que cumples este requisito.</p><p>1.2. <strong>Aviso a los padres.</strong> El Servicio no está dirigido a menores de 18 años. No recopilamos a sabiendas información personal de menores. Si descubrimos que un menor ha proporcionado información personal, la eliminaremos y cancelaremos la cuenta asociada sin previo aviso.</p><p>1.3. <strong>Capacidad legal.</strong> Declaras que tenés capacidad legal para celebrar un acuerdo vinculante en tu jurisdicción.</p><h4>2. DESCRIPCIÓN DEL SERVICIO</h4><p>2.1. CV Chat es un software de comunicación autoalojado y de código abierto, proporcionado bajo la licencia AGPL-3.0. El Servicio permite mensajería de texto, comunicación por voz, intercambio de archivos y funciones relacionadas entre usuarios adultos que lo consienten, en una instancia de servidor de operación privada.</p><p>2.2. <strong>Trabajo en curso.</strong> El software se proporciona en estado de desarrollo activo. Las funciones pueden estar incompletas, ser inestables o cambiar sin previo aviso.</p><h4>3. SIN GARANTÍA</h4><p>3.1. EL SERVICIO SE PROPORCIONA <strong>&quot;TAL CUAL&quot;</strong> Y <strong>&quot;SEGÚN DISPONIBILIDAD&quot;</strong>, SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUIDAS, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIABILIDAD, IDONEIDAD PARA UN FIN DETERMINADO, NO INFRACCIÓN, EXACTITUD, FIABILIDAD O DISPONIBILIDAD.</p><p>3.2. Los Proveedores (definidos más abajo) no garantizan que el Servicio sea ininterrumpido, esté libre de errores, sea seguro o esté libre de componentes dañinos.</p><h4>4. ASUNCIÓN DE RIESGO</h4><p>4.1. <strong>Asumes voluntariamente todos los riesgos</strong> asociados con tu uso del Servicio, incluidos, entre otros: pérdida de datos, interrupciones del servicio, vulnerabilidades de seguridad, exposición a contenido censurable o ilegal publicado por otros usuarios y cualquier consecuencia derivada de las comunicaciones realizadas a través del Servicio.</p><p>4.2. Reconoces que el Servicio implica contenido generado por los usuarios en tiempo real que no se examina previamente, no es moderado por inteligencia artificial y no se garantiza que esté libre de material dañino.</p><h4>5. EXENCIÓN DE RESPONSABILIDAD Y LIMITACIÓN DE DAÑOS</h4><p>5.1. <strong>Exención.</strong> En la máxima medida permitida por la ley aplicable, por la presente <strong>eximes, liberas y mantienes indemnes</strong> a los desarrolladores, operadores del servidor, anfitriones, colaboradores y cualquier parte afiliada (conjuntamente, los &quot;Proveedores&quot;) de todas y cada una de las reclamaciones, demandas, causas de acción, daños, pérdidas, responsabilidades, costos y gastos (incluidos, entre otros, los honorarios de abogados) que surjan de o estén relacionados con:</p><ul><li>tu uso del Servicio, o la imposibilidad de usarlo;</li><li>cualquier contenido transmitido, recibido o almacenado a través del Servicio;</li><li>el acceso no autorizado a tus datos o su alteración;</li><li>la conducta de cualquier tercero en el Servicio;</li><li>cualquier incumplimiento de este Acuerdo.</li></ul><p>5.2. <strong>Limitación.</strong> En ningún caso la responsabilidad total de los Proveedores excederá el monto que pagaste por usar el Servicio (que es $0.00 por tratarse de software gratuito). En ningún caso un Proveedor será responsable de daños indirectos, incidentales, especiales, consecuentes o punitivos de ningún tipo.</p><h4>6. INDEMNIZACIÓN</h4><p>6.1. Aceptas <strong>indemnizar, defender y mantener indemnes</strong> a los Proveedores frente a todas y cada una de las reclamaciones, responsabilidades, daños, pérdidas, costos y gastos (incluidos honorarios razonables de abogados) que surjan de o estén relacionados con: (a) tu uso del Servicio; (b) tu incumplimiento de este Acuerdo; (c) tu incumplimiento de cualquier ley o reglamento aplicable; o (d) cualquier contenido que transmitas a través del Servicio.</p><h4>7. CONDUCTA Y CONTENIDO DEL USUARIO</h4><p>7.1. Sos <strong>el único responsable</strong> de tu conducta y de cualquier contenido que crees, transmitas o compartas a través del Servicio.</p><p>7.2. Aceptas no usar el Servicio para: (a) infringir cualquier ley o reglamento aplicable; (b) transmitir contenido que explote o dañe a menores; (c) acosar, amenazar o abusar de otros usuarios; (d) distribuir malware o realizar phishing; o (e) infringir los derechos de propiedad intelectual de terceros.</p><p>7.3. El operador del servidor se reserva el derecho de eliminar cualquier contenido y de restringir o cancelar el acceso de cualquier usuario en cualquier momento, por cualquier motivo y sin previo aviso.</p><h4>8. TRATAMIENTO DE DATOS Y PRIVACIDAD</h4><p>8.1. Los mensajes, archivos y datos de usuario se almacenan en el hardware del operador del servidor y se gestionan a su entera discreción. <strong>No se ofrece ninguna garantía de privacidad, copia de seguridad, conservación o confidencialidad.</strong></p><p>8.2. Reconoces que el operador del servidor puede acceder a las comunicaciones del Servicio y que no están cifradas de extremo a extremo de forma predeterminada.</p><p>8.3. CV Chat no transmite datos a servicios de analítica, publicidad o seguimiento de terceros. Las llamadas a servicios de terceros (p. ej., Tenor o GIPHY) solo se realizan cuando el usuario las activa de forma explícita.</p><p>8.4. Consientes la recopilación y el almacenamiento de tu dirección IP, tu nombre de usuario y los registros de aceptación del Acuerdo con fines de seguridad, prevención de abusos y cumplimiento legal.</p><h4>9. PROPIEDAD INTELECTUAL</h4><p>9.1. El software CV Chat está licenciado bajo la licencia AGPL-3.0. Conservas la propiedad del contenido que creás, pero concedes al operador del servidor una licencia no exclusiva y libre de regalías para almacenar, mostrar y transmitir tu contenido según sea necesario para operar el Servicio.</p><p>9.2. Declaras que tenés derecho a compartir cualquier contenido que subas y que dicho contenido no infringe los derechos de terceros.</p><h4>10. RESOLUCIÓN DE DISPUTAS Y LEY APLICABLE</h4><p>10.1. <strong>Ley aplicable.</strong> Este Acuerdo se regirá e interpretará de conformidad con las leyes del Estado en el que resida el operador del servidor, sin tener en cuenta sus disposiciones sobre conflicto de leyes.</p><p>10.2. <strong>Resolución informal.</strong> Antes de iniciar cualquier procedimiento formal, aceptas intentar primero resolver cualquier disputa de manera informal contactando directamente con el operador del servidor.</p><p>10.3. <strong>Plazo de prescripción.</strong> Cualquier reclamación derivada de este Acuerdo debe presentarse dentro de <strong>un (1) año</strong> a partir de la fecha en que surgió, o quedará permanentemente prescrita.</p><p>10.4. <strong>Renuncia a acciones colectivas.</strong> Aceptas que cualquier procedimiento de resolución de disputas se llevará a cabo únicamente de forma individual y no como una acción colectiva, consolidada o representativa.</p><h4>11. TERMINACIÓN</h4><p>11.1. El operador del servidor puede cancelar o suspender tu acceso en cualquier momento, con o sin causa, con o sin previo aviso.</p><p>11.2. Tras la terminación, todos los derechos que se te conceden en virtud de este Acuerdo cesan de inmediato. Las secciones 1, 3, 4, 5, 6, 8, 10 y 12 sobreviven a la terminación.</p><h4>12. DISPOSICIONES GENERALES</h4><p>12.1. <strong>Acuerdo completo.</strong> Este Acuerdo constituye el acuerdo íntegro entre vos y los Proveedores y sustituye a todos los acuerdos anteriores relacionados con el Servicio.</p><p>12.2. <strong>Divisibilidad.</strong> Si alguna disposición resulta inaplicable, las demás disposiciones permanecen en pleno vigor y efecto.</p><p>12.3. <strong>Renuncia.</strong> La falta de aplicación de cualquier disposición no constituye una renuncia a dicha disposición.</p><p>12.4. <strong>Modificación.</strong> Los Proveedores se reservan el derecho de modificar este Acuerdo en cualquier momento. El uso continuado después de que se publiquen los cambios constituye aceptación. Los cambios sustanciales se comunicarán con un incremento del número de versión y, cuando sea factible, con un aviso dentro de la aplicación.</p><p>12.5. <strong>Sin asesoramiento legal.</strong> Este Acuerdo no constituye asesoramiento legal. Si necesitás asesoría jurídica, debés consultar a un abogado con licencia en tu jurisdicción.</p><p>12.6. <strong>Cesión.</strong> No podés ceder ni transferir tus derechos en virtud de este Acuerdo. Los Proveedores pueden ceder sus derechos sin restricción.</p><p class='eula-footer'><strong>AL MARCAR LAS CASILLAS DE ACEPTACIÓN Y USAR ESTE SERVICIO, AFIRMAS QUE TENÉS AL MENOS 18 AÑOS (O LA MAYORÍA DE EDAD LEGAL EN TU JURISDICCIÓN), QUE HAS LEÍDO Y ENTENDIDO ESTE ACUERDO EN SU TOTALIDAD Y QUE ACEPTAS VOLUNTARIAMENTE QUEDAR LEGALMENTE VINCULADO POR TODOS SUS TÉRMINOS.</strong></p><p class='eula-footer'><em>Si no estás de acuerdo con estos términos, no uses este Servicio.</em></p>"
     },
     "aria": {
@@ -165,7 +173,6 @@
       "hours": "horas",
       "channels": "Canales",
       "direct_messages": "Mensajes directos",
-      "this_server": "Este servidor",
       "templates": {
         "hint": "Empezá desde una plantilla: marcá las casillas y configurá por vos el tema, solo lectura, anuncios y modo lento",
         "chat": "Chat",
@@ -268,6 +275,7 @@
       "unknown_user": "Desconocido",
       "placeholder": "Escribí un mensaje...",
       "placeholder_short": "Mensaje...",
+      "placeholder_to": "Mensaje {{to}}",
       "placeholder_forum": "Empezá un tema nuevo... (/ para comandos)",
       "placeholder_dm": "Mensaje privado para {{name}}...",
       "placeholder_dm_group": "Mensaje privado para este grupo...",
@@ -315,7 +323,9 @@
       "expand": "Agrandar",
       "silent_hint": "Enviado en silencio: nadie recibió sonido, ventana emergente ni notificación push",
       "loop": "Repetir",
-      "loop_on": "Repitiendo (hacé clic para parar)"
+      "loop_on": "Repitiendo (hacé clic para parar)",
+      "edit_escape_to": "escape para",
+      "edit_enter_to": "• enter para"
     },
     "input_bar": {
       "emoji_btn": "Emoji",
@@ -336,6 +346,12 @@
       "self_destruct_btn_armed": "Autodestrucción activada: tu próximo mensaje se elimina solo",
       "silent_btn": "Mensaje silencioso: se envía sin sonido, ventana emergente ni notificación push para nadie (o empieza con @silent)",
       "silent_btn_armed": "Silencioso activado: tu próximo mensaje no notificará a nadie"
+    },
+    "autocomplete": {
+      "members": "Miembros",
+      "channels": "Canales",
+      "emoji": "Emojis",
+      "commands": "Comandos"
     },
     "profile": {
       "login_username": "Tu nombre de usuario",
@@ -625,7 +641,9 @@
   },
   "groups": {
     "new_group": "Nuevo DM grupal",
+    "new_message": "Nuevo mensaje",
     "add_people": "Agregar personas",
+    "add_people_hint": "Cada persona recibe una invitación y entra al grupo cuando la acepta.",
     "leave": "Salir del grupo",
     "name_placeholder": "Nombre del grupo (opcional)",
     "search_people": "Buscar personas",
@@ -890,12 +908,15 @@
     "recover_encryption": "Recuperar claves desde la copia de seguridad",
     "reset_encryption": "Restablecer claves de cifrado",
     "search_placeholder": "Buscar mensajes...",
+    "search_chat_placeholder": "Buscar en el chat",
     "results": "Resultados",
     "pinned_count": "Mensajes fijados",
     "uploading": "Subiendo...",
     "cancel_reply": "Cancelar respuesta",
     "reply_ping_on": "Le llega una notificación al celular (si las tiene activadas). Tocá para no avisarle.",
     "reply_ping_off": "Lo ve en CV Chat, pero no le llega notificación al celular. Tocá para avisarle.",
+    "reply_ping_yes": "SÍ",
+    "reply_ping_no": "NO",
     "message_placeholder_commands": "Escribí un mensaje... (/ para comandos)",
     "gif_search_placeholder": "Buscar en GIPHY...",
     "powered_by_giphy": "Desarrollado por GIPHY",
@@ -1023,14 +1044,16 @@
     "close_panel": "Cerrar panel",
     "no_one_in_voice": "Nadie en voz",
     "online_title": "En línea",
+    "members_title": "Miembros",
+    "invite_box": "🤝 Traé gente al club\nInvitá a tus amigos y sumá tu medalla de Reclutador.",
     "select_channel": "Seleccioná un canal",
     "search_members": "Buscar miembros...",
     "search_clear": "Borrar"
   },
   "users": {
     "no_one_here": "Nadie aquí",
-    "online_count": "En línea ({{count}})",
-    "offline_count": "Desconectado ({{count}})",
+    "online_count": "En línea — {{count}}",
+    "offline_count": "Desconectado — {{count}}",
     "opening_dm": "Abriendo DM con {{name}}…",
     "direct_message": "Mensaje directo",
     "more_actions": "Más acciones",
@@ -1677,7 +1700,8 @@
       "deleting": "Eliminando...",
       "password_placeholder": "Ingresá tu contraseña",
       "delete_messages": "Eliminar todos mis mensajes",
-      "delete_messages_hint": "Si no está marcado, tus mensajes aparecerán como \"[Usuario eliminado]\"."
+      "messages_kept": "Tus mensajes se quedan donde están, también en las conversaciones privadas, pero sin tu nombre: van a aparecer como \"Usuario eliminado\".",
+      "messages_deleted": "Se borran todos tus mensajes, también los de las conversaciones privadas: a la otra persona le queda solo lo que escribió ella, con el aviso de que eliminaste tu cuenta."
     },
     "self_purge": {
       "title": "Eliminar todos mis mensajes",
@@ -1929,7 +1953,7 @@
       "no_themes": "No se encontraron temas. Añade archivos <code>.theme.css</code> a la carpeta <code>themes/</code> y actualiza.",
       "custom_themes": "Personalizados",
       "loading_channels": "Cargando canales...",
-      "invite_links_title": "🔗 Enlaces de invitación",
+      "invite_links_title": "Enlaces de invitación",
       "invite_links_modal_hint": "Enlaces para compartir que llevan a las personas directamente a los canales que elijas. Compartí <code>https://your-server/?invite=CODE</code> o <code>/invite/CODE</code>. Un enlace nunca concede acceso a canales privados.",
       "invite_links_loading": "Cargando enlaces de invitación…",
       "invite_links_create_title": "➕ Crear un nuevo enlace de invitación",
@@ -2492,11 +2516,15 @@
       "title": "Editar perfil",
       "avatar_title": "Avatar",
       "upload_btn": "Subir",
+      "avatar_upload_btn": "Cambiar avatar",
       "clear_btn": "Limpiar",
+      "remove_btn": "Quitar",
       "avatar_hint": "JPG, PNG, GIF (¡animado!), WebP · Máx. 2 MB",
       "avatar_edit_animated": "Las imágenes animadas no se pueden editar.",
       "border_title": "Borde",
       "border_hint": "JPG, PNG, GIF (¡animado!), WebP · Máx. 2 MB",
+      "border_upload_btn": "Subir decoración",
+      "border_adjust_btn": "Ajustar",
       "crop_btn": "Recortar",
       "edit_btn": "Editar",
       "animate_title": "Perfil animado",
@@ -2542,7 +2570,8 @@
       "groups_hint": "Los grupos se muestran como roles en tu tarjeta de perfil. No otorgan permisos, ¡pero pueden otorgar acceso a canales!",
       "no_groups": "Todavía no formas parte de ningún grupo. Hacé clic en «Gestionar grupos» para unirte a uno.",
       "groups_saved": "¡Grupos guardados!",
-      "group_channels_granted": "Accesos a canales otorgados"
+      "group_channels_granted": "Accesos a canales otorgados",
+      "save_btn": "Guardar cambios"
     },
     "banner_crop": {
       "title": "Editar el banner",
@@ -3365,6 +3394,7 @@
   },
   "gifs": {
     "powered_by": "Con tecnología de {{provider}}",
+    "search_in": "Buscar en {{provider}}...",
     "load_failed": "No se pudieron cargar los GIFs",
     "tab_search": "Buscar",
     "tab_favorites": "★ Favoritos",
@@ -3447,7 +3477,7 @@
     "hours_ago": "hace {{count}} h",
     "days_ago": "hace {{count}} d",
     "starter": "Inicio del hilo",
-    "replying_to": "Respondiendo a <strong>{{author}}</strong>: {{preview}}",
+    "replying_to": "<span class=\"cv-resp-a\">Respondiendo a </span><strong>{{author}}</strong>: {{preview}}",
     "wrote": "> @{{author}} escribió:",
     "mention_one": "1 mención en un hilo (clic para abrir)",
     "mention_other": "{{count}} menciones en hilos (clic para abrir la más reciente)",
@@ -3698,8 +3728,24 @@
       "club_guide": "Guía del club",
       "club_guide_tip": "Guía del club: bienvenida, CV Coins y reglas",
       "dm": "Mensajes directos",
+      "messages": "Mensajes",
       "activity": "Actividad",
       "saved": "Guardados"
+    },
+    "msg_menu": {
+      "react": "Agregar reacción",
+      "edit": "Editar mensaje",
+      "reply": "Responder",
+      "quote": "Citar",
+      "thread": "Crear hilo",
+      "forum": "Publicar en el foro",
+      "copy_text": "Copiar texto",
+      "pin": "Fijar mensaje",
+      "unpin": "Desfijar mensaje",
+      "copy_link": "Copiar enlace del mensaje",
+      "copy_href": "Copiar dirección del enlace",
+      "report": "Denunciar mensaje",
+      "delete": "Eliminar mensaje"
     },
     "club": {
       "now_in_club": "AHORA EN EL CLUB",

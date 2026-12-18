@@ -49,7 +49,7 @@ _nextModWarning() {
   const esc = (s) => this._escapeHtml(String(s ?? ''));
   const when = w.createdAt ? this._fmtDateTime(new Date(w.createdAt.endsWith('Z') ? w.createdAt : w.createdAt.replace(' ', 'T') + 'Z')) : ''; // (CV Chat: dd/mm/aaaa)
   const { overlay, close } = this._modOverlay(`
-    <h3 style="margin-top:0">⚠️ ${esc(t('mod_cases.warning_title'))}</h3>
+    <h3 style="margin-top:0">${esc(t('mod_cases.warning_title'))}</h3>
     <p class="muted-text" style="margin:0 0 8px">${esc(t('mod_cases.warning_intro'))}</p>
     <blockquote class="mod-case-reason">${esc(w.reason)}</blockquote>
     ${when ? `<p class="muted-text" style="margin:8px 0 0;font-size:.78rem">${esc(when)}</p>` : ''}
@@ -73,7 +73,7 @@ _openWarnDialog(userId, name) {
   const esc = (s) => this._escapeHtml(String(s ?? ''));
   const levels = [1, 2, 3, 5, 10];
   const { overlay, close } = this._modOverlay(`
-    <h3 style="margin-top:0">⚠️ ${esc(t('mod_cases.warn_title', { name }))}</h3>
+    <h3 style="margin-top:0">${esc(t('mod_cases.warn_title', { name }))}</h3>
     <p class="muted-text" style="margin:0 0 8px">${esc(t('mod_cases.warn_desc'))}</p>
     <textarea class="settings-textarea mod-case-input" rows="3" maxlength="500" placeholder="${esc(t('mod_cases.reason_placeholder'))}"></textarea>
     <label class="mod-case-severity">${esc(t('mod_cases.severity'))}
@@ -103,7 +103,7 @@ _openModHistory(userId, name) {
   const esc = (s) => this._escapeHtml(String(s ?? ''));
   const self = userId === this.user?.id;
   const { overlay, close } = this._modOverlay(`
-    <h3 style="margin-top:0">📋 ${esc(self ? t('mod_cases.my_history') : t('mod_cases.history_title', { name }))}</h3>
+    <h3 style="margin-top:0">${esc(self ? t('mod_cases.my_history') : t('mod_cases.history_title', { name }))}</h3>
     <div class="mod-case-summary muted-text"></div>
     <div class="mod-case-list"><p class="muted-text">${esc(t('mod_cases.loading'))}</p></div>
     <div class="mod-case-note" hidden>
