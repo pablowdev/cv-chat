@@ -9,10 +9,14 @@
 #    El foro viejo (vBulletin) se apago el 9/12/2026 y se borro del servidor el 10/12/2026: lo que queda (las dos ultimas
 #    copias de su base y un archivo final con su codigo y sus archivos) esta cifrado en <remoto>/foro-archivo, que no se
 #    borra nunca.
-# Guarda las 3 ultimas en el servidor y 30 dias en Google Drive (menos uploads/ y foro-archivo/, que quedan).
-# Ademas, todos los archivos subidos (uploads/, con el historial de Discord) van a
-# <remoto>/uploads y se suman cada noche solo los nuevos: rclone copy, que nunca borra
-# alla lo que ya subio. La primera vez son unos 70 GB.
+# Guarda las 3 ultimas en el servidor y 30 dias en Google Drive (menos los archivos subidos, sus claves y foro-archivo/, que
+# quedan).
+# Ademas, todos los archivos subidos (uploads/, con el historial de Discord) van cifrados al remoto BACKUP_UPLOADS_REMOTE
+# (por defecto respaldo-cifrado:, un remoto crypt de rclone sobre <remoto>/uploads-cifrado: el contenido y los nombres
+# van cifrados) y se suman cada noche solo los nuevos: rclone copy, que nunca borra alla lo que ya subio. La primera vez
+# son unos 70 GB. Las dos claves de ese remoto estan en <remoto>/claves/uploads-cifrado.txt.age, cifradas con age como
+# lo demas. Hasta el 18/12/2026 iban sin cifrar a <remoto>/uploads. Si falta el remoto cifrado, no se suben: nunca sin
+# cifrar.
 # Como salio la ultima copia: haven-data/puente-respaldo.json ({ ok, fecha, error }).
 # Lo corre root: vive en /usr/local/sbin, fuera de /opt/haven/tools (Haven monta esa carpeta y puede escribirla).
 # Se instala con deploy/servidor/instalar.sh.
@@ -31,6 +35,7 @@ STAMP=$(date -u +%Y-%m-%d_%H%M)
 REMOTE=${BACKUP_REMOTE:-personal2:CV-respaldo-2}
 RCLONE_CONF=/etc/haven/rclone.conf
 CLAVE_AGE=/etc/haven/respaldo-age.pub
+UPLOADS_REMOTE=${BACKUP_UPLOADS_REMOTE:-respaldo-cifrado:}
 ESTADO=/opt/haven/haven-data/puente-respaldo.json
 # El estado va en haven-data, que el contenedor puede escribir: se escribe aparte (mktemp) y se cambia de un saque
 # (mv reemplaza un enlace que alguien haya dejado con ese nombre, no escribe adonde apunta). Lo lee el chat (644).
@@ -93,14 +98,17 @@ elif ! timeout 1h rclone copy "$OUT" "$REMOTE" --max-depth 1 --include "haven-db
   ERROR1="la subida a Drive no termino (Google limito la cantidad de pedidos); lo que falto se sube la noche siguiente"
   echo "!! $ERROR1"
 fi
-# (foro-archivo/: las ultimas copias del foro viejo, para siempre)
-rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --exclude "foro-archivo/**" --config "$RCLONE_CONF" || echo "!! no pude borrar las copias viejas de Drive"
+# (foro-archivo/: las ultimas copias del foro viejo, para siempre; uploads-cifrado/ y claves/: los archivos subidos y sus
+# claves, que tampoco se borran)
+rclone delete "$REMOTE" --min-age 30d --exclude "uploads/**" --exclude "uploads-cifrado/**" --exclude "claves/**" --exclude "foro-archivo/**" --config "$RCLONE_CONF" || echo "!! no pude borrar las copias viejas de Drive"
 # Los archivos subidos (fotos, videos, el historial de Discord): solo los que faltan.
 # Mientras corre la subida inicial (cv-respaldo-inicial) no: dos copias a la vez duplican archivos en Drive
 if systemctl is-active -q cv-respaldo-inicial 2>/dev/null; then
   echo "archivos subidos: los esta copiando la subida inicial"
+elif ! rclone listremotes --config "$RCLONE_CONF" | grep -qx "${UPLOADS_REMOTE%%:*}:"; then
+  echo "!! falta el remoto cifrado $UPLOADS_REMOTE: los archivos subidos no se copian (nunca sin cifrar)"
 else
-  timeout 80m rclone copy haven-data/uploads "$REMOTE/uploads" --config "$RCLONE_CONF" \
+  timeout 80m rclone copy haven-data/uploads "$UPLOADS_REMOTE" --config "$RCLONE_CONF" \
     --transfers 4 --checkers 8 --bwlimit 12M --drive-chunk-size 16M --timeout 2m --retries 5 --exclude "*.part" \
     || echo "!! los archivos subidos no terminaron de copiarse; siguen la noche siguiente"
 fi

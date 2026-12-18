@@ -14,6 +14,7 @@ umask 077
 [ -r "$CLAVE" ] || { echo "no puedo leer $CLAVE"; exit 1; }
 REMOTE=${BACKUP_REMOTE:-personal2:CV-respaldo-2}
 RCLONE_CONF=/etc/haven/rclone.conf
+UPLOADS_REMOTE=${BACKUP_UPLOADS_REMOTE:-respaldo-cifrado:}
 R=/opt/haven-restaurar
 H=$R/haven                     # (lo que en un servidor nuevo seria /opt/haven)
 C=haven-restaurar
@@ -178,9 +179,9 @@ const ver = async (p, h, bien) => {
   process.exit(mal > 0 ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });' || falla "la copia no responde bien"
 
-paso "7. Los archivos subidos (en Drive, $REMOTE/uploads): 20 al azar, comparados por contenido"
+paso "7. Los archivos subidos (en Drive, cifrados en $UPLOADS_REMOTE): 20 al azar, comparados por contenido"
 ( cd /opt/haven/haven-data/uploads && find . -type f -mtime +1 ! -name '*.part' | shuf -n 20 | sed 's|^\./||' ) > "$R/muestra.txt"
-rclone check /opt/haven/haven-data/uploads "$REMOTE/uploads" --config "$RCLONE_CONF" --files-from "$R/muestra.txt" --one-way > "$R/check.txt" 2>&1 \
+rclone cryptcheck /opt/haven/haven-data/uploads "$UPLOADS_REMOTE" --config "$RCLONE_CONF" --files-from "$R/muestra.txt" --one-way > "$R/check.txt" 2>&1 \
   || { tail -n 25 "$R/check.txt"; falla "hay archivos subidos que en Drive faltan o son distintos"; }
 grep -E "differences found|matching files" "$R/check.txt" | sed 's/^.*NOTICE: *//'
 

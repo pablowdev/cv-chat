@@ -17,7 +17,8 @@ Además explica cómo probar, una vez por mes, que el respaldo sirve.
 | `haven-config_<fecha>.tar.zst.age` | Todo `/opt/haven` menos la base (detalle abajo). |
 | `foro-config_<fecha>.tar.zst.age` | `/opt/sitio`, la página principal (el nombre es de cuando también traía la configuración del foro viejo). |
 | `foro-archivo/` | Lo que queda del foro viejo (vBulletin), apagado el 9/12/2026 y borrado del servidor el 10/12/2026: las dos últimas copias de su base (29/11 y la final del 9/12) y `foro-archivos-final_2026-12-10.tar.zst.age` (su código, sus archivos subidos y su configuración). No se borran nunca. Hasta el 9/12 cada noche subía también un `foro-db_<fecha>.sql.zst.age`. |
-| `uploads/` | Copia de `haven-data/uploads`: todo lo subido al chat, con el historial de Discord. Cada noche se suman solo los archivos nuevos y nunca se borra nada. Pesa unos 70 GB. |
+| `uploads-cifrado/` | Copia cifrada de `haven-data/uploads` (un remoto `crypt` de rclone: el contenido y los nombres van cifrados): todo lo subido al chat, con el historial de Discord. Cada noche se suman solo los archivos nuevos y nunca se borra nada. Pesa unos 70 GB. Hasta el 18/12/2026 la copia iba sin cifrar, en `uploads/`. |
+| `claves/uploads-cifrado.txt.age` | Las dos claves de `uploads-cifrado/`, cifradas con age como lo demás. Adentro está el comando que vuelve a crear el remoto que la descifra. |
 
 `haven-config` lleva lo siguiente:
 - `docker-compose.yml`, `Caddyfile` y `.env`;
@@ -70,10 +71,14 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
    sudo chown 1000:1000 /opt/haven/haven-data/haven.db
    ```
 
-4. **Los archivos subidos**: se pueden correr en segundo plano y llevan horas.
+4. **Los archivos subidos**: van cifrados en `uploads-cifrado/`. Primero se vuelve a crear el remoto que los descifra, con el
+   comando que está en `claves/uploads-cifrado.txt.age` (se abre con la misma clave privada). Después, la bajada: se puede
+   correr en segundo plano y lleva horas.
 
    ```sh
-   sudo rclone copy personal2:CV-respaldo-2/uploads /opt/haven/haven-data/uploads --config /etc/haven/rclone.conf --transfers 8
+   age -d -i clave.txt uploads-cifrado.txt.age      # muestra el comando "rclone config create respaldo-cifrado ..." con las claves
+   sudo rclone config create respaldo-cifrado crypt ... --obscure --config /etc/haven/rclone.conf   # el de arriba, tal cual
+   sudo rclone copy respaldo-cifrado: /opt/haven/haven-data/uploads --config /etc/haven/rclone.conf --transfers 8
    sudo chown -R 1000:1000 /opt/haven/haven-data/uploads
    ```
 
@@ -110,6 +115,7 @@ Lleva más o menos una hora, sin contar la bajada de `uploads/`. El chat puede a
 
     ```sh
     sudo rclone config --config /etc/haven/rclone.conf     # remoto personal2, la cuenta de Google del dueño
+    # y el remoto cifrado de los archivos subidos (respaldo-cifrado), si no se creó en el paso 4
     age-keygen -y clave.txt | sudo tee /etc/haven/respaldo-age.pub
     sudo systemctl enable --now haven-backup.timer haven-vigia.timer haven-sync.timer haven-hilos.timer haven-auditoria.timer haven-aviso-disco.timer
     ```
