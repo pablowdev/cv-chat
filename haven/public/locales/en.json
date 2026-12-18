@@ -1035,8 +1035,8 @@
   },
   "users": {
     "no_one_here": "No one here",
-    "online_count": "Online ({{count}})",
-    "offline_count": "Offline ({{count}})",
+    "online_count": "Online — {{count}}",
+    "offline_count": "Offline — {{count}}",
     "opening_dm": "Opening DM with {{name}}…",
     "direct_message": "Direct Message",
     "more_actions": "More Actions",

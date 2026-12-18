@@ -116,24 +116,8 @@ cvTemprano('canal-sin-voz', function () {
   revisar();
 });
 
-// Panel de la derecha: los grupos dicen "En línea — 4" como en Discord (Haven pone "En línea (4)")
-cvTemprano('en-linea', function () {
-  function grupos() {
-    const box = document.getElementById('online-users');
-    if (!box) return;
-    for (const g of box.querySelectorAll('.user-group-label')) {
-      const m = /^(.*\S)\s*\((\d+)\)\s*$/.exec(g.textContent);
-      if (m) g.textContent = m[1] + ' — ' + m[2];
-    }
-  }
-  let tries = 0;
-  (function wait() {
-    const box = document.getElementById('online-users');
-    if (!box) { if (++tries < 120) setTimeout(wait, 500); return; }
-    new MutationObserver(grupos).observe(box, { childList: true });
-    grupos();
-  })();
-});
+// (Panel de la derecha: los grupos dicen "En línea — 4" como en Discord desde es.json, users.online_count y
+// users.offline_count, desde el 18/12/2026; antes Haven ponia "En línea (4)" y se cambiaba aca)
 
 // Ventanas de Haven sin el emoji del título ("📊 Crear encuesta" -> "Crear encuesta"), como las de
 // CV Chat; tambien el 📌 de "Mensajes fijados". Las que se arman despues tambien.
