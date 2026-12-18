@@ -968,7 +968,8 @@ async function handle(req, res) {
 
   // (CV Chat: aca estaba /puente/api/ui-fija, por donde un administrador publicaba su diseño para todos; salio con
   // tema-fijo.js en la etapa 3l, 18/12/2026: el diseño esta escrito en el chat)
-  if (p === '/puente/arranque.js' && req.method === 'GET') {
+  // (y con su nombre viejo, /puente/tema-fijo.js, que cargan CV Worms y CV Hotel: arranque.js, RUTAS)
+  if (arranque.RUTAS.includes(p) && req.method === 'GET') {
     return send(res, 200, 'application/javascript', arranque.script());
   }
 

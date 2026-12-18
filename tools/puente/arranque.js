@@ -21,6 +21,12 @@ const AJENA = `(function(){try{var ajena=!!window.Capacitor;if(window.top!==wind
 const ESCRITORIO = `(function(){try{var na=navigator.userAgent;if(/Electron\\/|CVChat\\//.test(na)){window.puenteApp=true;var limpio=na.replace(/ Electron\\/[^ ]+/,'');Object.defineProperty(navigator,'userAgent',{get:function(){return limpio;},configurable:true});}}catch(e){}})();` +
   `(function(){try{if(window.puenteApp&&localStorage.getItem('haven_locale')===null)localStorage.setItem('haven_locale','es');}catch(e){}})();`;
 
+// Sus direcciones. /puente/tema-fijo.js es el nombre viejo (hasta la etapa 3l, 18/12/2026) y NO se saca: lo siguen
+// cargando paginas de otros dominios para traer la llave antes de socket.io y conectarse al chat (CV Worms,
+// web/index.html; CV Hotel, web/src/app/ingreso.js), y Caddy lo deja pasar en hotel., worms. y elastomania.
+// (El 18/12/2026 estuvo sin servirse unas horas y esas paginas se quedaron sin llave: pruebas/arranque.test.mjs)
+const RUTAS = ['/puente/arranque.js', '/puente/tema-fijo.js'];
+
 function script() {
   return llave.script() + AJENA + ESCRITORIO;
 }
@@ -33,4 +39,4 @@ function pageHead(html) {
   return html.replace(marker, '<script src="/puente/arranque.js"></script>' + marker);
 }
 
-module.exports = { script, pageHead, on };
+module.exports = { script, pageHead, on, RUTAS };
