@@ -126,9 +126,7 @@ _renderUserItem(u) {
   // Wrap avatar + status dot together (Discord-style overlay)
   const avatarHtml = `<div class="user-avatar-wrapper">${avatarImg}${this._pfpBorderMarker(u.border, u.borderTransform, u.animateProfile)}<span class="user-status-dot${statusClass ? ' ' + statusClass : ''}"></span></div>`;
 
-  // Role: color dot to the left of name + tooltip on hover
-  // Role display mode
-  const roleDisplayMode = localStorage.getItem('haven-role-display') || 'colored-name';
+  // Role: the name in the role's color (CV Chat: los nombres van siempre en el color de su rol, el diseño fijo: etapa 3l)
   const roleColor = u.role ? this._safeColor(u.role.color, 'var(--text-muted)') : '';
   const showIconSidebar = (this.serverSettings.role_icon_sidebar || 'true') === 'true';
   const iconAfterName = this.serverSettings.role_icon_after_name === 'true';
@@ -137,12 +135,7 @@ _renderUserItem(u) {
     : '';
   const roleIconBefore = roleIconHtml && !iconAfterName ? roleIconHtml : '';
   const roleIconAfter = roleIconHtml && iconAfterName ? roleIconHtml : '';
-  const roleDot = (roleDisplayMode === 'dot' && u.role)
-    ? `<span class="user-role-dot" style="background:${this._roleFill(u.role, roleColor)}" title="${this._escapeHtml(u.role.name)}"></span>`
-    : '';
-
-  // In colored-name mode, apply role color to the username
-  const nameStyle = (roleDisplayMode === 'colored-name' && u.role && roleColor)
+  const nameStyle = (u.role && roleColor)
     ? ` style="color:${roleColor}"`
     : '';
   // A gradient role paints the name itself (see _roleNameHtml).
@@ -198,7 +191,7 @@ _renderUserItem(u) {
       ${avatarHtml}
       <div class="user-item-text">
         <div class="user-item-line">
-          ${roleDot}${roleIconBefore}${this._birthdayMarkHtml(u.birthday)}
+          ${roleIconBefore}${this._birthdayMarkHtml(u.birthday)}
           <span class="user-item-name"${nameStyle}${this._nicknames[u.id] ? ` title="${this._escapeHtml(u.username)}"` : ''}>${nameHtml}</span>
           ${roleIconAfter}
           ${roleBadge}

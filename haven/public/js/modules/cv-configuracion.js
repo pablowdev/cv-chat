@@ -5,8 +5,8 @@
 // usuario y, para quien administra, Administracion) y a la derecha solo la
 // elegida, con su titulo. En el celular, primero la lista de categorias y al
 // tocar una su pantalla, con flecha (y el boton atras) para volver.
-// Son las mismas secciones de Haven (se guardan como siempre); las que no se
-// usan en CV Chat o chocan con su diseño no se muestran.
+// Son las mismas secciones de Haven (se guardan como siempre); las que CV Chat
+// no usaba salieron del chat (etapas 3i y 3l).
 cvTemprano('configuracion', function () {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const mobile = () => matchMedia('(max-width: 768px)').matches;
@@ -24,14 +24,12 @@ cvTemprano('configuracion', function () {
     { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', key: 'cv.settings.emojis_files', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
     { id: 'manten', icon: '🧰', name: 'Mantenimiento', key: 'cv.settings.maintenance', ids: ['section-backup', 'section-audit-log'] },
   ];
-  // Lo que no se usa en CV Chat (o choca con su diseño): no se muestra
-  const REMOVED = ['section-layout', 'section-reaction-size', 'section-role-display', 'section-toolbar-icons', 'section-image-display', 'section-embed-size',
-    'section-banner-display', 'section-toggle-style'];
-  // (Las que tampoco se usaban se sacaron del chat con su codigo en la etapa 3i, 17/12/2026: en Ajustes de usuario el
-  // soundboard, voz y video, actividad y contenido sensible; en Administracion invitados, quien puede registrarse,
-  // sonidos, webhooks, etiquetas, conexion de la voz, codigo de invitacion, limpieza y bots. Lo guardado queda como
-  // estaba)
-  const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
+  // (Las secciones que CV Chat no usaba se sacaron del chat con su codigo: en la etapa 3i, 17/12/2026, en Ajustes de
+  // usuario el soundboard, voz y video, actividad y contenido sensible, y en Administracion invitados, quien puede
+  // registrarse, sonidos, webhooks, etiquetas, conexion de la voz, codigo de invitacion, limpieza y bots; en la etapa 3l,
+  // 18/12/2026, las de diseño: disposicion, reacciones, roles, iconos, imagenes, vistas previas, banner e interruptores,
+  // que son las mismas para todos. Lo guardado queda como estaba)
+  const ALL = [...USER, ...ADMIN].flatMap(c => c.ids);
   let built = false, current = null, refs = {};
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
   const esInv = () => !!(window.app && window.app.user && window.app.user.isGuest);
@@ -248,7 +246,6 @@ cvTemprano('configuracion', function () {
     const save = box.querySelector('.admin-save-bar'); if (save) content.appendChild(save);
     if (navOld) navOld.classList.add('pas-fuera');
     box.querySelector('#settings-tab-bar')?.classList.add('pas-fuera');
-    for (const id of REMOVED) { document.getElementById(id)?.classList.add('pas-fuera'); navItemFor(id)?.classList.add('pas-fuera'); }
     const pw = document.getElementById('section-password'), tf = document.getElementById('section-2fa');
     if (pw && tf) pw.insertAdjacentElement('afterend', tf);
     // Al activarla o desactivarla Haven muestra otra parte: el "Recomendado" se acomoda solo

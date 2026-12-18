@@ -952,12 +952,12 @@ _replyPreviewText(content) {
 _renderReplyBanner(replyCtx) {
   const text = this._replyPreviewText(replyCtx.content);
   const previewText = text.length > 80 ? text.substring(0, 80) + '…' : text;
-  // The same color the name has on the message itself: the role's color in
-  // "colored name" mode, otherwise the color made from the username.
+  // The same color the name has on the message itself: the role's color,
+  // otherwise the color made from the username. (CV Chat: los nombres van siempre en el color de su rol, el diseño fijo: etapa 3l)
   let color = this._getUserColor(replyCtx.username);
   const ownName = !replyCtx.is_webhook && !replyCtx.imported_from;
   const member = ownName ? this._memberById?.(replyCtx.user_id) : null;
-  const role = (localStorage.getItem('haven-role-display') || 'colored-name') === 'colored-name' && member?.role?.color ? member.role : null;
+  const role = member?.role?.color ? member.role : null;
   if (role) color = this._safeColor(role.color, color);
   // A gradient role paints the name here as it does on the message.
   const name = this._getNickname(replyCtx.user_id, replyCtx.username);

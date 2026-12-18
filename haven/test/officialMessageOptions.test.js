@@ -102,42 +102,14 @@ test.before(async () => {
   M = (await import(pathToFileURL(modulePath).href)).default;
 });
 
-function withStyle(style, fn) {
-  const store = new Map(style ? [['haven_official_style', style]] : []);
-  const prev = global.localStorage;
-  global.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
-  try { return fn(); } finally { global.localStorage = prev; }
-}
-
-test('the badge stays the default look, and unknown values fall back to it', () => {
-  assert.equal(withStyle(null, () => M._officialStyle()), 'badge');
-  assert.equal(withStyle('text', () => M._officialStyle()), 'text');
-  assert.equal(withStyle('off', () => M._officialStyle()), 'off');
-  assert.equal(withStyle('sparkles', () => M._officialStyle()), 'badge');
-});
-
-test('official runs group only with Colored text; the badge keeps every header', () => {
+// (CV Chat: los mensajes oficiales se ven con la insignia para todos desde la etapa 3l; sin las otras dos formas)
+test('the badge keeps every header: an official message never groups, either way', () => {
   const official = { highlight: { role: 'Mod' } };
   const plain = {};
-  // Badge (the default): an official message never groups, either way.
-  withStyle(null, () => {
-    assert.equal(M._highlightGroups(official, official), false);
-    assert.equal(M._highlightGroups(plain, official), false);
-    assert.equal(M._highlightGroups(official, plain), false);
-    assert.equal(M._highlightGroups(plain, plain), true);
-  });
-  // Colored text: one block per run, and plain and official do not mix.
-  withStyle('text', () => {
-    assert.equal(M._highlightGroups(official, official), true);
-    assert.equal(M._highlightGroups(plain, official), false);
-    assert.equal(M._highlightGroups(official, plain), false);
-    assert.equal(M._highlightGroups(plain, plain), true);
-  });
-  // Off: the mark makes no difference.
-  withStyle('off', () => {
-    assert.equal(M._highlightGroups(official, plain), true);
-    assert.equal(M._highlightGroups(official, official), true);
-  });
+  assert.equal(M._highlightGroups(official, official), false);
+  assert.equal(M._highlightGroups(plain, official), false);
+  assert.equal(M._highlightGroups(official, plain), false);
+  assert.equal(M._highlightGroups(plain, plain), true);
 });
 
 test('with official mode on the button rests armed, and only where it shows', () => {
@@ -155,9 +127,6 @@ test('the composer and the menus are wired to the settings', () => {
   assert.match(messages, /if \(this\._highlightArmed\) payload\.highlight = true;\n\s*this\._setHighlightArmed\(this\._highlightDefault\(\)\);/);
   assert.match(messages, /this\._highlightGroups\(msg, prevMsg\) &&/);
   const html = read('public/app.html');
-  assert.match(html, /<select id="official-style-select"[^>]*>\s*<option value="badge"/);
   assert.match(html, /<div id="official-mode-setting" style="display:none">/);
   assert.match(html, /<input type="checkbox" id="official-mode-toggle">/);
-  const css = read('public/css/style-messages.css');
-  assert.match(css, /:root\[data-official-style\] \.msg-highlight-badge \{ display: none; \}/);
 });

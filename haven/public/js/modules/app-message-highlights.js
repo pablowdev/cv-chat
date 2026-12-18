@@ -3,16 +3,12 @@
 // side and a badge with the role's name. The composer button marks the next
 // message; the message menu marks or unmarks one already sent.
 //
-// Two settings change how that works, both off unless someone picks them:
-// - Keep official mode on (saved on the account): the button stays armed, so
-//   every message goes out official until it is turned off. Pressing the
-//   button then sends just the next message plain.
-// - How official messages look to the reader (this device): the badge (the
-//   default), Coloured text (the text and a light wash in the role's colour,
-//   no badge, and a run of official messages from one person reads as one
-//   block), or Off (they look like any other message).
-
-const OFFICIAL_STYLES = ['badge', 'text', 'off'];
+// Keep official mode on (saved on the account, off unless someone picks it):
+// the button stays armed, so every message goes out official until it is
+// turned off. Pressing the button then sends just the next message plain.
+// (CV Chat: los mensajes oficiales se ven igual para todos, con la insignia: el
+// diseño fijo, etapa 3l, 18/12/2026; antes cada dispositivo podia elegir texto
+// en color o como cualquier otro mensaje, haven_official_style)
 
 export default {
 
@@ -46,21 +42,6 @@ _setupMessageHighlights() {
     this.user.officialMode = data.officialMode;
     this._syncOfficialMode();
   });
-
-  // How official messages look on this device.
-  this._applyOfficialStyle(this._officialStyle());
-  const styleSelect = document.getElementById('official-style-select');
-  if (styleSelect) {
-    styleSelect.value = this._officialStyle();
-    styleSelect.addEventListener('change', () => {
-      try { localStorage.setItem('haven_official_style', styleSelect.value); } catch { /* storage blocked: the choice lasts until reload */ }
-      this._applyOfficialStyle(styleSelect.value);
-      // Grouping depends on the look, so the open channel is drawn again.
-      if (this.currentChannel && this.socket?.connected) {
-        this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(this.currentChannel) : { code: this.currentChannel });
-      }
-    });
-  }
 },
 
 _canHighlightMessages() {
@@ -125,58 +106,11 @@ _syncOfficialMode() {
   this._setHighlightArmed(this._highlightDefault());
 },
 
-_officialStyle() {
-  let style = null;
-  try { style = localStorage.getItem('haven_official_style'); } catch { /* storage blocked: the default look */ }
-  return OFFICIAL_STYLES.includes(style) ? style : 'badge';
-},
-
-_applyOfficialStyle(style) {
-  const root = document.documentElement;
-  if (!OFFICIAL_STYLES.includes(style) || style === 'badge') delete root.dataset.officialStyle;
-  else root.dataset.officialStyle = style;
-  if (style === 'text') this._watchOfficialTextMix();
-},
-
 // Whether the official mark lets two messages from the same person share a
-// group. With the badge, an official message always shows who said it and
-// does not swallow the next one either. With Coloured text, official
-// messages group with each other (one block per run) and plain ones with
-// plain ones. With the look turned off, the mark makes no difference.
+// group. An official message always shows who said it (the badge) and does
+// not swallow the next one either.
 _highlightGroups(msg, prevMsg) {
-  const style = this._officialStyle();
-  if (style === 'off') return true;
-  if (style === 'text') return !!msg.highlight === !!prevMsg.highlight;
   return !msg.highlight && !prevMsg.highlight;
-},
-
-// Coloured text mixes the role colour with the theme's text colour. A pale
-// role colour washes out on a light background, so light themes get more
-// of the text colour. Follows theme switches, theme files included.
-_watchOfficialTextMix() {
-  if (this._officialMixWatched) return;
-  this._officialMixWatched = true;
-  const probe = document.createElement('span');
-  probe.style.cssText = 'display:none;color:var(--bg-primary)';
-  document.body.appendChild(probe);
-  let queued = false;
-  const update = () => {
-    queued = false;
-    const rgb = (getComputedStyle(probe).color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-    const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    const light = rgb.length === 3 && (0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])) > 0.4;
-    document.documentElement.style.setProperty('--hl-text-mix', light ? '38%' : '60%');
-  };
-  const queue = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(update);
-  };
-  update();
-  // (CV Chat: y el tema de CV Chat, data-cv-tema, cv-temas.js)
-  new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-cv-tema', 'class'] });
-  new MutationObserver(queue).observe(document.head, { childList: true });
-  document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'LINK') queue(); }, true);
 },
 
 _highlightColor(h) {

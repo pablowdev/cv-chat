@@ -1134,8 +1134,6 @@
     "all_files_too_large": "All files exceeded the {{max}} KB limit",
     "bulk_upload_failed": "Bulk upload failed",
     "skipped": "({{count}} skipped)",
-    "move_up": "Move up",
-    "move_down": "Move down",
     "toolbar": {
       "pin": "Pin / Unpin",
       "protect": "Protect / Unprotect"
@@ -1359,7 +1357,6 @@
       "user_group": "User",
       "language": "Language",
       "localization": "Localization",
-      "layout": "Layout",
       "sounds": "Sounds",
       "push": "Push",
       "password": "Password",
@@ -1392,13 +1389,6 @@
       "group_appearance": "Appearance",
       "zoom": "Zoom",
       "accessibility": "Accessibility",
-      "reaction_size": "Reaction Size",
-      "role_display": "Role Display",
-      "toolbar_icons": "Interface Icons",
-      "image_display": "Image Display",
-      "embeds_media": "Embeds & Media",
-      "toggle_style": "Toggle Style",
-      "banner_display": "Banner Display",
       "group_chat": "Chat",
       "chat_behavior": "Chat Behavior",
       "group_account_security": "Account & Security",
@@ -1422,54 +1412,6 @@
       "not_set": "Using this device's timezone",
       "fmt_12": "12-hour",
       "fmt_24": "24-hour"
-    },
-    "layout": {
-      "title": "Layout",
-      "categories": {
-        "title": "Channel Categories",
-        "server": "Server default",
-        "list": "List",
-        "tabs": "Tabs",
-        "hint": "Show category headers as a list or as a grid of tabs. Server default follows the admin's choice. Saved per browser."
-      },
-      "style": {
-        "title": "Sidebar Layout",
-        "hint": "Original is CV Chat's own layout. The others come from layout plugins on this server. Saved per browser."
-      },
-      "density": {
-        "title": "Layout Density",
-        "compact": "Compact",
-        "compact_hint": "Compact: tighter spacing, smaller avatars",
-        "cozy": "Cozy",
-        "cozy_hint": "Cozy: default balanced layout",
-        "spacious": "Spacious",
-        "spacious_hint": "Spacious: more breathing room"
-      },
-      "channel_scrolling": {
-        "title": "Channel Scrolling",
-        "separate": "Separate",
-        "separate_hint": "Separate: separate scrollbars for channels and DMs",
-        "combined": "Combined",
-        "combined_hint": "Combined: one scrollbar for both channels and DMs"
-      },
-      "composer": {
-        "title": "Message Box",
-        "hide_send": "Hide the Send button",
-        "hide_send_hint": "Enter still sends. Frees the end of the message box if you never click the button.",
-        "compact": "Fold the buttons into one + button",
-        "compact_hint": "Upload, emoji, GIF and the rest sit behind a single + at the start of the message box, so the box gets the room.",
-        "buttons": "Message box buttons",
-        "buttons_hint": "Move a button up or down to reorder it. Untick one to keep it in the + menu instead of the bar. Tick only Emoji and GIF to keep them in the bar.",
-        "in_bar": "Show in the bar"
-      }
-    },
-    "toggle_style": {
-      "title": "Toggle Style",
-      "switch": "Sliders",
-      "switch_hint": "Sliding switches (default)",
-      "box": "Boxes",
-      "box_hint": "Classic square checkboxes",
-      "hint": "Applies to on/off settings. Lists you tick items in, like permissions and channel pickers, always stay as boxes."
     },
     "soundboard_section": {
       "sidebar_mode": "Sidebar mode"
@@ -1535,44 +1477,6 @@
         "hint": "Twemoji draws emoji the same on every device, from a font CV Chat serves itself."
       }
     },
-    "reaction_size": {
-      "title": "Reaction Size",
-      "small": "Small",
-      "small_hint": "Small reactions",
-      "normal": "Normal",
-      "normal_hint": "Normal reactions (default)",
-      "large": "Large",
-      "large_hint": "Large reactions",
-      "xl": "XL",
-      "xl_hint": "Extra large reactions"
-    },
-    "role_display": {
-      "title": "Role Display",
-      "colored_name": "Colored Name",
-      "colored_name_hint": "Color the username with the role color",
-      "dot": "Dot",
-      "dot_hint": "Show a colored dot next to the name (legacy)",
-      "hint": "How role colors are shown next to usernames in chat and the member list.",
-      "name_color": "Your name color",
-      "name_color_auto": "Automatic (highest role)",
-      "name_color_hint": "Which of your roles colors your name for everyone. Automatic uses your highest role.",
-      "name_color_failed": "Could not change your name color."
-    },
-    "toolbar_icons": {
-      "title": "Interface Icons",
-      "monochrome": "Monochrome",
-      "monochrome_hint": "Use sleek monochrome icons in message toolbars, and draw emoji in gradient role names in the name's colors",
-      "colorful": "Colorful Emoji",
-      "colorful_hint": "Use colorful emoji icons in message toolbars, and show emoji in gradient role names in full color",
-      "glyphs": "Glyphs",
-      "glyphs_hint": "Draw the whole interface's icons with the CV Chat Glyphs font instead of emoji",
-      "glyphs_note": "Monochrome and Colorful Emoji change the message toolbars and the emoji in gradient role names. Glyphs redraws icons across the whole interface with the bundled CV Chat Glyphs plugin; message text, reactions and pickers are left alone.",
-      "glyphs_missing": "The CV Chat Glyphs plugin is not installed on this server",
-      "visible_slots": "Visible toolbar slots before overflow",
-      "order": "Toolbar slot order",
-      "reset": "Reset",
-      "hint": "Applies to message and thread hover action bars."
-    },
     "font_size": {
       "title": "Font Size",
       "small": "Small",
@@ -1584,74 +1488,10 @@
       "xl": "XL",
       "xl_hint": "Extra Large: 20px base"
     },
-    "image_display": {
-      "title": "Image Display",
-      "image_mode": {
-        "title": "Image Display Mode",
-        "thumbnail": "Thumbnail",
-        "thumbnail_hint": "Thumbnail: small preview, click to enlarge",
-        "full": "Full",
-        "full_hint": "Full: large inline images like Discord"
-      },
-      "hide_media": "Hide pictures and videos",
-      "hide_media_hint": "Pictures, GIFs and videos in chat show as a small tag you click to see them, and link cards start folded. Handy around other people. Only changes what you see, on this device.",
-      "media_layout": {
-        "title": "Pictures Sent Together",
-        "default": "Server default",
-        "default_hint": "Server default: {{layout}}",
-        "grid": "Grid",
-        "grid_hint": "Grid: fit them into one block, each picture cropped to its tile",
-        "stacked": "Full size, one under another",
-        "stacked_hint": "Full size: every picture whole, one under another",
-        "hint": "How several pictures in one message show for you. The grid crops each picture to fill its tile; full size shows every one whole, at the Image Display Mode size above. Saved on your account, so it follows you to every device."
-      },
-      "animate_pfp": {
-        "title": "Animated Profile Pictures",
-        "always": "Always",
-        "always_hint": "Always: animated avatars loop constantly",
-        "hover": "On hover",
-        "hover_hint": "On hover: play while you hover a message or open a profile",
-        "never": "Never",
-        "never_hint": "Never: show the first frame only",
-        "hint": "Applies to everyone's avatars and borders as you see them. Anyone who has turned animation off for their own profile stays still regardless."
-      },
-      "animate_chat": {
-        "title": "Animated Images in Chat",
-        "always": "Always",
-        "hover": "On hover",
-        "never": "Never",
-        "always_hint": "Always: GIFs loop constantly",
-        "hover_hint": "On hover: play only while you point at the image",
-        "never_hint": "Never: show the first frame only",
-        "hint": "Applies to GIFs and other animated images posted in messages, for you only. Nobody else's view changes."
-      }
-    },
     "embed_display": {
-      "title": "Link Previews",
-      "off": "Off",
-      "off_hint": "Off: hide all link previews",
       "small": "Small",
-      "small_hint": "Small: compact card with small media",
       "medium": "Medium",
-      "medium_hint": "Medium: balanced card with medium media",
-      "full": "Large",
-      "full_hint": "Large: big media, author, and post stats",
-      "pause_offscreen": "Pause videos and audio scrolled out of view",
-      "pause_offscreen_hint": "A video, sound file or YouTube card in chat stops when you scroll past it.",
-      "start_folded": "Start link previews folded",
-      "start_folded_hint": "Link previews show as a small bar you click to open. Only changes this device. A message with more than two links always folds the ones after the second."
-    },
-    "banner_display": {
-      "title": "Banner Display",
-      "height": "Banner height",
-      "offset": "Vertical offset",
-      "header_style": "Header style",
-      "full": "Full Header (opaque)",
-      "shaded": "Shaded Header",
-      "minimal": "Minimal Header",
-      "transparent": "Transparent Header",
-      "hint": "How the banner interacts with the channel header area. These settings are per-device.",
-      "use_default": "Use the server's default"
+      "full": "Large"
     },
     "chat_behavior": {
       "title": "Chat",
@@ -1663,11 +1503,6 @@
       "mouse_nav_hint": "Back closes the thread you opened, or returns to the channel you came from. Turn this off if a side button is your push to talk or a hotkey in another program: the side buttons then do nothing in CV Chat.",
       "hover_profile_card": "Show profile card on hover",
       "hover_profile_card_hint": "Hovering over a name or avatar shows a quick profile preview. Clicking opens the full card either way.",
-      "official_style": "Official messages",
-      "official_style_badge": "Badge",
-      "official_style_text": "Colored text",
-      "official_style_off": "Off",
-      "official_style_hint": "How messages posted as a role look to you. Badge: the role's name next to the message. Colored text: the text in the role's color, and a run of them reads as one block. Off: they look like any other message. Saved on this device.",
       "official_mode": "Keep official mode on",
       "official_mode_hint": "Every message you send where you can post as your role goes out official, until you turn this off. The megaphone then sends just the next message plain. Saved to your account, so it follows you to every device."
     },
@@ -2097,11 +1932,6 @@
       "server_icon_removed": "Server icon removed",
       "no_themes": "No themes found. Add <code>.theme.css</code> files to the <code>themes/</code> folder and refresh.",
       "custom_themes": "Custom",
-      "banner_mode_full": "Full header (opaque)",
-      "banner_mode_shaded": "Shaded header",
-      "banner_mode_minimal": "Minimal header",
-      "banner_mode_transparent": "Transparent header",
-      "header_mode_updated": "Header mode updated",
       "loading_channels": "Loading channels...",
       "invite_links_title": "🔗 Invite Links",
       "invite_links_modal_hint": "Shareable links that drop people straight into the channels you pick. Share <code>https://your-server/?invite=CODE</code> or <code>/invite/CODE</code>. Private channels are never granted by a link.",

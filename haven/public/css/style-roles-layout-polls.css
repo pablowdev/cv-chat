@@ -93,15 +93,10 @@
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
-/* Emoji in a gradient name keep their own colors (#5720), unless Interface
-   Icons is set to Monochrome: then they take the name's gradient like the
-   letters, so no full-color faces appear. A transparent fill hides color
-   emoji, so they need a visible one; the color only shows on a glyph that
-   has none of its own. */
-:root:not([data-toolbaricons="mono"]) .role-gradient .role-emoji {
-  -webkit-text-fill-color: currentColor;
-  color: var(--role-c1);
-}
+/* (CV Chat: los emoji de un nombre con degradado toman el degradado, como las
+   letras, para todos: los iconos de la interfaz son siempre los monocromos,
+   el diseño fijo, etapa 3l, 18/12/2026; con los de color conservaban sus
+   colores, #5720) */
 /* Shimmer: the gradient runs start, end, start over twice the width and
    slides one full width along, so the loop has no visible seam. CSS only,
    so a long member list costs no timers. */
@@ -212,8 +207,7 @@ html.haven-background .main::before { animation-play-state: paused; }
    LAYOUT DENSITY PICKER
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-.density-picker,
-.channel-scroll-picker {
+.density-picker {
   display: flex;
   gap: 0.5rem;
   padding: 0.5rem 0;
@@ -295,12 +289,6 @@ html.haven-background .main::before { animation-play-state: paused; }
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    FONT SIZE SCALING
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-
-.font-size-picker {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
-}
 
 /* ── Zoom slider (interface scale) ── */
 .zoom-control {

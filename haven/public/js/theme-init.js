@@ -22,46 +22,19 @@
     window.visualViewport.addEventListener('resize', resetDocScroll);
     window.visualViewport.addEventListener('scroll', resetDocScroll);
   }
-  // Toggle style (sliders vs classic checkboxes). Applied before first paint
-  // so on/off settings don't render as one shape and then swap to the other.
-  // Sliders are the default, so only an explicit 'box' choice changes it.
-  try {
-    var _ts = localStorage.getItem('haven-toggle-style');
-    document.documentElement.setAttribute('data-toggle-style', _ts === 'box' ? 'box' : 'switch');
-  } catch (e) {
-    document.documentElement.setAttribute('data-toggle-style', 'switch');
-  }
-
-  // Public density state is available before first paint. Layout plugins and
-  // themes can react without reading Haven's private message geometry values.
-  try {
-    var _density = localStorage.getItem('haven-density');
-    if (['compact', 'cozy', 'spacious'].indexOf(_density) < 0) _density = 'cozy';
-    document.documentElement.setAttribute('data-density', _density);
-    document.documentElement.setAttribute('data-haven-density', _density);
-  } catch (e) {
-    document.documentElement.setAttribute('data-density', 'cozy');
-    document.documentElement.setAttribute('data-haven-density', 'cozy');
-  }
-
- // Apply channel scroll behavior
-  try {
-    var _channelScroll = localStorage.getItem('haven-channel-scroll');
-    if (['separate', 'combined'].indexOf(_channelScroll) < 0) _channelScroll = 'separate';
-    document.documentElement.setAttribute('data-channel-scroll', _channelScroll);
-  } catch (e) {
-    document.documentElement.setAttribute('data-channel-scroll', 'separate');
-  }
+  // On/off settings look like sliders, and the channel list and the DM list
+  // scroll separately. Applied before first paint, so nothing renders one way
+  // and then swaps. (CV Chat: igual para todos, como la densidad, que es la de
+  // siempre: el diseño fijo, etapa 3l, 18/12/2026; antes cada uno los elegia en
+  // Configuracion y el diseño fijo los imponia)
+  document.documentElement.setAttribute('data-toggle-style', 'switch');
+  document.documentElement.setAttribute('data-channel-scroll', 'separate');
 
   // Apply the saved interface scale before first paint so the UI doesn't render
-  // at 100% and then jump. Mirrors the slider logic in app-media.js and
-  // migrates the retired 4-tier font-size setting.
+  // at 100% and then jump. Mirrors the slider logic in app-appearance.js.
   try {
     var _z = parseInt(localStorage.getItem('haven-zoom'), 10);
-    if (!_z) {
-      var _legacyZoom = { small: 85, normal: 100, large: 118, 'x-large': 138 };
-      _z = _legacyZoom[localStorage.getItem('haven-fontsize')] || 100;
-    }
+    if (!_z) _z = 100;
     _z = Math.min(150, Math.max(70, _z));
     document.documentElement.style.setProperty('--ui-scale', _z + '%');
   } catch (e) { /* storage blocked: keep the 100% scale */ }

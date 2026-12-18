@@ -1134,8 +1134,6 @@
     "all_files_too_large": "Todos los archivos superaron el límite de {{max}} KB",
     "bulk_upload_failed": "Falló la subida en lote",
     "skipped": "({{count}} omitidos)",
-    "move_up": "Subir",
-    "move_down": "Bajar",
     "toolbar": {
       "pin": "Fijar / Desfijar",
       "protect": "Proteger / Desproteger"
@@ -1359,7 +1357,6 @@
       "user_group": "Usuario",
       "language": "Idioma",
       "localization": "Localización",
-      "layout": "Diseño",
       "sounds": "Sonidos",
       "push": "Push",
       "password": "Contraseña",
@@ -1392,13 +1389,6 @@
       "group_appearance": "Apariencia",
       "zoom": "Zoom",
       "accessibility": "Accesibilidad",
-      "reaction_size": "Tamaño de reacciones",
-      "role_display": "Visualización de roles",
-      "toolbar_icons": "Iconos de la interfaz",
-      "image_display": "Visualización de imágenes",
-      "embeds_media": "Incrustaciones y multimedia",
-      "toggle_style": "Estilo de interruptores",
-      "banner_display": "Visualización del banner",
       "group_chat": "Chat",
       "chat_behavior": "Comportamiento del chat",
       "group_account_security": "Cuenta y seguridad",
@@ -1422,54 +1412,6 @@
       "not_set": "Usando la zona horaria de este dispositivo",
       "fmt_12": "12 horas",
       "fmt_24": "24 horas"
-    },
-    "layout": {
-      "title": "Diseño",
-      "categories": {
-        "title": "Categorías de canales",
-        "server": "Predeterminado del servidor",
-        "list": "Lista",
-        "tabs": "Pestañas",
-        "hint": "Muestra los encabezados de categoría como lista o como cuadrícula de pestañas. Predeterminado del servidor sigue la elección del admin. Se guarda por navegador."
-      },
-      "style": {
-        "title": "Diseño de la barra lateral",
-        "hint": "Original es el diseño propio de CV Chat. Los demás provienen de plugins de diseño de este servidor. Se guarda por navegador."
-      },
-      "density": {
-        "title": "Densidad del diseño",
-        "compact": "Compacto",
-        "compact_hint": "Compacto — espaciado más ajustado, avatares más pequeños",
-        "cozy": "Acogedor",
-        "cozy_hint": "Acogedor — diseño equilibrado predeterminado",
-        "spacious": "Espacioso",
-        "spacious_hint": "Espacioso — más espacio libre"
-      },
-      "channel_scrolling": {
-        "title": "Desplazamiento de canales",
-        "separate": "Separado",
-        "separate_hint": "Separado — barras de desplazamiento independientes para canales y MD",
-        "combined": "Combinado",
-        "combined_hint": "Combinado — una sola barra de desplazamiento para canales y MD"
-      },
-      "composer": {
-        "title": "Cuadro de mensaje",
-        "hide_send": "Ocultar el botón Enviar",
-        "hide_send_hint": "Enter sigue enviando. Libera el final del cuadro de mensaje si nunca usás el botón.",
-        "compact": "Reunir los botones en un solo botón +",
-        "compact_hint": "Subir archivos, emoji, GIF y el resto quedan tras un único + al inicio del cuadro de mensaje, para que el cuadro tenga más espacio.",
-        "buttons": "Botones del cuadro de escribir",
-        "buttons_hint": "Subí o bajá un botón para cambiarlo de lugar. Destildá uno para dejarlo en el menú + en vez de la barra. Tildá solo Emoji y GIF para dejar esos en la barra.",
-        "in_bar": "Mostrar en la barra"
-      }
-    },
-    "toggle_style": {
-      "title": "Estilo de interruptores",
-      "switch": "Deslizadores",
-      "switch_hint": "Interruptores deslizantes (predeterminado)",
-      "box": "Casillas",
-      "box_hint": "Casillas de verificación cuadradas clásicas",
-      "hint": "Se aplica a los ajustes de activar/desactivar. Las listas donde marcas elementos, como permisos y selectores de canales, siempre se quedan como casillas."
     },
     "soundboard_section": {
       "sidebar_mode": "Modo barra lateral"
@@ -1535,44 +1477,6 @@
         "hint": "Twemoji dibuja los emoji igual en todos los dispositivos, con una fuente que sirve el propio CV Chat."
       }
     },
-    "reaction_size": {
-      "title": "Tamaño de reacciones",
-      "small": "Pequeño",
-      "small_hint": "Reacciones pequeñas",
-      "normal": "Normal",
-      "normal_hint": "Reacciones normales (predeterminado)",
-      "large": "Grande",
-      "large_hint": "Reacciones grandes",
-      "xl": "XL",
-      "xl_hint": "Reacciones extragrandes"
-    },
-    "role_display": {
-      "title": "Visualización de roles",
-      "colored_name": "Nombre con color",
-      "colored_name_hint": "Colorea el nombre de usuario con el color del rol",
-      "dot": "Punto",
-      "dot_hint": "Muestra un punto de color junto al nombre (heredado)",
-      "hint": "Cómo se muestran los colores de rol junto a los nombres de usuario en el chat y la lista de miembros.",
-      "name_color": "El color de tu nombre",
-      "name_color_auto": "Automático (el rol más alto)",
-      "name_color_hint": "Cuál de tus roles le da color a tu nombre para todos. Automático usa tu rol más alto.",
-      "name_color_failed": "No se pudo cambiar el color de tu nombre."
-    },
-    "toolbar_icons": {
-      "title": "Iconos de la interfaz",
-      "monochrome": "Monocromo",
-      "monochrome_hint": "Usa elegantes iconos monocromos en las barras de herramientas de los mensajes y dibuja los emoji de los nombres de rol con degradado en los colores del nombre",
-      "colorful": "Emoji a color",
-      "colorful_hint": "Usa iconos de emoji a color en las barras de herramientas de los mensajes y muestra los emoji de los nombres de rol con degradado a todo color",
-      "glyphs": "Glifos",
-      "glyphs_hint": "Dibuja los iconos de toda la interfaz con la fuente CV Chat Glyphs en lugar de emoji",
-      "glyphs_note": "Monocromo y Emoji a color cambian las barras de herramientas de los mensajes y los emoji de los nombres de rol con degradado. Glifos redibuja los iconos de toda la interfaz con el plugin CV Chat Glyphs incluido; el texto de los mensajes, las reacciones y los selectores no se tocan.",
-      "glyphs_missing": "El plugin CV Chat Glyphs no está instalado en este servidor",
-      "visible_slots": "Espacios visibles de la barra de herramientas antes del desbordamiento",
-      "order": "Orden de los espacios de la barra de herramientas",
-      "reset": "Restablecer",
-      "hint": "Se aplica a las barras de acciones que aparecen al pasar el cursor sobre mensajes e hilos."
-    },
     "font_size": {
       "title": "Tamaño de fuente",
       "small": "Pequeño",
@@ -1584,74 +1488,10 @@
       "xl": "XL",
       "xl_hint": "Extra grande — base 20px"
     },
-    "image_display": {
-      "title": "Visualización de imágenes",
-      "image_mode": {
-        "title": "Modo de visualización de imágenes",
-        "thumbnail": "Miniatura",
-        "thumbnail_hint": "Miniatura — vista previa pequeña, clic para ampliar",
-        "full": "Completo",
-        "full_hint": "Completo — imágenes grandes en línea como Discord"
-      },
-      "hide_media": "Esconder fotos y videos",
-      "hide_media_hint": "Las fotos, los GIF y los videos del chat se ven como una etiqueta chiquita que tocás para verlos, y las tarjetas de los enlaces empiezan plegadas. Sirve cuando hay gente al lado. Solo cambia lo que ves vos, en este dispositivo.",
-      "media_layout": {
-        "title": "Imágenes enviadas juntas",
-        "default": "Predeterminado del servidor",
-        "default_hint": "Predeterminado del servidor: {{layout}}",
-        "grid": "Cuadrícula",
-        "grid_hint": "Cuadrícula: las ajusta en un solo bloque, con cada imagen recortada a su celda",
-        "stacked": "Tamaño completo, una bajo otra",
-        "stacked_hint": "Tamaño completo: cada imagen entera, una bajo otra",
-        "hint": "Cómo ves varias imágenes en un mismo mensaje. La cuadrícula recorta cada imagen para llenar su celda; el tamaño completo muestra cada una entera, con el tamaño del Modo de visualización de imágenes de arriba. Se guarda en tu cuenta, así que te acompaña en todos tus dispositivos."
-      },
-      "animate_pfp": {
-        "title": "Fotos de perfil animadas",
-        "always": "Siempre",
-        "always_hint": "Siempre: los avatares animados se repiten constantemente",
-        "hover": "Al pasar el cursor",
-        "hover_hint": "Al pasar el cursor: se reproducen mientras pasás el cursor sobre un mensaje o abrís un perfil",
-        "never": "Nunca",
-        "never_hint": "Nunca: muestra solo el primer fotograma",
-        "hint": "Se aplica a los avatares y bordes de todos tal como los ves. Quien haya desactivado la animación en su propio perfil se queda quieto de todos modos."
-      },
-      "animate_chat": {
-        "title": "Imágenes animadas en el chat",
-        "always": "Siempre",
-        "hover": "Al pasar el cursor",
-        "never": "Nunca",
-        "always_hint": "Siempre: los GIF se repiten constantemente",
-        "hover_hint": "Al pasar el cursor: se reproducen solo mientras apuntas a la imagen",
-        "never_hint": "Nunca: muestra solo el primer fotograma",
-        "hint": "Se aplica a los GIF y otras imágenes animadas publicadas en mensajes, solo para vos. La vista de los demás no cambia."
-      }
-    },
     "embed_display": {
-      "title": "Vistas previas de enlaces",
-      "off": "Desactivado",
-      "off_hint": "Desactivado: oculta todas las vistas previas de enlaces",
       "small": "Pequeña",
-      "small_hint": "Pequeña: tarjeta compacta con multimedia pequeña",
       "medium": "Mediana",
-      "medium_hint": "Mediana: tarjeta equilibrada con multimedia mediana",
-      "full": "Completa",
-      "full_hint": "Completa: multimedia grande, autor y estadísticas de la publicación",
-      "pause_offscreen": "Pausar vídeos y audios que salen de la vista",
-      "pause_offscreen_hint": "Un vídeo, un archivo de sonido o una tarjeta de YouTube en el chat se detiene cuando te desplazas más allá.",
-      "start_folded": "Vistas previas de enlaces plegadas",
-      "start_folded_hint": "Las vistas previas de los enlaces se ven como una barrita que tocás para abrir. Solo cambia este dispositivo. En un mensaje con más de dos enlaces, las que siguen a la segunda siempre se pliegan."
-    },
-    "banner_display": {
-      "title": "Visualización del banner",
-      "height": "Altura del banner",
-      "offset": "Desplazamiento vertical",
-      "header_style": "Estilo del encabezado",
-      "full": "Encabezado completo (opaco)",
-      "shaded": "Encabezado sombreado",
-      "minimal": "Encabezado mínimo",
-      "transparent": "Encabezado transparente",
-      "hint": "Cómo interactúa el banner con el área del encabezado del canal. Estos ajustes son por dispositivo.",
-      "use_default": "Usar el del servidor"
+      "full": "Completa"
     },
     "chat_behavior": {
       "title": "Chat",
@@ -1663,11 +1503,6 @@
       "mouse_nav_hint": "Atrás cierra el hilo que abriste, o vuelve al canal de donde venías. Apagalo si usás un botón del costado para hablar o como atajo en otro programa: así esos botones no hacen nada en CV Chat.",
       "hover_profile_card": "Mostrar la tarjeta de perfil al pasar el cursor",
       "hover_profile_card_hint": "Al pasar el cursor sobre un nombre o avatar se muestra una vista previa rápida del perfil. Al hacer clic se abre la tarjeta completa de cualquier forma.",
-      "official_style": "Mensajes oficiales",
-      "official_style_badge": "Insignia",
-      "official_style_text": "Texto de color",
-      "official_style_off": "Desactivado",
-      "official_style_hint": "Cómo ves los mensajes publicados como un rol. Insignia: el nombre del rol junto al mensaje. Texto de color: el texto con el color del rol, y una serie de ellos se lee como un solo bloque. Desactivado: se ven como cualquier otro mensaje. Se guarda en este dispositivo.",
       "official_mode": "Mantener activado el modo oficial",
       "official_mode_hint": "Cada mensaje que envíes donde puedas publicar como tu rol saldrá como oficial, hasta que lo desactives. El megáfono entonces envía solo el siguiente mensaje de forma normal. Se guarda en tu cuenta, así que te acompaña en todos tus dispositivos."
     },
@@ -2097,11 +1932,6 @@
       "server_icon_removed": "Icono del servidor eliminado",
       "no_themes": "No se encontraron temas. Añade archivos <code>.theme.css</code> a la carpeta <code>themes/</code> y actualiza.",
       "custom_themes": "Personalizados",
-      "banner_mode_full": "Encabezado completo (opaco)",
-      "banner_mode_shaded": "Encabezado sombreado",
-      "banner_mode_minimal": "Encabezado mínimo",
-      "banner_mode_transparent": "Encabezado transparente",
-      "header_mode_updated": "Modo de encabezado actualizado",
       "loading_channels": "Cargando canales...",
       "invite_links_title": "🔗 Enlaces de invitación",
       "invite_links_modal_hint": "Enlaces para compartir que llevan a las personas directamente a los canales que elijas. Compartí <code>https://your-server/?invite=CODE</code> o <code>/invite/CODE</code>. Un enlace nunca concede acceso a canales privados.",

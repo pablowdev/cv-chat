@@ -319,8 +319,8 @@ test('emoji in a gradient name get their own span so they keep their colors (#57
   // A plain color name has no spans added.
   assert.strictEqual(app._roleNameHtml({ color: '#ff0000' }, 'Bob 🎉'), 'Bob 🎉');
   const css = require('./coreCss').readCoreCss();
-  // Colored only when Interface Icons is not Monochrome.
-  assert.match(css, /:root:not\(\[data-toolbaricons="mono"\]\) \.role-gradient \.role-emoji \{[^}]*-webkit-text-fill-color: currentColor/);
+  // They take the name's gradient like the letters. (CV Chat: los iconos son siempre los monocromos desde la etapa 3l)
+  assert.doesNotMatch(css, /\.role-gradient \.role-emoji \{[^}]*-webkit-text-fill-color: currentColor/);
 });
 
 test('unsafe colors never reach the page', () => {
@@ -330,14 +330,13 @@ test('unsafe colors never reach the page', () => {
   assert.strictEqual(app._roleLook({ color: '#ff0000', color2: null, color_shimmer: 1 }).shimmer, false);
 });
 
-test('chat names follow the role display setting', () => {
+// (CV Chat: los nombres van siempre en el color de su rol, sin la opcion del punto: etapa 3l)
+test('chat names take the color of their role', () => {
   const app = loadApp();
   const role = { color: '#ff0000', color2: '#0000ff' };
   app._lastOnlineUsers = [{ id: 5, username: 'bob', role }];
   assert.strictEqual(app._chatNameRole(5), role);
   assert.strictEqual(app._chatNameRole(6), null, 'unknown user');
-  app._store.set('haven-role-display', 'dot');
-  assert.strictEqual(app._chatNameRole(5), null, 'names are not role colored in dot mode');
 });
 
 test('shimmer is CSS only and stops for reduced motion', () => {

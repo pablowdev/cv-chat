@@ -239,14 +239,6 @@ _setupMediaPlayback() {
   // The pins show only while pausing is on (style-streams-markdown.css).
   const showPins = () => document.body.classList.toggle('pause-offscreen-off', !this._pauseOffscreenOn());
   showPins();
-  const toggle = document.getElementById('pause-offscreen-media');
-  if (toggle) {
-    toggle.checked = this._pauseOffscreenOn();
-    toggle.addEventListener('change', () => {
-      try { localStorage.setItem(PAUSE_KEY, toggle.checked ? 'true' : 'false'); } catch { /* private mode: the choice lasts this visit only */ }
-      showPins();
-    });
-  }
   this._keepPlaying = new WeakSet();
   // Card headers are click targets of their own (size, collapse), so the
   // pin keeps its clicks to itself.

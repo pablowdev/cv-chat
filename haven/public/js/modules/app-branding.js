@@ -114,31 +114,20 @@ _applyFaviconBranding(iconUrl) {
   }
 },
 
-// Banner height and offset: the member's own choice on this device if they
-// made one, otherwise the default the admin set under Branding, otherwise
-// 180px from the top.
+// Banner height and offset: the default the admin set under Branding,
+// otherwise 180px from the top. (CV Chat: lo mismo para todos, el diseño fijo:
+// etapa 3l, 18/12/2026; antes cada uno podia elegir los suyos y como se ve la
+// cabecera sobre el banner en Configuracion, y el diseño fijo los borraba)
 _bannerDisplayPrefs() {
   const s = this.serverSettings || {};
   const num = (v, min, max, fallback) => {
     const n = parseInt(v, 10);
     return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
   };
-  const ownHeight = localStorage.getItem('haven_banner_height');
-  const ownOffset = localStorage.getItem('haven_banner_offset');
-  const defHeight = num(s.banner_default_height, 80, 400, 180);
-  const defOffset = num(s.banner_default_offset, 0, 100, 0);
   return {
-    height: num(ownHeight, 80, 400, defHeight),
-    offset: num(ownOffset, 0, 100, defOffset),
-    defHeight,
-    defOffset,
-    own: ownHeight !== null || ownOffset !== null,
+    height: num(s.banner_default_height, 80, 400, 180),
+    offset: num(s.banner_default_offset, 0, 100, 0),
   };
-},
-
-_syncBannerDefaultControls(prefs) {
-  const reset = document.getElementById('banner-use-default-btn');
-  if (reset) reset.style.display = prefs.own ? '' : 'none';
 },
 
 _initServerBranding() {
@@ -170,56 +159,6 @@ _initServerBranding() {
   document.getElementById('server-icon-remove-btn')?.addEventListener('click', () => {
     this.socket.emit('update-server-setting', { key: 'server_icon', value: '' });
     this._showToast(t('settings.admin.server_icon_removed'), 'success');
-  });
-
-  // Banner header mode dropdown (client-side / localStorage)
-  document.getElementById('banner-header-mode')?.addEventListener('change', (e) => {
-    localStorage.setItem('haven_banner_header_mode', e.target.value);
-    this._applyServerSettings();
-    const labels = {
-      full: t('settings.admin.banner_mode_full'),
-      shaded: t('settings.admin.banner_mode_shaded'),
-      minimal: t('settings.admin.banner_mode_minimal'),
-      transparent: t('settings.admin.banner_mode_transparent')
-    };
-    this._showToast(labels[e.target.value] || t('settings.admin.header_mode_updated'), 'success');
-  });
-
-  // Banner height slider (client-side / localStorage)
-  const bannerSlider = document.getElementById('banner-height-slider');
-  const bannerSliderLabel = document.getElementById('banner-height-value');
-  if (bannerSlider) {
-    bannerSlider.addEventListener('input', (e) => {
-      if (bannerSliderLabel) bannerSliderLabel.textContent = e.target.value + 'px';
-      const bd = document.getElementById('server-banner-display');
-      if (bd) bd.style.height = e.target.value + 'px';
-    });
-    bannerSlider.addEventListener('change', (e) => {
-      localStorage.setItem('haven_banner_height', e.target.value);
-      this._syncBannerDefaultControls(this._bannerDisplayPrefs());
-    });
-  }
-
-  // Banner vertical offset slider (client-side / localStorage)
-  const bannerOffsetSlider = document.getElementById('banner-offset-slider');
-  const bannerOffsetLabel = document.getElementById('banner-offset-value');
-  if (bannerOffsetSlider) {
-    bannerOffsetSlider.addEventListener('input', (e) => {
-      if (bannerOffsetLabel) bannerOffsetLabel.textContent = e.target.value + '%';
-      const img = document.getElementById('server-banner-img');
-      if (img) img.style.objectPosition = 'center ' + e.target.value + '%';
-    });
-    bannerOffsetSlider.addEventListener('change', (e) => {
-      localStorage.setItem('haven_banner_offset', e.target.value);
-      this._syncBannerDefaultControls(this._bannerDisplayPrefs());
-    });
-  }
-
-  // Back to the admin's default: forget this device's own height and offset.
-  document.getElementById('banner-use-default-btn')?.addEventListener('click', () => {
-    localStorage.removeItem('haven_banner_height');
-    localStorage.removeItem('haven_banner_offset');
-    this._applyServerSettings();
   });
 },
 

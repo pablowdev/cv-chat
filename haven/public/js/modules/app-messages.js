@@ -348,7 +348,6 @@ _restyleMessageAuthors() {
   const container = document.getElementById('messages');
   if (!container) return;
   if (!(this._lastOnlineUsers || []).length && !(this.channelMembers || []).length) return;
-  const coloredNames = (localStorage.getItem('haven-role-display') || 'colored-name') === 'colored-name';
   container.querySelectorAll('.message[data-user-id]').forEach(el => {
     if (el.classList.contains('webhook-message') || el.classList.contains('imported-message')) return;
     const header = el.querySelector('.message-header');
@@ -356,7 +355,7 @@ _restyleMessageAuthors() {
     if (!author || header.querySelector('.msg-role-badge')) return;
     const u = this._memberById(el.dataset.userId);
     if (!u || !u.role) return;
-    if (coloredNames && u.role.color) {
+    if (u.role.color) {
       this._applyRoleName(author, u.role, author.textContent, author.style.color);
     }
     const all = Array.isArray(u.roles) ? u.roles : [];
@@ -1089,28 +1088,14 @@ _createMessageEl(msg, prevMsg) {
     toolbarActions.push({ key: 'delete', html: `<button data-action="delete" title="${t('msg_toolbar.delete')}">${iDelete}</button>` });
   }
 
-  // Settings > Appearance lists the same keys for reordering (app-appearance.js).
-  const defaultToolbarOrder = ['react', 'reply', 'quote', 'thread', 'copy-link', 'pin', 'archive', 'nsfw', 'edit', 'delete'];
-  let savedToolbarOrder = [];
-  try {
-    savedToolbarOrder = JSON.parse(localStorage.getItem('haven-toolbar-order') || '[]');
-  } catch {
-    savedToolbarOrder = [];
-  }
-  const normalizedOrder = [];
-  savedToolbarOrder.forEach((key) => {
-    if (defaultToolbarOrder.includes(key) && !normalizedOrder.includes(key)) normalizedOrder.push(key);
-  });
-  defaultToolbarOrder.forEach((key) => {
-    if (!normalizedOrder.includes(key)) normalizedOrder.push(key);
-  });
-
-  const orderRank = new Map(normalizedOrder.map((key, index) => [key, index]));
+  // The buttons in this order, the first three on the bar and the rest under the
+  // three dots. (CV Chat: lo mismo para todos, el diseño fijo: etapa 3l, 18/12/2026; es
+  // el orden que habia elegido el administrador y tema-fijo.js imponia a todos)
+  const toolbarOrder = ['react', 'reply', 'quote', 'thread', 'pin', 'archive', 'edit', 'delete', 'copy-link', 'nsfw'];
+  const orderRank = new Map(toolbarOrder.map((key, index) => [key, index]));
   toolbarActions.sort((a, b) => (orderRank.get(a.key) ?? 999) - (orderRank.get(b.key) ?? 999));
 
-  let visibleSlots = parseInt(localStorage.getItem('haven-toolbar-visible-slots') || '3', 10);
-  if (!Number.isFinite(visibleSlots)) visibleSlots = 3;
-  visibleSlots = Math.max(1, Math.min(7, visibleSlots));
+  const visibleSlots = 3;
 
   const visibleActions = toolbarActions.slice(0, visibleSlots);
   const overflowActions = toolbarActions.slice(visibleSlots);
@@ -1219,9 +1204,8 @@ _createMessageEl(msg, prevMsg) {
   const msgRoleIconBefore = msgRoleIcon && !iconAfterName ? msgRoleIcon : '';
   const msgRoleIconAfter = msgRoleIcon && iconAfterName ? msgRoleIcon : '';
 
-  // Role color display mode: colored-name uses role color for the author name
-  const roleDisplayMode = localStorage.getItem('haven-role-display') || 'colored-name';
-  const authorRoleStyled = roleDisplayMode === 'colored-name' && onlineUser && onlineUser.role && onlineUser.role.color;
+  // The author name in the role's color (CV Chat: los nombres van siempre en el color de su rol, el diseño fijo: etapa 3l)
+  const authorRoleStyled = onlineUser && onlineUser.role && onlineUser.role.color;
   const authorColor = authorRoleStyled
     ? this._safeColor(onlineUser.role.color, color)
     : color;
@@ -1381,8 +1365,7 @@ _promoteCompactToFull(compactEl) {
 
   // Author name in the role's style, the same rule as a freshly rendered
   // message (this path used to drop the role color).
-  const roleStyled2 = (localStorage.getItem('haven-role-display') || 'colored-name') === 'colored-name'
-    && onlineUser && onlineUser.role && onlineUser.role.color;
+  const roleStyled2 = onlineUser && onlineUser.role && onlineUser.role.color;
   const authorColor2 = roleStyled2 ? this._safeColor(onlineUser.role.color, color) : color;
   const authorText2 = this._getNickname(userId, username);
   const authorHtml2 = roleStyled2 ? this._roleNameHtml(onlineUser.role, authorText2) : this._escapeHtml(authorText2);

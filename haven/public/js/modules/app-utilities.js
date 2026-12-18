@@ -236,9 +236,8 @@ _applyRoleName(el, role, text, fallback = '') {
 },
 
 /** The role that colors a person's name in chat, read from the member lists,
- *  or null when they have none or names are not shown in role colors. */
+ *  or null when they have none. */
 _chatNameRole(userId) {
-  if ((localStorage.getItem('haven-role-display') || 'colored-name') !== 'colored-name') return null;
   const u = this._memberById(userId);
   return u && u.role && this._roleLook(u.role) ? u.role : null;
 },

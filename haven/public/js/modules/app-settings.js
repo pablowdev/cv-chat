@@ -1,14 +1,17 @@
 // The Settings window: opening it, the User and Admin tabs, the section nav,
-// language, the composer layout options, time zone, password, two-factor
-// login, recovery codes, and deleting your account or your messages.
+// language, time zone, password, two-factor login, recovery codes, and
+// deleting your account or your messages. Also the order of the message box
+// buttons. (CV Chat: sin la opcion de Configuracion que lo cambiaba, que nadie
+// veia: etapa 3l, 18/12/2026; el orden que cada dispositivo tenia guardado,
+// haven_composer_buttons, sigue valiendo)
 
-const COMPOSER_BUTTONS = { upload: 'media.upload_file_title', emoji: 'app.input_bar.emoji_btn', gif: 'app.input_bar.gif_btn', poll: 'app.input_bar.poll_btn', time: 'app.input_bar.time_btn', format: 'app.input_bar.format_btn', voice: 'app.input_bar.voice_btn', 'self-destruct': 'app.input_bar.self_destruct_btn', silent: 'app.input_bar.silent_btn', highlight: 'app.input_bar.highlight_btn', burn: 'app.input_bar.burn_btn' };
+const COMPOSER_BUTTONS = ['upload', 'emoji', 'gif', 'poll', 'time', 'format', 'voice', 'self-destruct', 'silent', 'highlight', 'burn'];
 export default {
 
 _composerButtonsCfg() {
   let c;
   try { c = JSON.parse(localStorage.getItem('haven_composer_buttons') || '{}') || {}; } catch { c = {}; }
-  const keys = Object.keys(COMPOSER_BUTTONS);
+  const keys = COMPOSER_BUTTONS;
   return { order: [...new Set([...(Array.isArray(c.order) ? c.order : []), ...keys])].filter(k => keys.includes(k)), folded: (Array.isArray(c.folded) ? c.folded : []).filter(k => keys.includes(k)) };
 },
 _applyComposerButtons() {
@@ -20,7 +23,7 @@ _applyComposerButtons() {
   const compact = root.hasAttribute('data-compact-composer');
   this._composerBoxOrigin = this._composerBoxOrigin || [...box.children];
   this._composerBoxOrigin.forEach(el => box.appendChild(el));
-  const custom = folded.length > 0 || order.some((k, i) => k !== Object.keys(COMPOSER_BUTTONS)[i]);
+  const custom = folded.length > 0 || order.some((k, i) => k !== COMPOSER_BUTTONS[i]);
   order.forEach((k, i) => {
     const b = document.getElementById(`${k}-btn`);
     if (!b) return;
@@ -31,43 +34,6 @@ _applyComposerButtons() {
   const shown = [...menu.children].some(b => b.style.display !== 'none');
   root.toggleAttribute('data-composer-folded', shown);
   if (!shown) this._closeComposerMenu?.();
-},
-_setupComposerButtons() {
-  const list = document.getElementById('composer-buttons-list');
-  const save = (cfg) => {
-    localStorage.setItem('haven_composer_buttons', JSON.stringify(cfg));
-    this._applyComposerButtons();
-    render();
-  };
-  const render = () => {
-    if (!list) return;
-    const { order, folded } = this._composerButtonsCfg();
-    list.innerHTML = order.map((k, i) => `<div class="toolbar-order-item"><span class="toolbar-order-item-label">${t(COMPOSER_BUTTONS[k]).split(/[:(]/)[0].trim()}</span><div class="toolbar-order-item-controls"><input type="checkbox" data-fold="${k}" title="${t('settings.layout.composer.in_bar')}"${folded.includes(k) ? '' : ' checked'}><button type="button" class="toolbar-order-move" data-dir="-1" data-key="${k}"${i === 0 ? ' disabled' : ''} title="${t('media_runtime.move_up')}">▲</button><button type="button" class="toolbar-order-move" data-dir="1" data-key="${k}"${i === order.length - 1 ? ' disabled' : ''} title="${t('media_runtime.move_down')}">▼</button></div></div>`).join('');
-  };
-  list?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.toolbar-order-move');
-    if (!btn) return;
-    const cfg = this._composerButtonsCfg();
-    const i = cfg.order.indexOf(btn.dataset.key);
-    const j = i + Number(btn.dataset.dir);
-    if (i < 0 || j < 0 || j >= cfg.order.length) return;
-    [cfg.order[i], cfg.order[j]] = [cfg.order[j], cfg.order[i]];
-    save(cfg);
-  });
-  list?.addEventListener('change', (e) => {
-    const box = e.target.closest('[data-fold]');
-    if (!box) return;
-    const cfg = this._composerButtonsCfg();
-    cfg.folded = cfg.folded.filter(k => k !== box.dataset.fold).concat(box.checked ? [] : [box.dataset.fold]);
-    save(cfg);
-  });
-  document.getElementById('composer-buttons-reset')?.addEventListener('click', () => {
-    localStorage.removeItem('haven_composer_buttons');
-    this._applyComposerButtons();
-    render();
-  });
-  this._applyComposerButtons();
-  render();
 },
 _bindSettings() {
   // ── Settings popout modal ────────────────────────────
@@ -298,7 +264,7 @@ _bindSettings() {
       if (menus.some(m => m.classList.contains('open')) && !e.target.closest('.input-actions-box, .composer-overflow') && e.target !== plusBtn) this._closeComposerMenu();
     });
   }
-  this._setupComposerButtons();
+  this._applyComposerButtons();
 
   // ── Formatting guide and command list (#5654) ─────────
   const formatBtn = document.getElementById('format-btn');

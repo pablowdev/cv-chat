@@ -210,7 +210,8 @@ test('the readable fonts are self-hosted with their licenses', () => {
 test('animated pictures wait for hover when motion is reduced', () => {
   const src = read('public/js/modules/app-appearance.js');
   assert.match(src, /return this\._motionReduced\(\) \? 'hover' : 'always';/);
-  assert.match(src, /if \(v === 'always' && !this\._motionReduced\(\)\) return v;/);
+  // (CV Chat: las fotos de perfil se animan solo al pasar el mouse, para todos, desde la etapa 3l: no hay 'siempre' que
+  // Reducir movimiento tenga que frenar)
   // Custom emoji are pictures in chat too.
   assert.doesNotMatch(src, /img\.chat-image\[data-chat-animated-src\]/);
 });

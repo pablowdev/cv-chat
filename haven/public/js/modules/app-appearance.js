@@ -1,6 +1,7 @@
-// Appearance settings: animated pictures, density, scrolling, toggle style,
-// zoom, emoji size, picture and embed size, role display, toolbar icons, and
-// the custom dropdowns that replace plain select boxes.
+// Appearance: animated pictures, zoom, picture and embed size, and the custom
+// dropdowns that replace plain select boxes. (CV Chat: el diseño es el mismo para
+// todos y esta escrito en el chat; sus opciones de Configuracion, que nadie veia,
+// salieron en la etapa 3l, 18/12/2026)
 
 export default {
 
@@ -8,9 +9,8 @@ export default {
 // Same idea as the animated-pfp policy below, pointed at images in messages.
 // Reuses _frozenFrame, so a GIF posted twice is only ever captured once.
 //
-// Defaults to 'always', i.e. exactly how Haven behaved before. An avatar is
-// ambient and someone else chose it for you; a GIF in chat is content a person
-// deliberately posted, so this stays off until you ask for it.
+// Always, i.e. exactly how Haven behaved before, or on hover with Reduce motion
+// (Settings > Accessibility). (CV Chat: igual para todos desde la etapa 3l)
 //
 // The URL to test is not always the src: a remote image is served through
 // /api/media-proxy, whose URL ends in a token rather than .gif. data-mp-origin
@@ -18,10 +18,6 @@ export default {
 // images are same-origin, which is also what keeps the canvas readable.
 
 _viewerChatAnimPref() {
-  try {
-    const v = localStorage.getItem('haven_animate_chat');
-    if (v === 'hover' || v === 'never') return v;
-  } catch { /* localStorage unavailable */ }
   // Reduce motion (Settings > Accessibility) turns 'always' into 'hover': a
   // GIF or animated emoji stays still until it is hovered or tapped.
   return this._motionReduced() ? 'hover' : 'always';
@@ -29,15 +25,6 @@ _viewerChatAnimPref() {
 
 _motionReduced() {
   return document.documentElement.classList.contains('reduce-motion');
-},
-
-_setViewerChatAnimPref(pref) {
-  const value = (pref === 'hover' || pref === 'never') ? pref : 'always';
-  try { localStorage.setItem('haven_animate_chat', value); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
-  document.querySelectorAll('#animate-chat-picker .density-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.animchat === value);
-  });
-  this._applyViewerChatAnimPref();
 },
 
 // The address to judge "can this animate" by, unwrapping the media proxy.
@@ -119,52 +106,21 @@ _setupChatAnimHover() {
 // busy GIF can choose not to inflict it on everyone: 'disabled' stays frozen for
 // every viewer, no exceptions.
 //
-// The VIEWER's own preference lives in localStorage (haven_animate_pfp) and only
-// affects what they see:
-//   always: let 'trigger' pfps loop all the time (how Haven behaved before)
-//   hover:  play only while hovering the message or with the profile card open
-//   never:  freeze everything, even pfps whose owner allows animation
+// What the VIEWER sees: 'trigger' pfps play only while hovering the message
+// or with the profile card open. (CV Chat: igual para todos desde la etapa 3l;
+// antes cada uno podia elegir siempre o nunca, haven_animate_pfp)
 //
 // Freezing is pure client side: the first frame is captured to a data URL via
 // <canvas>, so no static file or server work is needed. Same-origin uploads keep
 // the canvas untainted; if a privacy mode blocks the read the image is left
 // animated.
 
-// The viewer's own preference. Defaults to 'hover'.
-_viewerAnimPref() {
-  try {
-    const v = localStorage.getItem('haven_animate_pfp');
-    if (v === 'never') return v;
-    if (v === 'always' && !this._motionReduced()) return v;   // reduce motion caps it at hover
-  } catch { /* localStorage unavailable */ }
-  return 'hover';
-},
-
-// Persist the viewer's preference and re-apply it to everything on screen, so
-// flipping it takes effect without a reload.
-_setViewerAnimPref(pref) {
-  const value = (pref === 'always' || pref === 'never') ? pref : 'hover';
-  try { localStorage.setItem('haven_animate_pfp', value); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
-  document.querySelectorAll('#animate-pfp-picker .density-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.animpfp === value);
-  });
-  this._applyViewerAnimPref();
-},
-
-// Re-evaluate every already-frozen pfp against the current preference. 'always'
-// restores the live source on anything the owner still permits; 'never' and
-// 'hover' put it back to the first frame unless it is inside a live trigger.
+// Re-evaluate every already-frozen pfp: back to the first frame unless it is
+// inside a live trigger.
 _applyViewerAnimPref() {
-  const pref = this._viewerAnimPref();
   document.querySelectorAll('img[data-animate="trigger"][data-animated-src]').forEach((img) => {
-    if (pref === 'always') {
-      img.dataset.animPlaying = '1';
-      if (img.getAttribute('src') !== img.dataset.animatedSrc) img.src = img.dataset.animatedSrc;
-      return;
-    }
     // Keep playing only if the viewer is genuinely hovering it or has the card open.
-    const live = pref === 'hover' &&
-      (img.closest('[data-anim-play]') || img.closest('.message:hover, .message-compact:hover'));
+    const live = img.closest('[data-anim-play]') || img.closest('.message:hover, .message-compact:hover');
     if (live) { img.dataset.animPlaying = '1'; return; }
     img.dataset.animPlaying = '';
     this._frozenFrame(img.dataset.animatedSrc).then((f) => {
@@ -241,12 +197,9 @@ _freezePfpImg(img) {
   if (url.startsWith('data:') || !this._animCanAnimate(url)) { img.dataset.animDone = '1'; return; }
   img.dataset.animDone = '1';
   img.dataset.animatedSrc = url;
-  // The owner's 'disabled' is absolute. Otherwise the viewer's preference decides:
-  // 'always' never freezes, 'never' always does, 'hover' waits for a trigger.
-  const pref = this._viewerAnimPref();
-  if (mode === 'trigger' && pref === 'always') { img.dataset.animPlaying = '1'; return; }
+  // The owner's 'disabled' is absolute. Otherwise it waits for a trigger.
   // Inside a live trigger context (an open profile card) leave it animating.
-  if (mode === 'trigger' && pref === 'hover' && img.closest && img.closest('[data-anim-play]')) img.dataset.animPlaying = '1';
+  if (mode === 'trigger' && img.closest && img.closest('[data-anim-play]')) img.dataset.animPlaying = '1';
   this._frozenFrame(url).then((frozen) => {
     // Do not clobber an in-flight hover/profile play, and only swap if still the live src.
     if (frozen && img.dataset.animPlaying !== '1' && img.getAttribute('src') === url) img.src = frozen;
@@ -256,9 +209,6 @@ _freezePfpImg(img) {
 // Play (loop) or re-freeze every 'trigger' pfp image inside a container.
 _setPfpAnimation(container, play) {
   if (!container || !container.querySelectorAll) return;
-  const pref = this._viewerAnimPref();
-  if (pref === 'never') return;   // viewer opted out; hover does nothing
-  if (pref === 'always' && !play) return; // never re-freeze what the viewer wants looping
   container.querySelectorAll('img[data-animate="trigger"][data-animated-src]').forEach((img) => {
     if (play) {
       img.dataset.animPlaying = '1';
@@ -454,91 +404,6 @@ _setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey, onChang
   return saved;
 },
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-// LAYOUT DENSITY
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-
-_setupDensityPicker() {
-  const pickerId = 'density-picker';
-  const storageKey = 'haven-density';
-  const allowedValues = ['compact', 'cozy', 'spacious'];
-  const defaultValue = 'cozy';
-  const dataKey = ['density', 'havenDensity'];
-  const buttonDataKey = 'density';
-  const onChange = (density) => {
-    document.dispatchEvent(new CustomEvent('haven:density-change', {detail: { density }}))
-  };
-
-  this._setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey, onChange, buttonDataKey);
-},
-
-// ── Channel Scrolling Picker ──
-// Sets data-channel-scroll on <html>; CSS handles the layout. Persists the
-// viewer's choice and applies it live without a reload.
-_setupChannelScrollPicker() {
-  const pickerId = 'channel-scroll-picker';
-  const storageKey = 'haven-channel-scroll';
-  const allowedValues = ['separate', 'combined'];
-  const defaultValue = 'separate';
-  const dataKey = 'channelScroll';
-
-  this._setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey);
-},
-
-// ── Toggle Style Picker (sliders vs checkboxes) ──
-// Sets data-toggle-style on <html>; the CSS does the rest. theme-init.js
-// applies the same value pre-paint, so this only has to keep the buttons in
-// step and persist the choice.
-_setupToggleStylePicker() {
-  const pickerId = 'toggle-style-picker';
-  const storageKey = 'haven-toggle-style';
-  const allowedValues = ['switch', 'box'];
-  const defaultValue = 'switch';
-  const dataKey = 'toggleStyle';
-  const buttonDataKey = 'togglestyle';
-
-  this._setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey, null, buttonDataKey);
-},
-
-// ── Animated Profile Pictures Picker (viewer side) ──
-// The other half of the pfp animation policy. The owner's 'disabled' choice
-// still wins for everyone; this only decides what THIS viewer sees for pfps
-// whose owner allows animation. Applies live, no reload needed.
-_setupAnimatePfpPicker() {
-  const picker = document.getElementById('animate-pfp-picker');
-  if (!picker) return;
-
-  const saved = this._viewerAnimPref();
-  picker.querySelectorAll('.density-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.animpfp === saved);
-  });
-
-  picker.addEventListener('click', (e) => {
-    const btn = e.target.closest('.density-btn');
-    if (!btn) return;
-    this._setViewerAnimPref(btn.dataset.animpfp);
-  });
-},
-
-// (#5526) Same shape as the avatar picker above, for GIFs in messages.
-_setupAnimateChatPicker() {
-  const picker = document.getElementById('animate-chat-picker');
-  if (!picker) return;
-
-  const saved = this._viewerChatAnimPref();
-  picker.querySelectorAll('.density-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.animchat === saved);
-  });
-
-  picker.addEventListener('click', (e) => {
-    const btn = e.target.closest('.density-btn');
-    if (!btn) return;
-    this._setViewerChatAnimPref(btn.dataset.animchat);
-  });
-},
-
-// ── Font Size Picker ──
-
 // ── Interface Zoom slider ──
 // Scales the whole UI by setting the root font-size through --ui-scale (a
 // percentage). Everything is sized in rem, so one change rescales the entire
@@ -547,10 +412,10 @@ _setupZoomSlider() {
   const slider = document.getElementById('ui-zoom-slider');
   if (!slider) return;
 
-  // Starting value: saved scale, else migrate the old 4-tier setting, else 100.
-  const LEGACY = { small: 85, normal: 100, large: 118, 'x-large': 138 };
+  // Starting value: saved scale, else 100. (CV Chat: sin el tamaño de letra viejo de 4 escalones, haven-fontsize, que
+  // el diseño fijo ya borraba para todos: etapa 3l)
   let pct = parseInt(localStorage.getItem('haven-zoom'), 10);
-  if (!pct) pct = LEGACY[localStorage.getItem('haven-fontsize')] || 100;
+  if (!pct) pct = 100;
 
   this._bindStepSlider({
     slider,
@@ -591,279 +456,31 @@ _bindStepSlider({ slider, label, outBtn, inBtn, resetBtn, resetTo = 100, value, 
   resetBtn?.addEventListener('click', () => set(resetTo, true));
 },
 
-// ── Emoji Reaction Size Picker ──
-_setupEmojiSizePicker() {
-  const pickerId = 'emoji-size-picker';
-  const storageKey = 'haven-emojisize';
-  const allowedValues = ['small', 'normal', 'large', 'x-large'];
-  const defaultValue = 'normal';
-  const dataKey = 'emojisize';
-
-  this._setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey);
-},
-
-// ── Image Display Mode Picker ──
-
-_setupImageModePicker() {
-  const picker = document.getElementById('image-mode-picker');
-  if (!picker) return;
-
-  // Restore saved image mode (default: thumbnail)
-  const saved = localStorage.getItem('haven-image-mode') || 'thumbnail';
-  this._applyImageMode(saved);
-  picker.querySelectorAll('[data-image-mode]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.imageMode === saved);
-  });
-
-  picker.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-image-mode]');
-    if (!btn) return;
-    const mode = btn.dataset.imageMode;
-    this._applyImageMode(mode);
-    localStorage.setItem('haven-image-mode', mode);
-    picker.querySelectorAll('[data-image-mode]').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  });
-},
-
-_applyImageMode(mode) {
-  document.body.classList.toggle('image-mode-full', mode === 'full');
-},
-
-// ── Embed / Link Preview Size Picker ──
-
-_setupEmbedSizePicker() {
-  const picker = document.getElementById('embed-size-picker');
-  if (!picker) return;
-  this._applyEmbedSize(this._embedSize());
-  picker.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-embed-size]');
-    if (btn) this._applyEmbedSize(btn.dataset.embedSize);
-  });
-  const fold = document.getElementById('previews-folded-toggle');
-  if (!fold) return;
-  fold.checked = this._previewsStartFolded();
-  fold.addEventListener('change', () => {
-    this._startFolded = fold.checked;
-    try { localStorage.setItem('haven-previews-folded', String(fold.checked)); }
-    catch { /* private mode: the choice lasts until the page closes */ }
-    this.currentChannel && this.socket?.connected && this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(this.currentChannel) : { code: this.currentChannel });
-  });
-},
-
+// Link previews start folded when this device asked for it (haven-previews-folded). (CV Chat: su interruptor de
+// Configuracion, que nadie veia, salio en la etapa 3l, 18/12/2026; lo guardado sigue valiendo)
 _previewsStartFolded() {
   this._startFolded === undefined && (this._startFolded = localStorage.getItem('haven-previews-folded') === 'true');
   return this._startFolded;
 },
 
-// Embed size is the single source of truth shared by the Settings picker and
-// the per-embed size menu (see app-media-playback.js). Legacy values are migrated.
+// The size of every link preview: medium. The size menu on each card changes
+// it for every preview until the page reloads (app-media-playback.js).
+// (CV Chat: igual para todos desde la etapa 3l; hasta entonces quedaba en este
+// dispositivo, haven-embed-size, y el diseño fijo lo devolvia a mediano)
 _normalizeEmbedSize(mode) {
-  mode = ({ normal: 'medium', large: 'full' })[mode] || mode;
-  return ['full', 'medium', 'small', 'off'].includes(mode) ? mode : 'medium';
+  return ['full', 'medium', 'small'].includes(mode) ? mode : 'medium';
 },
 
 _embedSize() {
-  return this._normalizeEmbedSize(localStorage.getItem('haven-embed-size'));
+  return 'medium';
 },
 
 _applyEmbedSize(mode) {
   mode = this._normalizeEmbedSize(mode);
-  localStorage.setItem('haven-embed-size', mode);
-  document.body.classList.remove('embed-size-off', 'embed-size-small', 'embed-size-medium', 'embed-size-full');
+  document.body.classList.remove('embed-size-small', 'embed-size-medium', 'embed-size-full');
   document.body.classList.add(`embed-size-${mode}`);
   const label = t(`settings.embed_display.${mode}`);
   document.querySelectorAll('.lp-size-label').forEach(b => { b.textContent = label; });
-  const picker = document.getElementById('embed-size-picker');
-  if (picker) picker.querySelectorAll('[data-embed-size]').forEach(b => b.classList.toggle('active', b.dataset.embedSize === mode));
-},
-
-// ── Role Display Picker ──
-
-_setupRoleDisplayPicker() {
-  const pickerId = 'role-display-picker';
-  const storageKey = 'haven-role-display';
-  const allowedValues = ['colored-name', 'dot'];
-  const defaultValue = 'colored-name';
-  const dataKey = 'roledisplay';
-  const onChange = () => {
-    // Re-render member list to reflect the change
-    if (this._updateUsers) this._updateUsers();
-  };
-
-  this._setupPicker(pickerId, storageKey, allowedValues, defaultValue, dataKey, onChange);
-},
-
-// ── Name color ──
-// Someone who holds several colored roles picks which one colors their name
-// (src/nameColor.js). The row stays hidden while there is nothing to choose.
-
-_setupNameColorPicker() {
-  const row = document.getElementById('name-color-row');
-  const select = document.getElementById('name-color-select');
-  if (!row || !select || !this.socket) return;
-  const fill = (data) => {
-    const choices = data && Array.isArray(data.choices) ? data.choices : [];
-    row.style.display = choices.length > 1 ? '' : 'none';
-    select.innerHTML = `<option value="">${this._escapeHtml(t('settings.role_display.name_color_auto'))}</option>`
-      + choices.map(r => `<option value="${Number(r.id)}">${this._escapeHtml(r.name)}</option>`).join('');
-    select.value = data && data.chosen ? String(data.chosen) : '';
-  };
-  const load = () => this.socket.emit('get-name-color', fill);
-  select.addEventListener('change', () => {
-    this.socket.emit('set-name-color', { roleId: select.value ? Number(select.value) : null }, (data) => {
-      if (data && data.error) {
-        this._showToast?.(t('settings.role_display.name_color_failed'), 'error');
-        load();
-        return;
-      }
-      fill(data);
-    });
-  });
-  // Roles can change between visits, so the list is read each time Settings opens.
-  ['open-settings-btn', 'mobile-settings-btn'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', load);
-  });
-  load();
-},
-
-// ── Toolbar Icon Style Picker ──
-
-_setupToolbarIconPicker() {
-  const picker = document.getElementById('toolbar-icon-picker');
-  const slotsInput = document.getElementById('toolbar-visible-slots');
-  const slotsValue = document.getElementById('toolbar-visible-slots-value');
-  const orderList = document.getElementById('toolbar-order-list');
-  const resetBtn = document.getElementById('toolbar-order-reset-btn');
-  if (!picker) return;
-
-  // The same keys, in the same order, as the toolbar itself (app-messages.js).
-  const defaultOrder = ['react', 'reply', 'quote', 'thread', 'copy-link', 'pin', 'archive', 'nsfw', 'edit', 'delete'];
-  const actionLabels = {
-    react: t('msg_toolbar.react'),
-    reply: t('msg_toolbar.reply'),
-    quote: t('msg_toolbar.quote'),
-    thread: t('msg_toolbar.thread'),
-    'copy-link': t('msg_toolbar.copy_link'),
-    pin: t('media_runtime.toolbar.pin'),
-    archive: t('media_runtime.toolbar.protect'),
-    nsfw: t('msg_toolbar.mark_nsfw'),
-    edit: t('msg_toolbar.edit'),
-    delete: t('msg_toolbar.delete')
-  };
-
-  const normalizeOrder = (value) => {
-    const arr = Array.isArray(value) ? value : [];
-    const clean = [];
-    arr.forEach((k) => {
-      if (defaultOrder.includes(k) && !clean.includes(k)) clean.push(k);
-    });
-    defaultOrder.forEach((k) => {
-      if (!clean.includes(k)) clean.push(k);
-    });
-    return clean;
-  };
-
-  const refreshCurrentMessages = () => {
-    if (this.currentChannel && this.socket?.connected) {
-      this.socket.emit('get-messages', { code: this.currentChannel });
-    }
-  };
-
-  // (CV Chat: sin el modo Glyphs, que era un complemento de Haven; quien lo tenia ve los emoji, como se veia debajo)
-  const applyIconMode = (mode) => {
-    document.documentElement.dataset.toolbaricons = mode;
-    picker.querySelectorAll('[data-toolbaricons]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.toolbaricons === mode);
-    });
-  };
-  const savedMode = localStorage.getItem('haven-toolbar-icons') || 'mono';
-  const normalizedMode = savedMode === 'color' || savedMode === 'glyphs' ? 'emoji' : savedMode;
-  applyIconMode(normalizedMode);
-
-  let savedSlots = parseInt(localStorage.getItem('haven-toolbar-visible-slots') || '3', 10);
-  if (!Number.isFinite(savedSlots)) savedSlots = 3;
-  savedSlots = Math.max(1, Math.min(7, savedSlots));
-  localStorage.setItem('haven-toolbar-visible-slots', String(savedSlots));
-  if (slotsInput) slotsInput.value = String(savedSlots);
-  if (slotsValue) slotsValue.textContent = String(savedSlots);
-
-  let savedOrder;
-  try {
-    savedOrder = JSON.parse(localStorage.getItem('haven-toolbar-order') || '[]');
-  } catch {
-    savedOrder = [];
-  }
-  let currentOrder = normalizeOrder(savedOrder);
-  localStorage.setItem('haven-toolbar-order', JSON.stringify(currentOrder));
-
-  const renderOrderList = () => {
-    if (!orderList) return;
-    orderList.innerHTML = '';
-    currentOrder.forEach((key, index) => {
-      const row = document.createElement('div');
-      row.className = 'toolbar-order-item';
-      row.innerHTML = `
-        <span class="toolbar-order-item-label">${actionLabels[key] || key}</span>
-        <div class="toolbar-order-item-controls">
-          <button type="button" class="toolbar-order-move" data-dir="up" data-key="${key}" ${index === 0 ? 'disabled' : ''} title="${t('media_runtime.move_up')}">▲</button>
-          <button type="button" class="toolbar-order-move" data-dir="down" data-key="${key}" ${index === currentOrder.length - 1 ? 'disabled' : ''} title="${t('media_runtime.move_down')}">▼</button>
-        </div>
-      `;
-      orderList.appendChild(row);
-    });
-  };
-
-  renderOrderList();
-
-  picker.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-toolbaricons]');
-    if (!btn) return;
-    let mode = btn.dataset.toolbaricons;
-    localStorage.setItem('haven-toolbar-icons', mode);
-    applyIconMode(mode);
-    refreshCurrentMessages();
-  });
-
-  if (slotsInput) {
-    slotsInput.addEventListener('input', () => {
-      if (slotsValue) slotsValue.textContent = slotsInput.value;
-    });
-    slotsInput.addEventListener('change', () => {
-      const value = Math.max(1, Math.min(7, parseInt(slotsInput.value || '3', 10) || 3));
-      localStorage.setItem('haven-toolbar-visible-slots', String(value));
-      if (slotsValue) slotsValue.textContent = String(value);
-      refreshCurrentMessages();
-    });
-  }
-
-  if (orderList) {
-    orderList.addEventListener('click', (e) => {
-      const btn = e.target.closest('.toolbar-order-move');
-      if (!btn) return;
-      const key = btn.dataset.key;
-      const dir = btn.dataset.dir;
-      const idx = currentOrder.indexOf(key);
-      if (idx < 0) return;
-      const swapWith = dir === 'up' ? idx - 1 : idx + 1;
-      if (swapWith < 0 || swapWith >= currentOrder.length) return;
-      const next = currentOrder.slice();
-      [next[idx], next[swapWith]] = [next[swapWith], next[idx]];
-      currentOrder = next;
-      localStorage.setItem('haven-toolbar-order', JSON.stringify(currentOrder));
-      renderOrderList();
-      refreshCurrentMessages();
-    });
-  }
-
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      currentOrder = defaultOrder.slice();
-      localStorage.setItem('haven-toolbar-order', JSON.stringify(currentOrder));
-      renderOrderList();
-      refreshCurrentMessages();
-    });
-  }
 },
 
 };

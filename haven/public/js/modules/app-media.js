@@ -254,10 +254,11 @@ _isImageHidden(u) {
   return this._loadHiddenImages().has(this._normalizeImgSrc(u)) || this._isMediaHeld(u);
 },
 
-// ── Hide media (Settings > Chat & media) ──
+// ── Hide media ──
 // Every picture and video waits behind the same click-to-show tag, and link
 // cards start folded: for reading chat around other people. Per device. What
-// you reveal stays shown until the page reloads.
+// you reveal stays shown until the page reloads. (CV Chat: su interruptor de
+// Configuracion, que nadie veia, salio en la etapa 3l; lo guardado sigue valiendo)
 
 _hideMediaOn() {
   if (this._hideMedia === undefined) this._hideMedia = localStorage.getItem('haven-hide-media') === 'true';
@@ -266,20 +267,6 @@ _hideMediaOn() {
 
 _isMediaHeld(u) {
   return this._hideMediaOn() && !this._revealedMedia?.has(this._normalizeImgSrc(u));
-},
-
-_setupHideMedia() {
-  const toggle = document.getElementById('hide-media-toggle');
-  if (!toggle) return;
-  toggle.checked = this._hideMediaOn();
-  toggle.addEventListener('change', () => {
-    this._hideMedia = toggle.checked;
-    try { localStorage.setItem('haven-hide-media', String(toggle.checked)); } catch { /* storage blocked: the choice lasts until reload */ }
-    // What is on screen was drawn the other way, so the open channel is drawn again.
-    if (this.currentChannel && this.socket?.connected) {
-      this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(this.currentChannel) : { code: this.currentChannel });
-    }
-  });
 },
 
 _hideImage(u) {

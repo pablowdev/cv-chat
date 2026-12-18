@@ -211,55 +211,26 @@ _applyServerSettings() {
     this._updateDmCleanupNotice(ch);
   }
 
-  // Server banner: always update display (display prefs from localStorage)
+  // Server banner: always update display. The header over it looks the same
+  // as without one. (CV Chat: el diseño fijo, etapa 3l)
   const bannerDisplay = document.getElementById('server-banner-display');
   const bannerImg = document.getElementById('server-banner-img');
   const mainEl = document.querySelector('.main');
-  const headerMode = localStorage.getItem('haven_banner_header_mode') || 'full';
   const bannerPrefs = this._bannerDisplayPrefs();
-  const bannerHeight = bannerPrefs.height;
-  const bannerOffset = bannerPrefs.offset;
   const hasBanner = !!this.serverSettings.server_banner;
-  // Show/hide the banner display section in user settings
-  const bannerSection = document.getElementById('section-banner-display');
-  if (bannerSection) bannerSection.style.display = hasBanner ? '' : 'none';
-  const bannerNavItem = document.querySelector('.settings-nav-item[data-target="section-banner-display"]');
-  if (bannerNavItem) bannerNavItem.style.display = hasBanner ? '' : 'none';
   if (bannerDisplay && bannerImg) {
     if (hasBanner) {
       bannerImg.src = this.serverSettings.server_banner;
       bannerDisplay.style.display = '';
-      bannerDisplay.style.height = bannerHeight + 'px';
-      bannerImg.style.objectPosition = 'center ' + bannerOffset + '%';
+      bannerDisplay.style.height = bannerPrefs.height + 'px';
+      bannerImg.style.objectPosition = 'center ' + bannerPrefs.offset + '%';
       mainEl?.classList.add('has-banner');
-      mainEl?.classList.remove('banner-mode-shaded', 'banner-mode-minimal', 'banner-mode-transparent');
-      if (headerMode !== 'full') {
-        mainEl?.classList.add('banner-mode-' + headerMode);
-      }
     } else {
       bannerDisplay.style.display = 'none';
       bannerImg.src = '';
-      mainEl?.classList.remove('has-banner', 'banner-mode-shaded', 'banner-mode-minimal', 'banner-mode-transparent');
+      mainEl?.classList.remove('has-banner');
     }
   }
-  // Banner header mode dropdown (user settings)
-  const headerModeSelect = document.getElementById('banner-header-mode');
-  if (headerModeSelect) headerModeSelect.value = headerMode;
-  // Banner height slider (user settings)
-  const heightSlider = document.getElementById('banner-height-slider');
-  const heightValue = document.getElementById('banner-height-value');
-  if (heightSlider) {
-    heightSlider.value = bannerHeight;
-    if (heightValue) heightValue.textContent = bannerHeight + 'px';
-  }
-  // Banner offset slider (user settings)
-  const offsetSlider = document.getElementById('banner-offset-slider');
-  const offsetValue = document.getElementById('banner-offset-value');
-  if (offsetSlider) {
-    offsetSlider.value = bannerOffset;
-    if (offsetValue) offsetValue.textContent = bannerOffset + '%';
-  }
-  this._syncBannerDefaultControls(bannerPrefs);
 
   // Role icon display checkboxes
   const riSidebar = document.getElementById('role-icon-sidebar');

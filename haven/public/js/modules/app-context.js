@@ -404,33 +404,12 @@ _setupNotifications() {
     });
   }
 
-  // Hide the Send button for people who only ever press Enter (#5654).
-  const hideSendToggle = document.getElementById('hide-send-btn');
-  if (hideSendToggle) {
-    const applyHideSend = () => document.documentElement.toggleAttribute('data-hide-send-btn', hideSendToggle.checked);
-    hideSendToggle.checked = localStorage.getItem('haven_hide_send_btn') === 'true';
-    hideSendToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_hide_send_btn', String(hideSendToggle.checked));
-      applyHideSend();
-    });
-    applyHideSend();
-  }
-
-  // Fold the toolbar into one + button (#5654).
-  const compactToggle = document.getElementById('compact-composer');
-  if (compactToggle) {
-    const applyCompact = () => {
-      document.documentElement.toggleAttribute('data-compact-composer', compactToggle.checked);
-      if (!compactToggle.checked) this._closeComposerMenu?.();
-      this._applyComposerButtons?.();
-    };
-    compactToggle.checked = localStorage.getItem('haven_compact_composer') === 'true';
-    compactToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_compact_composer', String(compactToggle.checked));
-      applyCompact();
-    });
-    applyCompact();
-  }
+  // The message box folds its buttons into one + button (#5654), with the Send
+  // button showing. (CV Chat: lo mismo para todos, el diseño fijo: etapa 3l,
+  // 18/12/2026; antes eran dos opciones de Configuracion, haven_compact_composer
+  // y haven_hide_send_btn, y el diseño fijo las dejaba asi)
+  document.documentElement.setAttribute('data-compact-composer', '');
+  this._applyComposerButtons?.();
 
   // The linked accounts: the status picker's quick activity toggles only read
   // as on when one can produce that activity (_activityProviderReady). (CV
