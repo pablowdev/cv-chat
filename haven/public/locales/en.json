@@ -172,7 +172,6 @@
       "hours": "hours",
       "channels": "Channels",
       "direct_messages": "Direct Messages",
-      "this_server": "This Server",
       "templates": {
         "hint": "Start from a template: it ticks the boxes and sets topic, read-only, announcement and slow mode for you",
         "chat": "Chat",

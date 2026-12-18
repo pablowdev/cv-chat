@@ -172,7 +172,6 @@
       "hours": "horas",
       "channels": "Canales",
       "direct_messages": "Mensajes directos",
-      "this_server": "Este servidor",
       "templates": {
         "hint": "Empezá desde una plantilla: marcá las casillas y configurá por vos el tema, solo lectura, anuncios y modo lento",
         "chat": "Chat",
