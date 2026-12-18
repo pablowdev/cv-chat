@@ -4490,11 +4490,10 @@ html body :is(#reply-bar, #thread-reply-bar, #puente-editando) {
 html body :is(#reply-preview-text, #thread-reply-preview-text, #puente-editando .reply-bar-text) {
   order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cv-texto-b5bac1);
 }
-/* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto (si el nombre no vino en negrita, se ve todo) */
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) { font-size: 0 !important; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Respondiendo a '; font-size: 0.875rem; }
-html[lang^="en"] body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before { content: 'Replying to '; }
-html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.875rem; }
+/* Solo "Respondiendo a Nombre", como Discord: el texto del mensaje queda oculto. "Respondiendo a " viene aparte en
+   thread_runtime.replying_to (.cv-resp-a); si no viene, se ve todo */
+html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) { font-size: 0 !important; }
+html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) > :is(.cv-resp-a, strong) { font-size: 0.875rem; }
 html body :is(#reply-preview-text, #thread-reply-preview-text) > strong { font-weight: 600; color: var(--cv-texto-fbfbfb); }
 /* La campanita de Haven (si a quien respondes le llega la notificacion) como el "@ SÍ / @ NO" de Discord */
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn {
@@ -4503,11 +4502,11 @@ html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn {
 }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn > svg { display: none; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::before { content: '@'; font-size: 1rem; line-height: 1.125rem; }
-html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'SÍ'; font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
+/* ("SÍ" o "NO": los dos estan en el boton, app.html, header.reply_ping_yes y reply_ping_no; se ve el que corresponde) */
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn > :is(.cv-aviso-si, .cv-aviso-no) { font-size: 0.875rem; line-height: 1.125rem; letter-spacing: 0.02em; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"] { color: var(--cv-texto-949ba4); }
-html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'NO'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn::after { content: 'ON'; }
-html[lang^="en"] body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"]::after { content: 'OFF'; }
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn[aria-pressed="false"] > .cv-aviso-si,
+html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn:not([aria-pressed="false"]) > .cv-aviso-no { display: none; }
 html body :is(#reply-bar, #thread-reply-bar) > .reply-ping-btn:hover { filter: brightness(1.2); }
 /* La ✕ como el circulo con la cruz de Discord, separada del "@" por una rayita */
 html body :is(#reply-close-btn, #thread-reply-close-btn, .puente-editando-x) {
@@ -4541,8 +4540,7 @@ html body #puente-editando .reply-bar-text { color: var(--cv-texto-dbdee1); font
     margin: 0.375rem 0.75rem 0; padding: 0.125rem 0.25rem 0.125rem 0.875rem; min-height: 2.25rem; border-radius: 0.75rem;
     background: var(--cv-fondo-252429); font-size: 0.8125rem;
   }
-  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong)::before,
-  html:is([lang^="es"], [lang^="en"]) body :is(#reply-preview-text, #thread-reply-preview-text):has(> strong) > strong { font-size: 0.8125rem; }
+  html body :is(#reply-preview-text, #thread-reply-preview-text):has(> .cv-resp-a) > :is(.cv-resp-a, strong) { font-size: 0.8125rem; }
 }
 
 /* -- Listas de sugerencias de @miembros, #canales, :emojis: y /comandos -- */
