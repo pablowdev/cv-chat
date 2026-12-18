@@ -3926,6 +3926,21 @@
       "activity": "Activity",
       "saved": "Saved"
     },
+    "msg_menu": {
+      "react": "Add reaction",
+      "edit": "Edit message",
+      "reply": "Reply",
+      "quote": "Quote",
+      "thread": "Create thread",
+      "forum": "Post to the forum",
+      "copy_text": "Copy text",
+      "pin": "Pin message",
+      "unpin": "Unpin message",
+      "copy_link": "Copy message link",
+      "copy_href": "Copy link address",
+      "report": "Report message",
+      "delete": "Delete message"
+    },
     "club": {
       "now_in_club": "NOW IN THE CLUB",
       "online_one": "1 online",

@@ -235,16 +235,18 @@ cvTemprano('menu-reacciones', function () {
     flag: svg('M5 2h2v1.2C8.6 2.5 10.4 2.3 12.3 3c1.6.6 3.2.7 4.9.2L19 2.7V14l-1.4.5c-2.1.7-4.1.6-6-.1-1.6-.6-3.1-.6-4.6 0V22H5V2Z'),
     chevron: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4L14.6 12 9.3 6.7a1 1 0 0 1 0-1.4Z"/></svg>',
   };
-  // Opciones de Haven: nombre como en Discord, icono y grupo
+  // Opciones de Haven: nombre como en Discord (su clave de es.json y el castellano, por si los textos no llegaron; desde el
+  // 18/12/2026), icono y grupo
   const ITEMS = {
-    edit: ['Editar mensaje', I.edit, 1], reply: ['Responder', I.reply, 1], quote: ['Citar', I.quote, 1], thread: ['Crear hilo', I.thread, 1],
-    'puente-copiar': ['Copiar texto', I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: ['Fijar mensaje', I.pin, 2], unpin: ['Desfijar mensaje', I.pin, 2],
-    'copy-link': ['Copiar enlace del mensaje', I.link, 2], 'copy-href': ['Copiar dirección del enlace', I.link, 2],
-    'puente-foro': ['Publicar en el foro', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
+    edit: [['cv.msg_menu.edit', 'Editar mensaje'], I.edit, 1], reply: [['cv.msg_menu.reply', 'Responder'], I.reply, 1], quote: [['cv.msg_menu.quote', 'Citar'], I.quote, 1], thread: [['cv.msg_menu.thread', 'Crear hilo'], I.thread, 1],
+    'puente-copiar': [['cv.msg_menu.copy_text', 'Copiar texto'], I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: [['cv.msg_menu.pin', 'Fijar mensaje'], I.pin, 2], unpin: [['cv.msg_menu.unpin', 'Desfijar mensaje'], I.pin, 2],
+    'copy-link': [['cv.msg_menu.copy_link', 'Copiar enlace del mensaje'], I.link, 2], 'copy-href': [['cv.msg_menu.copy_href', 'Copiar dirección del enlace'], I.link, 2],
+    'puente-foro': [['cv.msg_menu.forum', 'Publicar en el foro'], '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
     archive: [null, I.shield, 3], unarchive: [null, I.shield, 3], 'edit-tags': [null, I.tag, 3], 'edit-role-menu': [null, I.tag, 3],
     'highlight-on': [null, I.megaphone, 3], 'highlight-off': [null, I.megaphone, 3],
-    'puente-denunciar': ['Denunciar mensaje', I.flag, 4], delete: ['Eliminar mensaje', I.trash, 4],
+    'puente-denunciar': [['cv.msg_menu.report', 'Denunciar mensaje'], I.flag, 4], delete: [['cv.msg_menu.delete', 'Eliminar mensaje'], I.trash, 4],
   };
+  const nombre = ([k, es]) => { const v = window.t ? window.t(k) : k; return v && v !== k ? v : es; };
   const ORDER = ['edit', 'reply', 'quote', 'thread', 'puente-foro', 'puente-copiar', 'puente-guardar', 'pin', 'unpin', 'copy-link', 'copy-href'];
 
   let quick = null;
@@ -449,7 +451,7 @@ cvTemprano('menu-reacciones', function () {
     // El nombre de Haven esta en su <span>; sin <span>, se le saca el emoji del principio
     const label = (b, a) => {
       const it = ITEMS[a];
-      if (it && it[0]) return it[0];
+      if (it && it[0]) return nombre(it[0]);
       const span = b.querySelector('span');
       return span ? span.textContent.trim() : b.textContent.replace(/^\s*[^\p{L}\p{N}\s]+\s*/u, '').trim();
     };
@@ -477,7 +479,7 @@ cvTemprano('menu-reacciones', function () {
     const groups = [[], [], [], []];
     if (by.has('react')) {
       const b = row(by.get('react'), 'react', I.chevron);
-      b.querySelector('.puente-mm-label').textContent = 'Agregar reacción';
+      b.querySelector('.puente-mm-label').textContent = nombre(['cv.msg_menu.react', 'Agregar reacción']);
       groups[0].push(b);
     }
     // Ver reacciones (si el mensaje tiene)

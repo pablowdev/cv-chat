@@ -3926,6 +3926,21 @@
       "activity": "Actividad",
       "saved": "Guardados"
     },
+    "msg_menu": {
+      "react": "Agregar reacción",
+      "edit": "Editar mensaje",
+      "reply": "Responder",
+      "quote": "Citar",
+      "thread": "Crear hilo",
+      "forum": "Publicar en el foro",
+      "copy_text": "Copiar texto",
+      "pin": "Fijar mensaje",
+      "unpin": "Desfijar mensaje",
+      "copy_link": "Copiar enlace del mensaje",
+      "copy_href": "Copiar dirección del enlace",
+      "report": "Denunciar mensaje",
+      "delete": "Eliminar mensaje"
+    },
     "club": {
       "now_in_club": "AHORA EN EL CLUB",
       "online_one": "1 conectado",
