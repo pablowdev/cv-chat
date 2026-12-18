@@ -2374,7 +2374,8 @@ html body #right-sidebar-users .panel-title { display: none !important; }
 /* Sin voz: la franja de arriba (lo que era "Voz") es la cabecera "Miembros", con la ✕ en el celular */
 html.puente-sin-voz body #right-sidebar-voice > .panel { padding: 0 0.75rem 0 1rem; border-bottom: 1px solid var(--cv-borde-29292d); }
 html.puente-sin-voz body #right-sidebar-voice .voice-panel-header { height: 3.75rem; margin: 0; align-items: center; gap: 0.5rem; }
-html.puente-sin-voz body #right-sidebar-voice .voice-panel-header::before { content: 'Miembros'; flex: 1; font-size: 1rem; font-weight: 600; color: var(--cv-texto-efeff1); }
+.cv-sin-voz-titulo { display: none; }
+html.puente-sin-voz body #right-sidebar-voice .voice-panel-header > .cv-sin-voz-titulo { display: block; flex: 1; font-size: 1rem; font-weight: 600; color: var(--cv-texto-efeff1); }
 html.puente-sin-voz body #right-sidebar #mobile-right-close {
   position: static; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin: 0; padding: 0;
   border: 0; border-radius: 0.375rem; background: transparent; color: var(--cv-texto-b5bac1); font-size: 1.625rem; line-height: 1;
