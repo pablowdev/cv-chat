@@ -1580,8 +1580,8 @@ html body #user-context-menu.puente-user-sheet {
   html body .puente-ver-dms #dm-toggle-header #organize-dms-btn,
   html body .puente-ver-dms #dm-toggle-header #dm-unread-badge,
   html body .puente-ver-dms #dm-toggle-header .section-label-text { display: none !important; }
-  html body .puente-ver-dms #dm-toggle-header .puente-dm-title { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  html body .puente-ver-dms #dm-toggle-header .puente-dm-title::after { content: "\00a0 directos"; }
+  /* (aca el titulo corto, "Mensajes", llevaba " directos" pintado atras; desde el 9/12/2026 esta fila no se ve en la PC: el
+     titulo esta arriba, en #puente-dms-cab, mas abajo en este archivo) */
   html body .puente-ver-dms .puente-dm-new {
     display: flex; margin-left: auto; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center;
     border: 0; border-radius: 0.25rem; background: transparent; color: var(--cv-texto-b5bac1); font-size: 1.25rem; line-height: 1; cursor: pointer;
