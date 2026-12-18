@@ -36,10 +36,10 @@
 
 (function () {
   'use strict';
-  // La app de Android ya publicada en Google Play (tester-play.js: vincular.js escribe el dato al servir este
-  // archivo): el cartel de Android lleva directo a Play, sin los pasos de la prueba. Queda para el resto del chat.
-  const PLAY_LISTA = /*__PUENTE_PLAY__*/false;
-  try { window.puentePlay = { publicada: PLAY_LISTA === true }; } catch { /* sin window */ }
+  // La app de Android está publicada en Google Play desde el 15/12/2026: el cartel de Android lleva directo a Play.
+  // (Hasta entonces mostraba los 3 pasos de la prueba; se sacaron el 18/12/2026 para que no le aparezcan a nadie.)
+  // Queda para el resto del chat.
+  try { window.puentePlay = { publicada: true }; } catch { /* sin window */ }
   const TITLE = '__PUENTE_TITULO__';
   if (!TITLE || TITLE.indexOf('__PUENTE') === 0) return;
   let NEVER_KEY = 'puente_instalar_nunca'; // (en Android, el de la prueba de Play: mas abajo)
@@ -85,12 +85,9 @@
 
   // En Android y Windows hay app para descargar (pagina /puente/descargar)
   const descarga = !isIOS && /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' : null;
-  // Android: mientras la app esta en prueba en Google Play, el cartel invita a sumarse a la prueba, con los 3 pasos
-  // a mano (cada uno su boton); ya publicada (PLAY_LISTA), un solo boton a Google Play (buildPlayPublicada).
-  // Tiene su propio "No mostrar de nuevo": a quien habia cerrado el de antes le aparece
+  // Android: un solo boton a Google Play (buildPlayPublicada). Tiene su propio "No mostrar de nuevo": a quien habia
+  // cerrado el de antes le aparece
   if (descarga === 'Android') NEVER_KEY = 'puente_play_nunca';
-  const GRUPO = 'https://groups.google.com/g/cv-chat-testers/about';
-  const PRUEBA = 'https://play.google.com/apps/testing/club.circulovicioso.chat';
   const PLAY = 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat';
 
   function buildPlay() {
@@ -104,50 +101,7 @@
     img.style.cssText = 'width:100%;height:100%;border-radius:22%;display:block';
     icon.style.background = 'none';
     icon.appendChild(img);
-    if (PLAY_LISTA) return buildPlayPublicada(card, icon);
-    const badge = el('span', 'android-beta-promo-badge', 'APP DE ANDROID · EN PRUEBA');
-    badge.style.background = 'var(--accent-bright,#5865f2)';
-    const title = el('h3', 'android-beta-promo-title', 'Probá la app de ' + TITLE + ' para Android');
-    const sub = el('p', 'android-beta-promo-subtitle', 'Está en prueba en Google Play: bajatela antes que nadie. Tocá el botón y seguilo hasta el final (con la cuenta de Google de tu celular).');
-    // Un solo boton que va guiando: cada toque abre la pagina de Google de ese paso y, al volver, ya es el siguiente
-    // (el paso se recuerda: cerrar el cartel y volver sigue donde iba)
-    const PASOS = [['Paso 1 de 3: Unirme al grupo', GRUPO, 'En la página de Google tocá "Unirse al grupo" y volvé acá.'],
-      ['Paso 2 de 3: Activar la prueba', PRUEBA, 'Tocá "Convertirse en verificador" y volvé acá.'],
-      ['Paso 3 de 3: Instalar la app', PLAY, 'Se abre Google Play: tocá "Instalar" y entrá con tu cuenta.']];
-    const K = 'puente_play_paso';
-    let paso = Math.min(2, Math.max(0, parseInt(store('l', s => s.getItem(K)), 10) || 0));
-    const pasos = el('div', 'android-beta-form');
-    const a = el('a', 'btn btn-accent android-beta-submit');
-    a.target = '_blank'; a.rel = 'noopener';
-    a.style.cssText = 'display:block;text-align:center;text-decoration:none';
-    const que = el('p', 'android-beta-promo-subtitle');
-    que.style.cssText = 'font-size:.875rem;margin:.5rem 0 0';
-    const pintar = () => { a.textContent = PASOS[paso][0]; a.href = PASOS[paso][1]; que.textContent = PASOS[paso][2]; };
-    a.addEventListener('click', () => {
-      // (por donde llego, para la pestaña App del panel: el cartel del chat, si no habia otra antes)
-      try { if (!/(?:^|; )cv_tester_de=/.test(document.cookie)) document.cookie = 'cv_tester_de=cartel; domain=.circulovicioso.club; path=/; max-age=' + 60 * 60 * 24 * 60 + '; samesite=lax; secure'; } catch { /* sin cookies */ }
-      if (paso === 2) { store('l', s => { s.setItem(NEVER_KEY, '1'); s.removeItem(K); }); setTimeout(close, 400); return; }
-      const sig = paso + 1;
-      setTimeout(() => { paso = sig; store('l', s => s.setItem(K, String(paso))); pintar(); }, 400);
-    });
-    pintar();
-    pasos.append(a, que);
-    const nota = el('p', 'android-beta-promo-subtitle', 'Te llevás la medalla 📱 Tester de la app. Si tenés la app que se baja de la página, desinstalala antes: es la misma, pero Play no la deja instalar encima.');
-    nota.style.cssText = 'font-size:.8125rem;margin-top:.75rem';
-    const actions = el('div', 'android-beta-promo-actions');
-    const later = el('button', 'btn android-beta-promo-later', 'Más tarde');
-    later.type = 'button';
-    later.addEventListener('click', close);
-    actions.appendChild(later);
-    const label = el('label', 'android-beta-promo-dismiss-label');
-    const check = el('input');
-    check.type = 'checkbox';
-    check.addEventListener('change', () => store('l', s => check.checked ? s.setItem(NEVER_KEY, '1') : s.removeItem(NEVER_KEY)));
-    label.append(check, document.createTextNode(' No mostrar de nuevo'));
-    card.append(icon, badge, title, sub, pasos, nota, actions, label);
-    overlay.appendChild(card);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    return overlay;
+    return buildPlayPublicada(card, icon);
   }
 
   // Con la app ya publicada en Google Play: un solo boton a su pagina de Play (mismo cartel, sin la prueba)

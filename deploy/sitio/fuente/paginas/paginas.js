@@ -21,9 +21,10 @@ module.exports = {
   'cuenta.html': { fuente: 'cuenta.html', titulo: 'Tu cuenta - Círculo Vicioso Club', actual: null, css: ['/css/paginas.css'], js: ['/js/cuenta.js'], sinIndice: true },
   'descargar.html': { fuente: 'descargar.html', titulo: 'Descargá la app - Círculo Vicioso Club', actual: null, canonica: '/descargar', css: ['/css/paginas.css'],
     descripcion: 'La app de CV Chat para Android, iPhone, Windows, Mac y Linux: el chat, el foro y los juegos del club.', imagen: `${CHAT}/puente/vista/web.jpg?p=descargar` },
-  // Para los tuits y los mensajes que piden testers: solo los 3 pasos de la prueba de Google Play
-  'tester.html': { fuente: 'tester.html', titulo: 'Sé tester de CV Chat para Android', actual: 'tester', canonica: '/tester', css: ['/css/paginas.css', '/css/tester.css'],
-    descripcion: 'La app de CV Chat para Android está en prueba en Google Play: sumate en 3 pasos y llevate la medalla Tester de la app.' },
+  // La de los tuits y mensajes viejos que pedian testers: desde el 15/12/2026 la app está en Google Play y esta pagina
+  // lleva directo a Play (18/12/2026)
+  'tester.html': { fuente: 'tester.html', titulo: 'CV Chat para Android, en Google Play', actual: 'tester', canonica: '/tester', css: ['/css/paginas.css', '/css/tester.css'],
+    descripcion: 'La app de CV Chat para Android ya está en Google Play: el chat, el foro y los juegos del club en tu celular, con avisos cuando te escriben.' },
   // Para compartir el torneo en X (5/12/2026; desde el 19/12 dura el sabado y el domingo): la tarjeta grande con la
   // portada del juego. Una pagina por juego y sin fecha ("Este sabado y domingo"): el boton Compartir de la tarjeta del torneo en Juegos (cv-juegos.js) lleva a la
   // del juego de esa semana, y el mismo enlace sirve todas las semanas de ese juego. /torneo (el primero, del 5/12)
