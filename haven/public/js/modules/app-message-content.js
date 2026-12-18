@@ -1121,7 +1121,10 @@ _startEditMessageHaven(msgEl, msgId) {
 
   const btnRow = document.createElement('div');
   btnRow.className = 'edit-actions';
-  btnRow.innerHTML = `<button class="edit-emoji-btn" title="${t('app.input_bar.emoji_btn')}">😀</button><button class="edit-save-btn">${t('modals.common.save')}</button><button class="edit-cancel-btn">${t('modals.common.cancel')}</button>`;
+  // CV Chat: "escape para cancelar • enter para guardar" con el mouse, como en Discord ("cancelar • guardar" en las
+  // pantallas tactiles): los textos de alrededor de los botones (cv-chat.css los ordena); hasta el 18/12/2026 los pintaba el CSS
+  btnRow.innerHTML = `<button class="edit-emoji-btn" title="${t('app.input_bar.emoji_btn')}">😀</button><button class="edit-save-btn">${t('modals.common.save')}</button><button class="edit-cancel-btn">${t('modals.common.cancel')}</button>`
+    + `<span class="cv-ed-pc cv-ed-antes">${this._escapeHtml(t('app.messages.edit_escape_to'))}</span><span class="cv-ed-pc cv-ed-medio">${this._escapeHtml(t('app.messages.edit_enter_to'))}</span><span class="cv-ed-tactil cv-ed-medio">•</span>`;
   contentEl.appendChild(btnRow);
 
   // Emoji button in edit bar opens the picker

@@ -321,7 +321,9 @@
       "expand": "Agrandar",
       "silent_hint": "Enviado en silencio: nadie recibió sonido, ventana emergente ni notificación push",
       "loop": "Repetir",
-      "loop_on": "Repitiendo (hacé clic para parar)"
+      "loop_on": "Repitiendo (hacé clic para parar)",
+      "edit_escape_to": "escape para",
+      "edit_enter_to": "• enter para"
     },
     "input_bar": {
       "emoji_btn": "Emoji",

@@ -4603,7 +4603,10 @@ html body .edit-actions {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem; margin: 0.125rem 0 0; padding: 0; color: var(--cv-texto-dbdee1); font-size: 0.75rem; line-height: 1rem;
 }
 html body .edit-actions .edit-cancel-btn { order: 1; }
-html body .edit-actions::after { content: '•'; order: 2; }
+/* (los textos de alrededor, de app-message-content.js: "escape para" y "• enter para" con el mouse, "•" en las tactiles) */
+html body .edit-actions .cv-ed-antes { order: 0; }
+html body .edit-actions .cv-ed-medio { order: 2; }
+html body .edit-actions .cv-ed-pc { display: none; }
 html body .edit-actions .edit-save-btn { order: 3; }
 html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn) {
   padding: 0; margin: 0; border: 0; border-radius: 0; background: none !important; color: var(--cv-texto-00a8fc) !important;
@@ -4611,10 +4614,8 @@ html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn) {
 }
 html body .edit-actions :is(.edit-save-btn, .edit-cancel-btn):hover { text-decoration: underline; }
 @media (pointer: fine) {
-  html:is([lang^="es"], [lang^="en"]) body .edit-actions::before { content: 'escape para'; order: 0; }
-  html:is([lang^="es"], [lang^="en"]) body .edit-actions::after { content: '• enter para'; }
-  html[lang^="en"] body .edit-actions::before { content: 'escape to'; }
-  html[lang^="en"] body .edit-actions::after { content: '• enter to'; }
+  html body .edit-actions .cv-ed-pc { display: inline; }
+  html body .edit-actions .cv-ed-tactil { display: none; }
 }
 html body .edit-actions .edit-emoji-btn {
   position: absolute; top: 0.25rem; right: 0.25rem; z-index: 1; display: inline-flex; align-items: center; justify-content: center;

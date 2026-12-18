@@ -321,7 +321,9 @@
       "loop_on": "Looping (click to stop)",
       "collapse": "Collapse",
       "expand": "Expand",
-      "silent_hint": "Sent silently: nobody got a sound, pop-up or push for it"
+      "silent_hint": "Sent silently: nobody got a sound, pop-up or push for it",
+      "edit_escape_to": "escape to",
+      "edit_enter_to": "• enter to"
     },
     "input_bar": {
       "emoji_btn": "Emoji",
