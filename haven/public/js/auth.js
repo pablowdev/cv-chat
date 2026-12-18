@@ -60,11 +60,8 @@
     langSelect.addEventListener('change', e => window.i18n.setLocale(e.target.value));
   }
 
-  // ── Fetch and display server version ──────────────────
-  fetch('/api/version').then(r => r.json()).then(d => {
-    const el = document.getElementById('auth-version');
-    if (el && d.version) el.textContent = 'v' + d.version;
-  }).catch(() => { /* the version label is cosmetic: leave it blank */ });
+  // (CV Chat: aca se pedia la version del servidor para mostrarla abajo de la tarjeta; CV Chat no la mostraba (la escondia
+  // tools/puente/web/login.css) y desde el 18/12/2026 la pagina no la tiene)
 
   // The login page's look (#5819), from Settings > Branding: the server icon
   // as a logo, the banner as the background, a message, and the admin's CSS.
@@ -88,12 +85,10 @@
     }
   }
 
-  // Server title for login page branding.
+  // The login page's public config: its branding, the tab icon and the server's own terms.
+  // (CV Chat: aca tambien se ponia el titulo de entrar de la administracion, server_title, abajo del logo; CV Chat lo
+  // escondia (tools/puente/web/login.css) y desde el 18/12/2026 la pagina no lo tiene)
   fetch('/api/public-config').then(r => r.json()).then(async d => {
-    if (d.server_title) {
-      const titleEl = document.getElementById('server-title');
-      if (titleEl) titleEl.textContent = d.server_title;
-    }
     applyLoginBranding(d);
     // (CV Chat: the tab title is the app's name, "CV Chat" (auth.page_title); the original set "Haven: <server>" here)
     // CV Chat: con el icono propio de la pestaña (/puente/icono-..., instalable.js) no se pone el del servidor (pesa

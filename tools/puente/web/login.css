@@ -28,7 +28,6 @@ html body.auth-page .auth-header h1 {
   margin: 0; font-size: 1.625rem; font-weight: 800; letter-spacing: 0 !important; text-transform: none !important;
   color: #fbfbfb; background: none !important; -webkit-text-fill-color: #fbfbfb !important;
 }
-html body.auth-page .auth-header .tagline, html body.auth-page .auth-header .server-title { display: none !important; }
 .puente-login-sub { margin: 0.375rem 0 0; color: #96969e; font-size: 0.9375rem; }
 
 /* Pestanas: texto con una raya debajo de la elegida */
@@ -62,10 +61,9 @@ html body.auth-page .auth-recovery-links a:hover { text-decoration: underline; }
 .puente-login-discord { font-weight: 600; text-align: center; }
 html body.auth-page .auth-error { border-radius: 0.5rem; }
 
-/* Abajo: el idioma (la version de Haven no se muestra: la app es CV Chat) */
+/* Abajo: el idioma */
 html body.auth-page .auth-lang-bar { display: flex; justify-content: center; margin-top: 1.25rem; }
 html body.auth-page .auth-lang-bar select { background: #121214 !important; border: 1px solid #2e2d32 !important; border-radius: 0.375rem !important; color: #b5bac1 !important; font-size: 0.8125rem; padding: 0.25rem 0.5rem; }
-html body.auth-page .auth-version { display: none !important; }
 
 /* Email de recuperacion: campo del registro y paginas del puente (olvide.html, confirmar) */
 html body.auth-page [hidden] { display: none !important; }
@@ -115,8 +113,7 @@ html body.auth-page .puente-nota-chica { margin: 0.75rem 0 0; font-size: 0.8125r
 .puente-invito b { color: #fff; }
 
 /* Terminos: con los de CV Chat cargados (custom_tos), sin los de Haven que Haven agrega debajo */
-#eula-modal:has(#custom-tos-section[style*="block"]) .eula-content[data-i18n-html="auth.eula.terms_body"],
-#eula-modal #custom-tos-section [data-i18n="auth.eula.default_terms"] { display: none !important; }
+#eula-modal:has(#custom-tos-section[style*="block"]) .eula-content[data-i18n-html="auth.eula.terms_body"] { display: none !important; }
 #eula-modal #custom-tos-content { border-bottom: 0 !important; padding-bottom: 0 !important; }
 
 /* Entrar como invitado (cuentas temporales de Haven): solo para jugar al truco sin cuenta, cuando se llega
@@ -124,7 +121,6 @@ html body.auth-page .puente-nota-chica { margin: 0.75rem 0 0; font-size: 0.8125r
 html:not(.puente-jugar) #guest-login-section, html:not(.puente-jugar) #guest-form { display: none !important; }
 .puente-jugar-aviso { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; background: rgba(88, 101, 242, 0.15); color: #dbdee1; font-size: 0.9rem; line-height: 1.4; text-align: left; }
 .puente-jugar-aviso b { font-size: 1rem; color: #fff; }
-.puente-jugar #guest-form > p[data-i18n="auth.guest.desc"] { display: none; }
 /* El nombre: con el dado para que invente uno (login.js) */
 .puente-inv-nombre { position: relative; }
 .puente-inv-nombre input { padding-right: 48px !important; }

@@ -613,23 +613,11 @@ body.auth-page { height: auto; min-height: 100vh; min-height: 100dvh; overflow: 
   font-family: var(--font-heading), var(--font-emoji);
 }
 
-.auth-header .tagline { color: var(--text-secondary); font-size: 0.75rem; margin: 0.0625rem 0 0; }
 /* The login page's own look (#5819, public/js/auth.js). */
 .auth-server-logo { display: block; width: 4rem; height: 4rem; object-fit: contain; margin: 0.75rem auto 0; border-radius: 0.75rem; }
 .auth-server-logo[hidden], .auth-login-message[hidden] { display: none; }
 .auth-login-message { color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; margin: 0.5rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 body.auth-page.auth-has-background { background-image: var(--auth-background); background-size: cover; background-position: center; background-attachment: fixed; }
-
-.auth-header .server-title {
-  color: var(--text-primary);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 1px;
-  margin: 0.375rem 0 0;
-  font-family: var(--font-heading), var(--font-emoji);
-  word-break: break-word;
-}
-.auth-header .server-title:empty { display: none; }
 
 .auth-recovery-links {
   display: flex;
@@ -764,15 +752,6 @@ body.auth-page.auth-has-background { background-image: var(--auth-background); b
   display: flex;
   justify-content: center;
   margin-top: 0.625rem;
-}
-
-.auth-version {
-  text-align: center;
-  margin-top: 0.75rem;
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  opacity: 0.7;
 }
 
 
