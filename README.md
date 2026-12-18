@@ -60,7 +60,7 @@ Para vender cosas y servicios entre la gente del club: fotos, precio en pesos, d
 - Pendientes, miembros, moderación, denuncias y la economía, desde Admin.
 - Estadísticas propias, sin servicios de afuera y sin leer lo que se escribe: uso, retención, de dónde llega la gente, países y juegos.
 - Informe semanal por mail, alertas al celular (respaldo, disco, errores, juegos caídos) y un vigía que avisa por mail si el chat no contesta.
-- Un respaldo diario fuera del servidor, con la base y la configuración cifradas.
+- Un respaldo diario fuera del servidor, todo cifrado: la base, la configuración y los archivos subidos.
 
 ### Discord
 La comunidad vivió en Discord de 2020 a noviembre de 2026. Todo ese historial está en el chat, y quien vincula su cuenta de Discord recupera lo suyo. Desde la mudanza (21/11/2026), el Discord quedó en solo lectura: lo que se escribe en CV Chat se sigue viendo allá, por el puente (`tools/puente/puente.js`).
