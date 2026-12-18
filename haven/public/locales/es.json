@@ -53,7 +53,16 @@
       "back": "← Elegir otro juego",
       "errors": {
         "empty": "Ingresá un usuario",
-        "failed": "Falló el acceso como invitado"
+        "failed": "Falló el acceso como invitado",
+        "disabled": "Ahora no se puede entrar como invitado.",
+        "name_required": "Poné un nombre para jugar.",
+        "name_length": "El nombre tiene que tener entre 3 y 20 caracteres.",
+        "name_chars": "El nombre solo puede tener letras, números y _ (sin espacios ni tildes).",
+        "name_unusable": "Ese nombre no se puede usar. Elegí otro (o tocá el 🎲).",
+        "name_member": "Ese nombre es de alguien del club. Elegí otro (o tocá el 🎲).",
+        "name_in_use": "Ese nombre lo está usando otro invitado. Elegí otro (o tocá el 🎲).",
+        "accept": "Marcá la casilla para entrar.",
+        "too_many": "Hubo demasiados intentos. Esperá un rato y probá de nuevo."
       }
     },
     "forced_change": {

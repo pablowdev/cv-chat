@@ -789,6 +789,24 @@
       if (eulaNotice) eulaNotice.style.display = 'none';
     });
   }
+  // CV Chat: los rechazos que el servidor explica con un codigo (src/auth.js), con su texto en el idioma de la pagina, y el
+  // de demasiados intentos por su estado (429); los demas, con el texto del servidor, como siempre. (Hasta el 18/12/2026
+  // los traducia tools/puente/web/login.js por el texto en ingles.)
+  const GUEST_ERRORS = {
+    disabled: 'auth.guest.errors.disabled',
+    name_required: 'auth.guest.errors.name_required',
+    name_length: 'auth.guest.errors.name_length',
+    name_chars: 'auth.guest.errors.name_chars',
+    name_unusable: 'auth.guest.errors.name_unusable',
+    name_member: 'auth.guest.errors.name_member',
+    name_in_use: 'auth.guest.errors.name_in_use',
+    accept: 'auth.guest.errors.accept',
+    too_many: 'auth.guest.errors.too_many',
+  };
+  function guestErrorText(status, data) {
+    const code = status === 429 ? 'too_many' : data && data.code;
+    return typeof code === 'string' && Object.prototype.hasOwnProperty.call(GUEST_ERRORS, code) ? t(GUEST_ERRORS[code]) : '';
+  }
   if (guestForm) {
     guestForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -803,7 +821,7 @@
           body: JSON.stringify({ username, eulaVersion: '2.0', ageVerified: true })
         });
         const data = await res.json();
-        if (!res.ok) return showError(data.error || t('auth.guest.errors.failed'));
+        if (!res.ok) return showError(guestErrorText(res.status, data) || data.error || t('auth.guest.errors.failed'));
         // Guests have no password, so no E2E wrap key. DM tab is hidden
         // for them on the app side.
         localStorage.setItem('haven_token', data.token);

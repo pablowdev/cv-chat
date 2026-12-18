@@ -77,35 +77,20 @@
   }
 })();
 
-// La entrada de invitado: los errores de Haven llegan en ingles ("That username is currently in use"), aca en
-// castellano. Y el nombre con el que entro queda recordado en este navegador (la proxima vez ya esta escrito, login.js)
+// La entrada de invitado: el nombre con el que entro queda recordado en este navegador (la proxima vez ya esta escrito,
+// login.js). (Los errores salen en el idioma de la pagina, con su codigo y es.json, desde haven/public/js/auth.js desde el
+// 18/12/2026; antes se traducian aca por el texto en ingles)
 (function () {
   'use strict';
-  const ES = [
-    [/currently in use/i, 'Ese nombre lo está usando otro invitado. Elegí otro (o tocá el 🎲).'],
-    [/taken by a registered member/i, 'Ese nombre es de alguien del club. Elegí otro (o tocá el 🎲).'],
-    [/reserved|banned/i, 'Ese nombre no se puede usar. Elegí otro (o tocá el 🎲).'],
-    [/3-20 characters/i, 'El nombre tiene que tener entre 3 y 20 caracteres.'],
-    [/letters, numbers, underscores/i, 'El nombre solo puede tener letras, números y _ (sin espacios ni tildes).'],
-    [/username required/i, 'Poné un nombre para jugar.'],
-    [/18 years/i, 'Marcá la casilla para entrar.'],
-    [/Terms of Service/i, 'Marcá la casilla para entrar.'],
-    [/disabled/i, 'Ahora no se puede entrar como invitado.'],
-    [/too many/i, 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.'],
-  ];
   const orig = window.fetch;
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (!/\/api\/auth\/guest-login(\?|$)/.test(url)) return orig.call(this, input, init);
     let nombre = '';
     try { nombre = String(JSON.parse((init && init.body) || '{}').username || ''); } catch { nombre = ''; }
-    return orig.call(this, input, init).then(async (r) => {
-      if (r.ok) { try { if (/^[A-Za-z0-9_]{3,20}$/.test(nombre)) localStorage.setItem('puente_inv_nombre', nombre); } catch { /* sin almacenamiento */ } return r; }
-      let d = null;
-      try { d = await r.clone().json(); } catch { return r; }
-      const es = d && typeof d.error === 'string' && ES.find(([re]) => re.test(d.error));
-      if (!es) return r;
-      return new Response(JSON.stringify(Object.assign({}, d, { error: es[1] })), { status: r.status, statusText: r.statusText, headers: { 'Content-Type': 'application/json' } });
+    return orig.call(this, input, init).then((r) => {
+      if (r.ok) { try { if (/^[A-Za-z0-9_]{3,20}$/.test(nombre)) localStorage.setItem('puente_inv_nombre', nombre); } catch { /* sin almacenamiento */ } }
+      return r;
     });
   };
 })();

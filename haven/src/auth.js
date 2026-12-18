@@ -305,34 +305,38 @@ router.get('/guest-info', async (req, res) => {
 //   - reserved if a guest user owns it (live or not) → reject (we can't
 //     tell from this layer whether the existing guest row has a live
 //     socket; the disconnect handler is responsible for freeing the row)
+//
+// CV Chat: los rechazos que la pagina explica llevan tambien un codigo, que public/js/auth.js muestra con su texto en el
+// idioma de la pagina (auth.guest.errors.<codigo>); el texto en ingles queda como estaba. (Hasta el 18/12/2026 los traducia
+// tools/puente/web/login.js por el texto en ingles.)
 router.post('/guest-login', authLimiter, async (req, res) => {
   try {
     const db = getDb();
     const enabledRow = db.prepare("SELECT value FROM server_settings WHERE key = 'guests_enabled'").get();
     if (!enabledRow || enabledRow.value !== 'true') {
-      return res.status(403).json({ error: 'Guest access is disabled on this server' });
+      return res.status(403).json({ error: 'Guest access is disabled on this server', code: 'disabled' });
     }
 
     const username = sanitizeString(req.body.username, 20);
     const eulaVersion = typeof req.body.eulaVersion === 'string' ? req.body.eulaVersion.trim() : '';
     const ageVerified = req.body.ageVerified === true;
-    if (!username) return res.status(400).json({ error: 'Username required' });
+    if (!username) return res.status(400).json({ error: 'Username required', code: 'name_required' });
     if (username.length < 3 || username.length > 20) {
-      return res.status(400).json({ error: 'Username must be 3-20 characters' });
+      return res.status(400).json({ error: 'Username must be 3-20 characters', code: 'name_length' });
     }
     if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      return res.status(400).json({ error: 'Username: letters, numbers, underscores only' });
+      return res.status(400).json({ error: 'Username: letters, numbers, underscores only', code: 'name_chars' });
     }
     if (username.toLowerCase() === ADMIN_USERNAME) {
-      return res.status(400).json({ error: 'That username is reserved' });
+      return res.status(400).json({ error: 'That username is reserved', code: 'name_unusable' });
     }
     const blockedName = nameRefusal(db, username);
     if (blockedName) return res.status(400).json({ error: blockedName });
     if (!eulaVersion) {
-      return res.status(400).json({ error: 'You must accept the Terms of Service & Release of Liability Agreement' });
+      return res.status(400).json({ error: 'You must accept the Terms of Service & Release of Liability Agreement', code: 'accept' });
     }
     if (!ageVerified) {
-      return res.status(400).json({ error: 'You must confirm that you are 18 years of age or older' });
+      return res.status(400).json({ error: 'You must confirm that you are 18 years of age or older', code: 'accept' });
     }
 
     // Ban check by name (so a banned member can't slip back in as a guest).
@@ -340,15 +344,15 @@ router.post('/guest-login', authLimiter, async (req, res) => {
       'SELECT b.id FROM bans b JOIN users u ON b.user_id = u.id WHERE LOWER(u.username) = LOWER(?)'
     ).get(username);
     if (bannedRow) {
-      return res.status(403).json({ error: 'That username is banned from this server' });
+      return res.status(403).json({ error: 'That username is banned from this server', code: 'name_unusable' });
     }
 
     const existing = db.prepare('SELECT id, is_guest FROM users WHERE LOWER(username) = LOWER(?)').get(username);
     if (existing) {
       if (!existing.is_guest) {
-        return res.status(409).json({ error: 'That username is taken by a registered member' });
+        return res.status(409).json({ error: 'That username is taken by a registered member', code: 'name_member' });
       }
-      return res.status(409).json({ error: 'That username is currently in use. Try another' });
+      return res.status(409).json({ error: 'That username is currently in use. Try another', code: 'name_in_use' });
     }
 
     // Random unusable hash: the row needs a password_hash but guests
