@@ -343,9 +343,9 @@ cvTemprano('privados-del-foro', function () {
     + '#dm-list .puente-dm-foro .puente-dm-avatar{width:2.5rem;height:2.5rem;font-size:1.0625rem}}'
     + '.puente-dm-foro-tag{flex:0 0 auto;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.06);color:#96969e;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}'
     + '.puente-foro-hist{padding:8px 0}'
-    + '.pfh-aviso,.pfh-cifrado,.pfv-pie{margin:8px 16px;padding:10px 14px;border-radius:8px;border-left:3px solid;font-size:13px;line-height:1.45}'
-    + '.pfh-aviso{background:rgba(240,178,50,.08);border-color:#f0b232;color:#e9cd8f}'
-    + '.pfh-cifrado{background:rgba(59,165,93,.09);border-color:#3ba55d;color:#a6dcb6}'
+    // (los carteles: tarjetas de CV, grises y centradas, sin el fondo de color ni la franja de Haven; el dueño, 18/12/2026:
+    // "carteles verdes de haven")
+    + '.pfh-aviso,.pfh-cifrado,.pfv-pie{margin:10px 16px;padding:10px 14px;border:0;border-radius:12px;background:#2b2a30;color:#b5bac1;font-size:13px;line-height:1.45;text-align:center}'
     + '.puente-foro-msj{position:relative}.puente-foro-msj+.puente-foro-msj.pfh-sep{margin-top:.75rem}'
     + '.puente-foro-msj .message-avatar{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;object-fit:cover}'
     + '.puente-foro-msj .pfh-asunto{display:block;margin-bottom:2px;color:#96969e;font-size:12px}'
@@ -362,7 +362,7 @@ cvTemprano('privados-del-foro', function () {
     + '#puente-foro-vista .pfv-volver{display:none;border:0;background:none;color:inherit;font-size:20px;cursor:pointer;padding:0 6px 0 0}'
     + '@media (max-width:768px){#puente-foro-vista .pfv-volver{display:block}}'
     + '#puente-foro-vista .pfv-lista{flex:1 1 auto;overflow-y:auto}'
-    + '.pfv-pie{flex:0 0 auto;margin:8px 16px 16px;background:#222327;border-color:#5865f2;color:#b5bac1;font-size:14px}';
+    + '.pfv-pie{flex:0 0 auto;margin:8px 16px 16px;font-size:14px}';
   document.head.appendChild(st);
 
   // ── Los mensajes del foro, con el aspecto de los del chat ──

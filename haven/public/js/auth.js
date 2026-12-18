@@ -282,7 +282,16 @@
 
   function showError(msg) {
     errorEl.textContent = msg;
+    errorEl.classList.remove('cv-ok');
+    errorEl.style.color = '';
     errorEl.style.display = 'block';
+  }
+
+  // CV Chat: un "listo" (contraseña cambiada, apelación enviada) va como los avisos de CV (cv-chat.css, .auth-error.cv-ok),
+  // no con letra verde adentro del recuadro rojo de los errores (el dueño, 18/12/2026: "carteles verdes de haven")
+  function showOk(msg) {
+    showError(msg);
+    errorEl.classList.add('cv-ok');
   }
 
   function hideError() {
@@ -376,8 +385,7 @@
       if (!res.ok) return showError(data.error || t('auth.errors.recovery_failed'));
       // Success: go back to login with a success message
       hideRecoverForm();
-      showError(t('auth.errors.password_reset_success'));
-      document.getElementById('auth-error').style.color = 'var(--success, #2ecc71)';
+      showOk(t('auth.errors.password_reset_success'));
       document.getElementById('login-username').value = username;
     } catch {
       showError(t('auth.errors.connection_error'));
@@ -461,8 +469,7 @@
       _pendingBanAppeal = null;
       document.getElementById('ban-appeal-text').value = '';
       document.getElementById('ban-appeal-text').disabled = true;
-      showError(t('auth.ban_appeal.submitted'));
-      errorEl.style.color = 'var(--success, #2ecc71)';
+      showOk(t('auth.ban_appeal.submitted'));
     } catch (err) {
       showError(t('auth.errors.connection_error'));
     }
