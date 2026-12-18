@@ -75,29 +75,11 @@ cvTemprano('configuracion', function () {
   // Partes de otras secciones que son de Haven y CV Chat no usa (se ocultan; lo guardado sigue igual)
   function sinHaven() {
     const fuera = (e) => { if (e) e.classList.add('pas-fuera'); };
-    const fila = (id) => { const i = document.getElementById(id); return i && i.closest('label'); };
-    const conAyuda = (lab) => { if (!lab) return; fuera(lab); for (let n = lab.nextElementSibling; n && n.matches('.settings-hint'); n = n.nextElementSibling) fuera(n); };
-    const grupo = (id) => { const i = document.getElementById(id); return i && i.closest('.settings-group'); };
-    // Un grupo de Seguridad: su titulo y todo lo que sigue hasta el proximo titulo
-    const bloque = (clave) => {
-      const t = document.querySelector('.settings-group-label span[data-i18n=' + JSON.stringify(clave) + ']');
-      const lbl = t && t.closest('.settings-group-label');
-      if (!lbl) return;
-      fuera(lbl);
-      for (let n = lbl.nextElementSibling; n && !n.matches('.settings-group-label'); n = n.nextElementSibling) fuera(n);
-    };
-    // Servidor: el banner ancho y los valores para miembros nuevos (los temas de Haven ya no existen)
-    fuera(grupo('server-banner-file'));
+    // Servidor: los valores para miembros nuevos (los temas de Haven ya no existen)
     fuera(document.getElementById('member-defaults-group'));
-    // Seguridad: referrer y privacidad de la voz
-    bloque('settings.admin.referrer_policy_group');
-    bloque('settings.admin.voice_privacy_group');
-    // Notificaciones: lo de la voz
-    fuera(fila('voice-master-volume'));
-    fuera(fila('soundboard-master-volume'));
-    for (const id of ['auto-accept-streams', 'hide-voice-panel', 'sidebar-voice-controls', 'notif-voice-action-cues-enabled']) conAyuda(fila(id));
-    for (const id of ['notif-join-volume', 'notif-join-sound', 'notif-leave-volume', 'notif-leave-sound']) fuera(fila(id));
-    fuera(document.getElementById('open-sound-manager-user-btn'));
+    // (El banner ancho del servidor, la politica de Referer y la privacidad de la voz de Seguridad, y en
+    // Notificaciones lo de la voz, los sonidos de alguien que entra o sale y el boton del administrador de sonidos, se
+    // sacaron del chat con su codigo en la etapa 3j, 17/12/2026; lo guardado sigue valiendo)
   }
 
   // "Mi cuenta": "Recomendado" al lado del titulo de la verificacion en dos pasos mientras no esta activada. (Sus textos,

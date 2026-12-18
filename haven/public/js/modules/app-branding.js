@@ -139,18 +139,6 @@ _bannerDisplayPrefs() {
 _syncBannerDefaultControls(prefs) {
   const reset = document.getElementById('banner-use-default-btn');
   if (reset) reset.style.display = prefs.own ? '' : 'none';
-  const controls = [
-    ['banner-default-height-slider', 'banner-default-height-value', prefs.defHeight, 'px'],
-    ['banner-default-offset-slider', 'banner-default-offset-value', prefs.defOffset, '%'],
-  ];
-  for (const [sliderId, labelId, value, unit] of controls) {
-    const slider = document.getElementById(sliderId);
-    // Left alone while the admin is dragging it.
-    if (!slider || slider === document.activeElement) continue;
-    slider.value = value;
-    const label = document.getElementById(labelId);
-    if (label) label.textContent = value + unit;
-  }
 },
 
 _initServerBranding() {
@@ -182,34 +170,6 @@ _initServerBranding() {
   document.getElementById('server-icon-remove-btn')?.addEventListener('click', () => {
     this.socket.emit('update-server-setting', { key: 'server_icon', value: '' });
     this._showToast(t('settings.admin.server_icon_removed'), 'success');
-  });
-
-  // Server banner upload
-  document.getElementById('server-banner-upload-btn')?.addEventListener('click', async () => {
-    const fileInput = document.getElementById('server-banner-file');
-    if (!fileInput || !fileInput.files[0]) return this._showToast(t('settings.admin.select_image_first'), 'error');
-    const form = new FormData();
-    form.append('image', fileInput.files[0]);
-    try {
-      const res = await fetch('/api/upload-server-banner', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${this.token}` },
-        body: form
-      });
-      const data = await res.json();
-      if (data.error) return this._showToast(data.error, 'error');
-      this.socket.emit('update-server-setting', { key: 'server_banner', value: data.url });
-      this._showToast(t('settings.admin.server_banner_updated'), 'success');
-      fileInput.value = '';
-    } catch (err) {
-      this._showToast(t('settings.admin.upload_failed'), 'error');
-    }
-  });
-
-  // Server banner remove
-  document.getElementById('server-banner-remove-btn')?.addEventListener('click', () => {
-    this.socket.emit('update-server-setting', { key: 'server_banner', value: '' });
-    this._showToast(t('settings.admin.server_banner_removed'), 'success');
   });
 
   // Banner header mode dropdown (client-side / localStorage)
@@ -261,29 +221,6 @@ _initServerBranding() {
     localStorage.removeItem('haven_banner_offset');
     this._applyServerSettings();
   });
-
-  // The admin's default height and offset, for everyone who hasn't picked
-  // their own. The banner on screen follows the slider only when the admin
-  // has no choice of their own, since theirs is what they keep seeing.
-  const defaults = [
-    ['banner-default-height-slider', 'banner-default-height-value', 'banner_default_height', 'px',
-      (v) => { const bd = document.getElementById('server-banner-display'); if (bd) bd.style.height = v + 'px'; }],
-    ['banner-default-offset-slider', 'banner-default-offset-value', 'banner_default_offset', '%',
-      (v) => { const img = document.getElementById('server-banner-img'); if (img) img.style.objectPosition = 'center ' + v + '%'; }],
-  ];
-  for (const [sliderId, labelId, key, unit, preview] of defaults) {
-    const slider = document.getElementById(sliderId);
-    if (!slider) continue;
-    const label = document.getElementById(labelId);
-    slider.addEventListener('input', (e) => {
-      if (label) label.textContent = e.target.value + unit;
-      if (!this._bannerDisplayPrefs().own) preview(e.target.value);
-    });
-    slider.addEventListener('change', (e) => {
-      this.socket.emit('update-server-setting', { key, value: e.target.value });
-      this._showToast(t('settings.admin.banner_default_saved'), 'success');
-    });
-  }
 },
 
 };

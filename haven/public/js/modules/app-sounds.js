@@ -19,12 +19,6 @@ _setupSoundManagement() {
   this._soundboardListMode = localStorage.getItem('haven_soundboard_list_mode') === 'true';
   this._loadUserSoundPrefs();
 
-  // Open from user "Sound Manager" button
-  const openUserBtn = document.getElementById('open-sound-manager-user-btn');
-  if (openUserBtn) {
-    openUserBtn.addEventListener('click', () => this._openSoundModal('soundboard'));
-  }
-
   // Close sound modal
   document.getElementById('close-sound-modal-btn')?.addEventListener('click', () => {
     document.getElementById('sound-modal').style.display = 'none';
@@ -757,8 +751,8 @@ _bindSoundReorder(grid, rerender) {
 },
 
 _updateSoundSelects(sounds) {
-  // Update ALL 5 notification selects with custom sounds
-  const selects = ['notif-msg-sound', 'notif-sent-sound', 'notif-mention-sound', 'notif-join-sound', 'notif-leave-sound'];
+  // Update the notification selects with custom sounds
+  const selects = ['notif-msg-sound', 'notif-sent-sound', 'notif-mention-sound'];
   selects.forEach(id => {
     const sel = document.getElementById(id);
     if (!sel) return;
@@ -1047,8 +1041,9 @@ _renderAssignTab() {
     { selectId: 'assign-msg-sound', event: 'message', notifSelect: 'notif-msg-sound' },
     { selectId: 'assign-sent-sound', event: 'sent', notifSelect: 'notif-sent-sound' },
     { selectId: 'assign-mention-sound', event: 'mention', notifSelect: 'notif-mention-sound' },
-    { selectId: 'assign-join-sound', event: 'join', notifSelect: 'notif-join-sound' },
-    { selectId: 'assign-leave-sound', event: 'leave', notifSelect: 'notif-leave-sound' },
+    // (CV Chat: los de alguien que entra o sale ya no tienen su lista en Configuracion: etapa 3j)
+    { selectId: 'assign-join-sound', event: 'join', notifSelect: null },
+    { selectId: 'assign-leave-sound', event: 'leave', notifSelect: null },
   ];
 
   events.forEach(({ selectId, event, notifSelect }) => {
@@ -1105,7 +1100,7 @@ _renderAssignTab() {
       const val = sel.value;
       this.notifications.setSound(event, val);
       // Sync the main settings select
-      const mainSel = document.getElementById(notifSelect);
+      const mainSel = notifSelect && document.getElementById(notifSelect);
       if (mainSel) mainSel.value = val;
       // Play preview
       this.notifications.play(event, { preview: true });

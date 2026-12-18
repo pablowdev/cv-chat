@@ -168,7 +168,7 @@ class NotificationManager {
       const name = sound.substring(7);
       // Look up URL from any notification select, or from app's custom sounds cache
       let url = null;
-      const selIds = ['notif-msg-sound', 'notif-sent-sound', 'notif-mention-sound', 'notif-reply-sound', 'notif-join-sound', 'notif-leave-sound'];
+      const selIds = ['notif-msg-sound', 'notif-sent-sound', 'notif-mention-sound', 'notif-reply-sound'];
       for (const id of selIds) {
         const sel = document.getElementById(id);
         if (!sel) continue;
@@ -201,11 +201,6 @@ class NotificationManager {
   setEnabled(val) {
     this.enabled = !!val;
     this._savePref('haven_notif_enabled', this.enabled);
-  }
-
-  setVoiceActionCuesEnabled(val) {
-    this.voiceActionCuesEnabled = !!val;
-    this._savePref('haven_notif_voice_action_cues_enabled', this.voiceActionCuesEnabled);
   }
 
   // 0 shows every pop-up, -1 shows none (sounds and badges are separate), any
@@ -246,16 +241,6 @@ class NotificationManager {
   setReplyVolume(val) {
     this.replyVolume = Math.max(0, Math.min(1, val));
     this._savePref('haven_notif_reply_volume', this.replyVolume);
-  }
-
-  setJoinVolume(val) {
-    this.joinVolume = Math.max(0, Math.min(1, val));
-    this._savePref('haven_notif_join_volume', this.joinVolume);
-  }
-
-  setLeaveVolume(val) {
-    this.leaveVolume = Math.max(0, Math.min(1, val));
-    this._savePref('haven_notif_leave_volume', this.leaveVolume);
   }
 
   setSound(event, sound) {

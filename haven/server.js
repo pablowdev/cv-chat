@@ -543,14 +543,13 @@ function userHasPermission(userId, permission) {
 // a cross-origin referrer on video). Anything not in this list falls back to
 // the default below, so a value saved before this list was narrowed degrades
 // safely instead of persisting.
-// Keep in sync with the validation list in src/socketHandlers/admin.js.
+// (CV Chat: el chat ya no la cambia desde la etapa 3j, 17/12/2026: vale la guardada, o la de abajo)
 const VALID_REFERRER_POLICIES = ['no-referrer', 'origin', 'origin-when-cross-origin', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin'];
 // Default is 'same-origin' as of 3.41.0, up from the 'strict-origin-when-cross-origin'
 // helmet used to set. Sending the origin cross-origin is enough for X's video CDN to
 // return 403, so Twitter/X embeds showed a thumbnail and a dead play button on every
 // Haven server out of the box. 'same-origin' sends nothing cross-origin, which fixes
-// that and shares strictly less than before. Admins who need the old behaviour (a host
-// that uses the referrer for hotlink protection) can pick it in Settings → Security.
+// that and shares strictly less than before.
 const DEFAULT_REFERRER_POLICY = 'same-origin';
 let currentReferrerPolicy = DEFAULT_REFERRER_POLICY;
 
@@ -584,7 +583,7 @@ app.use(helmet({
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=()');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', currentReferrerPolicy); // admin-configurable (Settings → Security)
+  res.setHeader('Referrer-Policy', currentReferrerPolicy); // la guardada (CV Chat: fija desde la etapa 3j)
   next();
 });
 
@@ -1269,41 +1268,6 @@ app.post('/api/upload-role-icon', uploadLimiter, uploadDiskGuard, (req, res) => 
 
 // ── Backup download and restore (admin only): src/routes/backup.js ──
 const { buildBackupFile } = require('./src/routes/backup')({ app, verifyAdminFromDb, late });
-
-// ── Server banner upload (admin only, image only, max 4 MB) ──
-app.post('/api/upload-server-banner', uploadLimiter, uploadDiskGuard, (req, res) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  const user = token ? verifyToken(token) : null;
-  if (!user) return res.status(401).json({ error: 'Unauthorized' });
-  if (!verifyAdminFromDb(user)) return res.status(403).json({ error: 'Admin only' });
-
-  upload.single('image')(req, res, async (err) => {
-    if (err) return res.status(400).json({ error: err.message, code: err.code });
-    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-    if (req.file.size > 4 * 1024 * 1024) {
-      fs.unlinkSync(req.file.path);
-      return res.status(400).json({ error: 'Server banner must be under 4 MB' });
-    }
-    try {
-      const fd = fs.openSync(req.file.path, 'r');
-      const hdr = Buffer.alloc(12);
-      fs.readSync(fd, hdr, 0, 12, 0);
-      fs.closeSync(fd);
-      const isJpeg = hdr[0] === 0xFF && hdr[1] === 0xD8 && hdr[2] === 0xFF;
-      const isPng  = hdr[0] === 0x89 && hdr[1] === 0x50 && hdr[2] === 0x4E && hdr[3] === 0x47;
-      const isGif  = hdr.slice(0, 6).toString().startsWith('GIF8');
-      const isWebp = hdr.slice(0, 4).toString() === 'RIFF' && hdr.slice(8, 12).toString() === 'WEBP';
-      if (!isJpeg && !isPng && !isGif && !isWebp) { fs.unlinkSync(req.file.path); return res.status(400).json({ error: 'Invalid image: only JPG, PNG, GIF, or WebP' }); }
-    } catch { try { fs.unlinkSync(req.file.path); } catch { /* rejected temp upload may already be gone */ } return res.status(400).json({ error: 'Failed to validate' }); }
-
-    try { await storage.admitUpload(req.file); } catch { return res.status(500).json({ error: 'Failed to store the upload' }); }
-    const bannerUrl = `/uploads/${req.file.filename}`;
-    const { getDb } = require('./src/database');
-    getDb().prepare("INSERT OR REPLACE INTO server_settings (key, value) VALUES ('server_banner', ?)").run(bannerUrl);
-    auditHttp(user, 'server_setting_update', { target_type: 'setting', target_name: 'server_banner', details: { key: 'server_banner', value: bannerUrl } });
-    res.json({ url: bannerUrl });
-  });
-});
 
 // ── GIF endpoint rate limiting (per IP) ──────────────────
 const gifLimitStore = new Map();

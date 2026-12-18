@@ -203,14 +203,6 @@ function loadCallSettings(localStorage, getVoice) {
   return context.module.exports.createCallSettings({ storage: localStorage, getVoice });
 }
 
-function loadMasterVolumeMethods(document, localStorage) {
-  const context = vm.createContext({ module: { exports: {} }, document, localStorage, t: key => key });
-  vm.runInContext(masterVolumeSource.replace(/^export default/m, 'module.exports ='), context, {
-    filename: 'app-master-volume.js',
-  });
-  return context.module.exports;
-}
-
 function loadStreamTileMethods(document) {
   const context = vm.createContext({ module: { exports: {} }, document, t: key => key });
   vm.runInContext(streamTilesSource.replace(/^export default/m, 'module.exports ='), context, {
@@ -223,14 +215,11 @@ function renderWebcamTile(globals = {}) {
   const container = new FakeElement('div');
   const grid = new FakeElement('div');
   const label = new FakeElement('div');
-  const masterVolume = new FakeElement('input');
-  masterVolume.value = '100';
   const cameraButton = new FakeElement('button');
   const elements = new Map([
     ['webcam-container', container],
     ['webcam-grid', grid],
     ['webcam-label', label],
-    ['voice-master-volume', masterVolume],
     ['voice-cam-btn', cameraButton],
   ]);
   const documentListeners = {};
@@ -274,7 +263,7 @@ function renderWebcamTile(globals = {}) {
   app._handleWebcamStream('peer-1', stream);
   const tile = grid.children[0];
   elements.set('webcam-tile-peer-1', tile);
-  return { app, document, tile, stream, masterVolume, panels };
+  return { app, document, tile, stream, panels };
 }
 
 function renderScreenShareTile() {
@@ -917,27 +906,6 @@ test('leaving fullscreen and removing the tile destroy an open settings panel', 
   app._handleFullscreenTileRemoval(tile);
   assert.equal(panels[1].destroyed, 1, 'tile cleanup');
   assert.equal(panels.every(panel => panel.destroyed === 1), true, 'never destroyed twice');
-});
-
-test('the voice volume slider in Settings follows changes made in the popup', () => {
-  const { app, document, masterVolume } = renderWebcamTile();
-  const saved = {};
-  app.voice.setVoiceMasterVolume = () => {};
-  app.callSettings = loadCallSettings({
-    getItem: k => (k in saved ? saved[k] : null),
-    setItem: (k, v) => { saved[k] = String(v); },
-  }, () => app.voice);
-  app._setupMasterVolume = loadMasterVolumeMethods(document, { getItem: () => null })._setupMasterVolume;
-  app._setupMasterVolume();
-  assert.equal(masterVolume.value, '100');
-
-  // What the popup's slider does through the shared panel.
-  app.callSettings.set('voiceVolume', 1.45);
-  assert.equal(masterVolume.value, '145');
-
-  masterVolume.value = '60';
-  masterVolume.listeners.input[0]();
-  assert.equal(saved.haven_voice_master_volume, '0.6');
 });
 
 test('the popup no longer copies the sidebar dropdowns or keeps its own volume slider', () => {

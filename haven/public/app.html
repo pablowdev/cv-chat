@@ -1660,16 +1660,8 @@
         <h5 class="settings-section-title">🔔 <span data-i18n="settings.sounds_section.title">Sounds</span></h5>
         <div class="notif-settings">
           <label class="volume-row">
-            <span data-i18n="settings.sounds_section.master_voice">Voice volume (everyone)</span>
-            <input type="range" id="voice-master-volume" min="0" max="200" value="100" class="slider-sm" data-curve="linear">
-          </label>
-          <label class="volume-row">
             <span data-i18n="settings.sounds_section.master_notifications">Notification volume (all sounds)</span>
             <input type="range" id="notif-master-volume" min="0" max="100" value="100" class="slider-sm">
-          </label>
-          <label class="volume-row">
-            <span data-i18n="settings.sounds_section.master_soundboard">Soundboard volume (what you play)</span>
-            <input type="range" id="soundboard-master-volume" min="0" max="100" value="100" class="slider-sm" data-curve="linear">
           </label>
           <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.master_hint">Applied on top of each person's own volume and each sound's own volume below.</small>
           <label class="toggle-row">
@@ -1724,26 +1716,6 @@
             <input type="number" id="notif-popup-custom-minutes" min="1" max="1440" step="1" class="settings-number-input" style="width:5.5rem">
           </label>
           <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.popup_limit_hint">Throttle how often desktop/browser notification pop-ups appear, so a burst of messages or a flaky connection can't keep popping the app up. Notification sounds and unread badges are unaffected. Never also turns off push notifications on this device.</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.sounds_section.auto_accept_streams">Auto-accept Streams</span>
-            <input type="checkbox" id="auto-accept-streams" checked>
-          </label>
-          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.auto_accept_streams_hint">Automatically open screen shares when someone starts streaming. Turn off to join manually.</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.sounds_section.hide_voice_panel">Hide Voice Panel</span>
-            <input type="checkbox" id="hide-voice-panel">
-          </label>
-          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.hide_voice_panel_hint">Hide the voice users panel on desktop. Voice users are still shown in channel indicators.</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.sounds_section.sidebar_voice_controls">Sidebar Voice Controls</span>
-            <input type="checkbox" id="sidebar-voice-controls">
-          </label>
-          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.sidebar_voice_controls_hint">Show mute/deafen buttons in the sidebar instead of the voice panel header.</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.sounds_section.voice_action_cues">Mute / PTT Cues</span>
-            <input type="checkbox" id="notif-voice-action-cues-enabled" checked>
-          </label>
-          <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.sounds_section.voice_action_cues_hint">Play short cue tones when muting, unmuting, deafening, or using push-to-talk in CV Chat Desktop.</small>
           <label class="volume-row">
             <span data-i18n="settings.sounds_section.volume">Volume</span>
             <input type="range" id="notif-volume" min="0" max="100" value="50" class="slider-sm">
@@ -1809,38 +1781,8 @@
             </select>
           </label>
           <div class="notif-divider"></div>
-          <label class="volume-row">
-            <span data-i18n="settings.sounds_section.join_vol">Join Vol</span>
-            <input type="range" id="notif-join-volume" min="0" max="100" value="80" class="slider-sm">
-          </label>
-          <label class="select-row">
-            <span data-i18n="settings.sounds_section.user_joined">User Joined</span>
-            <select id="notif-join-sound">
-              <option value="chime">Chime</option>
-              <option value="bell">Bell</option>
-              <option value="ping">Ping</option>
-              <option value="blip">Blip</option>
-              <option value="chord">Chord</option>
-              <option value="none">None</option>
-            </select>
-          </label>
           <div class="notif-divider"></div>
-          <label class="volume-row">
-            <span data-i18n="settings.sounds_section.leave_vol">Leave Vol</span>
-            <input type="range" id="notif-leave-volume" min="0" max="100" value="80" class="slider-sm">
-          </label>
-          <label class="select-row">
-            <span data-i18n="settings.sounds_section.user_left">User Left</span>
-            <select id="notif-leave-sound">
-              <option value="drop">Drop</option>
-              <option value="chime">Chime</option>
-              <option value="ping">Ping</option>
-              <option value="blip">Blip</option>
-              <option value="none">None</option>
-            </select>
-          </label>
           <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-            <button class="btn-sm btn-full btn-accent" id="open-sound-manager-user-btn">🎵 <span data-i18n="settings.sounds_section.sound_manager_btn">Sound Manager</span></button>
             <small class="settings-hint" style="display:block;margin-top:4px" data-i18n="settings.sounds_section.sound_manager_hint">Browse sounds, assign to events, set hotkeys</small>
           </div>
         </div>
@@ -2043,34 +1985,6 @@
             </div>
           </div>
 
-          <!-- Server Banner -->
-          <div class="settings-group" style="margin-top:12px">
-            <small class="settings-group-label" data-i18n="settings.admin.server_banner_hint">Server banner (wide, max 4 MB)</small>
-            <div class="server-banner-upload-area">
-              <div class="server-banner-preview" id="server-banner-preview">
-                <span class="muted-text" style="font-size:0.6875rem" data-i18n="settings.admin.no_banner">No banner</span>
-              </div>
-              <div class="server-banner-upload-controls">
-                <input type="file" id="server-banner-file" accept="image/jpeg,image/png,image/gif,image/webp" style="font-size:0.6875rem;max-width:160px">
-                <div style="display:flex;gap:4px;margin-top:4px">
-                  <button class="btn-sm btn-accent" id="server-banner-upload-btn" data-i18n="settings.admin.upload_btn">Upload</button>
-                  <button class="btn-sm" id="server-banner-remove-btn" data-i18n="settings.admin.remove_btn">Remove</button>
-                </div>
-              </div>
-            </div>
-            <label style="margin-top:8px;display:flex;align-items:center;gap:8px;font-size:0.75rem">
-              <span style="white-space:nowrap" data-i18n="settings.admin.banner_default_height">Default height</span>
-              <input type="range" id="banner-default-height-slider" min="80" max="400" step="10" value="180" style="flex:1">
-              <span id="banner-default-height-value" style="min-width:36px;text-align:right;font-variant-numeric:tabular-nums">180px</span>
-            </label>
-            <label style="margin-top:4px;display:flex;align-items:center;gap:8px;font-size:0.75rem">
-              <span style="white-space:nowrap" data-i18n="settings.admin.banner_default_offset">Default vertical offset</span>
-              <input type="range" id="banner-default-offset-slider" min="0" max="100" step="1" value="0" style="flex:1">
-              <span id="banner-default-offset-value" style="min-width:30px;text-align:right;font-variant-numeric:tabular-nums">0%</span>
-            </label>
-            <small class="settings-hint" data-i18n="settings.admin.banner_defaults_hint">Everyone sees the banner at this height and offset unless they pick their own under Settings > Banner Display.</small>
-          </div>
-
           <!-- Theme & Welcome -->
           <div class="settings-group" style="margin-top:12px">
             <small class="settings-group-label" data-i18n="settings.admin.appearance_welcome">Appearance &amp; Welcome</small>
@@ -2261,29 +2175,6 @@
           </label>
           <small class="settings-hint" data-i18n="settings.admin.session_duration_hint">How long a login token stays valid before users must sign in again. "Never expire" keeps users logged in until they hit Logout or change their password. Applies to new logins only; existing tokens keep their original expiry until they expire or rotate.</small>
 
-          <small class="settings-group-label" style="margin-top:8px;display:block">🔗 <span data-i18n="settings.admin.referrer_policy_group">Referrer configuration</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.referrer_policy_desc">Sets the Referrer-Policy header CV Chat sends to browsers, which controls how much of the current page's address is shared when the browser loads resources or follows links to other sites. The recommended options cover almost every server; the advanced policies are standard browser values left to your discretion. Policies that would send the full page address to other sites are not offered, because CV Chat invite links live in that address.</small>
-          <ul class="settings-hint" style="margin:6px 0 0;padding-left:20px">
-            <li data-i18n-html="settings.admin.referrer_policy_opt_same"><strong>Same-Origin (default):</strong> within this server, shares the full address; to other sites, shares nothing.</li>
-            <li style="margin-top:4px" data-i18n-html="settings.admin.referrer_policy_opt_none"><strong>No-Referrer:</strong> shares nothing anywhere, not even within this server.</li>
-            <li style="margin-top:4px" data-i18n-html="settings.admin.referrer_policy_opt_default"><strong>Strict-Origin-When-Cross-Origin:</strong> within this server, shares the full address; to other sites, shares only the origin. This was CV Chat's default before 3.41.0. Pick it to go back to the old behaviour.</li>
-          </ul>
-          <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.referrer_policy_note">Same-Origin and No-Referrer send nothing to other sites, so either one fixes embeds whose CDN rejects a cross-origin referrer, such as Twitter/X video. If an image or embed somewhere else stops loading after this change, that host wants a referrer: switch to Strict-Origin-When-Cross-Origin to restore the pre-3.41.0 behaviour.</small>
-          <label class="select-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.referrer_policy_label">Referrer policy</span>
-            <select id="referrer-policy-select">
-              <optgroup label="Recommended" data-i18n-label="settings.admin.referrer_recommended">
-                <option value="same-origin" data-i18n="settings.admin.referrer_same_origin">Same-Origin (default)</option>
-                <option value="no-referrer" data-i18n="settings.admin.referrer_no_referrer">No-Referrer</option>
-                <option value="strict-origin-when-cross-origin" data-i18n="settings.admin.referrer_strict_cross_origin">Strict-Origin-When-Cross-Origin (CV Chat's pre-3.41.0 default)</option>
-              </optgroup>
-              <optgroup label="Advanced: use at your own discretion" data-i18n-label="settings.admin.referrer_advanced">
-                <option value="strict-origin">Strict-Origin</option>
-                <option value="origin">Origin</option>
-                <option value="origin-when-cross-origin">Origin-When-Cross-Origin</option>
-              </optgroup>
-            </select>
-          </label>
           <small class="settings-group-label" style="margin-top:14px;display:block">🖼️ <span data-i18n="settings.admin.media_proxy_group">Image privacy</span></small>
           <small class="settings-hint" style="display:block" data-i18n="settings.admin.media_proxy_desc">CV Chat fetches images from other sites itself and serves them from its own cache, so your members' browsers never contact those sites. With this off, anyone who posts an image link collects the IP address and browser details of everyone who scrolls past it, without a single click. It also means embeds keep working after the original link expires or the site goes down. Costs some bandwidth and disk on your server; each image is fetched once and cached for 30 days.</small>
           <label class="toggle-row" style="margin-top:8px">
@@ -2291,12 +2182,6 @@
             <input type="checkbox" id="media-proxy-enabled">
           </label>
           <div id="media-cache-stats" class="settings-hint" style="margin-top:4px"></div>
-          <small class="settings-group-label" style="margin-top:14px;display:block">🎙️ <span data-i18n="settings.admin.voice_privacy_group">Voice privacy</span></small>
-          <small class="settings-hint" style="display:block" data-i18n="settings.admin.voice_relay_desc">CV Chat voice is peer-to-peer, so by default everyone in a call can see everyone else's IP address. It is how the connection is made, it needs no clicking, and nobody is told it happened. Relay-only mode routes all voice through your TURN server instead, so participants only ever see the TURN server's address. This needs a TURN server configured under Voice &amp; Connectivity, and it uses your server's bandwidth for every call.</small>
-          <label class="toggle-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.voice_relay_label">Relay-only voice (hide member IPs)</span>
-            <input type="checkbox" id="voice-force-relay">
-          </label>
           <small class="settings-group-label" style="margin-top:14px;display:block">🔔 <span data-i18n="settings.admin.fcm_privacy_group">FCM Privacy</span></small>
           <small class="settings-hint" style="display:block" data-i18n-html="settings.admin.fcm_desc">FCM (Firebase Cloud Messaging) is Google's system for delivering push notifications to Android phones. It's what wakes your phone when you receive a new message while CV Chat is closed. This means that all notifications (including your CV Chat username, channel name and message content) sent to your Android phone have to pass through Google's servers to reach your phone.<br><br>While this may be fine for most users, some may prefer to keep Google completely out of the equation. <a href="https://unifiedpush.org" target="_blank" rel="noopener">UnifiedPush</a> is a decentralized notification standard that supports several notification apps, and if a UnifiedPush compatible app is installed on your phone, CV Chat Mobile will prioritize it over FCM.</small>
           <small class="settings-hint" style="display:block;margin-top:8px" data-i18n-html="settings.admin.fcm_note"><strong>Dangerous Action Warning: Before disabling this, please ensure every member in your CV Chat server including yourself has a UnifiedPush compatible app installed on their phone. Otherwise, some members of your server will not receive any mobile notifications.</strong></small>

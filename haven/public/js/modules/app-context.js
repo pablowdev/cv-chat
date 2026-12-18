@@ -262,7 +262,6 @@ _hideUserContextMenuHaven() {
 
 _setupNotifications() {
   const toggle = document.getElementById('notif-enabled');
-  const voiceActionCuesToggle = document.getElementById('notif-voice-action-cues-enabled');
   const volume = document.getElementById('notif-volume');
   const msgSound = document.getElementById('notif-msg-sound');
   const mentionVolume = document.getElementById('notif-mention-volume');
@@ -270,13 +269,8 @@ _setupNotifications() {
   const replyVolume = document.getElementById('notif-reply-volume');
   const replySound = document.getElementById('notif-reply-sound');
   const sentSound = document.getElementById('notif-sent-sound');
-  const joinVolume = document.getElementById('notif-join-volume');
-  const joinSound = document.getElementById('notif-join-sound');
-  const leaveVolume = document.getElementById('notif-leave-volume');
-  const leaveSound = document.getElementById('notif-leave-sound');
 
   toggle.checked = this.notifications.enabled;
-  if (voiceActionCuesToggle) voiceActionCuesToggle.checked = this.notifications.voiceActionCuesEnabled;
   volume.value = this.notifications.volume * 100;
   msgSound.value = this.notifications.sounds.message;
   if (sentSound) sentSound.value = this.notifications.sounds.sent;
@@ -284,10 +278,6 @@ _setupNotifications() {
   mentionSound.value = this.notifications.sounds.mention;
   if (replyVolume) replyVolume.value = this.notifications.replyVolume * 100;
   if (replySound) replySound.value = this.notifications.sounds.reply;
-  if (joinVolume) joinVolume.value = this.notifications.joinVolume * 100;
-  if (joinSound) joinSound.value = this.notifications.sounds.join;
-  if (leaveVolume) leaveVolume.value = this.notifications.leaveVolume * 100;
-  if (leaveSound) leaveSound.value = this.notifications.sounds.leave;
 
   // Per-type toggles
   const mentionsToggle = document.getElementById('notif-mentions-enabled');
@@ -342,12 +332,6 @@ _setupNotifications() {
     this._syncPushScope();
   });
 
-  if (voiceActionCuesToggle) {
-    voiceActionCuesToggle.addEventListener('change', () => {
-      this.notifications.setVoiceActionCuesEnabled(voiceActionCuesToggle.checked);
-    });
-  }
-
   volume.addEventListener('input', () => {
     this.notifications.setVolume(volume.value / 100);
   });
@@ -387,67 +371,12 @@ _setupNotifications() {
     });
   }
 
-  if (joinVolume) {
-    joinVolume.addEventListener('input', () => {
-      this.notifications.setJoinVolume(joinVolume.value / 100);
-    });
-  }
-
-  if (joinSound) {
-    joinSound.addEventListener('change', () => {
-      this.notifications.setSound('join', joinSound.value);
-      this.notifications.play('join', { preview: true });
-    });
-  }
-
-  if (leaveVolume) {
-    leaveVolume.addEventListener('input', () => {
-      this.notifications.setLeaveVolume(leaveVolume.value / 100);
-    });
-  }
-
-  if (leaveSound) {
-    leaveSound.addEventListener('change', () => {
-      this.notifications.setSound('leave', leaveSound.value);
-      this.notifications.play('leave', { preview: true });
-    });
-  }
-
-  const autoAcceptToggle = document.getElementById('auto-accept-streams');
-  if (autoAcceptToggle) {
-    autoAcceptToggle.checked = localStorage.getItem('haven_auto_accept_streams') !== 'false';
-    autoAcceptToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_auto_accept_streams', String(autoAcceptToggle.checked));
-    });
-  }
-
-  // Hide voice panel (opt-in)
-  const hideVoicePanelToggle = document.getElementById('hide-voice-panel');
-  if (hideVoicePanelToggle) {
-    hideVoicePanelToggle.checked = localStorage.getItem('haven_hide_voice_panel') === 'true';
-    hideVoicePanelToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_hide_voice_panel', String(hideVoicePanelToggle.checked));
-      const voicePanel = document.getElementById('right-sidebar-voice');
-      if (voicePanel) voicePanel.style.display = hideVoicePanelToggle.checked ? 'none' : '';
-    });
-    // Apply on load
-    if (hideVoicePanelToggle.checked) {
-      const voicePanel = document.getElementById('right-sidebar-voice');
-      if (voicePanel) voicePanel.style.display = 'none';
-    }
-  }
-
-  // Sidebar voice controls (opt-in)
-  const sidebarVoiceToggle = document.getElementById('sidebar-voice-controls');
-  if (sidebarVoiceToggle) {
-    sidebarVoiceToggle.checked = localStorage.getItem('haven_sidebar_voice_controls') === 'true';
-    sidebarVoiceToggle.addEventListener('change', () => {
-      localStorage.setItem('haven_sidebar_voice_controls', String(sidebarVoiceToggle.checked));
-      // Re-apply button visibility for current voice state
-      if (this.voice && this.voice.inVoice) {
-        this._updateVoiceButtons(true);
-      }
-    });
+  // Hide voice panel: the choice saved on this device still applies on load. (CV Chat: su interruptor, y los de
+  // aceptar transmisiones solas, los controles de voz en la barra lateral y los sonidos de silenciar, salieron de
+  // Configuracion en la etapa 3j, 17/12/2026; lo guardado en cada dispositivo sigue valiendo)
+  if (localStorage.getItem('haven_hide_voice_panel') === 'true') {
+    const voicePanel = document.getElementById('right-sidebar-voice');
+    if (voicePanel) voicePanel.style.display = 'none';
   }
 
   // Up arrow edits last message (on by default)

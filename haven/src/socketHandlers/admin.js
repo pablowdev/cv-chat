@@ -102,12 +102,12 @@ module.exports = function register(socket, ctx) {
 
     const allowedKeys = [
       // (CV Chat: sin la limpieza, quien puede registrarse, el codigo de invitacion, los canales por defecto, los
-      // invitados, la conexion de la voz ni el maximo de usos de los enlaces de invitacion, que solo cambiaban las
-      // secciones escondidas de Configuracion que salieron en la etapa 3i, 17/12/2026: lo guardado queda fijo y lo
-      // siguen leyendo quienes lo usan)
+      // invitados, la conexion de la voz ni el maximo de usos de los enlaces de invitacion (etapa 3i), ni el banner
+      // del servidor, la politica de Referer ni la voz solo por TURN (etapa 3j), que solo cambiaban las partes
+      // escondidas de Configuracion que salieron el 17/12/2026: lo guardado queda fijo y lo siguen leyendo quienes lo
+      // usan)
       'member_visibility',
-      'giphy_api_key', 'klipy_api_key', 'tenor_api_key', 'preferred_gif_search', 'server_name', 'server_title', 'server_icon', 'server_banner',
-      'banner_default_height', 'banner_default_offset', // what members see until they set their own
+      'giphy_api_key', 'klipy_api_key', 'tenor_api_key', 'preferred_gif_search', 'server_name', 'server_title', 'server_icon',
       'max_upload_mb', 'max_attachments', 'max_poll_options', 'channel_templates',
       'max_tags_per_attachment', 'max_tag_len', // (#tagging phase 4) upload-tag limits
       'blocked_upload_extensions', // (#5833) file types members cannot upload
@@ -123,15 +123,13 @@ module.exports = function register(socket, ctx) {
       'session_duration_days', 'max_message_chars', 'auto_away_visible_minutes', 'auto_away_hidden_minutes', 'auto_away_enabled',
       'admin_password_reset_enabled', // (#5300) admin password reset feature gate
       'channel_creator_role', // (#5461) role auto-granted to a non-admin who creates a channel
-      'referrer_policy', // Referrer-Policy header, admin-configurable under Settings → Security
-      // (v3.42.0) Auto-moderation + voice privacy
+      // (v3.42.0) Auto-moderation
       'automod_enabled', 'automod_link_mode', 'automod_link_exempt_level',
       'automod_link_min_account_hours', 'automod_new_account_post_minutes', 'automod_scan_edits', 'automod_scan_profile',
       'automod_scan_dms', 'automod_block_ip_urls', 'automod_block_punycode',
       'automod_block_obfuscated', 'automod_preview_allowlist_only', 'automod_escalation',
       'automod_ban_ip', 'automod_log_channel', 'automod_words',
       'role_gate_notice', // TEMPORARY (#5649): one-time admin notice, remove after the 4.8.x cycle
-      'voice_force_relay',
       'media_proxy_enabled', // (v3.43.0) server-side fetch + cache for remote images
       'fcm_enabled', // admin gate for Google FCM mobile push; off = FCM sends skipped (web-push unaffected)
       'fcm_hide_content',
@@ -185,20 +183,6 @@ module.exports = function register(socket, ctx) {
     // below the mute threshold would ban before it ever mutes.
     if (key === 'automod_escalation' && !validEscalation(value)) return;
 
-    // Relay-only voice hard-requires TURN. Enabling it without a TURN server
-    // configured would leave every client unable to connect at all, so refuse
-    // and say why rather than silently breaking voice for the whole server.
-    if (key === 'voice_force_relay') {
-      if (!['true', 'false'].includes(value)) return;
-      if (value === 'true') {
-        const turn = db.prepare("SELECT value FROM server_settings WHERE key = 'turn_url'").get();
-        const envTurn = (process.env.TURN_URL || '').trim();
-        if (!((turn && turn.value && turn.value.trim()) || envTurn)) {
-          return socket.emit('error-msg', 'Set a TURN server under Voice & Connectivity first. Relay-only voice cannot work without one.');
-        }
-      }
-    }
-
     // (#5461) '' / 'default' = the highest-level channel-scoped role (the
     // pre-5461 hardcoded behavior); 'none' = don't auto-assign anything;
     // otherwise a numeric id of an existing role.
@@ -219,11 +203,6 @@ module.exports = function register(socket, ctx) {
       }
     }
 
-    // 'unsafe-url' and 'no-referrer-when-downgrade' are intentionally absent:
-    // both leak the full URL cross-origin, and Haven's invite links live in the
-    // query string. See the note on VALID_REFERRER_POLICIES in server.js, which
-    // this list must match.
-    if (key === 'referrer_policy' && !['no-referrer', 'origin', 'origin-when-cross-origin', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin'].includes(value)) return;
     if (key === 'member_visibility' && !['all', 'online', 'none'].includes(value)) return;
     if (key === 'max_upload_mb') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 102400) return; }
     if (key === 'max_attachments') { const n = parseInt(value); if (isNaN(n) || n < 1 || n > 50) return; } // (#5561)
@@ -302,9 +281,6 @@ module.exports = function register(socket, ctx) {
       if (!socket.user.isAdmin) return socket.emit('error-msg', 'Only the server admin can change the login page CSS.');
       if (value.length > 20000) return socket.emit('error-msg', 'The login page CSS can be up to 20,000 characters.');
     }
-    if (key === 'server_banner') { if (value && !isValidUploadPath(value)) return; }
-    if (key === 'banner_default_height') { const n = parseInt(value, 10); if (String(n) !== value || n < 80 || n > 400) return; }
-    if (key === 'banner_default_offset') { const n = parseInt(value, 10); if (String(n) !== value || n < 0 || n > 100) return; }
     const previousValue = db.prepare('SELECT value FROM server_settings WHERE key = ?').get(key)?.value ?? null;
     try {
       db.prepare('INSERT OR REPLACE INTO server_settings (key, value) VALUES (?, ?)').run(key, value);

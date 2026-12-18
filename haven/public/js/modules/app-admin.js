@@ -70,10 +70,6 @@ _applyServerSettings() {
     if (vis && this.serverSettings.member_visibility) {
       vis.value = this.serverSettings.member_visibility;
     }
-    const refPol = document.getElementById('referrer-policy-select');
-    if (refPol && this.serverSettings.referrer_policy) {
-      refPol.value = this.serverSettings.referrer_policy;
-    }
     // Auto-mod controls apply immediately rather than through the Save flow,
     // so they only need populating here. (v3.42.0)
     if (typeof this._applyAutomodSettings === 'function') this._applyAutomodSettings();
@@ -218,7 +214,6 @@ _applyServerSettings() {
   // Server banner: always update display (display prefs from localStorage)
   const bannerDisplay = document.getElementById('server-banner-display');
   const bannerImg = document.getElementById('server-banner-img');
-  const bannerPreview = document.getElementById('server-banner-preview');
   const mainEl = document.querySelector('.main');
   const headerMode = localStorage.getItem('haven_banner_header_mode') || 'full';
   const bannerPrefs = this._bannerDisplayPrefs();
@@ -276,14 +271,6 @@ _applyServerSettings() {
 
   // (#5461) Reflect the saved channel-creator-role choice.
   this._renderChannelCreatorRoleSelect();
-
-  if (bannerPreview) {
-    if (this.serverSettings.server_banner) {
-      bannerPreview.innerHTML = `<img src="${this._escapeHtml(this.serverSettings.server_banner)}" style="max-width:100%;max-height:80px;border-radius:6px;object-fit:cover">`;
-    } else {
-      bannerPreview.innerHTML = `<span class="muted-text" style="font-size:0.6875rem">${t('settings.admin.no_banner')}</span>`;
-    }
-  }
 
   // Always update visual branding regardless of modal state
   this._applyServerBranding();
@@ -445,7 +432,6 @@ _snapshotAdminSettings() {
     server_title: this.serverSettings.server_title || '',
     welcome_message: this.serverSettings.welcome_message || '',
     member_visibility: this.serverSettings.member_visibility || 'online',
-    referrer_policy: this.serverSettings.referrer_policy || 'same-origin', // must match DEFAULT_REFERRER_POLICY in server.js
     max_upload_mb: this.serverSettings.max_upload_mb || '25',
     max_attachments: this.serverSettings.max_attachments || '10',
     media_group_layout: this.serverSettings.media_group_layout || 'grid',
@@ -512,12 +498,6 @@ _saveAdminSettings() {
   const vis = document.getElementById('member-visibility-select')?.value;
   if (vis && vis !== snap.member_visibility) {
     this.socket.emit('update-server-setting', { key: 'member_visibility', value: vis });
-    changed = true;
-  }
-
-  const refPol = document.getElementById('referrer-policy-select')?.value;
-  if (refPol && refPol !== snap.referrer_policy) {
-    this.socket.emit('update-server-setting', { key: 'referrer_policy', value: refPol });
     changed = true;
   }
 
@@ -704,8 +684,6 @@ _cancelAdminSettings() {
     if (ti) ti.value = snap.server_title || '';
     const vis = document.getElementById('member-visibility-select');
     if (vis) vis.value = snap.member_visibility;
-    const refPol = document.getElementById('referrer-policy-select');
-    if (refPol) refPol.value = snap.referrer_policy;
     const mu = document.getElementById('max-upload-mb');
     if (mu) mu.value = snap.max_upload_mb || '25';
     const ma = document.getElementById('max-attachments');

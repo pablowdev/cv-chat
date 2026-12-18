@@ -287,7 +287,6 @@ _initAutomodPanel() {
     this._showToast(t('settings.admin.automod_words_saved'), 'success');
   });
 
-  on('voice-force-relay', 'change', (e) => setKey('voice_force_relay', e.target.checked ? 'true' : 'false'));
   on('fcm-enabled', 'change', (e) => setKey('fcm_enabled', e.target.checked ? 'true' : 'false'));
   on('fcm-hide-content', 'change', (e) => setKey('fcm_hide_content', e.target.checked ? 'true' : 'false'));
   on('member-list-needs-permission', 'change', (e) => setKey('member_list_needs_permission', e.target.checked ? 'true' : 'false'));
@@ -420,7 +419,6 @@ _applyAutomodSettings() {
   bool('automod-block-obfuscated', 'automod_block_obfuscated', 'true');
   bool('automod-preview-allowlist-only', 'automod_preview_allowlist_only', 'true');
   bool('automod-ban-ip', 'automod_ban_ip', 'false');
-  bool('voice-force-relay', 'voice_force_relay', 'false');
   bool('media-proxy-enabled', 'media_proxy_enabled', 'true');
   bool('fcm-enabled', 'fcm_enabled', 'true');
   bool('fcm-hide-content', 'fcm_hide_content', 'true');
