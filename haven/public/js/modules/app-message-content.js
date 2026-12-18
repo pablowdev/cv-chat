@@ -1022,6 +1022,31 @@ _clearReply() {
   if (bar) bar.style.display = 'none';
 },
 
+// CV Chat: the quote, cut to fit the box. Typed by hand, the box stops at the message limit, but a quote went in
+// whole and could pass it: then the PC box refused every change, even deleting, and the message could not be sent
+// (a member quoting several times in #que-paso, 18/12/2026). A long one is cut with "…" (it still leads back to the
+// whole message); if not even its start fits, a notice and the box stays as it was. The thread box uses it too.
+_quoteText(input, author, rawContent) {
+  const head = t('thread_runtime.wrote', { author });
+  const build = (raw) => `${head}\n${String(raw).split('\n').map(l => `> ${l}`).join('\n')}\n`;
+  const full = build(rawContent);
+  const max = input && input.maxLength > 0 ? input.maxLength : 0;
+  const before = input ? input.value : '';
+  const room = max ? max - before.length - (before ? 1 : 0) : Infinity;
+  if (full.length <= room) return full;
+  let raw = String(rawContent);
+  while (raw && build(raw + '…').length > room) {
+    let cut = raw.length - Math.max(1, build(raw + '…').length - room);
+    if (cut > 0 && /[\uD800-\uDBFF]/.test(raw[cut - 1])) cut--;
+    raw = raw.slice(0, Math.max(0, cut)).replace(/\s+$/, '');
+  }
+  if (raw.length < 10) {
+    this._showToast?.(t('thread_runtime.quote_no_room', { max }), 'info');
+    return null;
+  }
+  return build(raw + '…');
+},
+
 _quoteMessage(msgEl) {
   if (this._refuseSelfDestructing(msgEl)) return;
   // Get the raw text content of the message
@@ -1038,15 +1063,15 @@ _quoteMessage(msgEl) {
   }
   author = author || t('voice.someone');
 
-  // Build the blockquote text: each line prefixed with >
-  const quotedLines = rawContent.split('\n').map(l => `> ${l}`).join('\n');
-  const quoteText = `${t('thread_runtime.wrote', { author })}\n${quotedLines}\n`;
+  // Build the blockquote text: each line prefixed with > (cut to fit the box: _quoteText)
+  const input = document.getElementById('message-input');
+  const quoteText = this._quoteText(input, author, rawContent);
+  if (quoteText == null) return;
 
   // Sent along with the message, so the quote can lead back here.
   const quotedId = parseInt(msgEl.dataset.msgId, 10);
   this._pendingQuote = quotedId ? { id: quotedId, code: this.currentChannel } : null;
 
-  const input = document.getElementById('message-input');
   // If there's already text, add a newline before the quote
   if (input.value) {
     input.value += '\n' + quoteText;

@@ -3490,6 +3490,7 @@
     "forum_full_title": "Abrir los temas en toda el área del chat",
     "forum_side_title": "Abrir los temas en un panel junto al foro",
     "read_only_no_replies": "Este canal es de solo lectura. Solo los miembros con permiso para publicar aquí pueden responder o iniciar un hilo.",
+    "quote_no_room": "La cita no entra: el mensaje ya está cerca del máximo de {{max}} caracteres. Borrá algo de texto y volvé a citar.",
     "new_one": "{{count}} nuevo",
     "new_other": "{{count}} nuevos",
     "threads_new_one": "{{count}} hilo con respuestas nuevas",

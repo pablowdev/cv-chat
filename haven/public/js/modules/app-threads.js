@@ -123,11 +123,11 @@ _quoteThreadMessage(msgEl) {
   const author = msgEl.querySelector('.thread-msg-author')?.textContent
     || this._getNickname?.(parseInt(msgEl.dataset.userId, 10), msgEl.dataset.username)
     || msgEl.dataset.username || t('voice.someone');
-  const quotedLines = rawContent.split('\n').map(l => `> ${l}`).join('\n');
-  const quoteText = `${t('thread_runtime.wrote', { author })}\n${quotedLines}\n`;
-
   const input = document.getElementById('thread-input');
   if (!input) return;
+  // Cut to fit the box (app-message-content.js, _quoteText)
+  const quoteText = this._quoteText(input, author, rawContent);
+  if (quoteText == null) return;
   if (input.value) {
     input.value += '\n' + quoteText;
   } else {

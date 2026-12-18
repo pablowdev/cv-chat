@@ -694,8 +694,9 @@ cvTemprano('emojis-al-escribir-pc', function () {
     if (!alive) return;
     const text = serialize();
     const { s, e } = getSel();
-    // Mas largo que el maximo de Haven (2000): como el cuadro de Haven, no entra
-    if (ta.maxLength > 0 && text.length > ta.maxLength) { const back = Math.max(0, s - (text.length - lastValue.length)); render(lastValue, back, back); return; }
+    // Mas largo que el maximo de Haven (2000): como el cuadro de Haven, no entra. Pero si ya estaba pasado (algo lo
+    // puso de golpe desde el codigo), achicarlo siempre se puede: antes no dejaba ni borrar ni mandar (18/12/2026)
+    if (ta.maxLength > 0 && text.length > ta.maxLength && text.length > lastValue.length) { const back = Math.max(0, s - (text.length - lastValue.length)); render(lastValue, back, back); return; }
     const changed = text !== getVal();
     if (changed) pushUndo(false);
     busy = true;
@@ -717,6 +718,9 @@ cvTemprano('emojis-al-escribir-pc', function () {
     const s = ta.selectionStart, e = ta.selectionEnd;
     render(v, s, e);
     check(v);
+    // Lo que Haven agrega al final (una cita) queda a la vista: con el cuadro lleno, el navegador no baja solo cuando
+    // el cursor se pone desde el codigo, y parecia que no habia pasado nada (18/12/2026)
+    if (alive && document.activeElement === ed && e >= v.length && ed.scrollHeight > ed.clientHeight) ed.scrollTop = ed.scrollHeight;
   }
 
   // Control: lo que muestra el cuadro nuevo tiene que ser exactamente el texto de Haven

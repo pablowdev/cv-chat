@@ -3490,6 +3490,7 @@
     "forum_full_title": "Open topics across the whole chat area",
     "forum_side_title": "Open topics in a panel beside the forum",
     "read_only_no_replies": "This channel is read-only. Only members allowed to post here can reply or start a thread.",
+    "quote_no_room": "The quote doesn't fit: the message is already close to the {{max}}-character limit. Delete some text and quote again.",
     "new_one": "{{count}} new",
     "new_other": "{{count}} new",
     "threads_new_one": "{{count}} thread with new replies",
