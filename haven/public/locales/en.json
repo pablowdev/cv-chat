@@ -3572,6 +3572,7 @@
   },
   "gifs": {
     "powered_by": "Powered by {{provider}}",
+    "search_in": "Search {{provider}}...",
     "load_failed": "Failed to load GIFs",
     "tab_search": "Search",
     "tab_favorites": "★ Favorites",
