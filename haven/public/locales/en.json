@@ -343,6 +343,12 @@
       "silent_btn": "Silent message: send without a sound, pop-up or push for anyone (or start it with @silent)",
       "silent_btn_armed": "Silent is on: your next message notifies nobody"
     },
+    "autocomplete": {
+      "members": "Members",
+      "channels": "Channels",
+      "emoji": "Emoji",
+      "commands": "Commands"
+    },
     "profile": {
       "login_username": "Your login username",
       "online": "Online",

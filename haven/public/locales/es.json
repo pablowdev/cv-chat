@@ -343,6 +343,12 @@
       "silent_btn": "Mensaje silencioso: se envía sin sonido, ventana emergente ni notificación push para nadie (o empieza con @silent)",
       "silent_btn_armed": "Silencioso activado: tu próximo mensaje no notificará a nadie"
     },
+    "autocomplete": {
+      "members": "Miembros",
+      "channels": "Canales",
+      "emoji": "Emojis",
+      "commands": "Comandos"
+    },
     "profile": {
       "login_username": "Tu nombre de usuario",
       "online": "En línea",

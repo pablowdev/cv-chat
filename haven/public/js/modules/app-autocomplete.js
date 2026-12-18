@@ -209,7 +209,8 @@ _showMentionDropdown() {
     return `<div class="mention-item${isFirstMember ? ' active' : ''}" data-username="${this._escapeHtml(login)}">${this._escapeHtml(display)}${suffix}</div>`;
   }).join('');
 
-  dropdown.innerHTML = everyoneItems + roleItems + memberItems;
+  // CV Chat: con su titulo arriba, como en Discord (cv-chat.css, .cv-ac-titulo; hasta el 18/12/2026 lo pintaba el CSS)
+  dropdown.innerHTML = `<div class="cv-ac-titulo">${this._escapeHtml(t('app.autocomplete.members'))}</div>` + everyoneItems + roleItems + memberItems;
 
   dropdown.style.display = 'block';
 
@@ -310,7 +311,8 @@ _showChannelDropdown() {
     return;
   }
 
-  dropdown.innerHTML = filtered.map((c, i) => {
+  // CV Chat: con su titulo arriba, como en Discord (cv-chat.css, .cv-ac-titulo)
+  dropdown.innerHTML = `<div class="cv-ac-titulo">${this._escapeHtml(t('app.autocomplete.channels'))}</div>` + filtered.map((c, i) => {
     const insertName = String(c.name).replace(/\s+/g, '_');
     return `<div class="mention-item${i === 0 ? ' active' : ''}" data-channel-insert="${this._escapeHtml(insertName)}"><strong>#${this._escapeHtml(c.name)}</strong></div>`;
   }).join('');
@@ -446,6 +448,11 @@ _showEmojiDropdown(query) {
     .slice(0, 10);
   const stickers = this._stickerAcMatches(query);
   if (!results.length && !stickers.length) { this._hideEmojiDropdown(); return; }
+  // CV Chat: con su titulo arriba, como en Discord (cv-chat.css, .cv-ac-titulo)
+  const titulo = document.createElement('div');
+  titulo.className = 'cv-ac-titulo';
+  titulo.textContent = t('app.autocomplete.emoji');
+  dd.appendChild(titulo);
 
   results.forEach((r, i) => {
     const item = document.createElement('div');
@@ -625,7 +632,8 @@ _showSlashDropdown(query) {
 
   const shown = query === '' ? offered.slice(0, 12) : filtered;
 
-  dropdown.innerHTML = shown.map((c, i) =>
+  // CV Chat: con su titulo arriba, como en Discord (cv-chat.css, .cv-ac-titulo)
+  dropdown.innerHTML = `<div class="cv-ac-titulo">${this._escapeHtml(t('app.autocomplete.commands'))}</div>` + shown.map((c, i) =>
     `<div class="slash-item${i === 0 ? ' active' : ''}" data-cmd="${c.cmd}">
       <span class="slash-cmd">/${c.cmd}</span>
       ${c.args ? `<span class="slash-args">${this._escapeHtml(c.args)}</span>` : ''}
