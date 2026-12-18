@@ -114,16 +114,14 @@ _setupStatusPicker() {
     }
   });
 
-  // Quick activity toggles. Same two server-side preferences the Activity
-  // section in Settings writes, so the two stay in lockstep either way.
+  // Quick activity toggles: the server-side activity sharing preferences.
   const bindQuickActivity = (el, kind, prefKey) => {
     if (!el) return;
     el.addEventListener('change', () => {
       if (el.checked && !this._activityProviderReady(kind)) {
         // Nothing is linked that could produce this activity yet, so flipping
-        // the preference here would be a no-op the user can't diagnose. Send
-        // them to the full Activity section, which explains the setup and is
-        // where the account connections live.
+        // the preference here would be a no-op the user can't diagnose. Close
+        // the picker and open Settings instead, as before.
         el.checked = false;
         picker.style.display = 'none';
         this._openActivitySettings();
@@ -139,7 +137,6 @@ _setupStatusPicker() {
         this._userPrefs.share_activity = 'true';
         this.socket?.emit('set-preference', { key: 'share_activity', value: 'true' });
       }
-      this._syncActivityUI?.();
       this._syncStatusPickerActivity();
     });
   };
@@ -224,13 +221,11 @@ _activityProviderReady(kind) {
     : linked.has('steam');
 },
 
-// Open Settings on the Activity section (master switch + connections).
-// Mirrors the pattern used by the recovery-codes and push notices.
+// Open Settings. (CV Chat: la seccion Actividad del original, a la que
+// llevaba, no se mostraba y salio en la etapa 3i, 17/12/2026; Configuracion
+// se abre igual que antes)
 _openActivitySettings() {
   document.getElementById('open-settings-btn')?.click();
-  setTimeout(() => {
-    document.querySelector('.settings-nav-item[data-target="section-activity"]')?.click();
-  }, 150);
 },
 
 // Reflect the current preferences on the quick toggles. A box is only ticked

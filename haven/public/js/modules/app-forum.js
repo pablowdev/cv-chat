@@ -1115,15 +1115,4 @@ _forumTopicHidden(msg) {
   return !!(msg && msg.nsfw && this._hideNsfw());
 },
 
-_setHideNsfw(v) {
-  const val = v ? 'true' : 'false';
-  try { localStorage.setItem('haven_hide_nsfw', val); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
-  if (this._userPrefs) this._userPrefs.hide_nsfw = val;
-  this.socket?.emit('set-preference', { key: 'hide_nsfw', value: val });
-  const toggle = document.getElementById('hide-nsfw-channels');
-  if (toggle) toggle.checked = !!v;
-  if (this._renderChannels) this._renderChannels();
-  if (this._forumActive && this._forumReload) this._forumReload();
-},
-
 };

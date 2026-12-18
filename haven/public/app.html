@@ -1138,14 +1138,8 @@
 
           <div class="settings-nav-group-label" data-i18n="settings.nav.group_chat">Chat</div>
           <div class="settings-nav-item" data-target="section-chat-behavior">💬 <span data-i18n="settings.nav.chat_behavior">Chat Behavior</span></div>
-          <div class="settings-nav-item" data-target="section-soundboard-mode">🎛️ <span data-i18n="settings.nav.soundboard">Soundboard</span></div>
-          <div class="settings-nav-item" data-target="section-call-settings">🎧 <span data-i18n="settings.nav.call_settings">Voice &amp; Video</span></div>
           <div class="settings-nav-item" data-target="section-sounds">🔔 <span data-i18n="settings.nav.sounds">Sounds</span></div>
           <div class="settings-nav-item" data-target="section-push">📲 <span data-i18n="settings.nav.push">Push</span></div>
-
-          <div class="settings-nav-group-label" data-i18n="settings.nav.group_privacy_presence">Privacy &amp; Presence</div>
-          <div class="settings-nav-item" data-target="section-activity">🎮 <span data-i18n="settings.nav.activity">Activity</span></div>
-          <div class="settings-nav-item" data-target="section-score-badges">🚢 <span data-i18n="settings.nav.score_badges">Score Badges</span></div>
 
           <div class="settings-nav-group-label" data-i18n="settings.nav.group_account_security">Account &amp; Security</div>
           <div class="settings-nav-item" data-target="section-password">🔒 <span data-i18n="settings.nav.password">Password</span></div>
@@ -1661,40 +1655,7 @@
         </div>
       </div>
 
-      <!-- Soundboard Sidebar Setting -->
-      <div class="settings-section" id="section-soundboard-mode" style="border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 8px;">
-        <h5 class="settings-section-title">🎛️ <span data-i18n="settings.soundboard_section.title">Soundboard</span></h5>
-        <label class="checkbox-row" style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:0.8125rem">
-          <input type="checkbox" id="soundboard-sidebar-mode-settings" style="cursor:pointer">
-          <span data-i18n="settings.soundboard_section.sidebar_mode">Sidebar mode</span>
-        </label>
-        <small class="settings-hint" style="margin-top:4px;display:block" data-i18n="settings.soundboard_section.sidebar_mode_hint">Open the soundboard as a pinned sidebar panel instead of a popup.</small>
-      </div>
-
       <!-- Sounds Section -->
-      <!-- Voice & video: the call settings, usable outside a call, with a
-           microphone and camera test. The controls are built by
-           createCallSettingsPanel (js/modules/call-settings-panel.js) and the
-           tests are wired in js/modules/app-call-settings.js. -->
-      <div class="settings-section" id="section-call-settings">
-        <h5 class="settings-section-title">🎧 <span data-i18n="settings.call.title">Voice &amp; Video</span></h5>
-        <small class="settings-hint" style="display:block" data-i18n="settings.call.hint">Saved on this device. Changes apply to your next call, or straight away if you are in one.</small>
-        <div class="call-preview">
-          <div class="call-preview-buttons">
-            <button type="button" class="btn-sm call-preview-btn" id="call-preview-mic" aria-pressed="false">🎙️ <span data-i18n="settings.call.test_mic">Test microphone</span></button>
-            <button type="button" class="btn-sm call-preview-btn" id="call-preview-camera" aria-pressed="false">📷 <span data-i18n="settings.call.test_camera">Test camera</span></button>
-          </div>
-          <label class="call-preview-loopback">
-            <input type="checkbox" id="call-preview-loopback" checked>
-            <span data-i18n="settings.call.hear_myself">Hear myself during the microphone test</span>
-          </label>
-          <small class="call-preview-loopback-hint" data-i18n="settings.call.hear_myself_hint">Use headphones, or your speakers may squeal. You hear yourself as a call would send you, with your noise reduction setting. Echo cancellation is paused while you listen, or it would keep cutting out your own voice. Nothing plays while you are deafened in a call.</small>
-          <small class="settings-hint call-preview-status" id="call-preview-status" role="status" aria-live="polite" hidden></small>
-          <video class="call-preview-video" id="call-preview-video" muted playsinline autoplay hidden></video>
-        </div>
-        <div class="voice-settings-panel call-settings-page-panel" id="call-settings-page-panel"></div>
-      </div>
-
       <div class="settings-section" id="section-sounds">
         <h5 class="settings-section-title">🔔 <span data-i18n="settings.sounds_section.title">Sounds</span></h5>
         <div class="notif-settings">
@@ -1896,64 +1857,6 @@
           <small class="settings-hint" id="push-notif-status" data-i18n="settings.push_section.checking">Checking...</small>
           <small class="settings-hint" style="opacity:0.5" data-i18n="settings.push_section.hint">Receive notifications even when CV Chat is closed</small>
         </div>
-      </div>
-
-      <!-- Activity / Rich Presence -->
-      <div class="settings-section" id="section-activity" style="border-top: 1px solid var(--border-light); padding-top: 16px; margin-top: 8px;">
-        <h5 class="settings-section-title">🎮 <span data-i18n="settings.activity_section.title">Activity</span></h5>
-        <label class="toggle-row">
-          <span data-i18n="settings.activity_section.share">Share my activity</span>
-          <input type="checkbox" id="share-activity">
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.activity_section.share_hint">Others can see what you're playing or listening to. Games and music only appear once you link an account below. Nothing is ever shared while your status is Invisible.</small>
-
-        <div id="activity-suboptions" style="display:none;padding-left:10px;border-left:2px solid var(--border-light);margin-bottom:10px">
-          <label class="toggle-row">
-            <span data-i18n="settings.activity_section.show_games">Show games</span>
-            <input type="checkbox" id="share-game-activity">
-          </label>
-          <label class="toggle-row">
-            <span data-i18n="settings.activity_section.show_music">Show music</span>
-            <input type="checkbox" id="share-music-activity">
-          </label>
-        </div>
-
-        <h5 class="settings-section-title" style="margin-top:12px">🔗 <span data-i18n="settings.activity_section.connections">Connections</span></h5>
-        <div id="connections-list">
-          <small class="settings-hint" data-i18n="modals.common.loading">Loading…</small>
-        </div>
-        <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.activity_section.connections_hint">CV Chat's own music player needs no connection. It shares automatically while you're listening in a voice channel.</small>
-
-        <!-- Listening presence (any music player) -->
-        <div id="listening-connection" style="margin-top:14px">
-          <h5 class="settings-section-title">🎶 <span data-i18n="settings.listening.title">Listening Webhook</span></h5>
-          <small class="settings-hint" style="display:block;margin-bottom:8px" data-i18n-html="settings.listening.note">Please refer to the <a href="https://github.com/ancsemi/Haven/blob/main/docs/listening-api.md" target="_blank" rel="noopener noreferrer">Listening API</a>.</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.listening.toggle">Show my music on CV Chat</span>
-            <input type="checkbox" id="listening-enabled">
-          </label>
-          <div id="listening-url-row" hidden style="margin-top:8px">
-            <label class="connection-field">
-              <span data-i18n="settings.listening.url_label">Your webhook URL</span>
-              <input type="text" id="listening-url" readonly autocomplete="off" spellcheck="false">
-            </label>
-            <small class="settings-hint" style="display:block;margin-top:4px" data-i18n="settings.listening.url_hint">Point your player's plugin or script at this URL. Keep it secret; anyone with it can post to your profile.</small>
-          </div>
-        </div>
-      </div>
-
-      <!-- Contenido sensible (NSFW); era la seccion de las medallas de puntaje, que salieron el 12/12/2026 -->
-      <div class="settings-section" id="section-score-badges" style="border-top: 1px solid var(--border-light); padding-top: 16px; margin-top: 8px;">
-        <label class="toggle-row">
-          <span data-i18n="settings.nsfw.hide">Hide NSFW channels</span>
-          <input type="checkbox" id="hide-nsfw-channels">
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.nsfw.hide_hint">Channels an admin marked 🔞 leave your sidebar until you turn this off. Handy on a phone in public.</small>
-        <label class="toggle-row">
-          <span data-i18n="settings.nsfw.blur">Blur NSFW topics and messages until clicked</span>
-          <input type="checkbox" id="blur-nsfw-topics" checked>
-        </label>
-        <small class="settings-hint" style="display:block;margin-bottom:6px" data-i18n="settings.nsfw.blur_hint">Topics and messages marked 🔞 sit behind a blur, like a spoiler. Turn this off to see them plainly.</small>
       </div>
 
       <!-- Password Change Section -->

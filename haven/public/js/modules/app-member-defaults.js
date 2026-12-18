@@ -168,7 +168,13 @@ const SETTINGS = [
     key: 'blur_nsfw', scope: 'device', dflt: true,
     label: () => t('settings.nsfw.blur'),
     read: () => lsGet('haven_blur_nsfw') !== 'false',
-    apply: (v) => setToggle('blur-nsfw-topics', v),
+    // (CV Chat: su interruptor de Configuracion salio en la etapa 3i, 17/12/2026; se guarda y se aplica igual que
+    // lo hacia el)
+    apply: (v) => {
+      try { localStorage.setItem('haven_blur_nsfw', v ? 'true' : 'false'); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
+      if (window.app && window.app._forumActive && window.app._forumReload) window.app._forumReload();
+      return true;
+    },
     show: yesNo,
   },
   {

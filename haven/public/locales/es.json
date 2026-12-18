@@ -1109,49 +1109,7 @@
     "activity_open_steam": "Abrir este juego en la tienda de Steam",
     "camera_on": "Cámara activada",
     "connections": {
-      "lastfm_blurb": "Un servicio gratuito que registra lo que escuchás. Conéctalo con Spotify, YouTube Music, Apple Music, Navidrome y más. Así CV Chat puede mostrar tu música.",
-      "lastfm_username": "Tu usuario de Last.fm",
-      "lastfm_note": "¿Primera vez? Registrate gratis en <b>last.fm</b> y activá el <b>scrobbling</b> para que sepa lo que reproduces:<br>• <b>Spotify</b>: last.fm → Settings → Applications → conecta Spotify. Sin instalar nada.<br>• <b>YouTube Music, Apple Music, Tidal</b>: instalá la extensión gratuita de navegador <b>Web Scrobbler</b>.<br>• <b>Navidrome, Plex, Jellyfin</b>: activá el scrobbling de Last.fm en la configuración de ese servidor.<br>Sin scrobbling configurado, CV Chat no mostrará nada.",
-      "lastfm_help": "Obtener una clave API de Last.fm",
-      "lastfm_step_1": "Iniciá sesión con una cuenta de Last.fm y rellena el breve formulario (ponle de nombre \"CV Chat\"; los demás campos pueden ser cualquier cosa).",
-      "lastfm_step_2": "Copiá la <b>clave API</b> que te muestra y pegala abajo. Ignora el secreto compartido. CV Chat no lo necesita.",
-      "steam_blurb": "Muestra el juego al que estás jugando",
-      "steam_help": "Abrir la página de claves de Steam",
-      "steam_step_1": "Iniciá sesión con tu cuenta de Steam.",
-      "steam_step_2": "Donde pida un dominio, sirve cualquier valor (Steam no lo comprueba). Escribí <code>localhost</code>.",
-      "steam_step_3": "Copiá la clave que te da y pegala abajo.",
-      "spotify_blurb": "Conexión directa. Requiere una cuenta Spotify Premium, es más difícil de configurar y está limitada a unos 25 usuarios. Mejor usa Last.fm, arriba.",
-      "spotify_help": "Abrir el panel de desarrolladores de Spotify",
-      "spotify_step_1": "Usa el enlace de arriba. Lleva a <b>developer.spotify.com</b>.",
-      "spotify_step_2": "Iniciá sesión con tu cuenta de Spotify. <b>Esto requiere Spotify Premium.</b> Desde 2026 la Web API ya no está disponible en cuentas gratuitas, así que los demás pasos no funcionarán sin ella (#5528). Aceptá los términos de desarrollador si te los pide.",
-      "spotify_step_3": "Hacé clic en <b>Create app</b>. No estás creando software, esto solo registra un nombre. Llamala \"CV Chat\".",
-      "spotify_step_4": "Pegá esto en <b>Redirect URI</b>:<code class=\"setup-uri\">{{uri}}</code>",
-      "spotify_step_5": "Marca <b>Web API</b>, guarda y luego abre <b>Settings</b> en la app que acabas de crear.",
-      "spotify_step_6": "Copiá el <b>Client ID</b>, luego hacé clic en <b>View client secret</b> y copiá también eso.",
-      "username_placeholder": "tu-usuario",
-      "not_setup": "Aún sin configurar",
-      "not_enabled": "No está activado en este servidor. Pregunta a un admin",
-      "setup": "Configurar",
-      "linked_as": "Vinculado como {{name}}",
-      "linked": "Vinculado",
-      "unlink": "Desvincular",
-      "change_key": "Cambiar clave",
-      "remove_key": "Quitar clave",
-      "connect": "Conectar",
-      "link": "Vincular",
-      "api_key": "Clave API",
-      "client_id": "Client ID",
-      "client_secret": "Clave secreta del cliente",
-      "key_placeholder": "32 caracteres hexadecimales",
-      "save_hint": "Se guarda automáticamente en el .env del servidor. No hace falta reiniciar.",
-      "save_hint_replace": "Se guarda automáticamente en el .env del servidor. Esto reemplaza la clave actual. No hace falta reiniciar.",
-      "other_options": "Otras opciones",
-      "enter_lastfm": "Ingresá tu usuario de Last.fm",
-      "remove_key_confirm": "¿Quitar la clave de {{provider}} de este servidor? Quienes estén vinculados a {{provider}} dejarán de mostrar lo que reproducen hasta que se establezca una clave nueva.",
-      "fill_fields": "Rellena primero todos los campos",
-      "link_success": "{{provider}} vinculado",
-      "link_failed": "No se pudo vincular {{provider}}. Intentalo de nuevo",
-      "allow_popups": "Permite las ventanas emergentes de este sitio para vincular una cuenta"
+      "link_success": "{{provider}} vinculado"
     }
   },
   "theme_effects": {
@@ -1403,7 +1361,6 @@
       "localization": "Localización",
       "layout": "Diseño",
       "sounds": "Sonidos",
-      "call_settings": "Voz y video",
       "push": "Push",
       "password": "Contraseña",
       "two_factor": "Dos factores",
@@ -1444,10 +1401,6 @@
       "banner_display": "Visualización del banner",
       "group_chat": "Chat",
       "chat_behavior": "Comportamiento del chat",
-      "soundboard": "Soundboard",
-      "group_privacy_presence": "Privacidad y presencia",
-      "activity": "Actividad",
-      "score_badges": "Insignias de puntuación",
       "group_account_security": "Cuenta y seguridad",
       "backup": "Copia de seguridad",
       "audit_log": "Registro de auditoría",
@@ -1519,9 +1472,7 @@
       "hint": "Se aplica a los ajustes de activar/desactivar. Las listas donde marcas elementos, como permisos y selectores de canales, siempre se quedan como casillas."
     },
     "soundboard_section": {
-      "title": "Soundboard",
-      "sidebar_mode": "Modo barra lateral",
-      "sidebar_mode_hint": "Abre el soundboard como un panel fijo en la barra lateral en lugar de una ventana emergente."
+      "sidebar_mode": "Modo barra lateral"
     },
     "zoom": {
       "title": "Zoom",
@@ -1719,22 +1670,6 @@
       "official_style_hint": "Cómo ves los mensajes publicados como un rol. Insignia: el nombre del rol junto al mensaje. Texto de color: el texto con el color del rol, y una serie de ellos se lee como un solo bloque. Desactivado: se ven como cualquier otro mensaje. Se guarda en este dispositivo.",
       "official_mode": "Mantener activado el modo oficial",
       "official_mode_hint": "Cada mensaje que envíes donde puedas publicar como tu rol saldrá como oficial, hasta que lo desactives. El megáfono entonces envía solo el siguiente mensaje de forma normal. Se guarda en tu cuenta, así que te acompaña en todos tus dispositivos."
-    },
-    "activity_section": {
-      "title": "Actividad",
-      "share": "Compartir mi actividad",
-      "share_hint": "Los demás pueden ver a qué juegas o qué escuchás. Los juegos y la música solo aparecen una vez que vinculas una cuenta más abajo. Nunca se comparte nada mientras tu estado sea Invisible.",
-      "show_games": "Mostrar juegos",
-      "show_music": "Mostrar música",
-      "connections": "Conexiones",
-      "connections_hint": "El reproductor de música propio de CV Chat no necesita conexión. Se comparte automáticamente mientras escuchás en un canal de voz."
-    },
-    "listening": {
-      "title": "Webhook de escucha",
-      "note": "Consultá la Listening API.",
-      "toggle": "Mostrar mi música en CV Chat",
-      "url_label": "Tu URL de webhook",
-      "url_hint": "Apunta el plugin o script de tu reproductor a esta URL. Mantenla en secreto; cualquiera que la tenga puede publicar en tu perfil."
     },
     "sounds_section": {
       "title": "Sonidos",
@@ -2680,10 +2615,7 @@
       }
     },
     "nsfw": {
-      "hide": "Ocultar canales NSFW",
-      "hide_hint": "Los canales que un admin marcó con 🔞 salen de tu barra lateral, y los temas del foro marcados con 🔞 salen de su foro, hasta que lo desactives. Útil en el móvil en público.",
-      "blur": "Difuminar temas y mensajes NSFW hasta hacer clic",
-      "blur_hint": "Los temas y mensajes marcados con 🔞 quedan tras un difuminado, como un spoiler. Desactiva esto para verlos con claridad."
+      "blur": "Difuminar temas y mensajes NSFW hasta hacer clic"
     },
     "whats_new": {
       "title": "Novedades",
@@ -2694,22 +2626,6 @@
       "off": "Nunca",
       "hint": "Un número de versión tiene tres partes: una gran actualización cambia la primera, las funciones nuevas la segunda y los arreglos la tercera. Cuando cambia una parte subrayada, ves las notas de la versión. Se guarda en este dispositivo.",
       "show_now": "Ver las novedades de esta versión"
-    },
-    "call": {
-      "title": "Voz y video",
-      "hint": "Se guarda en este dispositivo. Los cambios valen para tu próxima llamada, o enseguida si estás en una.",
-      "test_mic": "Probar el micrófono",
-      "stop_mic": "Terminar la prueba del micrófono",
-      "hear_myself": "Escucharme durante la prueba del micrófono",
-      "hear_myself_hint": "Usá auriculares, o los parlantes pueden chillar. Te escuchás como te mandaría una llamada, con tu ajuste de reducción de ruido. La cancelación de eco queda en pausa mientras escuchás, porque si no cortaría tu propia voz. No suena nada mientras estás ensordecido en una llamada.",
-      "test_camera": "Probar la cámara",
-      "stop_camera": "Terminar la prueba de la cámara",
-      "mic_missing": "No se encontró el micrófono que elegiste, así que se prueba el predeterminado.",
-      "camera_missing": "No se encontró la cámara que elegiste, así que se muestra la predeterminada.",
-      "output_missing": "No se encontró el parlante que elegiste, así que la prueba suena en el predeterminado.",
-      "camera_in_call": "Tu cámara ya está prendida en la llamada. Apagala ahí para probarla acá.",
-      "permission_denied": "El navegador no tiene permiso para usar este dispositivo. Dáselo en los ajustes del sitio y probá de nuevo.",
-      "preview_failed": "No se pudo abrir este dispositivo. Puede que otra app lo esté usando."
     }
   },
   "modals": {
@@ -2732,7 +2648,6 @@
       "back": "← Atrás",
       "loading": "Cargando...",
       "confirm": "Confirmar",
-      "remove": "Sacar",
       "warning": "Advertencia",
       "dismiss": "Descartar",
       "ok": "OK",

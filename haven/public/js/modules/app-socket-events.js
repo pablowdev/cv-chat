@@ -978,16 +978,13 @@ _listenAdminAndPrefs() {
     if ((this._userPrefs.pinned_dms || this._userPrefs.dm_sort) && Array.isArray(this.channels) && this.channels.length) this._renderChannels();
     // (CV Chat: sin temas ni efectos de Haven; el tema de cada uno es de CV Chat, cv-temas.js)
     if (prefs.cv_tema && window.cvTemas) window.cvTemas.desdeServidor(prefs.cv_tema);
-    // Sync the NSFW toggle to the server's stored value so reopening
-    // settings on a fresh device shows the correct state.
+    // This device follows the account's saved "hide NSFW channels" choice.
     if (prefs.hide_nsfw != null) {
       try { localStorage.setItem('haven_hide_nsfw', prefs.hide_nsfw); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
-      const nsfwToggle = document.getElementById('hide-nsfw-channels');
-      if (nsfwToggle) nsfwToggle.checked = prefs.hide_nsfw === 'true';
     }
-    // Activity toggles live entirely server-side (other clients must honour
-    // them), so the UI can only be correct once prefs land.
-    this._syncActivityUI?.();
+    // Activity sharing lives entirely server-side (other clients must honour
+    // it), so the status picker's quick toggles are only right once prefs land.
+    this._syncStatusPickerActivity?.();
     // Reflect any saved timezone/format in the settings row now that prefs are
     // known. The first-run modal itself is gated separately via the welcome
     // popup sequencer (_shouldShowTzPrompt).
@@ -998,7 +995,6 @@ _listenAdminAndPrefs() {
   this.socket.on('connections', (data) => {
     const prev = new Set((this._connections?.connections || []).map(c => c.provider));
     this._connections = data || { connections: [], available: {} };
-    this._renderConnections?.();
     // The quick toggles in the status picker read as on only when a provider
     // is linked, so linking or unlinking one has to refresh them.
     this._syncStatusPickerActivity?.();
@@ -1010,35 +1006,6 @@ _listenAdminAndPrefs() {
         const label = c.provider.charAt(0).toUpperCase() + c.provider.slice(1);
         this._showToast(t('users.connections.link_success', { provider: label }), 'success');
       }
-    }
-  });
-
-  // ── Listening presence: webhook token state ───
-  // token is a string when the feature is on, null when off. The full URL is
-  // built client-side from this origin so the server never handles it.
-  this.socket.on('listening-state', (data) => {
-    this._applyListeningState?.(data?.token || null);
-  });
-
-  // Server issued a short-lived link token: hand off to the provider in a
-  // SEPARATE window.
-  //
-  // This used to navigate the current page. In the desktop app that meant the
-  // Haven window itself became Steam's sign-in page, and once the flow
-  // finished somewhere else (Steam's QR sign-in hands off to the default
-  // browser) the app was stranded on a provider page with no way back.
-  //
-  // The popup owns the whole round-trip and closes itself at the end; the app
-  // window never moves. If the link succeeds, the server pushes a 'connections'
-  // update to every socket this user has open, so the UI refreshes regardless
-  // of which browser actually completed the flow.
-  this.socket.on('connect-token', (data) => {
-    if (!data || !data.provider || !data.token) return;
-    const url = `/connect/${encodeURIComponent(data.provider)}?token=${encodeURIComponent(data.token)}`;
-    const win = window.open(url, 'haven-connect', 'width=820,height=760,menubar=no,toolbar=no');
-    if (!win) {
-      // Popup blocked: tell the user rather than silently doing nothing.
-      this._showToast(t('users.connections.allow_popups'), 'error');
     }
   });
 

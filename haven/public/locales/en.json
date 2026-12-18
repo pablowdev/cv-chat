@@ -1109,49 +1109,7 @@
     "activity_open_steam": "Open this game on the Steam store",
     "camera_on": "Camera on",
     "connections": {
-      "lastfm_blurb": "A free service that tracks what you listen to. Connect it to Spotify, YouTube Music, Apple Music, Navidrome and more. Then CV Chat can show your music.",
-      "lastfm_username": "Your Last.fm username",
-      "lastfm_note": "First time? Sign up free at <b>last.fm</b>, then turn on <b>scrobbling</b> so it knows what you play:<br>• <b>Spotify</b>: last.fm → Settings → Applications → connect Spotify. No install.<br>• <b>YouTube Music, Apple Music, Tidal</b>: install the free <b>Web Scrobbler</b> browser extension.<br>• <b>Navidrome, Plex, Jellyfin</b>: enable Last.fm scrobbling in that server's own settings.<br>Without scrobbling set up, CV Chat will show nothing.",
-      "lastfm_help": "Get a Last.fm API key",
-      "lastfm_step_1": "Sign in with a Last.fm account and fill in the short form (name it \"CV Chat\"; the other fields can be anything).",
-      "lastfm_step_2": "Copy the <b>API key</b> it shows you and paste it below. Ignore the shared secret. CV Chat does not need it.",
-      "steam_blurb": "Show the game you're playing",
-      "steam_help": "Open the Steam key page",
-      "steam_step_1": "Sign in with your Steam account.",
-      "steam_step_2": "Where it asks for a domain, any value works (Steam does not check it). Put <code>localhost</code>.",
-      "steam_step_3": "Copy the key it gives you and paste it below.",
-      "spotify_blurb": "Direct connection. Needs a Spotify Premium account, is harder to set up, and is limited to ~25 users. Prefer Last.fm above.",
-      "spotify_help": "Open the Spotify developer dashboard",
-      "spotify_step_1": "Use the link above. It goes to <b>developer.spotify.com</b>.",
-      "spotify_step_2": "Sign in with your Spotify account. <b>This needs Spotify Premium.</b> As of 2026 the Web API is no longer available on free accounts, so the rest of these steps will not work without it (#5528). Accept the developer terms if it asks.",
-      "spotify_step_3": "Click <b>Create app</b>. You are not building software. This just registers a name. Call it \"CV Chat\".",
-      "spotify_step_4": "Paste this into <b>Redirect URI</b>:<code class=\"setup-uri\">{{uri}}</code>",
-      "spotify_step_5": "Tick <b>Web API</b>, save, then open <b>Settings</b> on the app you just made.",
-      "spotify_step_6": "Copy <b>Client ID</b>, then click <b>View client secret</b> and copy that too.",
-      "username_placeholder": "your-username",
-      "not_setup": "Not set up yet",
-      "not_enabled": "Not enabled on this server. Ask an admin",
-      "setup": "Set up",
-      "linked_as": "Linked as {{name}}",
-      "linked": "Linked",
-      "unlink": "Unlink",
-      "change_key": "Change key",
-      "remove_key": "Remove key",
-      "connect": "Connect",
-      "link": "Link",
-      "api_key": "API Key",
-      "client_id": "Client ID",
-      "client_secret": "Client Secret",
-      "key_placeholder": "32 hex characters",
-      "save_hint": "Saved to the server's .env automatically. No restart needed.",
-      "save_hint_replace": "Saved to the server's .env automatically. This replaces the current key. No restart needed.",
-      "other_options": "Other options",
-      "enter_lastfm": "Enter your Last.fm username",
-      "remove_key_confirm": "Remove the {{provider}} key from this server? Anyone linked to {{provider}} will stop showing what they are playing until a new key is set.",
-      "fill_fields": "Fill in every field first",
-      "link_success": "{{provider}} linked",
-      "link_failed": "Couldn't link {{provider}}. Please try again",
-      "allow_popups": "Allow pop-ups for this site to link an account"
+      "link_success": "{{provider}} linked"
     }
   },
   "theme_effects": {
@@ -1403,7 +1361,6 @@
       "localization": "Localization",
       "layout": "Layout",
       "sounds": "Sounds",
-      "call_settings": "Voice & Video",
       "push": "Push",
       "password": "Password",
       "two_factor": "Two-Factor",
@@ -1444,10 +1401,6 @@
       "banner_display": "Banner Display",
       "group_chat": "Chat",
       "chat_behavior": "Chat Behavior",
-      "soundboard": "Soundboard",
-      "group_privacy_presence": "Privacy & Presence",
-      "activity": "Activity",
-      "score_badges": "Score Badges",
       "group_account_security": "Account & Security",
       "backup": "Backup",
       "audit_log": "Audit Log",
@@ -1519,9 +1472,7 @@
       "hint": "Applies to on/off settings. Lists you tick items in, like permissions and channel pickers, always stay as boxes."
     },
     "soundboard_section": {
-      "title": "Soundboard",
-      "sidebar_mode": "Sidebar mode",
-      "sidebar_mode_hint": "Open the soundboard as a pinned sidebar panel instead of a popup."
+      "sidebar_mode": "Sidebar mode"
     },
     "zoom": {
       "title": "Zoom",
@@ -1719,22 +1670,6 @@
       "official_style_hint": "How messages posted as a role look to you. Badge: the role's name next to the message. Colored text: the text in the role's color, and a run of them reads as one block. Off: they look like any other message. Saved on this device.",
       "official_mode": "Keep official mode on",
       "official_mode_hint": "Every message you send where you can post as your role goes out official, until you turn this off. The megaphone then sends just the next message plain. Saved to your account, so it follows you to every device."
-    },
-    "activity_section": {
-      "title": "Activity",
-      "share": "Share my activity",
-      "share_hint": "Others can see what you're playing or listening to. Games and music only appear once you link an account below. Nothing is ever shared while your status is Invisible.",
-      "show_games": "Show games",
-      "show_music": "Show music",
-      "connections": "Connections",
-      "connections_hint": "CV Chat's own music player needs no connection. It shares automatically while you're listening in a voice channel."
-    },
-    "listening": {
-      "title": "Listening Webhook",
-      "note": "Please refer to the Listening API.",
-      "toggle": "Show my music on CV Chat",
-      "url_label": "Your webhook URL",
-      "url_hint": "Point your player's plugin or script at this URL. Keep it secret; anyone with it can post to your profile."
     },
     "sounds_section": {
       "title": "Sounds",
@@ -2680,10 +2615,7 @@
       }
     },
     "nsfw": {
-      "hide": "Hide NSFW channels",
-      "hide_hint": "Channels an admin marked 🔞 leave your sidebar, and forum topics marked 🔞 leave their forum, until you turn this off. Handy on a phone in public.",
-      "blur": "Blur NSFW topics and messages until clicked",
-      "blur_hint": "Topics and messages marked 🔞 sit behind a blur, like a spoiler. Turn this off to see them plainly."
+      "blur": "Blur NSFW topics and messages until clicked"
     },
     "whats_new": {
       "title": "What's New",
@@ -2694,22 +2626,6 @@
       "off": "Never",
       "hint": "A version number has three parts: a big update changes the first, new features the second, and fixes the third. When an underlined part changes, you get a popup with the release notes. Saved on this device.",
       "show_now": "See what's new in this version"
-    },
-    "call": {
-      "title": "Voice & Video",
-      "hint": "Saved on this device. Changes apply to your next call, or straight away if you are in one.",
-      "test_mic": "Test microphone",
-      "stop_mic": "Stop microphone test",
-      "hear_myself": "Hear myself during the microphone test",
-      "hear_myself_hint": "Use headphones, or your speakers may squeal. You hear yourself as a call would send you, with your noise reduction setting. Echo cancellation is paused while you listen, or it would keep cutting out your own voice. Nothing plays while you are deafened in a call.",
-      "test_camera": "Test camera",
-      "stop_camera": "Stop camera test",
-      "mic_missing": "Your chosen microphone was not found, so the default one is being tested.",
-      "camera_missing": "Your chosen camera was not found, so the default one is being shown.",
-      "output_missing": "Your chosen speaker was not found, so the test plays on the default one.",
-      "camera_in_call": "Your camera is already on in the call. Turn it off there to test it here.",
-      "permission_denied": "The browser was not allowed to use this device. Allow it in the site settings and try again.",
-      "preview_failed": "This device could not be opened. It may be in use by another app."
     }
   },
   "modals": {
@@ -2732,7 +2648,6 @@
       "back": "← Back",
       "loading": "Loading...",
       "confirm": "Confirm",
-      "remove": "Remove",
       "warning": "Warning",
       "dismiss": "Dismiss",
       "ok": "OK",

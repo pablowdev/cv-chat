@@ -160,8 +160,8 @@ _setupSoundManagement() {
   const _applySoundboardSidebarMode = (val) => {
     this._soundboardSidebarMode = val;
     localStorage.setItem('haven_soundboard_sidebar_mode', val ? 'true' : 'false');
-    // Sync all sidebar mode checkboxes (popup + settings page)
-    ['soundboard-sidebar-mode', 'soundboard-sidebar-mode-settings'].forEach(id => {
+    // Sync the sidebar mode checkbox (popup). (CV Chat: el de Configuracion salio en la etapa 3i)
+    ['soundboard-sidebar-mode'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.checked = val;
     });
@@ -188,8 +188,8 @@ _setupSoundManagement() {
       window._updateSbToggleRight?.();
     }
   };
-  // Bind sidebar mode checkboxes
-  ['soundboard-sidebar-mode', 'soundboard-sidebar-mode-settings'].forEach(id => {
+  // Bind the sidebar mode checkbox
+  ['soundboard-sidebar-mode'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.checked = this._soundboardSidebarMode;
