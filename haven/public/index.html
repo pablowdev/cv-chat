@@ -73,13 +73,13 @@
       <form id="guest-form" class="auth-form" style="display:none">
         <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;margin-bottom:12px" data-i18n="auth.guest.desc">Elegí un usuario temporal. Sin contraseña y sin recuperación. Tu cuenta se borra al desconectarte.</p>
         <div class="form-group">
-          <label for="guest-username" data-i18n="auth.guest.username_label">Usuario</label>
-          <input type="text" id="guest-username" autocomplete="off" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" required>
-          <small data-i18n="auth.guest.username_hint">3-20 caracteres, letras/números/guiones bajos</small>
+          <label for="guest-username" data-i18n="auth.guest.username_label">Tu nombre</label>
+          <input type="text" id="guest-username" autocomplete="off" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" required data-i18n-placeholder="auth.guest.username_placeholder" placeholder="Tu nombre para jugar">
+          <small data-i18n="auth.guest.username_hint">3 a 20 letras, números o _ (sin espacios ni tildes)</small>
         </div>
         <button type="submit" class="btn-primary" data-i18n="auth.guest.submit">Entrar como invitado</button>
         <p style="text-align:center;margin-top:8px">
-          <a href="#" id="guest-back-btn" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none" data-i18n="auth.guest.back">← Volver al inicio de sesión</a>
+          <a href="#" id="guest-back-btn" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none" data-i18n="auth.guest.back">← Elegir otro juego</a>
         </p>
       </form>
 
@@ -119,10 +119,10 @@
       <!-- TOTP verification form (shown after login when 2FA is enabled) -->
       <form id="totp-form" class="auth-form" style="display:none">
         <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;margin-bottom:12px;">
-          <span data-i18n="auth.totp.instruction">🔐 Ingresa el código de 6 dígitos de tu aplicación de autenticación</span>
+          <span data-i18n="auth.totp.instruction">🔐 Escribí el código de 6 números que te muestra la app del celular</span>
         </p>
         <div class="form-group">
-          <label for="totp-code" data-i18n="auth.totp.code_label">Código de autenticación</label>
+          <label for="totp-code" data-i18n="auth.totp.code_label">Código de la app</label>
           <input type="text" id="totp-code" autocomplete="one-time-code" inputmode="numeric"
                  pattern="[0-9]*" maxlength="10" placeholder="000000" required
                  style="text-align:center;font-size:1.4rem;letter-spacing:0.3em">
@@ -132,7 +132,7 @@
           <a href="#" id="totp-use-backup" data-i18n="auth.totp.use_backup" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none">Usar un código de respaldo</a>
         </p>
         <p style="text-align:center;margin-top:4px">
-          <a href="#" id="totp-back-btn" data-i18n="auth.totp.back" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none">← Volver al inicio de sesión</a>
+          <a href="#" id="totp-back-btn" data-i18n="auth.totp.back" style="color:var(--text-muted);font-size:0.8rem;text-decoration:none">← Volver</a>
         </p>
       </form>
 

@@ -46,10 +46,11 @@
     "guest": {
       "prompt": "No account? Just want to look around?",
       "desc": "Pick a temporary username. No password, no recovery. Your account is wiped when you disconnect.",
-      "username_label": "Username",
-      "username_hint": "3-20 characters, letters/numbers/underscores",
+      "username_label": "Your name",
+      "username_hint": "3 to 20 letters, numbers or _ (no spaces or accents)",
+      "username_placeholder": "Your name to play",
       "submit": "Join as Guest",
-      "back": "← Back to login",
+      "back": "← Choose another game",
       "errors": {
         "empty": "Please enter a username",
         "failed": "Guest login failed"
@@ -72,12 +73,12 @@
       }
     },
     "totp": {
-      "instruction": "🔐 Enter the 6-digit code from your authenticator app",
-      "code_label": "Authentication Code",
+      "instruction": "🔐 Enter the 6-digit code the app on your phone shows",
+      "code_label": "App code",
       "submit": "Verify",
       "use_backup": "Use a backup code instead",
       "use_authenticator": "Use authenticator code instead",
-      "back": "← Back to login"
+      "back": "← Back"
     },
     "recover": {
       "instruction": "🔑 Reset password with a recovery code",

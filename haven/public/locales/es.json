@@ -46,10 +46,11 @@
     "guest": {
       "prompt": "¿No tenés cuenta? ¿Solo querés echar un vistazo?",
       "desc": "Elegí un usuario temporal. Sin contraseña y sin recuperación. Tu cuenta se borra al desconectarte.",
-      "username_label": "Usuario",
-      "username_hint": "3-20 caracteres, letras/números/guiones bajos",
+      "username_label": "Tu nombre",
+      "username_hint": "3 a 20 letras, números o _ (sin espacios ni tildes)",
+      "username_placeholder": "Tu nombre para jugar",
       "submit": "Entrar como invitado",
-      "back": "← Volver al inicio de sesión",
+      "back": "← Elegir otro juego",
       "errors": {
         "empty": "Ingresá un usuario",
         "failed": "Falló el acceso como invitado"
@@ -72,12 +73,12 @@
       }
     },
     "totp": {
-      "instruction": "🔐 Ingresa el código de 6 dígitos de tu aplicación de autenticación",
-      "code_label": "Código de autenticación",
+      "instruction": "🔐 Escribí el código de 6 números que te muestra la app del celular",
+      "code_label": "Código de la app",
       "submit": "Verificar",
       "use_backup": "Usar un código de respaldo",
       "use_authenticator": "Usar código de autenticación",
-      "back": "← Volver al inicio de sesión"
+      "back": "← Volver"
     },
     "recover": {
       "instruction": "🔑 Restablecer contraseña con un código de recuperación",

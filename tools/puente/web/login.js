@@ -364,7 +364,6 @@
           + 'Elegí un nombre para jugar (letras, números o _). Es temporal: cuando te vas, se borra. Si te gusta, después te quedás con él y creás tu cuenta gratis.'));
       const u = document.getElementById('guest-username');
       if (u) {
-        u.placeholder = 'Tu nombre para jugar';
         // el que usó la vez pasada en este navegador, ya escrito
         if (!u.value) { try { const antes = localStorage.getItem('puente_inv_nombre'); if (antes && /^[A-Za-z0-9_]{3,20}$/.test(antes)) u.value = antes; } catch { /* sin almacenamiento */ } }
         // el dado: inventa uno
@@ -379,11 +378,8 @@
         }
         u.focus();
       }
-      // Los textos de Haven del formulario, puestos aca (sin esperar la traduccion: asi no se ven un instante en ingles)
-      for (const [sel, txt] of [['label[for="guest-username"]', 'Tu nombre'], ['#guest-username ~ small, .puente-inv-nombre ~ small', '3 a 20 letras, números o _ (sin espacios ni tildes)'], ['button[type="submit"]', 'Entrar como invitado']]) {
-        const x = form.querySelector(sel);
-        if (x) { x.removeAttribute('data-i18n'); x.textContent = txt; }
-      }
+      // (Los textos del formulario, el del cuadro del nombre y "← Elegir otro juego" estan en index.html y es.json desde el
+      // 18/12/2026; antes se ponian aca)
       // Una sola casilla, arriba del boton, en lugar de las dos de Haven de abajo (escondidas, login.css): las marca a
       // las dos. Sin marcarla, un solo aviso al lado (no los dos de Haven, uno despues del otro)
       if (!document.getElementById('puente-inv-acepto')) {
@@ -424,7 +420,6 @@
           ss.del('puente_jugar'); document.documentElement.classList.remove('puente-jugar');
         }, true);
       }
-      if (atras && document.documentElement.classList.contains('puente-nombre')) { atras.removeAttribute('data-i18n'); atras.textContent = '← Elegir otro juego'; }
     })();
   }
 
@@ -790,7 +785,8 @@
 })();
 
 // El paso del codigo de la app (verificacion en dos pasos): con los 6 numeros entra solo, sin tocar
-// "Verificar" (un codigo de respaldo, con letras y guion, sigue con el boton). Y sus textos, de aca
+// "Verificar" (un codigo de respaldo, con letras y guion, sigue con el boton). Sus textos estan en index.html y es.json
+// desde el 18/12/2026 (antes se ponian aca)
 (function () {
   'use strict';
   const form = document.getElementById('totp-form'), input = document.getElementById('totp-code');
@@ -803,15 +799,6 @@
     enviado = v;
     if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.querySelector('button[type="submit"]')?.click();
   });
-  const textos = () => {
-    const t = (sel, txt) => { const e = form.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
-    t('[data-i18n="auth.totp.instruction"]', '🔐 Escribí el código de 6 números que te muestra la app del celular');
-    t('[data-i18n="auth.totp.code_label"]', 'Código de la app');
-    t('[data-i18n="auth.totp.back"]', '← Volver');
-  };
-  textos();
-  // Haven vuelve a traducir la pagina al cambiar el idioma o al mostrar este paso
-  new MutationObserver(textos).observe(form, { attributes: true, attributeFilter: ['style'] });
 })();
 
 // En el celular el teclado ponia la primera letra del usuario en mayuscula y lo corregia: el cuadro del usuario
