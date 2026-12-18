@@ -455,7 +455,6 @@ _bindSettings() {
     settingsNav.addEventListener('click', (e) => {
       const item = e.target.closest('.settings-nav-item');
       if (item && item.dataset.target === 'section-2fa') loadTotpStatus();
-      if (item && item.dataset.target === 'section-tags-admin') this._loadAdminTags();
       if (item && item.dataset.target === 'section-sessions') this._refreshSessions();
     });
   }

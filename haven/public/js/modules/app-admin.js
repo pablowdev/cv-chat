@@ -10,13 +10,6 @@ export default {
 // live and what saving will do. (#5489)
 _envHintFields: [
   { key: 'server_name',   input: 'server-name-input' },
-  { key: 'stun_urls',     input: 'stun-urls-input' },
-  { key: 'turn_url',      input: 'turn-url-input' },
-  { key: 'turn_username', input: 'turn-username-input' },
-  { key: 'turn_password', input: 'turn-password-input' },
-  // TURN_SECRET has no field of its own; it belongs to the TURN block as a
-  // whole, so its note hangs off the TURN server row.
-  { key: 'turn_secret',   input: 'turn-url-input', standalone: true }
 ],
 
 _applyEnvSettingHints() {
@@ -31,8 +24,7 @@ _applyEnvSettingHints() {
 
     if (!info) {
       if (hint) hint.remove();
-      // Only the field's own entry may clear a placeholder it set.
-      if (!field.standalone && input.dataset.envPlaceholder) {
+      if (input.dataset.envPlaceholder) {
         input.placeholder = input.dataset.envPlaceholder === '__none__' ? '' : input.dataset.envPlaceholder;
         delete input.dataset.envPlaceholder;
       }
@@ -41,24 +33,20 @@ _applyEnvSettingHints() {
 
     const stored = (this.serverSettings?.[field.key] || '').trim();
     let text;
-    if (field.standalone) {
-      text = t('settings.admin.env_turn_secret', { var: info.var });
-    } else if (stored) {
+    if (stored) {
       text = t('settings.admin.env_overridden', { var: info.var });
-    } else if (info.secret) {
-      text = t('settings.admin.env_in_use_secret', { var: info.var });
     } else {
       text = t('settings.admin.env_in_use', { var: info.var, value: info.value });
     }
 
     // Show the environment's value as the placeholder while nothing is stored,
     // so an empty box reads as "inherited" rather than "unset".
-    if (!field.standalone && !stored && !info.secret && info.value) {
+    if (!stored && info.value) {
       if (input.dataset.envPlaceholder === undefined) {
         input.dataset.envPlaceholder = input.placeholder || '__none__';
       }
       input.placeholder = info.value;
-    } else if (!field.standalone && input.dataset.envPlaceholder !== undefined) {
+    } else if (input.dataset.envPlaceholder !== undefined) {
       input.placeholder = input.dataset.envPlaceholder === '__none__' ? '' : input.dataset.envPlaceholder;
       delete input.dataset.envPlaceholder;
     }
@@ -67,13 +55,7 @@ _applyEnvSettingHints() {
       hint = document.createElement('small');
       hint.id = hintId;
       hint.className = 'settings-hint env-setting-hint';
-      // Two settings can share a row (TURN_URL and TURN_SECRET), so queue
-      // behind any note already sitting under it instead of jumping ahead.
-      let anchor = row;
-      while (anchor.nextElementSibling?.classList.contains('env-setting-hint')) {
-        anchor = anchor.nextElementSibling;
-      }
-      anchor.insertAdjacentElement('afterend', hint);
+      row.insertAdjacentElement('afterend', hint);
     }
     hint.textContent = text;
   }
@@ -108,24 +90,6 @@ _applyServerSettings() {
       welcomeInput.value = this.serverSettings.welcome_message || '';
     }
     this._fillLoginBranding?.();
-    const cleanupEnabled = document.getElementById('cleanup-enabled');
-    if (cleanupEnabled) {
-      cleanupEnabled.checked = this.serverSettings.cleanup_enabled === 'true';
-    }
-    const cleanupAge = document.getElementById('cleanup-max-age');
-    if (cleanupAge && this.serverSettings.cleanup_max_age_days) {
-      cleanupAge.value = this.serverSettings.cleanup_max_age_days;
-    }
-    const cleanupSize = document.getElementById('cleanup-max-size');
-    if (cleanupSize && this.serverSettings.cleanup_max_size_mb) {
-      cleanupSize.value = this.serverSettings.cleanup_max_size_mb;
-    }
-    const cleanupUploads = document.getElementById('cleanup-max-uploads');
-    if (cleanupUploads) cleanupUploads.value = this.serverSettings.cleanup_max_uploads_mb || '0';
-    const deletedRet = document.getElementById('deleted-retention-days');
-    if (deletedRet) deletedRet.value = this.serverSettings.deleted_retention_days || '7';
-    const keepSd = document.getElementById('keep-self-destructed');
-    if (keepSd) keepSd.checked = this.serverSettings.keep_self_destructed_attachments !== 'false';
     const maxUpload = document.getElementById('max-upload-mb');
     if (maxUpload) {
       maxUpload.value = this.serverSettings.max_upload_mb || '25';
@@ -182,10 +146,6 @@ _applyServerSettings() {
     if (autoAwayHidden) autoAwayHidden.value = this.serverSettings.auto_away_hidden_minutes || '2';
     const autoAwayEnabled = document.getElementById('auto-away-enabled');
     if (autoAwayEnabled) autoAwayEnabled.checked = this.serverSettings.auto_away_enabled !== 'false';
-    const whitelistToggle = document.getElementById('whitelist-enabled');
-    if (whitelistToggle) {
-      whitelistToggle.checked = this.serverSettings.whitelist_enabled === 'true';
-    }
     const adminPwReset = document.getElementById('admin-password-reset-enabled');
     if (adminPwReset) {
       adminPwReset.checked = this.serverSettings.admin_password_reset_enabled === 'true';
@@ -194,18 +154,6 @@ _applyServerSettings() {
     if (emojiAutoUpdate) {
       emojiAutoUpdate.checked = this.serverSettings.unicode_emoji_auto_update === 'true';
     }
-
-    // ── Voice & Connectivity (STUN/TURN), #5399 ───
-    const stunUrls = document.getElementById('stun-urls-input');
-    if (stunUrls) stunUrls.value = this.serverSettings.stun_urls || '';
-    const iceDisabled = document.getElementById('voice-ice-disabled');
-    if (iceDisabled) iceDisabled.checked = this.serverSettings.voice_ice_disabled === 'true';
-    const turnUrl = document.getElementById('turn-url-input');
-    if (turnUrl) turnUrl.value = this.serverSettings.turn_url || '';
-    const turnUser = document.getElementById('turn-username-input');
-    if (turnUser) turnUser.value = this.serverSettings.turn_username || '';
-    const turnPass = document.getElementById('turn-password-input');
-    if (turnPass) turnPass.value = this.serverSettings.turn_password || '';
 
     this._applyEnvSettingHints?.(); // (#5489)
 
@@ -241,55 +189,6 @@ _applyServerSettings() {
     if (typeof this._renderPermThresholds === 'function') this._renderPermThresholds();
   }
 
-  // Server invite code: always update even while modal is open (live action, not Save flow)
-  const serverCodeEl = document.getElementById('server-code-value');
-  if (serverCodeEl) {
-    const code = this.serverSettings.server_code;
-    serverCodeEl.textContent = code || '-';
-    serverCodeEl.style.opacity = code ? '1' : '0.4';
-  }
-
-  // (#5344) Registration token: same live-update pattern as server code
-  const tokenEl = document.getElementById('registration-token-value');
-  if (tokenEl) {
-    const tok = this.serverSettings.registration_token;
-    tokenEl.textContent = tok || '-';
-    tokenEl.style.opacity = tok ? '1' : '0.4';
-  }
-  const tokenToggle = document.getElementById('registration-token-enabled');
-  if (tokenToggle) tokenToggle.checked = this.serverSettings.registration_token_enabled === 'true';
-  const invBpsTokenToggle = document.getElementById('invites-bypass-registration-token');
-  if (invBpsTokenToggle) invBpsTokenToggle.checked = this.serverSettings.invites_bypass_registration_token === 'true';
-
-  // These save with the Save button, so leave them alone while the panel is
-  // open: the token switches above save at once, and the refresh that follows
-  // used to put back the stored values over whatever was being typed here.
-  if (!modalOpen) {
-    const capToggle = document.getElementById('registration-captcha-enabled');
-    if (capToggle) capToggle.checked = this.serverSettings.registration_captcha_enabled === 'true';
-    const capSite = document.getElementById('turnstile-site-key');
-    if (capSite) capSite.value = this.serverSettings.turnstile_site_key || '';
-    const capSecret = document.getElementById('turnstile-secret-key');
-    if (capSecret) capSecret.value = this.serverSettings.turnstile_secret_key || '';
-    const rlToggle = document.getElementById('registration-rate-limit-enabled');
-    if (rlToggle) rlToggle.checked = this.serverSettings.registration_rate_limit_enabled === 'true';
-    const rlNum = document.getElementById('registration-rate-limit-per-hour');
-    if (rlNum) rlNum.value = this.serverSettings.registration_rate_limit_per_hour || '20';
-    const maxInvUses = document.getElementById('max-invite-uses');
-    if (maxInvUses) maxInvUses.value = this.serverSettings.max_invite_uses || '0';
-  }
-  
-
-  // (#5345) Default join channels: re-render when settings or channel list refresh
-  if (typeof this._renderDefaultJoinChannels === 'function') {
-    try { this._renderDefaultJoinChannels(); } catch (err) { console.warn('[Admin] _renderDefaultJoinChannels failed', err); }
-  }
-
-  // (#5381) Guest channel whitelist: re-render when settings change
-  if (typeof this._renderGuestChannels === 'function') {
-    try { this._renderGuestChannels(); } catch (err) { console.warn('[Admin] _renderGuestChannels failed', err); }
-  }
-
   // Managed invite links: paint the create-form channel list and pull the
   // current set of codes from the server (list arrives via 'invite-codes-list').
   if (typeof this._renderInviteCreateChannels === 'function') {
@@ -314,12 +213,6 @@ _applyServerSettings() {
   if (typeof this._updateDmCleanupNotice === 'function' && this.currentChannel) {
     const ch = this.channels.find(c => c.code === this.currentChannel);
     this._updateDmCleanupNotice(ch);
-  }
-
-  // Vanity code: update input if modal is open
-  if (!modalOpen) {
-    const vanityInput = document.getElementById('vanity-code-input');
-    if (vanityInput) vanityInput.value = this.serverSettings.vanity_code || '';
   }
 
   // Server banner: always update display (display prefs from localStorage)
@@ -397,32 +290,9 @@ _applyServerSettings() {
 
   // Re-render channels in case sort mode changed
   if (!localStorage.getItem('haven_server_sort_mode')) this._renderChannels();
-
-  if (!modalOpen && this.user && (this.user.isAdmin || this._hasPerm('manage_server'))) {
-    this.socket.emit('get-whitelist');
-  }
-  if (!modalOpen) this._loadBlockedNames?.();
 },
 
 /* ── Admin settings save / cancel ───────────────────── */
-
-_renderWebhooksList(webhooks) {
-  const container = document.getElementById('webhooks-list');
-  if (!container) return;
-  if (!webhooks.length) {
-    container.innerHTML = `<p class="muted-text">${t('settings.admin.no_bots')}</p>`;
-    return;
-  }
-  // Simple preview list for server settings; full management is in the bot modal
-  container.innerHTML = webhooks.map(wh => {
-    const statusDot = `<span class="webhook-status-icon" aria-hidden="true">${wh.is_active ? '🟢' : '🔴'}</span>`;
-    const avatarSrc = this._botAvatarSrcAttr(wh.avatar_url);
-    const avatarHtml = avatarSrc
-      ? `<img ${avatarSrc} style="width:20px;height:20px;border-radius:50%;object-fit:cover">`
-      : '<span class="webhook-avatar-icon" aria-hidden="true">🤖</span>';
-    return `<div class="role-preview-item">${avatarHtml} <span style="font-weight:600">${this._escapeHtml(wh.name)}</span> <span style="opacity:0.5;font-size:0.6875rem">#${this._escapeHtml(wh.channel_name)}</span> ${statusDot}</div>`;
-  }).join('');
-},
 
 _syncSettingsNav() {
   // Dict of admin settings sections and the roles that can access them.
@@ -443,21 +313,12 @@ _syncSettingsNav() {
     // The server lets Manage Server holders change Auto-mod
     // (_canManageAutomod in socketHandlers/admin.js), so they see it too.
     'section-automod':      ['manage_server'],
-    'section-whitelist':    ['manage_server'],
-    'section-invite':       {'manage_server': '*', 'invite_users': ['invite-links-block']}, // invite_users only have access to the id="invite-links-block" section within id="section-invite"
-    'section-guests':       [],
-    'section-cleanup':      ['manage_server'],
     'section-backup':       ['manage_server'],
     'section-uploads':      ['manage_server'],
-    'section-tags-admin':   ['manage_tags'],
-    'section-connectivity': [],
-    'section-bots':         ['manage_server', 'manage_webhooks'],
-    'section-bot-accounts': ['manage_bots'],
     'section-custom-tos':   [],
     'section-emojis':       ['manage_emojis'],
     'section-stickers':     ['manage_stickers'],
     'section-gifs':         ['manage_server'],
-    'section-sounds-admin': ['manage_soundboard'],
     'section-roles':        ['manage_roles'],
     'section-audit-log':    ['view_audit_log']
   };
@@ -473,8 +334,6 @@ _syncSettingsNav() {
     const access = settingsSectionsAccess[target];
 
     if (isAdmin) return '*';
-    // A bot's Bot Creators see the Bots page, with only their bots on it.
-    if (target === 'section-bot-accounts' && this.user?.botCreator) return '*';
     if (!access) return null;
 
     // Simple permission list: any matching permission grants full access.
@@ -561,10 +420,6 @@ _syncSettingsNav() {
       subSection.style.display = sectionAccess.includes(subSection.id) ? '' : 'none';
     });
   });
-  // With the server-config blocks above it hidden, the invite-links divider has
-  // nothing to divide. (#5470)
-  document.getElementById('invite-links-block')
-    ?.classList.toggle('invite-links-flush', Array.isArray(getSectionAccess('section-invite')));
 
   const adminTab = document.querySelector('.settings-tab-admin');
   if (adminTab) {
@@ -591,13 +446,6 @@ _snapshotAdminSettings() {
     welcome_message: this.serverSettings.welcome_message || '',
     member_visibility: this.serverSettings.member_visibility || 'online',
     referrer_policy: this.serverSettings.referrer_policy || 'same-origin', // must match DEFAULT_REFERRER_POLICY in server.js
-    cleanup_enabled: this.serverSettings.cleanup_enabled || 'false',
-    cleanup_max_age_days: this.serverSettings.cleanup_max_age_days || '0',
-    cleanup_max_size_mb: this.serverSettings.cleanup_max_size_mb || '0',
-    cleanup_max_uploads_mb: this.serverSettings.cleanup_max_uploads_mb || '0',
-    deleted_retention_days: this.serverSettings.deleted_retention_days || '7',
-    keep_self_destructed_attachments: this.serverSettings.keep_self_destructed_attachments || 'true',
-    whitelist_enabled: this.serverSettings.whitelist_enabled || 'false',
     max_upload_mb: this.serverSettings.max_upload_mb || '25',
     max_attachments: this.serverSettings.max_attachments || '10',
     media_group_layout: this.serverSettings.media_group_layout || 'grid',
@@ -620,22 +468,11 @@ _snapshotAdminSettings() {
     category_layout: this.serverSettings.category_layout || 'list',
     admin_password_reset_enabled: this.serverSettings.admin_password_reset_enabled || 'false',
     unicode_emoji_auto_update: this.serverSettings.unicode_emoji_auto_update || 'false',
-    registration_captcha_enabled: this.serverSettings.registration_captcha_enabled || 'false',
-    turnstile_site_key: this.serverSettings.turnstile_site_key || '',
-    turnstile_secret_key: this.serverSettings.turnstile_secret_key || '',
-    registration_rate_limit_enabled: this.serverSettings.registration_rate_limit_enabled || 'false',
-    registration_rate_limit_per_hour: this.serverSettings.registration_rate_limit_per_hour || '20',
-    max_invite_uses: this.serverSettings.max_invite_uses || '0',
     default_locale: this.serverSettings.default_locale || '',
     custom_tos: this.serverSettings.custom_tos || '',
     role_icon_sidebar: this.serverSettings.role_icon_sidebar || 'true',
     role_icon_chat: this.serverSettings.role_icon_chat || 'false',
     role_icon_after_name: this.serverSettings.role_icon_after_name || 'false',
-    stun_urls: this.serverSettings.stun_urls || '',
-    voice_ice_disabled: this.serverSettings.voice_ice_disabled || 'false',
-    turn_url: this.serverSettings.turn_url || '',
-    turn_username: this.serverSettings.turn_username || '',
-    turn_password: this.serverSettings.turn_password || '',
     channel_creator_role: this.serverSettings.channel_creator_role || ''
   };
   const tosEl = document.getElementById('custom-tos-input');
@@ -644,10 +481,6 @@ _snapshotAdminSettings() {
   // refresh the environment notes here too, otherwise they stay stale from
   // whenever the panel was last closed. (#5489)
   this._applyEnvSettingHints?.();
-  // Load webhooks list for admin preview
-  if (this.user?.isAdmin || this._hasPerm('manage_webhooks')) {
-    this.socket.emit('get-webhooks');
-  }
 },
 
 _saveAdminSettings() {
@@ -685,47 +518,6 @@ _saveAdminSettings() {
   const refPol = document.getElementById('referrer-policy-select')?.value;
   if (refPol && refPol !== snap.referrer_policy) {
     this.socket.emit('update-server-setting', { key: 'referrer_policy', value: refPol });
-    changed = true;
-  }
-
-  const cleanEnabled = document.getElementById('cleanup-enabled')?.checked ? 'true' : 'false';
-  if (cleanEnabled !== snap.cleanup_enabled) {
-    this.socket.emit('update-server-setting', { key: 'cleanup_enabled', value: cleanEnabled });
-    changed = true;
-  }
-
-  const cleanAge = String(Math.max(0, Math.min(3650, parseInt(document.getElementById('cleanup-max-age')?.value) || 0)));
-  if (cleanAge !== (snap.cleanup_max_age_days || '0')) {
-    this.socket.emit('update-server-setting', { key: 'cleanup_max_age_days', value: cleanAge });
-    changed = true;
-  }
-
-  const cleanSize = String(Math.max(0, Math.min(100000, parseInt(document.getElementById('cleanup-max-size')?.value) || 0)));
-  const cleanUploads = String(Math.max(0, Math.min(10000000, parseInt(document.getElementById('cleanup-max-uploads')?.value) || 0)));
-  if (cleanUploads !== (snap.cleanup_max_uploads_mb || '0')) {
-    this.socket.emit('update-server-setting', { key: 'cleanup_max_uploads_mb', value: cleanUploads });
-  }
-  if (cleanSize !== (snap.cleanup_max_size_mb || '0')) {
-    this.socket.emit('update-server-setting', { key: 'cleanup_max_size_mb', value: cleanSize });
-    changed = true;
-  }
-
-  const deletedRet = String(Math.max(1, Math.min(3650, parseInt(document.getElementById('deleted-retention-days')?.value) || 7)));
-  if (deletedRet !== (snap.deleted_retention_days || '7')) {
-    this.socket.emit('update-server-setting', { key: 'deleted_retention_days', value: deletedRet });
-    changed = true;
-  }
-
-  const keepSd = document.getElementById('keep-self-destructed')?.checked ? 'true' : 'false';
-  if (keepSd !== snap.keep_self_destructed_attachments) {
-    this.socket.emit('update-server-setting', { key: 'keep_self_destructed_attachments', value: keepSd });
-    changed = true;
-  }
-
-  const wlEnabled = document.getElementById('whitelist-enabled')?.checked ? 'true' : 'false';
-  if (wlEnabled !== snap.whitelist_enabled) {
-    this.socket.emit('whitelist-toggle', { enabled: wlEnabled === 'true' });
-    this.socket.emit('update-server-setting', { key: 'whitelist_enabled', value: wlEnabled });
     changed = true;
   }
 
@@ -789,9 +581,6 @@ _saveAdminSettings() {
     this.socket.emit('update-server-setting', { key: 'max_poll_options', value: maxPollOpts });
     changed = true;
   }
-
-  // Blocked names save themselves; this catches an edit left unsaved.
-  if (this._saveBlockedNamesIfChanged?.()) changed = true;
 
   // Blocked file types (#5833): the server cleans the list up
   const blockedTypesEl = document.getElementById('blocked-upload-types');
@@ -860,37 +649,6 @@ _saveAdminSettings() {
     changed = true;
   }
 
-  const regCaptcha = document.getElementById('registration-captcha-enabled')?.checked ? 'true' : 'false';
-  if (regCaptcha !== (snap.registration_captcha_enabled || 'false')) {
-    this.socket.emit('update-server-setting', { key: 'registration_captcha_enabled', value: regCaptcha });
-    changed = true;
-  }
-  const tsSite = (document.getElementById('turnstile-site-key')?.value || '').trim();
-  if (tsSite !== (snap.turnstile_site_key || '')) {
-    this.socket.emit('update-server-setting', { key: 'turnstile_site_key', value: tsSite });
-    changed = true;
-  }
-  const tsSecret = (document.getElementById('turnstile-secret-key')?.value || '').trim();
-  if (tsSecret !== (snap.turnstile_secret_key || '')) {
-    this.socket.emit('update-server-setting', { key: 'turnstile_secret_key', value: tsSecret });
-    changed = true;
-  }
-  const rlEnabled = document.getElementById('registration-rate-limit-enabled')?.checked ? 'true' : 'false';
-  if (rlEnabled !== (snap.registration_rate_limit_enabled || 'false')) {
-    this.socket.emit('update-server-setting', { key: 'registration_rate_limit_enabled', value: rlEnabled });
-    changed = true;
-  }
-  const rlPerHour = (document.getElementById('registration-rate-limit-per-hour')?.value || '20').trim();
-  if (rlPerHour !== (snap.registration_rate_limit_per_hour || '20')) {
-    this.socket.emit('update-server-setting', { key: 'registration_rate_limit_per_hour', value: rlPerHour });
-    changed = true;
-  }
-  const maxInvUses = (document.getElementById('max-invite-uses')?.value || '0').trim();
-  if (maxInvUses !== (snap.max_invite_uses || '0')) {
-    this.socket.emit('update-server-setting', { key: 'max_invite_uses', value: maxInvUses });
-    changed = true;
-  }
-
   const defaultLocale = document.getElementById('default-locale-select')?.value || '';
   if (defaultLocale !== (snap.default_locale || '')) {
     this.socket.emit('update-server-setting', { key: 'default_locale', value: defaultLocale });
@@ -921,33 +679,6 @@ _saveAdminSettings() {
     changed = true;
   }
 
-  // ── Voice & Connectivity (STUN/TURN), #5399 ───
-  const iceDisabledVal = document.getElementById('voice-ice-disabled')?.checked ? 'true' : 'false';
-  if (iceDisabledVal !== (snap.voice_ice_disabled || 'false')) {
-    this.socket.emit('update-server-setting', { key: 'voice_ice_disabled', value: iceDisabledVal });
-    changed = true;
-  }
-  const stunUrlsVal = document.getElementById('stun-urls-input')?.value.trim() || '';
-  if (stunUrlsVal !== (snap.stun_urls || '')) {
-    this.socket.emit('update-server-setting', { key: 'stun_urls', value: stunUrlsVal });
-    changed = true;
-  }
-  const turnUrlVal = document.getElementById('turn-url-input')?.value.trim() || '';
-  if (turnUrlVal !== (snap.turn_url || '')) {
-    this.socket.emit('update-server-setting', { key: 'turn_url', value: turnUrlVal });
-    changed = true;
-  }
-  const turnUserVal = document.getElementById('turn-username-input')?.value.trim() || '';
-  if (turnUserVal !== (snap.turn_username || '')) {
-    this.socket.emit('update-server-setting', { key: 'turn_username', value: turnUserVal });
-    changed = true;
-  }
-  const turnPassVal = document.getElementById('turn-password-input')?.value || '';
-  if (turnPassVal !== (snap.turn_password || '')) {
-    this.socket.emit('update-server-setting', { key: 'turn_password', value: turnPassVal });
-    changed = true;
-  }
-
   // The Channel Creator Role select writes straight through on `change`, so by
   // the time Save runs the value is already stored. It still has to be counted
   // here or the panel reports "No changes to save" for an edit that plainly
@@ -975,20 +706,6 @@ _cancelAdminSettings() {
     if (vis) vis.value = snap.member_visibility;
     const refPol = document.getElementById('referrer-policy-select');
     if (refPol) refPol.value = snap.referrer_policy;
-    const ce = document.getElementById('cleanup-enabled');
-    if (ce) ce.checked = snap.cleanup_enabled === 'true';
-    const ca = document.getElementById('cleanup-max-age');
-    if (ca) ca.value = snap.cleanup_max_age_days;
-    const cs = document.getElementById('cleanup-max-size');
-    if (cs) cs.value = snap.cleanup_max_size_mb;
-    const cu = document.getElementById('cleanup-max-uploads');
-    if (cu) cu.value = snap.cleanup_max_uploads_mb;
-    const dr = document.getElementById('deleted-retention-days');
-    if (dr) dr.value = snap.deleted_retention_days;
-    const ks = document.getElementById('keep-self-destructed');
-    if (ks) ks.checked = snap.keep_self_destructed_attachments !== 'false';
-    const wl = document.getElementById('whitelist-enabled');
-    if (wl) wl.checked = snap.whitelist_enabled === 'true';
     const mu = document.getElementById('max-upload-mb');
     if (mu) mu.value = snap.max_upload_mb || '25';
     const ma = document.getElementById('max-attachments');
@@ -1024,40 +741,8 @@ _cancelAdminSettings() {
     if (dl) dl.value = snap.default_locale || '';
     const ct = document.getElementById('custom-tos-input');
     if (ct) ct.value = snap.custom_tos || '';
-    const rcap = document.getElementById('registration-captcha-enabled');
-    if (rcap) rcap.checked = snap.registration_captcha_enabled === 'true';
-    const tss = document.getElementById('turnstile-site-key');
-    if (tss) tss.value = snap.turnstile_site_key || '';
-    const tsk = document.getElementById('turnstile-secret-key');
-    if (tsk) tsk.value = snap.turnstile_secret_key || '';
-    const rrl = document.getElementById('registration-rate-limit-enabled');
-    if (rrl) rrl.checked = snap.registration_rate_limit_enabled === 'true';
-    const rrn = document.getElementById('registration-rate-limit-per-hour');
-    if (rrn) rrn.value = snap.registration_rate_limit_per_hour || '20';
-    const miu = document.getElementById('max-invite-uses');
-    if (miu) miu.value = snap.max_invite_uses || '0';
   }
   document.getElementById('settings-modal').style.display = 'none';
-},
-
-_renderWhitelist(list) {
-  const el = document.getElementById('whitelist-list');
-  if (!el) return;
-  if (!list || list.length === 0) {
-    el.innerHTML = `<p class="muted-text">${t('settings.admin.no_whitelisted_users')}</p>`;
-    return;
-  }
-  el.innerHTML = list.map(w => `
-    <div class="whitelist-item">
-      <span class="whitelist-username">${this._escapeHtml(w.username)}</span>
-      <button class="btn-sm btn-danger-sm whitelist-remove-btn" data-username="${this._escapeHtml(w.username)}">✕</button>
-    </div>
-  `).join('');
-  el.querySelectorAll('.whitelist-remove-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      this.socket.emit('whitelist-remove', { username: btn.dataset.username });
-    });
-  });
 },
 
 // ═══════════════════════════════════════════════════════

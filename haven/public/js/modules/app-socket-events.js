@@ -968,24 +968,6 @@ _listenAdminAndPrefs() {
     if (data.key === 'hide_disabled_channel_badges' || data.key === 'category_layout' || data.key === 'category_short_names') this._renderChannels?.();
   });
 
-  // ── Webhooks list ──────────────────────────────────
-  this.socket.on('webhooks-list', (data) => {
-    this._renderWebhooksList(data.webhooks || []);
-    // Also update bot modal sidebar if open
-    if (document.getElementById('bot-modal')?.style.display === 'flex') {
-      this._renderBotSidebar(data.webhooks || []);
-      // Re-show detail panel if a bot was selected
-      if (this._selectedBotId) {
-        const stillExists = (data.webhooks || []).find(w => w.id === this._selectedBotId);
-        if (stillExists) this._showBotDetail(this._selectedBotId);
-        else {
-          this._selectedBotId = null;
-          document.getElementById('bot-detail-panel').innerHTML = `<p class="muted-text" style="padding:20px;text-align:center">${t('settings.admin.bots_select_hint')}</p>`;
-        }
-      }
-    }
-  });
-
   // ── User preferences (persistent theme etc.) ───────
   this.socket.on('preferences', (prefs) => {
     this._userPrefs = prefs || {};

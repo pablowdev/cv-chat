@@ -902,27 +902,6 @@ video:-webkit-full-screen {
   border-color: var(--accent);
 }
 
-/* Admin Tags panel (#tagging phase 4) */
-.tag-admin-add { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-.tag-admin-add .settings-text-input { flex: 1; min-width: 0; }
-.tag-admin-list { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
-.tag-admin-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-.tag-admin-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag-admin-uses { font-size: 0.72rem; color: var(--text-muted); }
-.tag-admin-row-actions { margin-left: auto; display: flex; gap: 0.375rem; flex-shrink: 0; }
-.tag-admin-edit-input { flex: 1; min-width: 0; }
-/* Who can use a tag (#5751); the row wraps on a narrow screen. */
-.tag-admin-row { flex-wrap: wrap; }
-.tag-admin-role { max-width: 12rem; min-width: 0; font-size: 0.75rem; padding: 0.125rem 0.25rem; }
-
 .whitelist-list {
   max-height: 12.5rem;
   overflow-y: auto;

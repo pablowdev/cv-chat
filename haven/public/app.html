@@ -1159,7 +1159,6 @@
           <div class="settings-nav-item settings-nav-admin" data-target="section-branding" style="display:none">🏠 <span data-i18n="settings.nav.branding">Branding</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-presence" style="display:none">🟢 <span data-i18n="settings.nav.presence">Presence &amp; Activity</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-custom-tos" style="display:none">⚖️ <span data-i18n="settings.nav.tos">Terms of Service</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-connectivity" style="display:none">📡 <span data-i18n="settings.nav.connectivity">Voice &amp; Connectivity</span></div>
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_people">People &amp; Access</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-members" style="display:none">👥 <span data-i18n="settings.nav.members">Members</span></div>
@@ -1167,25 +1166,15 @@
           <div class="settings-nav-item settings-nav-admin" data-target="section-moderation" style="display:none">🛡️ <span data-i18n="settings.nav.moderation">Moderation</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-security" style="display:none">🔒 <span data-i18n="settings.nav.security">Security</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-automod" style="display:none">🛡️ <span data-i18n="settings.nav.automod">Moderation</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-whitelist" style="display:none">🚪 <span data-i18n="settings.nav.whitelist">Sign-ups</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-invite" style="display:none">🌐 <span data-i18n="settings.nav.invite">Invite Code</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-guests" style="display:none">👤 <span data-i18n="settings.nav.guests">Guest Access</span></div>
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_content">Content</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-emojis" style="display:none">😎 <span data-i18n="settings.nav.emojis">Emojis</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-stickers" style="display:none">🖼️ <span data-i18n="settings.nav.stickers">Stickers</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-gifs" style="display:none">🎞️ <span data-i18n="settings.nav.gifs">GIF Search</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-sounds-admin" style="display:none">🔊 <span data-i18n="settings.nav.admin_sounds">Sounds</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-uploads" style="display:none">📁 <span data-i18n="settings.nav.limits">Limits</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-tags-admin" style="display:none">🏷️ <span data-i18n="settings.nav.tags">Tags</span></div>
-
-          <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_integrations">Integrations</div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-bots" style="display:none">🪝 <span data-i18n="settings.nav.bots">Webhooks</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-bot-accounts" style="display:none">🤖 <span data-i18n="settings.nav.bot_accounts">Bots</span></div>
 
           <div class="settings-nav-group-label settings-nav-admin" style="display:none" data-i18n="settings.nav.group_maintenance">Maintenance</div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-backup" style="display:none">💾 <span data-i18n="settings.nav.backup">Backup</span></div>
-          <div class="settings-nav-item settings-nav-admin" data-target="section-cleanup" style="display:none">🗑️ <span data-i18n="settings.nav.cleanup">Cleanup</span></div>
           <div class="settings-nav-item settings-nav-admin" data-target="section-audit-log" style="display:none">📜 <span data-i18n="settings.nav.audit_log">Audit Log</span></div>
           </div>
         </nav>
@@ -2243,40 +2232,6 @@
           <textarea id="custom-tos-input" class="settings-textarea" rows="6" maxlength="50000" data-i18n-placeholder="settings.admin.custom_tos_placeholder" placeholder="Enter your custom terms of service..." style="margin-top:8px;width:100%;resize:vertical;min-height:80px;font-size:0.75rem;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-family:inherit;"></textarea>
         </div>
         
-        <!-- Voice and Connectivity -->
-        <div class="admin-settings" id="section-connectivity" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">📡 <span data-i18n="settings.admin.connectivity_title">Voice &amp; Connectivity</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.connectivity_hint">STUN/TURN servers let voice and screen share connect between users on different networks. Leave blank to use CV Chat's built-in STUN pool. If users outside your local network get stuck on "ICE: Connecting...", set your own servers here.</small>
-          <label class="toggle-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.ice_disabled">Disable STUN/TURN (direct connections only)</span>
-            <input type="checkbox" id="voice-ice-disabled">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.ice_disabled_hint">Use this for LAN-only servers. Voice and screen sharing will use direct local network connections; users on different networks may not connect.</small>
-          <label class="select-row" style="margin-top:8px; align-items:flex-start">
-            <span data-i18n="settings.admin.stun_urls">STUN servers</span>
-            <textarea id="stun-urls-input" rows="3" class="settings-text-input" placeholder="stun:stun.cloudflare.com:3478&#10;stun:global.stun.twilio.com:3478" style="flex:1; resize:vertical; font-family:monospace; font-size:0.75rem"></textarea>
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.stun_urls_hint">One stun: URI per line (or comma separated). Blank = built-in defaults.</small>
-          <label class="select-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.turn_url">TURN server (optional)</span>
-            <input type="text" id="turn-url-input" class="settings-text-input" placeholder="turn:turn.example.com:3478" style="flex:1">
-          </label>
-          <label class="select-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.turn_username">TURN username</span>
-            <input type="text" id="turn-username-input" class="settings-text-input" autocomplete="off" style="flex:1">
-          </label>
-          <label class="select-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.turn_password">TURN password</span>
-            <input type="password" id="turn-password-input" class="settings-text-input" autocomplete="new-password" style="flex:1">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.turn_hint">A TURN server relays traffic for users behind strict NATs that STUN alone can't connect. Only needed if some users still can't connect after setting STUN. Username/password apply to static-credential TURN servers.</small>
-          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border)">
-            <button class="btn-sm btn-accent" id="test-connectivity-btn">🩺 <span data-i18n="settings.admin.test_connectivity_btn">Test voice connectivity</span></button>
-            <small class="settings-hint" style="display:block;margin-top:6px" data-i18n="settings.admin.test_connectivity_hint">Checks the servers above the same way a call does, and says in plain English what works and what doesn't. Save your changes first.</small>
-            <div id="connectivity-test-result" style="display:none;margin-top:10px"></div>
-          </div>
-        </div>
-
         <!-- show members -->
         <div class="admin-settings" id="section-members" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">👥 <span data-i18n="settings.admin.members_title">Members</span></h5>
@@ -2541,167 +2496,6 @@
           </div>
         </div>
 
-        <!-- Whitelist -->
-        <div class="admin-settings" id="section-whitelist" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🚪 <span data-i18n="settings.admin.whitelist_title">Who can sign up</span></h5>
-          <label class="toggle-row">
-            <span data-i18n="settings.admin.whitelist_enabled">📋 Whitelist</span>
-            <input type="checkbox" id="whitelist-enabled">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.whitelist_hint">When enabled, only pre-approved usernames can register</small>
-          <div id="whitelist-panel" style="margin-top:8px;">
-            <div class="whitelist-add-row">
-              <input type="text" id="whitelist-username-input" data-i18n-placeholder="settings.admin.whitelist_username_placeholder" placeholder="Username..." maxlength="20" class="settings-text-input">
-              <button class="btn-sm btn-accent" id="whitelist-add-btn" data-i18n="settings.admin.whitelist_add_btn">Add</button>
-            </div>
-            <div id="whitelist-list" class="whitelist-list">
-              <p class="muted-text" data-i18n="modals.common.loading">Loading...</p>
-            </div>
-          </div>
-          <!-- (#5344) Registration token: independent of whitelist; can be used together or alone -->
-          <div style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
-            <label class="toggle-row">
-              <span data-i18n="settings.admin.registration_token_required">🔑 Require invite token</span>
-              <input type="checkbox" id="registration-token-enabled">
-            </label>
-            <small class="settings-hint" data-i18n="settings.admin.registration_token_hint">When enabled, anyone registering must enter the token below. Works alongside the whitelist (both checks must pass) or on its own.</small>
-            <label class="toggle-row">
-              <span data-i18n="settings.admin.registration_token_invite_bypass">Allow invitation links to bypass token requirement</span>
-              <input type="checkbox" id="invites-bypass-registration-token">
-            </label>
-            <div id="registration-token-display" style="display:flex;align-items:center;gap:6px;margin-top:6px;">
-              <code id="registration-token-value" style="font-family:monospace;font-size:1rem;letter-spacing:0.05em;opacity:0.7">-</code>
-              <button class="btn-sm" id="copy-registration-token-btn" data-i18n-title="settings.admin.registration_token_copy" title="Copy token">📋</button>
-            </div>
-            <div style="display:flex;gap:4px;margin-top:4px;">
-              <button class="btn-sm btn-accent" id="generate-registration-token-btn" data-i18n="settings.admin.registration_token_generate">Generate / Reroll</button>
-              <button class="btn-sm" id="clear-registration-token-btn" data-i18n="settings.admin.invite_clear_btn">Clear</button>
-            </div>
-          </div>
-          <!-- Opt-in Cloudflare Turnstile CAPTCHA on registration -->
-          <div style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
-            <label class="toggle-row">
-              <span data-i18n="settings.admin.captcha_required">🛡️ Require CAPTCHA on registration</span>
-              <input type="checkbox" id="registration-captcha-enabled">
-            </label>
-            <small class="settings-hint" data-i18n="settings.admin.captcha_hint">Adds a Cloudflare Turnstile challenge to the sign-up form to block automated mass registration. It's free: create a widget at the Cloudflare Turnstile dashboard and paste both keys below. Leave off if you don't need it.</small>
-            <div class="form-group" style="margin-top:8px;">
-              <label for="turnstile-site-key" style="font-size:0.85rem;" data-i18n="settings.admin.captcha_site_key">Turnstile site key</label>
-              <input type="text" id="turnstile-site-key" class="settings-text-input" autocomplete="off" placeholder="0x4AAAAAAA..." maxlength="200">
-            </div>
-            <div class="form-group" style="margin-top:6px;">
-              <label for="turnstile-secret-key" style="font-size:0.85rem;" data-i18n="settings.admin.captcha_secret_key">Turnstile secret key</label>
-              <input type="password" id="turnstile-secret-key" class="settings-text-input" autocomplete="off" data-i18n-placeholder="settings.admin.captcha_secret_placeholder" placeholder="Kept private on the server" maxlength="200">
-            </div>
-          </div>
-          <!-- Opt-in global registration rate limit -->
-          <div style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
-            <label class="toggle-row">
-              <span data-i18n="settings.admin.registration_rate_limit">⏱️ Limit new sign-ups per hour</span>
-              <input type="checkbox" id="registration-rate-limit-enabled">
-            </label>
-            <small class="settings-hint" data-i18n="settings.admin.registration_rate_limit_hint">Caps how many new accounts can be created across the whole server each hour, to slow a bot flood even when it comes from many different addresses. Sign-ups above the cap are asked to try again later, so set it comfortably above your normal rate.</small>
-            <div class="form-group" style="margin-top:8px;display:flex;align-items:center;gap:8px;">
-              <label for="registration-rate-limit-per-hour" style="font-size:0.85rem;" data-i18n="settings.admin.registration_rate_limit_max">Max new accounts per hour</label>
-              <input type="number" id="registration-rate-limit-per-hour" class="settings-number-input" min="1" max="100000" value="20" style="width:90px">
-            </div>
-          </div>
-          <!-- Blocked names: words no username or display name may contain (admin only) -->
-          <div id="blocked-names-panel" style="display:none; margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
-            <small class="settings-group-label" style="display:block">🚫 <span data-i18n="settings.admin.blocked_names_title">Blocked names</span></small>
-            <small class="settings-hint" style="display:block" data-i18n="settings.admin.blocked_names_hint">No username or display name may contain these words. One per line. Capitals, spaces, symbols and accents are ignored, and look-alike numbers count as letters, so a blocked word is caught even when someone writes it with a 0 for an o.</small>
-            <textarea id="blocked-names-input" class="settings-text-input" rows="5" maxlength="20000" style="margin-top:6px;font-family:inherit;width:100%;max-width:none;box-sizing:border-box;resize:vertical" data-i18n-placeholder="settings.admin.blocked_names_placeholder" placeholder="one word per line"></textarea>
-            <div style="display:flex;gap:4px;margin-top:4px">
-              <button class="btn-sm btn-accent" id="blocked-names-save" type="button" data-i18n="modals.common.save">Save</button>
-            </div>
-            <div id="blocked-names-matches" class="settings-hint" style="margin-top:8px"></div>
-          </div>
-        </div>
-
-        <!-- invites -->
-        <div class="admin-settings" id="section-invite" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle invite-server-config">🌐 <span data-i18n="settings.admin.invite_title">Server Invite Code</span></h5>
-          <small class="settings-hint invite-server-config" data-i18n="settings.admin.invite_hint">A single code that adds people to every channel &amp; sub-channel on the server</small>
-          <div class="invite-server-config" style="margin-top:8px;">
-            <div id="server-code-display" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-              <code id="server-code-value" style="font-family:monospace;font-size:1rem;letter-spacing:0.05em;opacity:0.7">-</code>
-              <button class="btn-sm" id="copy-server-code-btn" data-i18n-title="settings.admin.copy_code_title" title="Copy code">📋</button>
-            </div>
-            <div style="display:flex;gap:4px;">
-              <button class="btn-sm btn-accent" id="generate-server-code-btn" data-i18n="settings.admin.invite_generate_btn">Generate</button>
-              <button class="btn-sm" id="clear-server-code-btn" data-i18n="settings.admin.invite_clear_btn">Clear</button>
-            </div>
-          </div>
-          <div class="invite-server-config" style="margin-top:12px;">
-            <label class="select-row">
-              <span data-i18n="settings.admin.vanity_title">Vanity Invite Link</span>
-              <input type="text" id="vanity-code-input" maxlength="32" class="settings-text-input" style="max-width:160px" placeholder="my-server">
-            </label>
-            <small class="settings-hint" data-i18n-html="settings.admin.vanity_hint">Custom invite slug (3-32 chars, letters, numbers, hyphens, underscores). People can join via <code>/invite/your-slug</code></small>
-            <div style="display:flex;gap:4px;margin-top:4px">
-              <button class="btn-sm btn-accent" id="vanity-code-save-btn" data-i18n="modals.common.save">Save</button>
-              <button class="btn-sm" id="vanity-code-clear-btn" data-i18n="settings.admin.invite_clear_btn">Clear</button>
-            </div>
-          </div>
-          <!-- (#5345) Default channels for invite-code joiners.
-               Private channels are always excluded; this lets the admin
-               narrow it further to a curated set of public channels. -->
-          <div class="invite-server-config" style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--border);">
-            <h6 style="margin:0 0 4px;font-size:0.85rem;font-weight:600" data-i18n="settings.admin.default_join_title">📋 Default channels for invite joiners</h6>
-            <small class="settings-hint" data-i18n-html="settings.admin.default_join_hint">Pick which public channels people land in when they use the invite code or vanity link. Private channels are <strong>never</strong> auto-joined regardless of selection. Leave everything checked to grant all public channels.</small>
-            <div id="default-join-channels-list" style="margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px">
-              <p class="muted-text" style="margin:4px 0;font-size:0.85rem" data-i18n="settings.admin.loading_channels">Loading channels...</p>
-            </div>
-            <div style="display:flex;gap:4px;margin-top:6px">
-              <button class="btn-sm" id="default-join-channels-all-btn" type="button" data-i18n="settings.admin.invite_links.select_all">Select all</button>
-              <button class="btn-sm" id="default-join-channels-none-btn" type="button" data-i18n="settings.admin.invite_links.select_none">Select none</button>
-              <button class="btn-sm btn-accent" id="default-join-channels-save-btn" type="button" data-i18n="modals.common.save">Save</button>
-            </div>
-          </div>
-
-          <!-- Managed invite links live in their own popout (each card is large,
-               so keep the settings panel uncluttered). -->
-          <div id="invite-links-block">
-            <h6 style="margin:0 0 4px;font-size:0.85rem;font-weight:600" data-i18n="settings.admin.invite_links_title">🔗 Invite Links</h6>
-            <small class="settings-hint" data-i18n="settings.admin.invite_links_hint">Shareable links that drop people straight into the channels you pick, no code to type. Each link can be turned off, limited to a number of people, or set to expire.</small>
-            <button class="btn-sm btn-accent" id="open-invite-links-btn" type="button" style="margin-top:8px">🔗 <span data-i18n="settings.admin.invite_links_manage">Manage Invite Links</span> <span id="invite-links-count" class="muted-text" style="font-weight:normal"></span></button>
-          </div>
-          <div id="invite-links-settings-block" class="invite-server-config">
-            <label class="select-row" style="margin-top:8px">
-              <span data-i18n="settings.admin.max_invite_uses">Max invite link uses</span>
-              <input type="number" class="settings-number-input" id="max-invite-uses" min="0" max="100000" step="1">
-            </label>
-            <small class="settings-hint" data-i18n="settings.admin.max_invite_uses_hint">The maximum number of uses an invite link can be set to. Admin and manage-server permission ignore this limit. (0 = unlimited)</small>
-          </div>
-        </div>
-
-        <!-- (#5381) Guest mode: password-less drop-in access scoped to a whitelist of channels -->
-        <div class="admin-settings" id="section-guests" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle" data-i18n="settings.admin.guests_title">👤 Join as Guest</h5>
-          <small class="settings-hint" data-i18n="settings.admin.guests_hint">Show a "Join as Guest" button on the login page. Guests pick a username, get a temporary account with no password, and can only see the channels you whitelist below. Guests cannot DM, and their account is deleted when they disconnect (username freed).</small>
-          <label class="toggle-row" style="margin-top:8px">
-            <span data-i18n="settings.admin.guests_allow">Allow guests</span>
-            <input type="checkbox" id="guests-enabled">
-          </label>
-          <label class="toggle-row" style="margin-top:6px">
-            <span data-i18n="settings.admin.guests_allow_voice">Guests can join voice and video</span>
-            <input type="checkbox" id="guests-allow-voice" checked>
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.guests_allow_voice_hint">Off, guests can read and type in the channels below but cannot join a call, share a screen or turn on a camera.</small>
-          <div style="margin-top:10px;">
-            <h6 style="margin:0 0 4px;font-size:0.85rem;font-weight:600" data-i18n="settings.admin.guests_channels_title">📋 Channels guests can access</h6>
-            <small class="settings-hint" data-i18n="settings.admin.guests_channels_hint">Pick which channels guests can see and post in. Pick none and the Guest button won't be very useful. DMs are never available to guests.</small>
-            <div id="guest-channels-list" style="margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:6px">
-              <p class="muted-text" style="margin:4px 0;font-size:0.85rem" data-i18n="settings.admin.loading_channels">Loading channels...</p>
-            </div>
-            <div style="display:flex;gap:4px;margin-top:6px">
-              <button class="btn-sm" id="guest-channels-all-btn" type="button" data-i18n="settings.admin.invite_links.select_all">Select all</button>
-              <button class="btn-sm" id="guest-channels-none-btn" type="button" data-i18n="settings.admin.invite_links.select_none">Select none</button>
-              <button class="btn-sm btn-accent" id="guest-channels-save-btn" type="button" data-i18n="modals.common.save">Save</button>
-            </div>
-          </div>
-        </div>
-
         <!-- emojis -->
         <div class="admin-settings" id="section-emojis" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">😎 <span data-i18n="settings.admin.emojis_title">Custom Emojis</span></h5>
@@ -2737,15 +2531,6 @@
             <input type="password" id="admin-giphy-key-input" class="settings-text-input" style="flex:1;min-width:0" autocomplete="off" spellcheck="false" data-i18n-placeholder="gifs.setup.key_placeholder" placeholder="Paste your API key…">
             <button class="btn-sm btn-accent" id="admin-giphy-key-save" data-i18n="gifs.setup.save_btn">Save</button>
             <button class="btn-sm" id="admin-giphy-key-remove" data-i18n="settings.admin.remove_btn">Remove</button>
-          </div>
-        </div>
-
-        <!-- sounds -->
-        <div class="admin-settings" id="section-sounds-admin" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🔊 <span data-i18n="settings.admin.sounds_title">Custom Sounds</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.sounds_hint">Upload audio files for custom notification sounds</small>
-          <div style="margin-top:8px;">
-            <button class="btn-sm btn-accent" id="open-sound-manager-btn">⚙️ <span data-i18n="settings.admin.manage_sounds_btn">Manage Sounds</span></button>
           </div>
         </div>
 
@@ -2822,40 +2607,6 @@
           <small class="settings-hint" data-i18n="settings.admin.blocked_upload_types_hint">Files of these types can't be uploaded, by anyone. Separate them with commas. Common risky ones: exe, msi, bat, cmd, com, scr, ps1, vbs, dll, jar. Leave empty to allow every type.</small>
         </div>
 
-        <!-- Tags (Admin / manage_tags): manage the upload-tag vocabulary -->
-        <div class="admin-settings" id="section-tags-admin" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🏷️ <span data-i18n="settings.admin.tags_title">Tags</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.tags_hint">Manage the upload-tag vocabulary. Renaming or deleting a tag applies to every attachment that uses it and cannot be undone. A tag can be limited to a role: only members with that role are offered it and can put it on their uploads, while everyone still sees it on pictures that already have it.</small>
-          <div class="tag-admin-add">
-            <input type="text" id="tag-admin-new" class="settings-text-input" maxlength="50" data-i18n-placeholder="settings.admin.tags_add_placeholder" placeholder="New tag name" autocomplete="off">
-            <button class="btn-sm btn-accent" id="tag-admin-add-btn" data-i18n="settings.admin.tags_add_btn">Add tag</button>
-          </div>
-          <div id="tag-admin-list" class="tag-admin-list">
-            <p class="muted-text" data-i18n="settings.admin.tags_loading">Loading…</p>
-          </div>
-        </div>
-
-        <!-- Webhooks -->
-        <div class="admin-settings" id="section-bots" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🪝 <span data-i18n="settings.admin.bots_title">Webhooks</span></h5>
-          <small class="settings-hint" data-i18n="settings.admin.bots_hint">Create and manage webhooks that post messages to a channel.</small>
-          <div style="margin-top:8px;">
-            <button class="btn-sm btn-full btn-accent" id="open-bot-editor-btn">⚙️ <span data-i18n="settings.admin.manage_bots_btn">Manage Webhooks</span></button>
-          </div>
-          <div id="webhooks-list" style="margin-top:8px;">
-            <p class="muted-text" data-i18n="settings.admin.no_bots">No webhooks configured</p>
-          </div>
-        </div>
-
-        <!-- Bots: member accounts a program signs in to with a token -->
-        <div class="admin-settings" id="section-bot-accounts" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🤖 <span data-i18n="bot_accounts.section_title">Bots</span></h5>
-          <small class="settings-hint" data-i18n="bot_accounts.section_hint">Bots are accounts a program signs in to with a token. Like any member, their roles decide what they can do.</small>
-          <div style="margin-top:8px;">
-            <button class="btn-sm btn-full btn-accent" id="open-bot-accounts-btn">⚙️ <span data-i18n="bot_accounts.open_btn">Manage Bots</span></button>
-          </div>
-        </div>
-
         <!-- Backups -->
         <div class="admin-settings" id="section-backup" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
           <h5 class="settings-section-subtitle">💾 <span data-i18n="settings.admin.backup_title">Server Backup</span></h5>
@@ -2927,41 +2678,6 @@
             <small class="settings-hint" style="margin-top:6px;display:block" data-i18n="settings.admin.auto_backup_hint">Auto-backups are saved to the server's data directory and pruned to your retention count. They use the same format as manual downloads, so you can restore any of them above.</small>
             <div id="auto-backup-list" style="margin-top:10px;display:flex;flex-direction:column;gap:4px"></div>
           </div>
-        </div>
-
-        <!-- Cleanup -->
-        <div class="admin-settings" id="section-cleanup" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <h5 class="settings-section-subtitle">🗑️ <span data-i18n="settings.admin.cleanup_title">Auto-Cleanup</span></h5>
-          <label class="toggle-row">
-            <span data-i18n="settings.admin.cleanup_enabled">Enabled</span>
-            <input type="checkbox" id="cleanup-enabled">
-          </label>
-          <label class="select-row">
-            <span data-i18n="settings.admin.cleanup_max_age">Max Age (days)</span>
-            <input type="number" id="cleanup-max-age" min="0" max="3650" value="0" class="settings-number-input">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.cleanup_age_hint">Delete messages older than N days (0 = off)</small>
-          <label class="select-row">
-            <span data-i18n="settings.admin.cleanup_max_size">Max DB Size (MB)</span>
-            <input type="number" id="cleanup-max-size" min="0" max="100000" value="0" class="settings-number-input">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.cleanup_size_hint">Trim oldest messages when DB exceeds N MB (0 = off)</small>
-          <label class="select-row">
-            <span data-i18n="settings.admin.cleanup_max_uploads">Max Uploads Size (MB)</span>
-            <input type="number" id="cleanup-max-uploads" min="0" max="10000000" value="0" class="settings-number-input">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.cleanup_uploads_hint">When the uploads folder passes N MB, remove the oldest messages with files until it is back under (0 = off). Avatars, emoji and stickers count toward it but are never removed.</small>
-          <label class="select-row">
-            <span data-i18n="settings.admin.deleted_retention">Keep deleted files for (days)</span>
-            <input type="number" id="deleted-retention-days" min="1" max="3650" value="7" class="settings-number-input">
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.deleted_retention_hint">Attachments from deleted messages and channels are held this long, then removed for good. This runs whether or not auto-cleanup is enabled (default 7).</small>
-          <label class="toggle-row">
-            <span data-i18n="settings.admin.keep_self_destructed">Keep self-destructed attachments</span>
-            <input type="checkbox" id="keep-self-destructed" checked>
-          </label>
-          <small class="settings-hint" data-i18n="settings.admin.keep_self_destructed_hint">On: when a self-destructing message expires, its files are held as long as other deleted files (set above), so a moderator can still recover something abusive. Off: they are deleted for good. Keep it on for community servers; small servers where everyone trusts each other may prefer off.</small>
-          <button class="btn-sm btn-full btn-accent" id="run-cleanup-now-btn" style="margin-top:4px;">🧹 <span data-i18n="settings.admin.cleanup_run_btn">Run Cleanup Now</span></button>
         </div>
 
         <!-- Audit Log (Admin only) -->
@@ -3120,42 +2836,6 @@
           <button class="btn-sm" id="rac-cancel-btn" data-i18n="modals.common.cancel">Cancel</button>
           <button class="btn-sm btn-accent" id="rac-save-btn" data-i18n="modals.role_assign_center.save_btn" disabled>Save Changes</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bot accounts -->
-  <div class="modal-overlay" id="bot-account-modal" style="display:none">
-    <div class="modal modal-wide">
-      <h3>🤖 <span data-i18n="bot_accounts.title">Bots</span></h3>
-      <div class="role-editor-layout">
-        <div class="role-sidebar">
-          <div id="bot-account-list" class="role-list-sidebar"></div>
-          <button class="btn-sm btn-accent btn-full" id="create-bot-account-btn" data-i18n="bot_accounts.new_btn" style="margin-top:8px;display:none">+ New Bot</button>
-        </div>
-        <div class="role-detail" id="bot-account-detail"></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-sm" id="close-bot-account-modal-btn" data-i18n="modals.common.close">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Webhook Management Modal -->
-  <div class="modal-overlay" id="bot-modal" style="display:none">
-    <div class="modal modal-wide">
-      <h3>🪝 <span data-i18n="modals.bot_mgmt.title">Webhooks</span></h3>
-      <div class="role-editor-layout">
-        <div class="role-sidebar">
-          <div id="bot-list-sidebar" class="role-list-sidebar"></div>
-          <button class="btn-sm btn-accent btn-full" id="create-bot-btn" data-i18n="modals.bot_mgmt.new_bot_btn" style="margin-top:8px;">+ New Webhook</button>
-        </div>
-        <div class="role-detail" id="bot-detail-panel">
-          <p class="muted-text" style="padding:20px;text-align:center" data-i18n="modals.bot_mgmt.select_or_create">Select a webhook to edit, or create a new one</p>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-sm" id="close-bot-modal-btn" data-i18n="modals.common.close">Close</button>
       </div>
     </div>
   </div>

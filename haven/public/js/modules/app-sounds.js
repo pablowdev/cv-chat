@@ -19,11 +19,6 @@ _setupSoundManagement() {
   this._soundboardListMode = localStorage.getItem('haven_soundboard_list_mode') === 'true';
   this._loadUserSoundPrefs();
 
-  // Open from admin "Manage Sounds" button
-  const openBtn = document.getElementById('open-sound-manager-btn');
-  if (openBtn) {
-    openBtn.addEventListener('click', () => this._openSoundModal('manage'));
-  }
   // Open from user "Sound Manager" button
   const openUserBtn = document.getElementById('open-sound-manager-user-btn');
   if (openUserBtn) {

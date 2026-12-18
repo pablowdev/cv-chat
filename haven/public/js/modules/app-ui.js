@@ -365,9 +365,6 @@ _bindMemberSearch() {
     userSearch?.focus();
   });
 
-  document.getElementById('open-invite-links-btn')?.addEventListener('click', () => {
-    this._openInviteLinksModal();
-  });
   document.getElementById('right-btn-invite-popout')?.addEventListener('click', () => {
     this._openInviteLinksModal();
   });

@@ -27,16 +27,11 @@ cvTemprano('configuracion', function () {
   // Lo que no se usa en CV Chat (o choca con su diseño): no se muestra
   const REMOVED = ['section-layout', 'section-reaction-size', 'section-role-display', 'section-toolbar-icons', 'section-image-display', 'section-embed-size',
     'section-banner-display', 'section-toggle-style', 'section-soundboard-mode', 'section-activity', 'section-score-badges',
-    'section-guests', 'section-whitelist',
-    'section-sounds-admin', 'section-bots', 'section-tags-admin',
-    // De Haven y CV Chat no las usa: actualizar Haven desde aca (romperia lo propio; se actualiza a mano y
-    // probado), la voz (apagada en todos los canales), sus codigos
-    // de invitacion ("Invitar gente" los reemplaza), la limpieza automatica (borraria mensajes) y su editor
-    // de diseño (choca con el de CV Chat)
-    'section-connectivity', 'section-invite', 'section-cleanup',
-    // Nuevas en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada) y las cuentas de bots. (Sus
-    // "Novedades" ya no estan: se sacaron del chat el 4/12/2026)
-    'section-call-settings', 'section-bot-accounts'];
+    // Nueva en Haven 4.31 que CV Chat no usa: las llamadas (la voz esta apagada)
+    'section-call-settings'];
+  // (Las de Administracion que tampoco se usaban: invitados, quien puede registrarse, sonidos, webhooks, etiquetas,
+  // conexion de la voz, codigo de invitacion, limpieza y bots, se sacaron del chat con su codigo en la etapa 3i,
+  // 17/12/2026; lo guardado queda como estaba)
   const ALL = [...USER, ...ADMIN].flatMap(c => c.ids).concat(REMOVED);
   let built = false, current = null, refs = {};
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
