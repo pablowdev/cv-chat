@@ -15,7 +15,7 @@ _renderPinnedPanel(pins) {
   const list = document.getElementById('pinned-list');
   const count = document.getElementById('pinned-count');
 
-  count.textContent = `📌 ${t(pins.length !== 1 ? 'pinned_panel.count_other' : 'pinned_panel.count_one', { count: pins.length })}`;
+  count.textContent = t(pins.length !== 1 ? 'pinned_panel.count_other' : 'pinned_panel.count_one', { count: pins.length });
 
   const canUnpin = this.user?.isAdmin || this._hasPerm('pin_message');
 

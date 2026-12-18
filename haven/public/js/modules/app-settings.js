@@ -729,7 +729,7 @@ _bindSettings() {
     overlay.style.display = 'flex';
     overlay.innerHTML = `
       <div class="modal" style="max-width:380px">
-        <h3>⚠️ ${t('settings.delete_account_section.title')}</h3>
+        <h3>${t('settings.delete_account_section.title')}</h3>
         <p class="modal-desc">${t('settings.delete_account_section.desc')}</p>
         <div class="form-group compact">
           <input type="password" id="self-delete-pw" placeholder="${t('settings.delete_account_section.password_placeholder')}" maxlength="128" autocomplete="current-password">
@@ -788,7 +788,7 @@ _bindSettings() {
     overlay.style.display = 'flex';
     overlay.innerHTML = `
       <div class="modal" style="max-width:380px">
-        <h3>🧹 ${t('settings.self_purge.title')}</h3>
+        <h3>${t('settings.self_purge.title')}</h3>
         <p class="modal-desc">${t('settings.self_purge.confirm_desc')}</p>
         <div class="form-group compact">
           <input type="password" id="self-purge-pw" placeholder="${t('settings.delete_account_section.password_placeholder')}" maxlength="128" autocomplete="current-password">

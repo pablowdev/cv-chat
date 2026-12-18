@@ -119,28 +119,11 @@ cvTemprano('canal-sin-voz', function () {
 // (Panel de la derecha: los grupos dicen "En línea — 4" como en Discord desde es.json, users.online_count y
 // users.offline_count, desde el 18/12/2026; antes Haven ponia "En línea (4)" y se cambiaba aca)
 
-// Ventanas de Haven sin el emoji del título ("📊 Crear encuesta" -> "Crear encuesta"), como las de
-// CV Chat; tambien el 📌 de "Mensajes fijados". Las que se arman despues tambien.
-cvTemprano('ventanas-sin-emoji', function () {
-  const EMOJI = /^[\s\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]+/u;
-  function limpiar(raiz) {
-    const titulos = raiz.querySelectorAll ? raiz.querySelectorAll('.modal-overlay > .modal > h3, #pinned-count') : [];
-    for (const h of titulos) {
-      const t = h.firstChild;
-      if (t && t.nodeType === 3 && EMOJI.test(t.nodeValue) && h.textContent.replace(EMOJI, '').trim()) t.nodeValue = t.nodeValue.replace(EMOJI, '');
-    }
-  }
-  function empezar() {
-    limpiar(document);
-    new MutationObserver((muts) => {
-      for (const mu of muts) for (const n of mu.addedNodes) if (n.nodeType === 1 && (n.classList.contains('modal-overlay') || n.querySelector('.modal-overlay, #pinned-count'))) limpiar(n.parentNode || document);
-    }).observe(document.body, { childList: true });
-    // El contador de fijados se reescribe al cambiar de canal ("📌 3 mensajes fijados")
-    const pc = document.getElementById('pinned-count');
-    if (pc) new MutationObserver(() => limpiar(pc.parentNode)).observe(pc, { childList: true, characterData: true, subtree: true });
-  }
-  if (document.body) empezar(); else document.addEventListener('DOMContentLoaded', empezar);
-});
+// (Las ventanas sin el emoji del título ("📊 Crear encuesta" -> "Crear encuesta") y "Mensajes fijados" sin el 📌: desde
+// el 18/12/2026 los titulos ya vienen asi en app.html, es.json y donde se arman las ventanas (app-settings.js,
+// app-mod-cases.js, app-platform.js, app-groups.js...); antes se los sacaba aca, a todas las ventanas, al aparecer.
+// "Mover canal" y los miembros de un rol conservan su 📦 y su 👥, que se seguian viendo: su titulo se completa al abrir
+// la ventana, cuando aca ya se habia pasado)
 
 // Configuración → Miembros y moderación (solo administradores): "Descargar emails" baja una planilla
 // con los emails de todas las cuentas. Estaba en la página Admin y se tocaba sin querer.

@@ -2109,7 +2109,7 @@
       "banner_mode_transparent": "Encabezado transparente",
       "header_mode_updated": "Modo de encabezado actualizado",
       "loading_channels": "Cargando canales...",
-      "invite_links_title": "🔗 Enlaces de invitación",
+      "invite_links_title": "Enlaces de invitación",
       "invite_links_modal_hint": "Enlaces para compartir que llevan a las personas directamente a los canales que elijas. Compartí <code>https://your-server/?invite=CODE</code> o <code>/invite/CODE</code>. Un enlace nunca concede acceso a canales privados.",
       "invite_links_loading": "Cargando enlaces de invitación…",
       "invite_links_create_title": "➕ Crear un nuevo enlace de invitación",

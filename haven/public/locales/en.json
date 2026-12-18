@@ -2109,7 +2109,7 @@
       "banner_mode_transparent": "Transparent header",
       "header_mode_updated": "Header mode updated",
       "loading_channels": "Loading channels...",
-      "invite_links_title": "🔗 Invite Links",
+      "invite_links_title": "Invite Links",
       "invite_links_modal_hint": "Shareable links that drop people straight into the channels you pick. Share <code>https://your-server/?invite=CODE</code> or <code>/invite/CODE</code>. Private channels are never granted by a link.",
       "invite_links_loading": "Loading invite links…",
       "invite_links_create_title": "➕ Create a new invite link",

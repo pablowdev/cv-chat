@@ -397,7 +397,7 @@
           </div>
           <div id="pinned-panel" class="pinned-panel" data-haven-region="pinned-messages" style="display:none">
             <div class="pinned-panel-header">
-              <span id="pinned-count">📌 <span data-i18n="header.pinned_count">Pinned Messages</span></span>
+              <span id="pinned-count"><span data-i18n="header.pinned_count">Pinned Messages</span></span>
               <div class="pinned-panel-actions">
                 <button id="pinned-fullscreen-btn" class="icon-btn small" data-i18n-title="media.open_fullscreen" title="Open fullscreen">⤢</button>
                 <button id="pinned-popup-btn" class="icon-btn small" data-i18n-title="media.popout_panel" title="Pop out to floating panel">⧉</button>
@@ -809,7 +809,7 @@
   <!-- Timezone / Time Format Modal -->
   <div class="modal-overlay" id="timezone-modal" style="display:none">
     <div class="modal">
-      <h3>🌎 <span data-i18n="modals.timezone.title">Time &amp; Timezone</span></h3>
+      <h3><span data-i18n="modals.timezone.title">Time &amp; Timezone</span></h3>
       <p class="modal-desc" data-i18n="modals.timezone.desc">Set your preferred timezone and formatting here. These settings will be persisted to your account and will be used across all your devices. Your timezone is never revealed to any user.</p>
       <div class="form-group">
         <label data-i18n="modals.timezone.zone_label">Timezone</label>
@@ -2528,7 +2528,7 @@
   <!-- Role Management Modal -->
   <div class="modal-overlay" id="role-modal" style="display:none">
     <div class="modal modal-wide role-management-modal">
-      <h3>👑 <span data-i18n="modals.role_management.title">Role Management</span></h3>
+      <h3><span data-i18n="modals.role_management.title">Role Management</span></h3>
       <div class="role-editor-layout">
         <div class="role-sidebar">
           <div id="role-list-sidebar" class="role-list-sidebar"></div>
@@ -2561,7 +2561,7 @@
   <!-- Assign Role Modal -->
   <div class="modal-overlay" id="assign-role-modal" style="display:none">
     <div class="modal" style="width:440px">
-      <h3>👑 <span data-i18n="modals.assign_role.title">Assign Role</span></h3>
+      <h3><span data-i18n="modals.assign_role.title">Assign Role</span></h3>
       <p id="assign-role-user-label" class="muted-text"></p>
 
       <label class="assign-role-field-label" data-i18n="modals.assign_role.role_label">Roles</label>
@@ -2584,7 +2584,7 @@
   <!-- Centralized Role Assignment (3-pane) Modal -->
   <div class="modal-overlay" id="role-assign-center-modal" style="display:none">
     <div class="modal role-assign-center-box">
-      <h3>👑 <span data-i18n="modals.role_assign_center.title">Role Assignment</span></h3>
+      <h3><span data-i18n="modals.role_assign_center.title">Role Assignment</span></h3>
       <p class="muted-text role-assign-center-subtitle" data-i18n="modals.role_assign_center.subtitle">Select a user, then a channel, then configure their role.</p>
 
       <div class="rac-layout">
@@ -2631,7 +2631,7 @@
   <!-- Sound Management Modal (Full Popout) -->
   <div class="modal-overlay" id="sound-modal" style="display:none">
     <div class="modal" style="width:640px;min-height:420px">
-      <h3>🔊 <span data-i18n="modals.sound_manager.title">Sound Manager</span></h3>
+      <h3><span data-i18n="modals.sound_manager.title">Sound Manager</span></h3>
       <!-- Tabs -->
       <div class="sound-modal-tabs">
         <button class="sound-tab active" data-tab="soundboard">🎵 <span data-i18n="modals.sound_manager.soundboard_tab">Soundboard</span></button>
@@ -2707,7 +2707,7 @@
   <!-- Emoji Management Modal -->
   <div class="modal-overlay" id="emoji-modal" style="display:none">
     <div class="modal" style="width:520px">
-      <h3>😎 <span data-i18n="modals.emoji_mgmt.title">Emoji Management</span></h3>
+      <h3><span data-i18n="modals.emoji_mgmt.title">Emoji Management</span></h3>
       <small class="settings-hint" style="display:block;margin-bottom:12px" data-i18n="settings.admin.emojis_upload_hint">Upload images for custom server emojis (max 256 KB, png/gif/webp). Name must be lowercase, no spaces.</small>
       <div class="whitelist-add-row">
         <input type="text" id="emoji-name-input" data-i18n-placeholder="modals.emoji_mgmt.name_placeholder" placeholder="emoji_name" maxlength="30" class="settings-text-input">
@@ -2737,7 +2737,7 @@
   <!-- Sticker Management Modal -->
   <div class="modal-overlay" id="sticker-modal" style="display:none">
     <div class="modal" style="width:520px">
-      <h3>🖼️ <span data-i18n="modals.sticker_mgmt.title">Sticker Management</span></h3>
+      <h3><span data-i18n="modals.sticker_mgmt.title">Sticker Management</span></h3>
       <small class="settings-hint" style="display:block;margin-bottom:12px" data-i18n="modals.sticker_mgmt.upload_hint">Upload sticker images (max 1 MB, png/gif/webp). Group stickers into packs by setting the same pack name. Sticker name must be lowercase, no spaces.</small>
       <div class="whitelist-add-row">
         <input type="text" id="sticker-name-input" data-i18n-placeholder="modals.sticker_mgmt.name_placeholder" placeholder="sticker_name (optional)" maxlength="40" class="settings-text-input">
@@ -2763,7 +2763,7 @@
   <!-- Emoji Crop Modal -->
   <div class="modal-overlay" id="emoji-crop-modal" style="display:none">
     <div class="modal" style="width:320px;text-align:center">
-      <h3 style="margin-bottom:6px">✂️ <span data-i18n="modals.emoji_crop.title">Crop Emoji</span></h3>
+      <h3 style="margin-bottom:6px"><span data-i18n="modals.emoji_crop.title">Crop Emoji</span></h3>
       <small class="settings-hint" style="display:block;margin-bottom:10px" data-i18n="modals.emoji_crop.hint">Drag to reposition · Slider to zoom</small>
       <canvas id="emoji-crop-canvas" width="256" height="256" style="border-radius:var(--radius);cursor:grab;display:block;margin:0 auto 10px;border:2px solid var(--accent);max-width:100%;touch-action:none"></canvas>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:0 4px">
@@ -2781,7 +2781,7 @@
   <!-- Audit Log Modal -->
   <div class="modal-overlay" id="audit-log-modal" style="display:none">
     <div class="modal modal-wide" style="width:760px">
-      <h3>📜 <span data-i18n="modals.audit_log.title">Audit Log</span></h3>
+      <h3><span data-i18n="modals.audit_log.title">Audit Log</span></h3>
       <p class="modal-desc" data-i18n="modals.audit_log.desc">A record of admin and moderator actions on this server.</p>
       <div class="modal-flex-body">
         <div class="audit-log-toolbar">
@@ -2822,7 +2822,7 @@
 
   <div class="modal-overlay" id="ip-bans-modal" style="display:none">
     <div class="modal modal-wide">
-      <h3>🚫 <span data-i18n="modals.ip_bans.title">Banned IPs</span></h3>
+      <h3><span data-i18n="modals.ip_bans.title">Banned IPs</span></h3>
       <div class="modal-flex-body">
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input type="text" id="ip-ban-input" data-i18n-placeholder="modals.ip_bans.ip_placeholder" placeholder="IP address (e.g. 203.0.113.42)" class="settings-text-input" style="flex:1;min-width:160px" maxlength="64">
@@ -2841,7 +2841,7 @@
 
   <div class="modal-overlay" id="deleted-users-modal" style="display:none">
     <div class="modal modal-wide">
-      <h3>🗑️ <span data-i18n="modals.deleted_users.title">Deleted Users</span></h3>
+      <h3><span data-i18n="modals.deleted_users.title">Deleted Users</span></h3>
       <div class="modal-flex-body">
       <div id="deleted-users-list" class="bans-list modal-grow" style="overflow:auto">
         <p class="muted-text" data-i18n="modals.common.loading">Loading...</p>
@@ -2856,7 +2856,7 @@
   <!-- All Members Modal -->
   <div class="modal-overlay" id="all-members-modal" style="display:none">
     <div class="modal modal-wide" style="max-width:720px;max-height:85vh;display:flex;flex-direction:column">
-      <h3>👥 <span data-i18n="modals.all_members.title">All Members</span> <span id="all-members-count" class="muted-text" style="font-size:0.8125rem;font-weight:normal"></span></h3>
+      <h3><span data-i18n="modals.all_members.title">All Members</span> <span id="all-members-count" class="muted-text" style="font-size:0.8125rem;font-weight:normal"></span></h3>
       <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <input type="text" id="all-members-search" data-i18n-placeholder="modals.all_members.search_placeholder" placeholder="Search users..." maxlength="40" class="settings-text-input" style="flex:1;min-width:140px">
         <select id="all-members-filter" style="font-size:0.75rem;padding:4px 8px;border-radius:var(--radius-sm);background:var(--bg-tertiary);color:var(--text-primary);border:1px solid var(--border)">
@@ -2887,7 +2887,7 @@
   <!-- Invite Links Modal -->
   <div class="modal-overlay" id="invite-links-modal" style="display:none">
     <div class="modal modal-wide" style="max-width:640px;max-height:85vh;display:flex;flex-direction:column">
-      <h3 data-i18n="settings.admin.invite_links_title">🔗 Invite Links</h3>
+      <h3 data-i18n="settings.admin.invite_links_title">Enlaces de invitación</h3>
       <small class="settings-hint" style="display:block;margin-bottom:8px" data-i18n-html="settings.admin.invite_links_modal_hint">Shareable links that drop people straight into the channels you pick. Share <code>https://your-server/?invite=CODE</code> or <code>/invite/CODE</code>. Private channels are never granted by a link.</small>
       <div id="invite-codes-list" style="overflow-y:auto;flex:1;min-height:60px;display:flex;flex-direction:column;gap:8px;padding-right:2px">
         <p class="muted-text" style="margin:4px 0;font-size:0.85rem" data-i18n="settings.admin.invite_links_loading">Loading invite links…</p>
@@ -2941,7 +2941,7 @@
   <!-- Music Share Modal -->
   <div class="modal-overlay" id="music-modal" style="display:none">
     <div class="modal">
-      <h3>🎶 <span data-i18n="modals.listen_together.title">Listen Together</span></h3>
+      <h3><span data-i18n="modals.listen_together.title">Listen Together</span></h3>
       <p class="modal-desc" data-i18n="modals.listen_together.desc">Paste a link from Spotify, YouTube, or SoundCloud to share with everyone in voice</p>
       <div class="form-group">
         <label data-i18n="modals.listen_together.link_label">Music Link</label>
@@ -2965,7 +2965,7 @@
 
   <div class="modal-overlay" id="music-queue-modal" style="display:none">
     <div class="modal modal-wide music-queue-modal">
-      <h3>📋 <span data-i18n="media.music_queue_title">Playback Queue</span></h3>
+      <h3><span data-i18n="media.music_queue_title">Playback Queue</span></h3>
       <p class="modal-desc" id="music-queue-summary" data-i18n="media.music_queue_empty_summary">No queued tracks</p>
       <div class="music-queue-table-wrap">
         <table class="music-queue-table">
@@ -3216,7 +3216,7 @@
   <!-- DM Organize Modal -->
   <div class="modal-overlay" id="dm-organize-modal" style="display:none">
     <div class="modal" style="width:460px">
-      <h3>📋 <span data-i18n="modals.dm_organize.title">Organize DMs</span></h3>
+      <h3><span data-i18n="modals.dm_organize.title">Organize DMs</span></h3>
       <p class="modal-desc" data-i18n="modals.dm_organize.desc">Tag your conversations into collapsible categories</p>
 
       <div class="organize-toolbar">
@@ -3253,7 +3253,7 @@
   <!-- Poll Creation Modal -->
   <div class="modal-overlay" id="poll-modal" style="display:none">
     <div class="modal" style="width:440px">
-      <h3>📊 <span data-i18n="modals.poll.title">Create Poll</span></h3>
+      <h3><span data-i18n="modals.poll.title">Create Poll</span></h3>
       <div class="form-group">
         <label data-i18n="modals.poll.question_label">Question</label>
         <input type="text" id="poll-question-input" data-i18n-placeholder="modals.poll.question_placeholder" placeholder="What do you want to ask?" maxlength="300" autocomplete="off">
@@ -3286,7 +3286,7 @@
   <!-- TEMPORARY (#5649): one-time admin notice that channel access moved to Required roles. Remove after the 4.8.x cycle. -->
   <div class="modal-overlay" id="role-gate-notice-modal" style="display:none">
     <div class="modal" style="width:520px">
-      <h3>🔑 <span data-i18n="modals.role_gate_notice.title">Channel access works differently now</span></h3>
+      <h3><span data-i18n="modals.role_gate_notice.title">Channel access works differently now</span></h3>
       <p style="font-size:0.85rem;line-height:1.5" data-i18n="modals.role_gate_notice.p1">Roles no longer carry a list of channels to grant or revoke. Instead, each channel says which roles open it: right-click the channel, Channel Functions, Required roles. Anyone who holds those roles is put in the channel the moment they get them and taken out the moment they lose them.</p>
       <p style="font-size:0.85rem;line-height:1.5" data-i18n="modals.role_gate_notice.p2">Nothing you had set up was lost. Any channel a role used to grant has been converted into Required roles on that channel, so the same people still get in. People you added to a channel by hand keep their place.</p>
       <p class="muted-text" style="font-size:0.78rem" data-i18n="modals.role_gate_notice.p3">Only admins see this, and only once.</p>
@@ -3299,7 +3299,7 @@
   <!-- Scheduled send (#5638): right-click Send, or /schedule -->
   <div class="modal-overlay" id="schedule-modal" style="display:none">
     <div class="modal" style="width:480px">
-      <h3>⏰ <span data-i18n="modals.schedule.title">Send later</span></h3>
+      <h3><span data-i18n="modals.schedule.title">Send later</span></h3>
       <p class="muted-text" style="font-size:0.78rem" data-i18n="modals.schedule.hint">The message waits on the server and goes out at the time you pick, whether or not you are online. Not available in direct messages.</p>
       <div class="form-group">
         <label data-i18n="modals.schedule.message_label">Message</label>
@@ -3459,7 +3459,7 @@
   <!-- Channel Roles Modal -->
   <div class="modal-overlay" id="channel-roles-modal" style="display:none">
     <div class="modal modal-wide">
-      <h3>👑 <span data-i18n="modals.channel_roles.title">Channel Roles</span></h3>
+      <h3><span data-i18n="modals.channel_roles.title">Channel Roles</span></h3>
       <p class="modal-desc" id="channel-roles-channel-name"></p>
 
       <div class="channel-roles-layout">
@@ -3505,7 +3505,7 @@
 
   <div class="modal-overlay" id="webhook-modal" style="display:none">
     <div class="modal" style="width:520px">
-      <h3>🤖 <span data-i18n="modals.webhook.title">Webhooks</span></h3>
+      <h3><span data-i18n="modals.webhook.title">Webhooks</span></h3>
       <p class="modal-desc" id="webhook-modal-channel-name"></p>
 
       <!-- Create new webhook -->

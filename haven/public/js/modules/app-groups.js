@@ -748,7 +748,7 @@ async _leaveGroup(code) {
 async _deleteGroup(code) {
   const ch = this.channels.find(c => c.code === code);
   if (!ch) return;
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.delete_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete') });
+  const ok = await this._showConfirmModal(t('groups.delete_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete') });
   if (!ok) return;
   if (!(await this._groupIsMineAlone(code))) return this._showToast(t('groups.delete_not_alone'), 'error');
   this._leavingGroup = code;
@@ -761,7 +761,7 @@ async _deleteGroup(code) {
 async _deleteGroupForEveryone(code) {
   const ch = this.channels.find(c => c.code === code);
   if (!ch || !this.user?.isAdmin) return;
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.delete_all_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete_all') });
+  const ok = await this._showConfirmModal(t('groups.delete_all_confirm', { group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.delete_all') });
   if (!ok) return;
   this._deletingGroup = code;
   const attachments = await this._collectDmAttachments(code);
@@ -787,7 +787,7 @@ async _removeFromGroup(code, userId, name) {
   const ch = this.channels.find(c => c.code === code);
   if (!this._canRemoveFromGroup(ch, userId)) return;
   const who = this._getNickname(userId, name);
-  const ok = await this._showConfirmModal('⚠️ ' + t('groups.remove_confirm', { name: who, group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.remove_member') });
+  const ok = await this._showConfirmModal(t('groups.remove_confirm', { name: who, group: this._groupName(ch) }), '', { danger: true, confirmLabel: t('groups.remove_member') });
   if (!ok) return;
   this.socket.emit('remove-group-member', { code, userId });
 },
