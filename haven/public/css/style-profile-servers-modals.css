@@ -442,20 +442,8 @@ img[data-lazy="loaded"] { animation: lazy-media-in 0.15s ease; }
 @keyframes e2eImgPulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
 .e2e-img-failed { opacity: 0.4; border-color: var(--danger, #e74c3c); }
 
-/* Full inline mode (toggled via client setting). The largest setting lets an
-   image use the whole message width; the height cap keeps a tall screenshot
-   from taking over the screen, and scales with the window so a wide image can
-   still fill the row on a big display. Both caps together preserve the aspect
-   ratio, so nothing is letterboxed. */
-.image-mode-full .chat-image {
-  max-width: 100%;
-  max-height: min(50rem, 75vh);
-  object-fit: contain;
-}
-
-/* Embed / link preview size modes (shared by Settings picker + per-embed ⤢) */
-.embed-size-off .link-preview { display: none !important; }
-
+/* Embed / link preview size modes (the size menu on each card; CV Chat: medium
+   when the page loads, the same for everyone since stage 3l) */
 .embed-size-full .link-preview--rich .lp-image,
 .embed-size-full .link-preview--rich .lp-video { max-height: 32.5rem; }
 .embed-size-full .link-preview--rich .lp-text { -webkit-line-clamp: 14; }

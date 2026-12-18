@@ -521,103 +521,13 @@
   z-index: 2;
 }
 
-/* ── Full Header (default): opaque backgrounds ─── */
+/* ── Header over the banner: opaque backgrounds (CV Chat: siempre esta, la de siempre;
+   sin las otras tres, el diseño fijo, etapa 3l) ─── */
 .main.has-banner .channel-header {
   background: var(--bg-primary);
 }
 .main.has-banner .channel-topic-bar {
   background: var(--bg-secondary);
-}
-
-/* ── Shaded Header: translucent dark tint ─── */
-.main.banner-mode-shaded .channel-header {
-  background: rgba(0,0,0,0.45) !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-shaded .channel-topic-bar {
-  background: rgba(0,0,0,0.35) !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-shaded .channel-header,
-.main.banner-mode-shaded .channel-topic-bar {
-  text-shadow: 0 1px 4px rgba(0,0,0,0.7);
-}
-.main.banner-mode-shaded .header-actions-box {
-  background: rgba(0,0,0,0.35);
-  border-color: rgba(255,255,255,0.12);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-/* ── Minimal Header: transparent bar, pill backgrounds on elements ─── */
-.main.banner-mode-minimal .channel-header {
-  background: transparent !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-minimal .channel-topic-bar {
-  background: transparent !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-minimal .channel-header,
-.main.banner-mode-minimal .channel-topic-bar {
-  text-shadow: 0 1px 4px rgba(0,0,0,0.7);
-}
-.main.banner-mode-minimal .channel-info {
-  background: rgba(0,0,0,0.35);
-  border-radius: 0.5rem;
-  padding: 0.25rem 0.625rem;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.main.banner-mode-minimal .header-actions-box {
-  background: rgba(0,0,0,0.35);
-  border-color: rgba(255,255,255,0.12);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.main.banner-mode-minimal .btn-voice,
-.main.banner-mode-minimal .voice-active-indicator {
-  background: rgba(0,0,0,0.35);
-  border-radius: 0.5rem;
-  padding: 0.25rem 0.625rem;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  text-shadow: none;
-}
-.main.banner-mode-minimal .channel-topic-bar {
-  margin: 0 0.75rem;
-  border-radius: 0 0 0.5rem 0.5rem;
-  padding: 0.1875rem 0.75rem;
-  background: rgba(0,0,0,0.3) !important;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  display: inline-block;
-  width: auto;
-}
-
-/* ── Transparent Header: fully clear, no shading ─── */
-.main.banner-mode-transparent .channel-header {
-  background: transparent !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-transparent .channel-topic-bar {
-  background: transparent !important;
-  border-bottom-color: transparent !important;
-}
-.main.banner-mode-transparent .channel-header,
-.main.banner-mode-transparent .channel-topic-bar {
-  text-shadow: 0 1px 4px rgba(0,0,0,0.7);
-}
-.main.banner-mode-transparent .header-actions-box {
-  background: transparent;
-  border-color: transparent;
-}
-
-/* ── Shared overlay-mode overrides (shaded/minimal/transparent) ─── */
-.main.banner-mode-shaded .channel-code-tag,
-.main.banner-mode-minimal .channel-code-tag,
-.main.banner-mode-transparent .channel-code-tag {
-  text-shadow: none;
 }
 
 /* ── Role Icons ────────────────────────────────────── */

@@ -240,51 +240,8 @@ html.haven-background .main::before { animation-play-state: paused; }
 .density-icon { font-size: 1.125rem; }
 .density-label { font-weight: 600; }
 
-/* ── Compact density ─────────────────────────────────────
-   Density adjusts spacing and message text size. Values are in rem so the
-   rows/avatars scale with the interface Zoom too; at the default 1rem = 16px
-   each tier is pixel-identical to the previous px-based rules. */
-[data-density="compact"] {
-  --msg-pad-x: 0.5rem;        /* 8px  */
-  --msg-pad-y: 0.125rem;      /* 2px  */
-  --msg-avatar: 1.75rem;      /* 28px */
-  --msg-gap: 0.5rem;          /* 8px  → gutter 44px */
-}
-[data-density="compact"] .message-avatar,
-[data-density="compact"] .message-avatar-img {
-  font-size: 0.6875rem;       /* 11px */
-}
-[data-density="compact"] .message-compact .compact-time {
-  font-size: 0.5625rem;       /* 9px */
-}
-[data-density="compact"] .message-content {
-  font-size: 0.8125rem;       /* 13px */
-}
-[data-density="compact"] .message-author {
-  font-size: 0.75rem;         /* 12px */
-}
-[data-density="compact"] .message-time {
-  font-size: 0.625rem;        /* 10px */
-}
-
-/* ── Spacious density ────────────────────────────────── */
-[data-density="spacious"] {
-  --msg-pad-x: 0.75rem;       /* 12px */
-  --msg-pad-y: 0.5rem;        /* 8px  */
-  --msg-avatar: 2.75rem;      /* 44px */
-  --msg-gap: 0.875rem;        /* 14px → gutter 70px */
-}
-[data-density="spacious"] .message-avatar,
-[data-density="spacious"] .message-avatar-img {
-  font-size: 1.0625rem;       /* 17px */
-}
-[data-density="spacious"] .message-content {
-  font-size: 0.9375rem;       /* 15px */
-  line-height: 1.5;
-}
-[data-density="spacious"] .message-author {
-  font-size: 0.875rem;        /* 14px */
-}
+/* (CV Chat: la densidad es la comoda, la de siempre, para todos: sin la compacta ni la amplia, el diseño fijo,
+   etapa 3l, 18/12/2026) */
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    FONT SIZE SCALING
@@ -404,10 +361,6 @@ html.haven-background .main::before { animation-play-state: paused; }
   display: flex;
   overflow: hidden;
 }
-[data-channel-scroll="combined"] .sidebar-split {
-  display: block;
-  overflow: auto;
-}
 /* Short screen: use the expanded scrolling behavior regardless of mode */
 @media (max-height: 550px) {
   [data-channel-scroll="separate"] .sidebar-split {
@@ -470,9 +423,6 @@ html.haven-background .main::before { animation-play-state: paused; }
 }
 [data-channel-scroll="separate"] .sidebar-split-handle {
   cursor: row-resize;
-}
-[data-channel-scroll="combined"] .sidebar-split-handle {
-  cursor: auto;
 }
 /* Short screen: use the expanded scrolling behavior regardless of mode */
 @media (max-height: 550px) {

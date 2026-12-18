@@ -14,10 +14,6 @@
   border-radius: var(--radius);
   overflow: hidden;
 }
-.image-mode-full .media-grid:not(.is-stacked) {
-  width: min(100%, 34rem);
-  max-height: min(36rem, 70vh);
-}
 
 .media-grid-tile {
   position: relative;
@@ -122,7 +118,6 @@
   border-radius: var(--radius);
   background: #000;
 }
-.image-mode-full .media-grid.is-stacked > .media-grid-tile.is-video { width: min(100%, 34rem); }
 .media-grid.is-stacked .media-grid-video {
   display: block;
   width: 100%;

@@ -152,10 +152,3 @@ test('socket channel updates delegate to _updateComposerVisibility', () => {
     'app-socket-channels.js should call _updateComposerVisibility(curCh) on channel updates',
   );
 });
-
-test('hide-send-btn CSS preference preserves send button in media-only channels', () => {
-  assert.match(
-    STATUS_CSS,
-    /\[data-hide-send-btn\]\s+#message-input-area:not\(\.media-only\)\s+#send-btn\s*\{\s*display:\s*none\s*!important;\s*\}/,
-  );
-});

@@ -4,8 +4,10 @@
 
 export default {
 
+// Enter sends on a computer; on a phone or tablet it is a new line, and Ctrl or Cmd+Enter sends. (CV Chat: sin la
+// opcion de ocultar el boton de enviar, que hacia que Enter enviara tambien en el celular: el diseño fijo, etapa 3l)
 _enterSends(e) {
-  return e.ctrlKey || e.metaKey || document.documentElement.hasAttribute('data-hide-send-btn') || !window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  return e.ctrlKey || e.metaKey || !window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 },
 
 _bindComposer() {
