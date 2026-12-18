@@ -78,7 +78,6 @@ cvTemprano('perfil-nitro', function () {
     if (hint) s.appendChild(el('p', 'pep-ayuda', hint));
     return s;
   }
-  function relabel(btnId, text) { const b = document.getElementById(btnId); if (b) b.textContent = text; }
 
   function preview() {
     const app = window.app, me = app && app.user;
@@ -138,7 +137,6 @@ cvTemprano('perfil-nitro', function () {
     const $ = (id) => document.getElementById(id);
     box.classList.add('pep-modal');
     modal.classList.add('pep-overlay');
-    const h3 = box.querySelector('h3'); if (h3) h3.textContent = 'Editar perfil';
 
     const grid = el('div', 'pep-grid');
     const left = el('div', 'pep-opciones'), mid = el('div', 'pep-medio'), right = el('aside', 'pep-beneficios');
@@ -337,17 +335,13 @@ cvTemprano('perfil-nitro', function () {
     paintColors();
   }
 
-  // Haven les vuelve a poner su texto al abrir: los nombres de los botones van cada vez
-  function labels() {
-    for (const [id, t] of [['avatar-upload-btn', 'Cambiar avatar'], ['avatar-crop-btn', 'Recortar'], ['avatar-remove-btn', 'Quitar'], ['border-upload-btn', 'Subir decoración'], ['border-crop-btn', 'Ajustar'], ['border-remove-btn', 'Quitar'], ['cancel-rename-btn', 'Cancelar'], ['save-rename-btn', 'Guardar cambios']]) relabel(id, t);
-    const h = document.querySelector('#rename-modal .pep-modal > h3'); if (h) h.textContent = 'Editar perfil';
-  }
+  // (Los nombres de los botones del editor ("Cambiar avatar", "Recortar", "Quitar", "Subir decoración", "Ajustar",
+  // "Guardar cambios") y el titulo "Editar perfil" estan en app.html y es.json desde el 18/12/2026; antes se ponian aca
+  // cada vez que se abria)
   function openEditor(app) {
     const modal = document.getElementById('rename-modal');
     if (!modal) return;
     build(modal);
-    labels();
-    setTimeout(labels, 0);
     const v = map[app.user.id] || {};
     st = { color: v.c || null, color2: v.c2 || null, mode: v.c && v.c2 ? 'degrade' : v.c ? 'solido' : 'sin', fuente: v.f || null, tema1: v.t1 || null, tema2: v.t2 || null, banner: v.b || null };
     preview();

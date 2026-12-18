@@ -2693,11 +2693,15 @@
       "title": "Editar perfil",
       "avatar_title": "Avatar",
       "upload_btn": "Subir",
+      "avatar_upload_btn": "Cambiar avatar",
       "clear_btn": "Limpiar",
+      "remove_btn": "Quitar",
       "avatar_hint": "JPG, PNG, GIF (¡animado!), WebP · Máx. 2 MB",
       "avatar_edit_animated": "Las imágenes animadas no se pueden editar.",
       "border_title": "Borde",
       "border_hint": "JPG, PNG, GIF (¡animado!), WebP · Máx. 2 MB",
+      "border_upload_btn": "Subir decoración",
+      "border_adjust_btn": "Ajustar",
       "crop_btn": "Recortar",
       "edit_btn": "Editar",
       "animate_title": "Perfil animado",
@@ -2743,7 +2747,8 @@
       "groups_hint": "Los grupos se muestran como roles en tu tarjeta de perfil. No otorgan permisos, ¡pero pueden otorgar acceso a canales!",
       "no_groups": "Todavía no formas parte de ningún grupo. Hacé clic en «Gestionar grupos» para unirte a uno.",
       "groups_saved": "¡Grupos guardados!",
-      "group_channels_granted": "Accesos a canales otorgados"
+      "group_channels_granted": "Accesos a canales otorgados",
+      "save_btn": "Guardar cambios"
     },
     "banner_crop": {
       "title": "Editar el banner",

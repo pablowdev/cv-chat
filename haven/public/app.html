@@ -837,16 +837,16 @@
   <!-- Rename / Profile Modal -->
   <div class="modal-overlay" id="rename-modal" style="display:none">
     <div class="modal">
-      <h3 data-i18n="modals.edit_profile.title">Edit Profile</h3>
+      <h3 data-i18n="modals.edit_profile.title">Editar perfil</h3>
 
       <!-- Avatar: first and largest -->
       <div class="avatar-settings edit-profile-avatar">
         <h5 class="settings-section-subtitle" data-i18n="modals.edit_profile.avatar_title">Avatar</h5>
         <div class="avatar-upload-row" style="margin-bottom: 10px;">
           <div class="avatar-upload-preview" id="avatar-upload-preview"></div>
-          <button type="button" class="btn-sm" id="avatar-upload-btn" data-i18n="modals.edit_profile.upload_btn">Upload</button>
-          <button type="button" class="btn-sm" id="avatar-crop-btn" data-i18n="modals.edit_profile.edit_btn" disabled>Edit</button>
-          <button type="button" class="btn-sm" id="avatar-remove-btn" data-i18n="modals.edit_profile.clear_btn">Clear</button>
+          <button type="button" class="btn-sm" id="avatar-upload-btn" data-i18n="modals.edit_profile.avatar_upload_btn">Cambiar avatar</button>
+          <button type="button" class="btn-sm" id="avatar-crop-btn" data-i18n="modals.edit_profile.crop_btn" disabled>Recortar</button>
+          <button type="button" class="btn-sm" id="avatar-remove-btn" data-i18n="modals.edit_profile.remove_btn">Quitar</button>
           <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none">
         </div>
         <small class="muted-text" style="display:block;margin-top:-4px;margin-bottom:8px;opacity:0.6" data-i18n="modals.edit_profile.avatar_hint">JPG, PNG, GIF (animated!), WebP · Max 2 MB</small>
@@ -922,9 +922,9 @@
         <h5 class="settings-section-subtitle" style="margin-top:0" data-i18n="modals.edit_profile.border_title">Border</h5>
         <div class="avatar-upload-row" style="margin-bottom: 10px;">
           <div class="avatar-upload-preview" id="border-upload-preview"></div>
-          <button type="button" class="btn-sm" id="border-upload-btn" data-i18n="modals.edit_profile.upload_btn">Upload</button>
-          <button type="button" class="btn-sm" id="border-crop-btn" data-i18n="modals.edit_profile.edit_btn">Edit</button>
-          <button type="button" class="btn-sm" id="border-remove-btn" data-i18n="modals.edit_profile.clear_btn">Clear</button>
+          <button type="button" class="btn-sm" id="border-upload-btn" data-i18n="modals.edit_profile.border_upload_btn">Subir decoración</button>
+          <button type="button" class="btn-sm" id="border-crop-btn" data-i18n="modals.edit_profile.border_adjust_btn">Ajustar</button>
+          <button type="button" class="btn-sm" id="border-remove-btn" data-i18n="modals.edit_profile.remove_btn">Quitar</button>
           <input type="file" id="border-file-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none">
         </div>
         <small class="muted-text" style="display:block;margin-top:-4px;margin-bottom:8px;opacity:0.6" data-i18n="modals.edit_profile.border_hint">JPG, PNG, GIF (animated!), WebP · Max 2 MB</small>
@@ -960,8 +960,8 @@
 
       <div class="modal-actions">
         <span id="avatar-save-status" class="settings-hint" style="flex:1"></span>
-        <button class="btn-sm" id="cancel-rename-btn" data-i18n="modals.common.cancel">Cancel</button>
-        <button class="btn-sm btn-accent" id="save-rename-btn" data-i18n="modals.common.save">Save</button>
+        <button class="btn-sm" id="cancel-rename-btn" data-i18n="modals.common.cancel">Cancelar</button>
+        <button class="btn-sm btn-accent" id="save-rename-btn" data-i18n="modals.edit_profile.save_btn">Guardar cambios</button>
       </div>
     </div>
   </div>
