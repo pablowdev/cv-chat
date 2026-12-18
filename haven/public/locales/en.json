@@ -631,7 +631,9 @@
   },
   "groups": {
     "new_group": "New group DM",
+    "new_message": "New message",
     "add_people": "Add people",
+    "add_people_hint": "Each person gets an invitation and joins the group when they accept it.",
     "leave": "Leave group",
     "name_placeholder": "Group name (optional)",
     "search_people": "Search people",

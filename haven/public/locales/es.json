@@ -631,7 +631,9 @@
   },
   "groups": {
     "new_group": "Nuevo DM grupal",
+    "new_message": "Nuevo mensaje",
     "add_people": "Agregar personas",
+    "add_people_hint": "Cada persona recibe una invitación y entra al grupo cuando la acepta.",
     "leave": "Salir del grupo",
     "name_placeholder": "Nombre del grupo (opcional)",
     "search_people": "Buscar personas",
