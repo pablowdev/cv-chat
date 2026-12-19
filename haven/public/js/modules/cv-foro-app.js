@@ -380,7 +380,10 @@ cvTemprano('crear-canal-categoria', function () {
     + '#puente-canal-nuevo .pcn-nombre span{color:#b5bac1;font-size:18px}#puente-canal-nuevo .pcn-nombre input{flex:1;min-width:0;height:40px;border:0;background:none;color:#f2f3f5;font:inherit;outline:none}'
     + '#puente-canal-nuevo .pcn-priv{display:flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}#puente-canal-nuevo .pcn-priv span{flex:1}#puente-canal-nuevo .pcn-priv small{display:block;color:#b5bac1;font-size:12px}'
     + '#puente-canal-nuevo .pcn-pie{display:flex;gap:10px;justify-content:flex-end}#puente-canal-nuevo .pcn-pie button{padding:10px 18px;border:0;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}'
-    + '#puente-canal-nuevo .pcn-cancelar{background:none;color:#dbdee1}#puente-canal-nuevo .pcn-crear{background:#5865f2;color:#fff}#puente-canal-nuevo .pcn-crear:disabled{opacity:.5;cursor:default}';
+    + '#puente-canal-nuevo .pcn-cancelar{background:none;color:#dbdee1}'
+    // (el boton de crear, con el rosa del club como el de la ventana de grupos: .gp-go en cv-chat.css)
+    + '#puente-canal-nuevo .pcn-pie .pcn-crear{min-height:40px;padding:0 20px;border-radius:999px;background:#d8336f;color:#fff;font-weight:700}'
+    + '#puente-canal-nuevo .pcn-pie .pcn-crear:hover:not(:disabled){background:#e63e7b}#puente-canal-nuevo .pcn-pie .pcn-crear:disabled{background:#3a3a40;color:#80848e;cursor:not-allowed}';
   document.head.appendChild(st);
 
   const admin = () => !!(window.app && window.app.user && window.app.user.isAdmin);

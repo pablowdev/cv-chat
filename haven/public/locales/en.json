@@ -375,6 +375,8 @@
     "role_server_no_response": "No response from the server. It may be running an older CV Chat version. Update the server files and fully restart it, then try again.",
     "status_pending_reconnect": "Status will update when reconnected",
     "channel_created": "Channel \"#{{name}}\" created!\nCode: {{code}}",
+    "category_set": "Category set to \"{{category}}\"",
+    "category_removed": "Category removed",
     "channel_deleted": "Channel was deleted",
     "channel_code_rotated": "Channel code rotated for #{{name}}",
     "a_moderator": "a moderator",

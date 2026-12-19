@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458.200625042.111368226';
-import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cvc7acd6';
+import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cvcat19';
 import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv5654b4';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070.206314839.55932098.52266339.86340901';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022.203312303.69856315.29896784';
@@ -125,12 +125,12 @@ import './modules/cv-mercado.js?v=cv8fed9a';
 import './modules/cv-juegos.js?v=cvf86959';
 import './modules/cv-escribiendo.js?v=cvf0d3d5';
 import './modules/cv-perfil-nitro.js?v=cvc2c73e';
-import './modules/cv-celu-atras.js?v=cvhoja18';
+import './modules/cv-celu-atras.js?v=cvforo19b';
 import './modules/cv-configuracion.js?v=cv51e822';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
 import './modules/cv-foro-dms.js?v=cvcarteles18';
-import './modules/cv-foro-app.js?v=cvforo19';
+import './modules/cv-foro-app.js?v=cvforo19b';
 import './modules/cv-pegatinas.js?v=cvfe1681';
 import './modules/cv-varios-2.js?v=cv854af2';
 import './modules/cv-club-2.js?v=cv644896';

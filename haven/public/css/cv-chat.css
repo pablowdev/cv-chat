@@ -1866,6 +1866,15 @@ html body #channel-ctx-menu .cfn-arrow { font-family: "Segoe UI Symbol", "Noto S
   .puente-canal-hoja .channel-ctx-item.danger { color: var(--cv-texto-f23f43); }
   .puente-canal-hoja .cfn-arrow { margin-left: auto; color: var(--cv-texto-96969e); font-size: 0.75rem; }
   .puente-canal-hoja hr.channel-ctx-sep { border: 0; height: 1px; margin: 0.25rem 0.5rem; background: var(--cv-fondo-29292d); }
+  /* "Funciones del canal" (esta adentro del menu): otra hoja desde abajo, encima del menu, en vez de al costado (quedaba
+     fuera de la pantalla). Atras la cierra y vuelve al menu (cv-celu-atras.js) */
+  html body #channel-ctx-menu.puente-canal-hoja #channel-functions-panel:not(.puente-ajustes-panel) {
+    position: fixed !important; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; min-width: 0 !important;
+    max-height: 75dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0.5rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    border: 0; border-top: 1px solid var(--cv-borde-29292d); border-radius: 1rem 1rem 0 0; background: var(--cv-fondo-1e1e22) !important; box-shadow: 0 -0.5rem 1.5rem var(--cv-sombra-000000-50);
+  }
+  .puente-canal-hoja .channel-functions-panel .cfn-label { font-size: 1rem; color: var(--cv-texto-dbdee1); }
+  .puente-canal-hoja .channel-functions-panel .cfn-row:last-child { border-bottom: 0; }
 }
 
 /* PC: ajustes del canal en pantalla completa, como Discord de escritorio */
@@ -1935,22 +1944,22 @@ html body #channel-functions-panel.puente-ajustes-panel {
   position: static !important; display: block; width: 100% !important; max-width: none; max-height: none; overflow: visible;
   margin: 1rem 0 0; padding: 0; border: 0; background: transparent !important; box-shadow: none !important;
 }
-.puente-ajustes-panel .cfn-row {
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row {
   display: flex; align-items: center; justify-content: space-between; min-height: 3rem; padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--cv-borde-29292d); border-radius: 0; font-size: 1rem; color: var(--cv-texto-dbdee1); cursor: pointer;
 }
-.puente-ajustes-panel .cfn-row:hover { background: var(--cv-fondo-222226); }
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:hover { background: var(--cv-fondo-222226); }
 /* Funciones de si/no: interruptores como los de Discord en vez de "ON/OFF" */
-.puente-ajustes-panel .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge {
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge {
   position: relative; width: 2.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 0.75rem;
   font-size: 0; color: transparent; background: var(--cv-fondo-80848e); transition: background 0.15s; flex-shrink: 0;
 }
-.puente-ajustes-panel .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge::after {
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge::after {
   content: ""; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%;
   background: var(--cv-fondo-ffffff); transition: left 0.15s;
 }
-.puente-ajustes-panel .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on { background: var(--cv-fondo-248046); }
-.puente-ajustes-panel .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on::after { left: 1.1875rem; }
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on { background: var(--cv-fondo-248046); }
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on::after { left: 1.1875rem; }
 
 /* Pantallas tactiles: la ventanita de Haven con quienes reaccionaron no aparece
    (la reemplaza la hoja de quienes reaccionaron, aviso.js) */

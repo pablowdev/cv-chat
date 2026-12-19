@@ -856,7 +856,11 @@ _listenPresenceAndVoice() {
   });
 
   this.socket.on('toast', (data) => {
-    if (data && data.message) this._showToast(data.message, data.type || 'info');
+    if (!data || !data.message) return;
+    // CV Chat: si el aviso trae su clave (toasts.*), sale en el idioma de la persona; si no, el texto tal cual
+    let msg = data.message;
+    if (data.key) { const tr = t(data.key, data.vars || {}); if (tr && tr !== data.key) msg = tr; }
+    this._showToast(msg, data.type || 'info');
   });
 },
 

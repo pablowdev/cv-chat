@@ -1671,7 +1671,9 @@ module.exports = function register(socket, ctx) {
     try {
       db.prepare('UPDATE channels SET category = ? WHERE id = ?').run(category, channel.id);
       broadcastChannelLists();
-      socket.emit('toast', { message: category ? `Category set to "${category}"` : 'Category removed', type: 'success' });
+      // CV Chat: el texto va en castellano y con su clave en los idiomas del chat (toasts.*), asi sale en el idioma de cada uno
+      socket.emit('toast', { message: category ? `Quedó en la categoría "${category}"` : 'Quedó sin categoría',
+        key: category ? 'toasts.category_set' : 'toasts.category_removed', vars: { category: category || '' }, type: 'success' });
     } catch (err) {
       console.error('Set category error:', err);
       socket.emit('error-msg', 'Failed to set category');

@@ -31,6 +31,9 @@ cvTemprano('atras-celu', function () {
     // la hoja "Agregar al club" y "Todavía no podés" (cv-pegatinas.js), encima de la imagen abierta y del selector
     [() => !!(window.cvPegatinas && window.cvPegatinas.abierta()), () => window.cvPegatinas.cerrar()],
     // el menu de una imagen (en el celular, la hoja de abajo: cv-foro-app.js), encima de la imagen abierta
+    // "Funciones del canal" (la hoja encima del menu del canal) y el menu del canal (mantener apretado un canal)
+    [() => shown(byId('channel-functions-panel')), () => { byId('channel-functions-panel').style.display = 'none'; }],
+    [() => shown(byId('channel-ctx-menu')), (app) => { if (app._closeChannelCtxMenu) app._closeChannelCtxMenu(); else byId('channel-ctx-menu').style.display = 'none'; }],
     [() => shown(byId('image-context-menu')), (app) => { if (app._hideImageContextMenu) app._hideImageContextMenu(); else byId('image-context-menu').remove(); }],
     // Lo que se abre encima de todo y atras no cerraba con la app 1.1.3 (el dueño, 6/12/2026: "en toda la app que tenga
     // sentido"): la hoja "Más", el buscador y los menus de la barra (barra.js), y las ventanas de abajo
