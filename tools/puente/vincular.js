@@ -402,7 +402,38 @@ function pagina(req, html, cual) {
   }
   html = shareTags(html, req.url);
   { const quien = lectorDe(req); if (quien) log(`tarjeta: ${quien} leyo ${String(req.url || '').slice(0, 120)}`); }
-  return arranque.pageHead(instalable.pageHead(db, html));
+  return conVersiones(arranque.pageHead(instalable.pageHead(db, html)));
+}
+
+// Los archivos del puente que carga la pagina al abrir (arranque.js e instalar.js antes de dibujar nada, barra.css, y
+// los demas al final), con su version en la direccion: el navegador los guarda y al abrir no pregunta por ellos. Antes
+// iba una pregunta al servidor por cada uno en cada apertura (no-cache, o sin guardar: arranque.js), y la pagina
+// esperaba las respuestas para dibujarse y para arrancar el chat (19/12/2026). La version cambia cuando cambia lo que
+// se manda (claveArmado: el archivo, los datos del servidor que se le escriben adentro y los juegos). Las otras paginas
+// que cargan estos archivos sin version (la web, el foro, CV Worms, CV Hotel) siguen como siempre
+const GUARDAR_SIEMPRE = 'public, max-age=31536000, immutable';
+const VERSIONADOS = /(src|href)="\/puente\/(arranque\.js|instalar\.js|email\.js|origen\.js|barra\.js|barra\.css|login\.js|login\.css|afuera\.js|cv-i18n\.js)"/g;
+function claveArmado(file) {
+  let st;
+  try { st = fs.statSync(path.join(STATIC, file)); } catch { return null; }
+  return `${st.size}:${st.mtimeMs}:${process.env.PUENTE_TITULO || ''}:${process.env.PUENTE_CANAL_INICIO || ''}:${appName()}:${registro().firma()}:${playPublicada() ? 1 : 0}`;
+}
+const versionDe = (texto) => crypto.createHash('sha1').update(String(texto)).digest('base64url').slice(0, 12);
+function versionPedida(req) {
+  const u = String((req && req.url) || '');
+  const i = u.indexOf('?');
+  return i < 0 ? null : new URLSearchParams(u.slice(i + 1)).get('v');
+}
+function conVersiones(html) {
+  if (typeof html !== 'string') return html;
+  return html.replace(VERSIONADOS, (m, attr, f) => {
+    let v = null;
+    try {
+      if (f === 'arranque.js') v = arranque.on() ? versionDe(arranque.script()) : null;
+      else { const c = claveArmado(f); v = c ? versionDe(c) : null; }
+    } catch { v = null; }
+    return v ? `${attr}="/puente/${f}?v=${v}"` : m;
+  });
 }
 
 // La politica de contenido de esas paginas (src/cvchat.js, enviarPagina, que tambien les saca X-Frame-Options): los
@@ -666,18 +697,18 @@ async function handle(req, res) {
     const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'application/javascript';
     // Los .js y .css se guardan ya armados (aviso.js pesa 1 MB) y van con una huella (ETag): el
     // navegador pregunta siempre (no-cache, asi nunca usa uno viejo) y si no cambio recibe un 304
-    // de pocos bytes y usa el que ya tiene, sin volver a bajarlo ni a compilarlo
+    // de pocos bytes y usa el que ya tiene, sin volver a bajarlo ni a compilarlo. Pedidos con su version en la direccion
+    // (?v=, la que les pone la pagina del chat: conVersiones), se guardan sin preguntar
     const guardable = !file.endsWith('.html');
-    let st = null;
-    if (guardable) { try { st = fs.statSync(path.join(STATIC, file)); } catch { /* no esta: lo dice readFileSync */ } }
-    const clave = st && `${st.size}:${st.mtimeMs}:${process.env.PUENTE_TITULO || ''}:${process.env.PUENTE_CANAL_INICIO || ''}:${appName()}:${registro().firma()}:${playPublicada() ? 1 : 0}`;
+    const clave = guardable ? claveArmado(file) : null;
+    const cache = clave && versionPedida(req) === versionDe(clave) ? GUARDAR_SIEMPRE : 'no-cache';
     const guardado = clave && armados.get(file);
     if (guardado && guardado.clave === clave) {
       if (mismaHuella(req.headers['if-none-match'], guardado.etag)) {
-        res.writeHead(304, { ETag: guardado.etag, 'Cache-Control': 'no-cache' });
+        res.writeHead(304, { ETag: guardado.etag, 'Cache-Control': cache });
         return res.end();
       }
-      return send(res, 200, type, guardado.body, { ETag: guardado.etag, 'Cache-Control': 'no-cache' });
+      return send(res, 200, type, guardado.body, { ETag: guardado.etag, 'Cache-Control': cache });
     }
     let body = fs.readFileSync(path.join(STATIC, file));
     // Titulo de la pestana (PUENTE_TITULO): se escribe en aviso.js y login.js al servirlos.
@@ -745,10 +776,10 @@ async function handle(req, res) {
       const etag = '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"';
       armados.set(file, { clave, etag, body });
       if (mismaHuella(req.headers['if-none-match'], etag)) {
-        res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+        res.writeHead(304, { ETag: etag, 'Cache-Control': cache });
         return res.end();
       }
-      return send(res, 200, type, body, { ETag: etag, 'Cache-Control': 'no-cache' });
+      return send(res, 200, type, body, { ETag: etag, 'Cache-Control': cache });
     }
     return send(res, 200, type, body);
   }
@@ -970,7 +1001,10 @@ async function handle(req, res) {
   // tema-fijo.js en la etapa 3l, 18/12/2026: el diseño esta escrito en el chat)
   // (y con su nombre viejo, /puente/tema-fijo.js, que cargan CV Worms y CV Hotel: arranque.js, RUTAS)
   if (arranque.RUTAS.includes(p) && req.method === 'GET') {
-    return send(res, 200, 'application/javascript', arranque.script());
+    // (con su version en la direccion, la de la pagina del chat: se guarda; el nombre viejo y sin version, como siempre)
+    const cuerpo = arranque.script();
+    const fijo = p === '/puente/arranque.js' && versionPedida(req) === versionDe(cuerpo);
+    return send(res, 200, 'application/javascript', cuerpo, fijo ? { 'Cache-Control': GUARDAR_SIEMPRE } : {});
   }
 
   // Pagina "Miembros" (web/aviso.js), como la de Discord: solo administradores

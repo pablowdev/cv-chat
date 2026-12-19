@@ -140,6 +140,31 @@ cvTemprano('atras-celu', function () {
     return true;
   };
 
+  // La app de Android desde la 1.1.6 (Lanzador.guardarFoto): al irse, pregunta si lo que se ve es lo que va a aparecer
+  // la proxima vez que se abra: un canal comun, el ultimo que se abrio (cv-ventana.js entra a ese), abajo de todo, sin
+  // nada abierto encima, sin el menu y sin el teclado. Si es asi, guarda una foto de la pantalla y al abrirla de nuevo
+  // la muestra mientras carga el chat, en vez del logo. Nunca un mensaje directo, un grupo, el foro, un invitado ni
+  // nada abierto encima (19/12/2026)
+  window.cvAppFotoOk = function () {
+    try {
+      const app = window.app;
+      const html = document.documentElement;
+      if (!app || !html.classList.contains('puente-listo') || html.classList.contains('puente-invitado')) return false;
+      const code = app.currentChannel;
+      const ch = code && (app.channels || []).find((c) => c && c.code === code);
+      if (!ch || ch.is_dm || ch.is_group || ch.is_self_dm || ch.is_forum) return false;
+      if (localStorage.getItem('puente_ultimo_canal') !== String(code)) return false;
+      if (topLayer() || drawerOpen() || rightOpen() || enDms() || membersPage() || shown(byId('thread-panel'))) return false;
+      const caja = byId('messages');
+      if (!caja || caja.scrollHeight - caja.scrollTop - caja.clientHeight > 48) return false;
+      const a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return false;
+      const vv = window.visualViewport;
+      if (vv && vv.height < window.innerHeight - 80) return false;
+      return true;
+    } catch { return false; }
+  };
+
   // ── Android (Chrome y la app instalada): CloseWatcher ──
   // Es la forma de Chrome para el boton atras. Con el historial no alcanza: Chrome
   // saltea las entradas que una pagina agrega sin que la persona haya tocado nada,

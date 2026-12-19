@@ -622,6 +622,26 @@ app.get('/', (req, res) => {
   require('./src/cvchat').enviarPagina(req, res, 'inicio', html);
 });
 
+// CV Chat: el programa de la conexion en vivo (socket.io) con su huella en la direccion (/js/socket.io.min.js?v=...),
+// para que el navegador lo guarde y no pregunte por el al abrir. El de socket.io (/socket.io/socket.io.js) va siempre
+// con "max-age=0": era una pregunta al servidor que frenaba la pagina del chat en cada apertura (19/12/2026). Lo usa
+// app.html (abajo, /app); si no esta el archivo, la pagina queda con el de siempre
+const clienteSocket = (() => {
+  try {
+    const base = path.join(path.dirname(require.resolve('socket.io')), '..');
+    const cuerpo = fs.readFileSync(path.join(base, 'client-dist', 'socket.io.min.js'));
+    const v = crypto.createHash('sha1').update(cuerpo).digest('base64url').slice(0, 12);
+    return { cuerpo, v, etag: '"sio-' + v + '"' };
+  } catch { return null; }
+})();
+app.get('/js/socket.io.min.js', (req, res, next) => {
+  if (!clienteSocket) return next();
+  res.type('application/javascript');
+  res.setHeader('Cache-Control', req.query.v === clienteSocket.v ? 'public, max-age=31536000, immutable' : 'no-cache');
+  res.setHeader('ETag', clienteSocket.etag);
+  res.send(clienteSocket.cuerpo);
+});
+
 // ── Static files with caching ────────────────────────────
 // CV Chat: la huella (ETag) de los .js y .css sale de su contenido y no de la fecha del archivo. Cada imagen nueva del
 // chat le cambia la fecha a todos, y el celular volvia a bajar el chat entero (mas de 200 archivos) aunque no hubiera
@@ -643,9 +663,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: 0,              // always revalidate (prevents stale JS/CSS after deploys)
   // CV Chat: los archivos con su version en la direccion (/js/... y /css/...?v=...) se guardan un dia: el celular no
   // vuelve a preguntar por cada uno (mas de 120) cada vez que se abre la app, y cuando cambian, cambia la direccion
+  // Pasado ese dia, el que ya esta guardado se usa igual (stale-while-revalidate) y el navegador pregunta por atras: al
+  // abrir la app al dia siguiente ya no espera la respuesta de cada modulo, de a tandas (19/12/2026)
   setHeaders: (res, ruta, stat) => {
     if (res.req && res.req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(res.req.originalUrl)) {
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=2592000');
     }
     if (stat && stat.size < 8 * 1024 * 1024 && /\.(?:js|css)$/.test(ruta)) {
       const e = huellaEstatica(ruta, stat);
@@ -1042,6 +1064,8 @@ app.get('/app', (req, res) => {
   // (CV Chat: solo los archivos del chat, .js y .css; el icono de la pestaña lleva su propia version, ?v=2, como en el
   // manifest: tools/puente/instalable.js)
   html = html.replace(/(\.(?:js|css)\?v=)[^"']*/g, `$1${ver}`);
+  // CV Chat: socket.io, el que se guarda (arriba, clienteSocket)
+  if (clienteSocket) html = html.replace('<script src="/socket.io/socket.io.js"></script>', () => `<script src="/js/socket.io.min.js?v=${clienteSocket.v}"></script>`);
   // CV Chat: con lo de CV Chat (src/cvchat.js)
   res.type('html');
   require('./src/cvchat').enviarPagina(req, res, 'app', html);

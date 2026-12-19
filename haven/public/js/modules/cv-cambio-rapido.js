@@ -59,6 +59,12 @@ _cvPedirPrimero() {
     // (cvTemprano: si ya no se puede entrar a ese canal, el servidor no avisa nada; el chat abre otro, cv-ventana.js)
     this.socket.emit('get-messages', { code: ultimo, cvTemprano: 1 });
     this._cvPrimero = { code: ultimo, en: Date.now() };
+    // Y sus miembros, enseguida (despues, el servidor se queda un rato armando quien esta conectado en cada canal y llegaban
+    // tarde): asi estan antes de abrir el canal y los mensajes se dibujan una sola vez. Si no, Haven los dibujaba de nuevo
+    // enteros cuando llegaban los miembros, para poner bien las menciones (app-socket-events.js, #5273): un cuarto de
+    // segundo mas con el logo y la lista corrida al abrir la app (19/12/2026). Los recibe _setupCambioRapido
+    // ('cambio:pedido')
+    this.socket.emit('get-channel-members', { code: ultimo });
   } catch { /* sin pedir de antemano */ }
 },
 
@@ -223,8 +229,14 @@ _setupCambioRapido() {
 
   // Lo pedido al conectar (el canal con que se entra), si llego antes que la lista de canales: se guarda al abrirlo
   let temprano = null;
+  let miembrosTempranos = null; // (los del canal pedido al conectar, _cvPedirPrimero: { code, members })
   const enganchar = () => {
     if (!this.socket || typeof this.socket.on !== 'function') { setTimeout(enganchar, 500); return; }
+    // Los miembros del canal pedido al conectar, antes de abrir ningun canal (Haven solo toma los del canal abierto)
+    this.socket.on('channel-members', (d) => {
+      if (!d || this.currentChannel || !this._cvPrimero || d.channelCode !== this._cvPrimero.code || !Array.isArray(d.members)) return;
+      miembrosTempranos = { code: d.channelCode, members: d.members };
+    });
     // Los historiales pedidos de antemano (Haven los ignora: no son del canal abierto)
     this.socket.on('message-history', (d) => {
       if (!d || !d.channelCode || !pidiendo.has(d.channelCode)) return;
@@ -342,6 +354,12 @@ _setupCambioRapido() {
   // Haven ya vacio la lista y pidio el canal: lo dibujado de este canal, o si no lo pedido de antemano, enseguida
   this.cvAl('cambio:pedido', (code, box) => {
     if (temprano) { const x = temprano; temprano = null; if (x.code === code) guardarDatos(x.code, x.messages, x.lastRead, x.previas); }
+    // (los miembros pedidos al conectar, si son de este canal y todavia no hay: se dibuja con ellos y cuando llegan los de
+    // abrir el canal, Haven no dibuja todo de nuevo)
+    if (miembrosTempranos) {
+      const mt = miembrosTempranos; miembrosTempranos = null;
+      if (mt.code === code && (!this.channelMembers || !this.channelMembers.length)) this.channelMembers = mt.members;
+    }
     if (apagado()) return;
     if (this.currentChannel === code && box && !box.firstChild) {
       const g = dibujados.get(code);

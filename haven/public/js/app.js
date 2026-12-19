@@ -125,7 +125,7 @@ import './modules/cv-mercado.js?v=cv8fed9a';
 import './modules/cv-juegos.js?v=cvf86959';
 import './modules/cv-escribiendo.js?v=cvf0d3d5';
 import './modules/cv-perfil-nitro.js?v=cvc2c73e';
-import './modules/cv-celu-atras.js?v=cvforo19b';
+import './modules/cv-celu-atras.js?v=cvfoto1';
 import './modules/cv-configuracion.js?v=cv51e822';
 import './modules/cv-app.js?v=cv3a03be';
 import './modules/cv-mensajes-2.js?v=cvb5ce1a';
@@ -139,7 +139,7 @@ import './modules/cv-final.js?v=cvc6b926';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv929aeb';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
-import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv6dbd0e';
+import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cvmiembros2';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20.92864661';
 import ThreadDockMethods from './modules/app-thread-dock.js?v=4.25.7';
 import NavHistoryMethods from './modules/app-nav-history.js?v=4.29.59.5688915.264483076.38780760';
