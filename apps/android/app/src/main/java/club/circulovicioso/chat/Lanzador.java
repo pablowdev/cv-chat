@@ -12,7 +12,9 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -27,8 +29,10 @@ import android.provider.Settings;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.LinearInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
@@ -142,9 +146,13 @@ public class Lanzador extends ComponentActivity {
             return;
         }
         raiz.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        tapa = armarTapa();
-        raiz.addView(tapa, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        Bitmap foto = fotoParaAbrir(getIntent());
+        if (foto == null) {
+            tapa = armarTapa();
+            raiz.addView(tapa, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         setContentView(raiz);
+        if (foto != null) ponerTapaFoto(foto);
         ViewCompat.setOnApplyWindowInsetsListener(raiz, (v, ins) -> {
             if (completa != null) {
                 v.setPadding(0, 0, 0, 0);
@@ -240,10 +248,111 @@ public class Lanzador extends ComponentActivity {
         if (tapa == null) return;
         View t = tapa;
         tapa = null;
-        t.animate().alpha(0f).setDuration(250).withEndAction(() -> {
-            raiz.removeView(t);
+        // (1.1.6: 150 ms; hasta la 1.1.5, 250)
+        t.animate().alpha(0f).setDuration(150).withEndAction(() -> {
+            ViewGroup padre = (ViewGroup) t.getParent();
+            if (padre != null) padre.removeView(t);
             if (giro != null) { giro.cancel(); giro = null; }
         }).start();
+    }
+
+    // ── La foto de la ultima pantalla (1.1.6) ─────────────
+    // Al irse la app (onPause) se le pregunta a la pagina si lo que se ve es lo que va a aparecer la proxima vez que se
+    // abra (window.cvAppFotoOk, cv-celu-atras.js: un canal comun, el ultimo que se abrio, abajo de todo, sin nada encima
+    // ni el teclado). Si es asi, se guarda una foto de la pantalla, y al abrir la app desde el icono la tapa es esa foto
+    // en vez del logo: el chat se ve al instante y cuando la pagina avisa que esta lista ("lista") se va la foto. Nunca
+    // de un mensaje directo, un grupo, el foro ni nada abierto encima: antes de preguntar se borra la anterior. Solo
+    // desde Android 8 (PixelCopy); antes, el logo de siempre (19/12/2026)
+    private static final String FOTO = "ultima-pantalla.jpg";
+    private static final long FOTO_VENCE_MS = 3L * 24 * 3600 * 1000;
+
+    private SharedPreferences fotoDatos() {
+        return getSharedPreferences("foto", MODE_PRIVATE);
+    }
+
+    // Lo que tiene que ser igual para que la foto sirva: la version de la app, el modo oscuro, la densidad, el tamaño
+    // de la letra y la orientacion (el tamaño de la ventana se mira al dibujar: ponerTapaFoto)
+    private String fotoClave() {
+        android.content.res.Configuration c = getResources().getConfiguration();
+        return BuildConfig.VERSION_CODE + ":" + (c.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) + ":" + c.densityDpi + ":" + c.fontScale + ":" + c.orientation;
+    }
+
+    private void borrarFoto() {
+        try { new File(getFilesDir(), FOTO).delete(); } catch (Exception e) { /* no estaba */ }
+        fotoDatos().edit().clear().apply();
+    }
+
+    private Bitmap fotoParaAbrir(Intent i) {
+        if (Build.VERSION.SDK_INT < 26) return null;
+        // (solo al abrirla desde el icono o desde las apps recientes: un aviso o un enlace abren otra cosa)
+        if (i != null && (i.getData() != null || ACCION_AVISO.equals(i.getAction()))) return null;
+        SharedPreferences p = fotoDatos();
+        if (!fotoClave().equals(p.getString("clave", null))) return null;
+        if (System.currentTimeMillis() - p.getLong("en", 0) > FOTO_VENCE_MS) return null;
+        File f = new File(getFilesDir(), FOTO);
+        if (!f.isFile()) return null;
+        try { return BitmapFactory.decodeFile(f.getPath()); } catch (Throwable e) { return null; }
+    }
+
+    // La foto sobre toda la ventana (asi se saco). Si la ventana no tiene el mismo tamaño (otra disposicion, la pantalla
+    // dividida, un plegable), antes de dibujar nada se cambia por el logo
+    private void ponerTapaFoto(Bitmap foto) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackgroundColor(fondo);
+        f.setClickable(true);
+        ImageView img = new ImageView(this);
+        img.setImageBitmap(foto);
+        img.setScaleType(ImageView.ScaleType.FIT_XY);
+        f.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        tapa = f;
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        decor.addView(f, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        f.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                f.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (f.getWidth() == foto.getWidth() && f.getHeight() == foto.getHeight()) return true;
+                decor.removeView(f);
+                if (tapa == f) {
+                    tapa = armarTapa();
+                    raiz.addView(tapa, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+                return false;
+            }
+        });
+    }
+
+    private void guardarFoto() {
+        borrarFoto();
+        if (Build.VERSION.SDK_INT < 26 || web == null || tapa != null || completa != null || ventana != null || (sinRed != null && sinRed.getVisibility() == View.VISIBLE)) return;
+        final WebView w = web;
+        w.evaluateJavascript("(function(){try{return !!(window.cvAppFotoOk&&window.cvAppFotoOk());}catch(e){return false;}})()", (r) -> {
+            View decor = getWindow().getDecorView();
+            if (!"true".equals(r) || web != w || tapa != null || !decor.isAttachedToWindow() || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
+            final Bitmap b;
+            try { b = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888); } catch (Throwable e) { return; }
+            final String clave = fotoClave();
+            try {
+                PixelCopy.request(getWindow(), new Rect(0, 0, b.getWidth(), b.getHeight()), b, (res) -> {
+                    if (res != PixelCopy.SUCCESS) { b.recycle(); return; }
+                    final File dir = getFilesDir();
+                    new Thread(() -> {
+                        File tmp = new File(dir, FOTO + ".tmp");
+                        boolean ok;
+                        try (FileOutputStream o = new FileOutputStream(tmp)) {
+                            ok = b.compress(Bitmap.CompressFormat.JPEG, 88, o);
+                        } catch (Exception e) {
+                            ok = false;
+                        }
+                        b.recycle();
+                        if (ok && tmp.renameTo(new File(dir, FOTO))) fotoDatos().edit().putString("clave", clave).putLong("en", System.currentTimeMillis()).apply();
+                        else tmp.delete();
+                    }).start();
+                }, ui);
+            } catch (Throwable e) {
+                b.recycle();
+            }
+        });
     }
 
     // (1.1.5) El chat avisa que ya estan los canales y los mensajes (cv-entrada.js, por el puente: "lista"): se va la tapa.
@@ -1105,6 +1214,7 @@ public class Lanzador extends ComponentActivity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
+        guardarFoto();
     }
 
     @Override
