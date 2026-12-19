@@ -92,6 +92,10 @@ final class Puente implements WebViewCompat.WebMessageListener {
             case "descarga":
                 app.guardarDescarga(datos);
                 break;
+            case "lista":
+                // (1.1.5) el chat ya muestra los mensajes: se va el logo de la tapa (solo la pagina principal)
+                if (esPrincipal) app.paginaLista();
+                break;
             default:
                 responder(respuesta, id, null);
         }

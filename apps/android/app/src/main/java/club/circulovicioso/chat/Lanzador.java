@@ -1,6 +1,8 @@
 package club.circulovicioso.chat;
 
 import android.Manifest;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -27,6 +29,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
@@ -91,6 +94,7 @@ public class Lanzador extends ComponentActivity {
     private WebView web;
     private Puente puente;
     private View tapa, sinRed;
+    private ObjectAnimator giro; // (1.1.5) el logo de la tapa gira, como el de la pantalla de carga del chat
     private String fallo;
     private boolean cargada = false;
     private View completa;
@@ -164,7 +168,7 @@ public class Lanzador extends ComponentActivity {
         };
         getOnBackPressedDispatcher().addCallback(this, atras);
 
-        // (la tapa con el logo se va al cargar; si tarda mucho, igual)
+        // (la tapa con el logo se va cuando el chat avisa que esta listo, o al cargar otra pagina; si tarda mucho, igual)
         ui.postDelayed(this::sacarTapa, 12000);
         cargarDesde(getIntent(), true);
     }
@@ -212,6 +216,8 @@ public class Lanzador extends ComponentActivity {
         w.setDownloadListener((url, ua, disposicion, tipo, largo) -> descargar(w, url, ua, disposicion, tipo));
     }
 
+    // (1.1.5) La tapa es igual a la pantalla de carga del chat (app.html): el logo del mismo tamaño, el 62 % del lado
+    // corto y como mucho 520 dp, girando una vuelta cada 2,4 s. Hasta la 1.1.4 era un logo chico y quieto
     private View armarTapa() {
         FrameLayout f = new FrameLayout(this);
         f.setBackgroundColor(fondo);
@@ -219,8 +225,14 @@ public class Lanzador extends ComponentActivity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.splash);
         logo.setAdjustViewBounds(true);
-        int lado = dp(120);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int lado = (int) Math.min(Math.min(dm.widthPixels, dm.heightPixels) * 0.62f, dp(520));
         f.addView(logo, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
+        giro = ObjectAnimator.ofFloat(logo, View.ROTATION, 0f, 360f);
+        giro.setDuration(2400);
+        giro.setInterpolator(new LinearInterpolator());
+        giro.setRepeatCount(ValueAnimator.INFINITE);
+        giro.start();
         return f;
     }
 
@@ -228,7 +240,16 @@ public class Lanzador extends ComponentActivity {
         if (tapa == null) return;
         View t = tapa;
         tapa = null;
-        t.animate().alpha(0f).setDuration(250).withEndAction(() -> raiz.removeView(t)).start();
+        t.animate().alpha(0f).setDuration(250).withEndAction(() -> {
+            raiz.removeView(t);
+            if (giro != null) { giro.cancel(); giro = null; }
+        }).start();
+    }
+
+    // (1.1.5) El chat avisa que ya estan los canales y los mensajes (cv-entrada.js, por el puente: "lista"): se va la tapa.
+    // Antes se iba al terminar de bajar la pagina entera, fotos incluidas, y con muchas fotos el logo quedaba hasta 12 s
+    void paginaLista() {
+        ui.post(this::sacarTapa);
     }
 
     // ── Que se abre ───────────────────────────────────────
@@ -416,7 +437,9 @@ public class Lanzador extends ComponentActivity {
         public void onPageFinished(WebView v, String url) {
             if (!cargada && url != null && esNuestro(Uri.parse(url))) {
                 cargada = true;
-                ui.postDelayed(Lanzador.this::sacarTapa, 150);
+                // (1.1.5) En el chat (/app) la tapa espera el aviso de la pagina (paginaLista); si no llega, se va igual a los
+                // 6 s de cargar. En las demas paginas (entrar, descargar...), como antes
+                ui.postDelayed(Lanzador.this::sacarTapa, "/app".equals(Uri.parse(url).getPath()) ? 6000 : 150);
             }
             actualizarAtras();
         }
