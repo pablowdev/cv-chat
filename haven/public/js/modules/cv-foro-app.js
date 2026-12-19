@@ -362,7 +362,8 @@ cvTemprano('foro', function () {
 });
 
 // Crear un canal desde su categoria, como en Discord: un "+" al lado del nombre de la categoria (solo para
-// administradores), que pide el nombre y si es privado, y lo crea ya adentro de esa categoria.
+// administradores), que pide el nombre y si es privado, y lo crea ya adentro de esa categoria. Crea solo canales del
+// chat: las categorias de CV Foro son canales foro (is_forum) y no se arman desde una categoria del chat.
 cvTemprano('crear-canal-categoria', function () {
   const byId = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -375,9 +376,6 @@ cvTemprano('crear-canal-categoria', function () {
     + '#puente-canal-nuevo h2{margin:0 0 2px;color:#f2f3f5;font-size:20px}#puente-canal-nuevo .pcn-sub{margin:0 0 18px;color:#b5bac1;font-size:12px}'
     + '#puente-canal-nuevo .pcn-x{position:absolute;top:14px;right:14px;border:0;background:none;color:#b5bac1;font-size:22px;cursor:pointer}'
     + '#puente-canal-nuevo .pcn-et{margin:0 0 8px;color:#b5bac1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}'
-    + '#puente-canal-nuevo .pcn-tipo{display:flex;gap:12px;align-items:center;width:100%;margin:0 0 8px;padding:10px 12px;border:0;border-radius:6px;background:#2b2d31;color:inherit;font:inherit;text-align:left;cursor:pointer}'
-    + '#puente-canal-nuevo .pcn-tipo.es-elegido{background:#404249}#puente-canal-nuevo .pcn-tipo b{display:block;color:#f2f3f5}#puente-canal-nuevo .pcn-tipo small{color:#b5bac1}'
-    + '#puente-canal-nuevo .pcn-tipo i{flex:0 0 auto;font-style:normal;font-size:20px;width:24px;text-align:center}'
     + '#puente-canal-nuevo .pcn-nombre{display:flex;align-items:center;gap:6px;margin:10px 0 16px;padding:0 10px;border-radius:6px;background:#1e1f22}'
     + '#puente-canal-nuevo .pcn-nombre span{color:#b5bac1;font-size:18px}#puente-canal-nuevo .pcn-nombre input{flex:1;min-width:0;height:40px;border:0;background:none;color:#f2f3f5;font:inherit;outline:none}'
     + '#puente-canal-nuevo .pcn-priv{display:flex;align-items:center;gap:10px;margin:0 0 18px;cursor:pointer}#puente-canal-nuevo .pcn-priv span{flex:1}#puente-canal-nuevo .pcn-priv small{display:block;color:#b5bac1;font-size:12px}'
@@ -391,16 +389,7 @@ cvTemprano('crear-canal-categoria', function () {
     const o = el('div'); o.id = 'puente-canal-nuevo';
     const box = el('div', 'pcn'); o.appendChild(box);
     const x = el('button', 'pcn-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
-    box.append(x, el('h2', null, 'Crear canal'), el('p', 'pcn-sub', 'en ' + cat), el('p', 'pcn-et', 'Tipo de canal'));
-    let foro = false;
-    const tipo = (icono, titulo, texto, esForo) => {
-      const b = el('button', 'pcn-tipo' + (esForo === foro ? ' es-elegido' : '')); b.type = 'button';
-      const t = el('span'); t.append(el('b', null, titulo), el('small', null, texto));
-      b.append(el('i', null, icono), t);
-      b.addEventListener('click', () => { foro = esForo; box.querySelectorAll('.pcn-tipo').forEach(n => n.classList.toggle('es-elegido', n === b)); });
-      return b;
-    };
-    box.append(tipo('#', 'Texto', 'Mensajes, fotos, GIFs, emojis y opiniones (y charla de voz)', false), tipo('💬', 'Foro', 'Temas organizados, cada uno con su conversación', true));
+    box.append(x, el('h2', null, 'Crear canal'), el('p', 'pcn-sub', 'en ' + cat));
     box.appendChild(el('p', 'pcn-et', 'Nombre del canal'));
     const fila = el('label', 'pcn-nombre'), nombre = el('input'); nombre.maxLength = 50; nombre.placeholder = 'nuevo-canal';
     fila.append(el('span', null, '#'), nombre); box.appendChild(fila);
@@ -430,7 +419,7 @@ cvTemprano('crear-canal-categoria', function () {
       };
       so.once('channel-created', listo);
       setTimeout(() => { so.off('channel-created', listo); si.disabled = false; }, 8000);
-      so.emit('create-channel', { name: n, isPrivate: cb.checked, isForum: foro, addAllMembers: !cb.checked });
+      so.emit('create-channel', { name: n, isPrivate: cb.checked, isForum: false, addAllMembers: !cb.checked });
     });
   }
   function poner() {

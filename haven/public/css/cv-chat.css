@@ -1927,6 +1927,9 @@ html body #channel-ctx-menu .cfn-arrow { font-family: "Segoe UI Symbol", "Noto S
 .pa-savebar.shake { animation: pa-shake 0.4s; background: var(--cv-fondo-f23f43); }
 .pa-savebar.shake .pa-savebar-text { color: var(--cv-texto-ffffff); }
 @keyframes pa-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+/* En las funciones del canal no va el interruptor "Foro": las categorias de CV Foro son canales foro y no se arman ni
+   se deshacen desde el chat (pasar un canal a foro, o un foro a canal, lo sacaba de su lugar) */
+html body #channel-functions-panel .cfn-row[data-fn="forum"] { display: none !important; }
 /* El panel de Funciones de Haven dentro de la pagina */
 html body #channel-functions-panel.puente-ajustes-panel {
   position: static !important; display: block; width: 100% !important; max-width: none; max-height: none; overflow: visible;
