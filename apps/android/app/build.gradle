@@ -65,6 +65,9 @@ dependencies {
     implementation 'androidx.core:core:1.13.0'
     implementation 'androidx.activity:activity:1.9.0'
     implementation 'androidx.webkit:webkit:1.14.0'
+    // (1.1.5) Firebase trae androidx.fragment 1.1.0, que Google Play marca como desactualizada (aviso del 16/12/2026):
+    // se pide una nueva. La app no usa fragmentos; los usan los dialogos de los servicios de Google
+    implementation 'androidx.fragment:fragment:1.8.5'
     // Solo los avisos (nada de Analytics ni de las otras partes de Firebase)
     implementation 'com.google.firebase:firebase-messaging:24.1.2'
 }
