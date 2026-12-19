@@ -7,7 +7,15 @@
 // reacomodo del primer segundo.
 cvTemprano('pantalla-de-carga', function () {
   const root = document.documentElement;
-  const done = () => root.classList.add('puente-listo');
+  // La app de Android (desde la 1.1.5) tapa todo con su logo girando hasta este momento: se le avisa por el puente
+  // (CVAppNativo, Puente.java "lista"). Las mas viejas no conocen el aviso y no hacen nada
+  let avisada = false;
+  const done = () => {
+    root.classList.add('puente-listo');
+    if (avisada) return;
+    avisada = true;
+    try { if (window.CVAppNativo) window.CVAppNativo.postMessage(JSON.stringify({ id: 'lista', tipo: 'lista' })); } catch { /* sin la app */ }
+  };
   let token = null;
   try { token = localStorage.getItem('haven_token'); } catch { /* sin almacenamiento */ }
   if (!token) { done(); return; }           // sin sesion: Haven lleva al inicio de sesion

@@ -623,16 +623,33 @@ app.get('/', (req, res) => {
 });
 
 // ── Static files with caching ────────────────────────────
+// CV Chat: la huella (ETag) de los .js y .css sale de su contenido y no de la fecha del archivo. Cada imagen nueva del
+// chat le cambia la fecha a todos, y el celular volvia a bajar el chat entero (mas de 200 archivos) aunque no hubiera
+// cambiado nada; con la huella del contenido el servidor contesta "sin cambios" (304). Sin Last-Modified: el navegador
+// pregunta solo por la huella (con las dos, la fecha nueva hacia bajar todo igual). Una cuenta por archivo y fecha.
+const huellasEstaticas = new Map();
+function huellaEstatica(ruta, stat) {
+  const h = huellasEstaticas.get(ruta);
+  if (h && h.m === stat.mtimeMs && h.s === stat.size) return h.e;
+  let e;
+  try { e = '"' + crypto.createHash('sha1').update(fs.readFileSync(ruta)).digest('base64').replace(/[+/=]/g, '').slice(0, 27) + '"'; } catch { return null; }
+  huellasEstaticas.set(ruta, { m: stat.mtimeMs, s: stat.size, e });
+  return e;
+}
 app.use(express.static(path.join(__dirname, 'public'), {
   dotfiles: 'deny',       // block .env, .git, etc.
   etag: true,             // ETag for conditional requests
-  lastModified: true,     // Last-Modified header
+  lastModified: false,    // CV Chat: sin Last-Modified (la fecha cambia con cada imagen; vale la huella, ver arriba)
   maxAge: 0,              // always revalidate (prevents stale JS/CSS after deploys)
   // CV Chat: los archivos con su version en la direccion (/js/... y /css/...?v=...) se guardan un dia: el celular no
   // vuelve a preguntar por cada uno (mas de 120) cada vez que se abre la app, y cuando cambian, cambia la direccion
-  setHeaders: (res) => {
+  setHeaders: (res, ruta, stat) => {
     if (res.req && res.req.method === 'GET' && /^\/(?:js|css)\/[\w./-]+\.(?:js|css)\?v=[\w.-]+$/.test(res.req.originalUrl)) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+    if (stat && stat.size < 8 * 1024 * 1024 && /\.(?:js|css)$/.test(ruta)) {
+      const e = huellaEstatica(ruta, stat);
+      if (e) res.setHeader('ETag', e);
     }
   },
 }));

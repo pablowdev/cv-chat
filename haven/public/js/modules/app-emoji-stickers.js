@@ -376,6 +376,9 @@ async _loadCustomEmojis() {
   } catch (err) { console.warn('[Emoji] could not load custom emojis', err); }
 },
 
+// CV Chat: las listas de administracion (emojis y pegatinas) viven en ventanas escondidas y se arman al entrar; sus
+// fotos van con loading="lazy", asi se bajan recien al abrir la ventana. Antes cada apertura del chat bajaba todas
+// (unas 250, 12 MB) y la app de Android esperaba a que terminaran para sacar su logo (19/12/2026)
 _renderEmojiList(emojis) {
   const list = document.getElementById('custom-emojis-list');
   if (!list) return;
@@ -387,7 +390,7 @@ _renderEmojiList(emojis) {
 
   list.innerHTML = emojis.map(e => `
     <div class="custom-sound-item">
-      <img src="${this._escapeHtml(e.url)}" alt=":${this._escapeHtml(e.name)}:" class="custom-emoji-preview" style="width:24px;height:24px;vertical-align:middle;margin-right:6px;">
+      <img src="${this._escapeHtml(e.url)}" alt=":${this._escapeHtml(e.name)}:" class="custom-emoji-preview" loading="lazy" decoding="async" style="width:24px;height:24px;vertical-align:middle;margin-right:6px;">
       <span class="custom-sound-name">:${this._escapeHtml(e.name)}:</span>
       <button class="btn-xs emoji-delete-btn" data-name="${this._escapeHtml(e.name)}" title="${t('media_runtime.delete')}">&#x1F5D1;</button>
     </div>
@@ -448,7 +451,7 @@ _renderStickerList(stickers) {
       <div style="font-size:0.75rem;font-weight:600;margin-bottom:4px;color:var(--text-secondary)">${this._escapeHtml(pack)}</div>
       ${packs[pack].map(s => `
         <div class="custom-sound-item">
-          <img src="${this._escapeHtml(s.url)}" alt=":${this._escapeHtml(s.name)}:" style="width:48px;height:48px;vertical-align:middle;margin-right:8px;object-fit:contain;border-radius:4px;background:var(--bg-secondary)">
+          <img src="${this._escapeHtml(s.url)}" alt=":${this._escapeHtml(s.name)}:" loading="lazy" decoding="async" style="width:48px;height:48px;vertical-align:middle;margin-right:8px;object-fit:contain;border-radius:4px;background:var(--bg-secondary)">
           <span class="custom-sound-name">:${this._escapeHtml(s.name)}:</span>
           <button class="btn-xs sticker-delete-btn" data-name="${this._escapeHtml(s.name)}" title="${t('media_runtime.delete')}">&#x1F5D1;</button>
         </div>
