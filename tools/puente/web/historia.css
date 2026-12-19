@@ -47,7 +47,8 @@ main { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; }
 .ejes span { flex: 1; text-align: center; white-space: nowrap; overflow: visible; }
 .racha { display: flex; align-items: center; gap: 14px; }
 .racha .fuego { font-size: 44px; }
-.aviso { background: rgba(88, 101, 242, .15); border: 1px solid rgba(88, 101, 242, .5); }
+/* "¿Ya escribías en Discord?": una tarjeta como las demas, sin el fondo y el borde azules de antes (el dueño, 18/12/2026) */
+.aviso { background: var(--tarjeta2); border: 0; }
 .botones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 22px 0 6px; }
 .boton { appearance: none; border: 0; border-radius: 8px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: var(--marca); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; }
 .boton:hover { filter: brightness(1.1); }

@@ -325,10 +325,10 @@ cvTemprano('privados-del-foro', function () {
     + '#dm-list .dm-item.puente-dm-oculto{display:none!important}'
     + '#dm-list .puente-dm-ocultas{margin:6px .5rem 10px;padding:6px .5rem;border-radius:.375rem;color:#80848e;font-size:.8125rem;cursor:pointer;text-align:center}'
     + '#dm-list .puente-dm-ocultas:hover{background:#29292e;color:#dbdee1}'
-    + '.puente-dm-aviso-huerfano{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 16px;padding:8px 12px;border-left:3px solid #4e5058;background:#232428;color:#b5bac1;font-size:13px;border-radius:4px}'
+    + '.puente-dm-aviso-huerfano{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 16px;padding:10px 14px;border:0;background:#2b2a30;color:#b5bac1;font-size:13px;border-radius:12px}' // (tarjeta de CV, sin la franja de Haven: 18/12/2026)
     + '.puente-dm-aviso-huerfano .puente-dm-aviso-texto{flex:1 1 220px}'
-    + '.puente-dm-aviso-huerfano .puente-dm-aviso-btn{flex:0 0 auto;background:#2b2d31;color:#dbdee1;border:1px solid #3f4147;border-radius:4px;padding:5px 10px;font-size:12.5px;cursor:pointer;min-height:2rem}'
-    + '.puente-dm-aviso-huerfano .puente-dm-aviso-btn:hover{background:#35373c}'
+    + '.puente-dm-aviso-huerfano .puente-dm-aviso-btn{flex:0 0 auto;background:#3c3b41;color:#fbfbfb;border:0;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:2rem}'
+    + '.puente-dm-aviso-huerfano .puente-dm-aviso-btn:hover{background:#46454c}'
     // (las mismas medidas que las conversaciones del chat, discord-plus.theme.css)
     + '#dm-list .puente-dm-foro{display:flex;align-items:center;cursor:pointer;min-height:2.75rem;gap:.75rem;margin:1px .5rem;padding:.25rem .5rem;border-radius:.375rem}'
     + '#dm-list .puente-dm-foro:hover{background:#29292e}'

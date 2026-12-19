@@ -5017,14 +5017,15 @@ html body #toast-container .toast-action-btn:hover { background: transparent; te
 @keyframes toastIn { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(0.5rem); } }
 
-/* La pantalla de entrar: un "listo" (contraseña cambiada, apelación enviada) es una tarjeta como los avisos de CV: clara,
-   letra negrita y el tilde verde (auth.js showOk). Antes salia con letra verde adentro del recuadro rojo de los errores
-   (el dueño, 18/12/2026) */
-html body.auth-page .auth-error.cv-ok, html body .auth-error.cv-ok {
+/* La pantalla de entrar: sus mensajes (los errores, y un "listo": contraseña cambiada, apelación enviada) son tarjetas
+   como los avisos de CV: claras, letra negrita, el "!" rojo o el tilde verde (auth.js showOk). Antes eran el recuadro rojo
+   de Haven, y un "listo" salia con letra verde adentro de ese recuadro (el dueño, 18/12/2026) */
+html body.auth-page .auth-error, html body .auth-error {
   border: 0; border-radius: 0.875rem; background: var(--cv-fondo-efeff1); color: var(--cv-texto-111111);
   font-weight: 700; box-shadow: 0 10px 30px var(--cv-sombra-000000-50);
 }
-html body .auth-error.cv-ok::before {
-  content: '✓'; display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; margin-right: 0.5rem; vertical-align: -0.1875rem;
-  border-radius: 50%; background: var(--cv-fondo-23a55a); color: var(--cv-texto-ffffff); font-size: 0.6875rem; font-weight: 900; line-height: 1;
+html body .auth-error::before {
+  content: '!'; display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; margin-right: 0.5rem; vertical-align: -0.1875rem;
+  border-radius: 50%; background: var(--cv-fondo-f23f43); color: var(--cv-texto-ffffff); font-size: 0.6875rem; font-weight: 900; line-height: 1;
 }
+html body .auth-error.cv-ok::before { content: '✓'; background: var(--cv-fondo-23a55a); }
