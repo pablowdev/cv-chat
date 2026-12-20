@@ -8,6 +8,11 @@
 //    1S, 1M y 1A. El dolar: 1S, 1M, 6M y 1A (hay un dato por dia).
 //  - Fuentes gratis y sin clave: Yahoo Finanzas (acciones, ETF, cripto y monedas), DolarApi (el dolar de ahora) y
 //    ArgentinaDatos (la historia del dolar). Se guarda en memoria lo que se trae, para no pedir lo mismo dos veces.
+//  - Las cripto que Yahoo no tiene, o que dejo de actualizar (como $MAGAIBA, desde el 26/11/2026), salen de CoinGecko
+//    (la API publica, gratis y sin clave): solo las que tienen puesto en su ranking y un precio de los ultimos 60 dias
+//    (las que casi no se negocian pasan semanas sin precio nuevo: MAGAIBA, del 3/12 al 16/12/2026).
+//    Sin clave deja muy pocos pedidos por minuto: se piden pocos (GECKO_MIN), se guardan mas tiempo y, si contesta
+//    429, se espera un minuto.
 //
 //  GET /puente/api/cotiza?s=UMAC,BTC&t=<ms del mensaje>&p=<periodo>&m=<id del mensaje>   (con sesion; hasta 3)
 //   -> { cartas: { UMAC: {...}, BTC: null } }   (null: no existe; { falla: true }: la fuente no contesto)
@@ -19,6 +24,8 @@ const YH = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 const YH_BUSCAR = 'https://query2.finance.yahoo.com/v1/finance/search?quotesCount=6&newsCount=0&q=';
 const DOLARAPI = 'https://dolarapi.com/v1/dolares';
 const ARGDATOS = 'https://api.argentinadatos.com/v1/cotizaciones/dolares/';
+const CG = 'https://api.coingecko.com/api/v3/';
+const GECKO_MIN = Math.max(1, parseInt(process.env.PUENTE_COTIZA_GECKO_MIN, 10) || 5); // pedidos a CoinGecko por minuto
 
 // ── Los simbolos ──
 // El dolar (DolarApi + ArgentinaDatos): simbolo -> [casa, nombre]
@@ -137,6 +144,39 @@ async function probarCripto(s) {
   const q = ((d && d.quotes) || []).find((x) => x.quoteType === 'CRYPTOCURRENCY' && new RegExp('^' + s + '\\d*-USD$').test(String(x.symbol || '')));
   return q ? probar(q.symbol) : null;
 }
+// ── CoinGecko: las cripto que Yahoo no tiene ──
+let geckoPausa = 0; const geckoMinuto = [0, 0];
+async function traerGecko(url, ttl) {
+  const m = memo.get(url);
+  if (!(m && m.vence > Date.now()) && !enCamino.has(url)) {
+    // (lo que no esta guardado cuenta para el limite; si se paso, falla y el chat lo vuelve a pedir despues)
+    if (geckoPausa > Date.now()) throw new Error('CoinGecko: esperando (429)');
+    const min = Math.floor(Date.now() / 60e3);
+    if (geckoMinuto[0] !== min) { geckoMinuto[0] = min; geckoMinuto[1] = 0; }
+    if (++geckoMinuto[1] > GECKO_MIN) throw new Error('CoinGecko: muchos pedidos este minuto');
+  }
+  try { return await traer(url, ttl); } catch (err) {
+    if (/HTTP 429/.test(err.message)) geckoPausa = Date.now() + 60e3;
+    throw err;
+  }
+}
+async function precioGecko(id) {
+  const d = await traerGecko(CG + 'simple/price?ids=' + encodeURIComponent(id) + '&vs_currencies=usd&include_last_updated_at=true', 60e3);
+  const x = d && d[id];
+  return x && isFinite(x.usd) && x.usd > 0 ? { precio: x.usd, cuando: (Number(x.last_updated_at) || 0) * 1000 } : null;
+}
+// la de ese simbolo con mejor puesto en el ranking (las que no tienen puesto no: hay miles de copias con el mismo
+// simbolo), y solo si tiene un precio de los ultimos 60 dias
+async function probarGecko(sim) {
+  const d = await traerGecko(CG + 'search?query=' + encodeURIComponent(sim), 24 * 3600e3);
+  const c = ((d && d.coins) || []).filter((x) => x && x.id && String(x.symbol || '').toUpperCase() === sim && Number.isFinite(x.market_cap_rank))
+    .sort((a, b) => a.market_cap_rank - b.market_cap_rank)[0];
+  if (!c) return null;
+  const pr = await precioGecko(c.id);
+  if (!pr || Date.now() - pr.cuando > 60 * DIA) return null;
+  return { g: String(c.id), tipo: 'cripto', tipoTxt: 'Cripto', nombre: limpiarNombre(c.name || sim) || sim, bolsa: '', moneda: 'USD', tz: 'UTC', h24: true };
+}
+
 const resueltos = new Map(); // sim -> { vence, info }
 async function resolver(sim) {
   const r = resueltos.get(sim);
@@ -155,6 +195,7 @@ async function resolver(sim) {
     if (CRIPTO.has(sim)) info = await probarCripto(sim);
     if (!info) info = await probar(sim);
     if (!info && !CRIPTO.has(sim) && /^[A-Z0-9]{2,10}$/.test(sim)) info = await probarCripto(sim);
+    if (!info && /^[A-Z0-9]{2,10}$/.test(sim)) info = await probarGecko(sim);
   }
   resueltos.set(sim, { vence: Date.now() + (info ? 24 * 3600e3 : 3600e3), info });
   if (resueltos.size > 3000) resueltos.clear();
@@ -205,6 +246,49 @@ async function cartaYahoo(sim, info, t, p) {
     sim, tipo: info.tipo, sitio: info.tipo === 'cripto' ? 'Cripto' : info.tipo === 'moneda' ? 'Moneda' : info.tipoTxt + (info.bolsa ? ' · ' + info.bolsa : ''),
     nombre: info.nombre, moneda: info.moneda, precio, ref: s.ref, etiqueta: s.etiqueta, refTxt: s.refTxt,
     periodo: p, periodos: PERIODOS.y, serie: reducir(puntos), fuente: 'Yahoo Finanzas', url: 'https://finance.yahoo.com/quote/' + encodeURIComponent(info.y),
+  };
+}
+
+// CoinGecko: la serie del periodo hasta t. Las que casi no se negocian pasan dias o semanas sin precio nuevo: el
+// periodo empieza con el ultimo precio de antes (la linea queda plana si no se movio), y el precio de un mensaje viejo
+// es el ultimo de antes de ese momento. Por eso 1D, 1S y 1M salen de un mismo pedido, los 89 dias hasta el mensaje (un
+// precio por hora; con mas de 90 dias CoinGecko da uno por dia), que ademas se pide una sola vez para los tres.
+// Sin clave solo hay historia del ultimo año.
+async function serieGecko(info, t, p) {
+  const dura = DURA[p], anio = p === '1A';
+  const minimo = Math.ceil((Date.now() - 364 * DIA) / DIA) * DIA; // (redondeado al dia: la direccion no cambia a cada rato)
+  if (t < minimo) return null;
+  const paso = anio ? 3600e3 : 5 * 60e3; // (las puntas redondeadas: los mensajes cercanos usan lo mismo)
+  const desde = Math.max(Math.floor((t - (anio ? dura : 89 * DIA)) / paso) * paso, minimo), hasta = Math.ceil(t / paso) * paso;
+  const ttl = hasta > Date.now() - 10 * 60e3 ? 5 * 60e3 : 6 * 3600e3;
+  const d = await traerGecko(CG + 'coins/' + encodeURIComponent(info.g) + '/market_chart/range?vs_currency=usd&from=' + Math.floor(desde / 1000) + '&to=' + Math.floor(hasta / 1000), ttl);
+  // (en memoria queda solo el precio: lo demas no se usa)
+  if (d && typeof d === 'object') { delete d.market_caps; delete d.total_volumes; }
+  const todos = ((d && d.prices) || []).filter((q) => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && q[1] > 0 && q[0] <= t);
+  if (!todos.length) return null;
+  const ini = t - dura, previos = todos.filter((q) => q[0] <= ini), dentro = todos.filter((q) => q[0] > ini);
+  const puntos = previos.length ? [[ini, previos[previos.length - 1][1]]].concat(dentro) : dentro;
+  return { puntos, ultimo: todos[todos.length - 1][1], ref: puntos[0][1], etiqueta: p === '1D' ? 'en 24 h' : ETIQ[p], refTxt: p === '1D' ? 'hace 24 h' : HACE[p] };
+}
+async function cartaGecko(sim, info, t, p) {
+  if (!PERIODOS.y.includes(p)) p = '1D';
+  const s = await serieGecko(info, t, p);
+  if (!s) return p === '1D' ? null : { sim, sinDatos: true, periodo: p };
+  // el precio del momento del mensaje: la foto, o el de ahora (y se guarda), o el ultimo de la historia hasta ahi
+  let precio = null;
+  const f = foto(sim, t);
+  if (f && isFinite(f.precio)) precio = f.precio;
+  else if (reciente(t)) { const a = await precioGecko(info.g).catch(() => null); if (a) { precio = a.precio; guardarFoto(sim, t, { precio }); } }
+  if (precio == null) {
+    const fino = p === '1D' ? s : await serieGecko(info, t, '1D').catch(() => null);
+    precio = (fino || s).ultimo;
+  }
+  // (el grafico termina en el momento del mensaje: si el ultimo precio es de antes, se agrega ese punto)
+  const puntos = s.puntos.slice(), fin = puntos[puntos.length - 1];
+  if (t - fin[0] > 10 * 60e3) puntos.push([t, precio]); else puntos[puntos.length - 1] = [fin[0], precio];
+  return {
+    sim, tipo: 'cripto', sitio: 'Cripto', nombre: info.nombre, moneda: 'USD', precio, ref: s.ref, etiqueta: s.etiqueta, refTxt: s.refTxt,
+    periodo: p, periodos: PERIODOS.y, serie: reducir(puntos), fuente: 'CoinGecko', url: 'https://www.coingecko.com/es/monedas/' + encodeURIComponent(info.g),
   };
 }
 
@@ -307,7 +391,7 @@ async function carta(simCrudo, t, p) {
   if (TABLA.has(sim)) return tablaDolar(t);
   if (DOLARES[sim]) return cartaDolar(sim, DOLARES[sim][0], DOLARES[sim][1], t, p);
   const info = await resolver(sim);
-  return info ? cartaYahoo(sim, info, t, p) : null;
+  return info ? (info.g ? cartaGecko(sim, info, t, p) : cartaYahoo(sim, info, t, p)) : null;
 }
 
 // ── Para no abusar: cuantos simbolos por minuto pide cada uno ──

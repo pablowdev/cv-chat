@@ -49,9 +49,12 @@ cvTemprano('cotizaciones', function () {
   const sinTildes = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const MONEDA = { USD: 'US$ ', ARS: '$ ', EUR: '€ ', BRL: 'R$ ', GBP: '£ ' };
   const nf = (n, d) => Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const dec = (n) => { n = Math.abs(n); return n >= 1000 ? 0 : n >= 1 ? 2 : n >= 0.01 ? 4 : 6; };
+  // (lo que vale menos de 0,0001, como $MAGAIBA a US$ 0,00001898, con 4 cifras que se vean y no "0,000019"; su cambio,
+  // con 2: un cambio de 0,0000003 no es "0,000000")
+  const chico = (n, cifras) => Math.min(12, Math.ceil(-Math.log10(n)) + cifras - 1);
+  const dec = (n) => { n = Math.abs(n); return n >= 1000 ? 0 : n >= 1 ? 2 : n >= 0.01 ? 4 : n >= 0.0001 || !n ? 6 : chico(n, 4); };
   // (el cambio, con sus propios decimales: MELI a US$ 1.355 que se movio US$ 0,45 no es "+0")
-  const decCambio = (n, precio) => { n = Math.abs(n); return n === 0 ? 2 : n >= 100 || (Math.abs(precio) >= 1000 && n >= 10) ? 0 : n >= 0.1 ? 2 : n >= 0.0001 ? 4 : 6; };
+  const decCambio = (n, precio) => { n = Math.abs(n); return n === 0 ? 2 : n >= 100 || (Math.abs(precio) >= 1000 && n >= 10) ? 0 : n >= 0.1 ? 2 : n >= 0.0001 ? 4 : chico(n, 2); };
   // (las monedas cerca de 1, como el euro en dolares, con 4 decimales)
   const plata = (c, v) => (MONEDA[c.moneda] || (c.moneda ? c.moneda + ' ' : '')) + nf(v, c.tipo === 'moneda' && Math.abs(v) < 10 ? 4 : dec(v));
   const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: AR });
