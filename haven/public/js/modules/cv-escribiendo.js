@@ -265,8 +265,8 @@ cvTemprano('activa-notificaciones', function () {
     #puente-notif .pn-texto b { color: #f2f3f5; font-size: .9375rem; }
     #puente-notif .pn-botones { display: flex; gap: .5rem; justify-content: flex-end; }
     #puente-notif button { min-height: 2.25rem; padding: 0 1rem; border: 0; border-radius: .5rem; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
-    #puente-notif .pn-si { background: #5865f2; color: #fff; }
-    #puente-notif .pn-si:hover { background: #4752c4; }
+    #puente-notif .pn-si { background: #d8336f; color: #fff; }
+    #puente-notif .pn-si:hover { background: #e63e7b; }
     #puente-notif .pn-no { background: transparent; color: #b5bac1; }
     #puente-notif .pn-no:hover { color: #f2f3f5; }`;
   document.head.appendChild(style);
