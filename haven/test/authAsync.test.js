@@ -207,8 +207,8 @@ test('sqlite auth lookups', async (t) => {
       async get(...params) { calls.push(sql); return prepare(sql).get(...params); },
       async run(...params) { calls.push(sql); return prepare(sql).run(...params); },
     }));
-    assert.deepEqual(await login('missing'), { status: 401, body: { error: 'Invalid credentials' } });
-    assert.deepEqual(await login('banned', 'wrong'), { status: 401, body: { error: 'Invalid credentials' } });
+    assert.deepEqual(await login('missing'), { status: 401, body: { error: 'Invalid credentials', code: 'invalid_credentials' } });
+    assert.deepEqual(await login('banned', 'wrong'), { status: 401, body: { error: 'Invalid credentials', code: 'invalid_credentials' } });
     assert.ok(!calls.includes(SQL.ban), 'ban reasons are not read before a correct password');
     assert.deepEqual(await login('banned'), { status: 403, body: {
       error: 'You have been banned from this server', banned: true, reason: 'Test ban', canAppeal: true,
