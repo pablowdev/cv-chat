@@ -142,7 +142,9 @@ html body.auth-page .auth-form label.puente-inv-acepto { display: flex; align-it
 html body.auth-page { align-items: safe center; }
 html.puente-dos body.auth-page .auth-container { display: grid !important; grid-template-columns: minmax(0, 30rem); grid-auto-rows: max-content; justify-content: center; align-content: start; gap: 14px; padding: 14px 12px 40px !important; }
 /* (con la barra de CV arriba, y abajo en el celular: la caja que se desplaza ocupa lo que queda) */
-html.puente-dos.cvb-con-barra body.auth-page .auth-container { height: calc(100% - var(--cvb-alto, 0px) - var(--cvb-abajo, 0px)); }
+/* (el lugar de la barra de abajo del celular ya lo deja el relleno de la pagina, barra.js: contado dos veces quedaba una
+   franja vacia arriba de la barra) */
+html.puente-dos.cvb-con-barra body.auth-page .auth-container { height: calc(100% - var(--cvb-alto, 0px)); }
 .puente-lado { position: relative; box-sizing: border-box; width: 100%; min-width: 0; display: flex; flex-direction: column; padding: 20px 18px 16px;
   border: 1px solid #2c2d33; border-radius: 20px;
   background: radial-gradient(130% 90% at 0% 0%, rgba(238, 45, 111, 0.16), transparent 55%), radial-gradient(120% 90% at 100% 100%, rgba(88, 101, 242, 0.16), transparent 60%), #1a1a1e; }
