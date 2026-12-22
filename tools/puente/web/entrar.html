@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Entrar con Discord · __PUENTE_APP__</title>
+<title data-en="Sign in with Discord · __PUENTE_APP__">Entrar con Discord · __PUENTE_APP__</title>
 <link rel="stylesheet" href="/puente/login.css">
 <script src="/puente/codigo.js"></script>
 <script src="/puente/origen.js" defer></script>
@@ -15,7 +15,7 @@
   <div class="auth-card">
     <div class="auth-header">
       <img class="puente-login-logo" src="/puente/logo-carga.png" alt="">
-      <h1 id="titulo">Entrando…</h1>
+      <h1 id="titulo" data-en="Signing in…">Entrando…</h1>
       <p class="puente-login-sub" id="bajada"></p>
     </div>
 
@@ -29,8 +29,8 @@
         </div>
       </div>
       <p class="puente-nota-chica" id="ya-texto" style="text-align:left;margin:0 0 1rem"></p>
-      <button type="button" class="btn-primary puente-btn-discord" id="ya-entrar">Entrar a mi cuenta</button>
-      <div class="auth-recovery-links"><a href="#" id="ya-otra" onclick="return false">No soy yo: crear una cuenta nueva</a></div>
+      <button type="button" class="btn-primary puente-btn-discord" id="ya-entrar" data-en="Sign in to my account">Entrar a mi cuenta</button>
+      <div class="auth-recovery-links"><a href="#" id="ya-otra" onclick="return false" data-en="That's not me: create a new account">No soy yo: crear una cuenta nueva</a></div>
     </div>
 
     <form id="crear" class="auth-form" hidden>
@@ -42,23 +42,23 @@
         </div>
       </div>
       <div class="form-group">
-        <label for="usuario">Tu nombre de usuario en __PUENTE_APP__</label>
+        <label for="usuario" data-en="Your username on __PUENTE_APP__">Tu nombre de usuario en __PUENTE_APP__</label>
         <input type="text" id="usuario" autocomplete="username" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" required>
-        <small>Con este te mencionan (@usuario). 3 a 20 caracteres: letras, números y "_".</small>
+        <small data-en="People mention you with it (@username). 3 to 20 characters: letters, numbers and &quot;_&quot;.">Con este te mencionan (@usuario). 3 a 20 caracteres: letras, números y "_".</small>
       </div>
       <label class="puente-acepto">
         <input type="checkbox" id="acepto" required>
-        <span>Acepto las <a href="/" id="terminos" target="_blank" rel="noopener">condiciones de uso</a> y tengo 18 años o más.</span>
+        <span><span data-en="I accept the ">Acepto las </span><a href="/" id="terminos" target="_blank" rel="noopener" data-en="terms of use">condiciones de uso</a><span data-en=" and I'm 18 or older."> y tengo 18 años o más.</span></span>
       </label>
-      <button type="submit" class="btn-primary puente-btn-discord">Crear mi cuenta</button>
-      <p class="puente-nota-chica">Tu nombre y tu foto de Discord se usan en __PUENTE_APP__, y tu historial de mensajes de Discord pasa a tu cuenta.</p>
+      <button type="submit" class="btn-primary puente-btn-discord" data-en="Create my account">Crear mi cuenta</button>
+      <p class="puente-nota-chica" data-en="Your Discord name and picture are used on __PUENTE_APP__, and your Discord message history moves to your account.">Tu nombre y tu foto de Discord se usan en __PUENTE_APP__, y tu historial de mensajes de Discord pasa a tu cuenta.</p>
     </form>
 
     <p class="puente-nota" id="nota" hidden></p>
-    <a class="btn-primary puente-boton" id="ir" href="/" hidden>Volver a iniciar sesión</a>
+    <a class="btn-primary puente-boton" id="ir" href="/" hidden data-en="Back to sign in">Volver a iniciar sesión</a>
 
     <div class="auth-recovery-links" id="otras" hidden>
-      <a href="/">¿Ya tenés cuenta en __PUENTE_APP__? Entrá con tu usuario y vinculá Discord desde ahí</a>
+      <a href="/" data-en="Already have a __PUENTE_APP__ account? Sign in with your username and link Discord from there">¿Ya tenés cuenta en __PUENTE_APP__? Entrá con tu usuario y vinculá Discord desde ahí</a>
     </div>
   </div>
 </div>

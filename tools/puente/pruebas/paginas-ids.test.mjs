@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const PAGINAS = [
   ['tools/puente/web/entrar.html', 'tools/puente/web/entrar.js'],
+  ['tools/puente/web/olvide.html', 'tools/puente/web/olvide.js'],
   ['tools/puente/web/vincular.html', 'tools/puente/web/vincular.js'],
   ['deploy/sitio/fuente/paginas/cuenta.html', 'deploy/sitio/fuente/js/cuenta.js'],
 ];

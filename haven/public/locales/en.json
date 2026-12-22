@@ -16,29 +16,30 @@
   },
   "auth": {
     "page_title": "CV Chat",
+    "greeting": "Good to see you here!",
     "tabs": {
-      "login": "Login",
-      "register": "Register"
+      "login": "Sign in",
+      "register": "Create account"
     },
     "login": {
       "username_label": "Username",
       "password_label": "Password",
-      "submit": "Login",
+      "submit": "Sign in",
       "forgot_password": "Forgot password?",
       "use_recovery_code": "Use a recovery code",
       "locked_out": "Locked out? Admin recovery",
       "admin_recover_hint": "Enter your admin credentials above and click Recover",
       "admin_recover_code": "Two-factor code",
       "admin_recover_btn": "Recover Admin Access",
-      "consent_note": "By clicking \"Login\", you formally consent to our <a href=\"#\" id=\"login-tos-link\">current ToS</a>, which may be different from the ToS that was effective when you first registered."
+      "consent_note": "By clicking \"Sign in\", you formally consent to our <a href=\"#\" id=\"login-tos-link\">current ToS</a>, which may be different from the ToS that was effective when you first registered."
     },
     "register": {
       "username_label": "Username",
       "username_hint": "3-20 characters, letters/numbers/underscores",
       "password_label": "Password",
       "password_hint": "Minimum 8 characters",
-      "confirm_label": "Confirm Password",
-      "submit": "Create Account",
+      "confirm_label": "Confirm password",
+      "submit": "Create account",
       "token_label": "Invite Token",
       "token_placeholder": "Paste the token your admin shared",
       "token_hint": "Required by this server. Ask the admin if you don't have one."
@@ -97,7 +98,7 @@
       "new_password_hint": "Minimum 8 characters",
       "confirm_label": "Confirm New Password",
       "submit": "Reset Password",
-      "back": "← Back to login"
+      "back": "← Back to sign in"
     },
     "ban_appeal": {
       "instruction": "🚫 Your account is banned from this server.",
@@ -107,7 +108,7 @@
       "text_placeholder": "Explain why you think the ban should be lifted...",
       "text_hint": "The server admins will see this next to your ban. Max 2000 characters.",
       "submit": "Submit Appeal",
-      "back": "← Back to login",
+      "back": "← Back to sign in",
       "submitted": "Appeal submitted. An admin will review it.",
       "errors": {
         "empty": "Please write your appeal first",

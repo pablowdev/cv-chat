@@ -7,6 +7,11 @@
   if (window.__puenteCodigo) return;
   window.__puenteCodigo = true;
   const RUTAS = /\/api\/auth\/(login|totp\/validate)(\?|$)|\/puente\/api\/entrar\/(sesion|codigo)(\?|$)/;
+  // En ingles con la pantalla en ingles: la de entrar (login.js, __cvEntrar) o la vuelta de Discord (entrar.html, que el
+  // servidor manda con lang="en"). Con ?en=1 los errores del servidor tambien vienen en ingles (entrar-en.js)
+  const en = () => (window.__cvEntrar ? window.__cvEntrar.en : document.documentElement.lang === 'en');
+  const L = (es, ingles) => (en() ? ingles : es);
+  const FIN = /Se venció|Demasiados|expired|Too many/; // (con estos errores hay que empezar de nuevo)
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const st = el('style');
   st.textContent = '#puente-codigo{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.65);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
@@ -19,8 +24,8 @@
     + '#puente-codigo .pc-error{min-height:18px;margin:-4px 0 10px;color:#f23f43;font-size:13px}';
   document.head.appendChild(st);
 
-  const post = (p, body) => origFetch('/puente/api/auth/codigo' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
-    .then(r => r.json().then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: { error: 'No hay conexión. Probá de nuevo.' } }));
+  const post = (p, body) => origFetch('/puente/api/auth/codigo' + p + (en() ? '?en=1' : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) })
+    .then(r => r.json().then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: { error: L('No hay conexión. Probá de nuevo.', 'No connection. Try again.') } }));
 
   // Muestra el paso y resuelve con la sesion (o null si se cierra)
   function pedirCodigo(paso) {
@@ -29,27 +34,29 @@
       const o = el('div'); o.id = 'puente-codigo';
       const box = el('div', 'pc'); o.appendChild(box); document.body.appendChild(o);
       const error = (t) => { box.querySelector('.pc-error').textContent = t || ''; };
-      const cancelar = el('button', 'pc-sec', 'Cancelar'); cancelar.type = 'button';
+      const cancelar = el('button', 'pc-sec', L('Cancelar', 'Cancel')); cancelar.type = 'button';
       cancelar.addEventListener('click', () => { o.remove(); resolve(null); });
       function codigo(email) {
         box.textContent = '';
-        box.append(el('h2', null, 'Revisá tu email'),
+        box.append(el('h2', null, L('Revisá tu email', 'Check your email')),
           el('p', null, paso.motivo === 'mail'
             // Entrar con un codigo por mail (clave.js): no se dice si la cuenta existe
-            ? `Si tenés cuenta (en CV Chat o en el foro) con ese mail o usuario, te mandamos un código${email ? ' a ' + email : ''}. Ponelo acá para seguir.`
-            : `Por seguridad, la primera vez que entrás desde este dispositivo te pedimos un código. Te lo mandamos a ${email || 'tu email'}${paso.noSalio ? ' (si no llega, tocá "Mandar otro")' : ''}.`));
+            ? L(`Si tenés cuenta (en CV Chat o en el foro) con ese mail o usuario, te mandamos un código${email ? ' a ' + email : ''}. Ponelo acá para seguir.`,
+              `If you have an account (on CV Chat or on the forum) with that email or username, we've sent you a code${email ? ' at ' + email : ''}. Enter it here to continue.`)
+            : L(`Por seguridad, la primera vez que entrás desde este dispositivo te pedimos un código. Te lo mandamos a ${email || 'tu email'}${paso.noSalio ? ' (si no llega, tocá "Mandar otro")' : ''}.`,
+              `For your security, we ask for a code the first time you sign in from this device. We've sent it to ${email || 'your email'}${paso.noSalio ? ' (if it doesn\'t arrive, tap "Send another code")' : ''}.`)));
         const i = el('input'); i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 7; i.placeholder = '000000';
-        const b = el('button', null, 'Entrar'); b.type = 'button';
-        const otro = el('button', 'pc-sec', 'Mandar otro código'); otro.type = 'button';
+        const b = el('button', null, L('Entrar', 'Sign in')); b.type = 'button';
+        const otro = el('button', 'pc-sec', L('Mandar otro código', 'Send another code')); otro.type = 'button';
         box.append(i, el('div', 'pc-error'), b, otro, cancelar);
         setTimeout(() => i.focus(), 50);
         const ir = async () => {
           const c = i.value.replace(/\D/g, '');
-          if (c.length !== 6) return error('El código tiene 6 números.');
+          if (c.length !== 6) return error(L('El código tiene 6 números.', 'The code has 6 digits.'));
           b.disabled = true; error('');
           const r = await post('', { ticket: paso.ticket, codigo: c });
           b.disabled = false;
-          if (!r.ok) { error(r.d.error || 'No se pudo.'); if (/Se venció|Demasiados/.test(r.d.error || '')) b.disabled = true; return; }
+          if (!r.ok) { error(r.d.error || L('No se pudo.', "That didn't work.")); if (FIN.test(r.d.error || '')) b.disabled = true; return; }
           o.remove(); resolve(r.d);
         };
         b.addEventListener('click', ir);
@@ -58,23 +65,24 @@
         otro.addEventListener('click', async () => {
           otro.disabled = true;
           const r = await post('/reenviar', { ticket: paso.ticket });
-          error(r.ok ? '' : r.d.error); if (r.ok) otro.textContent = 'Listo: te mandamos otro';
+          error(r.ok ? '' : r.d.error); if (r.ok) otro.textContent = L('Listo: te mandamos otro', "Done: we've sent another one");
           setTimeout(() => { otro.disabled = false; }, 20000);
         });
       }
       function sinEmail() {
         box.textContent = '';
-        box.append(el('h2', null, 'Poné tu email'),
-          el('p', null, 'Para entrar desde un dispositivo nuevo te mandamos un código por email. Tu cuenta todavía no tiene uno: ponelo y te mandamos el código ahí.'));
-        const i = el('input'); i.type = 'email'; i.autocomplete = 'email'; i.placeholder = 'tu@email.com';
-        const b = el('button', null, 'Mandarme el código'); b.type = 'button';
+        box.append(el('h2', null, L('Poné tu email', 'Enter your email')),
+          el('p', null, L('Para entrar desde un dispositivo nuevo te mandamos un código por email. Tu cuenta todavía no tiene uno: ponelo y te mandamos el código ahí.',
+            "To sign in from a new device we send you a code by email. Your account doesn't have an email yet: enter it and we'll send the code there.")));
+        const i = el('input'); i.type = 'email'; i.autocomplete = 'email'; i.placeholder = L('tu@email.com', 'you@email.com');
+        const b = el('button', null, L('Mandarme el código', 'Send me the code')); b.type = 'button';
         box.append(i, el('div', 'pc-error'), b, cancelar);
         setTimeout(() => i.focus(), 50);
         const ir = async () => {
           b.disabled = true; error('');
           const r = await post('/email', { ticket: paso.ticket, email: i.value });
           b.disabled = false;
-          if (!r.ok) return error(r.d.error || 'No se pudo.');
+          if (!r.ok) return error(r.d.error || L('No se pudo.', "That didn't work."));
           codigo(r.d.email);
         };
         b.addEventListener('click', ir);
@@ -82,19 +90,20 @@
       }
       function app() {
         box.textContent = '';
-        box.append(el('h2', null, 'Código de tu app'),
-          el('p', null, 'Tu cuenta tiene la verificación en dos pasos con una app de códigos. Poné el código de 6 números que muestra la app, o uno de tus códigos de respaldo.'));
+        box.append(el('h2', null, L('Código de tu app', 'Code from your app')),
+          el('p', null, L('Tu cuenta tiene la verificación en dos pasos con una app de códigos. Poné el código de 6 números que muestra la app, o uno de tus códigos de respaldo.',
+            'Your account uses two-step verification with a code app. Enter the 6-digit code the app shows, or one of your backup codes.')));
         const i = el('input'); i.autocomplete = 'one-time-code'; i.maxLength = 9; i.placeholder = '000000'; i.spellcheck = false;
-        const b = el('button', null, 'Entrar'); b.type = 'button';
+        const b = el('button', null, L('Entrar', 'Sign in')); b.type = 'button';
         box.append(i, el('div', 'pc-error'), b, cancelar);
         setTimeout(() => i.focus(), 50);
         const ir = async () => {
           const c = i.value.replace(/\s/g, '');
-          if (!/^\d{6}$/.test(c) && c.replace(/[^A-Za-z0-9]/g, '').length !== 8) return error('El código de la app tiene 6 números (el de respaldo, 8 letras y números).');
+          if (!/^\d{6}$/.test(c) && c.replace(/[^A-Za-z0-9]/g, '').length !== 8) return error(L('El código de la app tiene 6 números (el de respaldo, 8 letras y números).', 'The app code has 6 digits (a backup code has 8 letters and numbers).'));
           b.disabled = true; error('');
           const r = await post('', { ticket: paso.ticket, codigo: c });
           b.disabled = false;
-          if (!r.ok) { error(r.d.error || 'No se pudo.'); if (/Se venció|Demasiados/.test(r.d.error || '')) b.disabled = true; else i.select(); return; }
+          if (!r.ok) { error(r.d.error || L('No se pudo.', "That didn't work.")); if (FIN.test(r.d.error || '')) b.disabled = true; else i.select(); return; }
           o.remove(); resolve(r.d);
         };
         b.addEventListener('click', ir);
@@ -114,7 +123,7 @@
     try { d = await r.clone().json(); } catch { return r; }
     if (!d || !d.puenteCodigo || !d.ticket) return r;
     const final = await pedirCodigo(d);
-    if (!final) return new Response(JSON.stringify({ error: 'Cancelaste el código.' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    if (!final) return new Response(JSON.stringify({ error: L('Cancelaste el código.', 'You cancelled the code.') }), { status: 401, headers: { 'Content-Type': 'application/json' } });
     return new Response(JSON.stringify(final), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 })();

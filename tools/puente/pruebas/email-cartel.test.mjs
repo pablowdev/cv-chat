@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const FUENTE = fs.readFileSync(fileURLToPath(new URL('../web/email.js', import.meta.url)), 'utf8');
 const vuelta = () => new Promise((r) => setImmediate(r));
 
-function pagina({ estado, codigo, ultimo }) {
+function pagina({ estado, codigo, ultimo, entroEnIngles, i18n }) {
   const tareas = [], avisos = [], pedidos = [];
   class Nodo {
     constructor(tag) { this.tag = tag; this.hijos = []; this.style = {}; this.oye = {}; this.value = ''; this.padre = null; const s = new Set(); this.classList = { add: (c) => s.add(c), contains: (c) => s.has(c), toggle: (c, si) => (si ? s.add(c) : s.delete(c)) }; }
@@ -23,7 +23,8 @@ function pagina({ estado, codigo, ultimo }) {
     document: { body: cuerpo, head: new Nodo('head'), readyState: 'complete', createElement: (t) => new Nodo(t), getElementById: () => null, querySelectorAll: () => [], addEventListener() {} },
     localStorage: { getItem: (k) => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; } }, location: { search: '', pathname: '/app', hash: '' }, history: {},
     setTimeout: (f, ms) => { tareas.push([ms, f]); }, setInterval() {}, getComputedStyle: () => ({}), URLSearchParams, Object, Date, String, parseInt, JSON,
-    fetch: async (u, o) => { pedidos.push(u); return u.endsWith('/estado') ? { ok: true, json: async () => estado } : codigo; },
+    ...(entroEnIngles ? { sessionStorage: { getItem: (k) => (k === 'cv_entrar_en' ? '1' : null) } } : {}), ...(i18n ? { i18n } : {}),
+    fetch: async (u, o) => { pedidos.push(u); return u.split('?')[0].endsWith('/estado') ? { ok: true, json: async () => estado } : codigo; },
     app: { _showToast: (t) => avisos.push(t) },
   };
   ctx.window = ctx;
@@ -50,6 +51,26 @@ test('con el codigo mal, el cartel sigue y dice por que', async () => {
   for (let i = 0; i < 6; i++) await vuelta();
   assert.ok(p.abierto()); assert.equal(p.ctx.puenteEmail.listo(), false);
   assert.ok(p.nodos().some((n) => n.textContent === 'Ese código no es.'));
+});
+
+test('a quien se creo la cuenta con la pantalla en ingles, el cartel le sale en ingles (y los errores del servidor)', async () => {
+  const p = pagina({ entroEnIngles: true, estado: FALTA, codigo: { ok: true, json: async () => ({ ok: true, confirmado: true, email: 'ana@ejemplo.com' }) } });
+  await p.correr();
+  const textos = p.nodos().map((n) => n.textContent).filter(Boolean);
+  assert.ok(textos.includes('Confirm your email') && textos.includes('Send another code') && textos.includes('Change the email'), textos.join(' | '));
+  assert.deepEqual(textos.filter((t) => /[áéíóúñ¿¡]/i.test(t)), []);
+  const campo = p.nodos().find((n) => n.tag === 'input'); campo.value = '123456'; for (const f of campo.oye.input) f();
+  for (let i = 0; i < 6; i++) await vuelta();
+  assert.deepEqual(p.avisos, ['Done! Your email is confirmed.']);
+  assert.deepEqual(p.pedidos, ['/puente/api/email/estado?en=1', '/puente/api/email/codigo?en=1']);
+});
+
+test('el idioma elegido en el chat gana sobre el de la pantalla de entrar', async () => {
+  for (const [i18n, titulo] of [[{ locale: 'es', preference: 'es' }, 'Confirmá tu email'], [{ locale: 'en', preference: 'en' }, 'Confirm your email'], [{ locale: 'es', preference: 'auto' }, 'Confirm your email']]) {
+    const p = pagina({ entroEnIngles: true, i18n, estado: FALTA });
+    await p.correr();
+    assert.ok(p.nodos().some((n) => n.textContent === titulo), JSON.stringify(i18n));
+  }
 });
 
 test('con el email ya confirmado no hay cartel ni espera', async () => {

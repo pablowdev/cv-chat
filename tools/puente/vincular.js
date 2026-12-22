@@ -47,6 +47,7 @@ const wiki = require('./wiki.js');
 const foroLector = require('./foro-lector.js');
 const foroServicio = require('./foro-servicio.js');
 const campana = require('./campana.js');
+const entrarEn = require('./entrar-en.js');
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const states = new Map(); // state -> { purpose: 'link' | 'recover', userId, exp }
@@ -385,6 +386,8 @@ function pagina(req, html, cual) {
   if (html.includes('data-haven-page="auth"')) {
     if (email.on() && !html.includes('name="puente-email"')) html = html.replace('</head>', '<meta name="puente-email" content="1"></head>');
     if (/[?&]jugar=/.test(req.url || '')) html = html.replace(/<html\b([^>]*)>/i, (m, a) => (/\bclass="/i.test(a) ? m.replace(/\bclass="/i, 'class="puente-pre ') : '<html' + a + ' class="puente-pre">'));
+    // Con el navegador en ingles (o si la persona eligio ingles), ya sale del servidor en ingles (entrar-en.js)
+    if (entrarEn.quiere(req)) { try { html = entrarEn.pagina(html); } catch (err) { warn('la pantalla de entrar en ingles:', err.message); } }
   }
   // (La pantalla de carga con el logo, como Discord, esta escrita en app.html desde el 17/12/2026: CARGA, arriba)
   // Cartel para agregar un email de recuperacion (email.js)
@@ -488,6 +491,8 @@ function versionTapa(id) {
   try { const st = fs.statSync(path.join(STATIC, 'tapas', id + '.jpg')); return st.size.toString(36) + Math.round(st.mtimeMs).toString(36); } catch { return ''; }
 }
 const json = (res, status, obj) => send(res, status, 'application/json', JSON.stringify(obj));
+// La de cada pedido (handle): con la pantalla de entrar en ingles (?en=1), los errores salen en ingles (entrar-en.js)
+const jsonDe = (p, u) => (u.searchParams.get('en') === '1' && entrarEn.RUTAS.test(p) ? entrarEn.conIngles(json) : json);
 const redirect = (res, to) => send(res, 302, 'text/plain', '', { Location: to });
 
 // ── Solo la app de CV Chat ──
@@ -615,6 +620,7 @@ const STATIC = path.join(__dirname, 'web');
 async function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
+  const json = jsonDe(p, u);
   require('./origenes.js').alServirPagina(req, res, p, u); // (la pagina propia de un juego: por donde llego)
   // Las imagenes propias tambien contestan a HEAD (X y otros lectores de vistas previas preguntan asi
   // primero; con un error dejan la tarjeta vacia). Se atiende como GET: Node no manda el cuerpo de un HEAD
@@ -722,6 +728,9 @@ async function handle(req, res) {
         : appName().replace(/[\\'"`\r\n<>]/g, ''); // va dentro de un string de JS
       body = body.toString('utf8').replace(/__PUENTE_APP__/g, app);
     }
+    // La vuelta de Discord y "¿Olvidaste tu contraseña?", en ingles como la pantalla de entrar (o con ?en=1, el enlace
+    // del mail en ingles): entrar-en.js
+    if ((file === 'entrar.html' || file === 'olvide.html') && (u.searchParams.get('en') === '1' || entrarEn.quiere(req))) body = entrarEn.paginaPropia(body);
     // El panel de la economia al compartir su enlace (WhatsApp, X, Telegram): su titulo, su texto y su tarjeta
     if (file === 'economia.html') {
       body = tarjetaEconomia(body.toString('utf8'));
@@ -2096,8 +2105,10 @@ function antesDeRegistrar(req) {
   if (!preparado || !email.on() || req.headers['x-puente-interno'] === INTERNAL) return null;
   const body = req.body;
   if (!body || typeof body !== 'object') return 'Solicitud inválida.';
+  const en = body.en === true; // (la pantalla de entrar en ingles, web/login.js: el error, en ingles)
+  delete body.en;
   const r = email.paraRegistrarse(body, (b) => require('./identidad.js').problem(0, String(b.username || '')));
-  if (r.error) return r.error;
+  if (r.error) return en ? entrarEn.traducir(r.error) : r.error;
   delete body.email;
   registros.set(req, { email: r.email, pista: email.pistaDe(req) });
   return null;

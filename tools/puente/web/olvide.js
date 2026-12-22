@@ -5,8 +5,9 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const token = new URLSearchParams(location.search).get('t') || '';
-  // (el enlace del mail en ingles trae &en=1)
-  const en = new URLSearchParams(location.search).get('en') === '1';
+  // En ingles si el servidor la mando en ingles: con la pantalla de entrar en ingles, o desde el enlace del mail en ingles
+  // (&en=1). Lo que ya viene escrito en la pagina lo pone el servidor (entrar-en.js, paginaPropia)
+  const en = document.documentElement.lang === 'en';
   const T = (es, ing) => (en ? ing : es);
   const note = (text, bad) => { const n = $('nota'); n.textContent = text; n.hidden = !text; n.classList.toggle('mal', !!bad); };
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -19,29 +20,25 @@
         e.preventDefault();
         const form = $('pedir');
         busy(form, true); note('');
-        post('/puente/api/email/olvide', { email: $('email').value.trim() }).then(({ ok, d }) => {
+        post('/puente/api/email/olvide' + (en ? '?en=1' : ''), { email: $('email').value.trim() }).then(({ ok, d }) => {
           busy(form, false);
-          if (!ok) return note(d.error || 'No se pudo. Probá de nuevo en un rato.', true);
+          if (!ok) return note(d.error || T('No se pudo. Probá de nuevo en un rato.', "That didn't work. Try again in a while."), true);
           form.hidden = true;
           $('bajada').textContent = '';
-          note('Si hay una cuenta con ese email, te llega un mail con el enlace en unos minutos. Fijate también en la carpeta de spam.');
-        }).catch(() => { busy(form, false); note('No hay conexión. Probá de nuevo.', true); });
+          note(T('Si hay una cuenta con ese email, te llega un mail con el enlace en unos minutos. Fijate también en la carpeta de spam.',
+            "If there's an account with that email, you'll get a message with the link in a few minutes. Check your spam folder too."));
+        }).catch(() => { busy(form, false); note(T('No hay conexión. Probá de nuevo.', 'No connection. Try again.'), true); });
       });
       return;
     }
     // Con el enlace del mail: sacarlo de la barra de direcciones y pedir la contraseña nueva
     history.replaceState(null, '', location.pathname);
     $('pedir').hidden = true;
-    if (en) {
-      document.documentElement.lang = 'en'; document.title = 'Choose a new password';
-      const txt = (sel, t) => { const n = document.querySelector(sel); if (n) n.textContent = t; };
-      txt('label[for=clave]', 'New password'); txt('#cambiar small', 'At least 8 characters.'); txt('label[for=clave2]', 'Repeat the password');
-      txt('#cambiar button', 'Save the new password'); txt('#ir', 'Sign in'); txt('#con-discord', 'Recover with Discord'); txt('#otras a[href="/"]', 'Back to sign in');
-    }
+    if (en) document.title = 'Choose a new password';
     $('titulo').textContent = T('Elegí una contraseña nueva', 'Choose a new password');
     $('bajada').textContent = '';
     fetch('/puente/api/email/restablecer?t=' + encodeURIComponent(token) + (en ? '&en=1' : '')).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
-      if (!ok) { note(d.error || T('El enlace caducó. Pedí uno nuevo.', 'The link expired. Ask for a new one.'), true); $('ir').hidden = false; $('ir').href = '/puente/olvide'; $('ir').textContent = T('Pedir un enlace nuevo', 'Ask for a new link'); return; }
+      if (!ok) { note(d.error || T('El enlace caducó. Pedí uno nuevo.', 'The link expired. Ask for a new one.'), true); $('ir').hidden = false; $('ir').href = '/puente/olvide' + (en ? '?en=1' : ''); $('ir').textContent = T('Pedir un enlace nuevo', 'Ask for a new link'); return; }
       $('bajada').textContent = T('Para la cuenta ', 'For the account ') + d.usuario + '.';
       $('cambiar').hidden = false;
       $('clave').focus();

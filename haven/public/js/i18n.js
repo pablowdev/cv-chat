@@ -57,6 +57,16 @@ const I18n = (() => {
   //   2. server-configured `default_locale` from /api/public-config (#5386)
   //   3. browser language
   //   4. DEFAULT ('es')
+  // CV Chat: en la pantalla de entrar, sin haber elegido, un navegador en ingles gana sobre el idioma del servidor (el
+  // dueño, 22/12/2026). La misma regla que en el servidor, que ya la manda asi (tools/puente/entrar-en.js, quiere), y
+  // que la barra de CV (tools/puente/web/barra.js, __cvLang)
+  function _entrarEnIngles() {
+    try {
+      if (document.body.getAttribute('data-haven-page') !== 'auth') return false;
+      const primero = (Array.isArray(navigator.languages) && navigator.languages[0]) || navigator.language || '';
+      return String(primero).split('-')[0].toLowerCase() === 'en';
+    } catch { return false; }
+  }
   function _readCvLangCookie() {
     try {
       const m = String(document.cookie || '').match(/(?:^|;\s*)cv_lang=([^;]+)/);
@@ -131,6 +141,8 @@ const I18n = (() => {
       } catch { /* offline / not ready, fall through to browser detection */ }
       return null;
     })();
+    // (no se guarda como elegido: adentro del chat sigue el idioma del servidor)
+    if (_entrarEnIngles()) return 'en';
     let kept = null;
     try { kept = localStorage.getItem('cv_locale_servidor'); } catch { /* storage blocked */ }
     if (kept !== null) return kept && SUPPORTED.includes(kept) ? kept : _browserLocale();

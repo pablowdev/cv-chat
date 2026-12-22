@@ -108,7 +108,8 @@ function jsonResponse(value) {
 // `supported` swaps the shipped languages for a fixed list, so the logic for several
 // languages is tested the same whatever CV Chat ships. Without it, the real list counts
 // (Spanish and English since 16/12/2026).
-async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported } = {}) {
+// `page` is the page's data-haven-page: 'auth' (signing in) or 'app' (the chat).
+async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported, page } = {}) {
   const storage = new Map();
   if (storedLocale !== undefined) storage.set('haven_locale', storedLocale);
   const requests = [];
@@ -122,6 +123,7 @@ async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale =
   const document = {
     readyState: 'complete',
     documentElement: { lang: '' },
+    ...(page ? { body: { getAttribute: name => (name === 'data-haven-page' ? page : null) } } : {}),
     querySelectorAll: () => [],
     querySelector: () => null,
     addEventListener: () => {},
@@ -200,6 +202,29 @@ test('automatic language honors the server default before browser languages', as
   assert.equal(env.i18n.locale, 'es');
   assert.equal(env.i18n.preference, 'auto');
   assert.equal(env.storage.get('haven_locale'), 'auto');
+});
+
+test('the sign-in page is in English for an English browser, and the chat keeps the server language', async () => {
+  const signIn = await createI18n({ page: 'auth', languages: ['en-US', 'es-AR'], defaultLocale: 'es' });
+  assert.equal(signIn.i18n.locale, 'en');
+  assert.equal(signIn.i18n.preference, 'auto');
+  assert.equal(signIn.document.documentElement.lang, 'en');
+  // Nothing is remembered as a choice, and the server language is still learnt for the chat
+  assert.equal(signIn.storage.has('haven_locale'), false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(signIn.storage.get('cv_locale_servidor'), 'es');
+
+  const chat = await createI18n({ page: 'app', languages: ['en-US'], defaultLocale: 'es' });
+  assert.equal(chat.i18n.locale, 'es');
+});
+
+test('the sign-in page follows the chosen language, and Spanish when English is not the first browser language', async () => {
+  const chosen = await createI18n({ page: 'auth', storedLocale: 'es', languages: ['en-US'], defaultLocale: 'es' });
+  assert.equal(chosen.i18n.locale, 'es');
+  for (const languages of [['es-AR', 'en-US'], ['pt-BR', 'en-US'], ['fr-FR']]) {
+    const env = await createI18n({ page: 'auth', languages, defaultLocale: 'es' });
+    assert.equal(env.i18n.locale, 'es', languages.join());
+  }
 });
 
 test('a server default that is no longer shipped falls back to Spanish', async () => {

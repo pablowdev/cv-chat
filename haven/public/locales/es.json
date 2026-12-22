@@ -16,6 +16,7 @@
   },
   "auth": {
     "page_title": "CV Chat",
+    "greeting": "¡Qué bueno verte por acá!",
     "tabs": {
       "login": "Entrar",
       "register": "Crear cuenta"
