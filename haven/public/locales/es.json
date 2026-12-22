@@ -17,20 +17,20 @@
   "auth": {
     "page_title": "CV Chat",
     "tabs": {
-      "login": "Iniciar sesión",
-      "register": "Registrarse"
+      "login": "Entrar",
+      "register": "Crear cuenta"
     },
     "login": {
       "username_label": "Usuario",
       "password_label": "Contraseña",
-      "submit": "Iniciar sesión",
+      "submit": "Entrar",
       "forgot_password": "¿Olvidaste tu contraseña?",
       "use_recovery_code": "Usar una clave de recuperación",
       "locked_out": "¿Bloqueado? Recuperación de admin",
       "admin_recover_hint": "Ingresá tus credenciales de admin arriba y hacé clic en Recuperar",
       "admin_recover_code": "Código de dos factores",
       "admin_recover_btn": "Recuperar acceso de admin",
-      "consent_note": "Al hacer clic en \"Iniciar sesión\", aceptas formalmente nuestros <a href=\"#\" id=\"login-tos-link\">Términos de Servicio actuales</a>, que pueden ser distintos de los que estaban vigentes cuando te registraste por primera vez."
+      "consent_note": "Al tocar \"Entrar\", aceptás nuestros <a href=\"#\" id=\"login-tos-link\">Términos de Servicio actuales</a>, que pueden ser distintos de los que estaban vigentes cuando creaste tu cuenta."
     },
     "register": {
       "username_label": "Usuario",

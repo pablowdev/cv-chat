@@ -1,6 +1,6 @@
 /* Círculo Vicioso: la web con el mismo aspecto que CV Chat y CV Foro (la letra Inter de CV, los mismos colores, las
    tarjetas redondeadas y los botones), y la misma barra arriba de todo (barra.js del chat). Lo propio de la web queda
-   en el cartel del inicio: el escudo, las letras de Círculo Vicioso y el degradé. La letra se baja de un solo lugar
+   en el cartel del inicio: el escudo, las letras de Círculo Vicioso y el brillo rosa. La letra se baja de un solo lugar
    para todo el club (/puente/letras del chat, en barra.css: 'CV Inter') */
 :root {
   --bg: #1a1a1e;
@@ -38,11 +38,12 @@ a:hover { color: #fff; }
 
 .envoltura { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
 
-/* ── El cartel del club (solo en el inicio): el escudo, Círculo Vicioso y el degradé ── */
+/* ── El cartel del club (solo en el inicio): el escudo, Círculo Vicioso y un brillo rosa ── */
 .cartel { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 22px; margin: 20px 0 0; padding: 22px 26px; overflow: hidden;
   border: 1px solid var(--line); border-radius: 22px; background: radial-gradient(120% 140% at 0% 0%, #2a1f26 0%, #1d1c21 55%, #18181c 100%); }
-.cartel::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 38%; background: url("/images/svg-gradient_cv.svg") center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); opacity: .9; pointer-events: none; }
+/* (hasta el 21/12/2026 era el degradé del logo, svg-gradient_cv.svg: gris, parecía una foto que no había cargado) */
+.cartel::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 60%; pointer-events: none;
+  background: radial-gradient(90% 130% at 100% 50%, rgba(238, 45, 111, .62) 0%, rgba(238, 45, 111, .22) 45%, transparent 75%); }
 .cartel__club { position: relative; z-index: 1; width: clamp(64px, 8vw, 104px); height: auto; }
 .cartel__texto { position: relative; z-index: 1; min-width: 0; }
 .cartel__letras { width: clamp(220px, 40vw, 520px); height: auto; }
@@ -94,7 +95,6 @@ a.rotulo:hover { color: #fff; }
   :root { --gutter: 12px; }
   body { font-size: 15px; }
   .cartel { grid-template-columns: auto 1fr; gap: 14px; margin-top: 12px; padding: 16px; border-radius: 18px; }
-  .cartel::after { width: 30%; opacity: .55; }
   .cartel__lema { font-size: 14px; margin-top: 8px; }
   .caja__cuerpo { padding: 16px; }
   .pie { margin: 32px auto 20px; }

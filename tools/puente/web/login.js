@@ -140,7 +140,16 @@
     btn.addEventListener('click', () => (foro ? abrirForo() : go(btn, false)));
     return btn;
   }
-  function add(form, label, labelForo) {
+  // (al crear la cuenta, lo del foro viejo es un enlace chico: le sirve solo a quien ya tenia cuenta ahi)
+  function enlaceForo(label) {
+    const a = document.createElement('button');
+    a.type = 'button';
+    a.className = 'puente-enlace';
+    a.textContent = label;
+    a.addEventListener('click', abrirForo);
+    return a;
+  }
+  function add(form, label, foro) {
     if (!form || form.querySelector('.puente-btn-discord')) return;
     const btn = button('puente-btn-discord', ICON, label, false);
     const or = document.createElement('div');
@@ -148,10 +157,10 @@
     or.textContent = 'o';
     form.insertBefore(or, form.firstChild);
     form.insertBefore(btn, or);
-    form.insertBefore(button('puente-btn-foro', FORO, labelForo, true), or);
+    form.insertBefore(foro, or);
   }
-  add(document.getElementById('login-form'), 'Entrar con Discord', 'Entrar con el foro');
-  add(document.getElementById('register-form'), 'Crear cuenta con Discord', 'Crear cuenta con el foro');
+  add(document.getElementById('login-form'), 'Entrar con Discord', button('puente-btn-foro', FORO, 'Entrar con el foro', true));
+  add(document.getElementById('register-form'), 'Crear cuenta con Discord', enlaceForo('¿Tenías cuenta en el foro viejo?'));
   // /?terminos=1 (desde "Crear tu cuenta" con Discord): abrir las condiciones de Haven
   if (new URLSearchParams(location.search).get('terminos') === '1') {
     const open = () => { const m = document.getElementById('eula-modal'); if (m) m.style.display = 'flex'; };
@@ -525,8 +534,9 @@
     f.href = 'https://foro.' + web.replace(/^https:\/\//, '') + '/';
     f.append(mk('span', 'puente-visita-ico', '💬'), mk('span', 'puente-visita-txt'));
     f.lastChild.append(mk('b', '', 'Leer el foro'), mk('small', '', 'Los temas del club, desde hace años'));
-    // Y el chat: lleva al formulario de entrar (en el celular queda abajo de todo)
-    const c = mk('button', 'puente-visita-btn');
+    // Y el chat: lleva al formulario de entrar (en el celular, a quien llega por primera vez, en su lugar van los dos
+    // botones de abajo: crear la cuenta o entrar con la suya)
+    const c = mk('button', 'puente-visita-btn puente-visita-chat');
     c.type = 'button';
     c.append(mk('span', 'puente-visita-ico', '🗨️'), mk('span', 'puente-visita-txt'));
     c.lastChild.append(mk('b', '', 'Entrar al chat'), mk('small', '', 'CV Chat, el chat del club'));
@@ -540,6 +550,16 @@
     const pitch = mk('p', 'puente-login-pitch', 'El club de amigos y rejunto de gordos: el chat, el foro, los juegos y el Marketplace, todo en un lugar.');
     sub.insertAdjacentElement('afterend', pitch);
     pitch.insertAdjacentElement('afterend', box);
+    // En el celular, a quien llega por primera vez: "Crear mi cuenta gratis" a la vista, y "Ya tengo cuenta". El
+    // formulario pasa a ser lo primero de la pagina (html.puente-volvio), en su pestaña (login.css)
+    const empezar = mk('div', 'puente-empezar');
+    const crear = mk('button', 'puente-crear', 'Crear mi cuenta gratis'); crear.type = 'button';
+    const tengo = mk('button', 'puente-enlace', 'Ya tengo cuenta'); tengo.type = 'button';
+    const empezo = (tab) => { document.documentElement.classList.add('puente-volvio'); irAlFormulario(tab); };
+    crear.addEventListener('click', () => empezo('register'));
+    tengo.addEventListener('click', () => empezo('login'));
+    empezar.append(crear, tengo);
+    pitch.insertAdjacentElement('afterend', empezar);
     // El logo, el nombre y los accesos en su propia columna, fuera de la tarjeta del formulario: en la compu a la
     // izquierda, en el celular arriba (login.css, html.puente-dos). Solo en la pantalla de entrar de Haven
     const head = sub.closest('.auth-header'), card = document.querySelector('.auth-card'), cont = card && card.parentElement;
@@ -548,9 +568,16 @@
       cont.insertBefore(lado, card);
       lado.appendChild(head);
       document.documentElement.classList.add('puente-dos');
-      // Y en la tarjeta, para que se entienda que ese formulario es para entrar al chat
-      const t = mk('div', 'puente-card-cab');
-      t.append(mk('h2', 'puente-card-t', 'Entrá a CV Chat'), mk('p', 'puente-card-s', 'El chat del club. Con la misma cuenta entrás al foro y a la web.'));
+      // Y en la tarjeta, para que se entienda para que es ese formulario: entrar, o crear la cuenta (segun la pestaña)
+      const t = mk('div', 'puente-card-cab'), tt = mk('h2', 'puente-card-t'), ts = mk('p', 'puente-card-s');
+      const titulo = (tab) => {
+        const nueva = tab === 'register';
+        tt.textContent = nueva ? 'Creá tu cuenta de CV Chat' : 'Entrá a CV Chat';
+        ts.textContent = nueva ? 'Es gratis. La misma cuenta sirve para el foro, los juegos y el Marketplace.' : 'El chat del club. Con la misma cuenta entrás al foro y a la web.';
+      };
+      document.querySelectorAll('.auth-tab').forEach((b) => b.addEventListener('click', () => titulo(b.dataset.tab)));
+      titulo(new URLSearchParams(location.search).get('registro') === '1' ? 'register' : 'login');
+      t.append(tt, ts);
       card.insertBefore(t, card.firstChild);
     }
     return true;
