@@ -69,6 +69,15 @@ test('a window closes before moving, and forward waits for it', () => {
   assert.deepEqual([went, keys], [[], ['Escape']]);
 });
 
+test('a window that closed when pressed outside of it was the step: nothing else moves', () => {
+  const { app, went } = setup({ search: ['puente-busca-caja'] });
+  app._navWasOnTop = true;
+  app._navFromMouse(3);
+  assert.deepEqual(went, []);
+  app._navFromMouse(3);
+  assert.deepEqual(went, ['a']);
+});
+
 test('CV Chat: its own windows close the same way', () => {
   const { app, keys, went, closed } = setup({ search: ['puente-busca-caja'], ownWindow: true });
   app._navForward();

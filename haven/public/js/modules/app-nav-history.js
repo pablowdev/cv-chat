@@ -79,7 +79,11 @@ _setupNavHistory() {
   // cancelled on the press and the release, since browsers differ on which
   // of the two leaves the page.
   const side = (e) => e.button === 3 || e.button === 4;
-  window.addEventListener('mousedown', (e) => { if (side(e)) e.preventDefault(); }, true);
+  window.addEventListener('mousedown', (e) => {
+    if (!side(e)) return;
+    e.preventDefault();
+    this._navWasOnTop = this._navOnTop() || !!window.cvCerrarEncima?.(true);
+  }, true);
   window.addEventListener('mouseup', (e) => {
     if (!side(e)) return;
     e.preventDefault();
@@ -126,6 +130,11 @@ _navRecord() {
 
 async _navFromMouse(button) {
   if (this._navOff) return;
+  // CV Chat: a window that closes when pressed outside of it (the bell) is
+  // gone by now, and closing it was this press's step.
+  const closed = this._navWasOnTop && !this._navOnTop() && !window.cvCerrarEncima?.(true);
+  this._navWasOnTop = false;
+  if (closed) return;
   if (button === 3) this._navBack();
   else this._navForward();
 },
