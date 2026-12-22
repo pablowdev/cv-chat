@@ -7,6 +7,33 @@
 // Adentro de CV Chat (chat.<dominio>/app) es la misma barra: las secciones se abren ahi mismo, sin recargar (el foro,
 // el Marketplace, los juegos y la web en sus paginas de adentro del chat), y las monedas y la campanita son las del
 // chat. El foro y la web adentro del chat (el marco "cv-foro") no llevan barra: ya esta la del chat.
+
+// En que idioma se ve la pagina. Lo usan la barra, el "ES · EN" y la traduccion de la web: una sola regla para los tres
+window.__cvLang = window.__cvLang || (function () {
+  // El que eligio la persona (la galleta de todo el club), o null si todavia no eligio
+  function elegido() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
+      if (m) { var c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0]; if (c === 'en' || c === 'es') return c; }
+    } catch (_) {}
+    return null;
+  }
+  // El que se esta viendo. Sin elegir, la web y Juegos salen en el idioma del navegador; el foro, el Marketplace y el
+  // podcast, en castellano (con el navegador en ingles, ahi quedaba marcado EN con la pagina en castellano, y tocarlo no
+  // hacia nada; 22/12/2026)
+  function actual() {
+    var c = elegido();
+    if (c) return c;
+    try {
+      if (!/^(www\.|juegos\.)?circulovicioso\.club$/.test(location.hostname || '')) return 'es';
+      var nv = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().split(/[-_]/)[0];
+      if (nv === 'en') return 'en';
+    } catch (_) {}
+    return 'es';
+  }
+  return { elegido: elegido, actual: actual };
+})();
+
 (function () {
   'use strict';
   if (window.__cvBarra) return;
@@ -14,12 +41,12 @@
   const _esEn = (() => {
     try {
       if (window.i18n && window.i18n.locale === 'en') return true;
-      const m = String(document.cookie || '').match(/(?:^|;\s*)cv_lang=([^;]+)/);
-      if (m) return decodeURIComponent(m[1]).toLowerCase().startsWith('en');
+      const c = window.__cvLang.elegido();
+      if (c) return c === 'en';
       const ls = localStorage.getItem('haven_locale');
       if (ls && ls !== 'auto') return ls.toLowerCase().startsWith('en');
     } catch { /* nada */ }
-    return false;
+    return window.__cvLang.actual() === 'en';
   })();
   const _L = (es, en) => (_esEn ? en : es);
   const me = document.currentScript;
@@ -217,13 +244,13 @@
   let ventana = null, alCerrar = null;
   function armarVentana() {
     if (!ventana) {
-      ventana = el('div', 'cv-ventana'); ventana.setAttribute('role', 'dialog'); ventana.setAttribute('aria-label', 'Mensajes');
+      ventana = el('div', 'cv-ventana'); ventana.setAttribute('role', 'dialog'); ventana.setAttribute('aria-label', _L('Mensajes', 'Messages'));
       const cab = el('div', 'cv-ventana__cab');
-      const grande = el('a', 'cv-ventana__btn', 'Abrir en CV Chat ↗'); grande.href = CHAT + '/app?mensajes=1'; grande.target = '_blank'; grande.rel = 'noopener';
-      const x = el('button', 'cv-ventana__btn cv-ventana__x', '×'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar');
+      const grande = el('a', 'cv-ventana__btn', _L('Abrir en CV Chat ↗', 'Open in CV Chat ↗')); grande.href = CHAT + '/app?mensajes=1'; grande.target = '_blank'; grande.rel = 'noopener';
+      const x = el('button', 'cv-ventana__btn cv-ventana__x', '×'); x.type = 'button'; x.title = _L('Cerrar', 'Close'); x.setAttribute('aria-label', x.title);
       x.addEventListener('click', cerrarVentana);
-      cab.append(el('b', null, 'Mensajes'), grande, x);
-      const marco = el('iframe', 'cv-ventana__marco'); marco.name = 'cv-ventana'; marco.title = 'Mensajes'; marco.src = CHAT + '/app?ventana=1';
+      cab.append(el('b', null, _L('Mensajes', 'Messages')), grande, x);
+      const marco = el('iframe', 'cv-ventana__marco'); marco.name = 'cv-ventana'; marco.title = _L('Mensajes', 'Messages'); marco.src = CHAT + '/app?ventana=1';
       ventana.append(cab, marco);
       ventana.addEventListener('click', (e) => e.stopPropagation());
       document.body.appendChild(ventana);
@@ -292,14 +319,14 @@
       return box;
     }
     const b = el('button', 'cvb-yo'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false'); b.title = yo.nombre;
-    b.setAttribute('aria-label', 'Tu cuenta: ' + yo.nombre);
+    b.setAttribute('aria-label', _L('Tu cuenta: ', 'Your account: ') + yo.nombre);
     b.appendChild(avatar(yo));
     const menu = el('div', 'cvb-menu'); menu.hidden = true; menu.setAttribute('role', 'menu');
     const cab = el('div', 'cvb-menu-cab'); cab.append(avatar(yo, 'grande'));
     const q = el('div', 'cvb-menu-quien'); q.append(el('b', null, yo.nombre)); if (yo.usuario) q.append(el('span', null, '@' + String(yo.usuario).toLowerCase()));
     cab.append(q); menu.append(cab);
     const item = (ico, t, href, alTocar) => { const a = conIco('a', 'cvb-menu-it', ico, t); a.href = href; a.setAttribute('role', 'menuitem'); if (alTocar) a.addEventListener('click', alTocar); menu.appendChild(a); return a; };
-    if (yo.usuario) item(ICO.foro, _L('Mis publicaciones en CV Foro', 'My posts in CV Foro'), FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()),
+    if (yo.usuario) item(ICO.foro, _L('Mis publicaciones en CV Foro', 'My posts in CV Forum'), FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()),
       enApp ? (e) => { e.preventDefault(); cerrarMenus(); if (window.puenteForo) window.puenteForo.abrir(FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase())); } : null);
     item(ICO.yo, _L('Mi cuenta', 'My account'), WEB + '/cuenta');
     if (enApp) item(ICO.ajustes, _L('Ajustes del chat', 'Chat settings'), '#', (e) => { e.preventDefault(); cerrarMenus(); const g = document.getElementById('open-settings-btn') || document.querySelector('[data-haven-region="user-panel"] .settings-btn, .user-bar .settings-btn, #settings-btn'); if (g) g.click(); });
@@ -321,41 +348,50 @@
     'mercado-publicacion': 'Publicación en el Marketplace', 'mercado-venta': 'Venta en el Marketplace', 'mercado-compra': 'Compra en el Marketplace', 'mercado-opinion': 'Opinión en el Marketplace',
     'mercado-destacar': 'Destacar en el Marketplace', 'color-semana': 'Color del nombre (7 días)',
     'torneo-inscripcion': 'Inscripción al torneo', 'torneo-devolucion': 'Devolución del torneo', 'torneo-premio': 'Premio del torneo' };
-  const JUEGOS_N = { truco: 'Truco', pool: 'Pool', ajedrez: 'Ajedrez', funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
-  const tipoDe = (t) => TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
-  const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  const TIPOS_EN = { 'bienvenida': 'Welcome', 'primer-paso': 'First steps', 'partida': 'Game played', 'partida-ganada': 'Game won',
+    'compu': 'Against the CPU', 'compu-ganada': 'You beat the CPU', 'desafio': 'Game of the day', 'tiempo-hotel': 'Time in CV Hotel',
+    'dia-activo': 'Active day', 'racha': 'Streak', 'semanal': 'Days chatting', 'reacciones': 'Reactions', 'podio': 'Weekly podium',
+    'invitacion': 'Invitations', 'ranking-primero': 'First in Curveball', 'conversion-hotel': 'Your CV Coins from the hotel',
+    'conversion-capa2': 'Your money from Capa 2', 'foro-tema': 'Forum topic', 'foro-respuesta': 'Forum reply',
+    'foro-respondido': 'Someone replied to you in the forum', 'foro-megusta': 'Like in the forum', 'foro-destacado': 'Featured forum topic',
+    'mercado-publicacion': 'Marketplace listing', 'mercado-venta': 'Marketplace sale', 'mercado-compra': 'Marketplace purchase', 'mercado-opinion': 'Marketplace review',
+    'mercado-destacar': 'Featured in the Marketplace', 'color-semana': 'Name color (7 days)',
+    'torneo-inscripcion': 'Tournament entry', 'torneo-devolucion': 'Tournament refund', 'torneo-premio': 'Tournament prize' };
+  const JUEGOS_N = { truco: 'Truco', pool: 'Pool', ajedrez: _L('Ajedrez', 'Chess'), funball: 'Funball', curveball: 'Curveball', globalsiege: 'GlobalSiege' };
+  const tipoDe = (t) => (_esEn && TIPOS_EN[t]) || TIPOS[t] || (/^capa2-/.test(t) ? 'Capa 2' : /^hotel-/.test(t) ? 'CV Hotel' : t);
+  const num = (n) => Number(n || 0).toLocaleString(_L('es-AR', 'en-US'));
   // (la moneda del club, con "CV" como en el chat: el dueño, 6/12/2026)
   const moneda = (px) => '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b232"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M11.8 10.1A2.7 2.7 0 1 0 11.8 13.9M13.4 9.4l1.7 5.2 1.7-5.2" fill="none" stroke="#7a4f00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function monedas(yo) {
     const wrap = el('div', 'cvb-caja cvb-monedas-caja');
-    const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = 'Tus CV Coins'; b.setAttribute('aria-haspopup', 'true');
+    const b = el('button', 'cvb-monedas'); b.type = 'button'; b.title = _L('Tus CV Coins', 'Your CV Coins'); b.setAttribute('aria-haspopup', 'true');
     b.innerHTML = moneda(18);
     const cuanto = el('span', null, num(yo.monedas)); b.appendChild(cuanto);
-    b.setAttribute('aria-label', 'Tus CV Coins: ' + num(yo.monedas));
+    b.setAttribute('aria-label', _L('Tus CV Coins: ', 'Your CV Coins: ') + num(yo.monedas));
     const panel = el('div', 'cvb-panel cvb-monedas-panel'); panel.hidden = true;
     async function abrir() {
       panel.textContent = '';
-      panel.appendChild(el('div', 'cvb-panel-cab', 'Tus CV Coins'));
+      panel.appendChild(el('div', 'cvb-panel-cab', _L('Tus CV Coins', 'Your CV Coins')));
       const lista = el('div', 'cvb-panel-lista'); panel.appendChild(lista);
-      lista.appendChild(el('div', 'cvb-panel-vacio', 'Cargando…'));
+      lista.appendChild(el('div', 'cvb-panel-vacio', _L('Cargando…', 'Loading…')));
       try {
         const d = await fetch(CHAT + '/puente/api/cuenta/monedas', { credentials: 'include', cache: 'no-store' }).then(r => r.json());
         lista.textContent = '';
-        if (!d || !d.visible) { lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); return; }
-        cuanto.textContent = num(d.saldo); b.setAttribute('aria-label', 'Tus CV Coins: ' + num(d.saldo));
+        if (!d || !d.visible) { lista.appendChild(el('div', 'cvb-panel-vacio', _L('No se pudieron cargar.', 'Could not load them.'))); return; }
+        cuanto.textContent = num(d.saldo); b.setAttribute('aria-label', _L('Tus CV Coins: ', 'Your CV Coins: ') + num(d.saldo));
         const top = el('div', 'cvb-monedas-saldo');
         const g = el('b'); g.innerHTML = moneda(24); g.appendChild(document.createTextNode(num(d.saldo)));
-        top.append(g, el('small', null, 'Ganaste ' + num(d.ganado) + ' · gastaste ' + num(d.gastado)));
-        if (d.semana) top.appendChild(el('small', null, 'Tu semana: ganaste ' + num(d.semana.ganado) + ' por tu actividad y gastaste ' + num(d.semana.gastado)));
+        top.append(g, el('small', null, _L('Ganaste ', 'Earned ') + num(d.ganado) + _L(' · gastaste ', ' · spent ') + num(d.gastado)));
+        if (d.semana) top.appendChild(el('small', null, _L('Tu semana: ganaste ', 'This week: earned ') + num(d.semana.ganado) + _L(' por tu actividad y gastaste ', ' from your activity and spent ') + num(d.semana.gastado)));
         lista.appendChild(top);
         // La economia del club, en vivo (economia-publica.js), arriba de todo, como en Tus CV Coins del chat
         const eco = el('a', 'cvb-monedas-eco');
         eco.href = CHAT + '/puente/economia';
         const et = el('span', 'cvb-monedas-eco-t');
-        et.append(el('b', null, 'La economía del club, en vivo'), el('small', null, 'Cuántas hay, de dónde salen y en qué se gastan'));
+        et.append(el('b', null, _L('La economía del club, en vivo', 'The club economy, live')), el('small', null, _L('Cuántas hay, de dónde salen y en qué se gastan', 'How many there are, where they come from and what they are spent on')));
         eco.append(el('span', 'cvb-monedas-eco-ico', '📊'), et, el('span', 'cvb-monedas-eco-ir', '›'));
         lista.appendChild(eco);
-        if (!d.movimientos || !d.movimientos.length) lista.appendChild(el('div', 'cvb-panel-vacio', 'Todavía no hay movimientos.'));
+        if (!d.movimientos || !d.movimientos.length) lista.appendChild(el('div', 'cvb-panel-vacio', _L('Todavía no hay movimientos.', 'No activity yet.')));
         for (const m of d.movimientos || []) {
           const it = el('div', 'cvb-monedas-mov');
           const tx = el('span', 'cvb-aviso-texto');
@@ -369,7 +405,7 @@
         const ir = el('a', 'cvb-panel-pie', _L('Cómo ganar más y todos tus movimientos, en CV Chat', 'How to earn more and view your activity in CV Chat'));
         ir.href = CHAT + '/app?monedas=1';
         panel.appendChild(ir);
-      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); }
+      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', _L('No se pudieron cargar.', 'Could not load them.'))); }
     }
     const cerrar = menuDe(b, panel);
     b.addEventListener('click', () => { if (!panel.hidden) abrir(); });
@@ -381,30 +417,32 @@
   // La campanita: respuestas, citas y menciones del foro y de CV Chat (campana.js)
   function hace(t) {
     const s = Math.max(1, Math.round((Date.now() - t) / 1000));
-    if (s < 60) return 'recién'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h';
-    return new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (s < 60) return _L('recién', 'just now');
+    if (s < 86400) { const n = s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'; return _L('hace ' + n, n + ' ago'); }
+    return _esEn ? new Date(t).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+      : new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
   const contador = (n) => el('b', 'cvb-contador', n > 99 ? '99+' : String(n));
   function campanita(yo) {
     const wrap = el('div', 'cvb-caja');
-    const b = conIco('button', 'cvb-ico', ICO.campana); b.type = 'button'; b.title = 'Avisos'; b.setAttribute('aria-label', 'Avisos'); b.setAttribute('aria-haspopup', 'true');
+    const b = conIco('button', 'cvb-ico', ICO.campana); b.type = 'button'; b.title = _L('Avisos', 'Notifications'); b.setAttribute('aria-label', b.title); b.setAttribute('aria-haspopup', 'true');
     let cont = null;
     const pintar = (n) => { if (cont) cont.remove(); cont = null; if (n) { cont = contador(n); b.appendChild(cont); } };
     pintar(yo.avisos);
     const panel = el('div', 'cvb-panel'); panel.hidden = true;
     async function abrir() {
       panel.textContent = '';
-      panel.appendChild(el('div', 'cvb-panel-cab', 'Avisos'));
+      panel.appendChild(el('div', 'cvb-panel-cab', _L('Avisos', 'Notifications')));
       const lista = el('div', 'cvb-panel-lista'); panel.appendChild(lista);
-      lista.appendChild(el('div', 'cvb-panel-vacio', 'Cargando…'));
+      lista.appendChild(el('div', 'cvb-panel-vacio', _L('Cargando…', 'Loading…')));
       try {
         const d = await fetch(CHAT + '/puente/api/cuenta/avisos', { credentials: 'include', cache: 'no-store' }).then(r => r.json());
         lista.textContent = '';
-        if (!d.avisos || !d.avisos.length) { lista.appendChild(el('div', 'cvb-panel-vacio', _L('Cuando te respondan, te citen o te mencionen en CV Foro o en CV Chat, aparece acá.', 'Replies, quotes, and mentions from CV Foro or CV Chat will appear here.'))); }
+        if (!d.avisos || !d.avisos.length) { lista.appendChild(el('div', 'cvb-panel-vacio', _L('Cuando te respondan, te citen o te mencionen en CV Foro o en CV Chat, aparece acá.', 'Replies, quotes, and mentions from CV Forum or CV Chat will appear here.'))); }
         for (const a of d.avisos || []) {
           const it = el('a', 'cvb-aviso' + (a.leido ? '' : ' es-nuevo')); it.href = a.url || '#';
           if (enApp && a.url) it.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); cerrarMenus(); abrirEnApp(a.url); });
-          it.appendChild(el('span', 'cvb-aviso-origen', a.origen === 'foro' ? 'Foro' : a.origen === 'wiki' ? 'Wiki' : 'Chat'));
+          it.appendChild(el('span', 'cvb-aviso-origen', a.origen === 'foro' ? _L('Foro', 'Forum') : a.origen === 'wiki' ? 'Wiki' : 'Chat'));
           const tx = el('span', 'cvb-aviso-texto');
           tx.appendChild(el('b', null, a.titulo));
           if (a.texto) tx.appendChild(el('span', null, a.texto));
@@ -413,7 +451,7 @@
           lista.appendChild(it);
         }
         if (d.sinLeer) { fetch(CHAT + '/puente/api/cuenta/avisos/leer', { method: 'POST', credentials: 'include' }).catch(() => {}); pintar(0); }
-      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', 'No se pudieron cargar.')); }
+      } catch { lista.textContent = ''; lista.appendChild(el('div', 'cvb-panel-vacio', _L('No se pudieron cargar.', 'Could not load them.'))); }
     }
     menuDe(b, panel);
     b.addEventListener('click', () => { if (!panel.hidden) abrir(); });
@@ -432,7 +470,7 @@
 
   // Los mensajes privados (los de CV Chat, para todo el club), con cuantas conversaciones hay sin leer
   function mensajes(yo) {
-    const m = conIco('a', 'cvb-ico cvb-mensajes', ICO.sobre); m.href = CHAT + '/app?mensajes=1'; m.title = 'Mensajes'; m.setAttribute('aria-label', 'Mensajes');
+    const m = conIco('a', 'cvb-ico cvb-mensajes', ICO.sobre); m.href = CHAT + '/app?mensajes=1'; m.title = _L('Mensajes', 'Messages'); m.setAttribute('aria-label', m.title);
     const contar = (n) => { const c = m.querySelector('.cvb-contador'); if (c) c.remove(); if (n) m.appendChild(contador(n)); };
     contar(yo.mensajes);
     // En el chat, el numero en vivo: los mensajes directos sin leer de Haven (#dm-unread-badge), el mismo que tenia el
@@ -468,22 +506,26 @@
 
   // ── El buscador de todo CV: el foro, la gente, los canales del chat, la wiki y el Marketplace (buscar-todo.js) ──
   const GRUPO_ICO = { foro: ICO.foro, personas: ICO.yo, chat: ICO.chat, wiki: ICO.wiki, market: ICO.market, ffs: ICO.ffs };
+  const GRUPO_EN = { foro: 'CV Forum', personas: 'People' };
+  const enIngles = (g, it, q) => (g.id === 'ffs' ? { t: `Search "${q}" in the episodes`, s: 'Full Fat Search: what was said on the show, with the moment in the video' }
+    : { t: it.t, s: it.s && it.s.replace(/^Canal de CV Chat$/, 'CV Chat channel').replace(/^Wiki del club$/, 'Club wiki').replace(/(\d) respuestas$/, '$1 replies').replace(/(\d) respuesta$/, '$1 reply') });
   function buscador(grande) {
     const f = el('form', 'cvb-buscar' + (grande ? ' cvb-buscar--grande' : '')); f.setAttribute('role', 'search'); f.action = FORO + '/buscar'; f.method = 'get';
     const campo = el('label', 'cvb-buscar-campo'); campo.innerHTML = ICO.lupa;
     const i = el('input'); i.type = 'search'; i.name = 'q'; i.placeholder = _L('Buscar en CV', 'Search CV'); i.autocomplete = 'off'; i.setAttribute('enterkeyhint', 'search'); i.maxLength = 120;
-    i.setAttribute('aria-label', 'Buscar en todo CV');
+    i.setAttribute('aria-label', _L('Buscar en todo CV', 'Search all of CV'));
     campo.appendChild(i); f.appendChild(campo);
     const res = el('div', 'cvb-res'); res.hidden = true; f.appendChild(res);
     let t = 0, ultima = '', pedido = 0;
     const pintar = (d, q) => {
       res.textContent = '';
       const grupos = (d && d.grupos || []).filter((g) => g.items && g.items.length);
-      if (!grupos.length) { res.appendChild(el('div', 'cvb-res-vacio', q.length < 2 ? 'Escribí al menos 2 letras.' : `No encontramos nada con "${q}".`)); }
+      if (!grupos.length) { res.appendChild(el('div', 'cvb-res-vacio', q.length < 2 ? _L('Escribí al menos 2 letras.', 'Type at least 2 letters.') : _L(`No encontramos nada con "${q}".`, `Nothing found for "${q}".`))); }
       for (const g of grupos) {
         const sec = el('div', 'cvb-res-grupo');
-        const h = el('div', 'cvb-res-tit'); h.innerHTML = GRUPO_ICO[g.id] || ''; h.appendChild(el('span', null, g.titulo)); sec.appendChild(h);
-        for (const it of g.items) {
+        const h = el('div', 'cvb-res-tit'); h.innerHTML = GRUPO_ICO[g.id] || ''; h.appendChild(el('span', null, (_esEn && GRUPO_EN[g.id]) || g.titulo)); sec.appendChild(h);
+        for (const dato of g.items) {
+          const it = _esEn ? { ...dato, ...enIngles(g, dato, q) } : dato;
           const a = el('a', 'cvb-res-it'); a.href = it.url;
           if (it.img) { const im = el('img', 'cvb-res-img' + (g.id === 'personas' ? ' es-cara' : '')); im.src = it.img; im.alt = ''; im.loading = 'lazy'; a.appendChild(im); }
           else if (g.id === 'personas') a.appendChild(el('span', 'cvb-res-img es-cara es-letra', (it.t || '?').charAt(0).toUpperCase()));
@@ -491,7 +533,7 @@
           if (enApp) a.addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); cerrarBusqueda(); abrirEnApp(it.url); });
           sec.appendChild(a);
         }
-        if (g.mas) { const m = el('a', 'cvb-res-mas', g.masTexto || 'Ver más'); m.href = g.mas; if (enApp) m.addEventListener('click', (e) => { e.preventDefault(); cerrarBusqueda(); abrirEnApp(g.mas); }); sec.appendChild(m); }
+        if (g.mas) { const m = el('a', 'cvb-res-mas', _L(g.masTexto || 'Ver más', 'See all in ' + (GRUPO_EN[g.id] || g.titulo))); m.href = g.mas; if (enApp) m.addEventListener('click', (e) => { e.preventDefault(); cerrarBusqueda(); abrirEnApp(g.mas); }); sec.appendChild(m); }
         res.appendChild(sec);
       }
       res.hidden = false;
@@ -524,7 +566,7 @@
     if (!capaBuscar) {
       capaBuscar = el('div', 'cvb-capa-buscar'); capaBuscar.setAttribute('role', 'dialog'); capaBuscar.setAttribute('aria-label', _L('Buscar en CV', 'Search CV'));
       const cab = el('div', 'cvb-capa-cab');
-      const x = conIco('button', 'cvb-ico', ICO.atras); x.type = 'button'; x.setAttribute('aria-label', 'Volver');
+      const x = conIco('button', 'cvb-ico', ICO.atras); x.type = 'button'; x.setAttribute('aria-label', _L('Volver', 'Back'));
       x.addEventListener('click', cerrarBusqueda);
       const f = buscador(true);
       cab.append(x, f);
@@ -554,12 +596,12 @@
     document.documentElement.classList.toggle('cvb-admin', !!(yo && yo.admin));
     const inner = el('div', 'cvb-in');
     // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)
-    const marca = el('a', 'cvb-marca'); marca.href = WEB + '/'; marca.title = 'Círculo Vicioso · Inicio'; marca.setAttribute('aria-label', 'Círculo Vicioso, inicio');
+    const marca = el('a', 'cvb-marca'); marca.href = WEB + '/'; marca.title = _L('Círculo Vicioso · Inicio', 'Círculo Vicioso · Home'); marca.setAttribute('aria-label', _L('Círculo Vicioso, inicio', 'Círculo Vicioso, home'));
     const esc = el('img', 'cvb-escudo'); esc.src = CHAT + '/puente/icono-96.png'; esc.alt = ''; esc.width = 34; esc.height = 34;
     marca.append(esc, el('span', 'cvb-titulo'));
     seccionClic(marca, 'inicio');
     inner.appendChild(marca);
-    const nav = el('nav', 'cvb-secciones'); nav.setAttribute('aria-label', 'Secciones de CV');
+    const nav = el('nav', 'cvb-secciones'); nav.setAttribute('aria-label', _L('Secciones de CV', 'CV sections'));
     for (const s of SECCIONES) {
       const a = el('a', 'cvb-sec'); a.href = s.href; a.setAttribute('data-cvb-sec', s.id);
       a.appendChild(rotulo(s));
@@ -588,7 +630,7 @@
   // La barra de abajo del celular: Chat, Foro, Juegos, Market y Más (lo demas)
   let abajo = null, hoja = null;
   function barraAbajo(yo) {
-    if (!abajo) { abajo = el('nav', 'cvb-abajo'); abajo.id = 'cvb-abajo'; abajo.setAttribute('aria-label', 'Secciones de CV'); document.body.appendChild(abajo); }
+    if (!abajo) { abajo = el('nav', 'cvb-abajo'); abajo.id = 'cvb-abajo'; abajo.setAttribute('aria-label', _L('Secciones de CV', 'CV sections')); document.body.appendChild(abajo); }
     abajo.textContent = '';
     for (const s of SECCIONES.filter((x) => x.abajo)) {
       const a = el('a', 'cvb-ab'); a.href = s.href; a.setAttribute('data-cvb-sec', s.id);
@@ -621,13 +663,13 @@
       if (yo.monedas != null) { const m = el('span', 'cvb-monedas cvb-monedas--quieta'); m.innerHTML = moneda(18); m.appendChild(el('span', null, num(yo.monedas))); quien.append(m); }
       caja.appendChild(quien);
     }
-    fila(ICO.inicio, 'Inicio', 'Todo el club en una mirada', WEB + '/', 'inicio');
+    fila(ICO.inicio, _L('Inicio', 'Home'), _L('Todo el club en una mirada', 'The whole club at a glance'), WEB + '/', 'inicio');
     fila(ICO.wiki, 'CV Wiki', _L('El lore, los efectos y los personajes del club', 'Club lore, inside jokes, and characters'), WEB + '/wiki', 'wiki');
     fila(ICO.podcast, 'CV Podcast', _L('El programa del club: los episodios y Full Fat Search', 'The club show: episodes and Full Fat Search'), PODCAST + '/', 'podcast');
-    fila(ICO.bajar, 'Descargá la app', 'Android, iPhone, Windows y más', WEB + '/descargar');
+    fila(ICO.bajar, _L('Descargá la app', 'Get the app'), _L('Android, iPhone, Windows y más', 'Android, iPhone, Windows and more'), WEB + '/descargar');
     caja.appendChild(el('hr'));
     if (yo && yo.conectado) {
-      fila(ICO.yo, 'Mi cuenta', null, WEB + '/cuenta');
+      fila(ICO.yo, _L('Mi cuenta', 'My account'), null, WEB + '/cuenta');
       filaIdioma(caja);
       fila(ICO.salir, _L('Salir', 'Sign out'), null, salir);
     } else {
@@ -667,7 +709,7 @@
   // elegir() }] }. Es la misma hoja que "Más": atrás (cv-celu-atras.js), tocar afuera y bajarla con el dedo la cierran
   function abrirLista(op) {
     if (hoja) hoja.remove();
-    hoja = el('div', 'cvb-hoja cvb-hoja--lista'); hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-label', (op && op.titulo) || 'Elegir');
+    hoja = el('div', 'cvb-hoja cvb-hoja--lista'); hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-label', (op && op.titulo) || _L('Elegir', 'Choose'));
     const caja = el('div', 'cvb-hoja-caja');
     caja.appendChild(el('div', 'cvb-hoja-asa'));
     if (op && op.titulo) caja.appendChild(el('div', 'cvb-hoja-tit', op.titulo));
@@ -970,27 +1012,7 @@
   if (window.__cvSitioI18n) return;
   window.__cvSitioI18n = true;
   var MAPA = {"Ir al contenido": "Skip to content", "Club social de gordos internet del tipo GGG": "An internet social club for the terminally online", "El chat, el foro, los juegos, el Marketplace, el podcast y la wiki del club, con una sola cuenta.": "The club's chat, forum, games, Marketplace, podcast, and wiki — all with one account.", "Crear cuenta": "Create account", "Entrar": "Sign in", "Todo CV": "All of CV", "El chat del club, en vivo": "The club chat, live", "Los canales del club, los mensajes directos, los juegos y la gente, en vivo durante el programa y toda la semana.": "Club channels, direct messages, games, and the community — live during the show and all week long.", "Entrar a CV Chat →": "Open CV Chat →", "Foro": "Forum", "Lo que se está hablando": "What everyone's talking about", "Temas, debates, artículos y años de historia del club. Con la misma cuenta que el chat.": "Topics, debates, articles, and years of club history. Same account as the chat.", "Ir a CV Foro →": "Go to CV Forum →", "Juegos": "Games", "Contra la compu o contra la gente del club": "Play against the CPU or club members", "Truco, Pool, Ajedrez, GlobalSiege, Curveball y más. Se puede jugar sin cuenta.": "Truco, Pool, Chess, GlobalSiege, Curveball, and more. Play with no account required.", "Ver CV Juegos →": "Browse CV Games →", "Armá tu Javo y tu sala. Se puede probar sin cuenta.": "Make your Javo and your room. You can try it without an account.", "Compra, venta y servicios del club": "Club classifieds, goods & services", "Lo que publican los miembros, sin comisiones: se arregla por mensaje en el chat.": "Posted by club members with zero fees: arrange everything directly via chat message.", "Ver CV Marketplace →": "Open CV Marketplace →", "El programa del club, en pausa": "The club's show, on hiatus", "Buscar": "Search", "Ir a CV Podcast →": "Go to CV Podcast →", "El lore, los efectos y los personajes": "The lore, sound effects & characters", "La wiki del club, escrita por la comunidad.": "The club encyclopedia, written by the community.", "Ver CV Wiki →": "Open CV Wiki →", "la app": "the app", "CV Chat en tu celular y tu PC": "CV Chat on your phone and PC", "El chat, el foro y los juegos del club, con avisos cuando te escriben.": "The club's chat, forum, and games with instant message notifications.", "El podcast se encuentra en pausa indefinida, podés ver los episodios en": "The podcast is currently on indefinite hiatus — you can watch past episodes on", "Ir al canal": "Visit channel", "Entrar a CV Chat": "Open CV Chat", "último episodio": "latest episode", "Todos los episodios ↗": "All episodes ↗", "¿En qué episodio se dijo…?": "Which episode was it said in…?", "Buscá cualquier palabra en todo lo que se habló en el programa.": "Search any word across everything ever said on the show.", "redes": "socials", "compra, venta y servicios del club": "club classifieds, goods & services", "Lo que publican los miembros en CV Chat. La compra, el pago y la entrega quedan entre ustedes: se arregla por mensaje en el chat.": "Items and services posted by members on CV Chat. Purchase, payment, and delivery are arranged directly between you via chat.", "Para escribirle a alguien o publicar lo tuyo, hacete una cuenta en CV Chat: es gratis y sin comisiones.": "To message a seller or post your own listing, create a free CV Chat account — zero fees.", "Crear mi cuenta": "Create my account", "Publicar en CV Chat": "Post on CV Chat", "Mis publicaciones": "My listings", "Todo": "All", "Productos": "Products", "Servicios": "Services", "Lo más nuevo": "Newest", "Más barato": "Lowest price", "Más caro": "Highest price", "ya vencidas": "expired", "No se renovaron en 90 días: puede que ya no estén disponibles.": "Not renewed in 90 days — may no longer be available.", "Ver más": "See more", "Escribirle en CV Chat": "Message on CV Chat", "Ver en CV Chat": "View on CV Chat", "Solo para miembros": "Members only", "La compra y venta del club es para los que tienen cuenta. Entrá con tu cuenta de CV Chat (la misma del foro) para verlo.": "The club marketplace is for registered members. Sign in with your CV Chat account (same as the forum) to view it.", "Iniciar sesión": "Sign in", "Crear una cuenta": "Create an account", "cv coins · en vivo": "cv coins · live", "La economía del club": "The club economy", "Las CV Coins de todas las cuentas juntas: cuántas hay, cuántas se crearon y se gastaron esta semana, y cómo está la economía. Nunca se muestra lo de nadie en particular.": "Combined CV Coins across all accounts: total supply, weekly minted and spent, and overall economic health. Individual balances are never shown.", "Cómo está": "Current status", "Juntando los números…": "Gathering numbers…", "Ver el panel completo en CV Chat": "View full dashboard in CV Chat", "Descargá CV Chat": "Download CV Chat", "celular": "mobile", "Bajala de Google Play": "Get it on Google Play", "iPhone y iPad": "iPhone & iPad", "Bajala de Microsoft Store": "Get it on Microsoft Store", "¿Preferís el instalador?": "Prefer the standalone installer?", "Bajalo de acá": "Download it here", "Cargando…": "Loading…", "La app": "The app", "Privacidad": "Privacy", "Contacto": "Contact"};
-  // El que eligio la persona (la galleta de todo el club), o null si todavia no eligio
-  function langElegido() {
-    try {
-      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
-      if (m) { var c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0]; if (c === 'en' || c === 'es') return c; }
-    } catch (_) {}
-    return null;
-  }
-  // El que se esta viendo. Sin elegir, la web y Juegos salen en el idioma del navegador; el foro, el Marketplace y el
-  // podcast, en castellano (con el navegador en ingles, ahi quedaba marcado EN con la pagina en castellano, y tocarlo no
-  // hacia nada; 22/12/2026)
-  function leerLang() {
-    var c = langElegido();
-    if (c) return c;
-    try {
-      if (!/^(www\.|juegos\.)?circulovicioso\.club$/.test(location.hostname || '')) return 'es';
-      var nv = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().split(/[-_]/)[0];
-      if (nv === 'en') return 'en';
-    } catch (_) {}
-    return 'es';
-  }
+  var langElegido = window.__cvLang.elegido, leerLang = window.__cvLang.actual;
   function guardarLang(lang) {
     try {
       var h = location.hostname || '';
