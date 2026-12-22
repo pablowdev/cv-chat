@@ -75,11 +75,10 @@ const { quietRecipients, pingedRecipients } = require('../pushMutes');
 const registerForumUnread = require('./forumUnread');
 const registerThreadReadState = require('./threadReadState');
 const registerForumVotes = require('./forumVotes');
-const registerForumPictureVotes = require('./forumPictureVotes');
 const registerMoveToThread = require('./moveToThread');
 const registerChannelAddAll = require('./channelAddAll');
 const registerMessageNsfw = require('./messageNsfw');
-// CV Chat: la portada del foro y las direcciones del foro viejo (./foro.js)
+// CV Chat: la portada de un tema del foro (./foro.js)
 const registerForo = require('./foro');
 const createLiveAccess = require('./liveAccess');
 const { createMemberView } = require('../memberView');
@@ -2246,8 +2245,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     const BROWSE_EVENTS = new Set([
       'enter-channel', 'get-messages', 'mark-read', 'get-channel-members',
       'request-voice-users', 'get-voice-counts', 'get-channels',
-      // CV Chat: leer el foro (la portada y adonde lleva una direccion: socketHandlers/foro.js) es como abrir un canal
-      'foro-portada', 'foro-donde',
     ]);
 
     // Read-only key lookups, limited by the 'keys' bucket so a group DM full
@@ -2639,7 +2636,6 @@ function setupSocketHandlers(io, db, opts = {}) {
     registerForumUnread(socket, ctx);
     registerThreadReadState(socket, ctx);
     registerForumVotes(socket, ctx);
-    registerForumPictureVotes(socket, ctx);
     registerMoveToThread(socket, ctx);
     registerChannelAddAll(socket, ctx);
     registerMessageNsfw(socket, ctx);

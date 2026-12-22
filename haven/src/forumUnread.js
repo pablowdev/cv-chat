@@ -1,13 +1,14 @@
 'use strict';
 
-// A forum's unread dot in the sidebar. Replies to topics never count as new
+// How many topics with news a forum has. Replies to topics never count as new
 // messages in the channel (they live in the topic's own thread), so a forum
 // needs its own count: the topics this person has not caught up on, leaving
-// out the topics they muted.
+// out the ones in forum_topic_mutes (topics they muted, when the chat had a
+// button for it).
 //
-// "Not caught up" is the same rule the topic cards use (messages.js): a topic
-// never opened is unread unless it is your own with no replies yet, and an
-// opened one is unread when a reply landed after the last one you saw.
+// "Not caught up" is the same rule messages.js uses for a topic's unread mark:
+// a topic never opened is unread unless it is your own with no replies yet,
+// and an opened one is unread when a reply landed after the last one you saw.
 
 const CAP = 100;
 
@@ -80,9 +81,4 @@ function mutedIn(db, userId, topicIds) {
     .all(userId, ...topicIds).map(r => r.topic_id));
 }
 
-function setMute(db, userId, topicId, muted) {
-  if (muted) db.prepare('INSERT OR IGNORE INTO forum_topic_mutes (user_id, topic_id) VALUES (?, ?)').run(userId, topicId);
-  else db.prepare('DELETE FROM forum_topic_mutes WHERE user_id = ? AND topic_id = ?').run(userId, topicId);
-}
-
-module.exports = { ensureTable, count, countCached, forget, mutedIn, setMute };
+module.exports = { ensureTable, count, countCached, forget, mutedIn };

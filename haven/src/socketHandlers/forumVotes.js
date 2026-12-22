@@ -2,44 +2,16 @@
 
 // Votes on forum topics (#5742). Storage lives in src/forumVotes.js.
 //
-//   set-forum-votes { code, mode: 'off' | 'likes' | 'both' }   Channel Functions
-//   vote-topic      { messageId, value: 1 | -1 | 0 }           0 takes a vote back
+//   vote-topic { messageId, value: 1 | -1 | 0 }   0 takes a vote back
 //
 // Everyone viewing the forum gets the new counts live ('topic-votes'). Who
 // voted which way is not broadcast; only the voter's own devices learn their
 // vote ('topic-vote-mine').
 
-const { MODES, MODE_NAMES, setVote, voteRefusal } = require('../forumVotes');
-const { reachableChannel } = require('./channelAccess');
+const { setVote, voteRefusal } = require('../forumVotes');
 
 module.exports = function register(socket, ctx) {
-  const { io, db, userHasPermission, broadcastChannelLists } = ctx;
-
-  socket.on('set-forum-votes', (data, callback) => {
-    const cb = typeof callback === 'function' ? callback : () => {};
-    if (!data || typeof data !== 'object') return cb({ error: 'Invalid request' });
-    const code = typeof data.code === 'string' ? data.code.trim() : '';
-    if (!/^[a-f0-9]{8}$/i.test(code)) return cb({ error: 'Invalid channel' });
-    if (!Object.prototype.hasOwnProperty.call(MODES, data.mode)) return cb({ error: 'Invalid setting' });
-    const channel = db.prepare('SELECT id, is_dm FROM channels WHERE code = ?').get(code);
-    if (!channel || channel.is_dm) return cb({ error: 'Channel not found' });
-    // Changed only from inside the channel, through its gate, as the other
-    // channel settings are.
-    if (!socket.user.isAdmin && (!reachableChannel(ctx, socket.user, channel.id)
-        || !userHasPermission(socket.user.id, 'manage_channel_settings', channel.id))) {
-      return cb({ error: 'You don\'t have permission to change this channel\'s settings' });
-    }
-    const mode = MODES[data.mode];
-    try {
-      db.prepare('UPDATE channels SET forum_votes = ? WHERE id = ?').run(mode, channel.id);
-    } catch (err) {
-      console.error('set-forum-votes error:', err);
-      return cb({ error: 'Failed to save the setting' });
-    }
-    broadcastChannelLists();
-    io.to(`channel:${code}`).emit('forum-votes-mode', { code, mode: MODE_NAMES[mode] });
-    cb({ success: true, mode: MODE_NAMES[mode] });
-  });
+  const { io, db } = ctx;
 
   socket.on('vote-topic', (data, callback) => {
     const cb = typeof callback === 'function' ? callback : () => {};

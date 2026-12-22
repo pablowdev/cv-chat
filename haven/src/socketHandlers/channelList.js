@@ -196,7 +196,7 @@ module.exports = function createChannelLists({ db, userHasPermission, roleGateAl
         }
         if (mentionQ && ch.unreadCount && !ch.is_dm) { const ids = mentionQ.pick(mentionStmt.all(...mentionQ.params(ch.id, lastRead))); if (ids.length) ch.unreadMentionIds = ids; }
         // A forum's replies are not counted above, so it reports its unread
-        // topics separately for the sidebar dot.
+        // topics separately.
         if (ch.is_forum) {
           try {
             ch.forumUnread = forumUnread.countCached(db, userId, ch.id);

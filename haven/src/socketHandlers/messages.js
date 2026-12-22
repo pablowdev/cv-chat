@@ -6,7 +6,7 @@ const { getActiveTokenizer, minQueryChars, buildMatchQuery } = require('../searc
 const selfDestruct = require('../selfDestruct');
 const { isUsableEmoji } = require('../builtinEmojis');
 const { applyTagsToMessage, applyTagsToFiles, fileTags, messageTags, setMessageTags, normalizeTagName, escapeLike, extractUploadPath, extractUploadPaths, effectiveLimits } = require('../uploadTags');
-const { votesFor, pieceVotesFor } = require('../forumVotes');
+const { votesFor } = require('../forumVotes');
 const forumBlog = require('../forumBlog');
 const highlights = require('../messageHighlights');
 const quotes = require('../messageQuotes');
@@ -1272,7 +1272,7 @@ module.exports = function register(socket, ctx) {
     const channel = db.prepare('SELECT id, name, slow_mode_interval, text_enabled, voice_enabled, media_enabled, read_only, is_dm, is_group, is_self_dm, is_forum, forum_tags, role_gate FROM channels WHERE code = ?').get(code);
     if (!channel) return socket.emit('error-msg', 'Channel not found. Try switching channels and back');
     if (channel.is_group && !isGroupEnvelope(content)) return socket.emit('error-msg', 'Los mensajes de grupo tienen que ir cifrados. Actualizá CV Chat para mandar acá.');
-    // A top-level message in a forum is a topic, written in New Post.
+    // A top-level message in a forum is a topic, written in the forum's own editor.
     const _sizeWhy = sizeRefusal(content, channel, { maxChars: maxCharsFor(channel, _maxChars), maxAttachments: maxAttachmentsSetting(), forumTopic: !!channel.is_forum });
     if (_sizeWhy) return socket.emit('error-msg', _sizeWhy);
 
@@ -2942,12 +2942,10 @@ module.exports = function register(socket, ctx) {
     // CV Chat: con lo de CV Chat (../cvchat.js)
     socket.emit('thread-messages', cvchat.historial('thread-messages', {
       parentId,
-      // Blog mode (#5742): the client shows the post_part replies with the
-      // post and the rest under Comments.
+      // Blog mode (#5742): the replies with post_part belong to the post and
+      // the rest are its comments.
       blog: !!blogParts,
       blogPicsOnly: !!blogParts && forumBlog.picsOnly(db, channel.id),
-      // Each picture's likes and dislikes, and this reader's own vote (#5784).
-      pieceVotes: blogParts ? pieceVotesFor(db, socket.user.id, [parentId, ...blogParts]) : undefined,
       // A closed forum topic: only moderators and admins may still reply.
       closed: !!(parent.is_forum && parent.closed),
       ...formatThreadParent(parent),
@@ -3133,7 +3131,7 @@ module.exports = function register(socket, ctx) {
           count: threadCount.count,
           lastReplyAt: lastMsg ? lastMsg.created_at : null,
           lastReplyId: lastMsg ? lastMsg.id : null,
-          // Lets forum cards light up for everyone but the person who replied (#5641).
+          // The forum's count is asked for again by everyone but the person who replied (#5641).
           senderId: socket.user.id,
           participants: participants.map(p => ({ username: p.username, avatar: p.avatar, avatarShape: p.avatar_shape })),
           ...(blogMode ? forumBlog.threadExtras(db, channel.id, parentId) : {})

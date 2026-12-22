@@ -12,7 +12,7 @@
 // names the files instead (send-message `files`).
 
 const MAX_GROUP_MEDIA = 10;      // files one message carries at most
-const FORUM_TOPIC_MEDIA = 50;    // a forum topic written in New Post, the setting's ceiling
+const FORUM_TOPIC_MEDIA = 50;    // a forum topic, written in the forum's own editor: the setting's ceiling
 const MEDIA_LINE_ROOM = 400;     // what one upload line may add past the typed limit
 // How a message's pictures show: the grid, or full size one under another.
 // The server setting media_group_layout holds the default, and a member's
@@ -58,8 +58,8 @@ function hasMedia(content) {
 // How many files one message may carry. The admin's Uploads & Limits setting
 // (max_attachments, 1 to 50) caps the composer's queue; a message takes at
 // most ten of them and the composer sends the rest as further messages. A
-// forum topic is written in New Post, which has never had a count, so it
-// keeps the setting's ceiling.
+// forum topic is written in the forum's own editor, which has never had a
+// count, so it keeps the setting's ceiling.
 function groupLimit({ maxAttachments, forumTopic = false } = {}) {
   if (forumTopic) return FORUM_TOPIC_MEDIA;
   const n = parseInt(maxAttachments, 10);

@@ -1,18 +1,13 @@
 'use strict';
 
-// CV Chat: el foro. Cada foro es un canal foro de Haven (is_forum): un tema es un mensaje del canal con su titulo y
-// cada respuesta va en el hilo del tema. Aca se arma lo que muestra la portada del foro (los foros con sus numeros
-// y los ultimos temas) y se encuentra adonde fue a parar algo del foro viejo (vBulletin) por su numero, con las
-// tablas foro_viejo_* que dejo el pasaje del foro viejo (3/12/2026, tools/foro/README.md). Solo lee.
+// CV Chat: el foro. Cada foro es un canal foro (is_forum): un tema es un mensaje del canal con su titulo y cada
+// respuesta va en el hilo del tema. Aca esta lo que usan la web del foro (foroWeb.js), su buscador (foroBuscar.js) y el
+// chat: el titulo, el resumen, la foto y la portada de un tema; adonde fue a parar algo del foro viejo (vBulletin) por
+// su numero, con las tablas foro_viejo_* que dejo el pasaje del foro viejo (3/12/2026, tools/foro/README.md); sus me
+// gusta, sus votos y sus cuentas.
 
-const { utcStamp } = require('./socketHandlers/helpers');
-
-// La ultima actividad de un tema: su respuesta mas nueva o, si no tiene, el tema (como el orden del foro de Haven)
+// La ultima actividad de un tema: su respuesta mas nueva o, si no tiene, el tema
 const ACTIVIDAD = 'COALESCE((SELECT MAX(t.created_at) FROM messages t WHERE t.thread_id = m.id), m.created_at)';
-const AUTOR = "COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]')";
-const FOTO = 'COALESCE(m.persona_avatar, m.webhook_avatar, u.avatar)';
-
-const fecha = (s) => (s && !String(s).endsWith('Z') ? utcStamp(s) : s);
 
 // El titulo de un tema: el suyo o, si no tiene, su primera linea sin formato
 function tituloDe(m) {
@@ -40,41 +35,6 @@ function fotoDe(content) {
 }
 
 const tablaExiste = (db, nombre) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(nombre);
-
-// La portada: para cada foro (los canales que la persona puede ver), cuantos temas y respuestas tiene y lo ultimo
-// que se escribio; y los temas con actividad mas reciente de todos esos foros.
-function portada(db, canales, { recientes = 12 } = {}) {
-  if (!canales.length) return { foros: [], recientes: [] };
-  const ids = canales.map((c) => c.id);
-  const ph = ids.map(() => '?').join(',');
-  const temas = new Map(db.prepare(`SELECT channel_id, COUNT(*) AS n FROM messages WHERE channel_id IN (${ph}) AND thread_id IS NULL GROUP BY channel_id`).all(...ids).map((r) => [r.channel_id, r.n]));
-  const respuestas = new Map(db.prepare(`SELECT channel_id, COUNT(*) AS n FROM messages WHERE channel_id IN (${ph}) AND thread_id IS NOT NULL GROUP BY channel_id`).all(...ids).map((r) => [r.channel_id, r.n]));
-  const ultimoDe = db.prepare(`SELECT m.id, m.thread_id, m.created_at, ${AUTOR} AS autor FROM messages m LEFT JOIN users u ON u.id = m.user_id
-    WHERE m.channel_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`);
-  const temaDe = db.prepare('SELECT id, title, content FROM messages WHERE id = ?');
-  const foros = canales.map((c) => {
-    const u = ultimoDe.get(c.id);
-    let ultimo = null;
-    if (u) {
-      const t = temaDe.get(u.thread_id || u.id);
-      ultimo = { id: u.id, tema: t ? t.id : u.id, titulo: t ? tituloDe(t) : '', autor: u.autor, fecha: fecha(u.created_at) };
-    }
-    return { code: c.code, nombre: c.name, descripcion: c.topic || '', temas: temas.get(c.id) || 0, respuestas: respuestas.get(c.id) || 0, ultimo };
-  });
-  const codigo = new Map(canales.map((c) => [c.id, c.code]));
-  const filas = db.prepare(`SELECT * FROM (
-      SELECT m.id, m.channel_id, m.title, m.content, m.created_at, m.nsfw, m.closed, m.tags, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar,
-             (SELECT COUNT(*) FROM messages t WHERE t.thread_id = m.id) AS respuestas, ${ACTIVIDAD} AS actividad
-      FROM messages m LEFT JOIN users u ON u.id = m.user_id
-      WHERE m.channel_id IN (${ph}) AND m.thread_id IS NULL)
-    ORDER BY actividad DESC, id DESC LIMIT ?`).all(...ids, Math.max(1, Math.min(50, recientes)));
-  const lista = filas.map((m) => ({
-    id: m.id, code: codigo.get(m.channel_id), titulo: tituloDe(m), resumen: resumenDe(m.content), foto: fotoDe(m.content),
-    autor: m.autor, avatar: m.avatar || null, user_id: m.user_id || null, respuestas: m.respuestas,
-    nsfw: !!m.nsfw, cerrado: !!m.closed, creado: fecha(m.created_at), actividad: fecha(m.actividad),
-  }));
-  return { foros, recientes: lista };
-}
 
 // Adonde lleva algo del foro: un mensaje de aca (el tema o una respuesta, por su numero de mensaje), o algo del foro
 // viejo por su numero (el de /node/123 o /forum/.../123-titulo; el ?p= de una respuesta) o un foro viejo por su nombre
@@ -308,7 +268,7 @@ function unirAlForo(db, userId) {
 
 // La portada de un tema: la elige quien lo escribe ("Añadir una portada" en el editor grande de la web, foroEditor.cliente.js)
 // y se ve arriba del tema, en su tarjeta del feed y en la vista previa cuando se comparte (src/foroWeb.js). Es una foto
-// subida al chat, guardada aparte del texto (foro_portadas), asi el tema se sigue viendo bien en la app.
+// subida al chat, guardada aparte del texto (foro_portadas).
 const PORTADA = /^\/uploads\/[\w\-./]+\.(?:jpe?g|png|gif|webp|avif)$/i;
 function portadaValida(url) {
   if (typeof url !== 'string' || !PORTADA.test(url) || url.includes('..')) return false;
@@ -334,4 +294,4 @@ function portadas(db, ids) {
   return out;
 }
 
-module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, unirAlForo, portadaValida, ponerPortada, portadas };
+module.exports = { donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, unirAlForo, portadaValida, ponerPortada, portadas };

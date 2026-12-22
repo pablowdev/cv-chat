@@ -1026,67 +1026,6 @@ module.exports = function register(socket, ctx) {
   });
 
   // ── Channel feature toggles ─────────────────────────────
-  // Forum tags: the list a forum's topics pick from. JSON array of
-  // { name, emoji } kept on the channel row; topics store the names they use.
-  socket.on('set-forum-tags', (data) => {
-    if (!data || typeof data !== 'object') return;
-    const code = typeof data.code === 'string' ? data.code.trim() : '';
-    if (!code || !/^[a-f0-9]{8}$/i.test(code)) return;
-    const channel = db.prepare('SELECT id, is_dm FROM channels WHERE code = ?').get(code);
-    if (!channel || channel.is_dm) return socket.emit('error-msg', 'Channel not found');
-    if (!_canManageSettingsOf(channel.id)) return socket.emit('error-msg', 'You don\'t have permission to edit forum tags');
-    const raw = Array.isArray(data.tags) ? data.tags : [];
-    const seen = new Set();
-    const tags = [];
-    for (const t of raw) {
-      const name = String(typeof t === 'string' ? t : (t && t.name) || '').trim().slice(0, 30);
-      const emoji = typeof t === 'object' && t && typeof t.emoji === 'string' ? t.emoji.trim().slice(0, 8) : '';
-      if (!name || seen.has(name.toLowerCase())) continue;
-      seen.add(name.toLowerCase());
-      tags.push(emoji ? { name, emoji } : { name });
-      if (tags.length >= 20) break;
-    }
-    try {
-      db.prepare('UPDATE channels SET forum_tags = ? WHERE id = ?').run(tags.length ? JSON.stringify(tags) : null, channel.id);
-      broadcastChannelLists();
-      io.to(`channel:${code}`).emit('forum-tags-updated', { code, tags });
-      auditChannel(channel.id, 'forum_tags', tags.map(t => t.name));
-    } catch (err) {
-      console.error('set-forum-tags error:', err);
-      socket.emit('error-msg', 'Failed to save forum tags');
-    }
-  });
-
-  // The layout a forum opens in for everyone: list, gallery or feed, plus
-  // the tile size. A reader's own pick, made after this was set, still wins
-  // on their browser (#5656).
-  socket.on('set-forum-layout', (data, callback) => {
-    const cb = typeof callback === 'function' ? callback : () => {};
-    if (!data || typeof data !== 'object') return;
-    const code = typeof data.code === 'string' ? data.code.trim() : '';
-    if (!code || !/^[a-f0-9]{8}$/i.test(code)) return cb({ error: 'Invalid channel' });
-    const channel = db.prepare('SELECT id, is_dm FROM channels WHERE code = ?').get(code);
-    if (!channel || channel.is_dm) return cb({ error: 'Channel not found' });
-    if (!_canManageSettingsOf(channel.id)) return cb({ error: 'You don\'t have permission to set the forum layout' });
-    const view = ['list', 'gallery', 'feed'].includes(data.view) ? data.view : 'list';
-    const tileN = Number(data.tile);
-    const tile = Number.isFinite(tileN) ? Math.min(28, Math.max(7, Math.round(tileN * 2) / 2)) : 11;
-    const shapes = ['square', 'square-fit', '4:3', '3:4', '3:2', '2:3', '16:9', '9:16'];
-    const shape = shapes.includes(data.shape) ? data.shape : 'square';
-    // Locked: only people who can change the channel's settings may switch
-    // the view or shape; the size slider stays for everyone (#5656).
-    const layout = { view, tile, shape, locked: !!data.locked, at: Date.now() };
-    try {
-      db.prepare('UPDATE channels SET forum_layout = ? WHERE id = ?').run(JSON.stringify(layout), channel.id);
-      broadcastChannelLists();
-      io.to(`channel:${code}`).emit('forum-layout-updated', { code, layout });
-      auditChannel(channel.id, 'forum_layout', layout.locked ? `${view} (locked)` : view);
-      cb({ success: true, layout });
-    } catch (err) {
-      console.error('set-forum-layout error:', err);
-      cb({ error: 'Failed to save the forum layout' });
-    }
-  });
 
   socket.on('toggle-channel-permission', (data) => {
     if (!data || typeof data !== 'object') return;
