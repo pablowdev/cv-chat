@@ -126,6 +126,19 @@ cvTemprano('miembros', function () {
 
   // De donde se conecta (geo.js, aproximado por la IP): "Argentina · Rosario" (el pais primero: si no entra, se corta la ciudad)
   const lugarTxt = (m) => (m.lugar ? [nombrePais(m.lugar.pais), String(m.lugar.ciudad || '').replace(/\s*\(.*\)\s*$/, '')].filter(Boolean).join(' · ') : '');
+  // Si esa conexion es por una VPN (geo.js), al lado del lugar va un aviso: quizas no es donde esta. Al tocarlo (o con el
+  // mouse encima) lo explica, con el lugar de la ultima vez que entro sin VPN
+  const avisoVpn = (m) => {
+    const l = m.lugar;
+    if (!l || !l.vpn) return null;
+    const donde = (x) => [String(x.ciudad || '').replace(/\s*\(.*\)\s*$/, ''), nombrePais(x.pais)].filter(Boolean).join(', ');
+    const texto = (l.vpn === 'vpn' ? 'Entra por una VPN' : 'Entra por una red de servidores, como las de las VPN') + ': quizás no es su ubicación real.' +
+      (l.sinVpn ? ' La última vez sin VPN: ' + donde(l.sinVpn) + (l.sinVpn.visto ? ' (' + ago(new Date(l.sinVpn.visto).toISOString()) + ')' : '') + '.' : '');
+    const b = el('button', 'pm-vpn', '⚠️ ' + (l.vpn === 'vpn' ? 'VPN' : '¿VPN?'));
+    b.type = 'button'; b.title = texto; b.setAttribute('aria-label', texto);
+    b.addEventListener('click', (e) => { e.stopPropagation(); window.app?._showToast(texto, 'info', null, 7000); });
+    return b;
+  };
   function renderRows() {
     const body = page.querySelector('.pm-filas');
     body.textContent = '';
@@ -164,7 +177,7 @@ cvTemprano('miembros', function () {
       if (rb) mail.appendChild(rb);
       const since = el('div', 'pm-c pm-dos'); since.appendChild(el('div', 'pm-n1 pm-correo', ago(m.desde))); since.title = fecha(m.desde);
       // y de donde llego (origenes.js)
-      if (m.lugar) { const lu = el('div', 'pm-n2', '📍 ' + lugarTxt(m)); lu.style.cssText = 'white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;'; since.appendChild(lu); since.title += ' · ' + [m.lugar.ciudad, m.lugar.provincia, nombrePais(m.lugar.pais)].filter(Boolean).join(', ') + ' (aproximado)'; }
+      if (m.lugar) { const lu = el('div', 'pm-n2', '📍 ' + lugarTxt(m)); lu.style.cssText = 'white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;'; const av2 = avisoVpn(m); if (av2) lu.append(' ', av2); since.appendChild(lu); since.title += ' · ' + [m.lugar.ciudad, m.lugar.provincia, nombrePais(m.lugar.pais)].filter(Boolean).join(', ') + ' (aproximado)'; }
       if (m.origen) { since.appendChild(el('div', 'pm-n2', 'llegó desde ' + m.origen.fuente + (m.origen.estimado ? ' (estimado)' : ''))); since.title += ' · llegó desde ' + m.origen.fuente + (m.origen.detalle ? ' (' + m.origen.detalle + ')' : ''); }
       // Discord: el @usuario y la antiguedad de esa cuenta
       const dc = el('div', 'pm-c pm-dos');
@@ -220,10 +233,10 @@ cvTemprano('miembros', function () {
       if (m.minutos7) bits.push('usó ' + duracion(m.minutos7) + ' en 7 días');
       const bits2 = [m.enLinea ? 'En línea' : m.visto ? 'Conectado ' + ago(m.visto) : 'Sin conexiones registradas'];
       if (m.entraDesde) bits2.push(m.entraDesde);
-      if (m.lugar) bits2.push('📍 ' + lugarTxt(m));
-      if (m.origen) bits2.push('llegó desde ' + m.origen.fuente);
-      const meta = el('div', 'pm-item-meta', bits.join(' · '));
       const meta2 = el('div', 'pm-item-meta', bits2.join(' · '));
+      if (m.lugar) { meta2.append(' · 📍 ' + lugarTxt(m)); const vpn = avisoVpn(m); if (vpn) meta2.append(' ', vpn); }
+      if (m.origen) meta2.append(' · llegó desde ' + m.origen.fuente);
+      const meta = el('div', 'pm-item-meta', bits.join(' · '));
       const correo = m.correo ? el('div', 'pm-item-meta pm-correo', m.correo) : null;
       const chips = el('div', 'pm-roles');
       const es = emailSenal(m);
@@ -1864,7 +1877,7 @@ cvTemprano('miembros', function () {
       .then(r => (r.ok ? r.json() : null)).then(d => {
         if (!d || (d.ok && !d.aviso)) return;
         const cuando = d.fecha ? new Date(d.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
-        avisoRespaldo.textContent = d.ok ? `⚠️ La copia de seguridad principal está bien, pero ${d.aviso}.` : `⚠️ La copia de seguridad no salió bien${cuando ? ' (última: ' + cuando + ')' : ''}: ${d.error || 'revisá /var/log/haven/backup.log en el servidor'}.`;
+        avisoRespaldo.textContent = d.ok ? `⚠️ La copia de seguridad principal está bien, pero ${d.aviso}.` : `⚠️ La copia de seguridad no salió bien${cuando ? ' (última: ' + cuando + ')' : ''}: ${String(d.error || 'revisá /var/log/haven/backup.log en el servidor').replace(/\.+$/, '')}.`;
         avisoRespaldo.classList.toggle('leve', !!d.ok);
         avisoRespaldo.hidden = false;
       }).catch(() => {});

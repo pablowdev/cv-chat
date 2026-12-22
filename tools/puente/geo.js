@@ -2,7 +2,8 @@
 // que se conecto por ultima vez (la tabla user_ips de Haven, que ya la anota para la seguridad de las cuentas).
 // La busqueda es adentro del servidor, en la base gratuita de DB-IP (geo-armar.js la arma una vez por mes en
 // /data/puente-geo): ninguna IP se manda a otro lado. Es aproximado: con VPN o con los datos del celular puede
-// marcar otra ciudad (o hasta otro pais).
+// marcar otra ciudad (o hasta otro pais). En Miembros, el que entra por una VPN va con un aviso (las redes de las VPN
+// las arma vpn-armar.js en la misma carpeta; sin esa tabla no se marca a nadie).
 //   GET /puente/api/estadisticas/paises   (solo administradores)
 'use strict';
 const fs = require('fs');
@@ -13,7 +14,7 @@ const DIR = process.env.PUENTE_GEO_DIR || '/data/puente-geo';
 const SIN = 0xFFFFFFFF;
 const DIA = 24 * 60 * 60 * 1000;
 let db, log, warn;
-let armando = false, ultimoIntento = 0;
+let armando = false, ultimoIntento = 0, armandoVpn = false, ultimoVpn = 0;
 
 function base() { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'base.json'), 'utf8')); } catch { return null; } }
 
@@ -25,22 +26,39 @@ function revisar() {
   const vieja = !b || (b.mes !== mes && b.mes !== 'local' && hoy.getUTCDate() >= 3);
   if (!vieja || Date.now() - ultimoIntento < 6 * 60 * 60 * 1000) return;
   ultimoIntento = Date.now(); armando = true;
-  let hijo;
-  try { hijo = fork(path.join(__dirname, 'geo-armar.js'), [DIR], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], execArgv: ['--max-old-space-size=256'] }); } catch (err) { armando = false; warn('geo: no arranco:', err.message); return; }
-  let respuesta = null;
+  aparte('geo-armar.js', (r) => {
+    armando = false; lugares = null;
+    if (r.ok) log('geo: base de ubicaciones ' + r.mes + ' (' + r.tramos + ' tramos)');
+    else warn('geo: no se pudo armar la base:', r.error);
+  });
+}
+// Corre uno de los que arman las tablas en otro proceso, para no frenar el chat
+function aparte(archivo, listo) {
+  let hijo, respuesta = { ok: false, error: 'sin respuesta' };
+  try { hijo = fork(path.join(__dirname, archivo), [DIR], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], execArgv: ['--max-old-space-size=256'] }); } catch (err) { return listo({ ok: false, error: 'no arranco: ' + err.message }); }
   hijo.on('message', (m) => { respuesta = m; });
   hijo.stderr.on('data', () => {});
-  hijo.on('exit', () => {
-    armando = false; lugares = null;
-    if (respuesta && respuesta.ok) log('geo: base de ubicaciones ' + respuesta.mes + ' (' + respuesta.tramos + ' tramos)');
-    else warn('geo: no se pudo armar la base:', respuesta ? respuesta.error : 'sin respuesta');
+  hijo.on('exit', () => listo(respuesta));
+}
+
+// Las redes de VPN, una vez por semana, si ya hay una tabla (la primera se arma a mano: node vpn-armar.js)
+function datosVpn() { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'vpn.json'), 'utf8')); } catch { return null; } }
+function revisarVpn() {
+  const v = datosVpn();
+  if (!v || armandoVpn || process.env.PUENTE_GEO === '0' || Date.now() - v.armado < 7 * DIA || Date.now() - ultimoVpn < 6 * 60 * 60 * 1000) return;
+  ultimoVpn = Date.now(); armandoVpn = true;
+  aparte('vpn-armar.js', (r) => {
+    armandoVpn = false; redes = null;
+    if (r.ok) log('geo: redes de VPN al dia (' + r.vpn + ' de VPN, ' + r.servidores + ' de servidores)');
+    else warn('geo: no se pudieron renovar las redes de VPN (quedan las de antes):', r.error);
   });
 }
 
 function setup(ctx) {
   ({ db, log, warn } = ctx);
-  setTimeout(revisar, 3 * 60 * 1000).unref();
-  setInterval(revisar, 12 * 60 * 60 * 1000).unref();
+  const mirar = () => { revisar(); revisarVpn(); };
+  setTimeout(mirar, 3 * 60 * 1000).unref();
+  setInterval(mirar, 12 * 60 * 60 * 1000).unref();
 }
 
 // Los lugares en memoria solo mientras se usan (son unos 6 MB)
@@ -78,6 +96,31 @@ function buscar(ips) {
     }
   } finally { fs.closeSync(fd); }
   return out;
+}
+
+// La red de una IP: 'vpn' (la de una VPN conocida), 'servidor' (un centro de datos: casi siempre, una VPN) o ''
+let redes = null, redesT = null;
+function cargarRedes() {
+  if (!redes) {
+    const v = datosVpn();
+    if (!v) return null;
+    let b;
+    try { b = fs.readFileSync(path.join(DIR, 'vpn.bin')); } catch { return null; }
+    if (b.length !== (v.vpn + v.servidores) * 8) return null; // (justo se estan cambiando los dos archivos)
+    redes = { b, vpn: v.vpn, total: v.vpn + v.servidores };
+  }
+  clearTimeout(redesT); redesT = setTimeout(() => { redes = null; }, 10 * 60 * 1000); redesT.unref();
+  return redes;
+}
+function redDe(ip) {
+  const r = cargarRedes(), x = num(ip);
+  if (!r || x < 0 || privada(x)) return '';
+  const esta = (desde, hasta) => { // el ultimo tramo que empieza antes o en x, ¿llega hasta x?
+    let lo = desde, hi = hasta - 1, i = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (r.b.readUInt32BE(mid * 8) <= x) { i = mid; lo = mid + 1; } else hi = mid - 1; }
+    return i >= 0 && r.b.readUInt32BE(i * 8 + 4) >= x;
+  };
+  return esta(0, r.vpn) ? 'vpn' : esta(r.vpn, r.total) ? 'servidor' : '';
 }
 
 // (la base trae los nombres sin acentos)
@@ -125,16 +168,20 @@ function calcular() {
   };
 }
 
-// Para la lista de Miembros: id de la cuenta -> { pais, provincia, ciudad } de su ultima conexion con ubicacion
+// Para la lista de Miembros: id de la cuenta -> { pais, provincia, ciudad } de su ultima conexion con ubicacion. Si esa
+// fue por una VPN, ademas vpn ('vpn' o 'servidor') y sinVpn: el lugar de su ultima conexion sin VPN, si hay una
 function lugarDeCada() {
   const out = new Map();
   if (!base()) return out;
-  const filas = db.prepare('SELECT user_id, ip FROM user_ips ORDER BY last_seen DESC').all();
+  const filas = db.prepare('SELECT user_id, ip, last_seen FROM user_ips ORDER BY last_seen DESC').all();
   const donde = buscar(filas.map(r => r.ip));
   for (const r of filas) {
-    if (out.has(r.user_id) || !donde.has(r.ip)) continue;
-    const [pais, prov, ciudad] = donde.get(r.ip);
-    out.set(r.user_id, { pais, provincia: PROVINCIA[prov] || prov, ciudad });
+    const ya = out.get(r.user_id);
+    if (!donde.has(r.ip) || (ya && (!ya.vpn || ya.sinVpn))) continue;
+    const [pais, prov, ciudad] = donde.get(r.ip), vpn = redDe(r.ip);
+    const lugar = { pais, provincia: PROVINCIA[prov] || prov, ciudad };
+    if (!ya) out.set(r.user_id, vpn ? { ...lugar, vpn } : lugar);
+    else if (!vpn) ya.sinVpn = { ...lugar, visto: visto(r.last_seen) };
   }
   return out;
 }
@@ -154,4 +201,4 @@ async function handle(req, res, p, u, h) {
   return h.json(res, 200, datos);
 }
 
-module.exports = { setup, handle, calcular, buscar, lugarDeCada };
+module.exports = { setup, handle, calcular, buscar, redDe, lugarDeCada };
