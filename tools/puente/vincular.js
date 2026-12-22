@@ -1827,7 +1827,8 @@ function shareTags(html, url) {
     try { v = require('./vistas.js').chatEnlace(chq.get('channel'), msg); } catch (err) { warn('vistas: enlace:', err.message); }
     if (v) {
       title = `${v.title} · ${title}`; desc = v.desc; image = v.image; grande = true;
-      enlace = `/app?channel=${chq.get('channel')}` + (msg ? `&message=${msg}` : '');
+      // (con su ?de= o ?v=, si trae: es otra direccion para X, y lee la tarjeta de nuevo)
+      enlace = `/app?channel=${chq.get('channel')}` + (msg ? `&message=${msg}` : '') + ['de', 'v'].filter(k => /^[\w.-]{1,40}$/.test(chq.get(k) || '')).map(k => `&${k}=${chq.get(k)}`).join('');
     }
   }
   // La invitacion para alguien de X (/app?hola=<usuario>): "Hey @usuario, sumate" con su foto (vistas.js)
