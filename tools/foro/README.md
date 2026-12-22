@@ -30,10 +30,9 @@ pasar. Están en el historial, hasta el commit `f13df0c7`.
 
 ## En la app
 
-Los foros no se mezclan con los canales del chat: el botón "Foro" de la columna de la izquierda abre la portada del
-foro (cada foro con sus números y lo último escrito, y los temas con actividad más reciente) y la lista de la izquierda
-pasa a ser la de los foros (`haven/public/js/modules/cv-foro.js`, `haven/src/foro.js`). Un tema se lee desde el
-principio, con su primer mensaje como una respuesta más. Las direcciones del foro viejo (`/node/123`,
+Los foros no se mezclan con los canales del chat: el botón "Foro" abre la web del foro ahí mismo, en un marco
+(`haven/public/js/modules/cv-foro-app.js`), y un aviso, un enlace o una búsqueda que lleva a un foro lo abre en su tema o
+en su respuesta (`haven/public/js/modules/cv-foro.js`). Las direcciones del foro viejo (`/node/123`,
 `/forum/.../123-titulo`, `?p=456`) llevan a su tema y a su respuesta. Los me gusta y los votos de quien todavía no tiene
 cuenta se ven igual que en el foro viejo: se suman al mostrarlos (`foro_viejo_megusta`, `foro_viejo_votos`).
 

@@ -32,7 +32,7 @@ export function traducir(texto) {
 }
 
 function bajar() {
-  if (!bajando) bajando = import('./cv-del-servidor-es.js?v=cv1').then((m) => preparar(m.TEXTOS)).catch(() => { bajando = null; });
+  if (!bajando) bajando = import('./cv-del-servidor-es.js?v=cvd604b0').then((m) => preparar(m.TEXTOS)).catch(() => { bajando = null; });
   return bajando;
 }
 if (typeof window !== 'undefined') {
