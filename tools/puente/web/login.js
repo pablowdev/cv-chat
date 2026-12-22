@@ -861,6 +861,12 @@ window.__cvEntrar = (function () {
   });
 })();
 
+// La app de Android tapa todo con su logo hasta que la pagina avisa que esta lista (cv-entrada.js en el chat). La primera
+// vez que se abre llega derecho aca (sin-sesion.js), asi que avisa esta: sin esto el logo podia quedar 6 segundos de mas
+setTimeout(() => {
+  try { if (window.CVAppNativo) window.CVAppNativo.postMessage(JSON.stringify({ id: 'lista', tipo: 'lista' })); } catch { /* sin la app */ }
+}, 100);
+
 // En el celular el teclado ponia la primera letra del usuario en mayuscula y lo corregia: el cuadro del usuario
 // queda sin mayuscula automatica ni correccion (igual el servidor ya no distingue mayusculas, vincular.js)
 (function () {

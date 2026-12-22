@@ -131,7 +131,7 @@ import './modules/cv-pegatinas.js?v=cvfe1681';
 import './modules/cv-varios-2.js?v=cvf44261';
 import './modules/cv-club-2.js?v=cv644896';
 import './modules/cv-cotizaciones.js?v=cvbb8827';
-import './modules/cv-final.js?v=cv939c9a';
+import './modules/cv-final.js?v=cva03802';
 import CvVentanaMethods from './modules/cv-ventana.js?v=cv929aeb';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: los avisos del servidor, en castellano (cv-del-servidor.js)

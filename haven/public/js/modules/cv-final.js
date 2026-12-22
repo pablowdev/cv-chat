@@ -715,7 +715,8 @@ cvTemprano('privados-hotel', function () {
 // El primer dia de alguien nuevo (primer-dia.js; plan de diciembre, fila 21; el dueño eligio sin saludo del bot): la
 // primera vez que entra con la cuenta recien hecha y el email confirmado, lo lleva al canal con mas movimiento de la
 // ultima hora y le muestra una invitacion a jugar una partida. Espera a que no haya otra ventana abierta (el cartel
-// del email, la Guia, el aviso de las notificaciones). Una sola vez por cuenta (el servidor lo anota).
+// del email, la Guia, el aviso de las notificaciones). Una sola vez por cuenta (el servidor lo anota). Quien llego por
+// el enlace de un canal o de un mensaje (de X, por ejemplo) se queda ahi: se creo la cuenta para ver eso (22/12/2026).
 cvTemprano('primer-dia', function () {
   if (window.name === 'cv-ventana') return;
   const token = () => { try { return localStorage.getItem('haven_token') || ''; } catch { return ''; } };
@@ -725,6 +726,8 @@ cvTemprano('primer-dia', function () {
   // (ni encima de un juego o del Marketplace: quien se registro para eso lo ve al volver a los canales. Por el lugar que
   // ocupan y no por offsetParent, que en una ventana fija es siempre null: hasta el 21/12/2026 salia encima igual)
   const tapado = () => [...document.querySelectorAll('.modal-overlay, .puente-hoja-fondo, #puente-juegos, #puente-mercado')].some((m) => m.getClientRects().length > 0 && getComputedStyle(m).visibility !== 'hidden');
+  // (esto corre antes de que el chat abra el enlace y lo saque de la direccion)
+  const enlace = (() => { try { return new URLSearchParams(location.search).get('channel') || ''; } catch { return ''; } })();
   let vueltas = 0;
   function probar() {
     const app = window.app;
@@ -737,7 +740,8 @@ cvTemprano('primer-dia', function () {
   }
   function mostrar(app, d) {
     const mios = new Map(app.channels.filter((c) => c && !c.is_dm && !c.is_group).map((c) => [String(c.code), c]));
-    const code = (d.canales || []).map(String).find((c) => mios.has(c)), canal = code ? mios.get(code) : null;
+    const seQueda = !!enlace && String(app.currentChannel) === enlace;
+    const code = seQueda ? null : (d.canales || []).map(String).find((c) => mios.has(c)), canal = code ? mios.get(code) : null;
     if (canal && String(app.currentChannel) !== code) app.switchChannel(code);
     api('/visto', true).catch(() => {});
     const nombre = (app.user && (app.user.displayName || app.user.username)) || '';

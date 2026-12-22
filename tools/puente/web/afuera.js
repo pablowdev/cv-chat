@@ -5,9 +5,12 @@
 //  - A la invitacion de X (/app?hola=<usuario>&invita=<quien>): a la pantalla de entrar, con "<quien> te invitó".
 //  - A un juego o una mesa (/app?juegos=truco, /app?juegos=worgs, ?truco=<id>, ?pool=<id>...: las mesas, por el id de
 //    cada juego con mesas, de su ficha): a la pantalla de entrar, a poner el nombre de invitado (login.js); despues vuelve ahi.
-// Lo pone vincular.js en la cabeza de /app solo para esos enlaces, despues de origen.js (asi cuenta de donde
-// llego) y antes que Haven, que sin sesion manda a "/". Si hay sesion en la web o el foro, primero entra
-// con esa (como el login, cuenta.js) y sigue en el chat.
+//    Si hay sesion en la web o el foro, primero entra con esa (como el login, cuenta.js) y sigue en el chat.
+//  - A cualquier otra parte (un canal, un mensaje, una invitacion, la app de Android la primera vez), desde el 22/12/2026: a
+//    la pantalla de entrar, sin bajar antes el chat entero (../sin-sesion.js); con la cuenta, vuelve a donde iba.
+// Va en la cabeza de /app, siempre despues de origen.js (asi cuenta de donde llego): en los enlaces de los juegos, el
+// Marketplace y la invitacion lo pone vincular.js para todos; en los demas, sin-sesion.js solo a quien no trae la cookie
+// de la cuenta.
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
@@ -15,8 +18,9 @@
   var J = /*__PUENTE_JUEGOS__*/null || { mesas: [], invitados: {} };
   var mesa = J.mesas.some(function (k) { return q.has(k); });
   var juegos = q.has('juegos') || mesa;
-  if ((!q.has('mercado') && !juegos && !q.has('hola')) || window.name === 'cv-ventana' || window.top !== window) return;
+  if (window.name === 'cv-ventana' || window.top !== window) return;
   try { if (localStorage.getItem('haven_token')) return; } catch (e) { return; }
+  if (!q.has('mercado') && !juegos && !q.has('hola')) { guardar(); location.replace('/'); return; }
   // la sesion de la web o el foro (la cookie del dominio): sincronico, para llegar antes que Haven
   try {
     var x = new XMLHttpRequest();
@@ -36,4 +40,24 @@
   if (juegos) { location.replace('/?jugar=' + (q.has('truco') || q.get('juegos') === 'truco' ? 'truco' : 'juegos') + '&volver=' + encodeURIComponent(location.href)); return; }
   var id = q.get('mercado');
   location.replace('https://marketplace.' + dom + '/' + (/^\d+$/.test(id || '') ? '?id=' + id : ''));
+
+  // A donde iba y desde que app, en la pestaña: lo mismo que guarda el chat cuando el que lo manda a entrar es el (con la
+  // cookie de la cuenta y sin la sesion del chat): cv-inicio.js ('enlace-sin-sesion'), cv-app.js ('version-app') y app.js.
+  // Lo leen la pantalla de entrar (auth.js, instalar.js) y el chat al volver
+  function guardar() {
+    try {
+      var s = sessionStorage, canal = q.get('channel') || '', mensaje = q.get('message') || '';
+      if (q.get('invite')) s.setItem('haven_pending_invite', q.get('invite'));
+      if (q.get('foro-viejo') === '1') s.setItem('puente_volver', location.origin + '/app?foro-viejo=1');
+      if (/^[a-f0-9]{8}$/i.test(canal)) {
+        s.setItem('haven_pending_channel', canal);
+        if (/^\d+$/.test(mensaje)) s.setItem('haven_pending_message', mensaje); else s.removeItem('haven_pending_message');
+      }
+      if (/CVChat\/[\d.]+/.test(navigator.userAgent)) return; // (la app de Windows se reconoce por el navegador)
+      if (q.get('app') === 'play') s.setItem('puente_app_play', '1');
+      if (s.getItem('puente_app_play')) return;
+      if (q.get('app') === 'android') s.setItem('puente_app_android', q.get('v') || '1.0.0');
+      else if (/^android-app:\/\/club\.circulovicioso\.chat/.test(document.referrer || '') && !s.getItem('puente_app_android')) s.setItem('puente_app_android', '1.0.0');
+    } catch (e) { /* sin almacenamiento: a entrar igual */ }
+  }
 })();

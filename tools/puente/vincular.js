@@ -48,6 +48,7 @@ const foroLector = require('./foro-lector.js');
 const foroServicio = require('./foro-servicio.js');
 const campana = require('./campana.js');
 const entrarEn = require('./entrar-en.js');
+const sinSesion = require('./sin-sesion.js');
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const states = new Map(); // state -> { purpose: 'link' | 'recover', userId, exp }
@@ -377,6 +378,8 @@ function pagina(req, html, cual) {
     // mientras tanto, una ruedita en el medio
     '@keyframes puente-ventana-gira{to{transform:rotate(360deg)}}@keyframes puente-ventana-fin{to{visibility:hidden}}' +
     'html:not(.puente-ventana-lista)::after{content:"";position:fixed;left:50%;top:45%;width:1.75rem;height:1.75rem;margin:-0.875rem;box-sizing:border-box;border:3px solid #4e5058;border-top-color:#5865f2;border-radius:50%;animation:puente-ventana-gira .8s linear 6,puente-ventana-fin 0s 4s forwards}</style>');
+  // Cualquier otro enlace al chat sin la sesion del club: derecho a la pantalla de entrar, sin bajar el chat (sin-sesion.js)
+  if (src === '/puente/aviso.js' && !html.includes('src="/puente/afuera.js"')) html = sinSesion.pagina(req, html);
   // Pantalla de inicio de sesion ("/"; el nombre, el logo, el saludo y login.css estan en index.html): si hay email
   // (email.js), la marca para que login.js ponga el campo del email al crear la cuenta (el servidor lo pide:
   // antesDeRegistrar) y "¿Olvidaste tu contraseña?"; y llegando a jugar como invitado (?jugar=, afuera.js),
