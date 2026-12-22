@@ -15,9 +15,10 @@ module.exports = {
     descripcion: 'La wiki de Círculo Vicioso: el lore, los efectos y los personajes del club, escrita por la comunidad.', imagen: 'https://circulovicioso.club/images/wiki-tarjeta.jpg?v=1' },
   'marketplace.html': { fuente: 'marketplace.html', titulo: 'Marketplace - Círculo Vicioso Club', actual: 'marketplace', canonica: 'https://marketplace.circulovicioso.club/', css: ['/css/marketplace.css'], js: ['/js/marketplace.js'],
     descripcion: 'La compra, venta y servicios entre los miembros de Círculo Vicioso, sin comisiones: mirá lo que hay publicado.',
-    // la vista previa del enlace: la tarjeta del Marketplace (images/marketplace-tarjeta.jpg, solo en el servidor). Es la de
-    // esta pagina tal cual, cuando el chat no la arma; si la arma (mercado.js), pone la misma (o la foto de la publicacion)
-    imagen: 'https://circulovicioso.club/images/marketplace-tarjeta.jpg?v=1' },
+    // la vista previa del enlace: las ultimas publicaciones, con su foto y su precio (mercado.js, portadaJpg). El dueño la
+    // prefiere a una tarjeta fija, que no atrae a nadie (22/12/2026). Esta es la de la pagina tal cual, cuando el chat no la
+    // arma; si la arma (mercado.js, paginaWeb), va la misma con su version, o la foto de la publicacion compartida
+    imagen: `${CHAT}/puente/api/mercado/portada.jpg?v=2` },
   'cuenta.html': { fuente: 'cuenta.html', titulo: 'Tu cuenta - Círculo Vicioso Club', actual: null, css: ['/css/paginas.css'], js: ['/js/cuenta.js'], sinIndice: true },
   'descargar.html': { fuente: 'descargar.html', titulo: 'Descargá la app - Círculo Vicioso Club', actual: null, canonica: '/descargar', css: ['/css/paginas.css'],
     descripcion: 'La app de CV Chat para Android, iPhone, Windows, Mac y Linux: el chat, el foro y los juegos del club.', imagen: `${CHAT}/puente/vista/web.jpg?p=descargar` },
