@@ -1280,7 +1280,7 @@ async _commitAvatarSettingsHaven() {
         body: formData
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || t('toasts.upload_failed'));
+      if (!resp.ok) throw new Error(this._delServidor(data.error) || t('toasts.upload_failed'));
 
       // Server stored the file and returned the URL path
       this.user.avatar = data.url;
@@ -1335,7 +1335,7 @@ async _commitAvatarSettingsHaven() {
         body: formData
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || t('toasts.upload_failed'));
+      if (!resp.ok) throw new Error(this._delServidor(data.error) || t('toasts.upload_failed'));
 
       this.user.border = data.url;
       localStorage.setItem('haven_user', JSON.stringify(this.user));

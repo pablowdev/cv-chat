@@ -135,7 +135,7 @@ _openAllMembersModal() {
   const payload = this.currentChannel ? { channelCode: this.currentChannel } : {};
   this.socket.emit('get-all-members', payload, (res) => {
     if (res.error) {
-      list.innerHTML = `<p class="muted-text" style="text-align:center;padding:20px">${this._escapeHtml(res.error)}</p>`;
+      list.innerHTML = `<p class="muted-text" style="text-align:center;padding:20px">${this._escapeHtml(this._delServidor(res.error))}</p>`;
       return;
     }
     this._allMembersData = res.members || [];
@@ -303,7 +303,7 @@ _openBulkCleanup() {
     this.socket.emit('bulk-remove-users', { filter, dryRun: true }, (res) => {
       previewBox.style.display = 'block';
       if (!res || res.error) {
-        previewBox.innerHTML = `<span style="color:var(--danger)">${this._escapeHtml(res && res.error ? res.error : t('settings.admin.bulk_preview_failed'))}</span>`;
+        previewBox.innerHTML = `<span style="color:var(--danger)">${this._escapeHtml(res && res.error ? this._delServidor(res.error) : t('settings.admin.bulk_preview_failed'))}</span>`;
         return;
       }
       const users = res.users || [];
@@ -1070,7 +1070,7 @@ _confirmTransferAdmin(userId, username) {
     confirmBtn.textContent = t('modals.transfer_admin.transferring');
     this.socket.emit('transfer-admin', { userId, password: secret }, (res) => {
       if (res && res.error) {
-        errorEl.textContent = res.error;
+        errorEl.textContent = this._delServidor(res.error);
         errorEl.style.display = '';
         confirmBtn.disabled = false;
         confirmBtn.textContent = t('modals.transfer_admin.confirm_btn');

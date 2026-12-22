@@ -245,7 +245,7 @@ _loadTrendingGifs() {
         return;
       }
       if (data.error) {
-        grid.innerHTML = `<div class="gif-picker-empty">${this._escapeHtml(data.error)}</div>`;
+        grid.innerHTML = `<div class="gif-picker-empty">${this._escapeHtml(this._delServidor(data.error))}</div>`;
         return;
       }
       this._setGifFooter(data.provider);
@@ -271,7 +271,7 @@ _searchGifs(query) {
         return;
       }
       if (data.error) {
-        grid.innerHTML = `<div class="gif-picker-empty">${this._escapeHtml(data.error)}</div>`;
+        grid.innerHTML = `<div class="gif-picker-empty">${this._escapeHtml(this._delServidor(data.error))}</div>`;
         return;
       }
       const results = data.results || [];
@@ -517,7 +517,7 @@ _showGifSlashResults(query) {
         picker.innerHTML = `<div class="gif-slash-loading">${t('gifs.setup.unavailable_desc')}</div>`;
         return;
       }
-      if (data.error) { picker.innerHTML = `<div class="gif-slash-loading">${this._escapeHtml(data.error)}</div>`; return; }
+      if (data.error) { picker.innerHTML = `<div class="gif-slash-loading">${this._escapeHtml(this._delServidor(data.error))}</div>`; return; }
       const results = data.results || [];
       if (results.length === 0) { picker.innerHTML = `<div class="gif-slash-loading">${t('gifs.no_results')}</div>`; return; }
 

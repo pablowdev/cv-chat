@@ -1681,6 +1681,12 @@ function initDatabase() {
   db.prepare("DELETE FROM server_settings WHERE key IN ('automod_ai_enabled', 'automod_rules', 'ferry_enabled')").run();
   if (db.hasTable('role_permissions')) db.prepare("DELETE FROM role_permissions WHERE permission = 'use_ferry'").run();
   if (db.hasTable('user_preferences')) db.prepare("DELETE FROM user_preferences WHERE key = 'hide_score_badge'").run();
+  // (22/12/2026) Lo mismo con lo que dejo de leerse despues: el diseño fijo y los valores para miembros nuevos (etapa 3l),
+  // marcas de pantallas del original que ya no estan, y dos tablas vacias del puente (pegatinas propias, temas del foro viejo)
+  for (const t of ['puente_ui_fija', 'puente_pegatinas', 'puente_foro_temas']) db.exec(`DROP TABLE IF EXISTS ${t}`);
+  db.prepare(`DELETE FROM server_settings WHERE key IN ('member_defaults', 'automod_haven_site_v4170', 'setup_wizard_complete',
+    'update_banner_admin_only', 'update_channel_early')`).run();
+  if (db.hasTable('user_preferences')) db.prepare("DELETE FROM user_preferences WHERE key IN ('member_defaults_applied', 'promo_seen_desktop')").run();
 
   // Full-text search index (messages_fts): created/reconciled here so it runs
   // synchronously before the server listens. (search-overhaul phase 2)

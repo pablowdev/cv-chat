@@ -258,7 +258,7 @@ _bindAdminControls() {
             let d = {};
             try { d = JSON.parse(xhr.responseText); } catch { /* no JSON body: the status code below decides */ }
             if (xhr.status >= 200 && xhr.status < 300) resolve(d);
-            else reject(new Error(d.error || `HTTP ${xhr.status}`));
+            else reject(new Error(this._delServidor(d.error) || `HTTP ${xhr.status}`));
           };
           xhr.onerror = () => reject(new Error(t('settings.admin.restore_network_error')));
           xhr.ontimeout = () => reject(new Error(t('settings.admin.restore_upload_timeout')));
@@ -617,7 +617,7 @@ _bindAdminControls() {
       const data = await res.json();
       if (!res.ok) {
         this._justRevokedSessions = false;
-        status.textContent = data.error || t('settings.sessions_section.failed');
+        status.textContent = this._delServidor(data.error) || t('settings.sessions_section.failed');
         status.classList.add('error');
         return;
       }

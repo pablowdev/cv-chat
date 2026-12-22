@@ -153,7 +153,7 @@ _setupAuditLog() {
     }
     this.socket.emit('get-audit-log', opts, (resp) => {
       if (!resp || resp.error) {
-        listEl.innerHTML = `<div class="audit-log-empty">${_esc(resp && resp.error ? resp.error : t('modals.audit_log.load_failed'))}</div>`;
+        listEl.innerHTML = `<div class="audit-log-empty">${_esc(resp && resp.error ? this._delServidor(resp.error) : t('modals.audit_log.load_failed'))}</div>`;
         loadMoreBtn.style.display = 'none';
         return;
       }

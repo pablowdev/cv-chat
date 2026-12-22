@@ -429,6 +429,7 @@ async _setupPushNotifications() {
   // CV Chat: una parte de CV Chat puede hacerlo a su manera (momento '_setupPushNotifications' de cv-base.js: en la app de
   // Android los avisos van por la app, sin Web Push; cv-escribiendo.js)
   if (this._cvAvisar && this._cvAvisar('_setupPushNotifications') === false) return;
+  if (this._enCompu()) return this._sinPushEnCompu();
   const toggle = document.getElementById('push-notif-enabled');
   const statusEl = document.getElementById('push-notif-status');
 
@@ -561,6 +562,21 @@ async _setupPushNotifications() {
   }
 },
 
+// CV Chat: en la PC no hay notificaciones del sistema (alcanza con los sonidos del chat). Su seccion no aparece en
+// Configuracion, y si quedo una suscripcion de antes se borra (el servidor tampoco la acepta: puente.js). El archivo
+// sw.js se registra igual: lo usa la app instalada.
+async _sinPushEnCompu() {
+  document.getElementById('section-push')?.style.setProperty('display', 'none', 'important');
+  if (!navigator.serviceWorker) return;
+  try {
+    this._swRegistration = await navigator.serviceWorker.register('/sw.js');
+    const sub = await this._swRegistration.pushManager?.getSubscription();
+    if (!sub) return;
+    this.socket.emit('push-unsubscribe', { endpoint: sub.endpoint });
+    await sub.unsubscribe();
+  } catch (err) { console.warn('[Push] en la PC:', err.message || err); }
+},
+
 _showPushError(reason, helpType = '') {
   const modal = document.getElementById('push-error-modal');
   const reasonEl = document.getElementById('push-error-reason');
@@ -618,7 +634,7 @@ _escapeHtml(str) {
 },
 
 async _subscribePush() {
-  // CV Chat: una parte de CV Chat puede frenarlo (momento '_subscribePush' de cv-base.js; en la PC, nunca)
+  // CV Chat: una parte de CV Chat puede hacerlo a su manera (momento '_subscribePush' de cv-base.js: la app de Android)
   if (this._cvAvisar && this._cvAvisar('_subscribePush') === false) return;
   const statusEl = document.getElementById('push-notif-status');
   const toggle = document.getElementById('push-notif-enabled');

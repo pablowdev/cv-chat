@@ -453,6 +453,11 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
   .art-titulo { font-size: 29px; }
   .art-texto { font-size: 17.5px; }
   .barra-acc { gap: 2px; }
+  /* Un nombre largo con el boton "Seguir" al lado: se corta el nombre, no se corre la pagina */
+  .by1 { max-width: 100%; }
+  .by1 > * { min-width: 0; }
+  .by1 > :first-child { flex: 0 0 auto; }
+  .by1 b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .barra-acc .acc { padding: 7px 9px; }
   /* (en el celu solo la campanita: al tocarla, un cartelito dice que paso) */
   .acc.avisos span { display: none; }
@@ -476,6 +481,8 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
   .pestanas a { padding: 11px 8px 13px; font-size: 14px; }
   .pestanas a.activa::after { left: 12px; right: 12px; }
   .barra-acc .acc { padding: 7px 6px; }
+  .acciones .acc { padding: 7px 8px; }
+  .acciones .acc.comp { min-width: 35px; }
 }
 
 /* ── Los tamaños y la portada del editor grande (foroEditor.cliente.js) ── */

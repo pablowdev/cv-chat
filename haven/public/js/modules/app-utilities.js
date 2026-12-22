@@ -1114,6 +1114,9 @@ _debouncedScrollToBottom() {
 _showToast(message, type = 'info', action = null, duration = 4000) {
   // CV Chat: los que CV Chat no muestra (momento '_showToast', cv-base.js: devolver false lo calla)
   if (this._cvAvisar && this._cvAvisar('_showToast', message, type) === false) return;
+  // CV Chat: lo que manda el servidor viene en ingles; aca se muestra en castellano (cv-del-servidor.js)
+  const original = message;
+  message = this._delServidor(message);
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
@@ -1138,6 +1141,7 @@ _showToast(message, type = 'info', action = null, duration = 4000) {
     toast.textContent = message;
   }
   container.appendChild(toast);
+  this._delServidorTarde(original, action ? toast.firstChild : toast);
   setTimeout(() => toast.remove(), duration);
 },
 

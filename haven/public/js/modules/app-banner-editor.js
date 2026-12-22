@@ -315,7 +315,7 @@ async _commitBannerPicture() {
       body: formData
     });
     const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error(data.error || t('toasts.upload_failed'));
+    if (!resp.ok) throw new Error(this._delServidor(data.error) || t('toasts.upload_failed'));
     this.user.banner = data.url;
     localStorage.setItem('haven_user', JSON.stringify(this.user));
     this._setPendingBanner(null, null);

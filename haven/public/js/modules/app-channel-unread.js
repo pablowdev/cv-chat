@@ -577,8 +577,8 @@ _clearSeenUnread() {
  *          to avoid duplicate notifications (server-side push handles the rest).
  */
 _fireNativeNotification(message, channelCode, opts) {
-  // CV Chat: una parte de CV Chat puede frenarlo (momento '_fireNativeNotification' de cv-base.js; en la PC, nunca)
-  if (this._cvAvisar && this._cvAvisar('_fireNativeNotification', message, channelCode, opts) === false) return;
+  // CV Chat: en la PC, nunca (el cartel del sistema hace su propio ruido): alcanza con los sonidos del chat, que ya sonaron
+  if (this._enCompu()) return;
   // A silent message (app-silent.js) pops up nowhere.
   if (message && message.silent) return;
   if (this.userStatus === 'dnd') return;

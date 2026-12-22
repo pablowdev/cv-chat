@@ -84,7 +84,7 @@ cvTemprano('activa-notificaciones', function () {
   if (!C) {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     if (ios && !standalone) return;
-    if (!ios && !/Android|Mobile/i.test(navigator.userAgent)) return; // en la PC no hay notificaciones del sistema (puente-sin-avisos-pc)
+    if (!ios && !/Android|Mobile/i.test(navigator.userAgent)) return; // en la PC no hay notificaciones del sistema (app-context.js, _sinPushEnCompu)
   }
 
   // Quien apaga las notificaciones push en Ajustes (el interruptor de Haven) no se vuelve a anotar solo

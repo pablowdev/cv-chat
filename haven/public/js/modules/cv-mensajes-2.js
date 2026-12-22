@@ -317,55 +317,6 @@ cvTemprano('plegables', function () {
   setTimeout(revisar, 1000);
 });
 
-// En la PC (el navegador o la app de la PC, en Windows, Mac o Linux): nunca el cartel del sistema,
-// con su ruido. Alcanza con los sonidos de CV Chat. Sin carteles de mensajes ni de llamadas, y sin
-// notificaciones del servidor: la suscripcion de esta PC se borra y no se vuelve a pedir (el
-// servidor tampoco la acepta, puente.js). En el celular, todo sigue igual.
-// (puente-sin-avisos-pc)
-cvTemprano('notificaciones-pc', function () {
-  const ua = navigator.userAgent;
-  const tablet = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1; // iPad que dice ser Mac
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || tablet) return;
-  // Ningun cartel del sistema: ni los de Haven (mensajes, llamadas) ni los de nadie
-  if (window.Notification) {
-    const N = window.Notification;
-    const Mudo = function () { return { close() {}, addEventListener() {}, removeEventListener() {} }; };
-    Object.defineProperty(Mudo, 'permission', { get: () => N.permission });
-    Mudo.requestPermission = () => Promise.resolve(N.permission);
-    try { window.Notification = Mudo; } catch { /* sigue con lo de abajo */ }
-  }
-  // Sin la seccion de notificaciones push en Ajustes
-  const st = document.createElement('style');
-  st.textContent = '#section-push{display:none!important}';
-  document.head.appendChild(st);
-  let t = 0;
-  function borrar() {
-    const app = window.app, so = app && app.socket;
-    if (!so || !so.connected || !navigator.serviceWorker) return;
-    navigator.serviceWorker.getRegistration()
-      .then((r) => (r ? r.pushManager.getSubscription() : null))
-      .then((sub) => {
-        if (!sub) return;
-        so.emit('push-unsubscribe', { endpoint: sub.endpoint });
-        sub.unsubscribe().catch(() => {});
-        if (app._pushSubscription) app._pushSubscription = null;
-      })
-      .catch(() => {});
-  }
-  (function enganchar() {
-    const app = window.app, so = app && app.socket;
-    if (!so || typeof app._fireNativeNotification !== 'function') { if (++t < 120) setTimeout(enganchar, 1000); return; }
-    // (momentos '_fireNativeNotification' y '_subscribePush', cv-base.js: devolver false los frena)
-    cvAl('_fireNativeNotification', () => false); // el sonido ya sono antes (notifications.play)
-    cvAl('_subscribePush', () => {
-      const tg = document.getElementById('push-notif-enabled'); if (tg) tg.checked = false;
-      return false;
-    });
-    so.on('connect', () => setTimeout(borrar, 1500));
-    setTimeout(borrar, 1500);
-  })();
-});
-
 // Cuenta unica (cuenta.js): la sesion del chat vale tambien para la web y el foro
 // (una cookie de todo el dominio). Si se entro desde la web o el foro (?volver= en
 // el inicio, login.js), se vuelve ahi. "Salir" sale tambien de la web y del foro.

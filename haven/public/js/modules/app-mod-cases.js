@@ -119,7 +119,7 @@ _openModHistory(userId, name) {
     this.socket.emit('get-mod-history', { userId }, (res) => {
       if (!overlay.isConnected) return;
       const listEl = overlay.querySelector('.mod-case-list');
-      if (!res || !res.ok) { listEl.innerHTML = `<p class="muted-text">${esc(res?.error || t('mod_cases.failed'))}</p>`; return; }
+      if (!res || !res.ok) { listEl.innerHTML = `<p class="muted-text">${esc(this._delServidor(res?.error) || t('mod_cases.failed'))}</p>`; return; }
       overlay.querySelector('.mod-case-summary').textContent = t('mod_cases.points', { points: res.points, days: res.pointsDays });
       overlay.querySelector('.mod-case-note').hidden = !res.canAdd;
       if (!res.cases.length) { listEl.innerHTML = `<p class="muted-text">${esc(t(self ? 'mod_cases.none_self' : 'mod_cases.none'))}</p>`; return; }
@@ -139,7 +139,7 @@ _openModHistory(userId, name) {
           <span class="mod-case-icon">${TYPE_ICON[c.type] || '•'}</span>
           <div class="mod-case-body">
             <div class="mod-case-meta">${esc(meta)} ${revoked}</div>
-            ${c.reason ? `<div class="mod-case-text">${esc(c.reason)}</div>` : ''}
+            ${c.reason ? `<div class="mod-case-text">${esc(this._delServidor(c.reason))}</div>` : ''}
           </div>
           ${revokeBtn}
         </div>`;

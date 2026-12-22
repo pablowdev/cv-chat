@@ -334,7 +334,7 @@ _bindSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
-        hint.textContent = data.error || t('settings.password_section.failed');
+        hint.textContent = this._delServidor(data.error) || t('settings.password_section.failed');
         hint.classList.add('error');
         return;
       }
@@ -387,7 +387,7 @@ _bindSettings() {
         headers: { 'Authorization': `Bearer ${this.token}` }
       });
       const data = await res.json();
-      if (!res.ok) { totpStatusText.textContent = data.error || t('settings.two_factor_section.error'); return; }
+      if (!res.ok) { totpStatusText.textContent = this._delServidor(data.error) || t('settings.two_factor_section.error'); return; }
 
       // Hide all sub-areas first
       totpEnableArea.style.display = 'none';
@@ -440,7 +440,7 @@ _bindSettings() {
         headers: { 'Authorization': `Bearer ${this.token}`, 'Content-Type': 'application/json' }
       });
       const data = await res.json();
-      if (!res.ok) { totpSetupStatus.textContent = data.error || t('settings.two_factor_section.setup_failed'); return; }
+      if (!res.ok) { totpSetupStatus.textContent = this._delServidor(data.error) || t('settings.two_factor_section.setup_failed'); return; }
 
       document.getElementById('totp-qr-img').src = data.qrDataUrl;
       document.getElementById('totp-secret-text').textContent = data.base32Secret;
@@ -495,7 +495,7 @@ _bindSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (totpSetupStatus) { totpSetupStatus.textContent = data.error || t('settings.two_factor_section.verify_failed'); totpSetupStatus.classList.add('error'); }
+        if (totpSetupStatus) { totpSetupStatus.textContent = this._delServidor(data.error) || t('settings.two_factor_section.verify_failed'); totpSetupStatus.classList.add('error'); }
         return;
       }
       // Store fresh token: server bumped password_version to invalidate other sessions
@@ -557,7 +557,7 @@ _bindSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (totpManageStatus) { totpManageStatus.textContent = data.error || t('settings.two_factor_section.failed'); totpManageStatus.classList.add('error'); }
+        if (totpManageStatus) { totpManageStatus.textContent = this._delServidor(data.error) || t('settings.two_factor_section.failed'); totpManageStatus.classList.add('error'); }
         return;
       }
       this._showToast(t('toasts.2fa_disabled'), 'info');
@@ -579,7 +579,7 @@ _bindSettings() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (totpManageStatus) { totpManageStatus.textContent = data.error || t('settings.two_factor_section.failed'); totpManageStatus.classList.add('error'); }
+        if (totpManageStatus) { totpManageStatus.textContent = this._delServidor(data.error) || t('settings.two_factor_section.failed'); totpManageStatus.classList.add('error'); }
         return;
       }
       // Show the new backup codes
@@ -601,7 +601,7 @@ _bindSettings() {
         headers: { 'Authorization': `Bearer ${this.token}` }
       });
       const data = await res.json();
-      if (!res.ok) { statusEl.textContent = data.error || t('settings.two_factor_section.error'); return; }
+      if (!res.ok) { statusEl.textContent = this._delServidor(data.error) || t('settings.two_factor_section.error'); return; }
       statusEl.textContent = data.count > 0
         ? (data.count === 1
             ? t('settings.recovery_section.status_one', { count: data.count })
@@ -642,7 +642,7 @@ _bindSettings() {
         body: JSON.stringify({ password })
       });
       const data = await res.json();
-      if (!res.ok) { statusEl.textContent = data.error || t('settings.recovery_section.failed'); return; }
+      if (!res.ok) { statusEl.textContent = this._delServidor(data.error) || t('settings.recovery_section.failed'); return; }
 
       const codesEl = document.getElementById('recovery-codes-list');
       if (codesEl) codesEl.innerHTML = data.codes.map(c => `<div>${c}</div>`).join('');
@@ -736,7 +736,7 @@ _bindSettings() {
 
       this.socket.emit('self-delete-account', { password: pw, scrubMessages: scrub }, (res) => {
         if (res && res.error) {
-          status.textContent = res.error;
+          status.textContent = this._delServidor(res.error);
           overlay.querySelector('.self-delete-confirm').disabled = false;
           return;
         }
@@ -783,7 +783,7 @@ _bindSettings() {
       overlay.querySelector('.self-purge-confirm').disabled = true;
       this.socket.emit('self-purge-messages', { password: pw }, (res) => {
         if (!res || res.error) {
-          status.textContent = res?.error || t('settings.self_purge.failed');
+          status.textContent = this._delServidor(res?.error) || t('settings.self_purge.failed');
           overlay.querySelector('.self-purge-confirm').disabled = false;
           return;
         }

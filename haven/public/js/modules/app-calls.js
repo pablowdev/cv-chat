@@ -16,7 +16,7 @@ _callTitle(c) {
   return c.isGroup ? (c.groupName || t('calls.group')) : this._getNickname(c.callerId, c.callerName);
 },
 _callNotify(title, body, code) {
-  if (document.hasFocus()) return;
+  if (document.hasFocus() || this._enCompu()) return; // (CV Chat: en la PC, sin carteles del sistema)
   try {
     if (window.Notification?.permission === 'granted') new Notification(title, { body, tag: `haven-call-${code}` });
   } catch (err) { console.warn('[Calls] could not show the call notification', err); }

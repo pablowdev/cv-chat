@@ -654,7 +654,7 @@ _loadRoleChannelAccess(roleId) {
 
   this._roleEmit('get-role-channel-access', { roleId }, (res) => {
     if (res && res.error) {
-      listEl.innerHTML = `<p class="muted-text" style="padding:12px;text-align:center;font-size:0.75rem">${this._escapeHtml(res.error)}</p>`;
+      listEl.innerHTML = `<p class="muted-text" style="padding:12px;text-align:center;font-size:0.75rem">${this._escapeHtml(this._delServidor(res.error))}</p>`;
       return;
     }
     const channels = res.channels || [];
@@ -724,7 +724,7 @@ _openChannelRolesModal(channelCode) {
     this._roleEmit('get-channel-member-roles', { code: channelCode }, (res) => {
       if (res.error) {
         document.getElementById('channel-roles-member-list').innerHTML =
-          `<p class="channel-roles-no-members">${this._escapeHtml(res.error)}</p>`;
+          `<p class="channel-roles-no-members">${this._escapeHtml(this._delServidor(res.error))}</p>`;
         return;
       }
       this._channelRolesMembers = res.members || [];

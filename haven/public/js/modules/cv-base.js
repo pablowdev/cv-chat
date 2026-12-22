@@ -68,9 +68,15 @@ const PARTES = [
   '_cvCanalAlEntrar',   // cv-ventana.js: al entrar, un canal (nunca "Bienvenido a Haven")
 ];
 
+// La PC: el navegador o la app de la PC, en Windows, Mac o Linux (un iPad dice ser una Mac, pero tiene pantalla tactil)
+const nav = typeof navigator !== 'undefined' ? navigator : { userAgent: '' };
+const COMPU = !/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent) && !(nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+
 export default {
 
 cvConfig() { return W.cvConfig(); },
+
+_enCompu() { return COMPU; },
 
 cvAl(momento, fn, opciones) { W.cvAl(momento, fn, opciones); },
 
