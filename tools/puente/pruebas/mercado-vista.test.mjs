@@ -50,7 +50,8 @@ test('sin que la arme el chat, la pagina tambien muestra las ultimas publicacion
 
 test('una publicacion: su foto, su nombre y su precio', () => {
   const t = armada('id=' + bici);
-  assert.equal(meta(t, 'og:image'), `https://chat.ejemplo.club/puente/vista/articulo.jpg?id=${bici}&amp;v=ccccddddwebp`);
+  assert.match(meta(t, 'og:image'), new RegExp(`^https://chat\\.ejemplo\\.club/puente/vista/articulo\\.jpg\\?id=${bici}&amp;v=[0-9a-f]{10}$`));
+  assert.equal(meta(t, 'og:image').replace('&amp;', '&'), mercado.articuloVista(bici).imagen);
   assert.equal(meta(t, 'og:title'), 'Bici &quot;todo terreno&quot; · $95.000 - Marketplace - Círculo Vicioso Club');
   assert.ok(t.includes('<h1 class="titulo-2" id="mk-i-titulo">Bici &quot;todo terreno&quot;</h1>') && t.includes('id="mk-i-precio">$95.000</p>'));
   assert.ok(t.includes('<section class="caja mk-item" id="mk-item">') && t.includes('<div class="mk" id="mk" hidden>'));
@@ -65,9 +66,25 @@ test('el enlace con etiqueta (?de=x4) es otra direccion para X; la de Google no 
   assert.equal(meta(armada('de="><script>'), 'og:url'), mercado.MK() + '/');
 });
 
-test('la foto de una oculta, una borrada o una que no existe no se da', () => {
-  assert.match(String(mercado.fotoVista(bici)), /1-aaaabbbbccccdddd\.webp$/);
-  for (const id of [oculta, borrada, sinFoto, 99999, 'x', null]) assert.equal(mercado.fotoVista(id), null, String(id));
+test('la imagen de una oculta, una borrada, una sin foto o una que no existe no se da', () => {
+  assert.match(mercado.articuloVista(bici).foto, /1-aaaabbbbccccdddd\.webp$/);
+  for (const id of [oculta, borrada, sinFoto, 99999, 'x', null]) assert.equal(mercado.articuloVista(id), null, String(id));
+});
+
+test('lo que dice la imagen: el precio, o que ya se vendio; y si cambia algo, cambia su direccion', () => {
+  const id = publicar('Guitarra criolla', 120000, ['1-1111.webp'], DIA), ver = () => mercado.articuloVista(id), vistas_ = new Set();
+  const cambia = (sql, ...v) => { db.prepare(`UPDATE puente_mercado SET ${sql} WHERE id = ?`).run(...v, id); const d = ver(); assert.ok(!vistas_.has(d.v), sql); vistas_.add(d.v); return d; };
+  const d = ver(); vistas_.add(d.v);
+  assert.deepEqual([d.titulo, d.precio, d.linea, d.apagada], ['Guitarra criolla', '$120.000', 'CABA', false]);
+  assert.equal(ver().v, d.v, 'sin cambios, la misma');
+  assert.equal(cambia('precio = 99000').precio, '$99.000');
+  assert.equal(cambia("moneda = 'USD'").precio, 'US$99.000');
+  assert.equal(cambia('precio = NULL').precio, 'A convenir');
+  assert.equal(cambia("titulo = 'Guitarra'").titulo, 'Guitarra');
+  assert.match(cambia('fotos = ?', JSON.stringify(['1-2222.webp'])).foto, /1-2222/);
+  assert.equal(cambia("condicion = 'usado'").linea, 'CABA · usado');
+  const vieja = cambia('renovado = ?', ahora - 91 * DIA); assert.equal(vieja.linea, 'vencida · CABA · usado'); assert.equal(vieja.apagada, true);
+  const vendida = cambia("estado = 'vendida'"); assert.equal(vendida.precio, 'Vendido'); assert.equal(vendida.linea, 'CABA · usado'); assert.equal(vendida.apagada, true);
 });
 
 async function pedir(ruta) {

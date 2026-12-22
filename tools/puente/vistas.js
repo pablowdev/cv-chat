@@ -4,6 +4,7 @@
 //  - Un canal o un mensaje de CV Chat (/app?channel=<codigo>[&message=<id>]): los ultimos mensajes del canal,
 //    o los que rodean al mensaje, con nombres y fotos, como se ven en la app. Solo los canales que ve
 //    cualquiera con cuenta (sin candadito, accesos.js): nunca mensajes directos, canales cerrados ni +18.
+//    Un mensaje con foto se ve solo, con su foto grande (mensajeFotoJpg).
 //    Los demas enlaces de la app siguen con el logo (vincular.js, shareTags).
 //  - Un tema del foro: su tarjeta, con el titulo, quien lo escribio y el principio del texto. La pide la web del
 //    foro (haven/src/foroWeb.js, /tarjeta/<tema>.jpg): ver "El foro de CV Chat" mas abajo.
@@ -16,7 +17,7 @@
 //  GET /puente/vista/web.jpg?p=<pagina>          (inicio, wiki, full-fat-search, descargar...)
 //  GET /puente/vista/wiki.jpg?s=<entrada> | ?cat=<categoria>
 //  GET /puente/vista/hola.jpg?u=<usuario de X>  (la invitacion para responderle a alguien en X: /app?hola=<usuario>)
-//  GET /puente/vista/articulo.jpg?id=<publicacion>  (la foto de una publicacion del Marketplace: mercado.js, fotoVista)
+//  GET /puente/vista/articulo.jpg?id=<publicacion>  (una publicacion del Marketplace, con su foto y su precio: mercado.js, articuloVista)
 //  GET /puente/vista/pagina/wiki/<entrada>, /puente/vista/pagina/wiki-categorias/<categoria>, /puente/vista/pagina/marketplace
 //
 // Sin sesion: lo que muestran ya es publico (o, en el chat, lo eligio quien comparte el enlace). Si algo
@@ -46,7 +47,8 @@ const sinEmojis = s => String(s).replace(/\p{Extended_Pictographic}(?:️|‍\p{
 const corto = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 
 // Un texto con renglones (Pango): hasta "renglones" renglones del ancho dado; si no entra, se acorta con "…"
-async function texto(str, { size = 24, color = TEXTO, bold = false, mono = false, width = 1000, renglones = 3 } = {}) {
+// (corte: 'word' no parte las palabras largas; la que no entra se pasa del ancho, y se ve en w)
+async function texto(str, { size = 24, color = TEXTO, bold = false, mono = false, width = 1000, renglones = 3, corte = 'word-char' } = {}) {
   str = sinEmojis(str).replace(/\s+/g, ' ').trim();
   if (!str) return null;
   const alto = renglones * size * 1.25 + size * 0.5;
@@ -54,8 +56,8 @@ async function texto(str, { size = 24, color = TEXTO, bold = false, mono = false
   for (let i = 0; i < 6; i++) {
     const t = str.length > n ? str.slice(0, n - 1).trimEnd() + '…' : str;
     const { data, info } = await sharp({ text: { text: `<span foreground="${color}">${esc(t)}</span>`, font: `${mono ? 'DejaVu Sans Mono' : 'DejaVu Sans'}${bold ? ' Bold' : ''} ${size}`,
-      width, rgba: true, dpi: 72, wrap: 'word-char' } }).png().toBuffer({ resolveWithObject: true });
-    if (info.height <= alto || t.length < 8) return { buf: data, w: info.width, h: info.height };
+      width, rgba: true, dpi: 72, wrap: corte } }).png().toBuffer({ resolveWithObject: true });
+    if (info.height <= alto || t.length < 8) return { buf: data, w: info.width, h: info.height, size };
     n = Math.floor(Math.min(t.length, n) * 0.85);
   }
   return null;
@@ -144,9 +146,13 @@ function canalPublico(code) {
   return ch;
 }
 const autorDe = r => (r.webhook_username || r.persona_username || r.display_name || r.username || 'alguien');
+// La cara de los anuncios que firma CV Chat (anuncio.js): el icono del servidor (esa direccion lo da achicado: instalable.js)
+const CARA_CV = '/puente/icono-192.png';
+const iconoCv = () => { try { return subido(db.prepare("SELECT value FROM server_settings WHERE key = 'server_icon'").get().value); } catch { return null; } };
 function fotoDe(r) {
   if (r.persona_avatar) return subido(r.persona_avatar);
   if (r.webhook_username) {
+    if (r.webhook_avatar === CARA_CV) return iconoCv();
     // Los que vienen de Discord: la copia de su foto que ya hay aca (uploads/discord/avatar-<id>-<hash>.png)
     const m = /\/avatars\/(\d+)\/([a-f0-9_]+)\.\w+/.exec(r.webhook_avatar || '');
     return m ? subido(`/uploads/discord/avatar-${m[1]}-${m[2]}.png`) : null;
@@ -181,6 +187,7 @@ function leer(content, conRenglones) {
     // Los archivos de Haven "[file:nombre](/uploads/x|tamaño)": el video se muestra, el resto dice que hay un archivo
     const a = ARCHIVO_RE.exec(l);
     if (a) { if (VIDEO_RE.test(a[2])) { if (!video) video = a[2]; lineas.push('[video]'); } else lineas.push('[archivo]'); continue; }
+    if (/^spoiler-img:/.test(l)) { lineas.push('[imagen oculta]'); continue; }
     if (/^\/uploads\//.test(l)) { lineas.push('[archivo]'); continue; }
     lineas.push(l.replace(/^>\s?/, ''));
   }
@@ -209,6 +216,13 @@ const hora = s => {
   if (dia(a) === dia(hoy)) return 'hoy ' + hm;
   if (dia(a) === dia(hoy) - 1) return 'ayer ' + hm;
   return `${a.getUTCDate()}/${a.getUTCMonth() + 1}/${a.getUTCFullYear()}`;
+};
+// La fecha y la hora, sin "hoy" ni "ayer": para la tarjeta de un mensaje solo, que X y WhatsApp guardan varios dias
+const fechaHora = s => {
+  const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z'));
+  if (isNaN(d)) return '';
+  const a = new Date(d.getTime() - 3 * 3600e3); // hora de Argentina
+  return `${a.getUTCDate()}/${a.getUTCMonth() + 1}/${a.getUTCFullYear()} ${String(a.getUTCHours()).padStart(2, '0')}:${String(a.getUTCMinutes()).padStart(2, '0')}`;
 };
 const VISIBLE = "m.nsfw = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND m.poll_data IS NULL AND COALESCE(m.is_archived, 0) = 0";
 const COLS = 'm.id, m.user_id, m.content, m.created_at, m.thread_id, m.webhook_username, m.webhook_avatar, m.persona_username, m.persona_avatar, u.username, u.display_name, u.avatar';
@@ -246,6 +260,7 @@ function emojisDe(texto) {
   return out;
 }
 function fotoUrl(r) {
+  if (r.webhook_username && r.webhook_avatar === CARA_CV) return publicUrl + CARA_CV;
   const f = fotoDe(r);
   if (f) return publicUrl + '/uploads/' + path.relative(UPLOADS, f).split(path.sep).join('/');
   return r.webhook_username && DISCORD_FOTO.test(r.webhook_avatar || '') ? r.webhook_avatar : null;
@@ -256,6 +271,9 @@ async function chatJpg(code, msgId) {
   if (!ch) return null;
   const { filas, marcado } = pedacito(ch, msgId);
   if (!filas.length) return null;
+  // El del enlace tiene una foto: el solo, con la foto grande (si es muy chica o esta rota, con los de alrededor, como los demas)
+  const conFoto = filas.find(r => r.id === marcado), suya = conFoto && subido(leer(conFoto.content).foto);
+  if (suya) { try { const b = await mensajeFotoJpg(ch, conFoto, suya); if (b) return b; } catch (err) { warn('vistas: mensaje con foto:', err.message); } }
   // Cada mensaje dibujado; los seguidos de la misma persona (menos de 7 minutos) van juntos, como en la app
   const bloques = [];
   let prev = null;
@@ -323,7 +341,7 @@ function chatEnlace(code, msgId) {
   const m = filas.find(r => r.id === marcado);
   const desc = m ? `${autorDe(m)}: ${leer(m.content).texto || '[imagen]'}` : filas.slice(-3).map(r => `${autorDe(r)}: ${leer(r.content).texto || '[imagen]'}`).join(' · ');
   const ult = filas[filas.length - 1].id;
-  return { title: `#${ch.name}`, desc: corto(sinEmojis(desc), 300), image: `/puente/vista/chat.jpg?c=${ch.code}${m ? '&m=' + m.id : ''}&v=${ult}` };
+  return { title: `#${ch.name}`, desc: corto(sinEmojis(desc), 300), image: `/puente/vista/chat.jpg?c=${ch.code}${m ? '&m=' + m.id : ''}&v=${ult}${m && leer(m.content).foto ? DISENO_FOTO : ''}` };
 }
 
 // ── La web ──
@@ -405,14 +423,79 @@ async function wikiPagina(ruta) {
   return t;
 }
 
-// ── Una publicacion del Marketplace ──
-// Su foto, en JPG y del tamaño de la tarjeta (las del Marketplace son WebP, que no todos los lectores muestran). Se ve
-// entera: si no es apaisada, a los costados va la misma foto borrosa y oscura, en vez de cortarla
-async function articuloJpg(archivo) {
-  const { data, info } = await sharp(archivo).rotate().flatten({ background: FONDO_2 }).toBuffer({ resolveWithObject: true });
-  if (info.width / info.height >= 1.6) return jpg(await sharp(data).resize(W, H, { fit: 'cover' }).toBuffer(), []);
-  const fondo = await sharp(data).resize(W, H, { fit: 'cover' }).blur(28).modulate({ brightness: 0.5 }).toBuffer();
-  return jpg(fondo, [{ input: await sharp(data).resize(W, H, { fit: 'inside' }).toBuffer(), gravity: 'centre' }]);
+// ── Una foto grande a la derecha y, a la izquierda, lo que dice ──
+// Un mensaje del chat con foto y una publicacion del Marketplace (las eligio el dueño, 22/12/2026). Lo que importa del texto
+// termina antes de ABAJO_TEMA: abajo a la izquierda X pone el titulo del enlace, encima de la imagen.
+// DISENO_FOTO entra en la direccion de las dos imagenes (chatEnlace y mercado.js, articuloVista): al cambiar el dibujo,
+// cambiarlo, asi WhatsApp y X piden la nueva en vez de la que tienen guardada.
+const DISENO_FOTO = 'f1';
+// La foto entera: la cuadrada o la parada, de arriba a abajo contra el borde (de una muy larga, como una captura de varias
+// pantallas, el principio); la ancha, con margen y las puntas redondeadas. Devuelve la capa y el ancho que queda para el texto
+async function fotoGrande(archivo, minimo = 0) {
+  const m = await sharp(archivo).metadata();
+  let w = m.width, h = m.pageHeight || m.height;
+  if (m.orientation >= 5) [w, h] = [h, w];
+  if (!w || !h || Math.max(w, h) < minimo) return null;
+  const r = w / h, alBorde = r <= 1.05, larga = r < 0.45;
+  const { data, info } = await sharp(archivo).rotate()
+    .resize(...(larga ? [Math.round(H * 0.45), H, { fit: 'cover', position: 'top' }] : alBorde ? [660, H, { fit: 'inside' }] : [720, H - 60, { fit: 'inside' }]))
+    .flatten({ background: FONDO_2 }).png().toBuffer({ resolveWithObject: true });
+  const left = W - info.width - (alBorde ? 0 : 30);
+  const input = alBorde ? data : await sharp(data).composite([{ input: svg(info.width, info.height, `<rect width="${info.width}" height="${info.height}" rx="16"/>`), blend: 'dest-in' }]).png().toBuffer();
+  return { capa: { input, left, top: Math.round((H - info.height) / 2) }, ancho: left - 72 };
+}
+// El texto con la letra mas grande (de los tamaños dados, de mayor a menor) con la que entra entero en ese ancho y ese alto, sin
+// partir palabras; si no entra ni con la mas chica, con esa, las primeras palabras que entran y "…"
+async function queEntre(str, tamanos, alto, op) {
+  str = sinEmojis(str).replace(/\s+/g, ' ').trim();
+  const cabe = size => Math.ceil((op.width / size) * (alto / size) * 2.5); // letras, por arriba: para no dibujar de gusto
+  for (const size of tamanos) {
+    if (str.length > cabe(size)) continue;
+    const t = await texto(str, { ...op, size, renglones: 60, corte: 'word' });
+    if (!t || (t.h <= alto && t.w <= op.width)) return t;
+  }
+  const size = tamanos[tamanos.length - 1], corto = str.slice(0, cabe(size)), palabras = corto.split(' ');
+  let mejor = null;
+  for (let a = 1, b = palabras.length; a <= b;) {
+    const k = (a + b) >> 1, entero = k === palabras.length && corto === str; // (entero, pero con una palabra que hubo que partir)
+    const t = await texto(entero ? str : palabras.slice(0, k).join(' ').replace(/[\s.,;:…-]+$/, '') + '…', { ...op, size, renglones: 60 });
+    if (t && t.h <= alto) { mejor = t; a = k + 1; } else b = k - 1;
+  }
+  return mejor || texto(str, { ...op, size, renglones: Math.max(1, Math.floor(alto / (size * 1.25))) });
+}
+// Donde apoya el ultimo renglon (el alto de la imagen cambia si abajo hay una "p" o una "g"): asi lo que sigue queda siempre a la
+// misma distancia. 0.75 y 1.164 son, en esta letra, el alto de una mayuscula y el de un renglon
+const apoyo = t => Math.round((Math.round((t.h - 0.85 * t.size) / (1.164 * t.size)) * 1.164 + 0.75) * t.size);
+const TOPE_FOTO = () => H - ABAJO_TEMA;
+// Un mensaje con foto: el canal, quien lo escribio, cuando y lo que dice
+async function mensajeFotoJpg(ch, r, archivo) {
+  const foto = await fotoGrande(archivo, 320); // (un dibujito, agrandado, se veria mal)
+  if (!foto) return null;
+  const capas = [foto.capa], autor = autorDe(r), { ancho } = foto;
+  const poner = (t, left, top) => { if (t) capas.push({ input: t.buf, left, top }); };
+  poner(await queEntre('# ' + ch.name, [38, 34, 30, 26], 48, { color: BLANCO, bold: true, width: ancho }), 40, 40);
+  let y = 150;
+  capas.push({ input: await avatar(await fotoDeChat(r), autor, 60), left: 40, top: y });
+  poner(await queEntre(autor, [28, 24, 21], 38, { color: BLANCO, bold: true, width: ancho - 78 }), 118, y + 2);
+  poner(await texto(fechaHora(r.created_at), { size: 20, color: GRIS, width: ancho - 78, renglones: 1 }), 118, y + 36);
+  y += 84;
+  poner(await queEntre(leer(r.content).texto, [40, 35, 30, 26], TOPE_FOTO() - y, { color: TEXTO, width: ancho }), 40, y);
+  const pie = await texto('CV Chat · ' + (DOMINIO() || 'circulovicioso.club'), { size: 21, color: GRIS, mono: true, width: ancho, renglones: 1 });
+  if (pie) poner(pie, 40, H - 40 - pie.h);
+  return jpg(svg(W, H, `<rect width="${W}" height="${H}" fill="${FONDO}"/><rect x="40" y="96" width="64" height="4" fill="${ROSA}"/>`), capas);
+}
+// Una publicacion del Marketplace: el precio bien grande, el nombre y, chico, la zona y el estado. d = mercado.js, articuloVista
+async function articuloJpg(d) {
+  const foto = await fotoGrande(d.foto), capas = [foto.capa], { ancho } = foto;
+  const poner = (t, top) => { if (t) capas.push({ input: t.buf, left: 40, top }); return t ? top + apoyo(t) : top; };
+  poner(await texto('CV Marketplace', { size: 34, color: BLANCO, bold: true, width: ancho, renglones: 1 }), 40);
+  let precio = null;
+  for (const size of [92, 80, 70, 60, 50, 42, 36, 30]) { precio = await texto(d.precio, { size, color: d.apagada ? GRIS : ROSA, bold: true, width: 2000, renglones: 1 }); if (!precio || precio.w <= ancho) break; }
+  let y = poner(precio, 132) + 42;
+  const linea = d.linea ? await queEntre(d.linea, [27, 24, 21], 36, { color: GRIS, width: ancho }) : null;
+  y = poner(await queEntre(d.titulo, [48, 42, 36, 32, 28], Math.min(TOPE_FOTO() - y - (linea ? linea.h + 36 : 0), 200), { color: BLANCO, bold: true, width: ancho }), y);
+  poner(linea, y + 36);
+  return jpg(svg(W, H, `<rect width="${W}" height="${H}" fill="${FONDO}"/><rect x="40" y="92" width="64" height="4" fill="${ROSA}"/>`), capas);
 }
 
 // ── Pedidos ──
@@ -616,9 +699,9 @@ async function handle(req, res, p, u, h) {
     if (!x) return h.send(res, 404, 'text/plain', 'No encontrado');
     clave = 'hola:' + x.toLowerCase(); hacer = () => holaJpg(x);
   } else if (p === '/puente/vista/articulo.jpg') {
-    const mk = require('./mercado.js'), f = mk.fotoVista(q.get('id'));
-    if (!f) return h.send(res, 404, 'text/plain', 'No encontrado');
-    clave = 'articulo:' + f; hacer = () => articuloJpg(f);
+    const d = require('./mercado.js').articuloVista(q.get('id'));
+    if (!d) return h.send(res, 404, 'text/plain', 'No encontrado');
+    clave = `articulo:${d.id}:${d.v}`; hacer = () => articuloJpg(d);
   } else return h.send(res, 404, 'text/plain', 'No encontrado');
   const buf = sharp ? await guardada(clave, hacer) : null;
   if (!buf) { res.writeHead(302, { Location: '/puente/logo-carga.png', 'Cache-Control': 'public, max-age=300' }); return res.end(); }
@@ -784,4 +867,4 @@ function foroRespuestaJpg(d) {
   });
 }
 
-module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, foroRespuestaJpg, DISENO_TEMA, DISENO_RESP };
+module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, foroRespuestaJpg, mensajeFotoJpg, articuloJpg, queEntre, leer, DISENO_TEMA, DISENO_RESP, DISENO_FOTO };

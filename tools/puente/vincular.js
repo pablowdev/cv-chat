@@ -1846,7 +1846,9 @@ function shareTags(html, url) {
     if (v) {
       const id = /^\d+$/.test(chq.get('mercado') || '') ? chq.get('mercado') : '';
       title = `${v.title} · ${appName()}`; desc = String(v.description || '').replace(/\s+/g, ' ').trim();
-      if (v.image) { image = v.image; grande = true; medidas = !id; }
+      // (la de una publicacion: la misma que en marketplace.<dominio>, con el precio al lado de la foto)
+      const tarjeta = id ? require('./mercado.js').articuloVista(id) : null;
+      if (tarjeta || v.image) { image = tarjeta ? tarjeta.imagen : v.image; grande = medidas = true; }
       // la direccion tal cual se compartio (con su ?de=...): si no, X usa la tarjeta que ya tenia guardada de la otra
       enlace = '/app?' + [...chq].filter(([k, x]) => /^[a-z_]{1,20}$/.test(k) && x.length <= 60).map(([k, x]) => x ? `${k}=${encodeURIComponent(x)}` : k).join('&');
     }

@@ -348,11 +348,15 @@ function newsNotice(r, user) {
 // La tarjeta de un enlace a una publicacion (vincular.js, la vista previa de los enlaces)
 const PRECIO = { ARS: '$', USD: 'US$', USDT: 'USDT ' };
 const precioTexto = r => (r.precio == null ? 'A convenir' : PRECIO[r.moneda || 'ARS'] + Number(r.precio).toLocaleString('es-AR'));
+const vencio = r => r.estado === 'activa' && vence(r) < now();
+// Lo que se dice de una publicacion en su enlace: el precio (o que ya se vendio) y, aparte, si vencio, la zona y el estado
+const precioVista = r => (r.estado === 'vendida' ? 'Vendido' : precioTexto(r));
+const lineaVista = r => [vencio(r) ? 'vencida' : '', r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ');
 function vistaPrevia(id) {
   const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(Number(id) || 0);
   if (!r) return null;
   const f = fotosOf(r)[0];
-  const linea = [r.estado === 'vendida' ? 'Vendido' : precioTexto(r), r.estado === 'activa' && vence(r) < now() ? 'vencida' : '', r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ');
+  const linea = [precioVista(r), lineaVista(r)].filter(Boolean).join(' · ');
   return { siteName: 'Marketplace · CV Chat', accentColor: '#ee2d6f', title: r.titulo,
     description: linea + (r.descripcion ? '\n\n' + (r.descripcion.length > 200 ? r.descripcion.slice(0, 199).trimEnd() + '…' : r.descripcion) : ''),
     image: f ? (process.env.PUBLIC_URL || '').replace(/\/+$/, '') + URL_DIR + f : undefined };
@@ -383,18 +387,17 @@ function paginaWeb(t, q) {
     if (extra) t = t.replace('</head>', extra + '\n</head>');
   };
   const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-  const precio = r => (r.estado === 'vendida' ? 'Vendido' : precioTexto(r));
+  const precio = precioVista;
   const id = /^\d+$/.test(q.get('id') || '') ? Number(q.get('id')) : 0;
   if (id) {
     const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(id);
     if (!r) { t = t.replace('</head>', '<meta name="robots" content="noindex">\n</head>'); return t; }
     const url = `${sitio}/?id=${r.id}`;
     const fotos = fotosOf(r).map(f => base + URL_DIR + f);
-    // (la imagen al compartirla: su primera foto, vistas.js; con el nombre del archivo en la direccion, asi si cambia la
-    // foto la vuelven a pedir)
-    const vista = fotoVista(r.id);
-    const imagen = vista ? `${base}/puente/vista/articulo.jpg?id=${r.id}&v=${path.basename(vista).replace(/\W/g, '').slice(-12)}` : vistaPortada().image;
-    const vencida = r.estado === 'activa' && vence(r) < now();
+    // (la imagen al compartirla: su foto con el precio al lado; si no tiene foto, las ultimas publicaciones)
+    const vista = articuloVista(r.id);
+    const imagen = vista ? vista.imagen : vistaPortada().image;
+    const vencida = vencio(r);
     const desc = corto([precio(r), r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ') + '. ' + (r.descripcion || ''), 200);
     const prod = { '@context': 'https://schema.org', '@type': r.tipo === 'servicio' ? 'Service' : 'Product', name: r.titulo, description: corto(r.descripcion || r.titulo, 600), url };
     if (fotos.length) prod.image = fotos;
@@ -434,11 +437,17 @@ function paginaWeb(t, q) {
     .replace('<ul class="lista-limpia mk__grilla" id="mk-grilla"></ul>', `<ul class="lista-limpia mk__grilla" id="mk-grilla">${tarjetas}</ul>`);
   return t;
 }
-// El archivo de la primera foto de una publicacion que ve cualquiera, para la imagen de su enlace (vistas.js, articuloJpg)
-function fotoVista(id) {
-  const r = db.prepare("SELECT fotos FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(Number(id) || 0);
+// La imagen del enlace de una publicacion que ve cualquiera (la dibuja vistas.js, articuloJpg): el archivo de su primera foto,
+// el precio, el nombre y la linea de abajo. v cambia con cualquiera de esas cosas y con el dibujo: como va en la direccion,
+// WhatsApp y X piden la imagen de nuevo. null si no tiene foto
+function articuloVista(id) {
+  const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(Number(id) || 0);
   const f = r && fotosOf(r)[0];
-  return f ? path.join(DIR, path.basename(f)) : null;
+  if (!f) return null;
+  const d = { id: r.id, foto: path.join(DIR, path.basename(f)), titulo: r.titulo, precio: precioVista(r), linea: lineaVista(r), apagada: r.estado !== 'activa' || vencio(r) };
+  d.v = crypto.createHash('sha1').update(JSON.stringify([require('./vistas.js').DISENO_FOTO, path.basename(f), d.titulo, d.precio, d.linea, d.apagada])).digest('hex').slice(0, 10);
+  d.imagen = `${(process.env.PUBLIC_URL || '').replace(/\/+$/, '')}/puente/vista/articulo.jpg?id=${r.id}&v=${d.v}`;
+  return d;
 }
 // Las publicaciones para el mapa del sitio del Marketplace (vistas.js, marketplace.<dominio>/sitemap.xml): las activas
 function paraMapa() {
@@ -916,4 +925,4 @@ function ultimas(n = 6) {
     .map(c => ({ titulo: c.titulo, precio: precioTexto(c), foto: base + c.foto, zona: c.zona || '', url: MK() + '/?id=' + c.id }));
 }
 
-module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, fotoVista, paraMapa, ultimas };
+module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, articuloVista, paraMapa, ultimas };
