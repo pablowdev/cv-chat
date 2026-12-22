@@ -48,7 +48,7 @@ cvTemprano('cotizaciones', function () {
   const FUERA = 'a, code, pre, blockquote, .puente-cotizas, .puente-embeds, .link-preview, .edited-tag, .mention, .spoiler, .spoiler-text, .reply-banner';
   const sinTildes = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const MONEDA = { USD: 'US$ ', ARS: '$ ', EUR: '€ ', BRL: 'R$ ', GBP: '£ ' };
-  const nf = (n, d) => Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (n, d) => Math.abs(n).toLocaleString(L('es-AR', 'en-GB'), { minimumFractionDigits: d, maximumFractionDigits: d });
   // (lo que vale menos de 0,0001, como $MAGAIBA a US$ 0,00001898, con 4 cifras que se vean y no "0,000019"; su cambio,
   // con 2: un cambio de 0,0000003 no es "0,000000")
   const chico = (n, cifras) => Math.min(12, Math.ceil(-Math.log10(n)) + cifras - 1);
@@ -57,9 +57,9 @@ cvTemprano('cotizaciones', function () {
   const decCambio = (n, precio) => { n = Math.abs(n); return n === 0 ? 2 : n >= 100 || (Math.abs(precio) >= 1000 && n >= 10) ? 0 : n >= 0.1 ? 2 : n >= 0.0001 ? 4 : chico(n, 2); };
   // (las monedas cerca de 1, como el euro en dolares, con 4 decimales)
   const plata = (c, v) => (MONEDA[c.moneda] || (c.moneda ? c.moneda + ' ' : '')) + nf(v, c.tipo === 'moneda' && Math.abs(v) < 10 ? 4 : dec(v));
-  const fecha = (t) => new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: AR });
-  const hora = (t) => new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: AR });
-  const fechaAnio = (t) => new Date(t).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: AR });
+  const fecha = (t) => new Date(t).toLocaleDateString(L('es-AR', 'en-GB'), { day: '2-digit', month: '2-digit', timeZone: AR });
+  const hora = (t) => new Date(t).toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: AR });
+  const fechaAnio = (t) => new Date(t).toLocaleDateString(L('es-AR', 'en-GB'), { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: AR });
 
   // ── Los simbolos de un mensaje (hasta 3, sin repetir) ──
   function simbolos(cont) {
@@ -170,7 +170,7 @@ cvTemprano('cotizaciones', function () {
     const id = 'pcg' + Math.random().toString(36).slice(2, 8);
     const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Gráfico de ' + c.nombre + ': de ' + plata(c, s[0][1]) + ' a ' + plata(c, c.precio));
+    svg.setAttribute('aria-label', L('Gráfico de ' + c.nombre + ': de ' + plata(c, s[0][1]) + ' a ' + plata(c, c.precio), `${c.nombre} chart: from ${plata(c, s[0][1])} to ${plata(c, c.precio)}`));
     svg.innerHTML = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".26"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>'
       + '<line x1="0" x2="' + w + '" y1="' + yr.toFixed(1) + '" y2="' + yr.toFixed(1) + '" stroke="#55565e" stroke-width="1" stroke-dasharray="3 3"/>'
       + '<path d="' + area + '" fill="url(#' + id + ')"/>'
@@ -212,7 +212,7 @@ cvTemprano('cotizaciones', function () {
     v.appendChild(el('small', null, c.etiqueta));
     p.appendChild(v);
     k.appendChild(p);
-    if (c.tipo === 'dolar') k.appendChild(el('div', 'pc-extra', (c.compra != null ? 'Compra ' + plata(c, c.compra) + ' · ' : '') + 'Venta ' + plata(c, c.precio)));
+    if (c.tipo === 'dolar') k.appendChild(el('div', 'pc-extra', L((c.compra != null ? 'Compra ' + plata(c, c.compra) + ' · ' : '') + 'Venta ' + plata(c, c.precio), `${c.compra != null ? `Buy ${plata(c, c.compra)} · ` : ''}Sell ${plata(c, c.precio)}`)));
     const g = el('div', 'pc-graf'); g._carta = c;
     k.appendChild(g);
     const [a, b] = eje(c), e = el('div', 'pc-eje');
@@ -220,10 +220,10 @@ cvTemprano('cotizaciones', function () {
     k.appendChild(e);
     // el pie: los periodos y la fuente, en una sola linea
     const pie = el('div', 'pc-pie'), per = el('div', 'pc-periodos');
-    per.setAttribute('role', 'group'); per.setAttribute('aria-label', 'Período del gráfico');
+    per.setAttribute('role', 'group'); per.setAttribute('aria-label', L('Período del gráfico', 'Chart period'));
     for (const x of c.periodos || []) {
       const bt = el('button', x === c.periodo ? 'activo' : null, x); bt.type = 'button';
-      bt.title = { '1D': 'Un día', '1S': 'Una semana', '1M': 'Un mes', '6M': 'Seis meses', '1A': 'Un año' }[x] || x;
+      bt.title = { '1D': L('Un día', 'One day'), '1S': L('Una semana', 'One week'), '1M': L('Un mes', 'One month'), '6M': L('Seis meses', 'Six months'), '1A': L('Un año', 'One year') }[x] || x;
       bt.setAttribute('aria-pressed', String(x === c.periodo));
       bt.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (x !== c.periodo) cambiar(k, ctx, x); });
       per.appendChild(bt);
@@ -242,7 +242,7 @@ cvTemprano('cotizaciones', function () {
     tt.append(el('b', null, '$' + ctx.sim.toUpperCase()), el('span', null, ' · ' + c.nombre));
     k.appendChild(tt);
     const tb = el('table', 'pc-dolares'), cab = el('tr');
-    for (const x of ['', 'Compra', 'Venta', 'Día']) cab.appendChild(el('th', null, x));
+    for (const x of ['', L('Compra', 'Buy'), L('Venta', 'Sell'), L('Día', 'Day')]) cab.appendChild(el('th', null, x));
     tb.appendChild(cab);
     for (const f of c.filas) {
       const tr = el('tr'), sube = f.varDia == null || f.varDia >= 0;
@@ -252,7 +252,7 @@ cvTemprano('cotizaciones', function () {
     }
     k.appendChild(tb);
     const pie = el('div', 'pc-pie');
-    pie.appendChild(el('span', 'pc-fuente', 'En pesos · ' + c.fuente + ' · ' + fecha(c.cuando) + ' ' + hora(c.cuando)));
+    pie.appendChild(el('span', 'pc-fuente', L('En pesos · ' + c.fuente + ' · ' + fecha(c.cuando) + ' ' + hora(c.cuando), `In pesos · ${c.fuente} · ${fecha(c.cuando)} ${hora(c.cuando)}`)));
     k.appendChild(pie);
     return k;
   }
@@ -265,7 +265,7 @@ cvTemprano('cotizaciones', function () {
     pedir([ctx.sim], ctx.t, p, ctx.id).then(([c]) => {
       if (!k.isConnected) return;
       k.classList.remove('pc-cargando');
-      if (!c || c.sinDatos) { try { window.app && window.app._showToast && window.app._showToast('No hay datos para ese período.', 'info'); } catch { /* sin aviso */ } return; }
+      if (!c || c.sinDatos) { try { window.app && window.app._showToast && window.app._showToast(L('No hay datos para ese período.', 'There is no data for that period.'), 'info'); } catch { /* sin aviso */ } return; }
       k.replaceWith(tarjeta(c, ctx));
     });
   }

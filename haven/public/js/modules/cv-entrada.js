@@ -76,7 +76,7 @@ cvTemprano('invitados', function () {
   if (!invitado) return;
   document.documentElement.classList.add('puente-invitado');
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const num = (n) => (Number(n) || 0).toLocaleString('es-AR');
+  const num = (n) => (Number(n) || 0).toLocaleString(L('es-AR', 'en-GB'));
   const dominio = location.hostname.replace(/^chat\./, '');
   const MERCADO = 'https://marketplace.' + dominio + '/', FORO = 'https://foro.' + dominio + '/';
   const toast = (t) => { try { if (window.app && window.app._showToast) window.app._showToast(t, 'success'); } catch { /* sin aviso */ } };
@@ -127,10 +127,10 @@ cvTemprano('invitados', function () {
     const velo = el('div', 'puente-inv-cuenta-velo');
     const c = el('div', 'puente-inv-cuenta');
     c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-labelledby', 'pic-cuenta-t');
-    const x = el('button', 'pic-cuenta-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
-    const t = el('h2', 'pic-cuenta-t', 'Quedate con tu nombre'); t.id = 'pic-cuenta-t';
+    const x = el('button', 'pic-cuenta-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
+    const t = el('h2', 'pic-cuenta-t', L('Quedate con tu nombre', 'Keep your name')); t.id = 'pic-cuenta-t';
     const s = el('p', 'pic-cuenta-s');
-    s.append('Tu nombre de invitado, ', el('b', '', yo.username || ''), ', pasa a ser tu cuenta. Es gratis: seguís donde estás, con tus mesas, y desde ahora tus partidas quedan guardadas.');
+    s.append(L('Tu nombre de invitado, ', 'Your guest name, '), el('b', '', yo.username || ''), L(', pasa a ser tu cuenta. Es gratis: seguís donde estás, con tus mesas, y desde ahora tus partidas quedan guardadas.', ", becomes your account. It's free: you stay where you are, with your tables, and from now on your games are saved."));
     const f = el('form', 'pic-cuenta-form'); f.noValidate = true;
     const campo = (id, label, tipo, ayuda, auto) => {
       const w = el('div', 'pic-campo'), l = el('label', '', label), i = el('input');
@@ -139,15 +139,15 @@ cvTemprano('invitados', function () {
       f.appendChild(w);
       return i;
     };
-    const em = campo('pic-email', 'Email', 'email', 'Para recuperar la contraseña si la olvidás. No se muestra a nadie.', 'email'); em.maxLength = 200;
-    const cl = campo('pic-clave', 'Contraseña', 'password', '8 caracteres o más.', 'new-password'); cl.maxLength = 128;
+    const em = campo('pic-email', 'Email', 'email', L('Para recuperar la contraseña si la olvidás. No se muestra a nadie.', 'To recover your password if you forget it. Nobody else sees it.'), 'email'); em.maxLength = 200;
+    const cl = campo('pic-clave', L('Contraseña', 'Password'), 'password', L('8 caracteres o más.', '8 characters or more.'), 'new-password'); cl.maxLength = 128;
     const err = el('div', 'pic-cuenta-error'); err.setAttribute('role', 'alert');
-    const ok = el('button', 'puente-inv-btn primario', 'Crear mi cuenta'); ok.type = 'submit';
+    const ok = el('button', 'puente-inv-btn primario', L('Crear mi cuenta', 'Create my account')); ok.type = 'submit';
     f.append(err, ok);
     const otros = el('div', 'pic-cuenta-otros');
-    const otro = el('button', 'puente-inv-ya', 'Prefiero otro nombre'); otro.type = 'button';
+    const otro = el('button', 'puente-inv-ya', L('Prefiero otro nombre', "I'd rather use another name")); otro.type = 'button';
     otro.addEventListener('click', () => salirA('/?registro=1'));
-    const ya = el('button', 'puente-inv-ya', 'Ya tengo cuenta'); ya.type = 'button';
+    const ya = el('button', 'puente-inv-ya', L('Ya tengo cuenta', 'I already have an account')); ya.type = 'button';
     ya.addEventListener('click', () => salirA('/?volver=' + encodeURIComponent(location.origin + donde())));
     otros.append(otro, ya);
     c.append(x, t, s, f, otros);
@@ -160,17 +160,17 @@ cvTemprano('invitados', function () {
       e.preventDefault();
       err.textContent = '';
       const correo = em.value.trim(), clave = cl.value;
-      if (!correo) { err.textContent = 'Poné tu email.'; em.focus(); return; }
-      if (clave.length < 8) { err.textContent = 'La contraseña tiene que tener 8 caracteres o más.'; cl.focus(); return; }
-      ok.disabled = true; ok.textContent = 'Creando tu cuenta…';
+      if (!correo) { err.textContent = L('Poné tu email.', 'Enter your email.'); em.focus(); return; }
+      if (clave.length < 8) { err.textContent = L('La contraseña tiene que tener 8 caracteres o más.', 'The password must be at least 8 characters.'); cl.focus(); return; }
+      ok.disabled = true; ok.textContent = L('Creando tu cuenta…', 'Creating your account…');
       let d = null;
       try {
         const r = await fetch('/puente/api/invitado/cuenta', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: correo, clave }) });
         d = await r.json().catch(() => null);
       } catch { d = null; }
       if (!d || !d.ok || !d.token) {
-        ok.disabled = false; ok.textContent = 'Crear mi cuenta';
-        err.textContent = (d && d.error) || 'No se pudo crear la cuenta. Probá de nuevo en un momento.';
+        ok.disabled = false; ok.textContent = L('Crear mi cuenta', 'Create my account');
+        err.textContent = (d && d.error) || L('No se pudo crear la cuenta. Probá de nuevo en un momento.', "Couldn't create the account. Try again in a moment.");
         if (d && d.campo === 'email') em.focus(); else if (d && d.campo === 'clave') cl.focus();
         return;
       }
@@ -214,34 +214,34 @@ cvTemprano('invitados', function () {
     const box = el('div', 'puente-inv-casa'); box.id = 'puente-invitado-casa';
     // La invitacion a crear la cuenta
     const hero = el('section', 'pic-hero'), txt = el('div', 'pic-hero-txt');
-    txt.append(el('div', 'puente-inv-ico', '🎮'), el('h2', 'puente-inv-t', 'Estás jugando como invitado'),
-      el('p', 'puente-inv-s', 'Tu nombre de invitado es temporal: cuando te vas, se borra. Con tu cuenta, que es gratis:'));
+    txt.append(el('div', 'puente-inv-ico', '🎮'), el('h2', 'puente-inv-t', L('Estás jugando como invitado', "You're playing as a guest")),
+      el('p', 'puente-inv-s', L('Tu nombre de invitado es temporal: cuando te vas, se borra. Con tu cuenta, que es gratis:', "Your guest name is temporary: it's deleted when you leave. With an account, which is free:")));
     const ul = el('ul', 'puente-inv-lista');
     for (const [ico, t] of [
-      ['🏆', 'Tus partidas quedan guardadas y entrás al ranking de cada juego'],
-      ['💬', 'Entrás al chat del club'],
-      ['📚', 'Leés y escribís en el foro'],
-      ['🛍️', 'Comprás y vendés en el Marketplace, sin comisiones'],
+      ['🏆', L('Tus partidas quedan guardadas y entrás al ranking de cada juego', "Your games are saved and you join each game's ranking")],
+      ['💬', L('Entrás al chat del club', 'You get into the club chat')],
+      ['📚', L('Leés y escribís en el foro', 'You can read and write in the forum')],
+      ['🛍️', L('Comprás y vendés en el Marketplace, sin comisiones', 'You can buy and sell on the Marketplace, with no fees')],
     ]) { const li = el('li'); li.append(el('span', 'puente-inv-li-ico', ico), el('span', null, t)); ul.appendChild(li); }
     txt.appendChild(ul);
     const bot = el('div', 'pic-hero-btns');
-    const crear = el('button', 'puente-inv-btn primario', 'Crear mi cuenta gratis'); crear.type = 'button';
+    const crear = el('button', 'puente-inv-btn primario', L('Crear mi cuenta gratis', 'Create my free account')); crear.type = 'button';
     crear.addEventListener('click', crearCuenta);
-    const juegos = el('button', 'puente-inv-btn', 'Volver a los juegos'); juegos.type = 'button';
+    const juegos = el('button', 'puente-inv-btn', L('Volver a los juegos', 'Back to the games')); juegos.type = 'button';
     juegos.addEventListener('click', () => { if (window.puenteJuegos) window.puenteJuegos.abrir(); });
-    const ya = el('button', 'puente-inv-ya', 'Ya tengo cuenta'); ya.type = 'button';
+    const ya = el('button', 'puente-inv-ya', L('Ya tengo cuenta', 'I already have an account')); ya.type = 'button';
     ya.addEventListener('click', () => salirA('/'));
     bot.append(crear, juegos, ya);
     hero.append(txt, bot);
     // Lo que pasa en el club
     const g = el('div', 'pic-grilla');
-    S.desafio = tarjeta('🏆 Desafío del día', 'pic-desafio');
-    S.mesas = tarjeta('🎲 Te están esperando para jugar', 'pic-mesas');
-    S.ranking = tarjeta('🥇 Rankings del mes', 'pic-ranking');
-    S.amigo = tarjeta('👥 Jugá con un amigo', 'pic-amigo');
-    S.chat = tarjeta('💬 Ahora en el chat', 'pic-chat');
-    S.mk = tarjeta('🛍️ En el Marketplace', 'pic-mk');
-    S.foro = tarjeta('📚 En el foro', 'pic-foro');
+    S.desafio = tarjeta(L('🏆 Desafío del día', '🏆 Challenge of the day'), 'pic-desafio');
+    S.mesas = tarjeta(L('🎲 Te están esperando para jugar', "🎲 They're waiting for you to play"), 'pic-mesas');
+    S.ranking = tarjeta(L('🥇 Rankings del mes', '🥇 Rankings of the month'), 'pic-ranking');
+    S.amigo = tarjeta(L('👥 Jugá con un amigo', '👥 Play with a friend'), 'pic-amigo');
+    S.chat = tarjeta(L('💬 Ahora en el chat', '💬 In the chat now'), 'pic-chat');
+    S.mk = tarjeta(L('🛍️ En el Marketplace', '🛍️ On the Marketplace'), 'pic-mk');
+    S.foro = tarjeta(L('📚 En el foro', '📚 In the forum'), 'pic-foro');
     g.append(S.desafio.c, S.mesas.c, S.ranking.c, S.amigo.c, S.chat.c, S.mk.c, S.foro.c);
     box.append(hero, g);
     w.appendChild(box);
@@ -254,9 +254,9 @@ cvTemprano('invitados', function () {
     const lado = el('div'); lado.id = 'puente-inv-lado';
     S.ahora = el('div', 'pil-ahora'); S.ahora.hidden = true;
     S.lista = el('div', 'pil-juegos');
-    const c = el('button', 'pil-cuenta', 'Crear mi cuenta gratis'); c.type = 'button';
+    const c = el('button', 'pil-cuenta', L('Crear mi cuenta gratis', 'Create my free account')); c.type = 'button';
     c.addEventListener('click', crearCuenta);
-    lado.append(S.ahora, el('div', 'pil-tit', 'Juegos'), S.lista, c, el('div', 'pil-nota', 'Con tu cuenta entrás al chat del club, tus partidas quedan guardadas y aparecés en los rankings.'));
+    lado.append(S.ahora, el('div', 'pil-tit', L('Juegos', 'Games')), S.lista, c, el('div', 'pil-nota', L('Con tu cuenta entrás al chat del club, tus partidas quedan guardadas y aparecés en los rankings.', 'With an account you get into the club chat, your games are saved and you appear in the rankings.')));
     list.parentElement.insertBefore(lado, list);
     return true;
   }
@@ -300,27 +300,27 @@ cvTemprano('invitados', function () {
   function estadoDe(j, d) {
     if (j.tarjeta && j.tarjeta.aparte) {
       if (!d || (d.error && !d.soloUsuarios)) return null; // (en prueba, solo para administradores: no se ve)
-      if (d.soloUsuarios) return { t: '🔒 Solo usuarios' };
+      if (d.soloUsuarios) return { t: L('🔒 Solo usuarios', '🔒 Members only') };
       const vt = j.tarjeta.vivo, n = vt && d[vt.campo];
       return n > 0 ? { t: n === 1 ? vt.uno : vt.varios.replace('{n}', n), vivo: true } : { t: j.sub };
     }
     if (d && d.tableros && !d.tableros.length) return null; // (este servidor no lo tiene)
-    if (!j.invitados) return { t: '🔒 Solo usuarios' };
+    if (!j.invitados) return { t: L('🔒 Solo usuarios', '🔒 Members only') };
     const act = (d && d.activas) || 0, esp = (d && d.abiertas || []).length;
-    if (esp) return { t: esp === 1 ? '1 mesa esperando rival' : num(esp) + ' mesas esperando', vivo: true };
-    if (act) return { t: act === 1 ? '1 partida ahora' : num(act) + ' partidas ahora', vivo: true };
+    if (esp) return { t: esp === 1 ? L('1 mesa esperando rival', '1 table waiting for an opponent') : L(num(esp) + ' mesas esperando', `${num(esp)} tables waiting`), vivo: true };
+    if (act) return { t: act === 1 ? L('1 partida ahora', '1 game now') : L(num(act) + ' partidas ahora', `${num(act)} games now`), vivo: true };
     return { t: j.sub };
   }
   function pintarLado(js, salas, portada) {
     if (!S.lista && !armarLado()) return;
     const bits = [];
     if (portada) {
-      if (portada.conectados) bits.push(num(portada.conectados) + (portada.conectados === 1 ? ' conectado' : ' conectados'));
-      if (portada.partidas) bits.push(num(portada.partidas) + (portada.partidas === 1 ? ' partida en juego' : ' partidas en juego'));
-      if (portada.mensajesHoy) bits.push(num(portada.mensajesHoy) + (portada.mensajesHoy === 1 ? ' mensaje hoy' : ' mensajes hoy'));
+      if (portada.conectados) bits.push(num(portada.conectados) + (portada.conectados === 1 ? L(' conectado', ' online') : L(' conectados', ' online')));
+      if (portada.partidas) bits.push(num(portada.partidas) + (portada.partidas === 1 ? L(' partida en juego', ' game in progress') : L(' partidas en juego', ' games in progress')));
+      if (portada.mensajesHoy) bits.push(num(portada.mensajesHoy) + (portada.mensajesHoy === 1 ? L(' mensaje hoy', ' message today') : L(' mensajes hoy', ' messages today')));
     }
     S.ahora.textContent = '';
-    if (bits.length) { S.ahora.append(el('b', null, 'Ahora en el club'), el('span', null, bits.join(' · '))); S.ahora.hidden = false; } else S.ahora.hidden = true;
+    if (bits.length) { S.ahora.append(el('b', null, L('Ahora en el club', 'In the club now')), el('span', null, bits.join(' · '))); S.ahora.hidden = false; } else S.ahora.hidden = true;
     S.lista.textContent = '';
     js.forEach((j, i) => {
       const e = estadoDe(j, salas[i]);
@@ -342,21 +342,21 @@ cvTemprano('invitados', function () {
     T.b.textContent = '';
     const j = d.juego, enlace = '/app?juegos=' + encodeURIComponent(j.param);
     if (j.imagen) { const a = el('a', 'pic-desafio-tapa'); a.href = enlace; const i = el('img'); i.src = j.imagen; i.alt = j.nombre; i.loading = 'lazy'; a.appendChild(i); T.b.appendChild(a); }
-    T.b.appendChild(el('div', 'pic-desafio-t', 'Ganale a la compu al ' + j.nombre));
+    T.b.appendChild(el('div', 'pic-desafio-t', L('Ganale a la compu al ' + j.nombre, `Beat the computer at ${j.nombre}`)));
     if (d.total) {
-      T.b.appendChild(el('div', 'pic-s', d.total === 1 ? 'Hoy ya lo logró 1 persona:' : 'Hoy ya lo lograron ' + num(d.total) + ' personas:'));
+      T.b.appendChild(el('div', 'pic-s', d.total === 1 ? L('Hoy ya lo logró 1 persona:', '1 person already did it today:') : L('Hoy ya lo lograron ' + num(d.total) + ' personas:', `${num(d.total)} people already did it today:`)));
       const fila = el('div', 'pic-desafio-gente');
       for (const g of d.ganadores.slice(0, 8)) {
-        const p = el('span', 'pic-persona'); p.title = g.nombre + (g.victorias > 1 ? ' (' + g.victorias + ' veces)' : '');
+        const p = el('span', 'pic-persona'); p.title = g.nombre + (g.victorias > 1 ? L(' (' + g.victorias + ' veces)', ` (${g.victorias} times)`) : '');
         p.append(avatar(g.nombre, g.avatar), el('span', null, g.nombre));
         fila.appendChild(p);
       }
       T.b.appendChild(fila);
-    } else T.b.appendChild(el('div', 'pic-s', 'Nadie lo logró todavía hoy. ¿Sos el primero?'));
+    } else T.b.appendChild(el('div', 'pic-s', L('Nadie lo logró todavía hoy. ¿Sos el primero?', 'Nobody has done it yet today. Will you be the first?')));
     const acc = el('div', 'pic-acc');
-    const jugar = el('a', 'pic-btn primario', 'Jugar ahora'); jugar.href = enlace;
+    const jugar = el('a', 'pic-btn primario', L('Jugar ahora', 'Play now')); jugar.href = enlace;
     acc.appendChild(jugar);
-    T.b.append(acc, el('div', 'pic-nota', 'Como invitado, tu victoria no queda anotada: con tu cuenta entrás a la lista de hoy. Mañana, otro juego.'));
+    T.b.append(acc, el('div', 'pic-nota', L('Como invitado, tu victoria no queda anotada: con tu cuenta entrás a la lista de hoy. Mañana, otro juego.', "As a guest, your win isn't recorded: with an account you get on today's list. Tomorrow, another game.")));
     T.c.hidden = false;
   }
   function pintarMesas(portada) {
@@ -366,8 +366,8 @@ cvTemprano('invitados', function () {
     T.b.textContent = '';
     const ab = (portada.abiertas || []).slice(0, 6);
     if (!ab.length) {
-      T.b.appendChild(el('div', 'pic-s', 'Ninguna mesa esperando ahora. Armá una en cualquier juego: aparece acá y en la página de los juegos, y se suma alguien del club.'));
-      const acc = el('div', 'pic-acc'), b = el('button', 'pic-btn', 'Ver los juegos'); b.type = 'button';
+      T.b.appendChild(el('div', 'pic-s', L('Ninguna mesa esperando ahora. Armá una en cualquier juego: aparece acá y en la página de los juegos, y se suma alguien del club.', 'No tables waiting right now. Open one in any game: it shows up here and on the games page, and someone from the club joins.')));
+      const acc = el('div', 'pic-acc'), b = el('button', 'pic-btn', L('Ver los juegos', 'See the games')); b.type = 'button';
       b.addEventListener('click', () => { if (window.puenteJuegos) window.puenteJuegos.abrir(); });
       acc.appendChild(b); T.b.appendChild(acc);
     } else {
@@ -375,8 +375,8 @@ cvTemprano('invitados', function () {
       for (const m of ab) {
         const li = el('li', 'pic-fila');
         const t = el('div', 'pic-fila-txt');
-        t.append(el('b', null, m.nombre + (m.detalle ? ' ' + m.detalle : '')), el('span', null, (m.quien || 'Alguien') + ' busca rival'));
-        const a = el('a', 'pic-btn chico primario', 'Jugar'); a.href = m.enlace;
+        t.append(el('b', null, m.nombre + (m.detalle ? ' ' + m.detalle : '')), el('span', null, L((m.quien || 'Alguien') + ' busca rival', `${m.quien || 'Someone'} is looking for an opponent`)));
+        const a = el('a', 'pic-btn chico primario', L('Jugar', 'Play')); a.href = m.enlace;
         li.append(t, a); ul.appendChild(li);
       }
       T.b.appendChild(ul);
@@ -391,8 +391,8 @@ cvTemprano('invitados', function () {
       const r = salas[i] && salas[i].ranking;
       if (!r) return;
       const mes = Array.isArray(r.mes) ? r.mes : [], total = Array.isArray(r.total) ? r.total : [];
-      if (mes.length) conRanking.push({ j, filas: mes, de: 'del mes' });
-      else if (total.length) conRanking.push({ j, filas: total, de: 'de siempre' });
+      if (mes.length) conRanking.push({ j, filas: mes, de: L('del mes', 'this month') });
+      else if (total.length) conRanking.push({ j, filas: total, de: L('de siempre', 'of all time') });
     });
     if (!conRanking.length) { T.c.hidden = true; return; }
     if (!conRanking.some((x) => x.j.id === estadoRanking)) estadoRanking = conRanking[0].j.id;
@@ -409,18 +409,18 @@ cvTemprano('invitados', function () {
     const ol = el('ol', 'pic-ranking-l');
     x.filas.slice(0, 5).forEach((f, i) => {
       const li = el('li');
-      li.append(el('span', 'pic-pos', String(i + 1)), avatar(f.nombre, f.avatar), el('span', 'pic-nom', f.nombre || 'Alguien'),
-        el('span', 'pic-val', num(f.ganadas) + (f.ganadas === 1 ? ' ganada' : ' ganadas')));
+      li.append(el('span', 'pic-pos', String(i + 1)), avatar(f.nombre, f.avatar), el('span', 'pic-nom', f.nombre || L('Alguien', 'Someone')),
+        el('span', 'pic-val', num(f.ganadas) + (f.ganadas === 1 ? L(' ganada', ' win') : L(' ganadas', ' wins'))));
       ol.appendChild(li);
     });
-    T.b.append(ol, el('div', 'pic-nota', 'Partidas ganadas ' + x.de + ' entre personas. Con tu cuenta, las tuyas cuentan.'));
+    T.b.append(ol, el('div', 'pic-nota', L('Partidas ganadas ' + x.de + ' entre personas. Con tu cuenta, las tuyas cuentan.', `Games won ${x.de} between people. With an account, yours count.`)));
     T.c.hidden = false;
   }
   // Jugar con un amigo: el enlace de un juego, para mandarselo (entra con un nombre, sin registrarse)
   function pasarEnlace(j) {
     const url = location.origin + '/app?juegos=' + encodeURIComponent(j.enlace.param);
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: j.nombre + ' · ' + CV_APP, text: '¿Jugamos ' + j.nombre + '?', url }).catch(() => {}); return; }
-    const listo = () => toast('Enlace de ' + j.nombre + ' copiado: mandáselo y armá una mesa');
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: j.nombre + ' · ' + CV_APP, text: L('¿Jugamos ' + j.nombre + '?', `Shall we play ${j.nombre}?`), url }).catch(() => {}); return; }
+    const listo = () => toast(L('Enlace de ' + j.nombre + ' copiado: mandáselo y armá una mesa', `${j.nombre} link copied: send it to them and open a table`));
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
     else cvCopiarAMano(url);
   }
@@ -429,11 +429,11 @@ cvTemprano('invitados', function () {
     if (!T || T.b.childNodes.length) return; // (no cambia: se arma una vez)
     const para = js.filter((j) => j.invitados);
     if (!para.length) return;
-    T.b.appendChild(el('div', 'pic-s', 'Mandale a quien quieras el enlace de un juego: entra con un nombre, sin registrarse. Armá una mesa y, cuando entre, la ve en «Mesas esperando rival» y se suma.'));
+    T.b.appendChild(el('div', 'pic-s', L('Mandale a quien quieras el enlace de un juego: entra con un nombre, sin registrarse. Armá una mesa y, cuando entre, la ve en «Mesas esperando rival» y se suma.', "Send anyone the link to a game: they come in with just a name, without signing up. Open a table and, when they come in, they'll see it under “Tables waiting for an opponent” and join.")));
     const chips = el('div', 'pic-chips');
     for (const j of para) {
       const b = el('button', 'pic-chip', '🔗 ' + j.nombre); b.type = 'button';
-      b.title = 'Copiar el enlace de ' + j.nombre;
+      b.title = L('Copiar el enlace de ' + j.nombre, `Copy the ${j.nombre} link`);
       b.addEventListener('click', () => pasarEnlace(j));
       chips.appendChild(b);
     }
@@ -445,7 +445,7 @@ cvTemprano('invitados', function () {
     if (!T) return;
     const ch = portada && portada.chat;
     if (!ch || !ch.mensajes || !ch.mensajes.length) { T.c.hidden = true; return; }
-    T.h.textContent = '📣 Novedades del club'; // (son los anuncios de #círculo-vicioso, portada.js)
+    T.h.textContent = L('📣 Novedades del club', '📣 Club news'); // (son los anuncios de #círculo-vicioso, portada.js)
     T.b.textContent = '';
     const ul = el('ul', 'pic-msjs');
     for (const m of ch.mensajes.slice(-5)) {
@@ -466,7 +466,7 @@ cvTemprano('invitados', function () {
       li.append(avatar(m.autor, m.foto), cuerpo);
       ul.appendChild(li);
     }
-    const acc = el('div', 'pic-acc'), b = el('button', 'pic-btn primario', 'Sumate a la charla: creá tu cuenta'); b.type = 'button';
+    const acc = el('div', 'pic-acc'), b = el('button', 'pic-btn primario', L('Sumate a la charla: creá tu cuenta', 'Join the conversation: create your account')); b.type = 'button';
     b.addEventListener('click', crearCuenta);
     acc.appendChild(b);
     T.b.append(ul, acc);
@@ -486,7 +486,7 @@ cvTemprano('invitados', function () {
       g.appendChild(a);
     }
     const acc = el('div', 'pic-acc');
-    acc.appendChild(afuera('pic-btn', 'Ver todo el Marketplace', MERCADO));
+    acc.appendChild(afuera('pic-btn', L('Ver todo el Marketplace', 'See the whole Marketplace'), MERCADO));
     T.b.append(g, acc);
     T.c.hidden = false;
   }
@@ -499,12 +499,12 @@ cvTemprano('invitados', function () {
     const ul = el('ul', 'pic-foro');
     for (const t of ts.slice(0, 5)) {
       const li = el('li');
-      const r = t.respuestas == null ? '' : ' · ' + num(t.respuestas) + (t.respuestas === 1 ? ' respuesta' : ' respuestas');
-      li.append(afuera('pic-foro-tema', t.tema, t.url), el('span', 'pic-s', (t.canal ? t.canal + ' · ' : '') + 'de ' + (t.autor || '?') + r));
+      const r = t.respuestas == null ? '' : ' · ' + num(t.respuestas) + (t.respuestas === 1 ? L(' respuesta', ' reply') : L(' respuestas', ' replies'));
+      li.append(afuera('pic-foro-tema', t.tema, t.url), el('span', 'pic-s', L((t.canal ? t.canal + ' · ' : '') + 'de ' + (t.autor || '?') + r, `${t.canal ? t.canal + ' · ' : ''}by ${t.autor || '?'}${r}`)));
       ul.appendChild(li);
     }
     const acc = el('div', 'pic-acc');
-    acc.appendChild(afuera('pic-btn', 'Leer el foro', FORO));
+    acc.appendChild(afuera('pic-btn', L('Leer el foro', 'Read the forum'), FORO));
     T.b.append(ul, acc);
     T.c.hidden = false;
   }

@@ -35,9 +35,9 @@ cvTemprano('juegos', function () {
   const app = () => window.app;
   const emit = (ev, data) => new Promise((resolve) => {
     const a = app();
-    if (!a || !a.socket) return resolve({ error: 'Sin conexión.' });
+    if (!a || !a.socket) return resolve({ error: L('Sin conexión.', 'No connection.') });
     let done = false;
-    const t = setTimeout(() => { if (!done) { done = true; resolve({ error: 'El servidor no contestó. Probá de nuevo.' }); } }, 10000);
+    const t = setTimeout(() => { if (!done) { done = true; resolve({ error: L('El servidor no contestó. Probá de nuevo.', "The server didn't answer. Try again.") }); } }, 10000);
     a.socket.emit(ev, data || {}, (r) => { if (done) return; done = true; clearTimeout(t); resolve(r || {}); });
   });
   const avatar = (p, cls = 'jg-av') => {
@@ -151,7 +151,7 @@ cvTemprano('juegos', function () {
     if (!page) return false;
     const id = hayJuego() ? idActual() : null;
     close();
-    toast(id ? 'Saliste de ' + nombreDe(id) + '.' : 'Cerraste Juegos.', 'info');
+    toast(id ? L('Saliste de ' + nombreDe(id) + '.', `You left ${nombreDe(id)}.`) : L('Cerraste Juegos.', 'You closed Games.'), 'info');
     return true;
   }
   // El menu rapido del boton de Juegos, con un juego abierto (mantener apretado o clic derecho): volver o salir.
@@ -160,7 +160,7 @@ cvTemprano('juegos', function () {
   function menuJuego(boton) {
     if (!page || !hayJuego()) return false;
     document.querySelector('.puente-at-menu')?.remove();
-    const id = idActual(), nombre = id ? nombreDe(id) : 'el juego';
+    const id = idActual(), nombre = id ? nombreDe(id) : L('el juego', 'the game');
     const m = el('div', 'puente-at-menu jg-menu-rapido'); m.setAttribute('role', 'menu');
     const fuera = (e) => { if (!m.contains(e.target)) cerrarMenu(); };
     const tecla = (e) => { if (e.key === 'Escape') cerrarMenu(); };
@@ -170,8 +170,8 @@ cvTemprano('juegos', function () {
       b.addEventListener('click', (e) => { e.stopPropagation(); cerrarMenu(); fn(); });
       m.append(b);
     };
-    if (oculto) op('Volver a ' + nombre, () => mostrar());
-    op('Salir de ' + nombre, () => salirDelJuego(), true);
+    if (oculto) op(L('Volver a ' + nombre, `Back to ${nombre}`), () => mostrar());
+    op(L('Salir de ' + nombre, `Leave ${nombre}`), () => salirDelJuego(), true);
     document.body.append(m);
     const r = boton.getBoundingClientRect(), mr = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(r.right + 8, innerWidth - mr.width - 8)) + 'px';
@@ -182,7 +182,7 @@ cvTemprano('juegos', function () {
   // (el titulo del boton de Juegos: con un juego en segundo plano, cual es y como salir)
   function tituloBoton() {
     const id = page && oculto && hayJuego() ? idActual() : null;
-    const t = id ? 'Juegos · ' + nombreDe(id) + ' sigue abierto (clic derecho para salir)' : 'Juegos';
+    const t = id ? L('Juegos · ' + nombreDe(id) + ' sigue abierto (clic derecho para salir)', `Games · ${nombreDe(id)} is still open (right-click to leave)`) : L('Juegos', 'Games');
     document.querySelectorAll('.puente-jg-btn').forEach(b => { b.title = t; });
   }
   window.puenteJuegos = { abierto: () => !!page && !oculto, enSegundoPlano: () => !!page && oculto, ocultar, mostrar, juego: juegoActual, atras: back,
@@ -203,7 +203,7 @@ cvTemprano('juegos', function () {
   // Boton para pasar el enlace de la biblioteca (/app?juegos) o de un juego (/app?juegos=truco)
   function botonEnlace(ruta, titulo) {
     const b = el('button', 'jg-icono'); b.type = 'button';
-    b.title = mobile() ? 'Compartir' : 'Copiar enlace'; b.setAttribute('aria-label', b.title);
+    b.title = mobile() ? L('Compartir', 'Share') : L('Copiar enlace', 'Copy link'); b.setAttribute('aria-label', b.title);
     b.innerHTML = svg(I.enlace, 22);
     b.addEventListener('click', () => {
       const url = /^https?:\/\//.test(ruta) ? ruta : location.origin + ruta;
@@ -222,18 +222,18 @@ cvTemprano('juegos', function () {
   // armar alguien una mesa abierta, llega el aviso (en la app o en el celular), como mucho unos pocos por dia
   function botonBusco() {
     const b = el('button', 'jg-icono'); b.type = 'button';
-    b.title = 'Avisame cuando alguien busque partida'; b.setAttribute('aria-label', b.title);
+    b.title = L('Avisame cuando alguien busque partida', 'Let me know when someone is looking for a game'); b.setAttribute('aria-label', b.title);
     b.innerHTML = svg(I.campana, 22);
     const marcar = (n) => b.classList.toggle('jg-busco-on', n > 0);
     emit('busco:leer').then((d) => { if (d && d.mios) marcar(d.mios.length); });
     b.addEventListener('click', async () => {
       const d = await emit('busco:leer');
-      if (!d || d.error || !d.juegos) return toast((d && d.error) || 'No se pudo cargar.', 'error');
+      if (!d || d.error || !d.juegos) return toast((d && d.error) || L('No se pudo cargar.', "Couldn't load it."), 'error');
       let mios = new Set(d.mios || []);
       const fondo = el('div', 'jg-aviso-fondo');
       const box = el('div', 'jg-aviso jg-busco'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-      box.append(el('div', 'jg-aviso-t', 'Avisame cuando alguien busque partida'),
-        el('div', 'jg-aviso-s', 'Cuando alguien del club arme una mesa abierta de estos juegos, te llega un aviso para entrar (como mucho 4 por día).'));
+      box.append(el('div', 'jg-aviso-t', L('Avisame cuando alguien busque partida', 'Let me know when someone is looking for a game')),
+        el('div', 'jg-aviso-s', L('Cuando alguien del club arme una mesa abierta de estos juegos, te llega un aviso para entrar (como mucho 4 por día).', 'When someone in the club opens a table for these games, you get a notification to join (4 a day at most).')));
       const lista = el('div', 'jg-busco-lista');
       for (const j of d.juegos) {
         const fila = el('label', 'jg-busco-fila');
@@ -242,18 +242,18 @@ cvTemprano('juegos', function () {
           c.disabled = true;
           const r = await emit('busco:poner', { juego: j.id, si: c.checked });
           c.disabled = false;
-          if (!r || r.error) { c.checked = !c.checked; return toast((r && r.error) || 'No se pudo guardar.', 'error'); }
+          if (!r || r.error) { c.checked = !c.checked; return toast((r && r.error) || L('No se pudo guardar.', "Couldn't save it."), 'error'); }
           mios = new Set(r.mios || []); marcar(mios.size);
         });
         fila.append(c, el('span', '', j.nombre));
         lista.appendChild(fila);
       }
       const acc = el('div', 'jg-aviso-acc');
-      const listo = el('button', 'jg-btn', 'Listo'); listo.type = 'button';
+      const listo = el('button', 'jg-btn', L('Listo', 'Done')); listo.type = 'button';
       acc.appendChild(listo);
       // (en la app de Android los avisos los da la app: cv-escribiendo.js anota si tienen permiso)
       const sinAvisos = window.CVApp ? window.__cvAvisosApp !== 'granted' : 'Notification' in window && Notification.permission !== 'granted';
-      const nota = sinAvisos ? el('div', 'jg-busco-nota', 'Para que te lleguen con la app cerrada, activá las notificaciones de CV Chat.') : null;
+      const nota = sinAvisos ? el('div', 'jg-busco-nota', L('Para que te lleguen con la app cerrada, activá las notificaciones de CV Chat.', 'To get them with the app closed, turn on CV Chat notifications.')) : null;
       box.append(lista);
       if (nota) box.appendChild(nota);
       box.appendChild(acc);
@@ -269,7 +269,7 @@ cvTemprano('juegos', function () {
     return b;
   }
   function copiarEnlace(url) {
-    const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
+    const done = () => toast(L('Enlace copiado: pegalo en un canal o en un mensaje', 'Link copied: paste it in a channel or a message'), 'success');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
     else cvCopiarAMano(url);
   }
@@ -300,9 +300,9 @@ cvTemprano('juegos', function () {
       b.addEventListener('click', (e) => { e.stopPropagation(); cerrarMenuTapa(); fn(); });
       m.appendChild(b);
     };
-    op('Copiar enlace', () => copiarEnlace(url));
-    if (navigator.share && mobile()) op('Compartir…', () => navigator.share({ title: j.nombre + ' · ' + CV_APP, url }).catch(() => {}));
-    op('Abrir ' + j.nombre, () => go('inicio', j.id));
+    op(L('Copiar enlace', 'Copy link'), () => copiarEnlace(url));
+    if (navigator.share && mobile()) op(L('Compartir…', 'Share…'), () => navigator.share({ title: j.nombre + ' · ' + CV_APP, url }).catch(() => {}));
+    op(L('Abrir ' + j.nombre, `Open ${j.nombre}`), () => go('inicio', j.id));
     m.style.visibility = 'hidden';
     document.body.appendChild(m);
     menuTapa = m;
@@ -353,8 +353,8 @@ cvTemprano('juegos', function () {
     const abajo = stack[stack.length - 2], aLista = hayJuego() && (!abajo || (abajo[0] === 'inicio' && !abajo[1]));
     const cerrar = stack.length <= 1 && !hayJuego();
     b.innerHTML = svg(cerrar && !mobile() ? I.cerrar : I.atras, 24);
-    b.setAttribute('aria-label', aLista ? 'Volver a todos los juegos' : cerrar ? 'Cerrar' : 'Volver');
-    if (aLista) b.title = 'Todos los juegos';
+    b.setAttribute('aria-label', aLista ? L('Volver a todos los juegos', 'Back to all the games') : cerrar ? L('Cerrar', 'Close') : L('Volver', 'Back'));
+    if (aLista) b.title = L('Todos los juegos', 'All the games');
     b.addEventListener('click', back);
     h.append(b, el('div', 'jg-titulo', title));
     if (right) h.appendChild(right);
@@ -377,22 +377,22 @@ cvTemprano('juegos', function () {
   // El que mira una partida (no juega): un cartel arriba, para que se entienda por que no puede jugar
   function cartelMirando(b, s) {
     if (!s || s.soyJugador !== false || s.estado === 'esperando') return;
-    const n = [s.yo, s.rival].filter(Boolean).map(p => p.nombre).join(' y ');
-    b.appendChild(el('div', 'jg-mirando', s.estado === 'terminada' ? `👀 Mirabas la partida de ${n}` : `👀 Estás mirando la partida de ${n}`));
+    const n = [s.yo, s.rival].filter(Boolean).map(p => p.nombre).join(L(' y ', ' and '));
+    b.appendChild(el('div', 'jg-mirando', s.estado === 'terminada' ? L(`👀 Mirabas la partida de ${n}`, `👀 You were watching ${n}'s game`) : L(`👀 Estás mirando la partida de ${n}`, `👀 You're watching ${n}'s game`)));
   }
   window.puenteMirando = cartelMirando;
   // ── El zumbido (chat-partida.js): el boton 📳 al lado de Enviar, cuando le toca a otro ──
   const puedeZumbar = (s) => !!s && s.estado === 'jugando' && s.teToca === false && !s.compu && s.soyJugador !== false;
   function botonZumbido(juego, id) {
     const b = el('button', 'jg-btn jg-zumbido', '📳'); b.type = 'button';
-    b.title = 'Zumbido: avisale que le toca jugar'; b.setAttribute('aria-label', 'Mandar un zumbido');
+    b.title = L('Zumbido: avisale que le toca jugar', "Nudge: tell them it's their turn"); b.setAttribute('aria-label', L('Mandar un zumbido', 'Send a nudge'));
     b.addEventListener('click', async () => {
       if (b.dataset.yendo) return;
       b.dataset.yendo = '1';
       const r = await emit(juego + ':accion', { id, tipo: 'zumbido' });
       delete b.dataset.yendo;
       if (r && r.error) toast(r.error, 'error');
-      else if (r && r.ok) { toast(r.quedan > 0 ? 'Zumbido enviado' : 'Zumbido enviado (es el último de este turno)', 'success'); sacudir(page); }
+      else if (r && r.ok) { toast(r.quedan > 0 ? L('Zumbido enviado', 'Nudge sent') : L('Zumbido enviado (es el último de este turno)', "Nudge sent (it's the last one for this turn)"), 'success'); sacudir(page); }
     });
     return b;
   }
@@ -430,7 +430,7 @@ cvTemprano('juegos', function () {
       try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch { /* sin vibrar */ }
       sacudir(aca ? page : document.body);
     }
-    toast(aca ? `${z.de} te mandó un zumbido` : `${z.de} te mandó un zumbido: te toca en el ${z.titulo}`, 'info');
+    toast(aca ? L(`${z.de} te mandó un zumbido`, `${z.de} sent you a nudge`) : L(`${z.de} te mandó un zumbido: te toca en el ${z.titulo}`, `${z.de} sent you a nudge: it's your turn in ${z.titulo}`), 'info');
   }
   window.puenteZumbido = { recibido: zumbidoRecibido };
   // ── Los espectadores en el chat (chat-partida.js) ──
@@ -448,9 +448,9 @@ cvTemprano('juegos', function () {
       pb.dataset.k = kp; pb.textContent = '';
       for (const p of ped) {
         const r = el('div', 'jg-chat-pedido');
-        r.appendChild(el('span', 'jg-chat-pedido-t', `👀 ${p.nombre} quiere participar en el chat`));
+        r.appendChild(el('span', 'jg-chat-pedido-t', L(`👀 ${p.nombre} quiere participar en el chat`, `👀 ${p.nombre} wants to join the chat`)));
         const responder = (tipo) => emit(juego + ':accion', { id: s.id, tipo, uid: p.uid }).then(x => { if (x && x.error) toast(x.error, 'error'); });
-        const si = el('button', 'jg-btn jg-primario', 'Aceptar'); si.type = 'button'; si.addEventListener('click', () => responder('aceptarChat'));
+        const si = el('button', 'jg-btn jg-primario', L('Aceptar', 'Accept')); si.type = 'button'; si.addEventListener('click', () => responder('aceptarChat'));
         const no = el('button', 'jg-btn', 'No'); no.type = 'button'; no.addEventListener('click', () => responder('rechazarChat'));
         r.append(si, no); pb.appendChild(r);
       }
@@ -463,16 +463,16 @@ cvTemprano('juegos', function () {
     if (!pe) { pe = el('div', 'jg-chat-pedir'); pb.after(pe); }
     if (pe.dataset.k === s.chatEsp) return;
     pe.dataset.k = s.chatEsp; pe.textContent = '';
-    if (s.chatEsp === 'pedido') { pe.appendChild(el('div', 'jg-chat-pedir-t', 'Pediste participar en el chat. Cuando alguien de la partida te acepte, vas a poder escribir.')); return; }
-    pe.appendChild(el('div', 'jg-chat-pedir-t', 'El chat es de los que juegan. Si querés, pedí participar: con que uno te acepte, podés escribir como espectador.'));
-    const b = el('button', 'jg-btn jg-primario', 'Pedir participar en el chat'); b.type = 'button';
-    b.addEventListener('click', () => emit(juego + ':accion', { id: s.id, tipo: 'pedirChat' }).then(r => { if (r && r.error) toast(r.error, 'error'); else toast('Pedido enviado', 'success'); }));
+    if (s.chatEsp === 'pedido') { pe.appendChild(el('div', 'jg-chat-pedir-t', L('Pediste participar en el chat. Cuando alguien de la partida te acepte, vas a poder escribir.', "You asked to join the chat. When someone in the game accepts you, you'll be able to write."))); return; }
+    pe.appendChild(el('div', 'jg-chat-pedir-t', L('El chat es de los que juegan. Si querés, pedí participar: con que uno te acepte, podés escribir como espectador.', 'The chat is for the players. If you like, ask to join: once one of them accepts you, you can write as a spectator.')));
+    const b = el('button', 'jg-btn jg-primario', L('Pedir participar en el chat', 'Ask to join the chat')); b.type = 'button';
+    b.addEventListener('click', () => emit(juego + ':accion', { id: s.id, tipo: 'pedirChat' }).then(r => { if (r && r.error) toast(r.error, 'error'); else toast(L('Pedido enviado', 'Request sent'), 'success'); }));
     pe.appendChild(b);
   }
   // la hora de un mensaje del chat de la partida (el dueño, 12/12/2026: "los chats deberian tener la hora")
-  const horaChat = (t) => { try { return new Date(t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch { return ''; } };
+  const horaChat = (t) => { try { return new Date(t).toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false }); } catch { return ''; } };
   // el nombre en el chat: el espectador, "Nombre (espectador)"
-  const nombreChat = (m, otro) => (m.esp ? `${m.quien || 'Alguien'} (espectador)` : m.mio ? (m.quien || 'Vos') : (m.quien || otro || '?'));
+  const nombreChat = (m, otro) => (m.esp ? L(`${m.quien || 'Alguien'} (espectador)`, `${m.quien || 'Someone'} (spectator)`) : m.mio ? (m.quien || L('Vos', 'You')) : (m.quien || otro || '?'));
   function chatPartida(padre, s, enviar, juego) {
     let c = padre.querySelector(':scope > .jg-chat-partida');
     if (!s || (!s.chat && !(s.chatEsp && juego))) { if (c) c.remove(); return; }
@@ -482,8 +482,8 @@ cvTemprano('juegos', function () {
       const lista = el('div', 'jg-chat-lista');
       const form = el('form', 'jg-chat-form');
       const inp = el('input'); inp.type = 'text'; inp.maxLength = 200; inp.autocomplete = 'off'; inp.enterKeyHint = 'send';
-      inp.placeholder = 'Escribí un mensaje';
-      const send = el('button', 'jg-btn jg-primario', 'Enviar'); send.type = 'submit';
+      inp.placeholder = L('Escribí un mensaje', 'Write a message');
+      const send = el('button', 'jg-btn jg-primario', L('Enviar', 'Send')); send.type = 'submit';
       form.append(inp);
       // (el zumbido, solo para los que juegan: el espectador no lo ve)
       if (juego && s.soyJugador !== false && !s.chatEsp) form.append(botonZumbido(juego, s.id));
@@ -495,9 +495,9 @@ cvTemprano('juegos', function () {
         inp.value = '';
         enviar(t).then(r => { if (r && r.error) { toast(r.error, 'error'); if (!inp.value) inp.value = t; } });
       });
-      const nota = el('div', 'jg-chat-nota', 'Es solo para esta partida: se borra cuando se cierra la mesa.');
+      const nota = el('div', 'jg-chat-nota', L('Es solo para esta partida: se borra cuando se cierra la mesa.', "It's only for this game: it's deleted when the table closes."));
       nota.style.cssText = 'font-size: 0.75rem; color: #949ba4;';
-      c.append(el('div', 'jg-chat-t', 'Chat de la partida'), lista, form, nota);
+      c.append(el('div', 'jg-chat-t', L('Chat de la partida', 'Game chat')), lista, form, nota);
       // debajo de la mesa, del ancho de la columna
       if (padre === page) c.style.cssText = 'box-sizing: border-box; width: calc(100% - 2rem); max-width: 40rem; margin: 0.25rem auto calc(1.5rem + env(safe-area-inset-bottom, 0px));';
       lista.style.height = '10rem';
@@ -515,7 +515,7 @@ cvTemprano('juegos', function () {
     const abajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40;
     const antes = Number((lista.dataset.key || '0').split(':')[0]);
     lista.textContent = '';
-    if (!msgs.length) lista.appendChild(el('div', 'jg-chat-vacio', 'Todavía no hay mensajes. ¡Saludá!'));
+    if (!msgs.length) lista.appendChild(el('div', 'jg-chat-vacio', L('Todavía no hay mensajes. ¡Saludá!', 'No messages yet. Say hi!')));
     for (const m of msgs) {
       const x = el('div', 'jg-msg' + (m.mio ? ' mio' : '') + (m.esp ? ' esp' : ''));
       if (m.t) {
@@ -570,11 +570,11 @@ cvTemprano('juegos', function () {
     }
     return cargas.get(j.id);
   }
-  const nombreDe = (id) => (fichasYa.find((x) => x.id === id) || {}).nombre || 'el juego';
+  const nombreDe = (id) => (fichasYa.find((x) => x.id === id) || {}).nombre || L('el juego', 'the game');
   // Abre una vista de un juego: el juego por su id (su sala: 'inicio') o, sin id, el que tenga esa vista en su ficha
   function abrirJuego(id, vista, arg) {
     const top = stack[stack.length - 1];
-    if (!page.firstChild) { page.appendChild(head(id ? nombreDe(id) : 'Juegos')); page.appendChild(el('div', 'jg-estado', 'Cargando…')); }
+    if (!page.firstChild) { page.appendChild(head(id ? nombreDe(id) : L('Juegos', 'Games'))); page.appendChild(el('div', 'jg-estado', L('Cargando…', 'Loading…'))); }
     let j = null;
     fichas().then((js) => {
       j = id ? js.find((x) => x.id === id) : js.find((x) => x.vistas && x.vistas[vista]);
@@ -585,7 +585,7 @@ cvTemprano('juegos', function () {
       page.textContent = '';
       if (j.cliente.tipo === 'ventana') return ventana(j, arg);
       window[j.cliente.global][vista === 'inicio' ? 'inicio' : j.vistas[vista]](arg);
-    }).catch((err) => { console.warn('[puente] juegos:', err); toast(`No se pudo abrir ${j ? j.nombre : id ? nombreDe(id) : 'el juego'}. Probá de nuevo.`, 'error'); });
+    }).catch((err) => { console.warn('[puente] juegos:', err); toast(L(`No se pudo abrir ${j ? j.nombre : id ? nombreDe(id) : 'el juego'}. Probá de nuevo.`, `Couldn't open ${j ? j.nombre : id ? nombreDe(id) : 'the game'}. Try again.`), 'error'); });
   }
   // Entrar a una mesa: el evento "unirse" del juego y su vista de mesa
   async function unirseA(j, id) {
@@ -606,7 +606,7 @@ cvTemprano('juegos', function () {
     };
     a.socket.once('dm-opened', fill);
     setTimeout(() => { if (!done) a.socket.off('dm-opened', fill); }, 8000);
-    toast('Mandale el mensaje para que entre a la mesa', 'success');
+    toast(L('Mandale el mensaje para que entre a la mesa', 'Send them the message so they can join the table'), 'success');
     ocultar();
     a.socket.emit('start-dm', { targetUserId: p.id });
   }
@@ -640,14 +640,14 @@ cvTemprano('juegos', function () {
   const haceCuanto = (t) => {
     if (!(t > 0)) return '';
     const m = Math.max(0, Math.round((Date.now() - t) / 60e3));
-    return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
+    return m < 1 ? L('recién', 'just now') : m < 60 ? L(`hace ${m} min`, `${m} min ago`) : m < 48 * 60 ? L(`hace ${Math.round(m / 60)} h`, `${Math.round(m / 60)} h ago`) : L(`hace ${Math.round(m / 1440)} días`, `${Math.round(m / 1440)} days ago`);
   };
   let bibVez = 0; // (si se vuelve a armar mientras llegan las fichas, la vieja no se dibuja)
   async function biblioteca() {
     const top = stack[stack.length - 1], vez = ++bibVez;
     let JUEGOS;
     try { JUEGOS = await fichas(); } catch {
-      if (page && stack[stack.length - 1] === top && vez === bibVez) { page.appendChild(head('Juegos')); page.appendChild(el('div', 'jg-estado', 'No se pudieron traer los juegos. Probá de nuevo.')); }
+      if (page && stack[stack.length - 1] === top && vez === bibVez) { page.appendChild(head(L('Juegos', 'Games'))); page.appendChild(el('div', 'jg-estado', L('No se pudieron traer los juegos. Probá de nuevo.', "Couldn't load the games. Try again."))); }
       return;
     }
     if (!page || stack[stack.length - 1] !== top || vez !== bibVez) return;
@@ -655,17 +655,17 @@ cvTemprano('juegos', function () {
     // el enlace de la biblioteca es el de la pagina de los juegos (juegos.<dominio>, juegos.html): se ve sin cuenta
     const der = el('div', 'jg-head-der');
     if (!esInvitado()) der.appendChild(botonBusco());
-    der.appendChild(botonEnlace('https://juegos.' + location.hostname.replace(/^chat\./, '') + '/', 'Juegos · ' + CV_APP));
-    page.appendChild(head('Juegos', der));
+    der.appendChild(botonEnlace('https://juegos.' + location.hostname.replace(/^chat\./, '') + '/', L('Juegos · ' + CV_APP, `Games · ${CV_APP}`)));
+    page.appendChild(head(L('Juegos', 'Games'), der));
     const b = el('div', 'jg-bib'); page.appendChild(b);
     const seguir = el('div'); b.appendChild(seguir);
     const mesasBox = el('div'); b.appendChild(mesasBox); // las mesas que esperan rival, de todos los juegos (pintarMesas)
     // el torneo del fin de semana (torneo.js), arriba de las mesas
     const torneoBox = el('div'); b.insertBefore(torneoBox, mesasBox);
     if (!esInvitado()) pintarTorneo(torneoBox);
-    const titulo = el('div', 'jg-bib-titulo', `Tus juegos (${JUEGOS.filter(j => !j.tarjeta.aparte).length})`); b.appendChild(titulo);
+    const titulo = el('div', 'jg-bib-titulo', L(`Tus juegos (${JUEGOS.filter(j => !j.tarjeta.aparte).length})`, `Your games (${JUEGOS.filter(j => !j.tarjeta.aparte).length})`)); b.appendChild(titulo);
     // (el titulo cuenta las tarjetas que se ven: un juego que este servidor no tiene se saca, y los "aparte" se suman al aparecer)
-    const contar = () => { titulo.textContent = `Tus juegos (${[...grilla.querySelectorAll('.jg-tapa:not(.pronto)')].filter(x => x.style.display !== 'none').length})`; };
+    const contar = () => { titulo.textContent = L(`Tus juegos (${[...grilla.querySelectorAll('.jg-tapa:not(.pronto)')].filter(x => x.style.display !== 'none').length})`, `Your games (${[...grilla.querySelectorAll('.jg-tapa:not(.pronto)')].filter(x => x.style.display !== 'none').length})`); };
     const sacar = (id) => { tarjetas[id].t.remove(); contar(); };
     const grilla = el('div', 'jg-tapas'); b.appendChild(grilla);
     const tarjetas = {};
@@ -688,7 +688,7 @@ cvTemprano('juegos', function () {
     }
     const pronto = el('div', 'jg-tapa pronto');
     const pc = el('div', 'jg-tapa-img'); pc.appendChild(el('div', 'jg-tapa-sin', '＋'));
-    pronto.append(pc, el('div', 'jg-tapa-n', 'Más juegos'), el('div', 'jg-tapa-s', 'Muy pronto'));
+    pronto.append(pc, el('div', 'jg-tapa-n', L('Más juegos', 'More games')), el('div', 'jg-tapa-s', L('Muy pronto', 'Coming soon')));
     grilla.appendChild(pronto);
     // "aparte" (BACITY): su tarjeta nace oculta y se pide por separado, sin demorar a los demas; se muestra solo si su
     // "inicio" dice que esta cuenta puede entrar (si el juego no esta instalado, o esta en prueba, no se ve nada)
@@ -714,20 +714,20 @@ cvTemprano('juegos', function () {
       if (d.tableros && !d.tableros.length) { sacar(j.id); return; }
       const mias = (d.mias || []).filter(m => m.estado !== 'terminada');
       const n = mias.filter(m => m.teToca).length + (d.abiertas || []).filter(a => a.paraVos).length;
-      if (n) { tarjetas[j.id].badge.textContent = n === 1 ? 'Te toca' : `${n} pendientes`; tarjetas[j.id].badge.style.display = ''; }
+      if (n) { tarjetas[j.id].badge.textContent = n === 1 ? L('Te toca', 'Your turn') : L(`${n} pendientes`, `${n} pending`); tarjetas[j.id].badge.style.display = ''; }
       // lo que se esta jugando ahora (alguien jugo en la ultima media hora) o, si no, las mesas que esperan;
       // y para los juegos con "tarjeta.vivo" (CS 1.6: la gente en la sala), esa cuenta manda
       const vt = j.tarjeta && j.tarjeta.vivo, nv = vt && d[vt.campo];
       const act = d.activas || 0, esp = (d.abiertas || []).length;
       const vv = nv > 0 ? (nv === 1 ? vt.uno : vt.varios.replace('{n}', nv))
-        : act ? `${act} ${act === 1 ? 'partida' : 'partidas'} ahora` : esp ? `${esp} ${esp === 1 ? 'mesa esperando' : 'mesas esperando'}` : '';
+        : act ? L(`${act} ${act === 1 ? 'partida' : 'partidas'} ahora`, `${act} ${act === 1 ? 'game' : 'games'} now`) : esp ? `${esp} ${esp === 1 ? L('mesa esperando', 'table waiting') : L('mesas esperando', 'tables waiting')}` : '';
       if (vv) { tarjetas[j.id].vivo.textContent = vv; tarjetas[j.id].vivo.style.display = ''; }
       for (const m of mias) curso.push({ j, m });
     });
     pintarMesas(mesasBox, JUEGOS_EN_RED, datos);
     if (!curso.length) return;
     curso.sort((a, z) => (z.m.teToca ? 1 : 0) - (a.m.teToca ? 1 : 0));
-    const st = el('div', 'jg-bib-titulo'); st.append('Seguir jugando', el('small', null, 'tus partidas en curso'));
+    const st = el('div', 'jg-bib-titulo'); st.append(L('Seguir jugando', 'Keep playing'), el('small', null, L('tus partidas en curso', 'your games in progress')));
     seguir.appendChild(st);
     const l = el('div', 'jg-seguir'); seguir.appendChild(l);
     for (const { j, m } of curso.slice(0, 6)) {
@@ -737,11 +737,11 @@ cvTemprano('juegos', function () {
       const varios = espera && m.flexible && m.sentados > 0;
       const r = el('button', 'jg-fila jg-fila-tapa' + (m.teToca ? ' toca' : '')); r.type = 'button';
       const tx = el('div', 'jg-ftexto');
-      const que = espera ? (varios ? `${m.sentados} en la mesa, entran hasta ${m.total}` : `armada ${haceCuanto(m.ult)}`) : m.estado === 'jugando' && m.ult ? `última jugada ${haceCuanto(m.ult)}` : '';
+      const que = espera ? (varios ? L(`${m.sentados} en la mesa, entran hasta ${m.total}`, `${m.sentados} at the table, room for ${m.total}`) : L(`armada ${haceCuanto(m.ult)}`, `opened ${haceCuanto(m.ult)}`)) : m.estado === 'jugando' && m.ult ? L(`última jugada ${haceCuanto(m.ult)}`, `last move ${haceCuanto(m.ult)}`) : '';
       const meta = el('div', 'jg-fmeta', nombreMesa(j, m)); if (que) meta.append(' · ', el('i', null, que));
-      tx.append(el('div', 'jg-fnombre', espera ? (m.invitado ? `Esperando a ${m.invitado.nombre}` : varios ? 'Esperando gente' : 'Esperando rival') : `vs ${who.nombre}`), meta);
+      tx.append(el('div', 'jg-fnombre', espera ? (m.invitado ? L(`Esperando a ${m.invitado.nombre}`, `Waiting for ${m.invitado.nombre}`) : varios ? L('Esperando gente', 'Waiting for players') : L('Esperando rival', 'Waiting for an opponent')) : `vs ${who.nombre}`), meta);
       r.append(tapaChica(j, varios ? String(m.sentados) : espera && !m.invitado ? null : who), tx);
-      r.appendChild(m.teToca ? el('span', 'jg-chip amarillo', 'Te toca') : el('span', 'jg-chip', 'Abrir'));
+      r.appendChild(m.teToca ? el('span', 'jg-chip amarillo', L('Te toca', 'Your turn')) : el('span', 'jg-chip', L('Abrir', 'Open')));
       r.addEventListener('click', () => go(j.mesa || 'mesa', m.id));
       l.appendChild(r);
     }
@@ -752,20 +752,20 @@ cvTemprano('juegos', function () {
     const lista = [];
     JUEGOS_EN_RED.forEach((j, i) => { const d = datos[i]; if (d && !d.error) for (const a of d.abiertas || []) lista.push({ j, a }); });
     lista.sort((x, y) => (y.a.paraVos ? 1 : 0) - (x.a.paraVos ? 1 : 0));
-    const mt = el('div', 'jg-bib-titulo'); mt.append('Mesas esperando rival', el('small', null, 'de todos los juegos'));
+    const mt = el('div', 'jg-bib-titulo'); mt.append(L('Mesas esperando rival', 'Tables waiting for an opponent'), el('small', null, L('de todos los juegos', 'from all the games')));
     box.appendChild(mt);
-    if (!lista.length) { box.appendChild(el('div', 'jg-vacio jg-mesas-vacio', 'Ninguna mesa esperando ahora. Elegí un juego abajo y armá una partida.')); return; }
+    if (!lista.length) { box.appendChild(el('div', 'jg-vacio jg-mesas-vacio', L('Ninguna mesa esperando ahora. Elegí un juego abajo y armá una partida.', 'No tables waiting right now. Choose a game below and start one.'))); return; }
     const l = el('div', 'jg-seguir'); box.appendChild(l);
     for (const { j, a } of lista.slice(0, 8)) {
       const quien = a.creador || { nombre: '?' };
       const r = el('button', 'jg-fila jg-fila-tapa' + (a.paraVos ? ' toca' : '')); r.type = 'button';
       const tx = el('div', 'jg-ftexto');
       const meta = el('div', 'jg-fmeta');
-      if (a.enLinea) { const p = el('span', 'jg-enlinea'); p.title = 'Conectado ahora'; meta.appendChild(p); }
+      if (a.enLinea) { const p = el('span', 'jg-enlinea'); p.title = L('Conectado ahora', 'Online now'); meta.appendChild(p); }
       meta.append(nombreMesa(j, a));
-      if (a.creado) meta.append(' · ', el('i', null, `armada ${haceCuanto(a.creado)}`));
-      tx.append(el('div', 'jg-fnombre', a.paraVos ? `${quien.nombre} te desafía` : quien.nombre), meta);
-      r.append(tapaChica(j, quien), tx, el('span', 'jg-chip ' + (a.paraVos ? 'amarillo' : 'azul'), 'Jugar'));
+      if (a.creado) meta.append(' · ', el('i', null, L(`armada ${haceCuanto(a.creado)}`, `opened ${haceCuanto(a.creado)}`)));
+      tx.append(el('div', 'jg-fnombre', a.paraVos ? L(`${quien.nombre} te desafía`, `${quien.nombre} challenges you`) : quien.nombre), meta);
+      r.append(tapaChica(j, quien), tx, el('span', 'jg-chip ' + (a.paraVos ? 'amarillo' : 'azul'), L('Jugar', 'Play')));
       r.addEventListener('click', () => {
         if (j.cliente.tipo === 'ventana' && j.mesa) { stack = []; go(j.mesa, a.id); }
         else if (j.lista === 'unirse' && j.eventos.unirse) unirseA(j, a.id);
@@ -773,7 +773,7 @@ cvTemprano('juegos', function () {
       });
       l.appendChild(r);
     }
-    if (lista.length > 8) box.appendChild(el('div', 'jg-fmeta jg-mesas-mas', `y ${lista.length - 8} más: entrá a cada juego para verlas`));
+    if (lista.length > 8) box.appendChild(el('div', 'jg-fmeta jg-mesas-mas', L(`y ${lista.length - 8} más: entrá a cada juego para verlas`, `and ${lista.length - 8} more: open each game to see them`)));
   }
   // ── Los juegos en ventana (WORGS, BACITY, Curveball...): un iframe del mismo origen, con su ficha ──
   // Su CSS y su JS no se mezclan con el chat. La ficha dice la direccion de su pagina, que puede pedir (microfono para
@@ -819,8 +819,8 @@ cvTemprano('juegos', function () {
   function pintarTorneo(box) {
     let tok = ''; try { tok = localStorage.getItem('haven_token') || ''; } catch { /* sin almacenamiento */ }
     const pedir = (p, post) => fetch('/puente/api/torneo' + p, { method: post ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
-      .then((r) => r.json().catch(() => null).then((d) => (r.ok && d ? d : { error: (d && d.error) || 'No se pudo. Probá de nuevo.' })));
-    const mon = (n) => '🪙 ' + Number(n || 0).toLocaleString('es-AR');
+      .then((r) => r.json().catch(() => null).then((d) => (r.ok && d ? d : { error: (d && d.error) || L('No se pudo. Probá de nuevo.', "That didn't work. Try again.") })));
+    const mon = (n) => '🪙 ' + Number(n || 0).toLocaleString(L('es-AR', 'en-GB'));
     const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
     // Quienes estan anotados (el dueño eligio esta forma el 5/12/2026): las caras y los nombres en una linea y, tocandola,
     // la lista completa
@@ -833,11 +833,11 @@ cvTemprano('juegos', function () {
     const verAnotados = (l) => {
       const fondo = el('div', 'jg-aviso-fondo');
       const box = el('div', 'jg-aviso jg-anotados'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-      box.appendChild(el('div', 'jg-aviso-t', `Anotados al torneo (${l.length})`));
+      box.appendChild(el('div', 'jg-aviso-t', L(`Anotados al torneo (${l.length})`, `Signed up for the tournament (${l.length})`)));
       const lista = el('div', 'jg-anotados-lista');
-      for (const p of l) { const f = el('div', 'jg-anotados-fila' + (p.yo ? ' yo' : '')); f.append(cara(p), el('span', 'jg-anotados-n', p.nombre + (p.yo ? ' (vos)' : ''))); lista.appendChild(f); }
+      for (const p of l) { const f = el('div', 'jg-anotados-fila' + (p.yo ? ' yo' : '')); f.append(cara(p), el('span', 'jg-anotados-n', p.nombre + (p.yo ? L(' (vos)', ' (you)') : ''))); lista.appendChild(f); }
       box.appendChild(lista);
-      const acc = el('div', 'jg-aviso-acc'); const listo = el('button', 'jg-btn', 'Cerrar'); listo.type = 'button'; acc.appendChild(listo); box.appendChild(acc);
+      const acc = el('div', 'jg-aviso-acc'); const listo = el('button', 'jg-btn', L('Cerrar', 'Close')); listo.type = 'button'; acc.appendChild(listo); box.appendChild(acc);
       fondo.appendChild(box);
       const fin = () => { document.removeEventListener('keydown', kd, true); fondo.remove(); };
       const kd = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
@@ -850,17 +850,17 @@ cvTemprano('juegos', function () {
     const anotadosFila = (t) => {
       const l = Array.isArray(t.lista) ? t.lista : [];
       if (!l.length) return null;
-      const fila = el('button', 'jg-torneo-caras'); fila.type = 'button'; fila.title = 'Ver quiénes están anotados';
+      const fila = el('button', 'jg-torneo-caras'); fila.type = 'button'; fila.title = L('Ver quiénes están anotados', "See who's signed up");
       const fotos = el('span', 'jg-torneo-fotos');
       for (const p of l.slice(0, 8)) fotos.appendChild(cara(p));
       // "Banpan, MEGA MONO y CAPITAN CORMI", "Vos, Banpan y 3 más"
       const otros = l.filter((p) => !p.yo), partes = [];
-      if (l.some((p) => p.yo)) partes.push(document.createTextNode('Vos'));
+      if (l.some((p) => p.yo)) partes.push(document.createTextNode(L('Vos', 'You')));
       for (const p of otros.slice(0, 3)) partes.push(el('b', '', p.nombre));
-      if (otros.length > 3) partes.push(document.createTextNode(`${otros.length - 3} más`));
+      if (otros.length > 3) partes.push(document.createTextNode(L(`${otros.length - 3} más`, `${otros.length - 3} more`)));
       const txt = el('span', 'jg-torneo-nombres');
-      partes.forEach((n, i) => { if (i > 0) txt.append(i === partes.length - 1 ? ' y ' : ', '); txt.append(n); });
-      fila.append(fotos, txt, el('span', 'jg-torneo-ver', 'Ver anotados'));
+      partes.forEach((n, i) => { if (i > 0) txt.append(i === partes.length - 1 ? L(' y ', ' and ') : ', '); txt.append(n); });
+      fila.append(fotos, txt, el('span', 'jg-torneo-ver', L('Ver anotados', 'See the list')));
       fila.addEventListener('click', () => verAnotados(l));
       return fila;
     };
@@ -870,14 +870,14 @@ cvTemprano('juegos', function () {
     // el enlace
     const compartir = (t) => {
       const b = el('button', 'jg-torneo-btn suave jg-torneo-compartir'); b.type = 'button';
-      b.innerHTML = svg(I.compartir, 18); b.appendChild(document.createTextNode('Compartir'));
+      b.innerHTML = svg(I.compartir, 18); b.appendChild(document.createTextNode(L('Compartir', 'Share')));
       b.addEventListener('click', () => {
         const url = 'https://' + location.hostname.replace(/^chat\./, '') + '/torneo-' + t.juego;
         if (navigator.share && mobile()) {
-          navigator.share({ title: `Torneo de ${t.nombre}`, text: `Torneo de ${t.nombre} en CV Juegos: el sábado ${t.fecha} y el domingo ${t.domingo}, a la hora que quieras. Anotate y jugá por el pozo.`, url }).catch(() => {});
+          navigator.share({ title: L(`Torneo de ${t.nombre}`, `${t.nombre} tournament`), text: L(`Torneo de ${t.nombre} en CV Juegos: el sábado ${t.fecha} y el domingo ${t.domingo}, a la hora que quieras. Anotate y jugá por el pozo.`, `${t.nombre} tournament on CV Juegos: Saturday ${t.fecha} and Sunday ${t.domingo}, whenever you like. Sign up and play for the pot.`), url }).catch(() => {});
           return;
         }
-        const listo = () => toast('Copiamos el enlace del torneo: pegalo en X, WhatsApp o donde quieras', 'success');
+        const listo = () => toast(L('Copiamos el enlace del torneo: pegalo en X, WhatsApp o donde quieras', 'We copied the tournament link: paste it on X, WhatsApp or anywhere you like'), 'success');
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
         else cvCopiarAMano(url);
       });
@@ -889,28 +889,28 @@ cvTemprano('juegos', function () {
     const JUEGO_T = { truco: { vista: 'mesa', crear: { puntos: 15, flor: false, libre: false } }, pool: { vista: 'plMesa', crear: {} } };
     const fixtureDe = (t, boton) => {
       const w = el('div', 'jg-fixture'), cfg = JUEGO_T[t.juego] || null;
-      w.appendChild(el('div', 'jg-fixture-t', 'Tu fixture'));
-      if (!t.fixture.length) { w.appendChild(el('div', 'jg-torneo-s', 'Todavía no hay otros anotados.')); return w; }
+      w.appendChild(el('div', 'jg-fixture-t', L('Tu fixture', 'Your fixtures')));
+      if (!t.fixture.length) { w.appendChild(el('div', 'jg-torneo-s', L('Todavía no hay otros anotados.', 'Nobody else has signed up yet.'))); return w; }
       for (const p of t.fixture) {
         const r = el('div', 'jg-fixture-fila'), mid = el('div', 'jg-fixture-mid');
         const lleno = p.jugadas >= t.porPareja;
-        const est = lleno ? `✓ ya jugaron las ${t.porPareja}` : `${p.teDesafio ? 'te desafió' : p.tuDesafio ? 'lo desafiaste' : p.jugando ? 'jugando ahora' : p.enLinea ? 'en línea' : 'desconectado'} · ${p.jugadas} de ${t.porPareja}`;
+        const est = lleno ? L(`✓ ya jugaron las ${t.porPareja}`, `✓ all ${t.porPareja} played`) : L(`${p.teDesafio ? 'te desafió' : p.tuDesafio ? 'lo desafiaste' : p.jugando ? 'jugando ahora' : p.enLinea ? 'en línea' : 'desconectado'} · ${p.jugadas} de ${t.porPareja}`, `${p.teDesafio ? 'challenged you' : p.tuDesafio ? 'you challenged them' : p.jugando ? 'playing now' : p.enLinea ? 'online' : 'offline'} · ${p.jugadas} of ${t.porPareja}`);
         const sub = el('div', 'jg-fixture-s');
         sub.append(el('span', 'jg-fixture-punto' + (p.jugando ? ' jugando' : p.enLinea || p.teDesafio ? ' en-linea' : '')), el('span', 'jg-fixture-est', est));
         mid.append(el('div', 'jg-fixture-n', p.nombre), sub);
         r.append(cara(p), mid);
         if (cfg && !lleno) {
-          if (p.teDesafio) r.appendChild(boton('Entrar', 'rosa', (b) => {
+          if (p.teDesafio) r.appendChild(boton(L('Entrar', 'Join'), 'rosa', (b) => {
             b.disabled = true;
             emit(t.juego + ':unirse', { id: p.teDesafio }).then((d) => { b.disabled = false; if (d && d.error) { toast(d.error, 'error'); return; } go(cfg.vista, p.teDesafio); });
           }));
-          else if (p.tuDesafio) r.appendChild(boton('Ir a la mesa', 'suave', () => go(cfg.vista, p.tuDesafio)));
-          else if (!p.jugando) r.appendChild(boton('Desafiar', '', (b) => {
+          else if (p.tuDesafio) r.appendChild(boton(L('Ir a la mesa', 'Go to the table'), 'suave', () => go(cfg.vista, p.tuDesafio)));
+          else if (!p.jugando) r.appendChild(boton(L('Desafiar', 'Challenge'), '', (b) => {
             b.disabled = true;
             emit(t.juego + ':crear', { ...cfg.crear, modo: 'desafio', rival: p.uid, amistosa: false }).then((d) => {
               b.disabled = false;
-              if (!d || d.error || !d.id) { toast((d && d.error) || 'No se pudo. Probá de nuevo.', 'error'); return; }
-              toast(`Desafiaste a ${p.nombre}: en su torneo le aparece Entrar`, 'success');
+              if (!d || d.error || !d.id) { toast((d && d.error) || L('No se pudo. Probá de nuevo.', "That didn't work. Try again."), 'error'); return; }
+              toast(L(`Desafiaste a ${p.nombre}: en su torneo le aparece Entrar`, `You challenged ${p.nombre}: a Join button shows up in their tournament`), 'success');
               go(cfg.vista, d.id);
             });
           }));
@@ -922,11 +922,11 @@ cvTemprano('juegos', function () {
     // La tabla en vivo con todos los anotados (los que todavia no jugaron, en 0)
     const tablaVivo = (t) => {
       const w = el('div', 'jg-fixture');
-      w.appendChild(el('div', 'jg-fixture-t', 'Tabla en vivo'));
+      w.appendChild(el('div', 'jg-fixture-t', L('Tabla en vivo', 'Live standings')));
       const filas = (t.tabla || []).map((x) => ({ ...x }));
       for (const p of t.lista || []) if (!filas.some((x) => x.uid === p.uid)) filas.push({ uid: p.uid, nombre: p.nombre, ganadas: 0, perdidas: 0, yo: p.yo });
       const ol = el('ol', 'jg-torneo-tabla');
-      for (const x of filas) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.yo ? 'Vos' : x.nombre} · ${plural(x.ganadas, 'ganada')}, ${plural(x.perdidas, 'perdida')}`));
+      for (const x of filas) ol.appendChild(el('li', x.yo ? 'yo' : '', `${x.yo ? L('Vos', 'You') : x.nombre} · ${plural(x.ganadas, L('ganada', 'win'))}, ${plural(x.perdidas, L('perdida', 'defeat'))}`));
       w.appendChild(ol);
       return w;
     };
@@ -941,28 +941,28 @@ cvTemprano('juegos', function () {
       const acciones = () => {
         const acc = el('div', 'jg-torneo-acc');
         if (t.yo) {
-          acc.appendChild(el('span', 'jg-torneo-ok', '✓ Estás anotado'));
-          if (t.puedeBorrarse !== false) acc.appendChild(boton('Borrarme', 'suave', (b) => {
+          acc.appendChild(el('span', 'jg-torneo-ok', L('✓ Estás anotado', "✓ You're signed up")));
+          if (t.puedeBorrarse !== false) acc.appendChild(boton(L('Borrarme', 'Withdraw'), 'suave', (b) => {
             b.disabled = true;
-            pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('Te borraste del torneo: se te devolvieron las CV Coins', 'success'); pintar(d); });
+            pedir('/borrarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast(L('Te borraste del torneo: se te devolvieron las CV Coins', 'You withdrew from the tournament: your CV Coins were refunded'), 'success'); pintar(d); });
           }));
-        } else if (t.puedeAnotarse !== false) acc.append(boton(`Anotarme (${mon(t.precio)})`, '', (b) => {
+        } else if (t.puedeAnotarse !== false) acc.append(boton(L(`Anotarme (${mon(t.precio)})`, `Sign up (${mon(t.precio)})`), '', (b) => {
           b.disabled = true;
-          pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast('¡Listo! Estás anotado en el torneo', 'success'); pintar(d); });
+          pedir('/anotarme', true).then((d) => { if (d.error) { toast(d.error, 'error'); b.disabled = false; return; } toast(L('¡Listo! Estás anotado en el torneo', "Done! You're signed up for the tournament"), 'success'); pintar(d); });
         }));
         if (t.juego === 'truco' || t.juego === 'pool') acc.appendChild(compartir(t));
         tx.appendChild(acc);
       };
-      const dias = t.domingo ? `${t.fecha} y ${t.domingo}` : t.fecha;
+      const dias = t.domingo ? L(`${t.fecha} y ${t.domingo}`, `${t.fecha} and ${t.domingo}`) : t.fecha;
       if (t.fase === 'inscripcion') {
-        linea('jg-torneo-t', `Torneo del fin de semana: ${t.nombre}`);
-        linea('jg-torneo-s', `Sábado ${t.fecha} y domingo ${t.domingo} · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`);
+        linea('jg-torneo-t', L(`Torneo del fin de semana: ${t.nombre}`, `Weekend tournament: ${t.nombre}`));
+        linea('jg-torneo-s', L(`Sábado ${t.fecha} y domingo ${t.domingo} · ${plural(t.anotados, 'anotado')} · pozo ${mon(t.pozo)}`, `Saturday ${t.fecha} and Sunday ${t.domingo} · ${plural(t.anotados, 'player')} · pot ${mon(t.pozo)}`));
         const af = anotadosFila(t); if (af) tx.appendChild(af);
-        linea('jg-torneo-s', `Se juega a la hora que quieras, hasta el domingo a las 23. Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`);
+        linea('jg-torneo-s', L(`Se juega a la hora que quieras, hasta el domingo a las 23. Gana el que más partidas les gane a otros anotados (cuentan hasta ${t.porPareja} por pareja). Premios: ${mon(t.premios[0])} más el pozo, ${mon(t.premios[1])} y ${mon(t.premios[2])}.`, `Play whenever you like, until Sunday at 23:00 (Argentina time). The winner is whoever beats the other players the most times (up to ${t.porPareja} games per pair count). Prizes: ${mon(t.premios[0])} plus the pot, ${mon(t.premios[1])} and ${mon(t.premios[2])}.`));
         acciones();
       } else if (t.fase === 'jugando') {
-        linea('jg-torneo-t', `Torneo de ${t.nombre}: se juega hasta el domingo a las 23`);
-        linea('jg-torneo-s', t.yo ? `Jugá contra los otros anotados cuando quieras: cada partida que les ganás suma 1 (con cada uno cuentan hasta ${t.porPareja}). Valen las que empiezan antes del domingo a las 23.` : `Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.${t.puedeAnotarse ? ' Todavía te podés anotar: cuentan las partidas que juegues desde que te anotás.' : ''}`);
+        linea('jg-torneo-t', L(`Torneo de ${t.nombre}: se juega hasta el domingo a las 23`, `${t.nombre} tournament: open until Sunday at 23:00 (Argentina time)`));
+        linea('jg-torneo-s', t.yo ? L(`Jugá contra los otros anotados cuando quieras: cada partida que les ganás suma 1 (con cada uno cuentan hasta ${t.porPareja}). Valen las que empiezan antes del domingo a las 23.`, `Play against the others who signed up whenever you like: each win counts as 1 (up to ${t.porPareja} games with each person). Games that start before Sunday at 23:00 (Argentina time) count.`) : L(`Van ${plural(t.anotados, 'anotado')} y el pozo es de ${mon(t.pozo)}.${t.puedeAnotarse ? ' Todavía te podés anotar: cuentan las partidas que juegues desde que te anotás.' : ''}`, `${plural(t.anotados, 'player')} so far, and the pot is ${mon(t.pozo)}.${t.puedeAnotarse ? ' You can still sign up: the games you play from then on count.' : ''}`));
         if (t.yo && Array.isArray(t.fixture)) tx.appendChild(fixtureDe(t, boton));
         else { const af = anotadosFila(t); if (af) tx.appendChild(af); }
         tx.appendChild(tablaVivo(t));
@@ -978,12 +978,12 @@ cvTemprano('juegos', function () {
         };
         box.__refresco = setTimeout(refrescar, 15000);
       } else if (t.fase === 'pagado' && t.podio) {
-        linea('jg-torneo-t', `Torneo de ${t.nombre} del ${dias}`);
+        linea('jg-torneo-t', L(`Torneo de ${t.nombre} del ${dias}`, `${t.nombre} tournament of ${dias}`));
         linea('jg-torneo-s', t.podio.map((x, i) => `${['🥇', '🥈', '🥉'][i]} ${x.nombre} (${mon(x.premio)})`).join(' · '));
-        linea('jg-torneo-s', `El fin de semana que viene: ${t.proximo}.`);
+        linea('jg-torneo-s', L(`El fin de semana que viene: ${t.proximo}.`, `Next weekend: ${t.proximo}.`));
       } else if (t.fase === 'cancelado') {
-        linea('jg-torneo-t', `El torneo del ${dias} no se jugó`);
-        linea('jg-torneo-s', `Se devolvieron las inscripciones. El fin de semana que viene: ${t.proximo}.`);
+        linea('jg-torneo-t', L(`El torneo del ${dias} no se jugó`, `The tournament of ${dias} wasn't played`));
+        linea('jg-torneo-s', L(`Se devolvieron las inscripciones. El fin de semana que viene: ${t.proximo}.`, `The entry fees were refunded. Next weekend: ${t.proximo}.`));
       } else return;
       box.appendChild(c);
     };
@@ -1003,7 +1003,7 @@ cvTemprano('juegos', function () {
         const top = stack[stack.length - 1];
         const d = await emit(fj.eventos.inicio).catch(() => null);
         if (!page || stack[stack.length - 1] !== top) return;
-        solo = !!(d && d.error && !/conexi|contest/i.test(d.error));
+        solo = !!(d && d.error && !/conexi|contest|connection|answer/i.test(d.error));
       }
       if (solo) return soloUsuarios(fj);
     }
@@ -1018,7 +1018,7 @@ cvTemprano('juegos', function () {
   function botonSalir(b, s) {
     if (!b) return;
     // ("Abandonar" a secas: mas corto, el dueño 5/12/2026)
-    const t = s.estado === 'esperando' && s.soyCreador ? 'Cancelar partida' : s.estado === 'jugando' && s.soyJugador ? 'Abandonar' : 'Copiar enlace';
+    const t = s.estado === 'esperando' && s.soyCreador ? L('Cancelar partida', 'Cancel game') : s.estado === 'jugando' && s.soyJugador ? L('Abandonar', 'Forfeit') : L('Copiar enlace', 'Copy link');
     b.textContent = t; b.style.visibility = '';
     b.classList.toggle('jg-peligro', t !== 'Copiar enlace');
   }
@@ -1028,8 +1028,8 @@ cvTemprano('juegos', function () {
       const fondo = el('div', 'jg-aviso-fondo');
       const box = el('div', 'jg-aviso'); box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
       const acc = el('div', 'jg-aviso-acc');
-      const bNo = el('button', 'jg-btn', no || 'Cancelar'); bNo.type = 'button';
-      const bSi = el('button', 'jg-btn jg-peligro', si || 'Aceptar'); bSi.type = 'button';
+      const bNo = el('button', 'jg-btn', no || L('Cancelar', 'Cancel')); bNo.type = 'button';
+      const bSi = el('button', 'jg-btn jg-peligro', si || L('Aceptar', 'Accept')); bSi.type = 'button';
       acc.append(bNo, bSi);
       box.append(el('div', 'jg-aviso-t', titulo), el('div', 'jg-aviso-s', texto), acc);
       fondo.appendChild(box);
@@ -1046,7 +1046,7 @@ cvTemprano('juegos', function () {
   // Quien entro como invitado (jugar sin cuenta, login.js)
   function esInvitado() { return !!(window.app && window.app.user && window.app.user.isGuest); }
   // El cartel de una tapa que es solo con cuenta (para el invitado)
-  function soloEnTapa(vivo) { vivo.textContent = 'Solo usuarios'; vivo.classList.add('solo'); vivo.style.display = ''; }
+  function soloEnTapa(vivo) { vivo.textContent = L('Solo usuarios', 'Members only'); vivo.classList.add('solo'); vivo.style.display = ''; }
   // Un juego que es solo con cuenta, para quien entro como invitado: su tapa, que es solo para usuarios y la invitacion
   // a crear la cuenta o a entrar con la suya. La temporal se borra al salir (como en ctaInvitado); al entrar, la
   // cuenta unica (puente_volver) lo trae de vuelta a este juego
@@ -1058,22 +1058,22 @@ cvTemprano('juegos', function () {
     img.src = (j.enlace && j.enlace.imagen) || j.tapa || '';
     img.addEventListener('error', () => img.remove());
     if (img.src) hero.appendChild(img);
-    hero.append(el('div', 'jg-hero-t', j.nombre + ' es solo para usuarios'),
-      el('div', 'jg-hero-s', 'Para entrar necesitás tu cuenta. Es gratis: con ella quedan tus partidas y el ranking, y entrás al chat del club, al foro y al Marketplace.'));
+    hero.append(el('div', 'jg-hero-t', L(j.nombre + ' es solo para usuarios', `${j.nombre} is for members only`)),
+      el('div', 'jg-hero-s', L('Para entrar necesitás tu cuenta. Es gratis: con ella quedan tus partidas y el ranking, y entrás al chat del club, al foro y al Marketplace.', "You need an account to play. It's free: it keeps your games and your ranking, and gets you into the club chat, the forum and the Marketplace.")));
     const volver = location.origin + '/app?juegos=' + encodeURIComponent((j.enlace && j.enlace.param) || j.id);
     const ir = (registro) => {
       try { ['haven_token', 'haven_user'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('puente_jugar'); } catch { /* sin almacenamiento */ }
       location.href = '/?' + (registro ? 'registro=1&' : '') + 'volver=' + encodeURIComponent(volver);
     };
     const acts = el('div', 'jg-acciones');
-    const c = el('button', 'jg-btn jg-primario', 'Crear mi cuenta gratis'); c.type = 'button';
+    const c = el('button', 'jg-btn jg-primario', L('Crear mi cuenta gratis', 'Create my free account')); c.type = 'button';
     // (quedarse con su nombre: despues de crear la cuenta vuelve aca y ya entra)
     c.addEventListener('click', () => { if (window.puenteInvitado) cuentaDeInvitado(); else ir(true); });
-    const y = el('button', 'jg-btn', 'Ya tengo cuenta'); y.type = 'button';
+    const y = el('button', 'jg-btn', L('Ya tengo cuenta', 'I already have an account')); y.type = 'button';
     y.addEventListener('click', () => ir(false));
     acts.append(c, y);
     hero.appendChild(acts);
-    const otro = el('button', 'jg-btn jg-suave jg-ancho', '← Elegir otro juego'); otro.type = 'button';
+    const otro = el('button', 'jg-btn jg-suave jg-ancho', L('← Elegir otro juego', '← Choose another game')); otro.type = 'button';
     otro.addEventListener('click', back);
     w.append(hero, otro);
     page.appendChild(w);
@@ -1082,8 +1082,8 @@ cvTemprano('juegos', function () {
   // La temporal se borra al salir, asi que se sale de esa y se va a crear la nueva (truco, ajedrez)
   function ctaInvitado(w, acts) {
     if (!(window.app && window.app.user && window.app.user.isGuest)) return;
-    w.appendChild(el('div', 'jg-hero-s', 'Jugaste como invitado. Con tu cuenta (gratis) quedan tus partidas y el ranking, y entrás al chat del club.'));
-    const c = el('button', 'jg-btn jg-primario', 'Crear mi cuenta'); c.type = 'button';
+    w.appendChild(el('div', 'jg-hero-s', L('Jugaste como invitado. Con tu cuenta (gratis) quedan tus partidas y el ranking, y entrás al chat del club.', 'You played as a guest. A free account keeps your games and your ranking, and gets you into the club chat.')));
+    const c = el('button', 'jg-btn jg-primario', L('Crear mi cuenta', 'Create my account')); c.type = 'button';
     c.addEventListener('click', cuentaDeInvitado);
     acts.insertBefore(c, acts.firstChild);
   }
@@ -1097,11 +1097,11 @@ cvTemprano('juegos', function () {
   // En la sala de un juego, para el invitado: en lugar de "Tu récord" (siempre en 0: sus partidas no se guardan), la
   // invitacion a quedarse con su nombre. La usa cada juego (A.notaInvitado) donde pone el récord
   function notaInvitado(box) {
-    box.appendChild(el('div', 'jg-sub', 'Tu récord'));
+    box.appendChild(el('div', 'jg-sub', L('Tu récord', 'Your record')));
     const w = el('div', 'jg-invitado-nota');
-    w.append(el('div', 'jg-invitado-nota-t', 'Estás jugando como invitado'),
-      el('div', 'jg-invitado-nota-s', 'Tus partidas no quedan guardadas ni suman al ranking. Con tu cuenta (gratis), sí: quedate con tu nombre y seguí jugando donde estás.'));
-    const b = el('button', 'jg-btn jg-primario', 'Crear mi cuenta'); b.type = 'button';
+    w.append(el('div', 'jg-invitado-nota-t', L('Estás jugando como invitado', "You're playing as a guest")),
+      el('div', 'jg-invitado-nota-s', L('Tus partidas no quedan guardadas ni suman al ranking. Con tu cuenta (gratis), sí: quedate con tu nombre y seguí jugando donde estás.', "Your games aren't saved and don't count for the ranking. With a free account they do: keep your name and carry on playing where you are.")));
+    const b = el('button', 'jg-btn jg-primario', L('Crear mi cuenta', 'Create my account')); b.type = 'button';
     b.addEventListener('click', cuentaDeInvitado);
     w.appendChild(b);
     box.appendChild(w);
@@ -1110,7 +1110,7 @@ cvTemprano('juegos', function () {
   // del telefono). En la computadora no hace falta (null). La usa cada juego (A.botonCompartir)
   function botonCompartir(url, titulo, texto) {
     if (!navigator.share || !mobile()) return null;
-    const b = el('button', 'jg-btn', 'Compartir'); b.type = 'button';
+    const b = el('button', 'jg-btn', L('Compartir', 'Share')); b.type = 'button';
     b.addEventListener('click', () => { navigator.share({ title: titulo || CV_APP, text: texto || '', url }).catch(() => { /* lo cerro */ }); });
     return b;
   }
@@ -1170,7 +1170,7 @@ cvTemprano('juegos', function () {
   }
   function addButtons() {
     const mk = (cls) => {
-      const b = el('button', cls + ' puente-jg-btn'); b.type = 'button'; b.title = 'Juegos'; b.setAttribute('aria-label', 'Juegos');
+      const b = el('button', cls + ' puente-jg-btn'); b.type = 'button'; b.title = L('Juegos', 'Games'); b.setAttribute('aria-label', L('Juegos', 'Games'));
       // el icono propio del servidor (/puente/icono-juegos.webp, no va al repositorio); si no esta, el dibujo
       b.innerHTML = svg(I.cartas, 24);
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-juegos.webp?v=1'; }
@@ -1261,7 +1261,7 @@ cvTemprano('juegos', function () {
     // (la biblioteca: nombra a los juegos que tienen la vista previa de su enlace, como vincular.js)
     const tarjetaJuegos = () => {
       const n = fichasYa.filter((j) => j.enlace && j.enlace.imagen && !j.tarjeta.aparte).map((j) => j.nombre);
-      return n.length ? { nombre: 'Juegos', desc: (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0]) + ' para jugar con la gente del chat.', imagen: '/puente/tapas/juegos.jpg' } : null;
+      return n.length ? { nombre: L('Juegos', 'Games'), desc: L((n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0]) + ' para jugar con la gente del chat.', `${n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]}, to play with the people in the chat.`), imagen: '/puente/tapas/juegos.jpg' } : null;
     };
     // el juego de un enlace (/app?juegos=worgs): por su parametro, sus nombres viejos o su id
     const fichaDeEnlace = (p) => fichasYa.find((j) => j.id === p || (j.enlace && (j.enlace.param === p || (j.enlace.alias || []).includes(p))));

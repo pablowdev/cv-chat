@@ -123,7 +123,7 @@ cvTemprano('quien-reacciono', function () {
         if (u.propio) {
           const x = el('button', 'puente-who-remove', '✕');
           x.type = 'button';
-          x.setAttribute('aria-label', 'Sacar mi reacción');
+          x.setAttribute('aria-label', L('Sacar mi reacción', 'Remove my reaction'));
           x.addEventListener('click', () => { app.socket.emit('remove-reaction', { messageId: msgId, emoji: r.emoji }); close(); });
           row.appendChild(x);
         }
@@ -172,7 +172,7 @@ cvTemprano('quien-reacciono', function () {
 // escribir y que despues el servidor rechace el mensaje. Los permisos los
 // calcula el puente con tus roles de Discord (/puente/api/permisos).
 cvTemprano('canales-sin-escribir', function () {
-  const MSG = 'No tenés permiso para enviar mensajes en este canal.';
+  const MSG = L('No tenés permiso para enviar mensajes en este canal.', "You don't have permission to send messages in this channel.");
   const cache = new Map(); // codigo -> { at, perms }
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
 

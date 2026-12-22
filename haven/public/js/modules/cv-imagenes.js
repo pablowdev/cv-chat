@@ -109,10 +109,10 @@ cvTemprano('vistas-previas', function () {
   const cuando = (ms) => {
     const d = new Date(ms); if (isNaN(d)) return '';
     const hoy = new Date(), ayer = new Date(Date.now() - 864e5);
-    const hm = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    if (d.toDateString() === hoy.toDateString()) return 'hoy ' + hm;
-    if (d.toDateString() === ayer.toDateString()) return 'ayer ' + hm;
-    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric' });
+    const hm = d.toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === hoy.toDateString()) return L('hoy ' + hm, `today ${hm}`);
+    if (d.toDateString() === ayer.toDateString()) return L('ayer ' + hm, `yesterday ${hm}`);
+    return d.toLocaleDateString(L('es-AR', 'en-GB'), { day: 'numeric', month: 'numeric', year: 'numeric' });
   };
   // Marca el enlace (Haven no busca su vista previa) y dibuja la conversacion; devuelve true si lo tomo
   function foroVista(app, msgEl) {
@@ -141,8 +141,8 @@ cvTemprano('vistas-previas', function () {
       }
       if (cont.nextElementSibling && cont.nextElementSibling.classList.contains('puente-vista-foro')) return;
       const box = el('div', 'puente-vista-chat puente-vista-foro');
-      box.setAttribute('role', 'link'); box.tabIndex = 0; box.title = 'Abrir el tema';
-      box.append(el('div', 'puente-vista-cab', 'Foro · ' + d.canal), el('div', 'puente-vista-tema', d.tema));
+      box.setAttribute('role', 'link'); box.tabIndex = 0; box.title = L('Abrir el tema', 'Open the topic');
+      box.append(el('div', 'puente-vista-cab', L('Foro · ' + d.canal, `Forum · ${d.canal}`)), el('div', 'puente-vista-tema', d.tema));
       for (const m of d.filas) {
         const fila = el('div', 'puente-vista-fila' + (m.marcado ? ' marcado' : ''));
         if (okUrl(m.foto)) { const i = el('img', 'puente-vista-foto'); i.src = m.foto; i.alt = ''; i.loading = 'lazy'; fila.append(i); }
@@ -155,7 +155,7 @@ cvTemprano('vistas-previas', function () {
         fila.append(der);
         box.append(fila);
       }
-      if (d.respuestas) box.append(el('div', 'puente-vista-pie', d.respuestas + (d.respuestas === 1 ? ' respuesta' : ' respuestas') + ' · Ver el tema'));
+      if (d.respuestas) box.append(el('div', 'puente-vista-pie', L(d.respuestas + (d.respuestas === 1 ? ' respuesta' : ' respuestas') + ' · Ver el tema', `${d.respuestas + (d.respuestas === 1 ? ' reply' : ' replies')} · See the topic`)));
       // Tocarlo abre el tema adentro de CV Chat (como el boton del foro); si no se puede, como el enlace
       const ir = (e) => {
         e.preventDefault(); e.stopPropagation();
@@ -217,13 +217,13 @@ cvTemprano('vistas-previas', function () {
   function when(iso) {
     const d = new Date(iso);
     if (isNaN(d)) return '';
-    const hm = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const hm = d.toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false });
     const day = new Date(d); day.setHours(0, 0, 0, 0);
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const diff = Math.round((today - day) / 86400000);
-    if (diff === 0) return 'Hoy a las ' + hm;
-    if (diff === 1) return 'Ayer a las ' + hm;
-    return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + hm;
+    if (diff === 0) return L('Hoy a las ' + hm, `Today at ${hm}`);
+    if (diff === 1) return L('Ayer a las ' + hm, `Yesterday at ${hm}`);
+    return d.toLocaleDateString(L('es-AR', 'en-GB'), { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + hm;
   }
   // Las imagenes del proxy de Discord, al tamaño que se ve (como hace Discord)
   function sized(u, w, h, maxW, maxH) {
@@ -257,7 +257,7 @@ cvTemprano('vistas-previas', function () {
     // Los verticales, como en Discord: hasta 20rem de alto (mas angostos, con la misma proporcion)
     if (ratio > 1) box.style.width = 'min(25rem, 100%, ' + (20 / ratio).toFixed(2) + 'rem)';
     if (thumb) { const t = el('img', 'pe-video-thumb'); t.src = sized(thumb.url, thumb.w, thumb.h, 400, 300); t.alt = ''; t.loading = 'lazy'; box.appendChild(t); }
-    const play = el('button', 'pe-play'); play.type = 'button'; play.title = 'Reproducir';
+    const play = el('button', 'pe-play'); play.type = 'button'; play.title = L('Reproducir', 'Play');
     play.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></svg>';
     box.appendChild(play);
     box.addEventListener('click', (ev) => {
@@ -271,10 +271,10 @@ cvTemprano('vistas-previas', function () {
       } else {
         const v = el('video'); v.src = okUrl(e.video.proxy) || okUrl(e.video.url); v.controls = true; v.autoplay = true; v.playsInline = true;
         // Pantalla completa a mano (en un video angosto el navegador la esconde en los tres puntitos)
-        const grande = el('button', 'pe-grande'); grande.type = 'button'; grande.title = 'Pantalla completa';
+        const grande = el('button', 'pe-grande'); grande.type = 'button'; grande.title = L('Pantalla completa', 'Full screen');
         grande.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z"/></svg>';
         // Donde no hay pantalla completa (la app de Android): el video ocupa toda la ventana, y el mismo boton lo cierra
-        const fijo = (si) => { box.classList.toggle('pe-fijo', si); grande.title = si ? 'Achicar' : 'Pantalla completa'; };
+        const fijo = (si) => { box.classList.toggle('pe-fijo', si); grande.title = si ? L('Achicar', 'Make smaller') : L('Pantalla completa', 'Full screen'); };
         grande.addEventListener('click', (ev) => {
           ev.preventDefault(); ev.stopPropagation();
           if (box.classList.contains('pe-fijo')) { fijo(false); return; }

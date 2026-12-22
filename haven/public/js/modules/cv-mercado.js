@@ -31,22 +31,22 @@ cvTemprano('mercado', function () {
     foto: 'M9.4 4 8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.4-2H9.4ZM12 17.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z',
   };
   const MONEDA = { ARS: '$', USD: 'US$', USDT: 'USDT' };
-  const money = (p, m) => (p == null ? 'A convenir' : `${MONEDA[m] || '$'} ${Number(p).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`);
+  const money = (p, m) => (p == null ? L('A convenir', 'Negotiable') : `${MONEDA[m] || '$'} ${Number(p).toLocaleString(L('es-AR', 'en-GB'), { maximumFractionDigits: 2 })}`);
   function ago(ms) {
     const s = Math.max(0, (Date.now() - ms) / 1000);
-    for (const [sec, one, many] of [[86400 * 365, 'año', 'años'], [86400 * 30, 'mes', 'meses'], [86400, 'día', 'días'], [3600, 'hora', 'horas'], [60, 'minuto', 'minutos']]) {
-      if (s >= sec) { const n = Math.floor(s / sec); return `hace ${n} ${n === 1 ? one : many}`; }
+    for (const [sec, one, many] of [[86400 * 365, L('año', 'year'), L('años', 'years')], [86400 * 30, L('mes', 'month'), L('meses', 'months')], [86400, L('día', 'day'), L('días', 'days')], [3600, L('hora', 'hour'), L('horas', 'hours')], [60, L('minuto', 'minute'), L('minutos', 'minutes')]]) {
+      if (s >= sec) { const n = Math.floor(s / sec); return L(`hace ${n} ${n === 1 ? one : many}`, `${n} ${n === 1 ? one : many} ago`); }
     }
-    return 'recién';
+    return L('recién', 'just now');
   }
   async function api(path, body) {
     const opts = { headers: { Authorization: 'Bearer ' + token() } };
     if (body !== undefined) { opts.method = 'POST'; opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     let r;
-    try { r = await fetch('/puente/api/mercado/' + path, opts); } catch { return { error: 'No hay conexión. Probá de nuevo.' }; }
+    try { r = await fetch('/puente/api/mercado/' + path, opts); } catch { return { error: L('No hay conexión. Probá de nuevo.', 'No connection. Try again.') }; }
     let d = null;
     try { d = await r.json(); } catch { /* sin cuerpo */ }
-    if (!r.ok) return { error: (d && d.error) || 'Algo salió mal. Probá de nuevo.' };
+    if (!r.ok) return { error: (d && d.error) || L('Algo salió mal. Probá de nuevo.', 'Something went wrong. Try again.') };
     return d || {};
   }
   const avatar = (p, cls = 'mk-av') => {
@@ -56,8 +56,8 @@ cvTemprano('mercado', function () {
     return a;
   };
   const repLine = (r) => {
-    if (!r || r.porcentaje == null) return 'Sin opiniones todavía';
-    return `${r.porcentaje}% positivas · ${r.positivas} 👍 · ${r.negativas} 👎`;
+    if (!r || r.porcentaje == null) return L('Sin opiniones todavía', 'No reviews yet');
+    return L(`${r.porcentaje}% positivas · ${r.positivas} 👍 · ${r.negativas} 👎`, `${r.porcentaje}% positive · ${r.positivas} 👍 · ${r.negativas} 👎`);
   };
 
   // ── La pantalla ──
@@ -93,7 +93,7 @@ cvTemprano('mercado', function () {
     const b = el('button', 'mk-icono'); b.type = 'button';
     const root = stack.length <= 1;
     b.innerHTML = svg(root && !mobile() ? I.cerrar : I.atras, 24);
-    b.setAttribute('aria-label', root ? 'Cerrar' : 'Volver');
+    b.setAttribute('aria-label', root ? L('Cerrar', 'Close') : L('Volver', 'Back'));
     b.addEventListener('click', back);
     h.append(b, el('div', 'mk-titulo', title));
     if (opts.right) h.appendChild(opts.right);
@@ -109,13 +109,13 @@ cvTemprano('mercado', function () {
   // ── Vidriera ──
   function lista() {
     const pub = el('button', 'mk-btn mk-primario mk-publicar'); pub.type = 'button';
-    pub.innerHTML = svg(I.mas, 18); pub.appendChild(el('span', '', 'Publicar'));
+    pub.innerHTML = svg(I.mas, 18); pub.appendChild(el('span', '', L('Publicar', 'Post')));
     pub.addEventListener('click', () => {
-      if (state && state.puedePublicar === false) { toast('Para publicar tenés que confirmar tu email (Configuración → Mi cuenta).', 'error'); return; }
+      if (state && state.puedePublicar === false) { toast(L('Para publicar tenés que confirmar tu email (Configuración → Mi cuenta).', 'To post you need to confirm your email (Settings → My account).'), 'error'); return; }
       go('publicar');
     });
     const enlace = el('button', 'mk-icono'); enlace.type = 'button';
-    enlace.title = mobile() ? 'Compartir el Marketplace' : 'Copiar el enlace del Marketplace'; enlace.setAttribute('aria-label', enlace.title);
+    enlace.title = mobile() ? L('Compartir el Marketplace', 'Share the Marketplace') : L('Copiar el enlace del Marketplace', 'Copy the Marketplace link'); enlace.setAttribute('aria-label', enlace.title);
     enlace.innerHTML = svg(I.enlace, 22);
     enlace.addEventListener('click', () => compartir(webMk(), 'Marketplace · ' + CV_APP));
     const der = el('div', 'mk-der'); der.append(enlace, pub);
@@ -124,17 +124,17 @@ cvTemprano('mercado', function () {
     // Busqueda
     const sbox = el('label', 'mk-buscar');
     sbox.insertAdjacentHTML('beforeend', svg(I.buscar, 20));
-    const q = el('input'); q.type = 'search'; q.placeholder = 'Buscar en el Marketplace'; q.value = filters.q; q.enterKeyHint = 'search';
+    const q = el('input'); q.type = 'search'; q.placeholder = L('Buscar en el Marketplace', 'Search the Marketplace'); q.value = filters.q; q.enterKeyHint = 'search';
     let t = null;
     q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { filters.q = q.value.trim(); load(true); }, 400); });
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); filters.q = q.value.trim(); q.blur(); load(true); } });
     sbox.appendChild(q);
-    const fbtn = el('button', 'mk-icono mk-filtro-btn'); fbtn.type = 'button'; fbtn.innerHTML = svg(I.filtro, 20); fbtn.setAttribute('aria-label', 'Filtros');
+    const fbtn = el('button', 'mk-icono mk-filtro-btn'); fbtn.type = 'button'; fbtn.innerHTML = svg(I.filtro, 20); fbtn.setAttribute('aria-label', L('Filtros', 'Filters'));
     sbox.appendChild(fbtn);
     b.appendChild(sbox);
     // Chips
     const chips = el('div', 'mk-chips');
-    const _tr = (k, d) => (window.t ? window.t(k) : d); const CH = [['', '', _tr('cv.market.all', 'Todo')], ['', 'producto', _tr('cv.market.products', 'Productos')], ['', 'servicio', _tr('cv.market.services', 'Servicios')], ['guardados', '', _tr('cv.market.saved', 'Guardados')], ['mias', '', _tr('cv.market.my_listings', 'Mis publicaciones')]];
+    const CH = [['', '', L('Todo', 'All')], ['', 'producto', L('Productos', 'Products')], ['', 'servicio', L('Servicios', 'Services')], ['guardados', '', L('Guardados', 'Saved')], ['mias', '', L('Mis publicaciones', 'My listings')]];
     for (const [ver, tipo, label] of CH) {
       const c = el('button', 'mk-chip', label); c.type = 'button';
       c.classList.toggle('on', filters.ver === ver && filters.tipo === tipo);
@@ -152,14 +152,14 @@ cvTemprano('mercado', function () {
       return s;
     };
     fx.append(
-      sel([['', 'Nuevo o usado'], ['nuevo', 'Nuevo'], ['usado', 'Usado']], 'condicion', 'Estado'),
-      sel([['', 'Cualquier moneda'], ['ARS', 'Pesos'], ['USD', 'Dólares'], ['USDT', 'USDT']], 'moneda', 'Moneda'),
-      sel([['', 'Más nuevos'], ['barato', 'Más baratos'], ['caro', 'Más caros']], 'orden', 'Ordenar'));
-    const zona = el('input'); zona.type = 'text'; zona.placeholder = 'Zona (barrio, ciudad)'; zona.value = filters.zona;
+      sel([['', L('Nuevo o usado', 'New or used')], ['nuevo', L('Nuevo', 'New')], ['usado', L('Usado', 'Used')]], 'condicion', L('Estado', 'Condition')),
+      sel([['', L('Cualquier moneda', 'Any currency')], ['ARS', 'Pesos'], ['USD', L('Dólares', 'Dollars')], ['USDT', 'USDT']], 'moneda', L('Moneda', 'Currency')),
+      sel([['', L('Más nuevos', 'Newest')], ['barato', L('Más baratos', 'Cheapest')], ['caro', L('Más caros', 'Most expensive')]], 'orden', L('Ordenar', 'Sort')));
+    const zona = el('input'); zona.type = 'text'; zona.placeholder = L('Zona (barrio, ciudad)', 'Area or city'); zona.value = filters.zona;
     zona.addEventListener('change', () => { filters.zona = zona.value.trim(); load(true); });
     const minmax = el('div', 'mk-minmax'); minmax.hidden = !filters.moneda;
     for (const k of ['min', 'max']) {
-      const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.placeholder = k === 'min' ? 'Desde' : 'Hasta'; i.value = filters[k];
+      const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.placeholder = k === 'min' ? L('Desde', 'From') : L('Hasta', 'To'); i.value = filters[k];
       i.addEventListener('change', () => { filters[k] = i.value; load(true); });
       minmax.appendChild(i);
     }
@@ -172,13 +172,13 @@ cvTemprano('mercado', function () {
     const sinActivas = el('div', 'mk-estado', ''); b.appendChild(sinActivas);
     const vsec = el('div', 'mk-vencidas'); vsec.hidden = true;
     const vgrid = el('div', 'mk-grilla');
-    vsec.append(el('div', 'mk-vtitulo', 'Ya vencidas'), el('div', 'mk-nota', 'No se renovaron en 90 días: puede que ya no estén disponibles.'), vgrid);
+    vsec.append(el('div', 'mk-vtitulo', L('Ya vencidas', 'Already expired')), el('div', 'mk-nota', L('No se renovaron en 90 días: puede que ya no estén disponibles.', "They weren't renewed in 90 days: they may no longer be available.")), vgrid);
     b.appendChild(vsec);
-    const status = el('div', 'mk-estado', 'Cargando…'); b.appendChild(status);
+    const status = el('div', 'mk-estado', L('Cargando…', 'Loading…')); b.appendChild(status);
 
     let desde = 0, loading = false, more = true, seq = 0, fase = 'activas';
     async function load(reset) {
-      if (reset) { desde = 0; more = true; fase = 'activas'; grid.textContent = ''; vgrid.textContent = ''; vsec.hidden = true; sinActivas.textContent = ''; status.textContent = 'Cargando…'; }
+      if (reset) { desde = 0; more = true; fase = 'activas'; grid.textContent = ''; vgrid.textContent = ''; vsec.hidden = true; sinActivas.textContent = ''; status.textContent = L('Cargando…', 'Loading…'); }
       if (loading && !reset) return;
       if (!more) return;
       loading = true;
@@ -198,14 +198,14 @@ cvTemprano('mercado', function () {
       desde += d.items.length; more = !!d.mas;
       if (fase === 'vencidas' && vgrid.children.length) {
         vsec.hidden = false;
-        if (!grid.children.length) sinActivas.textContent = (filters.q || filters.zona || filters.condicion || filters.moneda) ? 'No hay publicaciones activas con esa búsqueda.' : 'No hay publicaciones activas ahora.';
+        if (!grid.children.length) sinActivas.textContent = (filters.q || filters.zona || filters.condicion || filters.moneda) ? L('No hay publicaciones activas con esa búsqueda.', 'There are no active listings for that search.') : L('No hay publicaciones activas ahora.', 'There are no active listings right now.');
       }
       // Terminadas las activas (en "Todo", "Productos" o "Servicios"), siguen las vencidas
-      if (!more && fase === 'activas' && !filters.ver) { fase = 'vencidas'; desde = 0; more = true; status.textContent = 'Cargando…'; return load(false); }
-      status.textContent = grid.children.length || vgrid.children.length ? (more ? 'Cargando…' : '') :
-        filters.ver === 'mias' ? 'Todavía no publicaste nada. Tocá "Publicar" para vender algo.' :
-        filters.ver === 'guardados' ? 'Todavía no guardaste publicaciones. Tocá ♡ en una para tenerla acá.' :
-        (filters.q || filters.zona || filters.condicion || filters.moneda) ? 'No hay publicaciones con esa búsqueda.' : 'Todavía no hay publicaciones. ¡Sé el primero en publicar!';
+      if (!more && fase === 'activas' && !filters.ver) { fase = 'vencidas'; desde = 0; more = true; status.textContent = L('Cargando…', 'Loading…'); return load(false); }
+      status.textContent = grid.children.length || vgrid.children.length ? (more ? L('Cargando…', 'Loading…') : '') :
+        filters.ver === 'mias' ? L('Todavía no publicaste nada. Tocá "Publicar" para vender algo.', `You haven't posted anything yet. Tap "Post" to sell something.`) :
+        filters.ver === 'guardados' ? L('Todavía no guardaste publicaciones. Tocá ♡ en una para tenerla acá.', "You haven't saved any listings yet. Tap ♡ on one to keep it here.") :
+        (filters.q || filters.zona || filters.condicion || filters.moneda) ? L('No hay publicaciones con esa búsqueda.', 'There are no listings for that search.') : L('Todavía no hay publicaciones. ¡Sé el primero en publicar!', 'There are no listings yet. Be the first to post!');
     }
     page.addEventListener('scroll', () => { if (grid.isConnected && page.scrollTop + page.clientHeight > page.scrollHeight - 400) load(false); }, { passive: true });
     load(true);
@@ -216,7 +216,7 @@ cvTemprano('mercado', function () {
     box.textContent = '';
     if (!n) return;
     const p = el('button', 'mk-pendientes'); p.type = 'button';
-    p.append(el('span', 'mk-pend-n', String(n)), el('span', '', n === 1 ? 'Tenés 1 cosa pendiente: confirmar una compra u opinar' : `Tenés ${n} cosas pendientes: confirmar compras u opinar`));
+    p.append(el('span', 'mk-pend-n', String(n)), el('span', '', n === 1 ? L('Tenés 1 cosa pendiente: confirmar una compra u opinar', 'You have 1 thing pending: a purchase to confirm or a review to leave') : L(`Tenés ${n} cosas pendientes: confirmar compras u opinar`, `You have ${n} things pending: purchases to confirm or reviews to leave`)));
     p.addEventListener('click', () => go('pendientes'));
     box.appendChild(p);
   }
@@ -226,12 +226,12 @@ cvTemprano('mercado', function () {
     const ph = el('div', 'mk-tfoto');
     if (it.foto) { const i = el('img'); i.src = it.foto; i.alt = ''; i.loading = 'lazy'; ph.appendChild(i); }
     else ph.innerHTML = svg(it.tipo === 'servicio' ? I.tienda : I.foto, 34);
-    if (it.estado === 'vendida') ph.appendChild(el('span', 'mk-sello', 'Vendido'));
-    else if (it.vencida) ph.appendChild(el('span', 'mk-sello gris', 'Vencida'));
-    else if (it.oculta) ph.appendChild(el('span', 'mk-sello rojo', 'Oculta'));
-    else if (it.destacada) ph.appendChild(el('span', 'mk-sello dorado', '⭐ Destacada'));
+    if (it.estado === 'vendida') ph.appendChild(el('span', 'mk-sello', L('Vendido', 'Sold')));
+    else if (it.vencida) ph.appendChild(el('span', 'mk-sello gris', L('Vencida', 'Expired')));
+    else if (it.oculta) ph.appendChild(el('span', 'mk-sello rojo', L('Oculta', 'Hidden')));
+    else if (it.destacada) ph.appendChild(el('span', 'mk-sello dorado', L('⭐ Destacada', '⭐ Featured')));
     c.append(ph, el('div', 'mk-tprecio', money(it.precio, it.moneda)), el('div', 'mk-ttitulo', it.titulo));
-    const meta = [it.vencida ? ago(it.renovado) : it.tipo === 'servicio' ? 'Servicio' : it.condicion === 'nuevo' ? 'Nuevo' : it.condicion === 'usado' ? 'Usado' : '', it.zona || ''].filter(Boolean).join(' · ');
+    const meta = [it.vencida ? ago(it.renovado) : it.tipo === 'servicio' ? L('Servicio', 'Service') : it.condicion === 'nuevo' ? L('Nuevo', 'New') : it.condicion === 'usado' ? L('Usado', 'Used') : '', it.zona || ''].filter(Boolean).join(' · ');
     if (meta) c.appendChild(el('div', 'mk-tmeta', meta));
     c.addEventListener('click', () => go('item', it.id));
     return c;
@@ -239,9 +239,9 @@ cvTemprano('mercado', function () {
 
   // ── Una publicacion ──
   async function item(id) {
-    page.appendChild(head('Publicación'));
+    page.appendChild(head(L('Publicación', 'Listing')));
     const b = body(); page.appendChild(b);
-    b.appendChild(el('div', 'mk-estado', 'Cargando…'));
+    b.appendChild(el('div', 'mk-estado', L('Cargando…', 'Loading…')));
     const d = await api('item?id=' + encodeURIComponent(id));
     if (!page || !b.isConnected) return;
     b.textContent = '';
@@ -279,8 +279,8 @@ cvTemprano('mercado', function () {
           f.addEventListener('click', (e) => { e.stopPropagation(); ir((destino ?? actual()) + paso); });
           return f;
         };
-        const ant = flecha('ant', 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12l4.6-4.6Z', 'Foto anterior', -1);
-        const sig = flecha('sig', 'M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6-4.6 4.6Z', 'Foto siguiente', 1);
+        const ant = flecha('ant', 'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12l4.6-4.6Z', L('Foto anterior', 'Previous photo'), -1);
+        const sig = flecha('sig', 'M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6-4.6 4.6Z', L('Foto siguiente', 'Next photo'), 1);
         // (las flechas se esconden recien cuando llega: esconder la que se acaba de tocar cortaba el deslizamiento)
         function pintar(soloPuntos) {
           const k = destino ?? actual();
@@ -303,21 +303,21 @@ cvTemprano('mercado', function () {
     const info = el('div', 'mk-info');
     info.append(el('div', 'mk-precio', money(it.precio, it.moneda)), el('h2', 'mk-nombre', it.titulo));
     const tags = el('div', 'mk-tags');
-    for (const t of [it.tipo === 'servicio' ? 'Servicio' : 'Producto', it.condicion === 'nuevo' ? 'Nuevo' : it.condicion === 'usado' ? 'Usado' : '', it.zona ? '📍 ' + it.zona : ''].filter(Boolean)) tags.appendChild(el('span', 'mk-tag', t));
+    for (const t of [it.tipo === 'servicio' ? L('Servicio', 'Service') : L('Producto', 'Product'), it.condicion === 'nuevo' ? L('Nuevo', 'New') : it.condicion === 'usado' ? L('Usado', 'Used') : '', it.zona ? '📍 ' + it.zona : ''].filter(Boolean)) tags.appendChild(el('span', 'mk-tag', t));
     info.appendChild(tags);
-    let when = 'Publicado ' + ago(it.renovado);
-    if (it.mia) when += it.vencida ? ' · venció' : ` · vence en ${Math.max(1, Math.round((it.vence - Date.now()) / 864e5))} días`;
+    let when = L('Publicado ' + ago(it.renovado), `Posted ${ago(it.renovado)}`);
+    if (it.mia) when += it.vencida ? L(' · venció', ' · expired') : L(` · vence en ${Math.max(1, Math.round((it.vence - Date.now()) / 864e5))} días`, ` · expires in ${Math.max(1, Math.round((it.vence - Date.now()) / 864e5))} days`);
     info.appendChild(el('div', 'mk-cuando', when));
-    if (it.estado === 'vendida') info.appendChild(el('div', 'mk-aviso', '✅ Vendido'));
+    if (it.estado === 'vendida') info.appendChild(el('div', 'mk-aviso', L('✅ Vendido', '✅ Sold')));
     // Vencida: sigue a la vista, pero se avisa. La de alguien del foro sin cuenta ya no se puede consultar
     const sinCuenta = !!(it.foro && it.foro.sinCuenta);
     if (it.vencida && it.estado === 'activa') {
-      info.appendChild(el('div', 'mk-aviso gris', it.mia ? '⏳ Venció: ya no aparece entre las activas. Republicala con un toque y vuelve arriba de todo, como nueva.'
-        : sinCuenta ? `⏳ Publicado en el foro en ${new Date(it.creado).getFullYear()}: ya no está disponible.`
-          : '⏳ Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.'));
+      info.appendChild(el('div', 'mk-aviso gris', it.mia ? L('⏳ Venció: ya no aparece entre las activas. Republicala con un toque y vuelve arriba de todo, como nueva.', '⏳ Expired: it no longer shows among the active ones. Post it again with one tap and it goes back to the top, like new.')
+        : sinCuenta ? L(`⏳ Publicado en el foro en ${new Date(it.creado).getFullYear()}: ya no está disponible.`, `⏳ Posted in the forum in ${new Date(it.creado).getFullYear()}: it's no longer available.`)
+          : L('⏳ Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.', "⏳ Expired: it wasn't renewed in 90 days, so it may no longer be available. Ask the person who posted it.")));
     }
-    if (it.oculta) info.appendChild(el('div', 'mk-aviso rojo', '🙈 Oculta por un administrador: no la ve nadie más.'));
-    if (it.venta && it.mia && it.venta.estado === 'pendiente' && it.venta.comprador) info.appendChild(el('div', 'mk-aviso', `Esperando que ${it.venta.comprador.nombre} confirme la compra.`));
+    if (it.oculta) info.appendChild(el('div', 'mk-aviso rojo', L('🙈 Oculta por un administrador: no la ve nadie más.', '🙈 Hidden by an administrator: nobody else can see it.')));
+    if (it.venta && it.mia && it.venta.estado === 'pendiente' && it.venta.comprador) info.appendChild(el('div', 'mk-aviso', L(`Esperando que ${it.venta.comprador.nombre} confirme la compra.`, `Waiting for ${it.venta.comprador.nombre} to confirm the purchase.`)));
     if (it.descripcion) info.appendChild(el('div', 'mk-desc', it.descripcion));
     b.appendChild(info);
 
@@ -336,55 +336,55 @@ cvTemprano('mercado', function () {
     const acts = el('div', 'mk-acciones');
     const btn = (label, cls, fn, icon) => { const x = el('button', 'mk-btn ' + (cls || '')); x.type = 'button'; if (icon) x.innerHTML = svg(icon, 18); x.appendChild(el('span', '', label)); x.addEventListener('click', fn); acts.appendChild(x); return x; };
     if (!it.mia) {
-      if (it.estado === 'activa' && !sinCuenta) btn('Escribir al vendedor', it.vencida ? '' : 'mk-primario', () => writeTo(it), I.msj);
-      const g = btn(it.guardada ? 'Guardado' : 'Guardar', it.guardada ? 'on' : '', async () => {
+      if (it.estado === 'activa' && !sinCuenta) btn(L('Escribir al vendedor', 'Message the seller'), it.vencida ? '' : 'mk-primario', () => writeTo(it), I.msj);
+      const g = btn(it.guardada ? L('Guardado', 'Saved') : L('Guardar', 'Save'), it.guardada ? 'on' : '', async () => {
         const si = !g.classList.contains('on');
         const r = await api('guardar', { id: it.id, si });
         if (r.error) return toast(r.error, 'error');
-        g.classList.toggle('on', si); g.querySelector('span').textContent = si ? 'Guardado' : 'Guardar';
+        g.classList.toggle('on', si); g.querySelector('span').textContent = si ? L('Guardado', 'Saved') : L('Guardar', 'Save');
       }, I.corazon);
     }
-    btn('Compartir', '', () => share(it));
-    if (it.mia && it.estado === 'activa' && it.vencida) btn('Republicar', 'mk-primario', async () => {
+    btn(L('Compartir', 'Share'), '', () => share(it));
+    if (it.mia && it.estado === 'activa' && it.vencida) btn(L('Republicar', 'Post again'), 'mk-primario', async () => {
       const r = await api('renovar', { id: it.id });
       if (r.error) return toast(r.error, 'error');
-      toast('¡Listo! Volvió a estar publicada, arriba de todo', 'success'); show('item', it.id);
+      toast(L('¡Listo! Volvió a estar publicada, arriba de todo', "Done! It's live again, at the top"), 'success'); show('item', it.id);
     });
     if (it.mia) {
-      btn('Editar', '', () => go('publicar', it));
-      if (it.estado === 'activa') btn(it.tipo === 'servicio' ? 'Registrar una venta' : 'Marcar como vendido', 'mk-primario', () => go('vendido', it));
-      if (it.estado === 'vendida') btn('Volver a publicar', '', async () => { const r = await api('reactivar', { id: it.id }); if (r.error) return toast(r.error, 'error'); show('item', it.id); });
+      btn(L('Editar', 'Edit'), '', () => go('publicar', it));
+      if (it.estado === 'activa') btn(it.tipo === 'servicio' ? L('Registrar una venta', 'Record a sale') : L('Marcar como vendido', 'Mark as sold'), 'mk-primario', () => go('vendido', it));
+      if (it.estado === 'vendida') btn(L('Volver a publicar', 'Post again'), '', async () => { const r = await api('reactivar', { id: it.id }); if (r.error) return toast(r.error, 'error'); show('item', it.id); });
       // destacarla: sale primero 7 dias, por 30 monedas (mercado.js); si ya esta destacada, se suman 7 dias
-      if (it.estado === 'activa' && !it.vencida && !it.oculta) btn(it.destacada ? `Destacada hasta el ${new Date(it.destacadaHasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: sumar 7 días (30 CV Coins)` : 'Destacar 7 días (30 CV Coins)', '', async () => {
+      if (it.estado === 'activa' && !it.vencida && !it.oculta) btn(it.destacada ? L(`Destacada hasta el ${new Date(it.destacadaHasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: sumar 7 días (30 CV Coins)`, `Featured until ${new Date(it.destacadaHasta).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })}: add 7 days (30 CV Coins)`) : L('Destacar 7 días (30 CV Coins)', 'Feature for 7 days (30 CV Coins)'), '', async () => {
         const r = await api('destacar', { id: it.id });
         if (r.error) return toast(r.error, 'error');
-        toast('¡Listo! Tu publicación sale primero hasta el ' + new Date(r.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }), 'success'); show('item', it.id);
+        toast(L('¡Listo! Tu publicación sale primero hasta el ' + new Date(r.hasta).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }), `Done! Your listing comes first until ${new Date(r.hasta).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })}`), 'success'); show('item', it.id);
       });
-      if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn('Renovar 90 días', '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast('Publicación renovada', 'success'); show('item', it.id); });
+      if (it.estado === 'activa' && !it.vencida && it.vence - Date.now() < 7 * 864e5) btn(L('Renovar 90 días', 'Renew for 90 days'), '', async () => { const r = await api('renovar', { id: it.id }); if (r.error) return toast(r.error, 'error'); toast(L('Publicación renovada', 'Listing renewed'), 'success'); show('item', it.id); });
     }
-    if (it.mia || d.admin) btn('Borrar', 'mk-peligro', async () => {
-      if (!(await cvConfirmar('¿Borrar esta publicación? No se puede deshacer.', { danger: true, confirmLabel: 'Borrar' }))) return;
+    if (it.mia || d.admin) btn(L('Borrar', 'Delete'), 'mk-peligro', async () => {
+      if (!(await cvConfirmar(L('¿Borrar esta publicación? No se puede deshacer.', "Delete this listing? This can't be undone."), { danger: true, confirmLabel: L('Borrar', 'Delete') }))) return;
       const r = await api('borrar', { id: it.id });
       if (r.error) return toast(r.error, 'error');
-      toast('Publicación borrada', 'success'); back();
+      toast(L('Publicación borrada', 'Listing deleted'), 'success'); back();
     });
-    if (d.admin && !it.mia) btn(it.oculta ? 'Mostrar de nuevo' : 'Ocultar (admin)', 'mk-peligro', async () => {
+    if (d.admin && !it.mia) btn(it.oculta ? L('Mostrar de nuevo', 'Show again') : L('Ocultar (admin)', 'Hide (admin)'), 'mk-peligro', async () => {
       const r = await api('ocultar', { id: it.id, si: !it.oculta });
       if (r.error) return toast(r.error, 'error');
       show('item', it.id);
     });
-    if (!it.mia) btn(it.denunciada ? 'Denunciada' : 'Denunciar', 'mk-suave', async (e) => {
+    if (!it.mia) btn(it.denunciada ? L('Denunciada', 'Reported') : L('Denunciar', 'Report'), 'mk-suave', async (e) => {
       if (it.denunciada) return;
-      const motivo = await cvPreguntar('Denunciar', '¿Qué tiene de malo esta publicación? (lo ven solo los administradores)');
+      const motivo = await cvPreguntar(L('Denunciar', 'Report'), L('¿Qué tiene de malo esta publicación? (lo ven solo los administradores)', "What's wrong with this listing? (only the administrators see this)"));
       if (motivo === null) return;
       const r = await api('denunciar', { id: it.id, motivo });
       if (r.error) return toast(r.error, 'error');
-      it.denunciada = true; e.currentTarget.querySelector('span').textContent = 'Denunciada';
-      toast('Gracias. Los administradores la van a revisar.', 'success');
+      it.denunciada = true; e.currentTarget.querySelector('span').textContent = L('Denunciada', 'Reported');
+      toast(L('Gracias. Los administradores la van a revisar.', 'Thank you. The administrators will review it.'), 'success');
     });
-    if (d.admin && it.denuncias) acts.appendChild(el('div', 'mk-nota', `🚩 ${it.denuncias} denuncia${it.denuncias === 1 ? '' : 's'}`));
+    if (d.admin && it.denuncias) acts.appendChild(el('div', 'mk-nota', L(`🚩 ${it.denuncias} denuncia${it.denuncias === 1 ? '' : 's'}`, `🚩 ${it.denuncias} report${it.denuncias === 1 ? '' : 's'}`)));
     b.appendChild(acts);
-    b.appendChild(el('div', 'mk-nota', 'CV Chat no participa de la compra ni cobra nada: el pago y la entrega los acuerdan ustedes. Encontrate en un lugar seguro y no pagues por adelantado a quien no conocés.'));
+    b.appendChild(el('div', 'mk-nota', L('CV Chat no participa de la compra ni cobra nada: el pago y la entrega los acuerdan ustedes. Encontrate en un lugar seguro y no pagues por adelantado a quien no conocés.', "CV Chat takes no part in the purchase and doesn't charge anything: you agree on payment and delivery between yourselves. Meet in a safe place and don't pay in advance to someone you don't know.")));
   }
 
   function linkOf(it) { return location.origin + '/app?mercado=' + it.id; }
@@ -394,14 +394,14 @@ cvTemprano('mercado', function () {
   // Enlace a la vidriera, para pasarlo por un canal, WhatsApp o donde sea
   function compartir(url, title) {
     if (navigator.share && mobile()) { navigator.share({ title, url }).catch(() => {}); return; }
-    const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
+    const done = () => toast(L('Enlace copiado: pegalo en un canal o en un mensaje', 'Link copied: paste it in a channel or a message'), 'success');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
     else cvCopiarAMano(url);
   }
   function share(it) {
     const url = webMk(it.id), text = `${it.titulo} · ${money(it.precio, it.moneda)}`;
     if (navigator.share && mobile()) { navigator.share({ title: it.titulo, text, url }).catch(() => {}); return; }
-    const done = () => toast('Enlace copiado: pegalo en un canal o en un mensaje', 'success');
+    const done = () => toast(L('Enlace copiado: pegalo en un canal o en un mensaje', 'Link copied: paste it in a channel or a message'), 'success');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => cvCopiarAMano(url));
     else cvCopiarAMano(url);
   }
@@ -410,7 +410,7 @@ cvTemprano('mercado', function () {
   function writeTo(it) {
     const app = window.app;
     if (!app || !app.socket || !it.vendedor) return;
-    const text = `¡Hola! Te escribo por tu publicación "${it.titulo}" (${money(it.precio, it.moneda)}): ${linkOf(it)}`;
+    const text = L(`¡Hola! Te escribo por tu publicación "${it.titulo}" (${money(it.precio, it.moneda)}): ${linkOf(it)}`, `Hi! I'm writing to you about your listing "${it.titulo}" (${money(it.precio, it.moneda)}): ${linkOf(it)}`);
     let done = false;
     const fill = () => {
       if (done) return; done = true;
@@ -436,7 +436,7 @@ cvTemprano('mercado', function () {
   // ── Publicar o editar ──
   function publicar(existing) {
     const ed = existing && existing.id ? existing : null;
-    page.appendChild(head(ed ? 'Editar publicación' : 'Nueva publicación'));
+    page.appendChild(head(ed ? L('Editar publicación', 'Edit listing') : L('Nueva publicación', 'New listing')));
     const b = body(); page.appendChild(b);
     const f = el('div', 'mk-form'); b.appendChild(f);
     const data = {
@@ -455,29 +455,29 @@ cvTemprano('mercado', function () {
     };
     const condWrap = el('div');
     let condField = null;
-    const tipoSeg = seg([['producto', 'Producto'], ['servicio', 'Servicio']], 'tipo', () => { if (condField) condField.hidden = data.tipo !== 'producto'; fotoAyuda.textContent = fotoHint(); });
-    field('Qué publicás', tipoSeg);
+    const tipoSeg = seg([['producto', L('Producto', 'Product')], ['servicio', L('Servicio', 'Service')]], 'tipo', () => { if (condField) condField.hidden = data.tipo !== 'producto'; fotoAyuda.textContent = fotoHint(); });
+    field(L('Qué publicás', "What you're posting"), tipoSeg);
 
     // Fotos
-    const fotoHint = () => `Hasta 6. La primera es la portada.${data.tipo === 'producto' ? ' Al menos una.' : ''}`;
+    const fotoHint = () => L(`Hasta 6. La primera es la portada.${data.tipo === 'producto' ? ' Al menos una.' : ''}`, `Up to 6. The first one is the cover.${data.tipo === 'producto' ? ' At least one.' : ''}`);
     const grid = el('div', 'mk-fgrid');
     const fotoAyuda = el('span', 'mk-ayuda', fotoHint());
-    const fw = el('div', 'mk-campo'); fw.append(el('span', 'mk-etq', 'Fotos'), grid, fotoAyuda); f.appendChild(fw);
+    const fw = el('div', 'mk-campo'); fw.append(el('span', 'mk-etq', L('Fotos', 'Photos')), grid, fotoAyuda); f.appendChild(fw);
     const input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
     fw.appendChild(input);
     function drawFotos() {
       grid.textContent = '';
       data.fotos.forEach((p, k) => {
         const t = el('div', 'mk-fthumb');
-        if (p.url) { const i = el('img'); i.src = p.url; i.alt = ''; t.appendChild(i); } else t.appendChild(el('span', 'mk-subiendo', 'Subiendo…'));
-        if (k === 0 && p.url) t.appendChild(el('span', 'mk-portada', 'Portada'));
-        const x = el('button', 'mk-fquitar'); x.type = 'button'; x.innerHTML = svg(I.cerrar, 16); x.setAttribute('aria-label', 'Quitar foto');
+        if (p.url) { const i = el('img'); i.src = p.url; i.alt = ''; t.appendChild(i); } else t.appendChild(el('span', 'mk-subiendo', L('Subiendo…', 'Uploading…')));
+        if (k === 0 && p.url) t.appendChild(el('span', 'mk-portada', L('Portada', 'Cover')));
+        const x = el('button', 'mk-fquitar'); x.type = 'button'; x.innerHTML = svg(I.cerrar, 16); x.setAttribute('aria-label', L('Quitar foto', 'Remove photo'));
         x.addEventListener('click', () => { data.fotos.splice(k, 1); drawFotos(); });
         t.appendChild(x);
         grid.appendChild(t);
       });
       if (data.fotos.length < 6) {
-        const add = el('button', 'mk-fadd'); add.type = 'button'; add.innerHTML = svg(I.foto, 28); add.appendChild(el('span', '', 'Agregar'));
+        const add = el('button', 'mk-fadd'); add.type = 'button'; add.innerHTML = svg(I.foto, 28); add.appendChild(el('span', '', L('Agregar', 'Add')));
         add.addEventListener('click', () => input.click());
         grid.appendChild(add);
       }
@@ -505,7 +505,7 @@ cvTemprano('mercado', function () {
         const slot = { name: null, url: null };
         data.fotos.push(slot); drawFotos();
         const dataUrl = await shrink(file);
-        const r = dataUrl ? await api('foto', { imagen: dataUrl }) : { error: 'No se pudo leer la foto.' };
+        const r = dataUrl ? await api('foto', { imagen: dataUrl }) : { error: L('No se pudo leer la foto.', "Couldn't read the photo.") };
         if (r.error) { data.fotos.splice(data.fotos.indexOf(slot), 1); toast(r.error, 'error'); }
         else { slot.name = r.foto; slot.url = r.url; }
         if (page && grid.isConnected) drawFotos();
@@ -513,41 +513,41 @@ cvTemprano('mercado', function () {
     });
     drawFotos();
 
-    const titulo = el('input'); titulo.type = 'text'; titulo.maxLength = 80; titulo.placeholder = 'Qué vendés u ofrecés'; titulo.value = ed ? ed.titulo : '';
-    field('Título', titulo);
-    const desc = el('textarea'); desc.maxLength = 2000; desc.rows = 5; desc.placeholder = 'Contá cómo está, qué incluye, cómo lo entregás…'; desc.value = ed ? ed.descripcion || '' : '';
-    field('Descripción', desc);
+    const titulo = el('input'); titulo.type = 'text'; titulo.maxLength = 80; titulo.placeholder = L('Qué vendés u ofrecés', "What you're selling or offering"); titulo.value = ed ? ed.titulo : '';
+    field(L('Título', 'Title'), titulo);
+    const desc = el('textarea'); desc.maxLength = 2000; desc.rows = 5; desc.placeholder = L('Contá cómo está, qué incluye, cómo lo entregás…', "Say what condition it's in, what's included, how you hand it over…"); desc.value = ed ? ed.descripcion || '' : '';
+    field(L('Descripción', 'Description'), desc);
     // Precio
     const pr = el('div', 'mk-precio-fila');
     const precio = el('input'); precio.type = 'text'; precio.inputMode = 'decimal'; precio.placeholder = '0'; precio.value = ed && ed.precio != null ? String(ed.precio).replace('.', ',') : '';
     const moneda = el('select');
-    for (const [v, l] of [['ARS', '$ Pesos'], ['USD', 'US$ Dólares'], ['USDT', 'USDT']]) { const o = el('option', null, l); o.value = v; moneda.appendChild(o); }
+    for (const [v, l] of [['ARS', '$ Pesos'], ['USD', L('US$ Dólares', 'US$ Dollars')], ['USDT', 'USDT']]) { const o = el('option', null, l); o.value = v; moneda.appendChild(o); }
     moneda.value = (ed && ed.moneda) || 'ARS';
     pr.append(moneda, precio);
     const conv = el('label', 'mk-check');
     const convI = el('input'); convI.type = 'checkbox'; convI.checked = !!(ed && ed.precio == null);
-    conv.append(convI, el('span', '', 'A convenir'));
+    conv.append(convI, el('span', '', L('A convenir', 'Negotiable')));
     const syncConv = () => { precio.disabled = moneda.disabled = convI.checked; };
     convI.addEventListener('change', syncConv); syncConv();
-    const pw = field('Precio', pr); pw.appendChild(conv);
-    condWrap.appendChild(seg([['nuevo', 'Nuevo'], ['usado', 'Usado']], 'condicion'));
-    condField = field('Estado', condWrap); condField.hidden = data.tipo !== 'producto';
-    const zona = el('input'); zona.type = 'text'; zona.maxLength = 60; zona.placeholder = 'Barrio o ciudad (opcional)'; zona.value = ed && ed.zona ? ed.zona : '';
-    field('Zona', zona);
+    const pw = field(L('Precio', 'Price'), pr); pw.appendChild(conv);
+    condWrap.appendChild(seg([['nuevo', L('Nuevo', 'New')], ['usado', L('Usado', 'Used')]], 'condicion'));
+    condField = field(L('Estado', 'Condition'), condWrap); condField.hidden = data.tipo !== 'producto';
+    const zona = el('input'); zona.type = 'text'; zona.maxLength = 60; zona.placeholder = L('Barrio o ciudad (opcional)', 'Neighborhood or city (optional)'); zona.value = ed && ed.zona ? ed.zona : '';
+    field(L('Zona', 'Area'), zona);
     const err = el('div', 'mk-error'); f.appendChild(err);
-    f.appendChild(el('div', 'mk-nota', 'No se puede publicar nada ilegal. Las publicaciones duran 90 días y se renuevan con un toque. CV Chat no participa de la venta ni cobra comisión.'));
-    const send = el('button', 'mk-btn mk-primario mk-enviar'); send.type = 'button'; send.textContent = ed ? 'Guardar cambios' : 'Publicar';
+    f.appendChild(el('div', 'mk-nota', L('No se puede publicar nada ilegal. Las publicaciones duran 90 días y se renuevan con un toque. CV Chat no participa de la venta ni cobra comisión.', "You can't post anything illegal. Listings last 90 days and can be renewed with one tap. CV Chat takes no part in the sale and charges no commission.")));
+    const send = el('button', 'mk-btn mk-primario mk-enviar'); send.type = 'button'; send.textContent = ed ? L('Guardar cambios', 'Save changes') : L('Publicar', 'Post');
     f.appendChild(send);
     for (const x of [titulo, desc, precio, zona]) x.addEventListener('input', () => { err.textContent = ''; });
     send.addEventListener('click', async () => {
       err.textContent = '';
-      if (data.fotos.some(p => !p.name)) { err.textContent = 'Esperá a que terminen de subir las fotos.'; return; }
-      if (titulo.value.trim().length < 3) { err.textContent = 'Poné un título (al menos 3 letras).'; titulo.focus(); return; }
-      if (data.tipo === 'producto' && !data.fotos.length) { err.textContent = 'Agregá al menos una foto.'; return; }
+      if (data.fotos.some(p => !p.name)) { err.textContent = L('Esperá a que terminen de subir las fotos.', 'Wait until the photos finish uploading.'); return; }
+      if (titulo.value.trim().length < 3) { err.textContent = L('Poné un título (al menos 3 letras).', 'Add a title (at least 3 letters).'); titulo.focus(); return; }
+      if (data.tipo === 'producto' && !data.fotos.length) { err.textContent = L('Agregá al menos una foto.', 'Add at least one photo.'); return; }
       let p = null;
       if (!convI.checked) {
         const raw = precio.value.trim().replace(/\./g, '').replace(',', '.');
-        if (!raw || !Number.isFinite(Number(raw)) || Number(raw) < 0) { err.textContent = 'Poné un precio, o marcá "A convenir".'; precio.focus(); return; }
+        if (!raw || !Number.isFinite(Number(raw)) || Number(raw) < 0) { err.textContent = L('Poné un precio, o marcá "A convenir".', 'Add a price, or choose "Negotiable".'); precio.focus(); return; }
         p = Number(raw);
       }
       send.disabled = true;
@@ -557,7 +557,7 @@ cvTemprano('mercado', function () {
       });
       send.disabled = false;
       if (r.error) { err.textContent = r.error; return; }
-      toast(ed ? 'Cambios guardados' : '¡Publicado!', 'success');
+      toast(ed ? L('Cambios guardados', 'Changes saved') : L('¡Publicado!', 'Posted!'), 'success');
       stack.pop(); // sin volver al formulario con "atras"
       if (ed) { stack.pop(); }
       go('item', r.id);
@@ -566,11 +566,11 @@ cvTemprano('mercado', function () {
 
   // ── Marcar como vendido ──
   function vendido(it) {
-    page.appendChild(head(it.tipo === 'servicio' ? 'Registrar una venta' : 'Marcar como vendido'));
+    page.appendChild(head(it.tipo === 'servicio' ? L('Registrar una venta', 'Record a sale') : L('Marcar como vendido', 'Mark as sold')));
     const b = body(); page.appendChild(b);
-    b.appendChild(el('p', 'mk-texto', '¿A quién se lo vendiste? Le llega un aviso para confirmar la compra, y después se pueden dejar una opinión entre ustedes.'));
+    b.appendChild(el('p', 'mk-texto', L('¿A quién se lo vendiste? Le llega un aviso para confirmar la compra, y después se pueden dejar una opinión entre ustedes.', 'Who did you sell it to? They get a notification to confirm the purchase, and then you can leave each other a review.')));
     const sbox = el('label', 'mk-buscar'); sbox.insertAdjacentHTML('beforeend', svg(I.buscar, 20));
-    const q = el('input'); q.type = 'search'; q.placeholder = 'Buscar por nombre'; sbox.appendChild(q); b.appendChild(sbox);
+    const q = el('input'); q.type = 'search'; q.placeholder = L('Buscar por nombre', 'Search by name'); sbox.appendChild(q); b.appendChild(sbox);
     const list = el('div', 'mk-lista'); b.appendChild(list);
     let t = null, seq = 0;
     q.addEventListener('input', () => {
@@ -585,19 +585,19 @@ cvTemprano('mercado', function () {
           const tx = el('div', 'mk-vtexto'); tx.append(el('div', 'mk-vnombre', p.nombre), el('div', 'mk-vrep', '@' + p.usuario));
           r.append(avatar(p), tx);
           r.addEventListener('click', async () => {
-            if (!(await cvConfirmar(`¿Se lo vendiste a ${p.nombre}?`))) return;
+            if (!(await cvConfirmar(L(`¿Se lo vendiste a ${p.nombre}?`, `Did you sell it to ${p.nombre}?`)))) return;
             const res = await api('vendido', { id: it.id, comprador: p.id });
             if (res.error) return toast(res.error, 'error');
-            toast(`Listo. Le avisamos a ${p.nombre} para que confirme.`, 'success');
+            toast(L(`Listo. Le avisamos a ${p.nombre} para que confirme.`, `Done. We asked ${p.nombre} to confirm it.`), 'success');
             back();
           });
           list.appendChild(r);
         }
-        if (q.value.trim().length >= 2 && !(d.personas || []).length) list.appendChild(el('div', 'mk-estado', 'No encontramos a nadie con ese nombre.'));
+        if (q.value.trim().length >= 2 && !(d.personas || []).length) list.appendChild(el('div', 'mk-estado', L('No encontramos a nadie con ese nombre.', "We couldn't find anyone with that name.")));
       }, 300);
     });
     if (it.tipo === 'producto') {
-      const out = el('button', 'mk-btn mk-suave'); out.type = 'button'; out.textContent = 'Lo vendí fuera de CV Chat';
+      const out = el('button', 'mk-btn mk-suave'); out.type = 'button'; out.textContent = L('Lo vendí fuera de CV Chat', 'I sold it outside CV Chat');
       out.addEventListener('click', async () => { const r = await api('vendido', { id: it.id, fuera: true }); if (r.error) return toast(r.error, 'error'); back(); });
       b.appendChild(out);
     }
@@ -606,9 +606,9 @@ cvTemprano('mercado', function () {
 
   // ── Reputacion de una persona ──
   async function perfil(uid) {
-    page.appendChild(head('Reputación'));
+    page.appendChild(head(L('Reputación', 'Reputation')));
     const b = body(); page.appendChild(b);
-    b.appendChild(el('div', 'mk-estado', 'Cargando…'));
+    b.appendChild(el('div', 'mk-estado', L('Cargando…', 'Loading…')));
     const d = await api('reputacion?u=' + encodeURIComponent(uid));
     if (!page || !b.isConnected) return;
     b.textContent = '';
@@ -619,18 +619,18 @@ cvTemprano('mercado', function () {
     b.appendChild(top);
     const r = d.reputacion;
     const stats = el('div', 'mk-stats');
-    for (const [n, l] of [[r.porcentaje == null ? '–' : r.porcentaje + '%', 'positivas'], [r.positivas, '👍'], [r.negativas, '👎'], [r.ventas, r.ventas === 1 ? 'venta' : 'ventas'], [r.compras, r.compras === 1 ? 'compra' : 'compras']]) {
+    for (const [n, l] of [[r.porcentaje == null ? '–' : r.porcentaje + '%', L('positivas', 'positive')], [r.positivas, '👍'], [r.negativas, '👎'], [r.ventas, r.ventas === 1 ? L('venta', 'sale') : L('ventas', 'sales')], [r.compras, r.compras === 1 ? L('compra', 'purchase') : L('compras', 'purchases')]]) {
       const s = el('div', 'mk-stat'); s.append(el('div', 'mk-stat-n', String(n)), el('div', 'mk-stat-l', l)); stats.appendChild(s);
     }
     b.appendChild(stats);
-    b.appendChild(el('div', 'mk-sub', 'Opiniones'));
-    if (!d.opiniones.length) b.appendChild(el('div', 'mk-estado', 'Todavía no tiene opiniones.'));
+    b.appendChild(el('div', 'mk-sub', L('Opiniones', 'Reviews')));
+    if (!d.opiniones.length) b.appendChild(el('div', 'mk-estado', L('Todavía no tiene opiniones.', 'No reviews yet.')));
     const ops = el('div', 'mk-lista');
     for (const o of d.opiniones) {
       const row = el('div', 'mk-opinion' + (o.positiva ? '' : ' mala'));
       const h = el('div', 'mk-ophead');
-      h.append(el('span', 'mk-opicon', o.positiva ? '👍' : '👎'), el('span', 'mk-vnombre', o.de ? o.de.nombre : 'Alguien'),
-        el('span', 'mk-vrep', ` · como ${o.rol === 'vendedor' ? 'vendedor' : 'comprador'} · ${ago(o.creado)}`));
+      h.append(el('span', 'mk-opicon', o.positiva ? '👍' : '👎'), el('span', 'mk-vnombre', o.de ? o.de.nombre : L('Alguien', 'Someone')),
+        el('span', 'mk-vrep', L(` · como ${o.rol === 'vendedor' ? 'vendedor' : 'comprador'} · ${ago(o.creado)}`, ` · as ${o.rol === 'vendedor' ? 'seller' : 'buyer'} · ${ago(o.creado)}`)));
       row.appendChild(h);
       if (o.comentario) row.appendChild(el('div', 'mk-optexto', o.comentario));
       row.appendChild(el('div', 'mk-vrep', o.titulo));
@@ -640,24 +640,24 @@ cvTemprano('mercado', function () {
     // Sus publicaciones
     const l = await api('lista?u=' + encodeURIComponent(uid));
     if (!page || !b.isConnected || l.error || !l.items.length) return;
-    b.appendChild(el('div', 'mk-sub', 'Publicaciones'));
+    b.appendChild(el('div', 'mk-sub', L('Publicaciones', 'Listings')));
     const grid = el('div', 'mk-grilla'); for (const it of l.items) grid.appendChild(tile(it)); b.appendChild(grid);
   }
 
   // ── Pendientes: confirmar compras y opinar ──
   async function pendientes() {
-    page.appendChild(head('Pendientes'));
+    page.appendChild(head(L('Pendientes', 'Pending')));
     const b = body(); page.appendChild(b);
     const d = await api('pendientes');
     if (!page || !b.isConnected) return;
     if (d.error) { b.appendChild(el('div', 'mk-estado', d.error)); return; }
     setBadge(d.total);
-    if (!d.total) { b.appendChild(el('div', 'mk-estado', 'No tenés nada pendiente.')); return; }
+    if (!d.total) { b.appendChild(el('div', 'mk-estado', L('No tenés nada pendiente.', 'You have nothing pending.'))); return; }
     for (const c of d.confirmar) {
       const box = el('div', 'mk-caja');
-      box.appendChild(el('div', 'mk-texto', `${c.otro ? c.otro.nombre : 'Alguien'} dice que te vendió "${c.titulo}". ¿Se lo compraste?`));
+      box.appendChild(el('div', 'mk-texto', L(`${c.otro ? c.otro.nombre : 'Alguien'} dice que te vendió "${c.titulo}". ¿Se lo compraste?`, `${c.otro ? c.otro.nombre : 'Someone'} says they sold you "${c.titulo}". Did you buy it from them?`)));
       const row = el('div', 'mk-acciones');
-      for (const [si, label, cls] of [[true, 'Sí, se lo compré', 'mk-primario'], [false, 'No', '']]) {
+      for (const [si, label, cls] of [[true, L('Sí, se lo compré', 'Yes, I bought it'), 'mk-primario'], [false, 'No', '']]) {
         const x = el('button', 'mk-btn ' + cls, label); x.type = 'button';
         x.addEventListener('click', async () => { const r = await api('confirmar', { venta: c.venta, si }); if (r.error) return toast(r.error, 'error'); show('pendientes'); });
         row.appendChild(x);
@@ -666,22 +666,22 @@ cvTemprano('mercado', function () {
     }
     for (const o of d.opinar) {
       const box = el('div', 'mk-caja');
-      box.appendChild(el('div', 'mk-texto', `¿Cómo te fue con ${o.otro ? o.otro.nombre : 'esa persona'} ${o.rol === 'vendedor' ? 'como comprador' : 'como vendedor'}? ("${o.titulo}")`));
+      box.appendChild(el('div', 'mk-texto', L(`¿Cómo te fue con ${o.otro ? o.otro.nombre : 'esa persona'} ${o.rol === 'vendedor' ? 'como comprador' : 'como vendedor'}? ("${o.titulo}")`, `How did it go with ${o.otro ? o.otro.nombre : 'that person'} ${o.rol === 'vendedor' ? 'as the buyer' : 'as the seller'}? ("${o.titulo}")`)));
       let pos = null;
       const row = el('div', 'mk-seg');
-      for (const [v, l] of [[true, '👍 Bien'], [false, '👎 Mal']]) {
+      for (const [v, l] of [[true, L('👍 Bien', '👍 Good')], [false, L('👎 Mal', '👎 Bad')]]) {
         const x = el('button', 'mk-seg-op', l); x.type = 'button';
         x.addEventListener('click', () => { pos = v; row.querySelectorAll('.mk-seg-op').forEach(y => y.classList.toggle('on', y === x)); err.textContent = ''; });
         row.appendChild(x);
       }
-      const com = el('textarea'); com.rows = 2; com.maxLength = 300; com.placeholder = 'Comentario (opcional, lo ve todo el mundo)';
+      const com = el('textarea'); com.rows = 2; com.maxLength = 300; com.placeholder = L('Comentario (opcional, lo ve todo el mundo)', 'Comment (optional, everyone can see it)');
       const err = el('div', 'mk-error');
-      const send = el('button', 'mk-btn mk-primario', 'Enviar opinión'); send.type = 'button';
+      const send = el('button', 'mk-btn mk-primario', L('Enviar opinión', 'Send review')); send.type = 'button';
       send.addEventListener('click', async () => {
-        if (pos === null) { err.textContent = 'Elegí 👍 o 👎.'; return; }
+        if (pos === null) { err.textContent = L('Elegí 👍 o 👎.', 'Choose 👍 or 👎.'); return; }
         const r = await api('opinar', { venta: o.venta, positiva: pos, comentario: com.value });
         if (r.error) { err.textContent = r.error; return; }
-        toast('¡Gracias por tu opinión!', 'success'); show('pendientes');
+        toast(L('¡Gracias por tu opinión!', 'Thank you for your review!'), 'success'); show('pendientes');
       });
       box.append(row, com, err, send); b.appendChild(box);
     }
@@ -701,7 +701,7 @@ cvTemprano('mercado', function () {
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-mercado.webp?v=2'; }
       const badge = el('span', 'puente-rail-badge'); badge.style.display = 'none'; b.appendChild(badge);
       // "NUEVO!" para que se vea, hasta que la persona entra por primera vez (o pasa un mes)
-      if (isNew()) b.appendChild(el('span', 'puente-mk-nuevo', 'NUEVO!'));
+      if (isNew()) b.appendChild(el('span', 'puente-mk-nuevo', L('NUEVO!', 'NEW!')));
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         try { localStorage.setItem(NEW_KEY, '1'); } catch { /* sin almacenamiento */ }
@@ -762,19 +762,19 @@ if (!it) return;
 const form = byId('message-form') || byId('message-input-container');
 if (!form || !form.parentNode) return;
 dmBar = el('div', 'mk-dm-bar');
-const nombre = target.display_name || target.username || 'esta persona';
+const nombre = target.display_name || target.username || L('esta persona', 'this person');
 const handle = target.username ? '@' + target.username : nombre;
 dmBar.appendChild(el('span', 'mk-dm-bar-t', `🛒 ${it.titulo}`));
-const b = el('button', 'mk-dm-bar-btn', `Marcar como vendido a ${handle}`); b.type = 'button';
+const b = el('button', 'mk-dm-bar-btn', L(`Marcar como vendido a ${handle}`, `Mark as sold to ${handle}`)); b.type = 'button';
 b.addEventListener('click', async () => {
-if (!(await cvConfirmar(`¿Marcar "${it.titulo}" como vendido a ${nombre}?`))) return;
+if (!(await cvConfirmar(L(`¿Marcar "${it.titulo}" como vendido a ${nombre}?`, `Mark "${it.titulo}" as sold to ${nombre}?`)))) return;
 b.disabled = true;
 const r = await api('vendido', { id: it.id, comprador: target.id });
 if (r && r.error) { b.disabled = false; return toast(r.error, 'error'); }
-toast(`Listo. Le avisamos a ${nombre} para que confirme la compra.`, 'success');
+toast(L(`Listo. Le avisamos a ${nombre} para que confirme la compra.`, `Done. We asked ${nombre} to confirm the purchase.`), 'success');
 quitarDmBar();
 });
-const x = el('button', 'mk-dm-bar-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Ocultar');
+const x = el('button', 'mk-dm-bar-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', L('Ocultar', 'Hide'));
 x.addEventListener('click', () => { dmOcultos.add(`${code}:${it.id}`); quitarDmBar(); });
 dmBar.append(b, x);
 form.parentNode.insertBefore(dmBar, form);

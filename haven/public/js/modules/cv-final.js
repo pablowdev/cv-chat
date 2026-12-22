@@ -93,13 +93,13 @@ cvTemprano('solicitudes', function () {
     enviada: (code) => datos.enviadas.find(s => s.code === code) || null,
     bloqueados: () => datos.bloqueados.map(b => b.id),
     async responder(code, accion) {
-      if (accion !== 'aceptar' && accion !== 'rechazar') return { error: 'No se puede.' };
+      if (accion !== 'aceptar' && accion !== 'rechazar') return { error: L('No se puede.', "That can't be done.") };
       try {
         const r = await fetch('/puente/api/dm/solicitudes/responder', { method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ code, accion }) });
-        if (!r.ok) return { error: r.status === 404 ? 'Esa solicitud ya no está.' : 'No se pudo.' };
+        if (!r.ok) return { error: r.status === 404 ? L('Esa solicitud ya no está.', 'That request is no longer there.') : L('No se pudo.', "That didn't work.") };
         await pedir();
         return { ok: true };
-      } catch { return { error: 'Sin conexión.' }; }
+      } catch { return { error: L('Sin conexión.', 'No connection.') }; }
     },
   };
   const vistas = new Set();        // solicitudes cuyos mensajes ya se destaparon (hasta recargar)
@@ -153,10 +153,10 @@ cvTemprano('solicitudes', function () {
   function senalesPartes(s) {
     const x = s.senales || {};
     const partes = [];
-    if (x.dias != null) partes.push(x.dias < 1 ? 'Cuenta creada hoy' : x.dias === 1 ? 'Cuenta de 1 día' : x.dias < 60 ? `Cuenta de ${x.dias} días` : `Cuenta de ${Math.round(x.dias / 30)} meses`);
-    if (x.discord) partes.push('Discord unido');
-    if (x.foro) partes.push('Foro unido');
-    partes.push(x.activo ? `Activo ${x.activo} ${x.activo === 1 ? 'día' : 'días'} en el club` : 'Todavía no participó en el club');
+    if (x.dias != null) partes.push(x.dias < 1 ? L('Cuenta creada hoy', 'Account created today') : x.dias === 1 ? L('Cuenta de 1 día', 'Account created 1 day ago') : x.dias < 60 ? L(`Cuenta de ${x.dias} días`, `Account created ${x.dias} days ago`) : L(`Cuenta de ${Math.round(x.dias / 30)} meses`, `Account created ${Math.round(x.dias / 30)} months ago`));
+    if (x.discord) partes.push(L('Discord unido', 'Discord linked'));
+    if (x.foro) partes.push(L('Foro unido', 'Forum linked'));
+    partes.push(x.activo ? L(`Activo ${x.activo} ${x.activo === 1 ? 'día' : 'días'} en el club`, `Active ${x.activo} ${x.activo === 1 ? 'day' : 'days'} in the club`) : L('Todavía no participó en el club', "Hasn't taken part in the club yet"));
     return partes;
   }
   const senales = (s) => senalesPartes(s).join(' · ');
@@ -220,35 +220,35 @@ cvTemprano('solicitudes', function () {
     // (si ya estaba abierta y se vuelve a armar, sin volver a subir)
     const fondo = el('div', 'puente-sol-fondo' + (yaEstaba ? ' puente-sol-quieta' : '')); fondo.id = 'puente-solicitudes-caja';
     const caja = el('div', 'puente-sol-caja');
-    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-label', 'Solicitudes de mensajes');
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-label', L('Solicitudes de mensajes', 'Message requests'));
     fondo.appendChild(caja);
     fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarListaSuave(); });
     caja.appendChild(el('div', 'puente-sol-asa'));
     const cab = el('div', 'puente-sol-cab');
     cab.appendChild(el('span', 'puente-sol-cab-ico', '📨'));
-    cab.appendChild(el('div', 'puente-sol-titulo', 'Solicitudes de mensajes'));
-    const x = el('button', 'puente-sol-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', cerrarListaSuave);
+    cab.appendChild(el('div', 'puente-sol-titulo', L('Solicitudes de mensajes', 'Message requests')));
+    const x = el('button', 'puente-sol-x', '✕'); x.type = 'button'; x.title = L('Cerrar', 'Close'); x.setAttribute('aria-label', L('Cerrar', 'Close')); x.addEventListener('click', cerrarListaSuave);
     cab.appendChild(x);
     caja.appendChild(cab);
-    caja.appendChild(el('div', 'puente-sol-nota', 'Gente con la que todavía no hablaste. No te avisan ni suenan hasta que las aceptes, y quien escribe no sabe si las viste.'));
+    caja.appendChild(el('div', 'puente-sol-nota', L('Gente con la que todavía no hablaste. No te avisan ni suenan hasta que las aceptes, y quien escribe no sabe si las viste.', "People you haven't talked to yet. They don't notify you or make a sound until you accept them, and whoever writes doesn't know if you saw them.")));
     const lista = pendientes();
-    if (!lista.length) caja.appendChild(el('div', 'puente-sol-vacio', 'No tenés solicitudes nuevas.'));
+    if (!lista.length) caja.appendChild(el('div', 'puente-sol-vacio', L('No tenés solicitudes nuevas.', 'You have no new requests.')));
     for (const s of lista) {
       const f = el('div', 'puente-sol-fila');
       const av = el('div', 'puente-sol-av');
-      const nombre = (s.de && s.de.nombre) || 'Alguien';
+      const nombre = (s.de && s.de.nombre) || L('Alguien', 'Someone');
       if (s.de && s.de.avatar) { const i = el('img'); i.src = s.de.avatar; i.alt = ''; av.appendChild(i); } else av.textContent = nombre.charAt(0).toUpperCase();
       const txt = el('div', 'puente-sol-txt');
       txt.appendChild(el('div', 'puente-sol-nombre', nombre));
       txt.appendChild(el('div', 'puente-sol-senales', senales(s)));
-      txt.appendChild(el('div', 'puente-sol-cuantos', s.enviados === 1 ? '1 mensaje' : `${s.enviados} mensajes`));
-      const ver = el('button', 'puente-sol-btn', 'Ver'); ver.type = 'button';
+      txt.appendChild(el('div', 'puente-sol-cuantos', s.enviados === 1 ? L('1 mensaje', '1 message') : L(`${s.enviados} mensajes`, `${s.enviados} messages`)));
+      const ver = el('button', 'puente-sol-btn', L('Ver', 'View')); ver.type = 'button';
       ver.addEventListener('click', () => { cerrarLista(); if (window.app) window.app.switchChannel(s.code); });
       f.append(av, txt, ver);
       caja.appendChild(f);
     }
     if (datos.recibidas.some(s => s.estado !== 'pendiente' || s.vencida)) {
-      caja.appendChild(el('div', 'puente-sol-pie', 'Las que rechazaste o tienen más de 30 días no se muestran.'));
+      caja.appendChild(el('div', 'puente-sol-pie', L('Las que rechazaste o tienen más de 30 días no se muestran.', "Requests you declined or that are more than 30 days old aren't shown.")));
     }
     document.body.appendChild(fondo);
     arrastrable(caja);
@@ -274,10 +274,10 @@ cvTemprano('solicitudes', function () {
     }
     // (como la fila de "CV Foro": el nombre, cuantas hay y el punto rosa)
     if (fila.dataset.n !== String(n)) {
-      const cuantas = n === 1 ? '1 nueva' : `${n} nuevas`;
+      const cuantas = n === 1 ? L('1 nueva', '1 new') : L(`${n} nuevas`, `${n} new`);
       fila.textContent = '';
-      fila.append(el('span', 'puente-sol-fila-ico', '📨'), el('span', 'puente-sol-fila-txt', 'Solicitudes'), el('span', 'puente-sol-fila-sub', cuantas), el('span', 'puente-sol-fila-punto'));
-      fila.setAttribute('aria-label', `Solicitudes de mensajes: ${cuantas}`);
+      fila.append(el('span', 'puente-sol-fila-ico', '📨'), el('span', 'puente-sol-fila-txt', L('Solicitudes', 'Requests')), el('span', 'puente-sol-fila-sub', cuantas), el('span', 'puente-sol-fila-punto'));
+      fila.setAttribute('aria-label', L(`Solicitudes de mensajes: ${cuantas}`, `Message requests: ${cuantas}`));
       fila.dataset.n = String(n);
     }
     if (list.firstElementChild !== fila) list.insertBefore(fila, list.firstChild);
@@ -301,27 +301,27 @@ cvTemprano('solicitudes', function () {
       if (caja) caja.remove();
       caja = el('div', 'puente-sol-aviso'); caja.dataset.firma = firma;
       if (s) {
-        const nombre = (s.de && s.de.nombre) || 'Alguien';
-        caja.appendChild(el('div', 'puente-sol-aviso-titulo', s.estado === 'rechazada' ? `Rechazaste la solicitud de ${nombre}` : `${nombre} quiere mandarte un mensaje`));
+        const nombre = (s.de && s.de.nombre) || L('Alguien', 'Someone');
+        caja.appendChild(el('div', 'puente-sol-aviso-titulo', s.estado === 'rechazada' ? L(`Rechazaste la solicitud de ${nombre}`, `You declined ${nombre}'s request`) : L(`${nombre} quiere mandarte un mensaje`, `${nombre} wants to send you a message`)));
         // (una tarjeta como las del club: los datos de la cuenta en etiquetas, Aceptar en rosa como "Entrar", Bloquear
         // en rojo a la derecha y "Mostrar los mensajes" abajo, como enlace)
         const chips = el('div', 'puente-sol-chips');
         for (const p of senalesPartes(s)) chips.appendChild(el('span', 'puente-sol-chip', p));
         caja.appendChild(chips);
-        caja.appendChild(el('div', 'puente-sol-aviso-txt', 'No sabe si lo viste. Los links y las fotos se activan cuando aceptes; contestarle también acepta.'));
+        caja.appendChild(el('div', 'puente-sol-aviso-txt', L('No sabe si lo viste. Los links y las fotos se activan cuando aceptes; contestarle también acepta.', "They don't know if you've seen it. Links and photos are turned on when you accept; replying also accepts.")));
         const bts = el('div', 'puente-sol-aviso-bts');
         const b = (t, cls, fn) => { const x = el('button', 'puente-sol-btn ' + cls, t); x.type = 'button'; x.addEventListener('click', () => { x.disabled = true; fn(); }); bts.appendChild(x); };
-        b('Aceptar', 'puente-sol-si', () => responder(code, 'aceptar'));
-        if (s.estado !== 'rechazada') b('Rechazar', '', () => responder(code, 'rechazar'));
-        if (s.de && !bloqueado(s.de.id)) b('Bloquear', 'puente-sol-no', () => responder(code, 'bloquear'));
-        if (!vistas.has(code)) b('Mostrar los mensajes', 'puente-sol-ver', () => { vistas.add(code); pintarConversacion(); });
+        b(L('Aceptar', 'Accept'), 'puente-sol-si', () => responder(code, 'aceptar'));
+        if (s.estado !== 'rechazada') b(L('Rechazar', 'Decline'), '', () => responder(code, 'rechazar'));
+        if (s.de && !bloqueado(s.de.id)) b(L('Bloquear', 'Block'), 'puente-sol-no', () => responder(code, 'bloquear'));
+        if (!vistas.has(code)) b(L('Mostrar los mensajes', 'Show the messages'), 'puente-sol-ver', () => { vistas.add(code); pintarConversacion(); });
         caja.appendChild(bts);
       } else if (e) {
         caja.classList.add('puente-sol-aviso-chico');
-        caja.appendChild(el('div', 'puente-sol-aviso-txt', `Solicitud enviada: ${e.nombre || 'esta persona'} la ve en sus solicitudes, sin aviso. Hasta que la acepte podés mandar ${e.max || datos.max} mensajes en total.`));
+        caja.appendChild(el('div', 'puente-sol-aviso-txt', L(`Solicitud enviada: ${e.nombre || 'esta persona'} la ve en sus solicitudes, sin aviso. Hasta que la acepte podés mandar ${e.max || datos.max} mensajes en total.`, `Request sent: ${e.nombre || 'this person'} will see it in their requests, without a notification. Until they accept it you can send ${e.max || datos.max} messages in total.`)));
       } else if (m) {
         caja.classList.add('puente-sol-aviso-chico');
-        caja.appendChild(el('div', 'puente-sol-aviso-txt', `🛒 Por tu publicación: ${m.detalle || 'en el Marketplace'}`));
+        caja.appendChild(el('div', 'puente-sol-aviso-txt', L(`🛒 Por tu publicación: ${m.detalle || 'en el Marketplace'}`, `🛒 About your listing: ${m.detalle || 'on the Marketplace'}`)));
       }
     }
     if (msgs.firstElementChild !== caja) msgs.insertBefore(caja, msgs.firstChild);
@@ -338,12 +338,12 @@ cvTemprano('solicitudes', function () {
     let btn = acc && acc.querySelector('.puente-bloquear-btn');
     if (!dm || !id || id === yo) { if (btn) btn.remove(); return; }
     const si = bloqueado(id);
-    const texto = si ? '✅ Desbloquear' : '🚫 Bloquear';
+    const texto = si ? L('✅ Desbloquear', '✅ Unblock') : L('🚫 Bloquear', '🚫 Block');
     if (!btn) {
       btn = el('button', 'profile-popup-action-btn puente-bloquear-btn'); btn.type = 'button';
       btn.addEventListener('click', async () => {
         const ya = bloqueado(btn.dataset.uid);
-        if (!ya && !(await cvConfirmar('¿Bloquear a esta persona? No te va a poder mandar mensajes privados. Lo podés deshacer cuando quieras.', { danger: true, confirmLabel: 'Bloquear' }))) return;
+        if (!ya && !(await cvConfirmar(L('¿Bloquear a esta persona? No te va a poder mandar mensajes privados. Lo podés deshacer cuando quieras.', "Block this person? They won't be able to send you private messages. You can undo it whenever you want."), { danger: true, confirmLabel: L('Bloquear', 'Block') }))) return;
         btn.disabled = true;
         await bloquear(btn.dataset.uid, !ya);
         btn.disabled = false;
@@ -370,12 +370,12 @@ cvTemprano('solicitudes', function () {
     if (sec.dataset.firma === firma) return;
     sec.dataset.firma = firma;
     sec.textContent = '';
-    const t = el('h5', 'settings-section-title'); t.appendChild(el('span', '', 'Personas bloqueadas')); sec.appendChild(t);
-    sec.appendChild(el('p', 'settings-hint', datos.bloqueados.length ? 'No te pueden mandar mensajes privados ni te llegan avisos por lo que escriben.' : 'No bloqueaste a nadie. Se bloquea desde la tarjeta de perfil o desde una solicitud de mensaje.'));
+    const t = el('h5', 'settings-section-title'); t.appendChild(el('span', '', L('Personas bloqueadas', 'Blocked people'))); sec.appendChild(t);
+    sec.appendChild(el('p', 'settings-hint', datos.bloqueados.length ? L('No te pueden mandar mensajes privados ni te llegan avisos por lo que escriben.', "They can't send you private messages, and you don't get notified about what they write.") : L('No bloqueaste a nadie. Se bloquea desde la tarjeta de perfil o desde una solicitud de mensaje.', "You haven't blocked anyone. You can block someone from their profile card or from a message request.")));
     for (const b of datos.bloqueados) {
       const f = el('div', 'puente-bloq-fila');
       f.appendChild(el('span', 'puente-bloq-nombre', b.nombre));
-      const x = el('button', 'btn-sm', 'Desbloquear'); x.type = 'button';
+      const x = el('button', 'btn-sm', L('Desbloquear', 'Unblock')); x.type = 'button';
       x.addEventListener('click', async () => { x.disabled = true; await bloquear(b.id, false); });
       f.appendChild(x);
       sec.appendChild(f);
@@ -506,7 +506,7 @@ cvTemprano('privados-hotel', function () {
   let vaciosT = 0;
   const dms = () => { const o = ocultas(); return todas().filter((c) => (!o.has(c.code) || solicitud(c.code)) && !vacios.has(c.code)); };
   const dm = (code) => todas().find((c) => c.code === code) || null;
-  const nombre = (c) => String(c.dm_target.displayName || c.dm_target.display_name || c.dm_target.username || 'Alguien');
+  const nombre = (c) => String(c.dm_target.displayName || c.dm_target.display_name || c.dm_target.username || L('Alguien', 'Someone'));
   const fecha = (v) => {
     if (typeof v === 'number') return v;
     const s = String(v || '');
@@ -517,12 +517,12 @@ cvTemprano('privados-hotel', function () {
   function texto(m) {
     let s = String((m && m.content) || '').trim();
     if (s.startsWith('spoiler-img:')) s = s.slice(12);
-    if (/^e2e-img:/i.test(s) || /^\/uploads\/\S+\.(png|jpe?g|gif|webp|svg)$/i.test(s)) return '[imagen]';
+    if (/^e2e-img:/i.test(s) || /^\/uploads\/\S+\.(png|jpe?g|gif|webp|svg)$/i.test(s)) return L('[imagen]', '[image]');
     if (/^e2e-file:/.test(s)) {
-      try { const f = JSON.parse(s.slice(9)); const n = String(f.name || ''); return /^voice[-_]|\.(webm|ogg)$/i.test(n) ? '[mensaje de voz]' : '[archivo: ' + (n || 'archivo').slice(0, 60) + ']'; } catch { return '[archivo]'; }
+      try { const f = JSON.parse(s.slice(9)); const n = String(f.name || ''); return /^voice[-_]|\.(webm|ogg)$/i.test(n) ? L('[mensaje de voz]', '[voice message]') : L('[archivo: ' + (n || 'archivo').slice(0, 60) + ']', `[file: ${(n || 'file').slice(0, 60)}]`); } catch { return L('[archivo]', '[file]'); }
     }
-    if (/^\/uploads\//.test(s)) return '[archivo]';
-    if (!s && m && m.poll_data) return '[encuesta]';
+    if (/^\/uploads\//.test(s)) return L('[archivo]', '[file]');
+    if (!s && m && m.poll_data) return L('[encuesta]', '[poll]');
     return s.length > 2000 ? s.slice(0, 2000) + '…' : s;
   }
   const forma = (m) => ({ id: m.id, mio: m.user_id === yo(), texto: texto(m), t: fecha(m.created_at) });
@@ -595,19 +595,19 @@ cvTemprano('privados-hotel', function () {
   async function mandar(code, txt) {
     const a = app(), ch = dm(String(code));
     const contenido = String(txt == null ? '' : txt).trim();
-    if (!a || !ch) return { error: 'No se encontró la conversación.' };
-    if (!contenido) return { error: 'Escribí algo.' };
-    if (contenido.length > 1000) return { error: 'Es muy largo (hasta 1000 letras).' };
-    if (!(await conectado())) return { error: 'Sin conexión.' };
+    if (!a || !ch) return { error: L('No se encontró la conversación.', 'Conversation not found.') };
+    if (!contenido) return { error: L('Escribí algo.', 'Write something.') };
+    if (contenido.length > 1000) return { error: L('Es muy largo (hasta 1000 letras).', "It's too long (up to 1000 characters).") };
+    if (!(await conectado())) return { error: L('Sin conexión.', 'No connection.') };
     // La clave de la otra persona: si no esta o cambio, no sale en texto plano (eso se decide en el chat)
     let partner = a._getE2EPartnerFor ? a._getE2EPartnerFor(ch.code) : null;
     if (!partner && a.e2e && a.e2e.ready) {
       try { const jwk = await a.e2e.requestPartnerKey(a.socket, ch.dm_target.id); if (jwk) { a._dmPublicKeys[ch.dm_target.id] = jwk; partner = a._getE2EPartnerFor(ch.code); } } catch { /* sin clave */ }
     }
-    if (!partner || typeof a._e2eEncryptText !== 'function') return { error: 'No se puede cifrar este mensaje desde acá. Mandalo desde el chat.' };
-    if (a._e2ePinCheck && a._e2ePinCheck(ch.dm_target.id, partner.publicKeyJwk) === 'changed') return { error: 'La clave de ' + nombre(ch) + ' cambió. Revisalo en el chat antes de mandar.' };
+    if (!partner || typeof a._e2eEncryptText !== 'function') return { error: L('No se puede cifrar este mensaje desde acá. Mandalo desde el chat.', "This message can't be encrypted from here. Send it from the chat.") };
+    if (a._e2ePinCheck && a._e2ePinCheck(ch.dm_target.id, partner.publicKeyJwk) === 'changed') return { error: L('La clave de ' + nombre(ch) + ' cambió. Revisalo en el chat antes de mandar.', `${nombre(ch)}'s key has changed. Check it in the chat before sending.`) };
     let cifrado;
-    try { cifrado = await a._e2eEncryptText(partner, contenido); } catch { return { error: 'No se pudo cifrar el mensaje.' }; }
+    try { cifrado = await a._e2eEncryptText(partner, contenido); } catch { return { error: L('No se pudo cifrar el mensaje.', "Couldn't encrypt the message.") }; }
     const s = a.socket;
     return new Promise((res) => {
       let t = null;
@@ -619,20 +619,20 @@ cvTemprano('privados-hotel', function () {
         anotar(ch.code, { id: m.id, user_id: yo(), content: contenido, created_at: d.message.created_at });
         fin({ ok: true, mensaje: m });
       };
-      const mal = (e) => fin({ error: typeof e === 'string' && e.length < 200 ? e : 'No se pudo mandar.' });
+      const mal = (e) => fin({ error: typeof e === 'string' && e.length < 200 ? e : L('No se pudo mandar.', "Couldn't send it.") });
       s.on('new-message', on); s.on('error-msg', mal);
-      t = setTimeout(() => fin({ error: 'No hubo respuesta: fijate en el chat si salió.' }), 10000);
+      t = setTimeout(() => fin({ error: L('No hubo respuesta: fijate en el chat si salió.', 'No response: check in the chat whether it was sent.') }), 10000);
       s.emit('send-message', { code: ch.code, content: cifrado, encrypted: true });
     });
   }
   // con(u): la conversacion con esa persona (la abre si no existe). con(u, { crear: false }): { id: null } si no existe
   async function con(u, op) {
     const a = app(), id = Number(u);
-    if (!a || !Number.isInteger(id) || id <= 0 || id === yo()) return { error: 'No se puede.' };
+    if (!a || !Number.isInteger(id) || id <= 0 || id === yo()) return { error: L('No se puede.', "That can't be done.") };
     const ya = todas().find((c) => c.dm_target.id === id);
     if (ya) return { id: ya.code };
     if (op && op.crear === false) return { id: null };
-    if (!(await conectado())) return { error: 'Sin conexión.' };
+    if (!(await conectado())) return { error: L('Sin conexión.', 'No connection.') };
     return new Promise((res) => {
       const s = a.socket; let t = null, vuelta = null;
       // (el chat, al abrirse una conversacion, la pone en pantalla: esta no, se escribe desde el hotel; calladas, arriba)
@@ -643,27 +643,27 @@ cvTemprano('privados-hotel', function () {
       const on = () => setTimeout(buscar, 300);
       s.on('dm-opened', on);
       vuelta = setInterval(buscar, 500);
-      t = setTimeout(() => { const c = todas().find((x) => x.dm_target.id === id); fin(c ? { id: c.code } : { error: 'No se pudo abrir la conversación.' }); }, 8000);
+      t = setTimeout(() => { const c = todas().find((x) => x.dm_target.id === id); fin(c ? { id: c.code } : { error: L('No se pudo abrir la conversación.', "Couldn't open the conversation.") }); }, 8000);
       s.emit('start-dm', { targetUserId: id });
     });
   }
   // El primer mensaje a alguien: recien ahi se abre la conversacion (si no sale, queda fuera de la lista)
   async function mandarA(u, txt) {
     const id = Number(u), contenido = String(txt == null ? '' : txt).trim();
-    if (!Number.isInteger(id) || id <= 0 || id === yo()) return { error: 'No se puede.' };
-    if (!contenido) return { error: 'Escribí algo.' };
-    if (contenido.length > 1000) return { error: 'Es muy largo (hasta 1000 letras).' };
-    try { if (sol() && sol().bloqueados && sol().bloqueados().includes(id)) return { error: 'Bloqueaste a esta persona. Para escribirle, desbloqueala desde su perfil en el chat.' }; } catch { /* sigue */ }
+    if (!Number.isInteger(id) || id <= 0 || id === yo()) return { error: L('No se puede.', "That can't be done.") };
+    if (!contenido) return { error: L('Escribí algo.', 'Write something.') };
+    if (contenido.length > 1000) return { error: L('Es muy largo (hasta 1000 letras).', "It's too long (up to 1000 characters).") };
+    try { if (sol() && sol().bloqueados && sol().bloqueados().includes(id)) return { error: L('Bloqueaste a esta persona. Para escribirle, desbloqueala desde su perfil en el chat.', 'You blocked this person. To write to them, unblock them from their profile in the chat.') }; } catch { /* sigue */ }
     const ya = todas().find((c) => c.dm_target.id === id);
     const c = ya ? { id: ya.code } : await con(id);
-    if (!c || !c.id) return { error: (c && c.error) || 'No se pudo abrir la conversación.' };
+    if (!c || !c.id) return { error: (c && c.error) || L('No se pudo abrir la conversación.', "Couldn't open the conversation.") };
     const r = await mandar(c.id, contenido);
     if (r.error) { if (!ya || vacios.has(c.id)) { vacios.add(c.id); avisar({ tipo: 'lista' }); } return r; }
     return { ok: true, id: c.id, mensaje: r.mensaje };
   }
   async function responder(code, accion) {
-    if (!solicitud(String(code))) return { error: 'Esa solicitud ya no está.' };
-    if (!sol() || typeof sol().responder !== 'function') return { error: 'No se pudo.' };
+    if (!solicitud(String(code))) return { error: L('Esa solicitud ya no está.', 'That request is no longer there.') };
+    if (!sol() || typeof sol().responder !== 'function') return { error: L('No se pudo.', "That didn't work.") };
     const r = await sol().responder(String(code), accion);
     avisar({ tipo: 'lista' });
     return r;
@@ -747,12 +747,12 @@ cvTemprano('primer-dia', function () {
     const nombre = (app.user && (app.user.displayName || app.user.username)) || '';
     const t = el('div', 'puente-primer-dia');
     t.setAttribute('role', 'status');
-    const x = el('button', 'puente-pd-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.addEventListener('click', () => t.remove());
-    t.append(x, el('b', 'puente-pd-titulo', `👋 ¡Hola${nombre ? ', ' + nombre : ''}!`));
-    t.append(el('p', 'puente-pd-texto', canal ? `Te trajimos a #${canal.name}, donde hay gente charlando ahora. Escribí cuando quieras.` : 'Escribí cuando quieras: acá se charla de todo.'));
-    t.append(el('p', 'puente-pd-texto', '¿Jugamos una partida? Armá una mesa y les avisamos a los que quieren jugar.'));
+    const x = el('button', 'puente-pd-x', '✕'); x.type = 'button'; x.title = L('Cerrar', 'Close'); x.addEventListener('click', () => t.remove());
+    t.append(x, el('b', 'puente-pd-titulo', L(`👋 ¡Hola${nombre ? ', ' + nombre : ''}!`, `👋 Hi${nombre ? ', ' + nombre : ''}!`)));
+    t.append(el('p', 'puente-pd-texto', canal ? L(`Te trajimos a #${canal.name}, donde hay gente charlando ahora. Escribí cuando quieras.`, `We brought you to #${canal.name}, where people are chatting right now. Write whenever you like.`) : L('Escribí cuando quieras: acá se charla de todo.', 'Write whenever you like: we talk about everything here.')));
+    t.append(el('p', 'puente-pd-texto', L('¿Jugamos una partida? Armá una mesa y les avisamos a los que quieren jugar.', "Fancy a game? Open a table and we'll tell the people who want to play.")));
     const fila = el('div', 'puente-pd-juegos');
-    for (const [id, txt] of [['truco', '🃏 Truco'], ['pool', '🎱 Pool'], ['', 'Ver todos los juegos']]) {
+    for (const [id, txt] of [['truco', '🃏 Truco'], ['pool', '🎱 Pool'], ['', L('Ver todos los juegos', 'See all the games')]]) {
       const a = el('a', 'puente-pd-btn' + (id ? '' : ' otro'), txt);
       a.href = '/app?juegos' + (id ? '=' + id : '');
       a.addEventListener('click', () => setTimeout(() => t.remove(), 0));

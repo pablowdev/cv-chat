@@ -98,6 +98,13 @@ function cookieHeader(req, preferencia) {
   return `${COOKIE}=${code}; Path=/; Max-Age=31536000; SameSite=Lax${dom}`;
 }
 
+// La cookie del idioma de la cuenta, para un navegador donde todavia no se eligio ninguno: quien tiene el club en ingles
+// lo ve asi tambien en un dispositivo nuevo. null si ese navegador ya tiene uno elegido (vale ese) o si la cuenta no tiene
+function paraNavegadorNuevo(req, userId) {
+  const suyo = leerCookie(req) ? null : explicitoDe(userId);
+  return suyo ? cookieHeader(req, suyo) : null;
+}
+
 function corsHeaders(req, res, allowedOrigin) {
   const origin = req && req.headers && req.headers.origin;
   if (origin && typeof allowedOrigin === 'function' && allowedOrigin(origin)) {
@@ -151,4 +158,4 @@ async function handle(req, res, p, _u, h) {
   return true;
 }
 
-module.exports = { setup, handle, obtener, explicitoDe, guardar, leerCookie, cookieHeader, normalizar, SOPORTADOS, BASE };
+module.exports = { setup, handle, obtener, explicitoDe, guardar, leerCookie, cookieHeader, paraNavegadorNuevo, normalizar, SOPORTADOS, BASE };

@@ -44,14 +44,14 @@ cvTemprano('campanita', function () {
   let btn = null, badge = null, panel = null, n = 0;
   function ago(ms) {
     const s = Math.max(0, (Date.now() - ms) / 1000);
-    for (const [sec, one, many] of [[86400, 'día', 'días'], [3600, 'hora', 'horas'], [60, 'minuto', 'minutos']]) if (s >= sec) { const k = Math.floor(s / sec); return 'hace ' + k + ' ' + (k === 1 ? one : many); }
-    return 'recién';
+    for (const [sec, one, many] of [[86400, L('día', 'day'), L('días', 'days')], [3600, L('hora', 'hour'), L('horas', 'hours')], [60, L('minuto', 'minute'), L('minutos', 'minutes')]]) if (s >= sec) { const k = Math.floor(s / sec); return L('hace ' + k + ' ' + (k === 1 ? one : many), `${k} ${k === 1 ? one : many} ago`); }
+    return L('recién', 'just now');
   }
   function pintar() {
     if (!badge) return;
     badge.textContent = n > 99 ? '99+' : String(n);
     badge.hidden = !n;
-    if (btn) btn.title = n ? 'Notificaciones (' + n + ' sin leer)' : 'Notificaciones';
+    if (btn) btn.title = n ? L('Notificaciones (' + n + ' sin leer)', `Notifications (${n} unread)`) : L('Notificaciones', 'Notifications');
   }
   function contar() {
     const tk = token(); if (!tk) return;
@@ -82,12 +82,12 @@ cvTemprano('campanita', function () {
     panel = el('div', 'puente-campana-panel' + (celular() ? ' pc-celular' : ''));
     panel.id = 'puente-campana-panel';
     const cab = el('div', 'pc-cab');
-    cab.appendChild(el('span', 'pc-titulo', 'Notificaciones'));
-    const x = el('button', 'pc-cerrar'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '✕';
+    cab.appendChild(el('span', 'pc-titulo', L('Notificaciones', 'Notifications')));
+    const x = el('button', 'pc-cerrar'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close')); x.textContent = '✕';
     x.addEventListener('click', cerrar);
     cab.appendChild(x);
     const lista = el('div', 'pc-lista');
-    lista.appendChild(el('div', 'pc-vacio', 'Cargando…'));
+    lista.appendChild(el('div', 'pc-vacio', L('Cargando…', 'Loading…')));
     panel.append(cab, lista);
     if (!celular() && btn) {
       const r = btn.getBoundingClientRect();
@@ -101,14 +101,14 @@ cvTemprano('campanita', function () {
         if (!panel) return;
         lista.textContent = '';
         const avisos = (d && d.avisos) || [];
-        if (!avisos.length) lista.appendChild(el('div', 'pc-vacio', 'Todavía no tenés notificaciones. Acá vas a ver cuando te respondan o te mencionen, en CV Chat y en el foro.'));
+        if (!avisos.length) lista.appendChild(el('div', 'pc-vacio', L('Todavía no tenés notificaciones. Acá vas a ver cuando te respondan o te mencionen, en CV Chat y en el foro.', "No notifications yet. You'll see replies and mentions here, from CV Chat and the forum.")));
         for (const a of avisos) {
           const it = el('button', 'pc-item' + (a.leido ? '' : ' pc-nueva')); it.type = 'button';
           it.appendChild(el('span', 'pc-icono', a.origen === 'foro' ? '🗨️' : a.origen === 'wiki' ? '📚' : '💬'));
           const tx = el('span', 'pc-textos');
           tx.appendChild(el('span', 'pc-t1', a.titulo));
           if (a.texto) tx.appendChild(el('span', 'pc-t2', a.texto));
-          tx.appendChild(el('span', 'pc-t3', (a.origen === 'foro' ? 'Foro · ' : a.origen === 'wiki' ? 'Wiki · ' : 'CV Chat · ') + ago(a.fecha)));
+          tx.appendChild(el('span', 'pc-t3', (a.origen === 'foro' ? L('Foro · ', 'Forum · ') : a.origen === 'wiki' ? 'Wiki · ' : 'CV Chat · ') + ago(a.fecha)));
           it.appendChild(tx);
           it.addEventListener('click', () => ir(a));
           lista.appendChild(it);
@@ -116,7 +116,7 @@ cvTemprano('campanita', function () {
         // Abierta: quedan vistas
         if (d && d.sinLeer) fetch('/puente/api/campana/leer', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }).catch(() => {});
         n = 0; pintar();
-      }).catch(() => { if (panel) { lista.textContent = ''; lista.appendChild(el('div', 'pc-vacio', 'No se pudieron cargar las notificaciones.')); } });
+      }).catch(() => { if (panel) { lista.textContent = ''; lista.appendChild(el('div', 'pc-vacio', L('No se pudieron cargar las notificaciones.', "Couldn't load your notifications."))); } });
   }
   function poner() {
     const brand = document.querySelector('[data-haven-region="navigation-sidebar"] .sidebar-header .brand');

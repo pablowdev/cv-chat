@@ -42,7 +42,7 @@ cvTemprano('medallas', function () {
     const frame = document.createElement('iframe');
     const qs = anio ? 'embebida=1&anio=' + encodeURIComponent(anio) : 'embebida=1';
     frame.src = '/puente/historia?' + qs;
-    frame.title = 'Tu historia';
+    frame.title = L('Tu historia', 'Your story');
     frame.allow = 'clipboard-write; web-share';
     capa.appendChild(frame);
     document.body.appendChild(capa);
@@ -82,6 +82,27 @@ cvTemprano('medallas', function () {
   document.addEventListener('pointerdown', (e) => { if (!(e.target instanceof Element && e.target.closest('.puente-medalla'))) hideTip(); }, true);
   addEventListener('scroll', hideTip, true);
 
+  // El nombre y el detalle de cada medalla los escribe el servidor (logros.js y cada juego), en castellano: aca, en
+  // ingles. La que no esta en la lista queda como viene
+  const NOMBRES_EN = { pionero: 'Pioneer', leyenda: 'Legend', mil: 'A thousand messages', buho: 'Night owl', destacado: 'Featured of the week', 'mercado-confiable': 'Trusted seller', truquero: 'Old Truco hand', todoterreno: 'All-rounder',
+    'hotel-fiel': 'Loyal guest', 'hotel-mueblero': 'Furniture maker', 'hotel-anfitrion': 'Host', fundador: 'Founder', 'campeon-mudanza': 'Cup champion', 'tester-play': 'App tester' };
+  const DETALLES_EN = [
+    [/^Se sumó a (.+) en su primer mes$/, 'Joined $1 in its first month'], [/^Vinculó su cuenta de Discord$/, 'Linked their Discord account'],
+    [/^(\S+) días seguidos escribiendo en (.+)$/, '$1 days in a row writing in $2'], [/^(\S+) mensajes$/, '$1 messages'], [/^Escribe en (.+) desde (\d+)$/, 'Writing in $1 since $2'],
+    [/^(\S+) mensajes entre las 3 y las 6 de la mañana$/, '$1 messages between 3 and 6 in the morning'], [/^Estuvo en el podio de (#\S+)$/, 'Made the podium in $1'], [/^Estuvo (\d+) veces en el podio de (#\S+)$/, 'Made the podium in $2 $1 times'],
+    [/^(\d+) ventas en el Marketplace, todas con buena opinión$/, '$1 Marketplace sales, all with good reviews'], [/^(Marketplace: .+ \()(\d+) ventas?, (\d+) compras?\)$/, (_s, a, v, x) => a + v + (v === '1' ? ' sale, ' : ' sales, ') + x + (x === '1' ? ' purchase)' : ' purchases)')],
+    [/^Ganó (\d+) partidas de truco en (.+)$/, 'Won $1 Truco games in $2'], [/^Le ganó a otra persona en (\d+) juegos distintos: (.+)$/, (_s, n, l) => 'Beat another person in ' + n + ' different games: ' + l.replace('Ajedrez', 'Chess')],
+    [/^Entró a CV Hotel (\d+) días distintos$/, 'Came to CV Hotel on $1 different days'], [/^Hizo un mueble del catálogo de CV Hotel$/, "Made a piece of furniture in CV Hotel's catalog"], [/^Hizo (\d+) muebles del catálogo de CV Hotel$/, "Made $1 pieces of furniture in CV Hotel's catalog"],
+    [/^(\d+) personas visitaron su sala en CV Hotel$/, '$1 people visited their room in CV Hotel'], [/^Se pasó a CV Chat antes de la mudanza \((.+)\)$/, 'Came to CV Chat before the move ($1)'], [/^Ganó la Copa Mudanza de truco \(noviembre (\d+)\)$/, 'Won the Truco cup of the move (November $1)'],
+    [/^Probó la app de CV Chat para Android en Google Play antes de que saliera para todos$/, 'Tried the CV Chat app for Android on Google Play before it was out for everyone'],
+    [/^Es parte de CV Club: viene seguido y lo banca con sus CV Coins$/, 'Part of CV Club: comes often and supports it with their CV Coins'], [/^Trajo a 1 persona a (.+)$/, 'Brought 1 person to $1'], [/^Trajo a (\d+) personas a (.+)$/, 'Brought $1 people to $2'],
+  ];
+  const enIngles = (m) => {
+    const d = String(m.detalle || ''), forma = DETALLES_EN.find(([f]) => f.test(d));
+    const nombre = NOMBRES_EN[m.id] || String(m.nombre || '').replace(/^Racha de (\d+) días$/, '$1-day streak').replace(/^Desde (\d+)$/, 'Since $1').replace(/^Reclutador\b/, 'Recruiter');
+    return Object.assign({}, m, { nombre, detalle: forma ? d.replace(forma[0], forma[1]) : m.detalle });
+  };
+
   async function load(id) {
     const hit = cache.get(id);
     if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.data;
@@ -113,9 +134,9 @@ cvTemprano('medallas', function () {
     const row = document.createElement('div');
     row.className = 'puente-perfil-est';
     const dato = (n, t, tip) => { const b = document.createElement('span'); b.className = 'puente-perfil-dato'; b.title = tip; const x = document.createElement('b'); x.textContent = n; b.append(x, ' ' + t); row.appendChild(b); };
-    dato(d.mensajes.toLocaleString('es-AR'), d.mensajes === 1 ? 'mensaje' : 'mensajes', 'Mensajes en los canales abiertos de CV Chat');
-    if (d.canal) dato('#' + d.canal, '', 'Donde más escribe');
-    if (d.puestoMes) dato('#' + d.puestoMes, 'del mes', 'Puesto en el ranking de mensajes de este mes');
+    dato(d.mensajes.toLocaleString(L('es-AR', 'en-GB')), d.mensajes === 1 ? L('mensaje', 'message') : L('mensajes', 'messages'), L('Mensajes en los canales abiertos de CV Chat', "Messages in CV Chat's open channels"));
+    if (d.canal) dato('#' + d.canal, '', L('Donde más escribe', 'Where they write the most'));
+    if (d.puestoMes) dato('#' + d.puestoMes, L('del mes', 'this month'), L('Puesto en el ranking de mensajes de este mes', "Place in this month's message ranking"));
     (popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', row);
   }
 
@@ -140,7 +161,7 @@ cvTemprano('medallas', function () {
     const muestra = d.juegos.slice(0, 4);
     for (const j of muestra) {
       const b = document.createElement('span'); b.className = 'puente-perfil-dato';
-      b.title = `${j.nombre}: ${j.partidas} ${j.partidas === 1 ? 'partida' : 'partidas'}, ${j.ganadas} ${j.ganadas === 1 ? 'ganada' : 'ganadas'}`;
+      b.title = `${j.nombre}: ${j.partidas} ${j.partidas === 1 ? L('partida', 'game') : L('partidas', 'games')}, ${j.ganadas} ${j.ganadas === 1 ? L('ganada', 'won') : L('ganadas', 'won')}`;
       const x = document.createElement('b'); x.textContent = j.nombre;
       b.append('🎮 ', x, ` ${j.ganadas}/${j.partidas}`);
       row.appendChild(b);
@@ -152,7 +173,7 @@ cvTemprano('medallas', function () {
       b.textContent = '+' + resto.length;
       row.appendChild(b);
     }
-    row.title = 'Partidas ganadas / jugadas en los Juegos de CV Chat';
+    row.title = L('Partidas ganadas / jugadas en los Juegos de CV Chat', 'Games won / played in CV Chat Games');
     (popup.querySelector('.puente-perfil-est:not(.puente-perfil-juegos)') || popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', row);
   }
 
@@ -161,14 +182,14 @@ cvTemprano('medallas', function () {
     const names = popup.querySelector('.profile-popup-names');
     if (!names) return;
     popup.dataset.puenteMedallas = String(profile.id);
-    let items = (data && data.medallas || []).slice();
+    let items = (data && data.medallas || []).map((m) => L(m, enIngles(m)));
     if (data && data.racha) {
       // Con la racha encendida, una sola: "🔥 9 días" (la medalla de racha va en el detalle)
       const isStreak = m => /^racha/.test(m.id || '') || /^Racha de /.test(m.nombre || '');
       const medal = items.find(isStreak);
       items = items.filter(m => !isStreak(m));
-      items.push({ emoji: '🔥', nombre: data.racha + (data.racha === 1 ? ' día' : ' días'),
-        detalle: `Racha: ${data.racha} días seguidos escribiendo en CV Chat` + (medal ? ` · Medalla: ${medal.nombre}` : '') });
+      items.push({ emoji: '🔥', nombre: data.racha + (data.racha === 1 ? L(' día', ' day') : L(' días', ' days')),
+        detalle: L(`Racha: ${data.racha} días seguidos escribiendo en CV Chat` + (medal ? ` · Medalla: ${medal.nombre}` : ''), `Streak: ${data.racha} days in a row writing in CV Chat${medal ? ` · Medal: ${medal.nombre}` : ''}`) });
     }
     if (items.length) {
       const row = document.createElement('div');
@@ -193,7 +214,7 @@ cvTemprano('medallas', function () {
       const pc = document.createElement('a');
       pc.className = 'puente-perfil-completo';
       pc.href = FORO + '/u/' + encodeURIComponent(String(profile.username).toLowerCase());
-      pc.textContent = 'Perfil completo';
+      pc.textContent = L('Perfil completo', 'Full profile');
       pc.addEventListener('click', (e) => {
         if (e.button || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
@@ -209,14 +230,14 @@ cvTemprano('medallas', function () {
       a.className = esTemp2026 ? 'puente-historia-btn puente-historia-2026' : 'puente-historia-btn';
       const hrefHist = esTemp2026 ? '/puente/historia?anio=2026' : '/puente/historia'; a.href = hrefHist;
       if (esTemp2026) {
-        a.innerHTML = '<span class="ph26-izq"><svg class="ph26-sp" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span>Tu historia</span></span><span class="ph26-pill">✨ 2026 NUEVO</span>';
+        a.innerHTML = '<span class="ph26-izq"><svg class="ph26-sp" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span>' + L('Tu historia', 'Your story') + '</span></span><span class="ph26-pill">' + L('✨ 2026 NUEVO', '✨ 2026 NEW') + '</span>';
         } else {
-          a.textContent = 'Tu historia';
+          a.textContent = L('Tu historia', 'Your story');
       }
       a.addEventListener('click', (e) => { e.preventDefault(); openHistoria(esTemp2026 ? 2026 : null); });
       (popup.querySelector('.puente-medallas') || names).insertAdjacentElement('afterend', a);
       const inv = document.createElement('button');
-      inv.type = 'button'; inv.className = 'puente-invitar-btn'; inv.textContent = 'Invitar gente';
+      inv.type = 'button'; inv.className = 'puente-invitar-btn'; inv.textContent = L('Invitar gente', 'Invite people');
       inv.addEventListener('click', () => { try { window.app._closeProfilePopup(); } catch { /* sigue */ } if (window.puenteInvitar) window.puenteInvitar(); });
       a.insertAdjacentElement('afterend', inv);
       // "✏️ Editar perfil" y "📝 Notas personales" de Haven, sin el emoji (como los demas botones)

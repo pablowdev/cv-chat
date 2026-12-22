@@ -60,7 +60,7 @@ cvTemprano('panel-emojis-pc', function () {
     if (!insert) {
       const code = app.currentChannel;
       if (app._channelAllowsReactions && !app._channelAllowsReactions(code)) {
-        if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', 'Las reacciones están desactivadas en este canal'), 'info');
+        if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', L('Las reacciones están desactivadas en este canal', 'Reactions are turned off in this channel')), 'info');
         return;
       }
     }
@@ -74,11 +74,11 @@ cvTemprano('panel-emojis-pc', function () {
     // Secciones: [{ id, title, tab (texto o { url }), items: [{ value, url?, label, raw? }] }]
     const sections = [];
     if (frequent && frequent.length) {
-      sections.push({ id: 'freq', title: tr('emoji.frequent', 'Usados frecuentemente'), tab: '🕒',
+      sections.push({ id: 'freq', title: tr('emoji.frequent', L('Usados frecuentemente', 'Frequently used')), tab: '🕒',
         items: frequent.map(f => (f.url ? { value: f.emoji, url: f.url, label: f.emoji } : { value: tone(f.emoji), label: nameOf(f.emoji), raw: f.emoji })) });
     }
     if (Array.isArray(app.customEmojis) && app.customEmojis.length) {
-      const server = (app.serverSettings && app.serverSettings.server_name) || tr('emoji.categories.custom', 'Personalizado');
+      const server = (app.serverSettings && app.serverSettings.server_name) || tr('emoji.categories.custom', L('Personalizado', 'Custom'));
       sections.push({ id: 'custom', title: server, tab: { url: '/puente/icono-192.png' },
         items: app.customEmojis.map(ce => ({ value: `:${ce.name}:`, url: ce.url, label: `:${ce.name}:` })) });
     }
@@ -98,7 +98,7 @@ cvTemprano('panel-emojis-pc', function () {
     const searchBox = el('label', 'puente-rp-search');
     const search = el('input');
     search.type = 'text';
-    search.placeholder = insert ? 'Buscá el emoji perfecto' : 'Buscá la reacción perfecta';
+    search.placeholder = insert ? L('Buscá el emoji perfecto', 'Find the perfect emoji') : L('Buscá la reacción perfecta', 'Find the perfect reaction');
     search.spellcheck = false;
     searchBox.append(el('span', 'puente-rp-lupa'), search);
     // Al escribir: pestañas Stickers / Emoji arriba, como en Discord
@@ -113,7 +113,7 @@ cvTemprano('panel-emojis-pc', function () {
           e.stopPropagation();
           showStickers = label === 'Stickers';
           tabsRow.querySelectorAll('.puente-rp-modo').forEach(x => x.classList.toggle('actual', x === b));
-          search.placeholder = showStickers ? 'Buscar stickers' : 'Buscá el emoji perfecto';
+          search.placeholder = showStickers ? L('Buscar stickers', 'Search stickers') : L('Buscá el emoji perfecto', 'Find the perfect emoji');
           search.value = '';
           render('');
           search.focus();
@@ -181,7 +181,7 @@ cvTemprano('panel-emojis-pc', function () {
         // (con un solo paquete, sin su titulo: todas las pegatinas juntas, sin categorias; el dueño, 6/12/2026)
         if (packs.length > 1) body.append(h, grid); else body.append(grid);
       }
-      if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', 'No se encontraron stickers'));
+      if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', L('No se encontraron stickers', 'No stickers found')));
       body.scrollTop = 0;
       preview(list[0] ? { url: list[0].url, label: list[0].name || '' } : null);
     }
@@ -208,7 +208,7 @@ cvTemprano('panel-emojis-pc', function () {
         items.forEach(it => grid.appendChild(button(it)));
         body.append(h, grid);
       }
-      if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', tr('emoji.no_results', 'No se encontraron emojis')));
+      if (!body.children.length) body.appendChild(el('div', 'puente-rp-empty', tr('emoji.no_results', L('No se encontraron emojis', 'No emojis found'))));
       body.scrollTop = 0;
       preview(firstItem);
       markTab();
@@ -311,7 +311,7 @@ cvTemprano('panel-emojis-pc', function () {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'puente-rp-add';
-      b.title = 'Agregar reacción';
+      b.title = L('Agregar reacción', 'Add reaction');
       b.innerHTML = ADD_ICON;
       b.addEventListener('click', (ev) => {
         ev.stopPropagation(); ev.preventDefault();
@@ -371,7 +371,7 @@ cvTemprano('buscador-pc', function () {
     cal: svg('M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7ZM5 9h14v11H5V9Z'),
     pin: svg('M16 3a1 1 0 0 1 .7 1.7L15 6.4v4.1l2.7 2.7A1 1 0 0 1 17 15h-4v6l-1 1-1-1v-6H7a1 1 0 0 1-.7-1.7L9 10.5V6.4L7.3 4.7A1 1 0 0 1 8 3h8Z'),
   };
-  const HAS = [['enlace', 'Enlace'], ['imagen', 'Imagen'], ['video', 'Video'], ['archivo', 'Archivo'], ['audio', 'Audio']];
+  const HAS = [[L('enlace', 'link'), L('Enlace', 'Link')], [L('imagen', 'image'), L('Imagen', 'Image')], ['video', 'Video'], [L('archivo', 'file'), L('Archivo', 'File')], ['audio', 'Audio']];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   const quote = v => (/\s/.test(v) ? `"${v}"` : v);
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
@@ -385,7 +385,7 @@ cvTemprano('buscador-pc', function () {
     chipBox.textContent = '';
     chips.forEach((tk, i) => {
       const m = TOKEN.exec(tk);
-      const c = el('button', 'puente-busca-ficha'); c.type = 'button'; c.title = 'Quitar este filtro';
+      const c = el('button', 'puente-busca-ficha'); c.type = 'button'; c.title = L('Quitar este filtro', 'Remove this filter');
       c.append(el('b', '', (m ? m[1] : tk) + ':'), document.createTextNode(' ' + (m ? m[2].replace(/^"|"$/g, '') : '')));
       c.addEventListener('mousedown', (e) => e.preventDefault());
       c.addEventListener('click', (e) => { e.stopPropagation(); chips.splice(i, 1); drawChips(); input.focus(); render(); });
@@ -458,20 +458,20 @@ cvTemprano('buscador-pc', function () {
 
   function renderRoot() {
     if (!isDm()) {
-      section('Filtros');
-      drop.appendChild(row(IC.from, 'De un usuario específico', exampleSub('from:', 'usuario'), () => put('from:')));
-      drop.appendChild(row(IC.in, 'Enviado en un canal específico', exampleSub('in:', 'canal'), () => put('in:')));
-      drop.appendChild(row(IC.has, 'Incluye un tipo de contenido', exampleSub('has:', 'enlace, imagen, video o archivo'), () => put('has:')));
-      drop.appendChild(row(IC.mentions, 'Menciona a un usuario', exampleSub('mentions:', 'usuario'), () => put('mentions:')));
-      drop.appendChild(row(IC.more, 'Más filtros', 'fechas y mensajes fijados', () => renderMore()));
+      section(L('Filtros', 'Filters'));
+      drop.appendChild(row(IC.from, L('De un usuario específico', 'From a specific user'), exampleSub('from:', L('usuario', 'user')), () => put('from:')));
+      drop.appendChild(row(IC.in, L('Enviado en un canal específico', 'Sent in a specific channel'), exampleSub('in:', L('canal', 'channel')), () => put('in:')));
+      drop.appendChild(row(IC.has, L('Incluye un tipo de contenido', 'Includes a type of content'), exampleSub('has:', L('enlace, imagen, video o archivo', 'link, image, video or file')), () => put('has:')));
+      drop.appendChild(row(IC.mentions, L('Menciona a un usuario', 'Mentions a user'), exampleSub('mentions:', L('usuario', 'user')), () => put('mentions:')));
+      drop.appendChild(row(IC.more, L('Más filtros', 'More filters'), L('fechas y mensajes fijados', 'dates and pinned messages'), () => renderMore()));
     }
     const recent = (app._searchLoadRecent ? app._searchLoadRecent() : []).filter(Boolean);
     if (recent.length) {
       if (!isDm()) drop.appendChild(el('div', 'puente-busca-sep'));
-      const clear = el('button', 'puente-busca-borrar'); clear.type = 'button'; clear.title = 'Borrar el historial'; clear.innerHTML = IC.trash;
+      const clear = el('button', 'puente-busca-borrar'); clear.type = 'button'; clear.title = L('Borrar el historial', 'Clear the history'); clear.innerHTML = IC.trash;
       clear.addEventListener('mousedown', (e) => e.preventDefault());
       clear.addEventListener('click', (e) => { e.stopPropagation(); try { localStorage.removeItem('haven_recent_searches'); } catch { /* nada */ } render(); });
-      section('Historial', clear);
+      section(L('Historial', 'History'), clear);
       for (const q of recent) drop.appendChild(row(IC.hist, q, null, () => { setQuery(q); go(); }, 'historial'));
     }
   }
@@ -483,11 +483,11 @@ cvTemprano('buscador-pc', function () {
   }
   function renderMore() {
     drop.textContent = ''; items = []; active = -1;
-    section('Más filtros');
-    drop.appendChild(row(IC.cal, 'Antes de una fecha', exampleSub('before:', 'fecha'), () => put('before:')));
-    drop.appendChild(row(IC.cal, 'Después de una fecha', exampleSub('after:', 'fecha'), () => put('after:')));
-    drop.appendChild(row(IC.cal, 'En una fecha', exampleSub('during:', 'fecha'), () => put('during:')));
-    drop.appendChild(row(IC.pin, 'Mensajes fijados', exampleSub('pinned:', 'true'), () => put('pinned:true', true)));
+    section(L('Más filtros', 'More filters'));
+    drop.appendChild(row(IC.cal, L('Antes de una fecha', 'Before a date'), exampleSub('before:', L('fecha', 'date')), () => put('before:')));
+    drop.appendChild(row(IC.cal, L('Después de una fecha', 'After a date'), exampleSub('after:', L('fecha', 'date')), () => put('after:')));
+    drop.appendChild(row(IC.cal, L('En una fecha', 'On a date'), exampleSub('during:', L('fecha', 'date')), () => put('during:')));
+    drop.appendChild(row(IC.pin, L('Mensajes fijados', 'Pinned messages'), exampleSub('pinned:', 'true'), () => put('pinned:true', true)));
     show();
   }
   function renderPeople(key, term) {
@@ -498,13 +498,13 @@ cvTemprano('buscador-pc', function () {
         .then(r => (r.ok ? r.json() : null)).then(d => {
           if (my !== seq || !d) return;
           drop.textContent = ''; items = []; active = -1;
-          section(key === 'from' ? 'De' : 'Menciona a');
+          section(key === 'from' ? L('De', 'From') : L('Menciona a', 'Mentions'));
           for (const p of d.personas || []) {
             const sub = p.discord ? 'Discord' : (p.usuario || '');
             drop.appendChild(row(p.avatar ? { url: p.avatar } : { letter: String(p.nombre).charAt(0).toUpperCase() }, p.nombre, sub,
               () => put(key + ':' + quote(p.nombre), true)));
           }
-          if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', term ? 'No encontramos a nadie con ese nombre' : 'Escribí un nombre'));
+          if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', term ? L('No encontramos a nadie con ese nombre', "We couldn't find anyone with that name") : L('Escribí un nombre', 'Type a name')));
           else mark(0);
           show();
         }).catch(() => {});
@@ -512,11 +512,11 @@ cvTemprano('buscador-pc', function () {
   }
   function renderDate(key) {
     drop.textContent = ''; items = []; active = -1;
-    section(key === 'before' ? 'Antes de' : key === 'after' ? 'Después de' : 'En la fecha');
+    section(key === 'before' ? L('Antes de', 'Before') : key === 'after' ? L('Después de', 'After') : L('En la fecha', 'On the date'));
     const box = el('div', 'puente-busca-fecha');
     const d = el('input'); d.type = 'date';
     d.max = new Date().toISOString().slice(0, 10);
-    const ok = el('button', 'puente-busca-ok', 'Aplicar'); ok.type = 'button';
+    const ok = el('button', 'puente-busca-ok', L('Aplicar', 'Apply')); ok.type = 'button';
     const apply = () => { if (d.value) put(key + ':' + d.value, true); };
     ok.addEventListener('click', (e) => { e.stopPropagation(); apply(); });
     d.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } if (e.key === 'Escape') { input.focus(); hide(); } });
@@ -533,15 +533,15 @@ cvTemprano('buscador-pc', function () {
       const key = m[1], term = m[3].trim().toLowerCase();
       if (key === 'from' || key === 'mentions') { renderPeople(key, m[3].trim()); return; }
       if (key === 'in') {
-        section('En');
+        section(L('En', 'In'));
         for (const c of (app.channels || []).filter(c => !c.is_dm && c.name && String(c.name).toLowerCase().startsWith(term)).slice(0, 12)) {
           drop.appendChild(row(IC.in, c.name, null, () => put('in:' + c.name, true)));
         }
       } else if (key === 'has') {
-        section('Incluye');
+        section(L('Incluye', 'Includes'));
         for (const [val, label] of HAS.filter(([val]) => val.startsWith(term))) drop.appendChild(row(IC.has, label, 'has:' + val, () => put('has:' + val, true)));
       } else { renderDate(key); return; }
-      if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', 'Sin coincidencias'));
+      if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', L('Sin coincidencias', 'No matches')));
       else mark(0);
       show();
       return;
@@ -562,9 +562,9 @@ cvTemprano('buscador-pc', function () {
     box.classList.add('puente-busca-caja');
     // "Buscar en el chat" (el dueño, 5/12/2026: antes "Buscar en <servidor>")
     input.removeAttribute('data-i18n-placeholder');
-    input.placeholder = window.t ? window.t('header.search_chat_placeholder') : 'Buscar en el chat';
+    input.placeholder = L('Buscar en el chat', 'Search the chat');
     const lupa = el('span', 'puente-busca-lupa'); lupa.innerHTML = IC.hist;
-    const x = el('button', 'puente-busca-x'); x.type = 'button'; x.title = 'Borrar la búsqueda';
+    const x = el('button', 'puente-busca-x'); x.type = 'button'; x.title = L('Borrar la búsqueda', 'Clear the search');
     x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z"/></svg>';
     x.addEventListener('mousedown', (e) => e.preventDefault());
     x.addEventListener('click', (e) => { e.stopPropagation(); hide(); try { app._searchClose(); } catch { /* nada */ } input.value = ''; chips = []; drawChips(); });

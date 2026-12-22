@@ -156,7 +156,7 @@ function guardPosting() {
       }
     } catch (err) { warn('accesos: guardia de permisos:', err.message); }
     if (!deny) return next();
-    const text = typeof deny === 'object' ? deny.text : NO[deny];
+    const text = require('./errores-en.js').paraSocket(socket, typeof deny === 'object' ? deny.text : NO[deny]);
     const cb = packet[packet.length - 1];
     if (typeof cb === 'function') cb({ error: text });
     socket.emit('error-msg', text);

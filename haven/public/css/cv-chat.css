@@ -2602,6 +2602,8 @@ html body #right-sidebar #online-users .user-group-label.offline-label { margin-
 .pe-total-fila { display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.25rem; }
 .pe-total-n { font-size: 1.625rem; font-weight: 800; color: var(--cv-texto-fbfbfb); font-variant-numeric: tabular-nums; }
 .pe-var { font-size: 0.8125rem; font-weight: 700; color: var(--cv-texto-96969e); }
+/* (Actividad en el celular: "diciembre 9 mensajes" no entraba en su cuadro y se cortaba) */
+.puente-actividad .pe-total-fila { flex-wrap: wrap; row-gap: 0; }
 .pe-var.sube { color: var(--cv-texto-7fd6a2); }
 .pe-var.baja { color: var(--cv-texto-f8a5a7); }
 .pe-caja { min-width: 0; padding: 1rem 1.125rem; border: 1px solid var(--cv-borde-29292d); border-radius: 0.625rem; background: var(--cv-fondo-1e1e22); }

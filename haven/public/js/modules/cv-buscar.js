@@ -11,7 +11,7 @@ cvTemprano('resultados-busqueda-pc', function () {
   if (matchMedia('(pointer: coarse)').matches) return;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null && text !== '') n.textContent = text; return n; };
   const PAGE = 25;
-  const SORTS = [['newest', 'Más nuevos'], ['oldest', 'Más viejos'], ['relevant', 'Más relevantes']];
+  const SORTS = [['newest', L('Más nuevos', 'Newest')], ['oldest', L('Más viejos', 'Oldest')], ['relevant', L('Más relevantes', 'Most relevant')]];
   const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   const IC_FILTER = svg('M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z');
   const IC_SORT = svg('M8 3 4 7h3v10h2V7h3L8 3Zm8 18 4-4h-3V7h-2v10h-3l4 4Z');
@@ -45,14 +45,14 @@ cvTemprano('resultados-busqueda-pc', function () {
     if (count) {
       count.textContent = '';
       count.classList.add('puente-sr-cabeza');
-      count.appendChild(el('span', 'puente-sr-total', total.toLocaleString('es-AR') + (total === 1 ? ' resultado' : ' resultados')));
+      count.appendChild(el('span', 'puente-sr-total', total.toLocaleString(L('es-AR', 'en-GB')) + (total === 1 ? L(' resultado', ' result') : L(' resultados', ' results'))));
       const tools = el('span', 'puente-sr-botones');
       const nf = (st.filters ? Object.values(st.filters).filter(v => v && v !== 'false').length : 0);
       const fb = el('button', 'puente-sr-boton'); fb.type = 'button'; fb.innerHTML = IC_FILTER;
-      fb.appendChild(el('span', '', 'Filtros' + (nf ? ' (' + nf + ')' : '')));
+      fb.appendChild(el('span', '', L('Filtros' + (nf ? ' (' + nf + ')' : ''), `Filters${nf ? ' (' + nf + ')' : ''}`)));
       fb.addEventListener('click', (e) => { e.stopPropagation(); const i = document.getElementById('search-input'); if (i) i.focus(); });
       const sb = el('button', 'puente-sr-boton'); sb.type = 'button'; sb.innerHTML = IC_SORT;
-      sb.appendChild(el('span', '', 'Ordenar'));
+      sb.appendChild(el('span', '', L('Ordenar', 'Sort')));
       if (!st.isDM) { sb.addEventListener('click', (e) => { e.stopPropagation(); sortMenu(app, sb, st.sort || 'newest'); }); tools.append(fb, sb); }
       count.appendChild(tools);
     }
@@ -98,7 +98,7 @@ cvTemprano('resultados-busqueda-pc', function () {
       const nums = el('div', 'puente-sr-nums');
       const go = (n) => { if (n !== cur) try { app._searchGoToPageAbsolute(String(n)); } catch { /* nada */ } };
       const btn = (label, n, cls) => { const b = el('button', 'puente-sr-num' + (cls ? ' ' + cls : ''), label); b.type = 'button'; if (n) b.addEventListener('click', () => go(n)); else b.disabled = true; return b; };
-      nums.appendChild(btn('‹ Anterior', cur > 1 ? cur - 1 : 0, 'puente-sr-flecha'));
+      nums.appendChild(btn(L('‹ Anterior', '‹ Previous'), cur > 1 ? cur - 1 : 0, 'puente-sr-flecha'));
       const want = new Set([1, pages, cur - 1, cur, cur + 1].filter(n => n >= 1 && n <= pages));
       if (cur <= 3) [2, 3].forEach(n => n <= pages && want.add(n));
       let last = 0;
@@ -107,7 +107,7 @@ cvTemprano('resultados-busqueda-pc', function () {
         nums.appendChild(btn(String(n), n === cur ? 0 : n, n === cur ? 'actual' : ''));
         last = n;
       }
-      nums.appendChild(btn('Siguiente ›', cur < pages ? cur + 1 : 0, 'puente-sr-flecha'));
+      nums.appendChild(btn(L('Siguiente ›', 'Next ›'), cur < pages ? cur + 1 : 0, 'puente-sr-flecha'));
       pager.appendChild(nums);
     }
   }

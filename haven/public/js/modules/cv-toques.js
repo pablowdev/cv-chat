@@ -204,10 +204,10 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const copy = el('button', 'channel-ctx-item');
       copy.type = 'button';
       copy.dataset.puenteAction = 'copy-text';
-      copy.append(el('span', 'puente-sheet-icon', '📋'), el('span', '', 'Copiar texto'));
+      copy.append(el('span', 'puente-sheet-icon', '📋'), el('span', '', L('Copiar texto', 'Copy text')));
       copy.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        const done = () => { if (app._showToast) app._showToast('Texto copiado', 'success'); };
+        const done = () => { if (app._showToast) app._showToast(L('Texto copiado', 'Text copied'), 'success'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(raw).then(done, () => {});
         hide(app);
       });
@@ -220,7 +220,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const lk = el('button', 'channel-ctx-item');
       lk.type = 'button';
       lk.dataset.puenteAction = 'copy-link';
-      lk.append(el('span', 'puente-sheet-icon', '🔗'), el('span', '', 'Copiar enlace del mensaje'));
+      lk.append(el('span', 'puente-sheet-icon', '🔗'), el('span', '', L('Copiar enlace del mensaje', 'Copy message link')));
       lk.addEventListener('click', (ev) => { ev.stopPropagation(); window.puenteEnlaces.copiar(app, msgEl); hide(app); });
       buttons.push(lk);
     }
@@ -230,7 +230,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const fo = el('button', 'channel-ctx-item');
       fo.type = 'button';
       fo.dataset.puenteAction = 'puente-foro';
-      fo.append(el('span', 'puente-sheet-icon', '📝'), el('span', '', 'Publicar en el foro'));
+      fo.append(el('span', 'puente-sheet-icon', '📝'), el('span', '', L('Publicar en el foro', 'Post to the forum')));
       fo.addEventListener('click', (ev) => { ev.stopPropagation(); hide(app); window.puenteForo.citar(app, msgEl); });
       buttons.push(fo);
     }
@@ -239,7 +239,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const den = el('button', 'channel-ctx-item');
       den.type = 'button';
       den.dataset.puenteAction = 'puente-denunciar';
-      den.append(el('span', 'puente-sheet-icon', '🚩'), el('span', '', 'Denunciar mensaje'));
+      den.append(el('span', 'puente-sheet-icon', '🚩'), el('span', '', L('Denunciar mensaje', 'Report message')));
       den.addEventListener('click', (ev) => { ev.stopPropagation(); hide(app); window.puenteDenunciar.abrir(app, msgEl); });
       buttons.push(den);
     }
@@ -249,7 +249,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const g = el('button', 'channel-ctx-item');
       g.type = 'button';
       g.dataset.puenteAction = 'puente-guardar';
-      g.append(el('span', 'puente-sheet-icon', '🔖'), el('span', '', window.puenteGuardados.es(msgId) ? 'Quitar de guardados' : 'Guardar mensaje'));
+      g.append(el('span', 'puente-sheet-icon', '🔖'), el('span', '', window.puenteGuardados.es(msgId) ? L('Quitar de guardados', 'Remove from saved') : L('Guardar mensaje', 'Save message')));
       g.addEventListener('click', (ev) => { ev.stopPropagation(); hide(app); window.puenteGuardados.alternar(msgId); });
       buttons.push(g);
     }
@@ -260,7 +260,7 @@ cvTemprano('menu-del-mensaje-tactil', function () {
       const qv = el('button', 'channel-ctx-item');
       qv.type = 'button';
       qv.dataset.puenteAction = 'puente-quitar-vista';
-      qv.append(el('span', 'puente-sheet-icon', '🧹'), el('span', '', 'Quitar la vista previa'));
+      qv.append(el('span', 'puente-sheet-icon', '🧹'), el('span', '', L('Quitar la vista previa', 'Remove the preview')));
       qv.addEventListener('click', (ev) => { ev.stopPropagation(); hide(app); window.puenteQuitarVista.pedir(msgEl); });
       buttons.push(qv);
     }
@@ -308,8 +308,8 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     // ("Guardar imagen", "Copiar imagen"...), en vez del menucito aparte de Haven.
     // Las opciones son las de Haven: su menu se arma escondido y cada boton lo usa.
     const IMG_LABELS = {
-      save: ['💾', 'Guardar imagen'], copy: ['📋', 'Copiar imagen'],
-      'edit-tags': ['🏷️', 'Editar etiquetas'], hide: ['🙈', 'Ocultar imagen'],
+      save: ['💾', L('Guardar imagen', 'Save image')], copy: ['📋', L('Copiar imagen', 'Copy image')],
+      'edit-tags': ['🏷️', L('Editar etiquetas', 'Edit tags')], hide: ['🙈', L('Ocultar imagen', 'Hide image')],
     };
     // (momento '_showImageContextMenu' de cv-base.js: si es la foto de un mensaje, lo toma; si no, el de Haven)
     {
@@ -446,7 +446,7 @@ cvTemprano('reacciones-tactil', function () {
     close();
     const code = app.currentChannel;
     if (app._channelAllowsReactions && !app._channelAllowsReactions(code)) {
-      if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', 'Las reacciones están desactivadas en este canal'), 'info');
+      if (app._showToast) app._showToast(tr('channel_functions.reactions_disabled', L('Las reacciones están desactivadas en este canal', 'Reactions are turned off in this channel')), 'info');
       return;
     }
     const react = (emoji) => {
@@ -468,7 +468,7 @@ cvTemprano('reacciones-tactil', function () {
     sheet.appendChild(el('div', 'puente-sheet-handle'));
     const search = el('input', 'puente-react-search');
     search.type = 'search';
-    search.placeholder = tr('reactions.search_placeholder', 'Buscar emojis...');
+    search.placeholder = tr('reactions.search_placeholder', L('Buscar emojis...', 'Search emojis...'));
     sheet.appendChild(search);
     const body = el('div', 'puente-react-body');
     const tabs = el('div', 'puente-react-tabs');
@@ -477,11 +477,11 @@ cvTemprano('reacciones-tactil', function () {
     // Secciones: [{ id, title, tab (texto o url), items: [{ value, url?, label }] }]
     const sections = [];
     if (frequent && frequent.length) {
-      sections.push({ id: 'freq', title: tr('emoji.frequent', 'Usados frecuentemente'), tab: '🕒',
+      sections.push({ id: 'freq', title: tr('emoji.frequent', L('Usados frecuentemente', 'Frequently used')), tab: '🕒',
         items: frequent.map(f => ({ value: f.emoji, url: f.url, label: f.emoji })) });
     }
     if (Array.isArray(app.customEmojis) && app.customEmojis.length) {
-      const server = (app.serverSettings && app.serverSettings.server_name) || tr('emoji.categories.custom', 'Personalizado');
+      const server = (app.serverSettings && app.serverSettings.server_name) || tr('emoji.categories.custom', L('Personalizado', 'Custom'));
       sections.push({ id: 'custom', title: server, tab: { url: '/puente/icono-192.png' },
         items: app.customEmojis.map(ce => ({ value: `:${ce.name}:`, url: ce.url, label: ce.name })) });
     }
@@ -525,7 +525,7 @@ cvTemprano('reacciones-tactil', function () {
         items.forEach(it => grid.appendChild(button(it)));
         body.append(head, grid);
       }
-      if (!body.children.length) body.appendChild(el('div', 'puente-react-empty', tr('emoji.no_results', 'No se encontraron emojis')));
+      if (!body.children.length) body.appendChild(el('div', 'puente-react-empty', tr('emoji.no_results', L('No se encontraron emojis', 'No emojis found'))));
     }
 
     for (const s of sections) {

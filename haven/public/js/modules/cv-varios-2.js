@@ -70,6 +70,7 @@ cvTemprano('autocompletar', function () {
 cvTemprano('medidas', function () {
   if (window.__puenteMedir || window.name === 'cv-ventana') return;
   window.__puenteMedir = true;
+  // (siempre en castellano: con este nombre se juntan las medidas en Admin → Estadísticas)
   const NOMBRES = { 'android-app': 'App de Android', 'pc-app': 'App de PC', 'iphone-app': 'App de iPhone', 'celular-web': 'Navegador del celular', 'pc-web': 'Navegador de PC' };
   const dv = () => NOMBRES[window.__puentePlataforma] || (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'Navegador del celular' : 'Navegador de PC');
   const medir = (x) => { try { navigator.sendBeacon('/puente/api/medir', JSON.stringify(Object.assign({ dv: dv() }, x))); } catch { /* sin beacon */ } };
@@ -126,7 +127,7 @@ cvTemprano('enlace-del-canal', function () {
     if (!ch) return;
     const url = location.origin + '/app?channel=' + encodeURIComponent(ch.code);
     if (navigator.share && mobile()) { navigator.share({ title: '#' + ch.name, url }).catch(() => {}); return; }
-    const listo = () => toast('Enlace de #' + ch.name + ' copiado: pegalo donde quieras', 'success');
+    const listo = () => toast(L('Enlace de #' + ch.name + ' copiado: pegalo donde quieras', `#${ch.name} link copied: paste it anywhere you like`), 'success');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, () => cvCopiarAMano(url));
     else cvCopiarAMano(url);
   }
@@ -140,7 +141,7 @@ cvTemprano('enlace-del-canal', function () {
       b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="' + ENLACE + '"/></svg>';
       b.addEventListener('click', (e) => { e.stopPropagation(); copiar(); });
     }
-    b.title = mobile() ? 'Compartir el canal' : 'Copiar el enlace del canal'; b.setAttribute('aria-label', b.title);
+    b.title = mobile() ? L('Compartir el canal', 'Share the channel') : L('Copiar el enlace del canal', 'Copy the channel link'); b.setAttribute('aria-label', b.title);
     // En el celular, al lado de la lupa; en la PC, antes del buscador
     // (en la PC, antes del boton de Miembros, que va justo antes del buscador: asi ninguno se mueve en cada vuelta)
     const antes = mobile() ? (byId('puente-lupa') || byId('mobile-users-btn')) : (byId('puente-cab-miembros') || byId('search-container'));
@@ -156,7 +157,7 @@ cvTemprano('enlace-del-canal', function () {
     let m = byId('puente-cab-miembros');
     if (!m) {
       m = document.createElement('button'); m.id = 'puente-cab-miembros'; m.type = 'button';
-      m.title = 'Miembros'; m.setAttribute('aria-label', 'Mostrar u ocultar los miembros');
+      m.title = L('Miembros', 'Members'); m.setAttribute('aria-label', L('Mostrar u ocultar los miembros', 'Show or hide the members'));
       m.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="' + MIEMBROS + '"/></svg>';
       m.addEventListener('click', (e) => { e.stopPropagation(); const t = byId('sidebar-toggle-btn'); if (t) t.click(); });
     }
@@ -352,14 +353,14 @@ cvTemprano('borradores', function () {
       const d = new Date(t);
       return isNaN(d) ? null : d;
     };
-    const hora = (d) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const hora = (d) => d.toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false });
     function desde(d) {
       if (!d) return '';
       const hoy = new Date(), ayer = new Date(); ayer.setDate(hoy.getDate() - 1);
       const mismo = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-      if (mismo(d, hoy)) return ' desde las ' + hora(d);
-      if (mismo(d, ayer)) return ' desde ayer a las ' + hora(d);
-      return ' desde el ' + d.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + ' a las ' + hora(d);
+      if (mismo(d, hoy)) return L(' desde las ' + hora(d), ` since ${hora(d)}`);
+      if (mismo(d, ayer)) return L(' desde ayer a las ' + hora(d), ` since yesterday at ${hora(d)}`);
+      return L(' desde el ' + d.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + ' a las ' + hora(d), ` since ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })} at ${hora(d)}`);
     }
     function sacar() { if (franja) franja.remove(); franja = null; divisor = null; bajo = false; }
     function poner(div) {
@@ -378,10 +379,10 @@ cvTemprano('borradores', function () {
       franja.id = 'puente-franja-nuevos';
       const ir = document.createElement('button');
       ir.type = 'button'; ir.className = 'puente-franja-ir';
-      ir.textContent = n + (n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') + desde(fecha(msgs[0].dataset.time));
+      ir.textContent = n + (n === 1 ? L(' mensaje nuevo', ' new message') : L(' mensajes nuevos', ' new messages')) + desde(fecha(msgs[0].dataset.time));
       ir.addEventListener('click', () => { if (divisor && divisor.isConnected) divisor.scrollIntoView({ block: 'start', behavior: cvDesplazamiento() }); });
       const x = document.createElement('button');
-      x.type = 'button'; x.className = 'puente-franja-x'; x.setAttribute('aria-label', 'Cerrar');
+      x.type = 'button'; x.className = 'puente-franja-x'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
       x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"/></svg>';
       x.addEventListener('click', sacar);
       franja.append(ir, x);

@@ -97,7 +97,7 @@ cvTemprano('editar-celu', function () {
     b.id = 'puente-editando';
     b.className = 'reply-bar puente-editando-bar';
     b.style.display = 'none';
-    b.innerHTML = '<span class="reply-bar-text">Editando mensaje</span><button type="button" class="reply-bar-close puente-editando-x" aria-label="Cancelar la edición" title="Cancelar">&times;</button>';
+    b.innerHTML = '<span class="reply-bar-text">' + L('Editando mensaje', 'Editing message') + '</span><button type="button" class="reply-bar-close puente-editando-x" aria-label="' + L('Cancelar la edición', 'Cancel editing') + '" title="' + L('Cancelar', 'Cancel') + '">&times;</button>';
     b.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cancelar(); });
     rb.after(b);
     return b;

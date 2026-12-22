@@ -19,7 +19,7 @@ cvTemprano('videos', function () {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'puente-play';
-    btn.setAttribute('aria-label', 'Reproducir');
+    btn.setAttribute('aria-label', L('Reproducir', 'Play'));
     btn.textContent = '▶';
     const start = () => {
       btn.remove();
@@ -55,7 +55,7 @@ cvTemprano('videos', function () {
     });
     const kept = noFiles.split(/\s+/).filter((w) => {
       if (!w) return false;
-      if (IMG_LINE.test(w)) { media = media || '🖼 Clic para ver el adjunto'; return false; }
+      if (IMG_LINE.test(w)) { media = media || L('🖼 Clic para ver el adjunto', '🖼 Click to see the attachment'); return false; }
       return true;
     });
     if (!media) return; // no habia adjuntos: dejar el texto como esta

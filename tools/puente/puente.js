@@ -683,7 +683,7 @@ function hookHavenEmits() {
       const [event, data] = packet;
       // El usuario tecnico que representa a la gente de Discord sin vincular no recibe mensajes directos
       if (data && event === 'start-dm' && Number(data.targetUserId) === (db.prepare("SELECT id FROM users WHERE username = 'discord-historial'").get() || {}).id) {
-        socket.emit('error-msg', 'Ese usuario representa a la gente de Discord sin cuenta vinculada: no se le pueden mandar mensajes directos.');
+        socket.emit('error-msg', require('./errores-en.js').paraSocket(socket, 'Ese usuario representa a la gente de Discord sin cuenta vinculada: no se le pueden mandar mensajes directos.'));
         return;
       }
       // En la PC no hay notificaciones del sistema (aviso.js, puente-sin-avisos-pc): no se guarda su suscripcion

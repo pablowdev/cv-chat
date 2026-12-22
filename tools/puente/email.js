@@ -289,11 +289,12 @@ async function saveAndVerify(userId, rawEmail, pista) {
     .run(userId, email, hash(userId + ':' + codigo), Date.now() + CODIGO_TTL_MS);
   if (process.env.PUENTE_PRUEBA === '1') log(`email (prueba): codigo para confirmar el de Haven #${userId}: ${codigo}`);
   const u = db.prepare('SELECT username FROM users WHERE id = ?').get(userId);
-  // el idioma: el de esta vez (con la pista de quien se registra), o el guardado, o por su ultima IP
+  // el idioma: el que la cuenta tiene elegido (idioma.js; tambien la creada desde la pantalla en ingles), el de esta vez
+  // (con la pista de quien se registra), el guardado, o por su ultima IP
   let idioma = null;
   if (columnaIdioma()) {
     const guardado = (db.prepare('SELECT idioma FROM puente_emails WHERE haven_user_id = ?').get(userId) || {}).idioma;
-    idioma = pista ? idiomaPara(userId, pista) : guardado || idiomaPara(userId, null);
+    idioma = require('./idioma.js').explicitoDe(userId) || (pista ? idiomaPara(userId, pista) : guardado || idiomaPara(userId, null));
     db.prepare('UPDATE puente_emails SET idioma = ? WHERE haven_user_id = ?').run(idioma, userId);
   }
   const enlace = `${publicUrl}/puente/email/confirmar?t=${token}`;

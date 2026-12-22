@@ -12,14 +12,14 @@ cvTemprano('mas-pc', function () {
   if (matchMedia('(pointer: coarse)').matches) return;
   const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   const ITEMS = [
-    ['upload-btn', 'Subir un archivo', svg('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6.3a6.5 6.5 0 0 1-.3-2H6V4h7v5h5v2.1a6.5 6.5 0 0 1 2 .6V8l-6-6Zm4 12-3.5 3.5 1.4 1.4 1.1-1.1V22h2v-4.2l1.1 1.1 1.4-1.4L18 14Z')],
-    ['poll-btn', 'Crear encuesta', svg('M4 5h11a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3Zm0 5.5h16a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3ZM4 16h7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3Z')],
-    ['voice-btn', 'Mensaje de voz', svg('M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z')],
-    ['time-btn', 'Insertar fecha y hora', svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm1-13h-2v6l5 3 1-1.7-4-2.3V7Z')],
-    ['format-btn', 'Formato y comandos', svg('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z')],
-    ['self-destruct-btn', 'Mensaje que se autodestruye', svg('M13.5 1s.7 2.6.7 4.7c0 2-1.3 3.7-3.4 3.7S7.4 7.7 7.4 5.7V5.4C5.3 7.9 4 11.2 4 14.7A8 8 0 0 0 20 14.7c0-5.4-2.6-10.2-6.5-13.7ZM12 20a3 3 0 0 1-3-2.9c0-1.4.9-2.4 2.5-2.7 1.6-.3 3.2-1.1 4.1-2.3.4 1.2.6 2.5.6 3.9A4.2 4.2 0 0 1 12 20Z'), true],
-    ['burn-btn', 'Borrar al leer', svg('M13.5 1s.7 2.6.7 4.7c0 2-1.3 3.7-3.4 3.7S7.4 7.7 7.4 5.7V5.4C5.3 7.9 4 11.2 4 14.7A8 8 0 0 0 20 14.7c0-5.4-2.6-10.2-6.5-13.7Z'), true],
-    ['highlight-btn', 'Mensaje oficial', svg('M12 2 9.2 8.6 2 9.2l5.5 4.7L5.8 21 12 17.3 18.2 21l-1.7-7.1L22 9.2l-7.2-.6L12 2Z'), true],
+    ['upload-btn', L('Subir un archivo', 'Upload a file'), svg('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6.3a6.5 6.5 0 0 1-.3-2H6V4h7v5h5v2.1a6.5 6.5 0 0 1 2 .6V8l-6-6Zm4 12-3.5 3.5 1.4 1.4 1.1-1.1V22h2v-4.2l1.1 1.1 1.4-1.4L18 14Z')],
+    ['poll-btn', L('Crear encuesta', 'Create poll'), svg('M4 5h11a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3Zm0 5.5h16a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3ZM4 16h7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3Z')],
+    ['voice-btn', L('Mensaje de voz', 'Voice message'), svg('M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z')],
+    ['time-btn', L('Insertar fecha y hora', 'Insert date and time'), svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm1-13h-2v6l5 3 1-1.7-4-2.3V7Z')],
+    ['format-btn', L('Formato y comandos', 'Formatting and commands'), svg('M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z')],
+    ['self-destruct-btn', L('Mensaje que se autodestruye', 'Self-destructing message'), svg('M13.5 1s.7 2.6.7 4.7c0 2-1.3 3.7-3.4 3.7S7.4 7.7 7.4 5.7V5.4C5.3 7.9 4 11.2 4 14.7A8 8 0 0 0 20 14.7c0-5.4-2.6-10.2-6.5-13.7ZM12 20a3 3 0 0 1-3-2.9c0-1.4.9-2.4 2.5-2.7 1.6-.3 3.2-1.1 4.1-2.3.4 1.2.6 2.5.6 3.9A4.2 4.2 0 0 1 12 20Z'), true],
+    ['burn-btn', L('Borrar al leer', 'Delete after reading'), svg('M13.5 1s.7 2.6.7 4.7c0 2-1.3 3.7-3.4 3.7S7.4 7.7 7.4 5.7V5.4C5.3 7.9 4 11.2 4 14.7A8 8 0 0 0 20 14.7c0-5.4-2.6-10.2-6.5-13.7Z'), true],
+    ['highlight-btn', L('Mensaje oficial', 'Official message'), svg('M12 2 9.2 8.6 2 9.2l5.5 4.7L5.8 21 12 17.3 18.2 21l-1.7-7.1L22 9.2l-7.2-.6L12 2Z'), true],
   ];
   const shown = (b) => b && b.style.display !== 'none' && !b.closest('[style*="display: none"]') && !b.disabled;
   const armed = (b) => b && (b.classList.contains('active') || b.getAttribute('aria-pressed') === 'true');
@@ -49,7 +49,7 @@ cvTemprano('mas-pc', function () {
       const text = document.createElement('span');
       text.textContent = label;
       it.appendChild(text);
-      if (toggle) { const st = document.createElement('span'); st.className = 'puente-mas-estado'; st.textContent = armed(btn) ? 'Activado' : ''; it.appendChild(st); }
+      if (toggle) { const st = document.createElement('span'); st.className = 'puente-mas-estado'; st.textContent = armed(btn) ? L('Activado', 'On') : ''; it.appendChild(st); }
       it.addEventListener('click', (e) => {
         e.stopPropagation();
         close();
@@ -112,17 +112,17 @@ cvTemprano('mas-tactil', function () {
   const LIST = [
     ['emoji-btn', 'Emoji', I.emoji],
     ['gif-btn', 'GIF', I.gif],
-    ['time-btn', 'Insertar fecha y hora', I.hora],
-    ['format-btn', 'Formato y comandos', I.formato],
-    ['self-destruct-btn', 'Mensaje que se autodestruye', I.fuego, true],
-    ['burn-btn', 'Borrar al leer', I.fuego, true],
-    ['highlight-btn', 'Mensaje oficial', I.oficial, true],
+    ['time-btn', L('Insertar fecha y hora', 'Insert date and time'), I.hora],
+    ['format-btn', L('Formato y comandos', 'Formatting and commands'), I.formato],
+    ['self-destruct-btn', L('Mensaje que se autodestruye', 'Self-destructing message'), I.fuego, true],
+    ['burn-btn', L('Borrar al leer', 'Delete after reading'), I.fuego, true],
+    ['highlight-btn', L('Mensaje oficial', 'Official message'), I.oficial, true],
   ];
   const BAR = [
-    ['galeria', 'Fotos', I.fotos],
-    ['poll-btn', 'Encuesta', I.encuesta],
-    ['voice-btn', 'Voz', I.voz],
-    ['upload-btn', 'Archivos', I.archivos],
+    ['galeria', L('Fotos', 'Photos'), I.fotos],
+    ['poll-btn', L('Encuesta', 'Poll'), I.encuesta],
+    ['voice-btn', L('Voz', 'Voice'), I.voz],
+    ['upload-btn', L('Archivos', 'Files'), I.archivos],
   ];
   const byId = (id) => document.getElementById(id);
   const shown = (b) => b && b.style.display !== 'none' && !b.closest('[style*="display: none"]') && !b.disabled;
@@ -156,7 +156,7 @@ cvTemprano('mas-tactil', function () {
   function run(id) {
     close();
     const app = window.app;
-    if ((id === 'camara' || id === 'galeria') && app && !app.currentChannel) { app._showToast && app._showToast('Elegí un canal primero', 'error'); return; }
+    if ((id === 'camara' || id === 'galeria') && app && !app.currentChannel) { app._showToast && app._showToast(L('Elegí un canal primero', 'Choose a channel first'), 'error'); return; }
     // Despues de este toque, para que los selectores de Haven no se cierren con el
     setTimeout(() => {
       if (id === 'camara') pickMedia(true);
@@ -175,7 +175,7 @@ cvTemprano('mas-tactil', function () {
     const scroll = el('div', 'puente-adj-cuerpo');
     if (filesOk) {
       const tiles = el('div', 'puente-adj-mosaico');
-      for (const [id, label, icon] of [['camara', 'Cámara', I.camara], ['galeria', 'Galería', I.fotos]]) {
+      for (const [id, label, icon] of [['camara', L('Cámara', 'Camera'), I.camara], ['galeria', L('Galería', 'Gallery'), I.fotos]]) {
         const b = el('button', 'puente-adj-cuadro', svg(icon, 34));
         b.type = 'button';
         b.appendChild(el('span', '', label));
@@ -193,7 +193,7 @@ cvTemprano('mas-tactil', function () {
       const it = el('button', 'channel-ctx-item puente-adj-fila' + (toggle && armed(btn) ? ' activo' : ''), svg(icon, 22));
       it.type = 'button';
       it.appendChild(el('span', '', label));
-      if (toggle && armed(btn)) it.appendChild(el('span', 'puente-adj-estado', 'Activado'));
+      if (toggle && armed(btn)) it.appendChild(el('span', 'puente-adj-estado', L('Activado', 'On')));
       it.addEventListener('click', (e) => { e.stopPropagation(); run(id); });
       group.appendChild(it);
     }
@@ -243,8 +243,8 @@ cvTemprano('mas-tactil', function () {
     const b = el('button', 'puente-fotos-btn', svg(I.fotos, 24));
     b.id = 'puente-fotos-btn';
     b.type = 'button';
-    b.title = 'Fotos';
-    b.setAttribute('aria-label', 'Mandar fotos o videos');
+    b.title = L('Fotos', 'Photos');
+    b.setAttribute('aria-label', L('Mandar fotos o videos', 'Send photos or videos'));
     b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); run('galeria'); });
     plus.after(b);
     const ver = () => {

@@ -43,7 +43,7 @@ cvTemprano('vincular-discord', function () {
 
   function storage(fn) { try { return fn(); } catch { return null; } }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const canales = (n) => n === 1 ? '1 canal más' : n + ' canales más';
+  const canales = (n) => n === 1 ? L('1 canal más', '1 more channel') : L(n + ' canales más', `${n} more channels`);
 
   // Directo a Discord (sin pasar por la pagina de vincular)
   async function start(btn) {
@@ -78,18 +78,18 @@ cvTemprano('vincular-discord', function () {
     const box = el('div', 'pv-tarjeta');
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'pv-titulo');
     const icon = el('div', 'pv-icono'); icon.innerHTML = DISCORD_SVG;
-    const title = el('h2', 'pv-titulo', hidden ? 'Te falta un paso' : '¿Estabas en Discord?'); title.id = 'pv-titulo';
+    const title = el('h2', 'pv-titulo', hidden ? L('Te falta un paso', 'One step to go') : L('¿Estabas en Discord?', 'Were you on Discord?')); title.id = 'pv-titulo';
     const text = el('p', 'pv-texto', hidden
-      ? `Vinculá tu cuenta de Discord para ver ${canales(hidden)} y todo tu historial de mensajes. Es un clic.`
-      : 'Vinculá tu cuenta y recuperá todos tus mensajes de Discord. Es un clic.');
+      ? L(`Vinculá tu cuenta de Discord para ver ${canales(hidden)} y todo tu historial de mensajes. Es un clic.`, `Link your Discord account to see ${canales(hidden)} and your whole message history. It takes one click.`)
+      : L('Vinculá tu cuenta y recuperá todos tus mensajes de Discord. Es un clic.', 'Link your account and get all your Discord messages back. It takes one click.'));
     const list = el('ul', 'pv-lista');
     const items = hidden
-      ? ['Todos los canales del servidor, con su historial', 'Tus mensajes de Discord pasan a tu cuenta', 'Lo que escribas acá sale en Discord con tu nombre y tu foto']
-      : ['Tu historial de mensajes de Discord pasa a tu cuenta', 'Lo que escribas sale en Discord verificado, sin "sin verificar"', 'Ves también los canales de tus roles de Discord'];
+      ? [L('Todos los canales del servidor, con su historial', "All the server's channels, with their history"), L('Tus mensajes de Discord pasan a tu cuenta', 'Your Discord messages move to your account'), L('Lo que escribas acá sale en Discord con tu nombre y tu foto', 'What you write here shows up on Discord with your name and photo')]
+      : [L('Tu historial de mensajes de Discord pasa a tu cuenta', 'Your Discord message history moves to your account'), L('Lo que escribas sale en Discord verificado, sin "sin verificar"', 'What you write shows up on Discord as verified, without the "sin verificar" label'), L('Ves también los canales de tus roles de Discord', 'You also see the channels of your Discord roles')];
     for (const t of items) list.appendChild(el('li', null, t));
-    const go = el('button', 'pv-boton'); go.type = 'button'; go.innerHTML = DISCORD_SVG; go.appendChild(el('span', null, 'Vincular con Discord'));
+    const go = el('button', 'pv-boton'); go.type = 'button'; go.innerHTML = DISCORD_SVG; go.appendChild(el('span', null, L('Vincular con Discord', 'Link with Discord')));
     go.addEventListener('click', () => start(go));
-    const later = el('button', 'pv-luego', 'Ahora no'); later.type = 'button';
+    const later = el('button', 'pv-luego', L('Ahora no', 'Not now')); later.type = 'button';
     // Si ya ve los canales, el recordatorio vuelve en una semana (no al otro dia)
     const close = () => { storage(() => localStorage.setItem(HIDE_KEY, String(Date.now() + (hidden ? HIDE_MS : 7 * 24 * 3600 * 1000)))); back.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
@@ -109,13 +109,13 @@ cvTemprano('vincular-discord', function () {
       if (!list) { if (++tries < 60) setTimeout(put, 500); return; }
       if (document.getElementById('puente-vincular-caja')) return;
       const box = el('div'); box.id = 'puente-vincular-caja';
-      const x = el('button', 'pvc-cerrar'); x.type = 'button'; x.title = 'Cerrar'; x.setAttribute('aria-label', 'Cerrar');
+      const x = el('button', 'pvc-cerrar'); x.type = 'button'; x.title = L('Cerrar', 'Close'); x.setAttribute('aria-label', L('Cerrar', 'Close'));
       x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4Z"/></svg>';
       x.addEventListener('click', () => { storage(() => localStorage.setItem(CAJA_KEY, '1')); box.remove(); });
       box.appendChild(x);
-      box.appendChild(el('div', 'pvc-titulo', hidden ? `🔒 Hay ${canales(hidden)}` : '🔗 ¿Estabas en Discord?'));
-      box.appendChild(el('div', 'pvc-texto', hidden ? 'Vinculá tu Discord para verlos y recuperar tu historial.' : 'Vinculá tu cuenta para recuperar tu historial y verificar tu nombre.'));
-      const go = el('button', 'pvc-boton'); go.type = 'button'; go.innerHTML = DISCORD_SVG; go.appendChild(el('span', null, 'Vincular con Discord'));
+      box.appendChild(el('div', 'pvc-titulo', hidden ? L(`🔒 Hay ${canales(hidden)}`, `🔒 ${canales(hidden)}`) : L('🔗 ¿Estabas en Discord?', '🔗 Were you on Discord?')));
+      box.appendChild(el('div', 'pvc-texto', hidden ? L('Vinculá tu Discord para verlos y recuperar tu historial.', 'Link your Discord to see them and get your history back.') : L('Vinculá tu cuenta para recuperar tu historial y verificar tu nombre.', 'Link your account to get your history back and verify your name.')));
+      const go = el('button', 'pvc-boton'); go.type = 'button'; go.innerHTML = DISCORD_SVG; go.appendChild(el('span', null, L('Vincular con Discord', 'Link with Discord')));
       go.addEventListener('click', () => start(go));
       box.appendChild(go);
       const ref = document.getElementById('puente-atajos') || list;

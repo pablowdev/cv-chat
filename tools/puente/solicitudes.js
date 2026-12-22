@@ -113,6 +113,7 @@ function setup(ctx) {
       }
     } catch (err) { warn('solicitudes:', err.message); }
     if (!error) return next();
+    error = require('./errores-en.js').paraSocket(socket, error);
     const cb = packet[packet.length - 1];
     if (typeof cb === 'function') cb({ error });
     socket.emit('error-msg', error);

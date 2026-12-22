@@ -379,7 +379,7 @@ _saveRename() {
   const newName = String(input.value || '').normalize('NFC').replace(/\p{Cc}/gu, '').trim();
   const largo = [...newName].length;
   if (largo < 1 || largo > 32) {
-    return this._showToast('El nombre tiene que tener entre 1 y 32 caracteres', 'error');
+    return this._showToast(L('El nombre tiene que tener entre 1 y 32 caracteres', 'The name has to be between 1 and 32 characters long'), 'error');
   }
   // Only an actual change goes to the server; a bio or avatar save with the
   // name left alone used to announce a rename to the whole channel.

@@ -19,14 +19,14 @@ cvTemprano('pegatinas', function () {
     ? { headers: { Authorization: 'Bearer ' + token() } }
     : { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
     .then((r) => r.json().catch(() => ({})).then((d) => {
-      if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 413 ? 'La imagen es muy pesada.' : 'No se pudo. Probá de nuevo en un rato.')), { datos: d });
+      if (!r.ok) throw Object.assign(new Error(d.error || (r.status === 413 ? L('La imagen es muy pesada.', 'The image is too large.') : L('No se pudo. Probá de nuevo en un rato.', "That didn't work. Try again in a while."))), { datos: d });
       return d;
     }));
   const puede = () => { const a = window.app; return !!(a && a.user && !a.user.isGuest && token()); };
   // Nombre como en el chat: [a-z0-9_-], sin tildes
   const sanear = (t, tipo) => String(t || '').replace(/\.[a-z0-9]{2,5}$/i, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[\s.]+/g, '_').replace(/[^a-z0-9_-]/g, '').replace(/_+/g, '_').replace(/^[_-]+|[_-]+$/g, '').slice(0, MAX[tipo] || 30);
-  const cuantas = (n) => Number(n || 0).toLocaleString('es-AR');
+  const cuantas = (n) => Number(n || 0).toLocaleString(L('es-AR', 'en-GB'));
 
   // La imagen como va a quedar: la pegatina de 512 x 512 (recortada en cuadrado, lo del medio, o entera; con las puntas
   // redondeadas y, si va, el borde blanco de las de WhatsApp) o el emoji de 128 x 128 (recortado o entero). lado: otro tamaño,
@@ -64,7 +64,7 @@ cvTemprano('pegatinas', function () {
       img.src = src;
     });
   }
-  function hora() { const d = new Date(); return 'hoy a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function hora() { const d = new Date(); return L('hoy a las ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), `today at ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); }
 
   let hoja = null; // { cerrar }
   let ancla = null; // donde se abrio el selector de emojis (para armarlo de nuevo igual)
@@ -110,22 +110,22 @@ cvTemprano('pegatinas', function () {
     const dias = Number(e && e.dias) || 5;
     const faltan = Math.max(1, Math.ceil((Number(e && e.desde) - Date.now()) / 864e5) || 1);
     const lleva = Math.max(0, dias - faltan);
-    const o = armarHoja('bloqueo', 'Todavía no podés');
-    const sub = el('div', 'cv-peg-sub', 'Para agregar emojis y pegatinas al club tenés que tener ');
-    sub.append(el('b', null, dias + ' días'), document.createTextNode(' en CV Chat.'));
+    const o = armarHoja('bloqueo', L('Todavía no podés', "You can't do this yet"));
+    const sub = el('div', 'cv-peg-sub', L('Para agregar emojis y pegatinas al club tenés que tener ', 'To add emojis and stickers to the club you need to have been in CV Chat for '));
+    sub.append(el('b', null, L(dias + ' días', `${dias} days`)), document.createTextNode(L(' en CV Chat.', '.')));
     const barra = el('div', 'cv-peg-barra');
     const i = el('i');
     i.style.width = Math.round((lleva / dias) * 100) + '%';
     barra.appendChild(i);
     const fila = el('div', 'cv-peg-dias');
-    fila.append(el('span', null, lleva ? 'Llevás ' + lleva + (lleva === 1 ? ' día' : ' días') : 'Llevás menos de 1 día'),
-      el('span', null, faltan === 1 ? 'Te falta 1 día' : 'Te faltan ' + faltan + ' días'));
+    fila.append(el('span', null, lleva ? L('Llevás ' + lleva + (lleva === 1 ? ' día' : ' días'), `You've been here for ${lleva}${lleva === 1 ? ' day' : ' days'}`) : L('Llevás menos de 1 día', "You've been here for less than 1 day")),
+      el('span', null, faltan === 1 ? L('Te falta 1 día', '1 day to go') : L('Te faltan ' + faltan + ' días', `${faltan} days to go`)));
     const pie = el('div', 'cv-peg-pie');
-    const ok = el('button', 'cv-peg-pri', 'Entendido');
+    const ok = el('button', 'cv-peg-pri', L('Entendido', 'Got it'));
     ok.type = 'button';
     ok.addEventListener('click', () => o.cerrar());
     pie.appendChild(ok);
-    o.h.append(el('div', 'cv-peg-ico', '⏳'), el('div', 'cv-peg-tit', 'Todavía no podés'), sub, barra, fila, pie);
+    o.h.append(el('div', 'cv-peg-ico', '⏳'), el('div', 'cv-peg-tit', L('Todavía no podés', "You can't do this yet")), sub, barra, fila, pie);
     o.mostrar();
   }
 
@@ -153,18 +153,18 @@ cvTemprano('pegatinas', function () {
 
   // ── La hoja "Agregar al club" ──
   function abrir({ src = null, tipo: tipo0 = 'sticker' } = {}) {
-    if (!puede()) { toast('Para agregar emojis y pegatinas necesitás una cuenta.', 'info'); return; }
+    if (!puede()) { toast(L('Para agregar emojis y pegatinas necesitás una cuenta.', 'You need an account to add emojis and stickers.'), 'info'); return; }
     // (una imagen del chat que todavia no cargo es un cuadro vacio: saldria en blanco)
-    if (src && /^data:image\/svg/i.test(String(src))) { toast('Esperá a que cargue la imagen y probá de nuevo.', 'info'); return; }
+    if (src && /^data:image\/svg/i.test(String(src))) { toast(L('Esperá a que cargue la imagen y probá de nuevo.', 'Wait for the image to load and try again.'), 'info'); return; }
     const app = window.app;
     const yo = (app && app.user) || {};
-    const o = armarHoja('club', 'Agregar al club');
+    const o = armarHoja('club', L('Agregar al club', 'Add to the club'));
     let tipo = tipo0 === 'emoji' ? 'emoji' : 'sticker';
     let modo = 'recortada', borde = true, img = null, crudo = null, listo = null, estado = null, nombreTocado = false, mandando = false;
     const precio = () => (estado && estado.precios ? estado.precios[tipo] : (tipo === 'sticker' ? 75 : 50));
 
-    o.h.appendChild(el('div', 'cv-peg-tit', 'Agregar al club'));
-    o.h.appendChild(el('div', 'cv-peg-sub', 'Va a estar en el panel de todos'));
+    o.h.appendChild(el('div', 'cv-peg-tit', L('Agregar al club', 'Add to the club')));
+    o.h.appendChild(el('div', 'cv-peg-sub', L('Va a estar en el panel de todos', "It will be in everyone's panel")));
     const segTipo = el('div', 'cv-peg-seg');
     segTipo.setAttribute('role', 'radiogroup');
     const bTipo = {};
@@ -186,29 +186,29 @@ cvTemprano('pegatinas', function () {
     cab.append(el('span', 'cv-peg-quien', yo.displayName || yo.username || ''), el('span', 'cv-peg-hora', hora()));
     const caja = el('div', 'cv-peg-stk');
     const vista = el('img');
-    vista.alt = 'Vista previa';
+    vista.alt = L('Vista previa', 'Preview');
     caja.appendChild(vista);
     const grande = el('img', 'cv-peg-emo-grande');
     grande.alt = '';
     const linea = el('div', 'cv-peg-linea');
     const chica = el('img');
     chica.alt = '';
-    linea.append(document.createTextNode('jaja '), chica);
+    linea.append(document.createTextNode(L('jaja ', 'haha ')), chica);
     const elegir = el('button', 'cv-peg-elegir');
     elegir.type = 'button';
-    elegir.append(el('b', null, '+'), document.createTextNode('Elegí una imagen'));
+    elegir.append(el('b', null, '+'), document.createTextNode(L('Elegí una imagen', 'Choose an image')));
     elegir.addEventListener('click', () => elegirArchivo());
     cuerpo.append(cab, caja, grande, linea, elegir);
     prev.append(av, cuerpo);
     o.h.appendChild(prev);
-    const otra = el('button', 'cv-peg-otra', 'Elegir otra imagen');
+    const otra = el('button', 'cv-peg-otra', L('Elegir otra imagen', 'Choose another image'));
     otra.type = 'button';
     otra.addEventListener('click', () => elegirArchivo());
     o.h.appendChild(otra);
     // (cada boton con el dibujito de como queda: el dueño lo eligio con fotos el 6/12/2026, "Recortada" y "Entera" solas no se entendian)
     const segModo = el('div', 'cv-peg-seg con-mini');
     segModo.setAttribute('role', 'radiogroup');
-    const bModo = [['recortada', 'Recortada'], ['entera', 'Entera']].map(([m, t]) => {
+    const bModo = [['recortada', L('Recortada', 'Cropped')], ['entera', L('Entera', 'Whole')]].map(([m, t]) => {
       const b = el('button');
       const mini = el('img', 'cv-peg-mini');
       mini.alt = '';
@@ -222,12 +222,12 @@ cvTemprano('pegatinas', function () {
     });
     o.h.appendChild(segModo);
     const filaBorde = el('div', 'cv-peg-fila');
-    const txt = el('span', null, 'Borde blanco');
-    txt.appendChild(el('small', null, 'Como las de WhatsApp'));
+    const txt = el('span', null, L('Borde blanco', 'White border'));
+    txt.appendChild(el('small', null, L('Como las de WhatsApp', 'Like the ones on WhatsApp')));
     const sw = el('button', 'cv-peg-sw');
     sw.type = 'button';
     sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-label', 'Borde blanco');
+    sw.setAttribute('aria-label', L('Borde blanco', 'White border'));
     sw.addEventListener('click', () => { borde = !borde; pintar(); });
     filaBorde.append(txt, sw);
     o.h.appendChild(filaBorde);
@@ -252,7 +252,7 @@ cvTemprano('pegatinas', function () {
     const error = el('div', 'cv-peg-error');
     o.h.appendChild(error);
     const pie = el('div', 'cv-peg-pie');
-    const no = el('button', 'cv-peg-gris', 'Cancelar');
+    const no = el('button', 'cv-peg-gris', L('Cancelar', 'Cancel'));
     const si = el('button', 'cv-peg-pri oro');
     no.type = si.type = 'button';
     no.addEventListener('click', () => o.cerrar());
@@ -265,7 +265,7 @@ cvTemprano('pegatinas', function () {
       const esPeg = tipo === 'sticker';
       for (const t of ['emoji', 'sticker']) {
         const p = estado && estado.precios ? estado.precios[t] : (t === 'sticker' ? 75 : 50);
-        bTipo[t].textContent = (t === 'sticker' ? 'Pegatina' : 'Emoji') + ' · ' + p;
+        bTipo[t].textContent = (t === 'sticker' ? L('Pegatina', 'Sticker') : 'Emoji') + ' · ' + p;
         bTipo[t].classList.toggle('act', t === tipo);
         bTipo[t].setAttribute('aria-checked', String(t === tipo));
       }
@@ -275,11 +275,11 @@ cvTemprano('pegatinas', function () {
       // (una GIF va tal cual, animada: sin recortar ni borde)
       segModo.hidden = !img || !!crudo;
       filaBorde.hidden = !img || !!crudo || !esPeg;
-      lbl.textContent = esPeg ? 'Nombre (para buscarla)' : 'Nombre del emoji (lo que se escribe entre los dos puntos)';
+      lbl.textContent = esPeg ? L('Nombre (para buscarla)', 'Name (to search for it)') : L('Nombre del emoji (lo que se escribe entre los dos puntos)', 'Emoji name (what you type between the colons)');
       pre.hidden = post.hidden = esPeg;
       nombre.maxLength = MAX[tipo];
       nombre.placeholder = esPeg ? 'nombre-de-la-pegatina' : 'nombre_del_emoji';
-      nota.textContent = 'Queda para todos, con tu nombre. Si rompe las reglas, un admin la saca y no se devuelven las monedas.';
+      nota.textContent = L('Queda para todos, con tu nombre. Si rompe las reglas, un admin la saca y no se devuelven las monedas.', "It stays for everyone, with your name. If it breaks the rules, an admin removes it and the coins aren't refunded.");
       listo = null;
       if (img) {
         try {
@@ -288,7 +288,7 @@ cvTemprano('pegatinas', function () {
           if (!crudo) for (const b of bModo) b.firstChild.src = hacer(img, tipo, b.dataset.m, borde, 96).toDataURL('image/png');
         } catch {
           // (una imagen de otro sitio que no deja usarla)
-          error.textContent = 'Esta imagen no se puede usar. Probá con otra.';
+          error.textContent = L('Esta imagen no se puede usar. Probá con otra.', "This image can't be used. Try another one.");
         }
       }
       const vacio = !listo, cargando = caja.classList.contains('cargando');
@@ -303,13 +303,13 @@ cvTemprano('pegatinas', function () {
       saldo.classList.remove('falta');
       if (estado && typeof estado.saldo === 'number') {
         const izq = el('span');
-        izq.append(el('span', 'cv-peg-moneda', 'CV'), document.createTextNode('Tenés ' + cuantas(estado.saldo) + ' CV Coins'));
+        izq.append(el('span', 'cv-peg-moneda', 'CV'), document.createTextNode(L('Tenés ' + cuantas(estado.saldo) + ' CV Coins', `You have ${cuantas(estado.saldo)} CV Coins`)));
         saldo.appendChild(izq);
-        if (estado.saldo >= p) saldo.appendChild(el('small', null, 'te quedan ' + cuantas(estado.saldo - p)));
-        else { saldo.classList.add('falta'); saldo.appendChild(el('small', null, 'te faltan ' + cuantas(p - estado.saldo))); }
-      } else saldo.appendChild(el('span', null, 'Fijándome cuántas CV Coins tenés…'));
+        if (estado.saldo >= p) saldo.appendChild(el('small', null, L('te quedan ' + cuantas(estado.saldo - p), `${cuantas(estado.saldo - p)} left`)));
+        else { saldo.classList.add('falta'); saldo.appendChild(el('small', null, L('te faltan ' + cuantas(p - estado.saldo), `${cuantas(p - estado.saldo)} short`))); }
+      } else saldo.appendChild(el('span', null, L('Fijándome cuántas CV Coins tenés…', 'Checking how many CV Coins you have…')));
       if (estado && !estado.puede && estado.motivo && !error.textContent) error.textContent = estado.motivo;
-      si.textContent = mandando ? 'Agregando…' : 'Agregar por ' + p;
+      si.textContent = mandando ? L('Agregando…', 'Adding…') : L('Agregar por ' + p, `Add for ${p}`);
       si.disabled = mandando || !listo || !estado || !estado.puede || estado.saldo < p;
     }
 
@@ -321,8 +321,8 @@ cvTemprano('pegatinas', function () {
         const f = i.files && i.files[0];
         if (!f) return;
         error.textContent = '';
-        if (!/^image\/(png|gif|webp|jpeg)$/.test(f.type)) { error.textContent = 'La imagen tiene que ser PNG, GIF, WebP o JPG.'; return; }
-        if (f.size > 4 * 1024 * 1024) { error.textContent = 'Esa imagen es muy pesada (hasta 4 MB).'; return; }
+        if (!/^image\/(png|gif|webp|jpeg)$/.test(f.type)) { error.textContent = L('La imagen tiene que ser PNG, GIF, WebP o JPG.', 'The image has to be PNG, GIF, WebP or JPG.'); return; }
+        if (f.size > 4 * 1024 * 1024) { error.textContent = L('Esa imagen es muy pesada (hasta 4 MB).', 'That image is too large (up to 4 MB).'); return; }
         const r = new FileReader();
         r.onload = () => {
           const data = String(r.result || '');
@@ -332,9 +332,9 @@ cvTemprano('pegatinas', function () {
             crudo = f.type === 'image/gif' ? data : null;
             if (!nombreTocado || !nombre.value) nombre.value = sanear(f.name, tipo);
             pintar();
-          }).catch(() => { error.textContent = 'No pude abrir esa imagen.'; });
+          }).catch(() => { error.textContent = L('No pude abrir esa imagen.', "Couldn't open that image."); });
         };
-        r.onerror = () => { error.textContent = 'No pude leer la imagen.'; };
+        r.onerror = () => { error.textContent = L('No pude leer la imagen.', "Couldn't read the image."); };
         r.readAsDataURL(f);
       });
       i.click();
@@ -343,14 +343,14 @@ cvTemprano('pegatinas', function () {
     si.addEventListener('click', () => {
       if (si.disabled) return;
       const n = nombre.value.trim();
-      if (n.length < 2) { error.textContent = 'Poné un nombre (al menos 2 letras).'; nombre.focus(); return; }
+      if (n.length < 2) { error.textContent = L('Poné un nombre (al menos 2 letras).', 'Enter a name (at least 2 letters).'); nombre.focus(); return; }
       mandando = true;
       error.textContent = '';
       pintar();
       api({ tipo, nombre: n, imagen: listo }).then((d) => {
         if (window.haptic) window.haptic('toque');
         o.cerrar();
-        toast(d.tipo === 'sticker' ? '¡Listo! Tu pegatina ya está en Pegatinas para todos' : '¡Listo! Ya todos pueden usar :' + d.nombre + ':', 'success');
+        toast(d.tipo === 'sticker' ? L('¡Listo! Tu pegatina ya está en Pegatinas para todos', 'Done! Your sticker is now in Stickers for everyone') : L('¡Listo! Ya todos pueden usar :' + d.nombre + ':', `Done! Everyone can now use :${d.nombre}:`), 'success');
         mostrarEnSelector(d.tipo, d.url);
       }).catch((err) => {
         if (o.cerrada) return;
@@ -372,7 +372,7 @@ cvTemprano('pegatinas', function () {
       cargarImagen(src).then((i) => { if (!o.cerrada) { caja.classList.remove('cargando'); img = i; pintar(); } }).catch(() => {
         if (o.cerrada) return;
         caja.classList.remove('cargando');
-        error.textContent = 'No se pudo abrir la imagen.';
+        error.textContent = L('No se pudo abrir la imagen.', "Couldn't open the image.");
         pintar();
       });
     }

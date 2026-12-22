@@ -125,7 +125,7 @@ cvTemprano('enlaces-a-mensajes', function () {
   function copyLink(app, msgEl) {
     const url = messageLink(app, msgEl);
     if (!url) return;
-    const done = () => { if (app._showToast) app._showToast('Enlace del mensaje copiado', 'success'); };
+    const done = () => { if (app._showToast) app._showToast(L('Enlace del mensaje copiado', 'Message link copied'), 'success'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { if (app._copyTextFallback) app._copyTextFallback(url, done); });
     else if (app._copyTextFallback) app._copyTextFallback(url, done);
   }
@@ -147,7 +147,7 @@ cvTemprano('enlaces-a-mensajes', function () {
       try { code = new URL(href, location.href).searchParams.get('channel'); } catch { /* sin canal */ }
       const known = code && (app.channels || []).some(c => c && c.code === code);
       if (known) open(app, { codigo: code });
-      if (app._showToast) app._showToast(res.failed ? 'No se pudo abrir el mensaje. Probá de nuevo en un momento.' : 'Ese mensaje ya no está: lo borraron' + (known ? '' : ', o no tenés acceso a ese canal'), 'error');
+      if (app._showToast) app._showToast(res.failed ? L('No se pudo abrir el mensaje. Probá de nuevo en un momento.', "Couldn't open the message. Try again in a moment.") : L('Ese mensaje ya no está: lo borraron' + (known ? '' : ', o no tenés acceso a ese canal'), `That message is gone: it was deleted${known ? '' : ", or you don't have access to that channel"}`), 'error');
     });
     return true;
   }
@@ -190,7 +190,7 @@ cvTemprano('enlaces-a-mensajes', function () {
       if (!d || !d.vista || !d.vista.length || !cont.isConnected || (cont.nextElementSibling && cont.nextElementSibling.classList.contains('puente-vista-chat'))) return;
       const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
       const box = el('div', 'puente-vista-chat');
-      box.setAttribute('role', 'link'); box.tabIndex = 0; box.title = 'Abrir en CV Chat';
+      box.setAttribute('role', 'link'); box.tabIndex = 0; box.title = L('Abrir en CV Chat', 'Open in CV Chat');
       box.append(el('div', 'puente-vista-cab', '#' + r.canal));
       // El enlace a un mensaje muestra solo ese mensaje, entero (el de un canal, sus ultimos mensajes)
       const solo = d.vista.some(m => m.marcado);
@@ -297,9 +297,9 @@ cvTemprano('enlaces-a-mensajes', function () {
       }
       if (r.canal) vista(a, p, r);
       if (!showsUrl) return;
-      a.title = 'Abrir en CV Chat';
+      a.title = L('Abrir en CV Chat', 'Open in CV Chat');
       a.classList.add('puente-enlace-msj');
-      a.textContent = (r.canal ? '#' + r.canal : 'Mensaje directo') + (r.mensaje ? ' › mensaje' : '');
+      a.textContent = (r.canal ? '#' + r.canal : L('Mensaje directo', 'Direct message')) + (r.mensaje ? L(' › mensaje', ' › message') : '');
     });
   }
 
@@ -321,8 +321,8 @@ cvTemprano('enlaces-a-mensajes', function () {
       resolve(p).then(res => {
         if (res.data) { open(app, res.data); return; }
         if (!app._showToast) return;
-        if (res.failed) app._showToast('No se pudo abrir el enlace. Probá de nuevo en un momento.', 'error');
-        else app._showToast(p.discord ? 'Ese mensaje no está en CV Chat, o no tenés acceso a ese canal' : 'Ese mensaje no existe, o no tenés acceso a ese canal', 'error');
+        if (res.failed) app._showToast(L('No se pudo abrir el enlace. Probá de nuevo en un momento.', "Couldn't open the link. Try again in a moment."), 'error');
+        else app._showToast(p.discord ? L('Ese mensaje no está en CV Chat, o no tenés acceso a ese canal', "That message isn't in CV Chat, or you don't have access to that channel") : L('Ese mensaje no existe, o no tenés acceso a ese canal', "That message doesn't exist, or you don't have access to that channel"), 'error');
       });
     }, true);
 

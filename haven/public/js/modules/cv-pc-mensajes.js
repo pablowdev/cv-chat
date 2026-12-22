@@ -9,12 +9,12 @@
 // En los privados (cifrados) el servidor no puede leer el texto: se manda el que se ve, si se quiere.
 cvTemprano('barrita-pc', function () {
   const MOTIVOS = [
-    ['menores', 'Abuso o explotación de menores'],
-    ['acoso', 'Acoso o amenazas'],
-    ['odio', 'Odio o violencia'],
-    ['sexual', 'Contenido sexual no deseado'],
-    ['spam', 'Spam o estafa'],
-    ['otro', 'Otro motivo'],
+    ['menores', L('Abuso o explotación de menores', 'Child abuse or exploitation')],
+    ['acoso', L('Acoso o amenazas', 'Harassment or threats')],
+    ['odio', L('Odio o violencia', 'Hate or violence')],
+    ['sexual', L('Contenido sexual no deseado', 'Unwanted sexual content')],
+    ['spam', L('Spam o estafa', 'Spam or scam')],
+    ['otro', L('Otro motivo', 'Another reason')],
   ];
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const css = el('style');
@@ -48,8 +48,8 @@ cvTemprano('barrita-pc', function () {
     const privado = !!(canal && canal.is_dm);
     const fondo = el('div', 'puente-den-fondo'); fondo.id = 'puente-denunciar';
     const caja = el('div', 'puente-den'); caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true');
-    caja.appendChild(el('h2', '', 'Denunciar mensaje'));
-    caja.appendChild(el('p', '', 'Les llega a los administradores de CV Chat, que lo revisan. Quien escribió el mensaje no se entera de que lo denunciaste.'));
+    caja.appendChild(el('h2', '', L('Denunciar mensaje', 'Report message')));
+    caja.appendChild(el('p', '', L('Les llega a los administradores de CV Chat, que lo revisan. Quien escribió el mensaje no se entera de que lo denunciaste.', "It goes to the CV Chat administrators, who will review it. The person who wrote the message isn't told that you reported it.")));
     const visto = textoVisible(msgEl);
     if (visto) caja.appendChild(el('div', 'puente-den-cita', visto.length > 300 ? visto.slice(0, 300) + '…' : visto));
     const lista = el('div');
@@ -60,18 +60,18 @@ cvTemprano('barrita-pc', function () {
       l.append(r, el('span', '', t)); lista.appendChild(l);
     }
     caja.appendChild(lista);
-    const det = el('textarea'); det.maxLength = 500; det.placeholder = 'Contanos más (opcional)';
+    const det = el('textarea'); det.maxLength = 500; det.placeholder = L('Contanos más (opcional)', 'Tell us more (optional)');
     caja.appendChild(det);
     let incluir = null;
     if (privado && visto) {
       const l = el('label', 'puente-den-incluir'); incluir = el('input'); incluir.type = 'checkbox'; incluir.checked = true;
-      l.append(incluir, el('span', '', 'Incluir el texto del mensaje (los mensajes privados están cifrados: sin esto, los administradores no pueden leerlo).'));
+      l.append(incluir, el('span', '', L('Incluir el texto del mensaje (los mensajes privados están cifrados: sin esto, los administradores no pueden leerlo).', "Include the text of the message (private messages are encrypted: without this, the administrators can't read it).")));
       caja.appendChild(l);
     }
     const error = el('div', 'puente-den-error'); error.hidden = true; caja.appendChild(error);
     const pie = el('div', 'puente-den-pie');
-    const no = el('button', 'puente-den-no', 'Cancelar'); no.type = 'button';
-    const si = el('button', 'puente-den-si', 'Denunciar'); si.type = 'button'; si.disabled = true;
+    const no = el('button', 'puente-den-no', L('Cancelar', 'Cancel')); no.type = 'button';
+    const si = el('button', 'puente-den-si', L('Denunciar', 'Report')); si.type = 'button'; si.disabled = true;
     pie.append(no, si); caja.appendChild(pie);
     fondo.appendChild(caja);
     no.addEventListener('click', cerrar);
@@ -86,10 +86,10 @@ cvTemprano('barrita-pc', function () {
         const r = await fetch('/puente/api/denunciar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
           body: JSON.stringify({ mensaje: id, motivo: elegido, detalle: det.value, texto: incluir && incluir.checked ? visto : '' }) });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || 'No se pudo mandar la denuncia.');
+        if (!r.ok) throw new Error(d.error || L('No se pudo mandar la denuncia.', "Couldn't send the report."));
         cerrar();
-        if (app && app._showToast) app._showToast(d.ya ? 'Ya habías denunciado este mensaje' : 'Gracias: la denuncia les llegó a los administradores', 'success');
-      } catch (err) { error.textContent = err.message || 'No se pudo mandar la denuncia.'; error.hidden = false; si.disabled = false; }
+        if (app && app._showToast) app._showToast(d.ya ? L('Ya habías denunciado este mensaje', 'You had already reported this message') : L('Gracias: la denuncia les llegó a los administradores', 'Thank you: the administrators got your report'), 'success');
+      } catch (err) { error.textContent = err.message || L('No se pudo mandar la denuncia.', "Couldn't send the report."); error.hidden = false; si.disabled = false; }
     });
     document.body.appendChild(fondo);
   }
@@ -136,8 +136,8 @@ cvTemprano('descargar-emails', function () {
     if (!app.user.isAdmin || document.getElementById('puente-emails-btn')) return true;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn-sm btn-accent'; b.id = 'puente-emails-btn';
-    b.textContent = '📧 Descargar emails'; // con su icono, como los demas botones de esa fila
-    b.title = 'Una planilla con los emails de todas las cuentas';
+    b.textContent = L('📧 Descargar emails', '📧 Download emails'); // con su icono, como los demas botones de esa fila
+    b.title = L('Una planilla con los emails de todas las cuentas', 'A spreadsheet with the emails of every account');
     b.addEventListener('click', () => {
       b.disabled = true;
       fetch('/puente/api/miembros/emails.csv', { headers: { Authorization: 'Bearer ' + token() } })
@@ -149,7 +149,7 @@ cvTemprano('descargar-emails', function () {
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 5000);
         })
-        .catch(() => { if (window.app && window.app._showToast) window.app._showToast('No se pudo descargar la lista', 'error'); })
+        .catch(() => { if (window.app && window.app._showToast) window.app._showToast(L('No se pudo descargar la lista', "Couldn't download the list"), 'error'); })
         .finally(() => { b.disabled = false; });
     });
     grilla.appendChild(b);
@@ -238,13 +238,13 @@ cvTemprano('menu-reacciones', function () {
   // Opciones de Haven: nombre como en Discord (su clave de es.json y el castellano, por si los textos no llegaron; desde el
   // 18/12/2026), icono y grupo
   const ITEMS = {
-    edit: [['cv.msg_menu.edit', 'Editar mensaje'], I.edit, 1], reply: [['cv.msg_menu.reply', 'Responder'], I.reply, 1], quote: [['cv.msg_menu.quote', 'Citar'], I.quote, 1], thread: [['cv.msg_menu.thread', 'Crear hilo'], I.thread, 1],
-    'puente-copiar': [['cv.msg_menu.copy_text', 'Copiar texto'], I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: [['cv.msg_menu.pin', 'Fijar mensaje'], I.pin, 2], unpin: [['cv.msg_menu.unpin', 'Desfijar mensaje'], I.pin, 2],
-    'copy-link': [['cv.msg_menu.copy_link', 'Copiar enlace del mensaje'], I.link, 2], 'copy-href': [['cv.msg_menu.copy_href', 'Copiar dirección del enlace'], I.link, 2],
-    'puente-foro': [['cv.msg_menu.forum', 'Publicar en el foro'], '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
+    edit: [['cv.msg_menu.edit', L('Editar mensaje', 'Edit message')], I.edit, 1], reply: [['cv.msg_menu.reply', L('Responder', 'Reply')], I.reply, 1], quote: [['cv.msg_menu.quote', L('Citar', 'Quote')], I.quote, 1], thread: [['cv.msg_menu.thread', L('Crear hilo', 'Create thread')], I.thread, 1],
+    'puente-copiar': [['cv.msg_menu.copy_text', L('Copiar texto', 'Copy text')], I.copy, 2], 'puente-guardar': [null, I.bookmark, 2], pin: [['cv.msg_menu.pin', L('Fijar mensaje', 'Pin message')], I.pin, 2], unpin: [['cv.msg_menu.unpin', L('Desfijar mensaje', 'Unpin message')], I.pin, 2],
+    'copy-link': [['cv.msg_menu.copy_link', L('Copiar enlace del mensaje', 'Copy message link')], I.link, 2], 'copy-href': [['cv.msg_menu.copy_href', L('Copiar dirección del enlace', 'Copy link address')], I.link, 2],
+    'puente-foro': [['cv.msg_menu.forum', L('Publicar en el foro', 'Post to the forum')], '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V14H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm15 5h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-3.5-3H11a2 2 0 0 1-2-2v-1h6a4 4 0 0 0 4-4V8Z"/></svg>', 1],
     archive: [null, I.shield, 3], unarchive: [null, I.shield, 3], 'edit-tags': [null, I.tag, 3], 'edit-role-menu': [null, I.tag, 3],
     'highlight-on': [null, I.megaphone, 3], 'highlight-off': [null, I.megaphone, 3],
-    'puente-denunciar': [['cv.msg_menu.report', 'Denunciar mensaje'], I.flag, 4], delete: [['cv.msg_menu.delete', 'Eliminar mensaje'], I.trash, 4],
+    'puente-denunciar': [['cv.msg_menu.report', L('Denunciar mensaje', 'Report message')], I.flag, 4], delete: [['cv.msg_menu.delete', L('Eliminar mensaje', 'Delete message')], I.trash, 4],
   };
   const nombre = ([k, es]) => { const v = window.t ? window.t(k) : k; return v && v !== k ? v : es; };
   const ORDER = ['edit', 'reply', 'quote', 'thread', 'puente-foro', 'puente-copiar', 'puente-guardar', 'pin', 'unpin', 'copy-link', 'copy-href'];
@@ -308,8 +308,8 @@ cvTemprano('menu-reacciones', function () {
     const box = el('div', 'puente-vr');
     box.setAttribute('role', 'dialog');
     const head = el('div', 'puente-vr-head');
-    head.appendChild(el('h2', 'puente-vr-title', 'Reacciones'));
-    const x = el('button', 'puente-vr-close'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.innerHTML = I.close;
+    head.appendChild(el('h2', 'puente-vr-title', L('Reacciones', 'Reactions')));
+    const x = el('button', 'puente-vr-close'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close')); x.innerHTML = I.close;
     x.addEventListener('click', closeReactions);
     head.appendChild(x);
     const body = el('div', 'puente-vr-body');
@@ -322,7 +322,7 @@ cvTemprano('menu-reacciones', function () {
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeReactions(); } };
     document.addEventListener('keydown', key, true);
     overlay.__off = () => document.removeEventListener('keydown', key, true);
-    right.appendChild(el('div', 'puente-vr-empty', 'Cargando…'));
+    right.appendChild(el('div', 'puente-vr-empty', L('Cargando…', 'Loading…')));
     document.body.appendChild(overlay);
 
     const showUsers = (group) => {
@@ -333,7 +333,7 @@ cvTemprano('menu-reacciones', function () {
         if (u.avatar) { const img = el('img'); img.src = u.avatar; img.alt = ''; img.loading = 'lazy'; av.appendChild(img); }
         else av.textContent = String(u.name || '?').trim().charAt(0).toUpperCase();
         const names = el('div', 'puente-vr-names');
-        names.appendChild(el('div', 'puente-vr-name', u.name || 'Alguien'));
+        names.appendChild(el('div', 'puente-vr-name', u.name || L('Alguien', 'Someone')));
         const sub = el('div', 'puente-vr-sub');
         if (u.usuario && u.usuario !== u.name) sub.appendChild(el('span', '', u.usuario));
         if (u.discord) sub.appendChild(el('span', 'puente-vr-tag', 'DISCORD'));
@@ -346,7 +346,7 @@ cvTemprano('menu-reacciones', function () {
       .then(r => (r.ok ? r.json() : null)).then(d => {
         const list = d && Array.isArray(d.reacciones) ? d.reacciones : [];
         if (!document.body.contains(overlay)) return;
-        if (!list.length) { right.textContent = ''; right.appendChild(el('div', 'puente-vr-empty', 'Este mensaje no tiene reacciones.')); return; }
+        if (!list.length) { right.textContent = ''; right.appendChild(el('div', 'puente-vr-empty', L('Este mensaje no tiene reacciones.', 'This message has no reactions.'))); return; }
         let first = null;
         for (const g of list) {
           const b = el('button', 'puente-vr-pill'); b.type = 'button';
@@ -359,7 +359,7 @@ cvTemprano('menu-reacciones', function () {
           if (g.emoji === startEmoji) first = b;
         }
         (first || left.firstChild).click();
-      }).catch(() => { right.textContent = ''; right.appendChild(el('div', 'puente-vr-empty', 'No se pudieron cargar las reacciones.')); });
+      }).catch(() => { right.textContent = ''; right.appendChild(el('div', 'puente-vr-empty', L('No se pudieron cargar las reacciones.', "Couldn't load the reactions."))); });
   }
 
   // ── Barrita al pasar el mouse ───────────────────────────
@@ -376,20 +376,20 @@ cvTemprano('menu-reacciones', function () {
     }
     if (row.children.length) row.appendChild(el('span', 'puente-tb-sep'));
     // Botones con la accion de Haven: el chat ya sabe que hacer con cada una
-    const react = btn('', 'Agregar reacción', I.react); react.dataset.action = 'react'; row.appendChild(react);
+    const react = btn('', L('Agregar reacción', 'Add reaction'), I.react); react.dataset.action = 'react'; row.appendChild(react);
     // Editar, solo en los mensajes propios (Haven pone su boton de editar solo en esos)
-    if (tb.querySelector('[data-action="edit"]')) { const edit = btn('', 'Editar', I.edit); edit.dataset.action = 'edit'; row.appendChild(edit); }
-    const reply = btn('', 'Responder', I.reply); reply.dataset.action = 'reply'; row.appendChild(reply);
-    const quote = btn('', 'Citar', I.quote); quote.dataset.action = 'quote'; row.appendChild(quote);
+    if (tb.querySelector('[data-action="edit"]')) { const edit = btn('', L('Editar', 'Edit'), I.edit); edit.dataset.action = 'edit'; row.appendChild(edit); }
+    const reply = btn('', L('Responder', 'Reply'), I.reply); reply.dataset.action = 'reply'; row.appendChild(reply);
+    const quote = btn('', L('Citar', 'Quote'), I.quote); quote.dataset.action = 'quote'; row.appendChild(quote);
     // Guardar (como el marcador de X): lleno si ya esta guardado
     if (window.puenteGuardados && msgEl.dataset.msgId) {
-      const g = btn('puente-tb-guardar', 'Guardar');
+      const g = btn('puente-tb-guardar', L('Guardar', 'Save'));
       g.dataset.guardarId = msgEl.dataset.msgId;
       window.puenteGuardados.pintar(g);
       g.addEventListener('click', (e) => { e.stopPropagation(); window.puenteGuardados.alternar(msgEl.dataset.msgId); });
       row.appendChild(g);
     }
-    const more = btn('puente-tb-more', 'Más', I.more);
+    const more = btn('puente-tb-more', L('Más', 'More'), I.more);
     more.addEventListener('click', (e) => {
       e.stopPropagation();
       const r = more.getBoundingClientRect();
@@ -444,7 +444,7 @@ cvTemprano('menu-reacciones', function () {
     if (window.puenteGuardados && msgEl.dataset.msgId) {
       const g = el('button', 'channel-ctx-item');
       g.dataset.action = 'puente-guardar';
-      g.appendChild(el('span', '', window.puenteGuardados.es(msgEl.dataset.msgId) ? 'Quitar de guardados' : 'Guardar mensaje'));
+      g.appendChild(el('span', '', window.puenteGuardados.es(msgEl.dataset.msgId) ? L('Quitar de guardados', 'Remove from saved') : L('Guardar mensaje', 'Save message')));
       g.addEventListener('click', (e) => { e.stopPropagation(); app._hideMessageContextMenu(); window.puenteGuardados.alternar(msgEl.dataset.msgId); });
       by.set('puente-guardar', g);
     }
@@ -479,7 +479,7 @@ cvTemprano('menu-reacciones', function () {
     const groups = [[], [], [], []];
     if (by.has('react')) {
       const b = row(by.get('react'), 'react', I.chevron);
-      b.querySelector('.puente-mm-label').textContent = nombre(['cv.msg_menu.react', 'Agregar reacción']);
+      b.querySelector('.puente-mm-label').textContent = nombre(['cv.msg_menu.react', L('Agregar reacción', 'Add reaction')]);
       groups[0].push(b);
     }
     // Ver reacciones (si el mensaje tiene)
@@ -487,7 +487,7 @@ cvTemprano('menu-reacciones', function () {
       const vb = el('button', 'channel-ctx-item puente-mm-item');
       vb.type = 'button';
       vb.dataset.action = 'puente-ver-reacciones';
-      vb.append(el('span', 'puente-mm-label', 'Ver reacciones'));
+      vb.append(el('span', 'puente-mm-label', L('Ver reacciones', 'See reactions')));
       const ic = el('span', 'puente-mm-icon'); ic.innerHTML = I.eyes; vb.appendChild(ic);
       const start = lastBadgeEmoji;
       vb.addEventListener('click', (e) => { e.stopPropagation(); app._hideMessageContextMenu(); viewReactions(app, msgEl, start); });

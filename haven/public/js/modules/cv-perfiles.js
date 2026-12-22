@@ -56,7 +56,7 @@ cvTemprano('perfil-tactil', function () {
 // "Mensaje @persona" (Discord: "Message #canal"). Y sin el aviso "Abriendo DM
 // con…" al abrir un mensaje directo (la conversacion se abre al instante).
 cvTemprano('placeholder', function () {
-  const MSG_PERM = 'No tenés permiso para enviar mensajes en este canal.';
+  const MSG_PERM = L('No tenés permiso para enviar mensajes en este canal.', "You don't have permission to send messages in this channel.");
   let tries = 0;
   (function wait() {
     const app = window.app;
@@ -75,7 +75,7 @@ cvTemprano('placeholder', function () {
         : ch.is_group ? (app._groupName ? app._groupName(ch) : ch.name) : '#' + ch.name;
       // (el texto, de es.json desde el 18/12/2026: app.messages.placeholder_to; el nombre se pone tal cual, aunque tenga $)
       const plantilla = window.t ? window.t('app.messages.placeholder_to') : '';
-      input.placeholder = plantilla.includes('{{to}}') ? plantilla.replace('{{to}}', () => label) : 'Mensaje ' + label;
+      input.placeholder = plantilla.includes('{{to}}') ? plantilla.replace('{{to}}', () => label) : L('Mensaje ' + label, `Message ${label}`);
     };
     // (al cambiar de canal: momento 'cambio', cv-base.js)
     cvAl('cambio', () => { setTimeout(placeholder, 0); setTimeout(placeholder, 600); });
@@ -161,7 +161,7 @@ cvTemprano('menu-usuario-tactil', function () {
 // estado del puntito verde, que quedan ocultos).
 cvTemprano('mi-tarjeta-pc', function () {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
-  const STATES = [['online', 'En línea'], ['away', 'Ausente'], ['dnd', 'No molestar'], ['invisible', 'Invisible']];
+  const STATES = [['online', L('En línea', 'Online')], ['away', L('Ausente', 'Away')], ['dnd', L('No molestar', 'Do not disturb')], ['invisible', 'Invisible']];
   const pc = () => window.innerWidth > 768;
 
   function close() {
@@ -207,11 +207,11 @@ cvTemprano('mi-tarjeta-pc', function () {
     const bubble = el('button', 'puente-yo-bubble');
     bubble.type = 'button';
     const text = (app.userStatusText || '').trim();
-    bubble.textContent = text || '+ Agregar un estado';
+    bubble.textContent = text || L('+ Agregar un estado', '+ Add a status');
     if (!text) bubble.classList.add('vacio');
     bubble.addEventListener('click', () => {
       const input = el('input', 'puente-yo-input');
-      input.type = 'text'; input.maxLength = 128; input.value = text; input.placeholder = '¿Qué estás haciendo?';
+      input.type = 'text'; input.maxLength = 128; input.value = text; input.placeholder = L('¿Qué estás haciendo?', 'What are you up to?');
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); setText(input.value.trim()); close(); }
         if (e.key === 'Escape') { e.stopPropagation(); close(); }
@@ -227,14 +227,14 @@ cvTemprano('mi-tarjeta-pc', function () {
     const box = el('div', 'puente-yo-box');
     const edit = el('button', 'puente-yo-item');
     edit.type = 'button';
-    edit.append(el('span', 'puente-yo-icon', '✏️'), el('span', 'puente-yo-label', 'Editar perfil'));
+    edit.append(el('span', 'puente-yo-icon', '✏️'), el('span', 'puente-yo-label', L('Editar perfil', 'Edit profile')));
     edit.addEventListener('click', () => { close(); document.getElementById('rename-btn')?.click(); });
     box.appendChild(edit);
     // Email para recuperar la contraseña (web/email.js, si el servidor lo tiene)
     if (window.puenteEmail) {
       const mail = el('button', 'puente-yo-item');
       mail.type = 'button';
-      mail.append(el('span', 'puente-yo-icon', '✉️'), el('span', 'puente-yo-label', 'Email de recuperación'));
+      mail.append(el('span', 'puente-yo-icon', '✉️'), el('span', 'puente-yo-label', L('Email de recuperación', 'Recovery email')));
       mail.addEventListener('click', () => { close(); window.puenteEmail.open(); });
       box.appendChild(mail);
     }
@@ -370,7 +370,7 @@ cvTemprano('perfil-pc', function () {
       const more = el('button', 'puente-card-more');
       more.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>';
       more.type = 'button';
-      more.title = 'Más opciones';
+      more.title = L('Más opciones', 'More options');
       // Un segundo clic lo cierra (Haven ya cierra el menu al empezar el clic)
       let wasOpen = false;
       more.addEventListener('mousedown', () => { wasOpen = !!document.getElementById('user-context-menu'); });
@@ -387,7 +387,7 @@ cvTemprano('perfil-pc', function () {
       const input = el('input');
       input.type = 'text';
       input.maxLength = 2000;
-      input.placeholder = 'Mensaje @' + (profile.displayName || profile.username);
+      input.placeholder = L('Mensaje @' + (profile.displayName || profile.username), `Message @${profile.displayName || profile.username}`);
       input.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || e.shiftKey) return;
         e.preventDefault();

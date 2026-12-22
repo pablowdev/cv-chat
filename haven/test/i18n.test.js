@@ -109,8 +109,9 @@ function jsonResponse(value) {
 // languages is tested the same whatever CV Chat ships. Without it, the real list counts
 // (Spanish and English since 16/12/2026).
 // `page` is the page's data-haven-page: 'auth' (signing in) or 'app' (the chat).
-async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported, page } = {}) {
+async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale = '', fetchOverride, supported, page, cookie, keptLocale } = {}) {
   const storage = new Map();
+  if (keptLocale !== undefined) storage.set('cv_locale_servidor', keptLocale);
   if (storedLocale !== undefined) storage.set('haven_locale', storedLocale);
   const requests = [];
   const listeners = new Map();
@@ -123,6 +124,7 @@ async function createI18n({ storedLocale, languages = ['es-AR'], defaultLocale =
   const document = {
     readyState: 'complete',
     documentElement: { lang: '' },
+    ...(cookie ? { cookie: `x=1; cv_lang=${cookie}` } : {}),
     ...(page ? { body: { getAttribute: name => (name === 'data-haven-page' ? page : null) } } : {}),
     querySelectorAll: () => [],
     querySelector: () => null,
@@ -224,6 +226,31 @@ test('the sign-in page follows the chosen language, and Spanish when English is 
   for (const languages of [['es-AR', 'en-US'], ['pt-BR', 'en-US'], ['fr-FR']]) {
     const env = await createI18n({ page: 'auth', languages, defaultLocale: 'es' });
     assert.equal(env.i18n.locale, 'es', languages.join());
+  }
+});
+
+// CV Chat's own parts (public/js/modules/cv-*.js) carry their texts as L('castellano', 'english'), decided once when this
+// file loads. It has to be the language the catalogs end up in, or half of a screen would be in each language
+test('L picks the same language as the catalogs, whatever decided it', async () => {
+  for (const cookie of [undefined, 'es', 'en', 'fr'])
+    for (const storedLocale of [undefined, 'es', 'en', 'fr'])
+      for (const page of ['app', 'auth'])
+        for (const languages of [['en-US', 'es'], ['es-AR', 'en'], ['fr-FR']])
+          for (const defaultLocale of ['es', 'en', '']) {
+            const given = { cookie, storedLocale, page, languages, defaultLocale };
+            const env = await createI18n({ ...given, keptLocale: defaultLocale });
+            assert.equal(env.i18n.L('es', 'en'), env.i18n.locale, JSON.stringify(given));
+          }
+});
+
+test('L is Spanish on a first visit to the chat, and exists before the modules that use it run', async () => {
+  const chat = await createI18n({ page: 'app', languages: ['en-US'], defaultLocale: 'es' });
+  assert.equal(chat.i18n.L('es', 'en'), 'es');
+  for (const page of ['app.html', 'index.html']) {
+    const html = fs.readFileSync(path.join(ROOT, 'public', page), 'utf8');
+    const i18n = html.search(/<script src="\/js\/i18n\.js[^>]*><\/script>/), modules = html.search(/<script type="module"/);
+    assert.ok(i18n > 0, page);
+    assert.ok(modules < 0 || i18n < modules, page);
   }
 });
 

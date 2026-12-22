@@ -14,7 +14,7 @@ cvTemprano('editar-canal-pc', function () {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const pc = () => window.innerWidth > 768;
   const GEAR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>';
-  const SLOW = [[0, 'Desactivado'], [5, '5 s'], [10, '10 s'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 h']];
+  const SLOW = [[0, L('Desactivado', 'Off')], [5, '5 s'], [10, '10 s'], [15, '15 s'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [600, '10 min'], [900, '15 min'], [1800, '30 min'], [3600, '1 h']];
 
   let page = null; // { code, root, section, base, fields }
 
@@ -95,20 +95,20 @@ cvTemprano('editar-canal-pc', function () {
   }
 
   function overview(app, ch, perms, content, bar) {
-    content.appendChild(el('h2', 'pa-title', 'Información general'));
+    content.appendChild(el('h2', 'pa-title', L('Información general', 'Overview')));
     const base = { name: ch.name || '', topic: ch.topic || '', slow: ch.slow_mode_interval || 0, nsfw: ch.is_nsfw ? 1 : 0 };
     const f = {};
     const field = (label) => { const w = el('div', 'pa-field'); w.appendChild(el('label', 'pa-label', label)); content.appendChild(w); return w; };
     if (perms.rename) {
-      const w = field('Nombre del canal');
+      const w = field(L('Nombre del canal', 'Channel name'));
       f.name = el('input', 'pa-input'); f.name.type = 'text'; f.name.maxLength = 100; f.name.value = base.name;
       w.appendChild(f.name);
     }
     if (perms.topic) {
-      const w = field('Tema del canal');
+      const w = field(L('Tema del canal', 'Channel topic'));
       const box = el('div', 'pa-textarea-wrap');
       f.topic = el('textarea', 'pa-textarea'); f.topic.maxLength = 256; f.topic.value = base.topic;
-      f.topic.placeholder = 'Contale a la gente de qué se trata este canal';
+      f.topic.placeholder = L('Contale a la gente de qué se trata este canal', 'Tell people what this channel is about');
       const left = el('span', 'pa-count');
       const upd = () => { left.textContent = String(256 - f.topic.value.length); };
       f.topic.addEventListener('input', upd); upd();
@@ -116,15 +116,15 @@ cvTemprano('editar-canal-pc', function () {
       w.appendChild(box);
     }
     if (perms.functions) {
-      const w = field('Modo lento');
+      const w = field(L('Modo lento', 'Slow mode'));
       f.slow = el('select', 'pa-select');
       const opts = SLOW.slice();
       if (!opts.some(o => o[0] === base.slow)) opts.push([base.slow, base.slow + ' s']);
       for (const [v, t] of opts) { const o = el('option', null, t); o.value = String(v); if (v === base.slow) o.selected = true; f.slow.appendChild(o); }
       w.appendChild(f.slow);
-      w.appendChild(el('div', 'pa-help', 'Cada persona solo puede mandar un mensaje cada tanto tiempo en este canal.'));
+      w.appendChild(el('div', 'pa-help', L('Cada persona solo puede mandar un mensaje cada tanto tiempo en este canal.', 'Each person can only send one message every so often in this channel.')));
 
-      const v = field('Visibilidad del contenido');
+      const v = field(L('Visibilidad del contenido', 'Content visibility'));
       const radio = (value, title, desc) => {
         const r = el('label', 'pa-radio');
         const i = el('input'); i.type = 'radio'; i.name = 'puente-nsfw'; i.value = String(value); i.checked = base.nsfw === value;
@@ -133,10 +133,10 @@ cvTemprano('editar-canal-pc', function () {
         v.appendChild(r);
         return i;
       };
-      f.nsfw0 = radio(0, 'Normal', 'El contenido del canal siempre se ve.');
-      f.nsfw1 = radio(1, 'Para mayores de edad', 'Hay que confirmar ser mayor de edad para ver el contenido de este canal.');
+      f.nsfw0 = radio(0, 'Normal', L('El contenido del canal siempre se ve.', "The channel's content is always visible."));
+      f.nsfw1 = radio(1, L('Para mayores de edad', 'Adults only'), L('Hay que confirmar ser mayor de edad para ver el contenido de este canal.', "People have to confirm they are adults to see this channel's content."));
     }
-    if (!Object.keys(f).length) content.appendChild(el('div', 'pa-help', 'No tenés permiso para cambiar estos datos de este canal.'));
+    if (!Object.keys(f).length) content.appendChild(el('div', 'pa-help', L('No tenés permiso para cambiar estos datos de este canal.', "You don't have permission to change these details of this channel.")));
 
     const now = () => ({
       name: f.name ? f.name.value.trim() : base.name,
@@ -195,9 +195,9 @@ cvTemprano('editar-canal-pc', function () {
     col.appendChild(content);
     main.append(col, x);
     const bar = el('div', 'pa-savebar');
-    bar.appendChild(el('span', 'pa-savebar-text', '¡Cuidado! Tenés cambios sin guardar.'));
-    const reset = el('button', 'pa-reset', 'Restablecer'); reset.type = 'button';
-    const save = el('button', 'pa-save', 'Guardar cambios'); save.type = 'button';
+    bar.appendChild(el('span', 'pa-savebar-text', L('¡Cuidado! Tenés cambios sin guardar.', 'Careful! You have unsaved changes.')));
+    const reset = el('button', 'pa-reset', L('Restablecer', 'Reset')); reset.type = 'button';
+    const save = el('button', 'pa-save', L('Guardar cambios', 'Save changes')); save.type = 'button';
     reset.addEventListener('click', () => page && page.reset && page.reset());
     save.addEventListener('click', () => page && page.save && page.save());
     bar.append(reset, save);
@@ -219,11 +219,11 @@ cvTemprano('editar-canal-pc', function () {
       const cur = findCh(app, code) || ch;
       if (key === 'overview') overview(app, cur, perms, content, bar);
       if (key === 'functions') {
-        content.appendChild(el('h2', 'pa-title', 'Funciones'));
-        content.appendChild(el('div', 'pa-help', 'Qué se puede hacer en este canal. Los cambios se guardan al instante.'));
+        content.appendChild(el('h2', 'pa-title', L('Funciones', 'Features')));
+        content.appendChild(el('div', 'pa-help', L('Qué se puede hacer en este canal. Los cambios se guardan al instante.', 'What can be done in this channel. Changes are saved right away.')));
         const host = el('div', 'pa-panel-host');
         content.appendChild(host);
-        if (!borrowPanel(app, host, cur)) content.appendChild(el('div', 'pa-help', 'No se pudieron cargar las funciones.'));
+        if (!borrowPanel(app, host, cur)) content.appendChild(el('div', 'pa-help', L('No se pudieron cargar las funciones.', "Couldn't load the features.")));
       }
     };
     const addItem = (key, label, onClick, cls) => {
@@ -233,13 +233,13 @@ cvTemprano('editar-canal-pc', function () {
       navIn.appendChild(b);
       items.push({ key, btn: b });
     };
-    addItem('overview', 'Información general');
-    if (perms.functions) addItem('functions', 'Funciones');
-    if (perms.roles) addItem('roles', 'Permisos', () => app._openChannelRolesModal(code));
-    if (perms.webhooks) addItem('webhooks', 'Integraciones', () => app._openWebhookModal(code));
+    addItem('overview', L('Información general', 'Overview'));
+    if (perms.functions) addItem('functions', L('Funciones', 'Features'));
+    if (perms.roles) addItem('roles', L('Permisos', 'Permissions'), () => app._openChannelRolesModal(code));
+    if (perms.webhooks) addItem('webhooks', L('Integraciones', 'Integrations'), () => app._openWebhookModal(code));
     if (perms.delete) {
       navIn.appendChild(el('div', 'pa-sep'));
-      addItem('delete', 'Eliminar canal', () => {
+      addItem('delete', L('Eliminar canal', 'Delete channel'), () => {
         if (page.dirty && page.dirty()) { page.shake(); return; }
         app._ctxMenuChannel = code;
         document.querySelector('#channel-ctx-menu [data-action="delete"]')?.click();
@@ -267,7 +267,7 @@ cvTemprano('editar-canal-pc', function () {
       if (!ch || ch.is_dm || !mightManage(app, ch)) continue;
       const g = el('button', 'puente-canal-gear');
       g.type = 'button';
-      g.title = 'Editar canal';
+      g.title = L('Editar canal', 'Edit channel');
       g.innerHTML = GEAR;
       g.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (pc()) open(app, item.dataset.code, item); });
       const more = item.querySelector('.channel-more-btn');
@@ -346,7 +346,7 @@ cvTemprano('seleccion-pc', function () {
     spoiler: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 5c5 0 8.6 3.6 10 7-1.4 3.4-5 7-10 7s-8.6-3.6-10-7c1.4-3.4 5-7 10-7Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/></svg>',
   };
   const WRAP = { bold: '**', italic: '*', underline: '__', strike: '~~', code: '`', spoiler: '||' };
-  const TITLES = { bold: 'Negrita (Ctrl+B)', italic: 'Cursiva (Ctrl+I)', underline: 'Subrayado (Ctrl+U)', strike: 'Tachado', quote: 'Cita', code: 'Código', spoiler: 'Spoiler' };
+  const TITLES = { bold: L('Negrita (Ctrl+B)', 'Bold (Ctrl+B)'), italic: L('Cursiva (Ctrl+I)', 'Italic (Ctrl+I)'), underline: L('Subrayado (Ctrl+U)', 'Underline (Ctrl+U)'), strike: L('Tachado', 'Strikethrough'), quote: L('Cita', 'Quote'), code: L('Código', 'Code'), spoiler: 'Spoiler' };
 
   let bar = null, target = null;
 

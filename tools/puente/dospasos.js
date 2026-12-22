@@ -58,14 +58,16 @@ function confiable(req, userId) {
   db.prepare('UPDATE puente_dispositivos SET visto = ? WHERE user_id = ? AND disp = ?').run(Date.now(), userId, sha(c));
   return true;
 }
-// Recuerda este dispositivo para esta cuenta (devuelve el Set-Cookie)
+// Recuerda este dispositivo para esta cuenta. Devuelve los Set-Cookie: el del dispositivo y, si la cuenta tiene un idioma
+// elegido y este navegador todavia no, el del idioma (idioma.js), asi el chat ya se abre en ese
 function recordar(req, userId) {
   const c = cookieDe(req) || crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
   db.prepare('INSERT INTO puente_dispositivos (user_id, disp, creado, visto) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, disp) DO UPDATE SET creado = excluded.creado, visto = excluded.visto')
     .run(userId, sha(c), now, now);
   const d = dominio();
-  return `cv_disp=${c}; ${d ? `Domain=${d}; ` : ''}Path=/; Max-Age=${DISP_DIAS * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax`;
+  const delIdioma = require('./idioma.js').paraNavegadorNuevo(req, userId);
+  return [`cv_disp=${c}; ${d ? `Domain=${d}; ` : ''}Path=/; Max-Age=${DISP_DIAS * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax`, ...(delIdioma ? [delIdioma] : [])];
 }
 const tieneTotp = (userId) => !!(db.prepare('SELECT totp_enabled FROM users WHERE id = ?').get(userId) || {}).totp_enabled;
 const tapar = (e) => { const [u, d] = String(e).split('@'); return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '*'.repeat(Math.min(6, u.length - 2))) + '@' + d; };

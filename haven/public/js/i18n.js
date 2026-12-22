@@ -105,6 +105,20 @@ const I18n = (() => {
     } catch { /* nada */ }
   }
 
+  // CV Chat: las partes propias del chat (public/js/modules/cv-*.js) llevan sus textos al lado del codigo, en los dos
+  // idiomas: L('castellano', 'english'). El idioma es el que elige _detect, pero decidido una sola vez por carga y sin
+  // esperar a nadie: cambiarlo recarga la pagina (setLocale)
+  const _enIngles = (() => {
+    const cookie = _readCvLangCookie();
+    if (cookie) return cookie === 'en';
+    let elegido = null, servidor = null;
+    try { elegido = localStorage.getItem('haven_locale'); servidor = localStorage.getItem('cv_locale_servidor'); } catch { /* sin guardado: castellano */ }
+    if (elegido && SUPPORTED.includes(elegido)) return elegido === 'en';
+    if (_entrarEnIngles()) return true;
+    return servidor !== null && (servidor || _browserLocale()) === 'en';
+  })();
+  const L = (es, en) => (_enIngles ? en : es);
+
   async function _detect() {
     const cookieLang = _readCvLangCookie();
     if (cookieLang && SUPPORTED.includes(cookieLang)) {
@@ -532,6 +546,7 @@ const I18n = (() => {
     buildLocalePicker,
     syncLocalePicker,
     t,
+    L,
     applyDOM,
     get locale()    { return _locale; },
     get preference(){ return _preference; },
@@ -544,6 +559,9 @@ window.i18n = I18n;
 
 /** Shorthand: t('key') or t('key', { param: value }) */
 window.t = (key, params) => I18n.t(key, params);
+
+/** CV Chat: L('castellano', 'english'), para los textos de public/js/modules/cv-*.js */
+window.L = I18n.L;
 
 // Kick off init from the module itself so app.html doesn't need an inline
 // <script>i18n.init()</script> call. The page CSP forbids inline scripts

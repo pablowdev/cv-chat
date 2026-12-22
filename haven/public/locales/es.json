@@ -3591,16 +3591,6 @@
     "unavailable": "Las notas de la versión no están disponibles en este servidor."
   },
   "cv": {
-    "sidebar": {
-      "members_one": " miembro",
-      "members_many": " miembros",
-      "club_guide": "Guía del club",
-      "club_guide_tip": "Guía del club: bienvenida, CV Coins y reglas",
-      "dm": "Mensajes directos",
-      "messages": "Mensajes",
-      "activity": "Actividad",
-      "saved": "Guardados"
-    },
     "msg_menu": {
       "react": "Agregar reacción",
       "edit": "Editar mensaje",
@@ -3616,28 +3606,6 @@
       "report": "Denunciar mensaje",
       "delete": "Eliminar mensaje"
     },
-    "club": {
-      "now_in_club": "AHORA EN EL CLUB",
-      "online_one": "1 conectado",
-      "online_many": "{{n}} conectados",
-      "join": "Entrar",
-      "join_game": "Entrar a {{name}}",
-      "someone": "Alguien",
-      "active_count": "{{n}} con actividad",
-      "active_count_plus": "{{n}}+ con actividad",
-      "replied_in": " respondió en ",
-      "posted": " publicó ",
-      "games": {
-        "bacity_link": "Entrar a la ciudad ›",
-        "hotel_link": "Entrar al hotel ›",
-        "cs16_link": "Entrar a la partida ›",
-        "worms_link": "Entrar a Worms ›",
-        "elasto_link": "Entrar a Elastomania ›",
-        "curveball_link": "Entrar a Curveball ›",
-        "hanzi_link": "Entrar a Hanzi Quest ›",
-        "generic_link": "Entrar a {{name}} ›"
-      }
-    },
     "settings": {
       "my_account": "Mi cuenta",
       "profile": "Perfil",
@@ -3648,13 +3616,6 @@
       "members_mod": "Miembros y moderación",
       "emojis_files": "Emojis, stickers y archivos",
       "maintenance": "Mantenimiento"
-    },
-    "market": {
-      "all": "Todo",
-      "products": "Productos",
-      "services": "Servicios",
-      "saved": "Guardados",
-      "my_listings": "Mis publicaciones"
     }
   }
 }

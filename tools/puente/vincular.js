@@ -48,7 +48,9 @@ const foroLector = require('./foro-lector.js');
 const foroServicio = require('./foro-servicio.js');
 const campana = require('./campana.js');
 const entrarEn = require('./entrar-en.js');
+const erroresEn = require('./errores-en.js');
 const sinSesion = require('./sin-sesion.js');
+const idioma = require('./idioma.js');
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const states = new Map(); // state -> { purpose: 'link' | 'recover', userId, exp }
@@ -493,7 +495,8 @@ const playPublicada = () => { try { return require('./tester-play.js').publicada
 function versionTapa(id) {
   try { const st = fs.statSync(path.join(STATIC, 'tapas', id + '.jpg')); return st.size.toString(36) + Math.round(st.mtimeMs).toString(36); } catch { return ''; }
 }
-const json = (res, status, obj) => send(res, status, 'application/json', JSON.stringify(obj));
+// (los errores, en ingles para quien tiene el club en ingles: errores-en.js)
+const json = (res, status, obj) => send(res, status, 'application/json', JSON.stringify(erroresEn.salida(res, obj)));
 // La de cada pedido (handle): con la pantalla de entrar en ingles (?en=1), los errores salen en ingles (entrar-en.js)
 const jsonDe = (p, u) => (u.searchParams.get('en') === '1' && entrarEn.RUTAS.test(p) ? entrarEn.conIngles(json) : json);
 const redirect = (res, to) => send(res, 302, 'text/plain', '', { Location: to });
@@ -2066,7 +2069,12 @@ async function registerThroughHaven(req, username) {
     });
     const data = await r.json().catch(() => ({}));
     // Con una contraseña que la persona no sabe: "Poné una contraseña" (clave.js)
-    if (r.ok && data.user && data.user.id) { clave.marcar(data.user.id); require('./origenes.js').alCrear(data.user.id, req); return { ok: true, user: data.user }; }
+    if (r.ok && data.user && data.user.id) {
+      clave.marcar(data.user.id);
+      require('./origenes.js').alCrear(data.user.id, req);
+      if (/[?&]en=1(?:&|$)/.test(req.url || '')) naceEnIngles(data.user.id); // (la pagina en ingles pide con ?en=1: entrar-en.js)
+      return { ok: true, user: data.user };
+    }
     if (data.code === 'username_unavailable') return { ok: false, error: 'Ese nombre de usuario ya existe: elegí otro.' };
     if (r.status === 429) return { ok: false, error: 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.' };
     if (r.status === 403) return { ok: false, error: 'El registro de cuentas nuevas está cerrado ahora. Pedile ayuda a un administrador.' };
@@ -2103,7 +2111,7 @@ function usuarioParaEntrar(escrito) {
 // Devuelve el error para mostrar, o null. El email no le llega a Haven: se guarda (y se manda a confirmar) cuando la
 // cuenta queda creada (sesionNueva). Las cuentas que crea el puente mismo (con INTERNAL) no pasan por aca. Lo llama
 // haven/src/auth.js (/register, antes que lo de Haven, por src/cvchat.js)
-const registros = new WeakMap(); // pedido -> { email, pista }
+const registros = new WeakMap(); // pedido -> { email, pista, en }
 function antesDeRegistrar(req) {
   if (!preparado || !email.on() || req.headers['x-puente-interno'] === INTERNAL) return null;
   const body = req.body;
@@ -2113,8 +2121,16 @@ function antesDeRegistrar(req) {
   const r = email.paraRegistrarse(body, (b) => require('./identidad.js').problem(0, String(b.username || '')));
   if (r.error) return en ? entrarEn.traducir(r.error) : r.error;
   delete body.email;
-  registros.set(req, { email: r.email, pista: email.pistaDe(req) });
+  registros.set(req, { email: r.email, pista: email.pistaDe(req), en });
   return null;
+}
+
+// La cuenta creada desde la pantalla de entrar en ingles queda en ingles, como si la persona lo hubiera elegido en
+// Configuracion → Idioma y hora (pedido del dueño, 22/12/2026): el chat se le abre en ingles la primera vez y tambien en
+// un dispositivo nuevo (la cookie va con la del dispositivo: dospasos.js, recordar), y lo mismo el resto del club y los
+// mails. Va antes de armar la respuesta. Las cuentas que ya existian siguen como estaban
+function naceEnIngles(id) {
+  try { idioma.guardar(id, 'en'); } catch (err) { warn('el idioma de la cuenta nueva:', err.message); }
 }
 
 // Una sesion nueva ('entrar', 'app' o 'registro': haven/src/auth.js, por src/cvchat.js): lo que se contesta. La cuenta
@@ -2125,6 +2141,7 @@ async function sesionNueva(req, res, como, cuerpo) {
   const id = cuerpo.user.id;
   const reg = como === 'registro' ? registros.get(req) : null;
   if (como === 'registro') require('./origenes.js').alCrear(id, req); // por donde llego (las del puente mismo, en registerThroughHaven)
+  if (reg && reg.en) naceEnIngles(id);
   if (reg) setImmediate(() => email.saveAndVerify(id, reg.email, reg.pista).catch(err => warn('email al registrarse:', err.message)));
   return dospasos.on() ? dospasos.sesionNueva(req, res, como, cuerpo) : cuerpo;
 }

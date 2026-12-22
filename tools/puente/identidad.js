@@ -120,7 +120,7 @@ function setup(ctx) {
       const [event, data] = packet;
       if (event === 'rename-user' && socket.user && !socket.user.isAdmin && data && typeof data.username === 'string') {
         const err = problem(socket.user.id, data.username);
-        if (err) { socket.emit('error-msg', err); return; }
+        if (err) { socket.emit('error-msg', require('./errores-en.js').paraSocket(socket, err)); return; }
       }
     } catch (e) { warn('identidad: guardia:', e.message); }
     next();
@@ -199,7 +199,7 @@ function onLinked(havenUserId) {
       const fresh = un ? `${o.username}_${o.id}` : null;
       db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(fresh, o.id);
       log(`identidad: ${o.username} dejo de usar el nombre de ${v.gn || v.un} (lo vinculo su dueño)`);
-      for (const [, s] of io.sockets.sockets) if (s.user && s.user.id === o.id) { s.user.displayName = fresh || o.username; s.emit('error-msg', `Tu nombre se cambió: "${o.display_name || o.username}" es de otra persona, que vinculó su Discord.`); }
+      for (const [, s] of io.sockets.sockets) if (s.user && s.user.id === o.id) { s.user.displayName = fresh || o.username; s.emit('error-msg', require('./errores-en.js').paraSocket(s, `Tu nombre se cambió: "${o.display_name || o.username}" es de otra persona, que vinculó su Discord.`)); }
     }
     build();
   } catch (err) { warn('identidad: al vincular:', err.message); }

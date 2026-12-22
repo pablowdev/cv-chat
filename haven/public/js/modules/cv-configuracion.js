@@ -12,17 +12,17 @@ cvTemprano('configuracion', function () {
   const mobile = () => matchMedia('(max-width: 768px)').matches;
   const USER = [
     // (puente-bloqueados: las personas bloqueadas, cv-final.js; hasta el 4/12/2026 se veia en todas las categorias)
-    { id: 'cuenta', icon: '👤', name: 'Mi cuenta', key: 'cv.settings.my_account', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'puente-bloqueados', 'section-delete-account'] },
-    { id: 'perfil', icon: '✨', name: 'Perfil', key: 'cv.settings.profile', extra: 'perfil', ids: [] },
-    { id: 'notif', icon: '🔔', name: 'Notificaciones', key: 'cv.settings.notifications', ids: ['section-push', 'section-sounds'] },
-    { id: 'idioma', icon: '🌐', name: 'Idioma y hora', key: 'cv.settings.language_time', ids: ['section-language'] },
-    { id: 'acces', icon: '♿', name: 'Accesibilidad y chat', key: 'cv.settings.accessibility_chat', ids: ['section-zoom', 'section-chat-behavior'] },
+    { id: 'cuenta', icon: '👤', name: L('Mi cuenta', 'My account'), key: 'cv.settings.my_account', extra: 'vinculos', ids: ['section-password', 'section-2fa', 'section-sessions', 'section-recovery', 'puente-bloqueados', 'section-delete-account'] },
+    { id: 'perfil', icon: '✨', name: L('Perfil', 'Profile'), key: 'cv.settings.profile', extra: 'perfil', ids: [] },
+    { id: 'notif', icon: '🔔', name: L('Notificaciones', 'Notifications'), key: 'cv.settings.notifications', ids: ['section-push', 'section-sounds'] },
+    { id: 'idioma', icon: '🌐', name: L('Idioma y hora', 'Language & time'), key: 'cv.settings.language_time', ids: ['section-language'] },
+    { id: 'acces', icon: '♿', name: L('Accesibilidad y chat', 'Accessibility & chat'), key: 'cv.settings.accessibility_chat', ids: ['section-zoom', 'section-chat-behavior'] },
   ];
   const ADMIN = [
-    { id: 'servidor', icon: '🏠', name: 'Servidor', key: 'cv.settings.server', ids: ['section-branding', 'section-presence', 'section-custom-tos'] },
-    { id: 'personas', icon: '🛡️', name: 'Miembros y moderación', key: 'cv.settings.members_mod', ids: ['section-members', 'section-roles', 'section-moderation', 'section-security', 'section-automod'] },
-    { id: 'contenido', icon: '😀', name: 'Emojis, stickers y archivos', key: 'cv.settings.emojis_files', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
-    { id: 'manten', icon: '🧰', name: 'Mantenimiento', key: 'cv.settings.maintenance', ids: ['section-backup', 'section-audit-log'] },
+    { id: 'servidor', icon: '🏠', name: L('Servidor', 'Server'), key: 'cv.settings.server', ids: ['section-branding', 'section-presence', 'section-custom-tos'] },
+    { id: 'personas', icon: '🛡️', name: L('Miembros y moderación', 'Members & moderation'), key: 'cv.settings.members_mod', ids: ['section-members', 'section-roles', 'section-moderation', 'section-security', 'section-automod'] },
+    { id: 'contenido', icon: '😀', name: L('Emojis, stickers y archivos', 'Emojis, stickers & files'), key: 'cv.settings.emojis_files', ids: ['section-emojis', 'section-stickers', 'section-gifs', 'section-uploads'] },
+    { id: 'manten', icon: '🧰', name: L('Mantenimiento', 'Maintenance'), key: 'cv.settings.maintenance', ids: ['section-backup', 'section-audit-log'] },
   ];
   // (Las secciones que CV Chat no usaba se sacaron del chat con su codigo: en la etapa 3i, 17/12/2026, en Ajustes de
   // usuario el soundboard, voz y video, actividad y contenido sensible, y en Administracion invitados, quien puede
@@ -34,7 +34,7 @@ cvTemprano('configuracion', function () {
   // Quien entro como invitado (sin cuenta): solo idioma y accesibilidad
   const esInv = () => !!(window.app && window.app.user && window.app.user.isGuest);
   // El tema de CV Chat (js/cv-temas.js): su pantalla aparece cuando hay mas de uno para elegir
-  const TEMA = { id: 'tema', icon: '🎨', name: 'Tema', extra: 'temas', ids: [] };
+  const TEMA = { id: 'tema', icon: '🎨', name: L('Tema', 'Theme'), extra: 'temas', ids: [] };
   const hayTemas = () => { try { return !!(window.cvTemas && window.cvTemas.lista().length > 1); } catch (e) { return false; } };
   const misCats = () => {
     const cats = esInv() ? USER.filter(c => c.id === 'idioma' || c.id === 'acces') : USER.slice();
@@ -87,7 +87,7 @@ cvTemprano('configuracion', function () {
     const [st, em, cf] = await Promise.all([pedir('/puente/api/estado'), window.puenteEmail ? pedir('/puente/api/email/estado') : null, pedir('/puente/api/foro/cuenta')]);
     box.textContent = '';
     const caja = el('div', 'settings-section pas-cuentas');
-    caja.appendChild(el('h5', 'settings-section-title', '🔗 Tus cuentas'));
+    caja.appendChild(el('h5', 'settings-section-title', L('🔗 Tus cuentas', '🔗 Your accounts')));
     const yo = (window.app && window.app.user) || {};
     const row = (foto, icon, title, valor, bien, label, fn) => {
       const r = el('div', 'pas-cta');
@@ -100,27 +100,27 @@ cvTemprano('configuracion', function () {
     // La cuenta del club: una sola para todo (el chat, el foro, la pagina, los juegos...). Decia "Página y chat" (el
     // dueño, 6/12/2026: "una sola cuenta engloba todo el ecosistema completo")
     const web = 'https://' + location.hostname.replace(/^chat\./, '');
-    row(st && st.avatar, '🌐', 'Círculo Vicioso', '@' + (yo.username || '') + ' · la misma cuenta', true, 'Ver', () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
+    row(st && st.avatar, '🌐', 'Círculo Vicioso', L('@' + (yo.username || '') + ' · la misma cuenta', `@${yo.username || ''} · the same account`), true, L('Ver', 'View'), () => { window.open(web + '/cuenta', '_blank', 'noopener'); });
     // (El foro ya no sale como una cuenta: es parte de esta misma desde diciembre de 2026, el dueño el 4/12/2026. Lo que
     // alguien escribio en el foro viejo con otro mail se suma en la linea de abajo)
     if (st && st.disponible) {
-      row(st.vinculado && st.discord && st.discord.avatar, '🎮', 'Discord', st.vinculado ? '@' + (st.discord && st.discord.usuario) : 'Sin vincular · para recuperar tu historial', !!st.vinculado,
-        st.vinculado ? 'Administrar' : 'Vincular', () => { location.href = '/puente/vincular'; });
+      row(st.vinculado && st.discord && st.discord.avatar, '🎮', 'Discord', st.vinculado ? '@' + (st.discord && st.discord.usuario) : L('Sin vincular · para recuperar tu historial', 'Not linked · to recover your history'), !!st.vinculado,
+        st.vinculado ? L('Administrar', 'Manage') : L('Vincular', 'Link'), () => { location.href = '/puente/vincular'; });
     }
     if (window.puenteEmail) {
-      const valor = em && em.email ? em.email + (em.confirmado ? ' · confirmado' : ' · sin confirmar') : 'Sin email · para recuperar la contraseña';
-      row(null, '✉️', 'Email de recuperación', valor, !!(em && em.confirmado), em && em.email ? 'Cambiar' : 'Agregar', () => window.puenteEmail.open());
+      const valor = em && em.email ? em.email + (em.confirmado ? L(' · confirmado', ' · confirmed') : L(' · sin confirmar', ' · not confirmed')) : L('Sin email · para recuperar la contraseña', 'No email · to recover your password');
+      row(null, '✉️', L('Email de recuperación', 'Recovery email'), valor, !!(em && em.confirmado), em && em.email ? L('Cambiar', 'Change') : L('Agregar', 'Add'), () => window.puenteEmail.open());
     }
     // La app de Android (en prueba hasta que sale en Google Play: window.puentePlay, de instalar.js): "Mandar mi opinión" (opiniones.js)
-    if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', window.puentePlay && window.puentePlay.publicada ? 'App de Android' : 'App de Android (en prueba)', 'Contanos qué anda mal o qué mejorar', true, 'Opinar', () => window.puenteOpinion.abrir());
+    if (window.puenteOpinion && window.puenteOpinion.esApp()) row(null, '📱', window.puentePlay && window.puentePlay.publicada ? L('App de Android', 'Android app') : L('App de Android (en prueba)', 'Android app (in testing)'), L('Contanos qué anda mal o qué mejorar', "Tell us what's wrong or what to improve"), true, L('Opinar', 'Give feedback'), () => window.puenteOpinion.abrir());
     box.appendChild(caja);
     // Lo que alguien escribio en el foro viejo con otro mail (con el mismo, se sumo solo): sumarlo con un codigo que
     // llega a ese mail (clave.js). No es una cuenta aparte: es traer esos mensajes a esta
     if (cf && cf.disponible && !cf.unida) {
       const f = el('div', 'pas-fila');
       const t = el('div', 'pas-fila-texto');
-      t.append(el('b', null, '📜 ¿Escribías en el foro viejo?'), el('span', null, 'Si usabas otro mail, sumá lo que escribiste a esta cuenta.'));
-      const b = el('button', 'pas-boton', 'Sumar'); b.type = 'button'; b.addEventListener('click', () => sumarForo(fillLinks));
+      t.append(el('b', null, L('📜 ¿Escribías en el foro viejo?', '📜 Did you write in the old forum?')), el('span', null, L('Si usabas otro mail, sumá lo que escribiste a esta cuenta.', 'If you used a different email, add what you wrote to this account.')));
+      const b = el('button', 'pas-boton', L('Sumar', 'Add')); b.type = 'button'; b.addEventListener('click', () => sumarForo(fillLinks));
       f.append(t, b); box.appendChild(f);
     }
   }
@@ -130,23 +130,23 @@ cvTemprano('configuracion', function () {
     if (document.getElementById('puente-sumar-foro')) return;
     const token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
     const post = (u, body) => fetch(u, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: { error: 'No hay conexión. Probá de nuevo.' } }));
+      .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: { error: L('No hay conexión. Probá de nuevo.', 'No connection. Try again.') } }));
     const capa = el('div'); capa.id = 'puente-sumar-foro';
     capa.style.cssText = 'position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.7)';
     const caja = el('div');
     caja.style.cssText = 'position:relative;width:100%;max-width:420px;padding:22px;border-radius:10px;background:#313338;color:#dbdee1;font-size:14px;line-height:1.45';
     const cerrar = () => capa.remove();
     capa.addEventListener('click', (e) => { if (e.target === capa) cerrar(); });
-    const x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+    const x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
     x.style.cssText = 'position:absolute;top:8px;right:10px;border:0;background:none;color:#b5bac1;font-size:24px;cursor:pointer';
     x.addEventListener('click', cerrar);
-    const h = el('h2', null, 'Sumar tu cuenta del foro'); h.style.cssText = 'margin:0 0 6px;color:#f2f3f5;font-size:19px';
-    const p = el('p', null, 'Poné el mail (o el usuario) que usabas en el foro de Círculo Vicioso: te mandamos un código a ese mail y todo lo que escribiste pasa a esta cuenta.');
+    const h = el('h2', null, L('Sumar tu cuenta del foro', 'Add your forum account')); h.style.cssText = 'margin:0 0 6px;color:#f2f3f5;font-size:19px';
+    const p = el('p', null, L('Poné el mail (o el usuario) que usabas en el foro de Círculo Vicioso: te mandamos un código a ese mail y todo lo que escribiste pasa a esta cuenta.', "Enter the email (or username) you used in the Círculo Vicioso forum: we'll send a code to that email, and everything you wrote moves to this account."));
     p.style.cssText = 'margin:0 0 12px;color:#b5bac1';
-    const input = el('input'); input.type = 'text'; input.maxLength = 200; input.placeholder = 'Tu mail o tu usuario del foro';
+    const input = el('input'); input.type = 'text'; input.maxLength = 200; input.placeholder = L('Tu mail o tu usuario del foro', 'Your forum email or username');
     input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-radius:6px;background:#1e1f22;color:#dbdee1;font:inherit';
     const err = el('div'); err.style.cssText = 'min-height:1.2em;margin:8px 0;color:#f23f43;font-size:13px';
-    const btn = el('button', null, 'Mandarme el código'); btn.type = 'button';
+    const btn = el('button', null, L('Mandarme el código', 'Send me the code')); btn.type = 'button';
     btn.style.cssText = 'width:100%;padding:10px;border:0;border-radius:6px;background:#5865f2;color:#fff;font:inherit;font-weight:600;cursor:pointer';
     caja.append(x, h, p, input, err, btn);
     capa.appendChild(caja);
@@ -155,26 +155,26 @@ cvTemprano('configuracion', function () {
     let paso = 'dato';
     async function seguir() {
       const v = input.value.trim();
-      if (!v) { err.textContent = paso === 'dato' ? 'Escribí tu mail o tu usuario del foro.' : 'Poné el código del mail.'; input.focus(); return; }
+      if (!v) { err.textContent = paso === 'dato' ? L('Escribí tu mail o tu usuario del foro.', 'Enter your forum email or username.') : L('Poné el código del mail.', 'Enter the code from the email.'); input.focus(); return; }
       btn.disabled = true; err.textContent = '';
       if (paso === 'dato') {
         const { ok, d } = await post('/puente/api/foro/sumar/codigo', { dato: v });
         btn.disabled = false;
-        if (!ok) { err.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.'; return; }
+        if (!ok) { err.textContent = (d && d.error) || L('No se pudo. Probá de nuevo.', "That didn't work. Try again."); return; }
         paso = 'codigo';
-        p.textContent = 'Te mandamos un código a ' + (d.email || 'tu mail del foro') + ' para sumar la cuenta de ' + (d.nombre || 'el foro') + '. Vence en 10 minutos (si no llega, revisá el spam).';
-        input.value = ''; input.placeholder = 'El código de 6 números'; input.inputMode = 'numeric'; input.maxLength = 6;
-        btn.textContent = 'Sumar mi cuenta del foro';
+        p.textContent = L('Te mandamos un código a ' + (d.email || 'tu mail del foro') + ' para sumar la cuenta de ' + (d.nombre || 'el foro') + '. Vence en 10 minutos (si no llega, revisá el spam).', `We sent a code to ${d.email || 'your forum email'} to add the account ${d.nombre || 'the forum'}. It expires in 10 minutes (if it doesn't arrive, check your spam folder).`);
+        input.value = ''; input.placeholder = L('El código de 6 números', 'The 6-digit code'); input.inputMode = 'numeric'; input.maxLength = 6;
+        btn.textContent = L('Sumar mi cuenta del foro', 'Add my forum account');
         input.focus();
         return;
       }
       const { ok, d } = await post('/puente/api/foro/sumar', { codigo: v });
       btn.disabled = false;
-      if (!ok) { err.textContent = (d && d.error) || 'No se pudo. Probá de nuevo.'; return; }
-      h.textContent = '¡Listo!';
-      p.textContent = 'Tu cuenta del foro ya es parte de esta: ' + (d.mensajes || 0) + ' mensajes' + (d.megusta ? ', ' + d.megusta + ' me gusta' : '') + ' y lo demás que tenías. Se ve en el foro con tu nombre.';
+      if (!ok) { err.textContent = (d && d.error) || L('No se pudo. Probá de nuevo.', "That didn't work. Try again."); return; }
+      h.textContent = L('¡Listo!', 'Done!');
+      p.textContent = L('Tu cuenta del foro ya es parte de esta: ' + (d.mensajes || 0) + ' mensajes' + (d.megusta ? ', ' + d.megusta + ' me gusta' : '') + ' y lo demás que tenías. Se ve en el foro con tu nombre.', `Your forum account is now part of this one: ${d.mensajes || 0} messages${d.megusta ? `, ${d.megusta} likes` : ''} and everything else you had. It shows in the forum under your name.`);
       input.remove(); err.remove();
-      btn.textContent = 'Cerrar';
+      btn.textContent = L('Cerrar', 'Close');
       btn.onclick = () => { cerrar(); try { listo && listo(); } catch { /* sigue */ } };
       paso = 'listo';
     }
@@ -188,7 +188,7 @@ cvTemprano('configuracion', function () {
     const app = window.app, token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
     if (!app || !token || (app.user && app.user.isGuest)) return;
     const cf = await fetch('/puente/api/foro/cuenta', { headers: { Authorization: 'Bearer ' + token } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    if (cf && cf.unida) { app._showToast('Tu cuenta ya tiene lo de tu cuenta del foro viejo (' + cf.nombre + ').', 'success'); return; }
+    if (cf && cf.unida) { app._showToast(L('Tu cuenta ya tiene lo de tu cuenta del foro viejo (' + cf.nombre + ').', `This account already has everything from your old forum account (${cf.nombre}).`), 'success'); return; }
     if (cf && !cf.disponible) return;
     sumarForo();
   }
@@ -223,22 +223,22 @@ cvTemprano('configuracion', function () {
     // El invitado: solo lo que le sirve (idioma y accesibilidad) y, arriba de todo, quedarse con su nombre (su cuenta).
     // Mi cuenta (contraseña, dos pasos, email), el perfil y los avisos son de las cuentas
     if (esInv()) {
-      nav.appendChild(el('div', 'pas-grupo', 'Tu cuenta'));
+      nav.appendChild(el('div', 'pas-grupo', L('Tu cuenta', 'Your account')));
       const b = el('button', 'pas-item pas-crear'); b.type = 'button';
-      b.append(el('span', 'pas-ico', '⭐'), el('span', 'pas-nombre', 'Crear mi cuenta'), el('span', 'pas-flecha', '›'));
+      b.append(el('span', 'pas-ico', '⭐'), el('span', 'pas-nombre', L('Crear mi cuenta', 'Create my account')), el('span', 'pas-flecha', '›'));
       b.addEventListener('click', () => { document.getElementById('close-settings-btn')?.click(); setTimeout(() => window.puenteInvitado && window.puenteInvitado.crearCuenta(), 50); });
       nav.appendChild(b);
     }
-    group('Ajustes de usuario', misCats());
+    group(L('Ajustes de usuario', 'User settings'), misCats());
     const app = window.app;
-    if (app && typeof app._hasAnyAdminSettingsAccess === 'function' && app._hasAnyAdminSettingsAccess()) group('Administración', ADMIN);
+    if (app && typeof app._hasAnyAdminSettingsAccess === 'function' && app._hasAnyAdminSettingsAccess()) group(L('Administración', 'Administration'), ADMIN);
     // El codigo de CV Chat es libre (AGPL): al pie, el enlace a su codigo fuente, como pide la licencia (12/12/2026)
-    const libre = el('a', 'pas-libre', 'CV Chat es software libre · Código fuente');
+    const libre = el('a', 'pas-libre', L('CV Chat es software libre · Código fuente', 'CV Chat is free software · Source code'));
     libre.href = 'https://github.com/pablowdev/cv-chat'; libre.target = '_blank'; libre.rel = 'noopener noreferrer';
     nav.appendChild(libre);
     // Encabezado del contenido (en el celular, con la flecha para volver)
     const head = el('div', 'pas-cabeza');
-    const back = el('button', 'pas-volver', '‹'); back.type = 'button'; back.setAttribute('aria-label', 'Volver');
+    const back = el('button', 'pas-volver', '‹'); back.type = 'button'; back.setAttribute('aria-label', L('Volver', 'Back'));
     back.addEventListener('click', backToList);
     const title = el('h2', 'pas-titulo', '');
     head.append(back, title);
@@ -246,8 +246,8 @@ cvTemprano('configuracion', function () {
     const links = el('div', 'pas-extra'); links.dataset.cat = 'cuenta';
     const perfil = el('div', 'pas-extra'); perfil.dataset.cat = 'perfil';
     const pr = el('div', 'pas-fila');
-    const pt = el('div', 'pas-fila-texto'); pt.append(el('b', null, '✨ Tu perfil'), el('span', null, 'Nombre, avatar, estilo del nombre, banner, tema y más.'));
-    const pb = el('button', 'pas-boton', 'Editar perfil'); pb.type = 'button';
+    const pt = el('div', 'pas-fila-texto'); pt.append(el('b', null, L('✨ Tu perfil', '✨ Your profile')), el('span', null, L('Nombre, avatar, estilo del nombre, banner, tema y más.', 'Name, avatar, name style, banner, theme and more.')));
+    const pb = el('button', 'pas-boton', L('Editar perfil', 'Edit profile')); pb.type = 'button';
     pb.addEventListener('click', () => { document.getElementById('close-settings-btn')?.click(); setTimeout(() => window.app && window.app._openRenameModal && window.app._openRenameModal(), 50); });
     pr.append(pt, pb); perfil.appendChild(pr);
     const content = el('div', 'pas-contenido');

@@ -43,7 +43,7 @@ cvTemprano('descripcion-celu', function () {
   // Hora pico del canal: las dos horas con mas mensajes de las ultimas 4 semanas (actividad.js).
   // En la PC va al lado del nombre; en el celular, en la hoja de la descripcion
   const picos = new Map();
-  const textoPico = (p) => `${p[0]} a ${p[1]} h`;
+  const textoPico = (p) => L(`${p[0]} a ${p[1]} h`, `${p[0]}:00 to ${p[1]}:00`);
   function pico(code) {
     const hit = picos.get(code);
     if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.p;
@@ -72,7 +72,7 @@ cvTemprano('descripcion-celu', function () {
       if (!chip.isConnected || !window.app || window.app.currentChannel !== code) return;
       // (corta, al lado del nombre; lo demas, en el globito y en la ventana)
       chip.textContent = d && d.pico ? '🔥 ' + textoPico(d.pico) : '';
-      chip.title = d && d.pico ? 'Más movido de ' + textoPico(d.pico) + ': las dos horas con más mensajes de las últimas 4 semanas' : '';
+      chip.title = d && d.pico ? L('Más movido de ' + textoPico(d.pico) + ': las dos horas con más mensajes de las últimas 4 semanas', `Busiest from ${textoPico(d.pico)}: the two hours with the most messages over the last 4 weeks`) : '';
       chip.hidden = !(d && d.pico);
     });
   }
@@ -107,27 +107,27 @@ cvTemprano('descripcion-celu', function () {
     const sheet = document.createElement('div');
     sheet.id = 'puente-tema-hoja';
     sheet.setAttribute('role', 'dialog');
-    sheet.setAttribute('aria-label', 'Descripción del canal');
+    sheet.setAttribute('aria-label', L('Descripción del canal', 'Channel description'));
     const handle = document.createElement('div'); handle.className = 'puente-sheet-handle';
     const title = document.createElement('div'); title.className = 'puente-tema-titulo';
     title.textContent = '# ' + (ch.name || '');
     const label = document.createElement('div'); label.className = 'puente-tema-etiqueta';
-    label.textContent = 'Descripción del canal';
+    label.textContent = L('Descripción del canal', 'Channel description');
     const body = document.createElement('div'); body.className = 'puente-tema-texto';
-    if (ch.topic) fill(body, String(ch.topic)); else { body.textContent = 'Este canal todavía no tiene descripción.'; body.classList.add('vacio'); }
+    if (ch.topic) fill(body, String(ch.topic)); else { body.textContent = L('Este canal todavía no tiene descripción.', 'This channel has no description yet.'); body.classList.add('vacio'); }
     sheet.append(handle, title, label, body);
     const hit = picos.get(ch.code);
     if (hit && hit.listo && hit.listo.pico) {
       const pl = document.createElement('div'); pl.className = 'puente-tema-etiqueta puente-tema-pico-t';
-      pl.textContent = 'Cuándo hay más gente';
+      pl.textContent = L('Cuándo hay más gente', "When it's busiest");
       const pv = document.createElement('div'); pv.className = 'puente-tema-texto puente-tema-pico';
-      pv.textContent = '🔥 De ' + textoPico(hit.listo.pico) + ' es cuando más se escribe acá (últimas 4 semanas).';
+      pv.textContent = L('🔥 De ' + textoPico(hit.listo.pico) + ' es cuando más se escribe acá (últimas 4 semanas).', `🔥 People write the most here from ${textoPico(hit.listo.pico)} (last 4 weeks).`);
       sheet.append(pl, pv);
     }
     if (canEdit(app)) {
       const edit = document.createElement('button');
       edit.type = 'button'; edit.className = 'puente-tema-editar';
-      edit.textContent = ch.topic ? 'Editar descripción' : 'Agregar descripción';
+      edit.textContent = ch.topic ? L('Editar descripción', 'Edit description') : L('Agregar descripción', 'Add description');
       edit.addEventListener('click', () => { closeSheet(); app._editTopic(); });
       sheet.appendChild(edit);
     }
@@ -194,11 +194,11 @@ cvTemprano('encabezado-celu', function () {
   // ── Encabezado ──
   function header() {
     const menu = byId('mobile-menu-btn');
-    if (menu && !menu.dataset.puenteFlecha) { menu.dataset.puenteFlecha = '1'; menu.innerHTML = svg(ARROW, 24); menu.setAttribute('aria-label', 'Canales'); menu.title = 'Canales'; }
+    if (menu && !menu.dataset.puenteFlecha) { menu.dataset.puenteFlecha = '1'; menu.innerHTML = svg(ARROW, 24); menu.setAttribute('aria-label', L('Canales', 'Channels')); menu.title = L('Canales', 'Channels'); }
     const users = byId('mobile-users-btn');
     if (users && !byId('puente-lupa')) {
       const b = el('button', 'puente-lupa');
-      b.id = 'puente-lupa'; b.type = 'button'; b.title = 'Buscar'; b.setAttribute('aria-label', 'Buscar');
+      b.id = 'puente-lupa'; b.type = 'button'; b.title = L('Buscar', 'Search'); b.setAttribute('aria-label', L('Buscar', 'Search'));
       b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
       b.addEventListener('click', (e) => { e.stopPropagation(); open(window.app); });
       users.parentElement.insertBefore(b, users);
@@ -207,8 +207,8 @@ cvTemprano('encabezado-celu', function () {
 
   // ── Pantalla de la lupa ──
   const TABS = [
-    ['miembros', 'Miembros'], ['multimedia', 'Multimedia', 'has:image'], ['fijados', 'Fijados', 'pinned:true'],
-    ['hilos', 'Hilos', 'has:thread'], ['enlaces', 'Enlaces', 'has:link'], ['archivos', 'Archivos', 'has:document'],
+    ['miembros', L('Miembros', 'Members')], ['multimedia', L('Multimedia', 'Media'), 'has:image'], ['fijados', L('Fijados', 'Pinned'), 'pinned:true'],
+    ['hilos', L('Hilos', 'Threads'), 'has:thread'], ['enlaces', L('Enlaces', 'Links'), 'has:link'], ['archivos', L('Archivos', 'Files'), 'has:document'],
   ];
   let page = null, membersHome = null, seq = 0, state = null;
 
@@ -221,7 +221,7 @@ cvTemprano('encabezado-celu', function () {
   }
   window.puenteLupa = { abierta: () => !!page, cerrar: close };
 
-  const fecha = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); };
+  const fecha = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(L('es-AR', 'en-GB'), { day: 'numeric', month: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit' }); };
   const IMG_RE = /(\/uploads\/[^\s)"'<>]+?\.(?:png|jpe?g|gif|webp))(?=[\s)"'<>?]|$)|(https?:\/\/[^\s)"'<>]*(?:giphy\.com|tenor\.com)[^\s)"'<>]*)/ig;
   function images(content) {
     const out = [];
@@ -256,9 +256,9 @@ cvTemprano('encabezado-celu', function () {
       const ic = el('div', 'pl-avatar pl-hilo-icono');
       ic.innerHTML = svg('M4 5h16v2H4V5Zm0 6h10v2H4v-2Zm0 6h16v2H4v-2Zm14-6.5 3 1.5-3 1.5v-3Z', 22);
       const body = el('div', 'pl-cuerpo');
-      body.appendChild(el('div', 'pl-nombre pl-hilo-nombre', preview(r.content).replace(/^🧵\s*/, '') || 'Hilo'));
+      body.appendChild(el('div', 'pl-nombre pl-hilo-nombre', preview(r.content).replace(/^🧵\s*/, '') || L('Hilo', 'Thread')));
       const n = r.thread_count || 0;
-      body.appendChild(el('div', 'pl-fecha', n + (n === 1 ? ' respuesta' : ' respuestas') + ' · ' + fecha(r.created_at) + (r.username && r.username !== 'Discord' ? ' · ' + r.username : '')));
+      body.appendChild(el('div', 'pl-fecha', n + (n === 1 ? L(' respuesta', ' reply') : L(' respuestas', ' replies')) + ' · ' + fecha(r.created_at) + (r.username && r.username !== 'Discord' ? ' · ' + r.username : '')));
       b.append(ic, body);
       b.addEventListener('click', () => go(app, r, true));
       return b;
@@ -272,7 +272,7 @@ cvTemprano('encabezado-celu', function () {
     body.appendChild(top);
     const text = preview(r.content);
     if (text) body.appendChild(el('div', 'pl-texto', text));
-    if (kind === 'hilos' || r.thread_count) body.appendChild(el('div', 'pl-hilo', '🧵 ' + (r.thread_count || 0) + (r.thread_count === 1 ? ' respuesta' : ' respuestas')));
+    if (kind === 'hilos' || r.thread_count) body.appendChild(el('div', 'pl-hilo', '🧵 ' + (r.thread_count || 0) + (r.thread_count === 1 ? L(' respuesta', ' reply') : L(' respuestas', ' replies'))));
     b.append(av, body);
     b.addEventListener('click', () => go(app, r, kind === 'hilos'));
     return b;
@@ -294,7 +294,7 @@ cvTemprano('encabezado-celu', function () {
     box.textContent = '';
     const wrap = el('div', kind === 'multimedia' ? 'pl-grilla' : 'pl-lista');
     box.appendChild(wrap);
-    const status = el('div', 'pl-estado', 'Cargando…');
+    const status = el('div', 'pl-estado', L('Cargando…', 'Loading…'));
     box.appendChild(status);
     const st = state = { query, kind, page: 0, total: Infinity, loading: false, shown: 0 };
     const more = async () => {
@@ -303,7 +303,7 @@ cvTemprano('encabezado-celu', function () {
       const d = await search(app, query, st.page + 1);
       if (st !== state || !page) return;
       st.loading = false;
-      if (!d) { status.textContent = 'No se pudo buscar. Probá de nuevo.'; return; }
+      if (!d) { status.textContent = L('No se pudo buscar. Probá de nuevo.', "Couldn't search. Try again."); return; }
       st.page = d.page || st.page + 1; st.total = d.total || 0;
       const res = d.results || [];
       st.shown += res.length;
@@ -320,8 +320,8 @@ cvTemprano('encabezado-celu', function () {
           }
         } else wrap.appendChild(row(app, r, kind));
       }
-      if (!st.shown) status.textContent = kind === 'busqueda' ? 'No hay resultados.' : 'Todavía no hay nada acá.';
-      else status.textContent = st.shown >= st.total ? '' : 'Cargando…';
+      if (!st.shown) status.textContent = kind === 'busqueda' ? L('No hay resultados.', 'No results.') : L('Todavía no hay nada acá.', 'Nothing here yet.');
+      else status.textContent = st.shown >= st.total ? '' : L('Cargando…', 'Loading…');
       // Si no llena la pantalla, traer mas
       if (st.shown < st.total && box.scrollHeight <= box.clientHeight + 40) more();
     };
@@ -335,7 +335,7 @@ cvTemprano('encabezado-celu', function () {
     if (window.puenteInvitar) {
       const inv = el('button', 'pl-invitar'); inv.type = 'button';
       inv.innerHTML = svg(INVITE, 24);
-      inv.appendChild(el('span', '', 'Invitar gente'));
+      inv.appendChild(el('span', '', L('Invitar gente', 'Invite people')));
       inv.insertAdjacentHTML('beforeend', svg('M9.4 18 8 16.6l4.6-4.6L8 7.4 9.4 6l6 6-6 6Z', 22));
       inv.addEventListener('click', () => { close(); window.puenteInvitar(); });
       box.appendChild(inv);
@@ -373,7 +373,7 @@ cvTemprano('encabezado-celu', function () {
     page.id = 'puente-buscar-cel';
     if (ch && !ch.is_dm) page.dataset.canal = ch.code;
     const head = el('div', 'pl-cabeza');
-    const back = el('button', 'pl-atras'); back.type = 'button'; back.setAttribute('aria-label', 'Volver');
+    const back = el('button', 'pl-atras'); back.type = 'button'; back.setAttribute('aria-label', L('Volver', 'Back'));
     back.innerHTML = svg(BACK, 30);
     back.addEventListener('click', close);
     const field = el('label', 'pl-campo');
@@ -381,12 +381,12 @@ cvTemprano('encabezado-celu', function () {
     if (page.dataset.canal) {
       const chip = el('button', 'pl-chip'); chip.type = 'button';
       chip.append(el('span', 'pl-chip-en', 'en:'), document.createTextNode(' ' + (ch.name || '')));
-      chip.title = 'Buscar en todos los canales';
+      chip.title = L('Buscar en todos los canales', 'Search all channels');
       chip.addEventListener('click', (e) => { e.preventDefault(); delete page.dataset.canal; chip.remove(); const a = page.querySelector('.pl-tab.activa'); if (a && a.dataset.tab !== 'miembros') show(app, a.dataset.tab); });
       field.appendChild(chip);
     }
     const input = el('input', 'pl-input');
-    input.type = 'search'; input.placeholder = 'Buscar'; input.enterKeyHint = 'search';
+    input.type = 'search'; input.placeholder = L('Buscar', 'Search'); input.enterKeyHint = 'search';
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
@@ -423,8 +423,8 @@ cvTemprano('encabezado-celu', function () {
     const w = el('div', 'puente-inicio');
     w.dataset.canal = ch.code;
     w.appendChild(el('div', 'pi-numeral', '#'));
-    w.appendChild(el('div', 'pi-titulo', '¡Te damos la bienvenida a #' + (ch.name || '') + '!'));
-    w.appendChild(el('div', 'pi-texto', 'Este es el comienzo del canal #' + (ch.name || '') + '.'));
+    w.appendChild(el('div', 'pi-titulo', L('¡Te damos la bienvenida a #' + (ch.name || '') + '!', `Welcome to #${ch.name || ''}!`)));
+    w.appendChild(el('div', 'pi-texto', L('Este es el comienzo del canal #' + (ch.name || '') + '.', `This is the start of the #${ch.name || ''} channel.`)));
     box.insertBefore(w, box.firstChild);
   }
 
@@ -461,7 +461,7 @@ cvTemprano('encabezado-celu', function () {
       if (!rowEl.querySelector('.reaction-badge') || rowEl.querySelector('.puente-mas-reaccion')) continue;
       const msgEl = rowEl.closest('[data-msg-id]');
       if (!msgEl) continue;
-      const b = el('button', 'puente-mas-reaccion'); b.type = 'button'; b.setAttribute('aria-label', 'Agregar reacción');
+      const b = el('button', 'puente-mas-reaccion'); b.type = 'button'; b.setAttribute('aria-label', L('Agregar reacción', 'Add reaction'));
       b.innerHTML = svg(SMILE, 20);
       b.addEventListener('click', (e) => {
         e.stopPropagation();

@@ -363,7 +363,7 @@ _fetchLinkPreviewsHaven(containerEl) {
             + `<span class="lp-ml-logo">${bolsa}</span>`
             + `<span class="lp-ml-tx"><span class="lp-ml-sitio">Mercado Libre</span><b class="lp-ml-titulo">${this._escapeHtml(data.title || '')}</b>`
             + (precio ? `<span class="lp-ml-precio">${this._escapeHtml(precio)}</span>` : '')
-            + '<span class="lp-ml-ver">Ver el producto en Mercado Libre ›</span></span>'
+            + '<span class="lp-ml-ver">' + L('Ver el producto en Mercado Libre ›', 'See it on Mercado Libre ›') + '</span></span>'
             + (foto ? `<span class="lp-ml-foto">${bolsa}<img ${this._imgSrcAttr(foto)} alt="" loading="lazy" decoding="async"></span>` : '')
             + '</a>';
           // (si la foto no carga, se esconde y queda la bolsa; si el proxy la reintenta y carga, vuelve)

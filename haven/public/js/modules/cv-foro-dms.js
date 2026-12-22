@@ -25,37 +25,37 @@ cvTemprano('buscar-en-foro', function () {
   function cerrar() { const o = byId('puente-foro-buscar'); if (o) o.remove(); }
   async function buscar(q, lista) {
     lista.textContent = '';
-    lista.appendChild(el('div', 'pfb-nada', 'Buscando en el foro…'));
+    lista.appendChild(el('div', 'pfb-nada', L('Buscando en el foro…', 'Searching the forum…')));
     try {
       const r = await fetch('/puente/api/foro/buscar?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('haven_token') || '') } });
       const d = await r.json().catch(() => ({}));
       lista.textContent = '';
-      if (!r.ok) { lista.appendChild(el('div', 'pfb-nada', d.error || 'No se pudo buscar.')); return; }
-      if (!d.resultados.length) { lista.appendChild(el('div', 'pfb-nada', 'No hay temas del foro con "' + q + '".')); return; }
+      if (!r.ok) { lista.appendChild(el('div', 'pfb-nada', d.error || L('No se pudo buscar.', "Couldn't search."))); return; }
+      if (!d.resultados.length) { lista.appendChild(el('div', 'pfb-nada', L('No hay temas del foro con "' + q + '".', `There are no forum topics with "${q}".`))); return; }
       for (const t of d.resultados) {
         const a = el('a', 'pfb-item'); a.href = t.url; a.target = '_blank'; a.rel = 'noopener';
         a.appendChild(el('div', 'pfb-t', t.tema));
-        a.appendChild(el('div', 'pfb-m', t.canal + ' · ' + t.autor + ' · ' + new Date(t.fecha).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (t.respuestas ? ' · ' + t.respuestas + (t.respuestas === 1 ? ' respuesta' : ' respuestas') : '')));
+        a.appendChild(el('div', 'pfb-m', t.canal + ' · ' + t.autor + ' · ' + new Date(t.fecha).toLocaleDateString(L('es-AR', 'en-GB'), { day: '2-digit', month: '2-digit', year: 'numeric' }) + (t.respuestas ? ' · ' + t.respuestas + (t.respuestas === 1 ? L(' respuesta', ' reply') : L(' respuestas', ' replies')) : '')));
         if (t.texto) a.appendChild(el('div', 'pfb-x2', t.texto));
-        const pegar = el('button', 'pfb-pegar', 'Pegar el enlace en el mensaje');
+        const pegar = el('button', 'pfb-pegar', L('Pegar el enlace en el mensaje', 'Paste the link into the message'));
         pegar.type = 'button';
         pegar.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const i = input(); if (i) { i.value = (i.value ? i.value + ' ' : '') + t.url; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } cerrar(); });
         a.appendChild(pegar);
         lista.appendChild(a);
       }
-    } catch { lista.textContent = ''; lista.appendChild(el('div', 'pfb-nada', 'No hay conexión.')); }
+    } catch { lista.textContent = ''; lista.appendChild(el('div', 'pfb-nada', L('No hay conexión.', 'No connection.'))); }
   }
   function abrir(q) {
     cerrar();
     const o = el('div'); o.id = 'puente-foro-buscar';
     const box = el('div', 'pfb'), cab = el('form', 'pfb-cab'), campo = el('input'), x = el('button', 'pfb-x', '×'), lista = el('div', 'pfb-lista');
-    campo.type = 'search'; campo.placeholder = 'Buscar en el foro'; campo.value = q; x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+    campo.type = 'search'; campo.placeholder = L('Buscar en el foro', 'Search the forum'); campo.value = q; x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
     cab.append(campo, x); box.append(cab, lista); o.appendChild(box); document.body.appendChild(o);
     cab.addEventListener('submit', (e) => { e.preventDefault(); if (campo.value.trim().length >= 2) buscar(campo.value.trim(), lista); });
     x.addEventListener('click', cerrar);
     o.addEventListener('click', (e) => { if (e.target === o) cerrar(); });
     o.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
-    if (q.length >= 2) buscar(q, lista); else lista.appendChild(el('div', 'pfb-nada', 'Escribí qué buscar en el foro.'));
+    if (q.length >= 2) buscar(q, lista); else lista.appendChild(el('div', 'pfb-nada', L('Escribí qué buscar en el foro.', 'Type what to search for in the forum.')));
     setTimeout(() => campo.focus(), 30);
   }
   window.puenteForoBuscar = { abierto: () => !!byId('puente-foro-buscar'), cerrar };
@@ -90,7 +90,7 @@ cvTemprano('avisos-del-foro', function () {
     if (!box) { box = document.createElement('div'); box.id = 'puente-aviso-cartel'; document.body.appendChild(box); }
     const a = document.createElement('a');
     a.href = d.url || '#'; a.target = '_blank'; a.rel = 'noopener';
-    const b = document.createElement('b'); b.textContent = d.title || 'El foro'; a.appendChild(b);
+    const b = document.createElement('b'); b.textContent = d.title || L('El foro', 'The forum'); a.appendChild(b);
     if (d.body) { const s2 = document.createElement('span'); s2.textContent = d.body; a.appendChild(s2); }
     // Un mensaje (las respuestas de un tema, campana.js: "/app?channel=...&message=...") o una direccion del foro: aca
     // mismo, sin otra pestaña (el de un foro abre el foro: cv-foro.js _foroWebIr)
@@ -129,7 +129,7 @@ cvTemprano('privados-del-foro', function () {
   const byId = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const token = () => { try { return localStorage.getItem('haven_token') || ''; } catch { return ''; } };
-  const fecha = (t) => new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const fecha = (t) => new Date(t).toLocaleString(L('es-AR', 'en-GB'), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const api = (q) => fetch('/puente/api/foro/privados' + q, { headers: { Authorization: 'Bearer ' + token() } }).then(r => r.json()).catch(() => null);
   const chans = () => (window.app && Array.isArray(window.app.channels) ? window.app.channels : []);
   // Las conversaciones sin ningun mensaje (se abrieron y nunca se escribio) no cuentan como
@@ -200,7 +200,7 @@ cvTemprano('privados-del-foro', function () {
     for (const [code, p] of huerfanosPeer) {
       const ch = app.channels.find(c => c && c.code === code);
       if (!ch) continue;
-      if (!ch.dm_target || ch.dm_target.id !== p.id) ch.dm_target = { id: p.id, username: huerfanos.get(code) || 'Cuenta eliminada' };
+      if (!ch.dm_target || ch.dm_target.id !== p.id) ch.dm_target = { id: p.id, username: huerfanos.get(code) || L('Cuenta eliminada', 'Deleted account') };
       ch.is_self_dm = 0;
       app._dmPublicKeys[p.id] = p.jwk;
     }
@@ -225,13 +225,13 @@ cvTemprano('privados-del-foro', function () {
       }
       it.classList.toggle('puente-dm-oculto', huerfanosOcultos.has(code) && !verOcultos && code !== app.currentChannel);
       const nombre = huerfanos.get(code);
-      const texto = nombre ? `${nombre} (cuenta eliminada)` : 'Cuenta eliminada';
+      const texto = nombre ? L(`${nombre} (cuenta eliminada)`, `${nombre} (deleted account)`) : L('Cuenta eliminada', 'Deleted account');
       const name = it.querySelector('.channel-name');
       if (name && name.textContent !== texto) name.textContent = texto;
       it.classList.add('puente-dm-huerfano');
       it.title = nombre
-        ? `La cuenta de ${nombre} fue eliminada.`
-        : 'La otra persona eliminó su cuenta.';
+        ? L(`La cuenta de ${nombre} fue eliminada.`, `${nombre}'s account was deleted.`)
+        : L('La otra persona eliminó su cuenta.', 'The other person deleted their account.');
     }
     // Al final de la lista: cuantas hay ocultas, con "Mostrar" (o "Ocultar" si se estan viendo)
     const ocultas = [...list.querySelectorAll('.dm-item[data-code]')].filter(it => huerfanosOcultos.has(it.dataset.code)).length;
@@ -239,8 +239,8 @@ cvTemprano('privados-del-foro', function () {
     if (!ocultas) { if (pie) pie.remove(); }
     else {
       const texto = verOcultos
-        ? 'Ocultar las conversaciones de cuentas eliminadas'
-        : (ocultas === 1 ? '1 conversación oculta (cuenta eliminada) · Mostrar' : `${ocultas} conversaciones ocultas (cuentas eliminadas) · Mostrar`);
+        ? L('Ocultar las conversaciones de cuentas eliminadas', 'Hide conversations with deleted accounts')
+        : (ocultas === 1 ? L('1 conversación oculta (cuenta eliminada) · Mostrar', '1 hidden conversation (deleted account) · Show') : L(`${ocultas} conversaciones ocultas (cuentas eliminadas) · Mostrar`, `${ocultas} hidden conversations (deleted accounts) · Show`));
       if (!pie) {
         pie = el('div', 'puente-dm-ocultas');
         pie.setAttribute('role', 'button');
@@ -257,9 +257,9 @@ cvTemprano('privados-del-foro', function () {
       const cab = byId('channel-header-name');
       if (cab) {
         const nombre = huerfanos.get(app.currentChannel);
-        const texto = nombre ? `@ ${nombre} (cuenta eliminada)` : '@ Cuenta eliminada';
+        const texto = nombre ? L(`@ ${nombre} (cuenta eliminada)`, `@ ${nombre} (deleted account)`) : L('@ Cuenta eliminada', '@ Deleted account');
         if (cab.textContent !== texto) cab.textContent = texto;
-        cab.title = 'La otra persona eliminó su cuenta.';
+        cab.title = L('La otra persona eliminó su cuenta.', 'The other person deleted their account.');
       }
     }
   }
@@ -275,10 +275,10 @@ cvTemprano('privados-del-foro', function () {
     let caja = msgs.querySelector('.puente-dm-aviso-huerfano');
     if (!code || !huerfanos.has(code)) { if (caja) caja.remove(); return; }
     const nombre = huerfanos.get(code) || '';
-    const quien = nombre || 'La otra persona';
+    const quien = nombre || L('La otra persona', 'The other person');
     const texto = huerfanosSuyos.has(code)
-      ? `${quien} eliminó su cuenta. Sus mensajes quedaron sin nombre ("Usuario eliminado").`
-      : `${quien} eliminó su cuenta y sus mensajes se borraron con ella. Lo que escribiste vos sigue acá.`;
+      ? L(`${quien} eliminó su cuenta. Sus mensajes quedaron sin nombre ("Usuario eliminado").`, `${quien} deleted their account. Their messages no longer show a name.`)
+      : L(`${quien} eliminó su cuenta y sus mensajes se borraron con ella. Lo que escribiste vos sigue acá.`, `${quien} deleted their account and their messages were deleted with it. What you wrote is still here.`);
     const oculto = huerfanosOcultos.has(code);
     const firma = code + '|' + texto + '|' + oculto;
     avisoPoniendo = true;
@@ -288,7 +288,7 @@ cvTemprano('privados-del-foro', function () {
         caja = el('div', 'puente-dm-aviso-huerfano');
         caja.dataset.firma = firma;
         caja.appendChild(el('span', 'puente-dm-aviso-texto', texto));
-        const b = el('button', 'puente-dm-aviso-btn', oculto ? 'Volver a mostrar en mi lista' : 'Ocultar de mi lista');
+        const b = el('button', 'puente-dm-aviso-btn', oculto ? L('Volver a mostrar en mi lista', 'Show in my list again') : L('Ocultar de mi lista', 'Hide from my list'));
         b.type = 'button';
         b.addEventListener('click', () => { b.disabled = true; ocultarHuerfano(code, !oculto); });
         caja.appendChild(b);
@@ -299,8 +299,8 @@ cvTemprano('privados-del-foro', function () {
 
   const COLORES = ['#5865f2', '#3ba55d', '#faa61a', '#ed4245', '#eb459e', '#9b59b6', '#1abc9c'];
   const color = (s) => COLORES[[...String(s)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % COLORES.length];
-  const AVISO = '⚠️ Estos mensajes son del foro: no están cifrados (el foro los guardaba como texto común).';
-  const CIFRADO = '🔒 Desde acá, los mensajes son de CV Chat y están cifrados de punta a punta: solo los pueden leer ustedes dos.';
+  const AVISO = L('⚠️ Estos mensajes son del foro: no están cifrados (el foro los guardaba como texto común).', "⚠️ These messages are from the forum: they aren't encrypted (the forum stored them as plain text).");
+  const CIFRADO = L('🔒 Desde acá, los mensajes son de CV Chat y están cifrados de punta a punta: solo los pueden leer ustedes dos.', '🔒 From here on, the messages are from CV Chat and are end-to-end encrypted: only the two of you can read them.');
   // Las conversaciones del foro se muestran al final de la lista, como siempre. El historial del foro
   // dentro de un DM se muestra solo con la cuenta unida de esa persona; nunca en el DM de una cuenta
   // eliminada (Haven lo marca como "con vos mismo") ni en el de uno mismo.
@@ -387,7 +387,7 @@ cvTemprano('privados-del-foro', function () {
       body.appendChild(head);
     }
     const c = el('div', 'message-content');
-    if (m.titulo) c.appendChild(el('span', 'pfh-asunto', 'Asunto: ' + m.titulo));
+    if (m.titulo) c.appendChild(el('span', 'pfh-asunto', L('Asunto: ' + m.titulo, `Subject: ${m.titulo}`)));
     const html = formato(m.texto);
     if (html != null) { const x = el('div'); x.innerHTML = html; c.appendChild(x); } else { const x = el('div', null, m.texto); x.style.whiteSpace = 'pre-wrap'; c.appendChild(x); }
     body.appendChild(c);
@@ -398,7 +398,7 @@ cvTemprano('privados-del-foro', function () {
     const box = el('div', 'puente-foro-hist');
     box.appendChild(el('div', 'pfh-aviso', AVISO));
     mensajes.forEach((m, i) => box.appendChild(mensaje(m, mensajes[i - 1])));
-    box.appendChild(el('div', 'pfh-fin', 'Hasta acá, los mensajes del foro (sin cifrar)'));
+    box.appendChild(el('div', 'pfh-fin', L('Hasta acá, los mensajes del foro (sin cifrar)', 'Up to here, the forum messages (not encrypted)')));
     if (pie) box.appendChild(pie);
     return box;
   }
@@ -449,14 +449,14 @@ cvTemprano('privados-del-foro', function () {
     const main = document.querySelector('[data-haven-region="main"]');
     if (!main) return;
     cerrarVista();
-    const nombre = c.con.join(', ') || 'Vos';
+    const nombre = c.con.join(', ') || L('Vos', 'You');
     const v = el('div'); v.id = 'puente-foro-vista';
     const cab = el('div', 'pfv-cab'), volver = el('button', 'pfv-volver', '←');
-    volver.type = 'button'; volver.title = 'Mensajes'; volver.addEventListener('click', () => { const m = byId('mobile-menu-btn'); if (m) m.click(); });
+    volver.type = 'button'; volver.title = L('Mensajes', 'Messages'); volver.addEventListener('click', () => { const m = byId('mobile-menu-btn'); if (m) m.click(); });
     cab.append(volver, el('span', null, '@ ' + nombre), el('span', 'puente-dm-foro-tag', 'foro'));
     const lista = el('div', 'pfv-lista'); lista.appendChild(historial(c.mensajes));
     const quien = c.con.filter((n, i) => !c.cuentas[i]).join(', ') || nombre;
-    v.append(cab, lista, el('div', 'pfv-pie', `💬 ${quien} tiene solo cuenta del foro. Los mensajes privados son los de CV Chat: cuando una su cuenta del foro con la de la página (en "Mi cuenta"), pueden seguir hablando acá mismo, con mensajes cifrados.`));
+    v.append(cab, lista, el('div', 'pfv-pie', L(`💬 ${quien} tiene solo cuenta del foro. Los mensajes privados son los de CV Chat: cuando una su cuenta del foro con la de la página (en "Mi cuenta"), pueden seguir hablando acá mismo, con mensajes cifrados.`, `💬 ${quien} only has a forum account. Private messages now live in CV Chat: once they link their forum account to the one on the site (under "My account"), you can keep talking right here, with encrypted messages.`)));
     main.appendChild(v);
     main.classList.add('puente-con-foro-vista'); vigilarMain(main);
     lista.scrollTop = lista.scrollHeight;
@@ -496,9 +496,9 @@ cvTemprano('privados-del-foro', function () {
         for (const c of foro) {
           const id = unico(c);
           if (id && dmCon(id)) continue;
-          const nombre = c.con.join(', ') || 'Vos';
+          const nombre = c.con.join(', ') || L('Vos', 'You');
           const it = el('div', 'channel-item puente-dm-foro' + (abierta && abierta.foro === c.clave ? ' active' : '')); it.dataset.foro = c.clave;
-          it.title = 'Mensajes del foro con ' + nombre;
+          it.title = L('Mensajes del foro con ' + nombre, `Forum messages with ${nombre}`);
           const av = el('span', 'puente-dm-avatar');
           const f = c.fotos && c.fotos.length === 1 && c.fotos[0];
           if (f) { const i = el('img'); i.src = f; i.alt = ''; i.loading = 'lazy'; i.addEventListener('error', () => { i.remove(); av.textContent = nombre.charAt(0).toUpperCase(); }); av.appendChild(i); }
@@ -775,11 +775,11 @@ cvTemprano('cifrado', function () {
     const a = app(), msgs = byId('messages');
     const ch = a && chans().find(c => c && c.code === a.currentChannel);
     if (!esperandoOtro || (listo() && !bloqueado) || !msgs || !ch || !ch.is_dm || msgs.querySelector('.puente-llave-aviso')) return;
-    const box = el('div', 'puente-llave-aviso', '🔐 Para ver tus mensajes privados acá, abrí CV Chat un momento en otro celular o compu donde ya lo usás (o entrá con tu contraseña de CV Chat). Se pasan solos.');
-    const cero = el('button', null, '¿Ya no tenés otro? Empezar de cero en este');
+    const box = el('div', 'puente-llave-aviso', L('🔐 Para ver tus mensajes privados acá, abrí CV Chat un momento en otro celular o compu donde ya lo usás (o entrá con tu contraseña de CV Chat). Se pasan solos.', '🔐 To see your private messages here, open CV Chat for a moment on another phone or computer where you already use it (or sign in with your CV Chat password). They move over on their own.'));
+    const cero = el('button', null, L('¿Ya no tenés otro? Empezar de cero en este', "Don't have another one anymore? Start from scratch on this one"));
     cero.type = 'button';
     cero.addEventListener('click', async () => {
-      if (!(await cvConfirmar('Se crean claves nuevas en este dispositivo. Los mensajes privados cifrados de antes no se van a poder leer más. ¿Seguir?', { danger: true }))) return;
+      if (!(await cvConfirmar(L('Se crean claves nuevas en este dispositivo. Los mensajes privados cifrados de antes no se van a poder leer más. ¿Seguir?', "New keys will be created on this device. Your earlier encrypted private messages won't be readable anymore. Continue?"), { danger: true }))) return;
       cero.disabled = true;
       try {
         const nuevo = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -836,11 +836,11 @@ cvTemprano('cifrado', function () {
     const ch = chans().find(c => c && c.code === a.currentChannel);
     const mios = leerEspera().filter(m => ch && m.code === ch.code);
     if (!mios.length) return;
-    const nombre = (ch.dm_target && ch.dm_target.username) || 'la otra persona';
-    const box = el('div', 'puente-espera', `⏳ ${nombre} todavía no entró a CV Chat desde que los mensajes privados son cifrados. ${mios.length === 1 ? 'Este mensaje se manda' : 'Estos mensajes se mandan'} cifrado${mios.length === 1 ? '' : 's'} apenas entre (ya le avisamos por email y con una notificación).`);
+    const nombre = (ch.dm_target && ch.dm_target.username) || L('la otra persona', 'the other person');
+    const box = el('div', 'puente-espera', L(`⏳ ${nombre} todavía no entró a CV Chat desde que los mensajes privados son cifrados. ${mios.length === 1 ? 'Este mensaje se manda' : 'Estos mensajes se mandan'} cifrado${mios.length === 1 ? '' : 's'} apenas entre (ya le avisamos por email y con una notificación).`, `⏳ ${nombre} hasn't opened CV Chat since private messages became encrypted. ${mios.length === 1 ? 'This message will be sent' : 'These messages will be sent'}, encrypted, as soon as they come in (we already let them know by email and with a notification).`));
     for (const m of mios) {
       const r = el('div', 'pe-msj'); r.appendChild(el('span', null, m.texto));
-      const x = el('button', 'pe-x', '×'); x.type = 'button'; x.title = 'No mandarlo';
+      const x = el('button', 'pe-x', '×'); x.type = 'button'; x.title = L('No mandarlo', "Don't send it");
       x.addEventListener('click', () => { guardarEspera(leerEspera().filter(z => z.id !== m.id)); pintarEspera(); });
       r.appendChild(x); box.appendChild(r);
     }
@@ -875,7 +875,7 @@ cvTemprano('cifrado', function () {
         if (!listo() || bloqueado) asegurar(); else this.socket.emit('puente-pm-espera', { code: ch.code }, () => {});
         setTimeout(pintarEspera, 50);
       } else if (typeof this._showToast === 'function') {
-        this._showToast(listo() && !bloqueado ? 'Las fotos y archivos se pueden mandar cuando la otra persona entre a CV Chat (sus mensajes privados son cifrados).' : 'Un momento: se están preparando tus mensajes cifrados en este dispositivo.', 'info');
+        this._showToast(listo() && !bloqueado ? L('Las fotos y archivos se pueden mandar cuando la otra persona entre a CV Chat (sus mensajes privados son cifrados).', 'Photos and files can be sent once the other person opens CV Chat (their private messages are encrypted).') : L('Un momento: se están preparando tus mensajes cifrados en este dispositivo.', 'One moment: your encrypted messages are being set up on this device.'), 'info');
       }
       return { valor: null };
     });

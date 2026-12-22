@@ -3591,16 +3591,6 @@
     "unavailable": "The release notes aren't available on this server."
   },
   "cv": {
-    "sidebar": {
-      "members_one": " member",
-      "members_many": " members",
-      "club_guide": "Club guide",
-      "club_guide_tip": "Club guide: welcome, CV Coins & rules",
-      "dm": "Direct messages",
-      "messages": "Messages",
-      "activity": "Activity",
-      "saved": "Saved"
-    },
     "msg_menu": {
       "react": "Add reaction",
       "edit": "Edit message",
@@ -3616,28 +3606,6 @@
       "report": "Report message",
       "delete": "Delete message"
     },
-    "club": {
-      "now_in_club": "NOW IN THE CLUB",
-      "online_one": "1 online",
-      "online_many": "{{n}} online",
-      "join": "Join",
-      "join_game": "Join {{name}}",
-      "someone": "Someone",
-      "active_count": "{{n}} active",
-      "active_count_plus": "{{n}}+ active",
-      "replied_in": " replied in ",
-      "posted": " posted ",
-      "games": {
-        "bacity_link": "Enter the city ›",
-        "hotel_link": "Enter the hotel ›",
-        "cs16_link": "Join match ›",
-        "worms_link": "Join Worms ›",
-        "elasto_link": "Join Elastomania ›",
-        "curveball_link": "Join Curveball ›",
-        "hanzi_link": "Join Hanzi Quest ›",
-        "generic_link": "Join {{name}} ›"
-      }
-    },
     "settings": {
       "my_account": "My account",
       "profile": "Profile",
@@ -3648,13 +3616,6 @@
       "members_mod": "Members & moderation",
       "emojis_files": "Emojis, stickers & files",
       "maintenance": "Maintenance"
-    },
-    "market": {
-      "all": "All",
-      "products": "Products",
-      "services": "Services",
-      "saved": "Saved",
-      "my_listings": "My listings"
     }
   }
 }

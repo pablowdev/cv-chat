@@ -14,7 +14,7 @@
 //    la tarjeta muestra quienes estan conectados y alguna mesa esperando rival; tocandola se abre
 //    "El club hoy" (mensajes de hoy, cuantos hay en Discord y en CV Chat, mesas, los que se sumaron).
 cvTemprano('club', function () {
-  const GUIA = [{ canal: 'bienvenida', titulo: 'Bienvenida' }, { canal: 'monedas', titulo: 'CV Coins y CV Club' }, { canal: 'das-deglas', titulo: 'Reglas' }];
+  const GUIA = [{ canal: 'bienvenida', titulo: L('Bienvenida', 'Welcome') }, { canal: 'monedas', titulo: L('CV Coins y CV Club', 'CV Coins & CV Club') }, { canal: 'das-deglas', titulo: L('Reglas', 'Rules') }];
   const STATS = /server\s*stats/i;
   const BIENVENIDA_EN = 'cosas'; // a donde lleva "Darles la bienvenida"
   // los juegos, de sus fichas (registroJuegos): su dibujito, si sus mesas son de a dos y como sumarse
@@ -24,7 +24,7 @@ cvTemprano('club', function () {
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^#/, '').trim();
   const token = () => { try { return localStorage.getItem('haven_token'); } catch { return null; } };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null && text !== '') n.textContent = text; return n; };
-  const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  const num = (n) => Number(n || 0).toLocaleString(L('es-AR', 'en-GB'));
   // Primera vez en este dispositivo (antes de que se anote el primer canal abierto)
   let primeraVez = false;
   try { primeraVez = !localStorage.getItem('puente_ultimo_canal') && !localStorage.getItem('puente_guia_vista'); } catch { /* sin almacenamiento */ }
@@ -78,8 +78,8 @@ cvTemprano('club', function () {
   function armarArriba() {
     arriba = el('div', 'puente-club-arriba');
     fila = el('button', 'puente-guia-btn');
-    fila.id = 'puente-guia-btn'; fila.type = 'button'; fila.title = window.t ? window.t('cv.sidebar.club_guide_tip') : 'Guía del club: bienvenida, CV Coins y reglas';
-    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', window.t ? window.t('cv.sidebar.club_guide') : 'Guía del club'), el('span', 'puente-guia-punto'));
+    fila.id = 'puente-guia-btn'; fila.type = 'button'; fila.title = L('Guía del club: bienvenida, CV Coins y reglas', 'Club guide: welcome, CV Coins & rules');
+    fila.append(el('span', 'puente-guia-icono', '📖'), el('span', 'puente-guia-nombre', L('Guía del club', 'Club guide')), el('span', 'puente-guia-punto'));
     fila.addEventListener('click', abrirGuia);
     tarjeta = el('div', 'puente-club-tarjeta');
     tarjeta.setAttribute('role', 'button'); tarjeta.tabIndex = 0; tarjeta.hidden = true;
@@ -91,7 +91,7 @@ cvTemprano('club', function () {
     foroFila = el('button', 'puente-guia-fila puente-foro-fila');
     foroFila.type = 'button'; foroFila.hidden = true;
     const foroTop = el('span', 'puente-foro-top');
-    foroTop.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', 'CV Foro'), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
+    foroTop.append(el('span', 'puente-guia-icono', '📰'), el('span', 'puente-guia-nombre', L('CV Foro', 'CV Forum')), el('span', 'puente-guia-sub'), el('span', 'puente-guia-punto'));
     foroFila.append(foroTop, el('span', 'puente-foro-act'));
     // Tocarla lleva directo a lo que dice (el dueño, 17/12/2026: "deberia llevar directamente a la respuesta nueva"): la
     // ultima respuesta, en su pagina y marcada (/ir del foro), o el tema si no tiene; y lo del foro queda visto
@@ -118,13 +118,13 @@ cvTemprano('club', function () {
   function haceCorto(ms) {
     if (!ms) return '';
     const min = Math.max(0, Math.floor((Date.now() - Number(ms)) / 60000));
-    if (min < 1) return 'ahora';
-    if (min < 60) return 'hace ' + min + ' min';
+    if (min < 1) return L('ahora', 'now');
+    if (min < 60) return L('hace ' + min + ' min', `${min} min ago`);
     const h = Math.floor(min / 60);
-    if (h < 24) return 'hace ' + h + ' h';
+    if (h < 24) return L('hace ' + h + ' h', `${h} h ago`);
     const d = Math.floor(h / 24);
-    if (d === 1) return 'ayer';
-    return 'hace ' + d + ' d';
+    if (d === 1) return L('ayer', 'yesterday');
+    return L('hace ' + d + ' d', `${d} d ago`);
   }
   function pintarForo() {
     if (!foroFila || !foroTemas || !foroTemas.length) return;
@@ -134,12 +134,12 @@ cvTemprano('club', function () {
     const nuevos = foroTemas.filter((t) => Number(t.ultimo) > desde).length;
     const top = foroTemas[0];
     const esResp = Number(top.respuestas) > 0;
-    const quien = (esResp ? (top.ultimoAutor || top.autor) : top.autor) || (window.t ? window.t('cv.club.someone') : 'Alguien');
+    const quien = (esResp ? (top.ultimoAutor || top.autor) : top.autor) || L('Alguien', 'Someone');
     const titulo = top.tema || '';
     const sub = foroFila.querySelector('.puente-guia-sub');
     if (sub) {
       sub.textContent = nuevos > 1
-        ? (window.t ? window.t(nuevos >= foroTemas.length ? 'cv.club.active_count_plus' : 'cv.club.active_count', { n: nuevos }) : (nuevos >= foroTemas.length ? nuevos + '+ con actividad' : nuevos + ' con actividad'))
+        ? (nuevos >= foroTemas.length ? L(nuevos + '+ con actividad', `${nuevos}+ active`) : L(nuevos + ' con actividad', `${nuevos} active`))
         : haceCorto(top.ultimo);
     }
     const act = foroFila.querySelector('.puente-foro-act');
@@ -148,13 +148,13 @@ cvTemprano('club', function () {
       if (titulo) {
         act.append(
           el('b', null, quien),
-          document.createTextNode(window.t ? window.t(esResp ? 'cv.club.replied_in' : 'cv.club.posted') : (esResp ? ' respondió en ' : ' publicó ')),
+          document.createTextNode(esResp ? L(' respondió en ', ' replied in ') : L(' publicó ', ' posted ')),
           el('b', null, titulo)
         );
       }
     }
     foroFila.classList.toggle('puente-guia-nuevo', nuevos > 0);
-    foroFila.title = titulo ? (quien + (window.t ? window.t(esResp ? 'cv.club.replied_in' : 'cv.club.posted') : (esResp ? ' respondió en ' : ' publicó ')) + titulo) : 'CV Foro';
+    foroFila.title = titulo ? (quien + (esResp ? L(' respondió en ', ' replied in ') : L(' publicó ', ' posted ')) + titulo) : L('CV Foro', 'CV Forum');
     foroFila.hidden = false;
   }
 
@@ -166,9 +166,9 @@ cvTemprano('club', function () {
     return c;
   }
   const inicial = (p) => String((p && p.nombre) || '?').trim().charAt(0).toUpperCase() || '?';
-  const mesaTexto = (m) => m.quien + (fichaClub(m.juego).jugadores === 2 ? ' espera rival' : ' espera jugadores');
+  const mesaTexto = (m) => m.quien + (fichaClub(m.juego).jugadores === 2 ? L(' espera rival', ' is waiting for an opponent') : L(' espera jugadores', ' is waiting for players'));
   // (una mesa que espera rival: el boton pregunta si jugar o mirar, en la ventanita)
-  function entrar(m) { const b = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); ventanaMesa(m, true); }); return b; }
+  function entrar(m) { const b = el('button', 'puente-club-entrar', L('Entrar', 'Join')); b.type = 'button'; b.addEventListener('click', (e) => { e.stopPropagation(); ventanaMesa(m, true); }); return b; }
   // Abre un enlace del club aca mismo (lo agarra el que abre las mesas de los juegos); antes cierra la hoja de "El club hoy" si estaba abierta
   const irA = (href) => { cerrar(); const a = document.createElement('a'); a.href = href; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
   // Sumarse a una mesa que espera rival: el evento de cada juego, y despues se abre la mesa
@@ -189,43 +189,43 @@ cvTemprano('club', function () {
   const ciudadLista = (b, max) => {
     const nom = (b.quienes || []).map(q => q.nombre), inv = b.invitados | 0;
     const partes = nom.slice(0, max), resto = nom.length - partes.length + inv;
-    if (resto > 0) partes.push(partes.length ? (resto === 1 ? '1 más' : resto + ' más') : (resto === 1 ? '1 invitado' : resto + ' invitados'));
-    return partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : (partes[0] || 'alguien');
+    if (resto > 0) partes.push(partes.length ? (resto === 1 ? L('1 más', '1 more') : L(resto + ' más', `${resto} more`)) : (resto === 1 ? L('1 invitado', '1 guest') : L(resto + ' invitados', `${resto} guests`)));
+    return partes.length > 1 ? L(partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1], `${partes.slice(0, -1).join(', ')} and ${partes[partes.length - 1]}`) : (partes[0] || L('alguien', 'someone'));
   };
   // Los lugares donde se "anda" (BACITY, CV Hotel, Cstrike, Worms, Elastomania, Curveball, Hanzi Quest): como se dicen
   const LUGAR = {
-    bacity: { fila: ['anda', 'andan', 'por la ciudad'], ventana: 'en la ciudad ahora', sub: ['Anda', 'Andan'], link: 'Entrar a la ciudad ›', ico: '🏙️' },
-    hotel: { fila: ['está', 'están', 'en el hotel'], ventana: 'en el hotel ahora', sub: ['Está', 'Están'], link: 'Entrar al hotel ›', ico: '🏨' },
-    cs16: { fila: ['está', 'están', 'jugando'], ventana: 'en la partida ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a la partida ›', ico: '🎯' },
-    worms: { fila: ['está', 'están', 'en Worms'], ventana: 'en Worms ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a Worms ›', ico: '🪱' },
-    elasto: { fila: ['está', 'están', 'en Elastomania'], ventana: 'en Elastomania ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a Elastomania ›', ico: '🏍️' },
-    curveball: { fila: ['está', 'están', 'en Curveball'], ventana: 'en Curveball ahora', sub: ['Juega', 'Juegan'], link: 'Entrar a Curveball ›', ico: '🏓' },
-    hanzi: { fila: ['está', 'están', 'en Hanzi Quest'], ventana: 'en Hanzi Quest ahora', sub: ['Practica', 'Practican'], link: 'Entrar a Hanzi Quest ›', ico: '🐼' },
+    bacity: { fila: [L('anda', 'is'), L('andan', 'are'), L('por la ciudad', 'around the city')], ventana: L('en la ciudad ahora', 'in the city now'), sub: [L('Anda', 'Here now'), L('Andan', 'Here now')], link: L('Entrar a la ciudad ›', 'Enter the city ›'), ico: '🏙️' },
+    hotel: { fila: [L('está', 'is'), L('están', 'are'), L('en el hotel', 'in the hotel')], ventana: L('en el hotel ahora', 'in the hotel now'), sub: [L('Está', 'Here now'), L('Están', 'Here now')], link: L('Entrar al hotel ›', 'Enter the hotel ›'), ico: '🏨' },
+    cs16: { fila: [L('está', 'is'), L('están', 'are'), L('jugando', 'playing')], ventana: L('en la partida ahora', 'in the match now'), sub: [L('Juega', 'Playing'), L('Juegan', 'Playing')], link: L('Entrar a la partida ›', 'Join match ›'), ico: '🎯' },
+    worms: { fila: [L('está', 'is'), L('están', 'are'), L('en Worms', 'in Worms')], ventana: L('en Worms ahora', 'in Worms now'), sub: [L('Juega', 'Playing'), L('Juegan', 'Playing')], link: L('Entrar a Worms ›', 'Join Worms ›'), ico: '🪱' },
+    elasto: { fila: [L('está', 'is'), L('están', 'are'), L('en Elastomania', 'in Elastomania')], ventana: L('en Elastomania ahora', 'in Elastomania now'), sub: [L('Juega', 'Playing'), L('Juegan', 'Playing')], link: L('Entrar a Elastomania ›', 'Join Elastomania ›'), ico: '🏍️' },
+    curveball: { fila: [L('está', 'is'), L('están', 'are'), L('en Curveball', 'in Curveball')], ventana: L('en Curveball ahora', 'in Curveball now'), sub: [L('Juega', 'Playing'), L('Juegan', 'Playing')], link: L('Entrar a Curveball ›', 'Join Curveball ›'), ico: '🏓' },
+    hanzi: { fila: [L('está', 'is'), L('están', 'are'), L('en Hanzi Quest', 'in Hanzi Quest')], ventana: L('en Hanzi Quest ahora', 'in Hanzi Quest now'), sub: [L('Practica', 'Practicing'), L('Practican', 'Practicing')], link: L('Entrar a Hanzi Quest ›', 'Join Hanzi Quest ›'), ico: '🐼' },
   };
   const lugar = (b) => {
     const base = LUGAR[b.juego] || {
-      fila: ['está', 'están', 'en ' + (b.nombre || 'el juego')],
-      ventana: 'en ' + (b.nombre || 'el juego') + ' ahora',
-      sub: ['Juega', 'Juegan'],
-      link: 'Entrar a ' + (b.nombre || 'el juego') + ' ›',
+      fila: [L('está', 'is'), L('están', 'are'), L('en ' + (b.nombre || 'el juego'), `in ${b.nombre || 'the game'}`)],
+      ventana: L('en ' + (b.nombre || 'el juego') + ' ahora', `in ${b.nombre || 'the game'} now`),
+      sub: [L('Juega', 'Playing'), L('Juegan', 'Playing')],
+      link: L('Entrar a ' + (b.nombre || 'el juego') + ' ›', `Join ${b.nombre || 'the game'} ›`),
       ico: '🎮',
     };
     if (b.juego === 'cs16' && b.mapa) {
-      return { ...base, fila: ['está', 'están', 'en ' + b.mapa], ventana: 'en ' + b.mapa + ' ahora' };
+      return { ...base, fila: [L('está', 'is'), L('están', 'are'), L('en ' + b.mapa, `in ${b.mapa}`)], ventana: L('en ' + b.mapa + ' ahora', `in ${b.mapa} now`) };
     }
     return base;
   };
   const lugares = () => [datos && datos.bacity, datos && datos.hotel, datos && datos.cs16, datos && datos.worms, datos && datos.elasto, datos && datos.curveball, datos && datos.hanzi].filter(b => b && b.gente > 0 && b.enlace);
   function filaCiudad(b) {
     if (!b || !(b.gente > 0) || !b.enlace) return null;
-    const L = lugar(b);
+    const sitio = lugar(b);
     const r = el('div', 'puente-club-mesa puente-club-ciudad');
     const t = el('span', 'puente-club-mesa-txt');
-    t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + ciudadLista(b, 3) + ' ' + (b.gente === 1 ? L.fila[0] : L.fila[1]) + ' ' + L.fila[2]));
-    const a = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); a.type = 'button'; a.title = window.t ? window.t('cv.club.join_game', { name: b.nombre }) : ('Entrar a ' + b.nombre);
-    r.append(el('span', 'puente-club-mesa-ico', fichaClub(b.juego).icono || L.ico), t, a);
+    t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + ciudadLista(b, 3) + ' ' + (b.gente === 1 ? sitio.fila[0] : sitio.fila[1]) + ' ' + sitio.fila[2]));
+    const a = el('button', 'puente-club-entrar', L('Entrar', 'Join')); a.type = 'button'; a.title = L('Entrar a ' + b.nombre, `Join ${b.nombre}`);
+    r.append(el('span', 'puente-club-mesa-ico', fichaClub(b.juego).icono || sitio.ico), t, a);
     // tocar el renglon (o su boton): primero la ventanita con quienes estan, y ahi Entrar o Cerrar
-    r.title = 'Ver quiénes están';
+    r.title = L('Ver quiénes están', "See who's there");
     r.addEventListener('click', (e) => { e.stopPropagation(); ventanaCiudad(b); });
     return r;
   }
@@ -239,19 +239,19 @@ cvTemprano('club', function () {
     document.addEventListener('keydown', esc);
     fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
     const cab = el('div', 'puente-club-ventana-cab');
-    const L = lugar(b);
-    cab.append(el('span', 'puente-club-ventana-ico', fichaClub(b.juego).icono || L.ico), el('span', 'puente-club-ventana-t', b.nombre));
+    const sitio = lugar(b);
+    cab.append(el('span', 'puente-club-ventana-ico', fichaClub(b.juego).icono || sitio.ico), el('span', 'puente-club-ventana-t', b.nombre));
     v.append(cab);
-    v.append(el('div', 'puente-club-ventana-s', (b.gente === 1 ? '1 persona' : b.gente + ' personas') + ' ' + L.ventana));
-    v.append(el('div', 'puente-club-ventana-sub', b.gente === 1 ? L.sub[0] : L.sub[1]));
+    v.append(el('div', 'puente-club-ventana-s', (b.gente === 1 ? L('1 persona', '1 person') : L(b.gente + ' personas', `${b.gente} people`)) + ' ' + sitio.ventana));
+    v.append(el('div', 'puente-club-ventana-sub', b.gente === 1 ? sitio.sub[0] : sitio.sub[1]));
     const l = el('ul', 'puente-club-ventana-lista');
     for (const q of b.quienes || []) { const li = el('li', 'puente-club-ventana-quien'); li.append(foto(q, 'chica'), el('span', '', q.nombre)); l.append(li); }
     const inv = b.invitados | 0;
-    if (inv) l.append(el('li', 'puente-club-gris', ((b.quienes || []).length ? 'y ' : '') + inv + (inv === 1 ? ' invitado' : ' invitados')));
+    if (inv) l.append(el('li', 'puente-club-gris', ((b.quienes || []).length ? L('y ', 'and ') : '') + inv + (inv === 1 ? L(' invitado', ' guest') : L(' invitados', ' guests'))));
     v.append(l);
     const acc = el('div', 'puente-club-ventana-acc');
-    const c = el('button', 'puente-club-ventana-cerrar', 'Cerrar'); c.type = 'button'; c.addEventListener('click', cerrar);
-    const en = el('button', 'puente-club-entrar', window.t ? window.t('cv.club.join') : 'Entrar'); en.type = 'button';
+    const c = el('button', 'puente-club-ventana-cerrar', L('Cerrar', 'Close')); c.type = 'button'; c.addEventListener('click', cerrar);
+    const en = el('button', 'puente-club-entrar', L('Entrar', 'Join')); en.type = 'button';
     en.addEventListener('click', () => { cerrar(); irA(b.enlace); });
     acc.append(c, en);
     v.append(acc);
@@ -265,8 +265,8 @@ cvTemprano('club', function () {
     tarjeta.replaceChildren();
     const cab = el('div', 'puente-club-cab');
     const n = el('span', 'puente-club-n');
-    n.append(el('span', 'puente-club-punto'), document.createTextNode(window.t ? window.t(datos.conectados === 1 ? 'cv.club.online_one' : 'cv.club.online_many', { n: num(datos.conectados) }) : (datos.conectados === 1 ? '1 conectado' : num(datos.conectados) + ' conectados')));
-    cab.append(el('span', 'puente-club-titulo', window.t ? window.t('cv.club.now_in_club') : 'AHORA EN EL CLUB'), el('span', 'puente-club-flecha', '›'));
+    n.append(el('span', 'puente-club-punto'), document.createTextNode(datos.conectados === 1 ? L('1 conectado', '1 online') : L(num(datos.conectados) + ' conectados', `${num(datos.conectados)} online`)));
+    cab.append(el('span', 'puente-club-titulo', L('AHORA EN EL CLUB', 'NOW IN THE CLUB')), el('span', 'puente-club-flecha', '›'));
     tarjeta.append(cab);
     const fotos = el('div', 'puente-club-fotos');
     tarjeta.append(fotos);
@@ -286,11 +286,11 @@ cvTemprano('club', function () {
       const t = el('span', 'puente-club-mesa-txt');
       const yo = String((window.app && window.app.user && (window.app.user.displayName || window.app.user.username)) || '').toLowerCase();
       const otros = (mia.quienes || []).filter(q => String(q).toLowerCase() !== yo);
-      t.append(el('b', '', mia.nombre + ':'), document.createTextNode(' ' + (mia.quienes ? (otros.length ? 'tu partida con ' + otros.join(', ') : 'tu partida') : 'tu mesa espera rival')));
+      t.append(el('b', '', mia.nombre + ':'), document.createTextNode(' ' + (mia.quienes ? (otros.length ? L('tu partida con ' + otros.join(', '), `your game with ${otros.join(', ')}`) : L('tu partida', 'your game')) : L('tu mesa espera rival', 'your table is waiting for an opponent'))));
       // (si ya te toca: 'Te toca', titilando suave)
-      const b = el('button', 'puente-club-entrar' + (mia.teToca ? ' puente-club-tetoca' : ''), mia.teToca ? 'Te toca' : 'Volver'); b.type = 'button'; b.title = mia.teToca ? 'Te toca jugar' : 'Volver a tu partida';
+      const b = el('button', 'puente-club-entrar' + (mia.teToca ? ' puente-club-tetoca' : ''), mia.teToca ? L('Te toca', 'Your turn') : L('Volver', 'Back')); b.type = 'button'; b.title = mia.teToca ? L('Te toca jugar', "It's your turn to play") : L('Volver a tu partida', 'Back to your game');
       r.append(el('span', 'puente-club-mesa-ico', icono(mia.juego)), t, b);
-      r.title = 'Volver a tu partida';
+      r.title = L('Volver a tu partida', 'Back to your game');
       r.addEventListener('click', (e) => { e.stopPropagation(); irA(mia.enlace); });
       tarjeta.append(r);
       for (const c of ciudades) tarjeta.append(c);
@@ -304,12 +304,12 @@ cvTemprano('club', function () {
       const r = el('div', 'puente-club-mesa');
       const t = el('span', 'puente-club-mesa-txt');
       const q = j && j.quienes;
-      t.append(el('b', '', (m || j).nombre + ':'), document.createTextNode(' ' + (m ? mesaTexto(m) : q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] + ' están jugando')));
+      t.append(el('b', '', (m || j).nombre + ':'), document.createTextNode(' ' + (m ? mesaTexto(m) : L(q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] + ' están jugando', `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]} are playing`))));
       r.append(el('span', 'puente-club-mesa-ico', icono((m || j).juego)), t);
       if (m) r.append(entrar(m));
-      else if (j.enlace) { const a = el('a', 'puente-club-entrar', 'Mirar'); a.href = j.enlace; a.title = 'Mirar la partida'; r.append(a); }
+      else if (j.enlace) { const a = el('a', 'puente-club-entrar', L('Mirar', 'Watch')); a.href = j.enlace; a.title = L('Mirar la partida', 'Watch the game'); r.append(a); }
       // tocar la partida (no el boton): la ventanita con el detalle (en el celular el renglon queda cortado)
-      r.title = 'Ver la partida';
+      r.title = L('Ver la partida', 'See the game');
       r.addEventListener('click', (e) => {
         if (e.target instanceof Element && e.target.closest('a[href]')) { e.stopPropagation(); return; }
         e.stopPropagation(); ventanaMesa(m || j, !!m);
@@ -335,28 +335,28 @@ cvTemprano('club', function () {
     v.append(cab);
     if (abierta) {
       v.append(el('div', 'puente-club-ventana-s', mesaTexto(x) + (x.detalle ? ' · ' + x.detalle : '')));
-      v.append(el('div', 'puente-club-ventana-sub', 'Arma la mesa'));
+      v.append(el('div', 'puente-club-ventana-sub', L('Arma la mesa', 'Table opened by')));
       const l = el('ul', 'puente-club-ventana-lista'); l.append(el('li', '', x.quien)); v.append(l);
     } else {
-      v.append(el('div', 'puente-club-ventana-s', 'Se está jugando ahora'));
-      v.append(el('div', 'puente-club-ventana-sub', (x.quienes || []).length === 1 ? 'Juega' : 'Juegan'));
+      v.append(el('div', 'puente-club-ventana-s', L('Se está jugando ahora', 'Being played now')));
+      v.append(el('div', 'puente-club-ventana-sub', (x.quienes || []).length === 1 ? L('Juega', 'Playing') : L('Juegan', 'Playing')));
       const l = el('ul', 'puente-club-ventana-lista');
       for (const q of x.quienes || []) l.append(el('li', '', q));
       v.append(l);
     }
     const acc = el('div', 'puente-club-ventana-acc');
-    const c = el('button', 'puente-club-ventana-cerrar', 'Cerrar'); c.type = 'button'; c.addEventListener('click', cerrar);
+    const c = el('button', 'puente-club-ventana-cerrar', L('Cerrar', 'Close')); c.type = 'button'; c.addEventListener('click', cerrar);
     acc.append(c);
     // (los botones abren la mesa aca mismo y cierran la ventanita; una que espera rival: jugarla o solo mirarla)
     if (x.enlace && abierta) {
-      v.append(el('div', 'puente-club-ventana-pregunta', '¿Querés jugar esta partida o solo mirarla?'));
-      const mi = el('button', 'puente-club-ventana-cerrar', '👀 Mirar'); mi.type = 'button';
+      v.append(el('div', 'puente-club-ventana-pregunta', L('¿Querés jugar esta partida o solo mirarla?', 'Do you want to play this game or just watch it?')));
+      const mi = el('button', 'puente-club-ventana-cerrar', L('👀 Mirar', '👀 Watch')); mi.type = 'button';
       mi.addEventListener('click', () => { cerrar(); irA(x.enlace); });
-      const ju = el('button', 'puente-club-entrar', 'Jugar'); ju.type = 'button';
+      const ju = el('button', 'puente-club-entrar', L('Jugar', 'Play')); ju.type = 'button';
       ju.addEventListener('click', () => jugar(x, ju, cerrar));
       acc.append(mi, ju);
     } else if (x.enlace) {
-      const a = el('button', 'puente-club-entrar', '👀 Mirar'); a.type = 'button';
+      const a = el('button', 'puente-club-entrar', L('👀 Mirar', '👀 Watch')); a.type = 'button';
       a.addEventListener('click', () => { cerrar(); irA(x.enlace); });
       acc.append(a);
     }
@@ -397,7 +397,7 @@ cvTemprano('club', function () {
     const cab = el('div', 'puente-hoja-cab');
     if (icono) cab.append(el('span', 'puente-hoja-icono', icono));
     cab.append(el('span', 'puente-hoja-titulo', titulo));
-    const x = el('button', 'puente-hoja-x', '✕'); x.type = 'button'; x.title = 'Cerrar'; x.addEventListener('click', cerrar);
+    const x = el('button', 'puente-hoja-x', '✕'); x.type = 'button'; x.title = L('Cerrar', 'Close'); x.addEventListener('click', cerrar);
     cab.append(x);
     const cuerpo = el('div', 'puente-hoja-cuerpo');
     h.append(cab, cuerpo);
@@ -461,7 +461,7 @@ cvTemprano('club', function () {
   }
   async function abrirGuia() {
     try { localStorage.setItem('puente_guia_vista', '1'); } catch { /* sin almacenamiento */ }
-    const cuerpo = abrirHoja('guia', 'Guía del club', '📖');
+    const cuerpo = abrirHoja('guia', L('Guía del club', 'Club guide'), '📖');
     const lista = guia();
     const cajas = lista.map(g => {
       const sec = el('section', 'puente-guia-sec');
@@ -469,24 +469,26 @@ cvTemprano('club', function () {
       const cab = el('div', 'puente-guia-sec-cab');
       cab.append(el('span', 'puente-guia-sec-titulo', g.titulo.toUpperCase()));
       if (app.user && app.user.isAdmin) {
-        const ed = el('button', 'puente-guia-editar', 'Editar en #' + g.ch.name); ed.type = 'button'; ed.dataset.ir = '1';
+        const ed = el('button', 'puente-guia-editar', L('Editar en #' + g.ch.name, `Edit in #${g.ch.name}`)); ed.type = 'button'; ed.dataset.ir = '1';
         ed.addEventListener('click', () => { cerrar(); app.switchChannel(g.code); });
         cab.append(ed);
       }
-      const msgs = el('div', 'puente-guia-msgs', 'Cargando…');
+      const msgs = el('div', 'puente-guia-msgs', L('Cargando…', 'Loading…'));
       sec.append(cab, msgs);
       cuerpo.append(sec);
       return { g, msgs };
     });
-    const pie = el('div', 'puente-guia-pie', 'La volvés a ver tocando "Guía del club", arriba de los canales');
+    const pie = el('div', 'puente-guia-pie', L('La volvés a ver tocando "Guía del club", arriba de los canales', 'You can see it again by tapping "Club guide", above the channels'));
     cuerpo.append(pie);
+    // Con el chat en ingles, la traduccion de cada mensaje (cv-guia-en.js), mientras diga lo mismo que cuando se tradujo
+    const traducido = L('es', 'en') === 'en' ? await import('./cv-guia-en.js?v=cvb357f1').then((x) => x.enIngles, () => null) : null;
     for (const { g, msgs } of cajas) {
       const lista = await traerConReintento(g.code, app.currentChannel === g.code);
       if (!hoja || !msgs.isConnected) return;
       msgs.replaceChildren();
       if (!lista) {
-        msgs.append(el('span', '', 'No se pudo cargar. '));
-        const otra = el('button', 'puente-guia-editar', 'Reintentar'); otra.type = 'button';
+        msgs.append(el('span', '', L('No se pudo cargar. ', "Couldn't load it. ")));
+        const otra = el('button', 'puente-guia-editar', L('Reintentar', 'Try again')); otra.type = 'button';
         otra.addEventListener('click', () => abrirGuia());
         msgs.append(otra);
         continue;
@@ -494,9 +496,9 @@ cvTemprano('club', function () {
       const orden = lista.slice().sort((a, b) => a.id - b.id);
       let prev = null;
       for (const m of orden) {
-        try { msgs.append(app._createMessageEl(m, prev)); prev = m; } catch (err) { console.warn('[puente] guia: mensaje', err); }
+        try { msgs.append(app._createMessageEl(traducido ? traducido(m) : m, prev)); prev = m; } catch (err) { console.warn('[puente] guia: mensaje', err); }
       }
-      if (!orden.length) msgs.textContent = 'Todavía no hay nada acá.';
+      if (!orden.length) msgs.textContent = L('Todavía no hay nada acá.', 'Nothing here yet.');
       try { app._fetchLinkPreviews && app._fetchLinkPreviews(msgs); } catch { /* sin vistas previas */ }
       marcarLeido(g);
     }
@@ -548,18 +550,18 @@ cvTemprano('club', function () {
     if (!cuerpo || !datos) return;
     cuerpo.replaceChildren();
     const grilla = el('div', 'puente-club-datos');
-    grilla.append(dato('CONECTADOS', datos.conectados, true), dato('MENSAJES HOY', datos.mensajesHoy));
-    if (datos.discord) grilla.append(dato('EN DISCORD', datos.discord, false, 'miembros'));
-    grilla.append(dato('EN CV CHAT', datos.cuentas, false, datos.cuentas === 1 ? 'miembro' : 'miembros'));
+    grilla.append(dato(L('CONECTADOS', 'ONLINE'), datos.conectados, true), dato(L('MENSAJES HOY', 'MESSAGES TODAY'), datos.mensajesHoy));
+    if (datos.discord) grilla.append(dato(L('EN DISCORD', 'ON DISCORD'), datos.discord, false, L('miembros', 'members')));
+    grilla.append(dato(L('EN CV CHAT', 'ON CV CHAT'), datos.cuentas, false, datos.cuentas === 1 ? L('miembro', 'member') : L('miembros', 'members')));
     cuerpo.append(grilla);
     if (datos.fotos && datos.fotos.length) {
-      const c = caja('CONECTADOS AHORA');
+      const c = caja(L('CONECTADOS AHORA', 'ONLINE NOW'));
       const g = el('div', 'puente-club-gente');
       for (const p of datos.fotos) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
-      if (datos.conectados > datos.fotos.length) g.append(el('span', 'puente-club-persona puente-club-gris', 'y ' + num(datos.conectados - datos.fotos.length) + ' más'));
+      if (datos.conectados > datos.fotos.length) g.append(el('span', 'puente-club-persona puente-club-gris', L('y ' + num(datos.conectados - datos.fotos.length) + ' más', `and ${num(datos.conectados - datos.fotos.length)} more`)));
       c.append(g); cuerpo.append(c);
     }
-    const mesas = caja('ESPERANDO RIVAL');
+    const mesas = caja(L('ESPERANDO RIVAL', 'WAITING FOR AN OPPONENT'));
     if (datos.abiertas && datos.abiertas.length) {
       for (const m of datos.abiertas) {
         const r = el('div', 'puente-club-mesa');
@@ -569,17 +571,17 @@ cvTemprano('club', function () {
         mesas.append(r);
       }
     } else {
-      const r = el('div', 'puente-club-gris', 'Ninguna mesa esperando ahora. ');
-      const a = el('a', 'puente-club-link', 'Armar una partida ›'); a.href = '/app?juegos';
+      const r = el('div', 'puente-club-gris', L('Ninguna mesa esperando ahora. ', 'No tables waiting right now. '));
+      const a = el('a', 'puente-club-link', L('Armar una partida ›', 'Start a game ›')); a.href = '/app?juegos';
       r.append(a); mesas.append(r);
     }
     cuerpo.append(mesas);
     for (const bc of lugares()) {
-      const c = caja('EN ' + String(bc.nombre).toUpperCase() + ' AHORA');
+      const c = caja(L('EN ' + String(bc.nombre).toUpperCase() + ' AHORA', `IN ${String(bc.nombre).toUpperCase()} NOW`));
       const g = el('div', 'puente-club-gente');
       for (const p of bc.quienes || []) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
       const inv = bc.invitados | 0;
-      if (inv) g.append(el('span', 'puente-club-persona puente-club-gris', ((bc.quienes || []).length ? 'y ' : '') + inv + (inv === 1 ? ' invitado' : ' invitados')));
+      if (inv) g.append(el('span', 'puente-club-persona puente-club-gris', ((bc.quienes || []).length ? L('y ', 'and ') : '') + inv + (inv === 1 ? L(' invitado', ' guest') : L(' invitados', ' guests'))));
       c.append(g);
       const b = el('button', 'puente-club-link', lugar(bc).link); b.type = 'button'; b.dataset.ir = '1';
       b.addEventListener('click', () => irA(bc.enlace));
@@ -587,13 +589,13 @@ cvTemprano('club', function () {
       cuerpo.append(c);
     }
     if (datos.nuevos && datos.nuevos.length) {
-      const c = caja(datos.nuevos.length === 1 ? 'SE SUMÓ HOY' : 'SE SUMARON HOY');
+      const c = caja(datos.nuevos.length === 1 ? L('SE SUMÓ HOY', 'JOINED TODAY') : L('SE SUMARON HOY', 'JOINED TODAY'));
       const g = el('div', 'puente-club-gente');
       for (const p of datos.nuevos) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
       c.append(g);
       const destino = canalDe(BIENVENIDA_EN);
       if (destino) {
-        const b = el('button', 'puente-club-link', (datos.nuevos.length === 1 ? 'Darle' : 'Darles') + ' la bienvenida en #' + destino.name + ' ›');
+        const b = el('button', 'puente-club-link', L((datos.nuevos.length === 1 ? 'Darle' : 'Darles') + ' la bienvenida en #' + destino.name + ' ›', `${datos.nuevos.length === 1 ? 'Say hi' : 'Say hi'} in #${destino.name} ›`));
         b.type = 'button'; b.dataset.ir = '1';
         b.addEventListener('click', () => { cerrar(); app.switchChannel(destino.code); });
         c.append(b);
@@ -602,7 +604,7 @@ cvTemprano('club', function () {
     }
   }
   function abrirHoy() {
-    abrirHoja('hoy', 'El club hoy');
+    abrirHoja('hoy', L('El club hoy', 'The club today'));
     llenarHoy();
     traerDatos();
   }

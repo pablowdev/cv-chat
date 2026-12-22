@@ -26,10 +26,10 @@ cvTemprano('escribiendo', function () {
     const names = [...new Set([...deHaven(app && app.currentChannel), ...[...typers.values()].map(v => v.nombre)])];
     if (!names.length) { box.innerHTML = ''; box.classList.remove('puente-escribe'); return; }
     const b = n => `<b>${esc(n)}</b>`;
-    const text = names.length === 1 ? `${b(names[0])} está escribiendo…`
-      : names.length === 2 ? `${b(names[0])} y ${b(names[1])} están escribiendo…`
-        : names.length === 3 ? `${b(names[0])}, ${b(names[1])} y ${b(names[2])} están escribiendo…`
-          : 'Varias personas están escribiendo…';
+    const text = names.length === 1 ? L(`${b(names[0])} está escribiendo…`, `${b(names[0])} is typing…`)
+      : names.length === 2 ? L(`${b(names[0])} y ${b(names[1])} están escribiendo…`, `${b(names[0])} and ${b(names[1])} are typing…`)
+        : names.length === 3 ? L(`${b(names[0])}, ${b(names[1])} y ${b(names[2])} están escribiendo…`, `${b(names[0])}, ${b(names[1])} and ${b(names[2])} are typing…`)
+          : L('Varias personas están escribiendo…', 'Several people are typing…');
     box.innerHTML = DOTS + `<span class="puente-escribe-texto">${text}</span>`;
     box.classList.add('puente-escribe');
     if (!typers.size) return; // los de Haven: Haven vuelve a dibujar cuando se vencen
@@ -120,8 +120,8 @@ cvTemprano('activa-notificaciones', function () {
   }
 
   // ── La app de Android ──
-  const textoApp = (i, prendido) => (!i || !i.fcm || !i.clave ? 'Este celular no puede recibir notificaciones'
-    : i.permisoAvisos === 'denied' ? 'Bloqueadas en los ajustes de Android' : prendido ? 'Activadas' : 'Desactivadas');
+  const textoApp = (i, prendido) => (!i || !i.fcm || !i.clave ? L('Este celular no puede recibir notificaciones', "This phone can't receive notifications")
+    : i.permisoAvisos === 'denied' ? L('Bloqueadas en los ajustes de Android', 'Blocked in the Android settings') : prendido ? L('Activadas', 'On') : L('Desactivadas', 'Off'));
   // Anota este celular en el servidor (si tiene el permiso y no las apago en Ajustes)
   async function anotarApp(app, forzar) {
     if (!app || (!forzar && storage(() => localStorage.getItem(APAGADO_KEY)))) return false;
@@ -140,20 +140,20 @@ cvTemprano('activa-notificaciones', function () {
     if (antes && antes.permisoAvisos === 'denied') {
       if (tg) tg.checked = false;
       if (st) st.textContent = textoApp(antes, false);
-      if (app._showToast) app._showToast('Prendé las notificaciones de CV Chat en los ajustes de Android y volvé', 'info');
+      if (app._showToast) app._showToast(L('Prendé las notificaciones de CV Chat en los ajustes de Android y volvé', 'Turn on CV Chat notifications in the Android settings and come back'), 'info');
       C.abrirAjustesAvisos();
       return false;
     }
     const p = await C.pedirPermisoAvisos();
     if (p !== 'granted') {
       if (tg) tg.checked = false;
-      if (st) st.textContent = 'Desactivadas';
+      if (st) st.textContent = L('Desactivadas', 'Off');
       return false;
     }
     storage(() => localStorage.removeItem(APAGADO_KEY));
     const ok = await anotarApp(app, true);
     if (tg) tg.checked = ok;
-    if (st) st.textContent = ok ? 'Activadas' : textoApp(await C.info().catch(() => null), false);
+    if (st) st.textContent = ok ? L('Activadas', 'On') : textoApp(await C.info().catch(() => null), false);
     return ok;
   }
   if (C) {
@@ -183,7 +183,7 @@ cvTemprano('activa-notificaciones', function () {
       const app = this, st = document.getElementById('push-notif-status');
       storage(() => localStorage.setItem(APAGADO_KEY, '1'));
       if (app._fcmToken && app.socket) app.socket.emit('unregister-fcm-token', { token: app._fcmToken });
-      if (st) st.textContent = 'Desactivadas';
+      if (st) st.textContent = L('Desactivadas', 'Off');
       return false;
     }, { primero: true });
   }
@@ -226,15 +226,15 @@ cvTemprano('activa-notificaciones', function () {
     const box = document.createElement('div');
     box.id = 'puente-notif';
     box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-label', 'Activar notificaciones');
+    box.setAttribute('aria-label', L('Activar notificaciones', 'Turn on notifications'));
     const icon = document.createElement('div'); icon.className = 'pn-icono'; icon.textContent = '🔔';
     const txt = document.createElement('div'); txt.className = 'pn-texto';
-    const t1 = document.createElement('b'); t1.textContent = 'Activá las notificaciones';
-    const t2 = document.createElement('span'); t2.textContent = 'Enterate cuando te mencionan o te responden.';
+    const t1 = document.createElement('b'); t1.textContent = L('Activá las notificaciones', 'Turn on notifications');
+    const t2 = document.createElement('span'); t2.textContent = L('Enterate cuando te mencionan o te responden.', 'Find out when someone mentions you or replies to you.');
     txt.append(t1, t2);
     const btns = document.createElement('div'); btns.className = 'pn-botones';
-    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'pn-si'; yes.textContent = 'Activar';
-    const no = document.createElement('button'); no.type = 'button'; no.className = 'pn-no'; no.textContent = 'Ahora no';
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'pn-si'; yes.textContent = L('Activar', 'Turn on');
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'pn-no'; no.textContent = L('Ahora no', 'Not now');
     btns.append(yes, no);
     box.append(icon, txt, btns);
     document.body.appendChild(box);
@@ -245,12 +245,12 @@ cvTemprano('activa-notificaciones', function () {
       box.remove();
       if (C) {
         const ok = await activarApp(app).catch(() => false);
-        if (ok && app._showToast) app._showToast('Listo: te vamos a avisar cuando te mencionen', 'success');
+        if (ok && app._showToast) app._showToast(L('Listo: te vamos a avisar cuando te mencionen', "Done: we'll let you know when someone mentions you"), 'success');
         else if (!ok) storage(() => localStorage.setItem(LATER_KEY, String(Date.now() + LATER_MS)));
         return;
       }
       try { await Promise.race([app._subscribePush(), new Promise(r => setTimeout(r, 60000))]); } catch { /* Haven ya muestra el error */ }
-      if (Notification.permission === 'granted' && app._showToast) app._showToast('Listo: te vamos a avisar cuando te mencionen', 'success');
+      if (Notification.permission === 'granted' && app._showToast) app._showToast(L('Listo: te vamos a avisar cuando te mencionen', "Done: we'll let you know when someone mentions you"), 'success');
       else if (Notification.permission === 'default') storage(() => localStorage.setItem(LATER_KEY, String(Date.now() + LATER_MS)));
     });
   }
@@ -302,7 +302,7 @@ cvTemprano('invitaciones', function () {
       .then(r => (r.ok ? r.json() : null)).then(d => {
         if (!d) return;
         storage(() => localStorage.removeItem('puente_invita'));
-        if (d.ok && window.app && window.app._showToast) window.app._showToast(`¡Bienvenido! Te invitó ${d.nombre}`, 'success');
+        if (d.ok && window.app && window.app._showToast) window.app._showToast(L(`¡Bienvenido! Te invitó ${d.nombre}`, `Welcome! ${d.nombre} invited you`), 'success');
       }).catch(() => { /* se vuelve a probar la proxima vez */ });
   })();
 
@@ -313,15 +313,15 @@ cvTemprano('invitaciones', function () {
     const back = el('div'); back.id = 'puente-invitar-capa';
     const box = el('div', 'pi-tarjeta');
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    const x = el('button', 'pi-cerrar', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', close);
-    box.append(x, el('div', 'pi-icono', '🤝'), el('h2', 'pi-titulo', 'Invitá a alguien a ' + CV_APP));
-    box.appendChild(el('p', 'pi-texto', 'Mandale tu enlace. Cuando se cree la cuenta y confirme su email, cuenta para tu medalla 🤝 Reclutador (sube con 3, 10 y 25), y los que más traen salen cada semana en #que-paso.'));
+    const x = el('button', 'pi-cerrar', '×'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close')); x.addEventListener('click', close);
+    box.append(x, el('div', 'pi-icono', '🤝'), el('h2', 'pi-titulo', L('Invitá a alguien a ' + CV_APP, `Invite someone to ${CV_APP}`)));
+    box.appendChild(el('p', 'pi-texto', L('Mandale tu enlace. Cuando se cree la cuenta y confirme su email, cuenta para tu medalla 🤝 Reclutador (sube con 3, 10 y 25), y los que más traen salen cada semana en #que-paso.', 'Send them your link. Once they create their account and confirm their email, it counts towards your 🤝 Recruiter medal (it levels up at 3, 10 and 25), and the people who bring in the most are featured every week in #que-paso.')));
     const row = el('div', 'pi-fila');
-    const input = el('input', 'pi-enlace'); input.readOnly = true; input.value = 'Cargando…';
-    const copy = el('button', 'pi-copiar', 'Copiar'); copy.type = 'button';
+    const input = el('input', 'pi-enlace'); input.readOnly = true; input.value = L('Cargando…', 'Loading…');
+    const copy = el('button', 'pi-copiar', L('Copiar', 'Copy')); copy.type = 'button';
     row.append(input, copy);
     box.appendChild(row);
-    const share = el('button', 'pi-compartir', 'Compartir'); share.type = 'button';
+    const share = el('button', 'pi-compartir', L('Compartir', 'Share')); share.type = 'button';
     if (navigator.share) box.appendChild(share);
     const stats = el('p', 'pi-cuenta', '');
     box.appendChild(stats);
@@ -330,15 +330,15 @@ cvTemprano('invitaciones', function () {
     back.addEventListener('click', (e) => { if (e.target === back) close(); });
     document.body.appendChild(back);
     const d = await fetch('/puente/api/invitacion/mia', { headers: { Authorization: 'Bearer ' + token() } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    if (!d) { input.value = 'No se pudo cargar. Probá de nuevo.'; return; }
+    if (!d) { input.value = L('No se pudo cargar. Probá de nuevo.', "Couldn't load it. Try again."); return; }
     input.value = d.enlace;
     conX(d.enlace);
     stats.textContent = d.invitados
-      ? `Ya trajiste ${d.invitados === 1 ? 'a 1 persona' : `a ${d.invitados} personas`}` + (d.pendientes ? ` (y ${d.pendientes} más que todavía no confirmaron su cuenta).` : '.')
-      : d.pendientes ? `${d.pendientes === 1 ? 'Una persona entró' : `${d.pendientes} personas entraron`} con tu enlace y todavía no confirmó su cuenta.` : 'Todavía no trajiste a nadie: ¡estrená tu enlace!';
-    const text = `Sumate a ${CV_APP}, el chat de la comunidad: ${d.enlace}`;
+      ? L(`Ya trajiste ${d.invitados === 1 ? 'a 1 persona' : `a ${d.invitados} personas`}` + (d.pendientes ? ` (y ${d.pendientes} más que todavía no confirmaron su cuenta).` : '.'), `You've already brought in ${d.invitados === 1 ? '1 person' : `${d.invitados} people`}${d.pendientes ? ` (and ${d.pendientes} more who haven't confirmed their account yet).` : '.'}`)
+      : d.pendientes ? L(`${d.pendientes === 1 ? 'Una persona entró' : `${d.pendientes} personas entraron`} con tu enlace y todavía no confirmó su cuenta.`, `${d.pendientes === 1 ? 'One person joined' : `${d.pendientes} people joined`} with your link, but the account isn't confirmed yet.`) : L('Todavía no trajiste a nadie: ¡estrená tu enlace!', "You haven't brought anyone in yet: try out your link!");
+    const text = L(`Sumate a ${CV_APP}, el chat de la comunidad: ${d.enlace}`, `Join ${CV_APP}, the community chat: ${d.enlace}`);
     copy.addEventListener('click', () => {
-      const done = () => { copy.textContent = '¡Copiado!'; setTimeout(() => { copy.textContent = 'Copiar'; }, 1800); };
+      const done = () => { copy.textContent = L('¡Copiado!', 'Copied!'); setTimeout(() => { copy.textContent = L('Copiar', 'Copy'); }, 1800); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(d.enlace).then(done, () => { input.select(); document.execCommand('copy'); done(); });
       else { input.select(); document.execCommand('copy'); done(); }
     });
@@ -358,17 +358,17 @@ cvTemprano('invitaciones', function () {
   const LOGO_X = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z"/></svg>';
   function seccionX(box) {
     const sec = el('div', 'pi-x');
-    const tit = el('h3', 'pi-x-titulo'); tit.innerHTML = LOGO_X; tit.appendChild(document.createTextNode(' Invitá a alguien de X'));
-    const ayuda = el('p', 'pi-x-texto', 'Poné su usuario o pegá el link de su posteo: te armamos una tarjeta con su nombre y su foto para responderle.');
-    const campo = el('input', 'pi-x-campo'); campo.type = 'text'; campo.placeholder = '@usuario o link del posteo';
-    campo.autocomplete = 'off'; campo.autocapitalize = 'off'; campo.spellcheck = false; campo.setAttribute('aria-label', 'Usuario de X o link del posteo');
+    const tit = el('h3', 'pi-x-titulo'); tit.innerHTML = LOGO_X; tit.appendChild(document.createTextNode(L(' Invitá a alguien de X', ' Invite someone from X')));
+    const ayuda = el('p', 'pi-x-texto', L('Poné su usuario o pegá el link de su posteo: te armamos una tarjeta con su nombre y su foto para responderle.', "Enter their username or paste the link to their post: we'll make you a card with their name and photo to reply to them."));
+    const campo = el('input', 'pi-x-campo'); campo.type = 'text'; campo.placeholder = L('@usuario o link del posteo', '@username or post link');
+    campo.autocomplete = 'off'; campo.autocapitalize = 'off'; campo.spellcheck = false; campo.setAttribute('aria-label', L('Usuario de X o link del posteo', 'X username or post link'));
     const vista = el('div', 'pi-x-vista'); vista.hidden = true;
-    const img = el('img'); img.alt = ''; const carga = el('div', 'pi-x-carga', 'Armando la tarjeta…');
+    const img = el('img'); img.alt = ''; const carga = el('div', 'pi-x-carga', L('Armando la tarjeta…', 'Making the card…'));
     vista.append(img, carga);
     const nota = el('p', 'pi-x-nota', '');
     const botones = el('div', 'pi-x-botones'); botones.hidden = true;
     const resp = el('button', 'pi-x-responder'); resp.type = 'button';
-    const copiar = el('button', 'pi-x-copiar', 'Copiar link'); copiar.type = 'button';
+    const copiar = el('button', 'pi-x-copiar', L('Copiar link', 'Copy link')); copiar.type = 'button';
     botones.append(resp, copiar);
     sec.append(tit, ayuda, campo, vista, nota, botones);
     box.appendChild(sec);
@@ -378,12 +378,12 @@ cvTemprano('invitaciones', function () {
       clearTimeout(espera);
       const x = deX(campo.value);
       if (!campo.value.trim()) { ahora = null; vista.hidden = true; botones.hidden = true; nota.textContent = ''; nota.classList.remove('mal'); return; }
-      if (!x) { ahora = null; vista.hidden = true; botones.hidden = true; nota.textContent = 'Ese no parece un usuario de X (letras, números y _, hasta 15).'; nota.classList.add('mal'); return; }
+      if (!x) { ahora = null; vista.hidden = true; botones.hidden = true; nota.textContent = L('Ese no parece un usuario de X (letras, números y _, hasta 15).', "That doesn't look like an X username (letters, numbers and _, up to 15)."); nota.classList.add('mal'); return; }
       nota.classList.remove('mal');
       const igual = ahora && ahora.u.toLowerCase() === x.u.toLowerCase();
       ahora = x;
-      resp.innerHTML = LOGO_X; resp.appendChild(document.createTextNode(x.post ? ' Responder en X' : ' Mencionarlo en X'));
-      nota.textContent = x.post ? `Así lo va a ver @${x.u} en X. El botón le responde a su posteo.` : `Así lo va a ver @${x.u} en X. Para responderle a un posteo suyo, pegá el link del posteo.`;
+      resp.innerHTML = LOGO_X; resp.appendChild(document.createTextNode(x.post ? L(' Responder en X', ' Reply on X') : L(' Mencionarlo en X', ' Mention them on X')));
+      nota.textContent = x.post ? L(`Así lo va a ver @${x.u} en X. El botón le responde a su posteo.`, `This is how @${x.u} will see it on X. The button replies to their post.`) : L(`Así lo va a ver @${x.u} en X. Para responderle a un posteo suyo, pegá el link del posteo.`, `This is how @${x.u} will see it on X. To reply to one of their posts, paste the link to the post.`);
       botones.hidden = !base;
       vista.hidden = false;
       if (igual) return;
@@ -392,8 +392,8 @@ cvTemprano('invitaciones', function () {
       espera = setTimeout(() => { img.src = '/puente/vista/hola.jpg?u=' + encodeURIComponent(x.u); }, 650);
     }
     img.addEventListener('load', () => vista.classList.remove('cargando'));
-    img.addEventListener('error', () => { carga.textContent = 'No se pudo armar la tarjeta. Probá de nuevo.'; });
-    campo.addEventListener('input', () => { carga.textContent = 'Armando la tarjeta…'; mostrar(); });
+    img.addEventListener('error', () => { carga.textContent = L('No se pudo armar la tarjeta. Probá de nuevo.', "Couldn't make the card. Try again."); });
+    campo.addEventListener('input', () => { carga.textContent = L('Armando la tarjeta…', 'Making the card…'); mostrar(); });
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); campo.blur(); } });
     resp.addEventListener('click', () => {
       if (!ahora || !base) return;
@@ -404,7 +404,7 @@ cvTemprano('invitaciones', function () {
     copiar.addEventListener('click', () => {
       if (!ahora || !base) return;
       const t = enlace();
-      const done = () => { copiar.textContent = '¡Copiado!'; setTimeout(() => { copiar.textContent = 'Copiar link'; }, 1800); };
+      const done = () => { copiar.textContent = L('¡Copiado!', 'Copied!'); setTimeout(() => { copiar.textContent = L('Copiar link', 'Copy link'); }, 1800); };
       const aMano = () => { const i = el('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); } catch { /* nada */ } i.remove(); done(); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, aMano); else aMano();
     });

@@ -73,7 +73,7 @@ cvTemprano('hoja-emojis', function () {
     sec.className = 'emoji-cat puente-emoji-frequent';
     const head = document.createElement('div');
     head.className = 'emoji-cat-header';
-    head.textContent = 'Usados frecuentemente';
+    head.textContent = L('Usados frecuentemente', 'Frequently used');
     const cg = document.createElement('div');
     cg.className = 'emoji-cat-grid';
     for (const f of frequent) {
@@ -95,7 +95,7 @@ cvTemprano('hoja-emojis', function () {
       const t = document.createElement('button');
       t.type = 'button';
       t.className = 'emoji-tab puente-emoji-tab-frequent';
-      t.title = 'Usados frecuentemente';
+      t.title = L('Usados frecuentemente', 'Frequently used');
       t.textContent = '🕒';
       t.addEventListener('click', (e) => { e.stopPropagation(); grid.scrollTo({ top: 0, behavior: cvDesplazamiento() }); });
       tabs.insertBefore(t, tabs.firstChild);
@@ -202,8 +202,8 @@ cvTemprano('hoja-emojis', function () {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'puente-emoji-borrar';
-    b.title = 'Borrar';
-    b.setAttribute('aria-label', 'Borrar');
+    b.title = L('Borrar', 'Delete');
+    b.setAttribute('aria-label', L('Borrar', 'Delete'));
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9.3 5h10.2A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5H9.3a2 2 0 0 1-1.5-.7L2.4 12.6a1 1 0 0 1 0-1.2l5.4-5.7A2 2 0 0 1 9.3 5Zm3.4 3.8a1 1 0 0 0-1.4 1.4l1.8 1.8-1.8 1.8a1 1 0 1 0 1.4 1.4l1.8-1.8 1.8 1.8a1 1 0 0 0 1.4-1.4L15.9 12l1.8-1.8a1 1 0 0 0-1.4-1.4l-1.8 1.8-1.8-1.8Z"/></svg>';
     const borrar = () => {
       const input = app._activeEditTextarea || document.getElementById('message-input');
@@ -372,7 +372,7 @@ cvTemprano('hoja-gifs', function () {
     if (!p.querySelector(':scope > .puente-hoja-secciones')) {
       const row = document.createElement('div');
       row.className = 'puente-hoja-secciones';
-      for (const [key, label] of [['emoji', 'Emoji'], ['gifs', 'GIFs'], ['sticker', 'Pegatinas']]) {
+      for (const [key, label] of [['emoji', 'Emoji'], ['gifs', 'GIFs'], ['sticker', L('Pegatinas', 'Stickers')]]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'puente-hoja-seccion' + (key === 'gifs' ? ' active' : '');
@@ -394,8 +394,8 @@ cvTemprano('hoja-gifs', function () {
         const pr = document.createElement('button');
         pr.type = 'button';
         pr.className = 'puente-prop-abrir en-fila';
-        pr.textContent = '＋ Agregar';
-        pr.title = 'Agregá un emoji o una pegatina para todo el club';
+        pr.textContent = L('＋ Agregar', '＋ Add');
+        pr.title = L('Agregá un emoji o una pegatina para todo el club', 'Add an emoji or a sticker for the whole club');
         pr.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); window.cvPegatinas.agregar('sticker'); });
         row.appendChild(pr);
       }

@@ -20,13 +20,13 @@ cvTemprano('perfil-nitro', function () {
   const okUrl = b => typeof b === 'string' && /^\/uploads\/puente-banners\/[\w.-]+$/.test(b);
   const FONTS = [
     ['normal', 'Normal', "inherit"],
-    ['redondeada', 'Redondeada', "'PuenteRedondeada', sans-serif"],
-    ['manuscrita', 'Manuscrita', "'PuenteManuscrita', cursive"],
-    ['moderna', 'Moderna', "'PuenteModerna', sans-serif"],
+    ['redondeada', L('Redondeada', 'Rounded'), "'PuenteRedondeada', sans-serif"],
+    ['manuscrita', L('Manuscrita', 'Handwritten'), "'PuenteManuscrita', cursive"],
+    ['moderna', L('Moderna', 'Modern'), "'PuenteModerna', sans-serif"],
     ['medieval', 'Medieval', "'PuenteMedieval', serif"],
     ['pixel', 'Pixel', "'VT323', monospace"],
-    ['terror', 'Terror', "'PuenteTerror', cursive"],
-    ['angosta', 'Angosta', "'PuenteAngosta', sans-serif"],
+    ['terror', L('Terror', 'Horror'), "'PuenteTerror', cursive"],
+    ['angosta', L('Angosta', 'Narrow'), "'PuenteAngosta', sans-serif"],
   ];
   const fontCss = k => (FONTS.find(f => f[0] === k) || FONTS[0])[2];
   let map = {};
@@ -86,7 +86,7 @@ cvTemprano('perfil-nitro', function () {
     refs.pName.textContent = name;
     refs.pUser.textContent = '@' + me.username;
     const bio = ((document.getElementById('edit-profile-bio') || {}).value || '').trim();
-    refs.pBio.textContent = bio || 'Contá algo de vos en "Sobre mí".';
+    refs.pBio.textContent = bio || L('Contá algo de vos en "Sobre mí".', 'Write something about yourself in "About me".');
     refs.pBio.classList.toggle('vacio', !bio);
     // Nombre con su estilo
     refs.pName.removeAttribute('style');
@@ -145,12 +145,12 @@ cvTemprano('perfil-nitro', function () {
     // Nombre
     const nameGroup = $('rename-input')?.closest('.form-group');
     box.querySelector('.modal-desc')?.remove();
-    let s = section('Nombre para mostrar', 'Cualquier nombre de hasta 32 caracteres.');
+    let s = section(L('Nombre para mostrar', 'Display name'), L('Cualquier nombre de hasta 32 caracteres.', 'Any name of up to 32 characters.'));
     if (nameGroup) { nameGroup.querySelector('label')?.remove(); s.appendChild(nameGroup); }
     left.appendChild(s);
 
     // Estilo del nombre
-    s = section('Estilo del nombre', 'Fuente y color, como el de Nitro.');
+    s = section(L('Estilo del nombre', 'Name style'), L('Fuente y color, como el de Nitro.', "Font and color, like Nitro's."));
     const fonts = el('div', 'pep-fuentes');
     for (const [k, label, css] of FONTS) {
       const b = el('button', 'pep-fuente'); b.type = 'button'; b.dataset.f = k; b.title = label;
@@ -159,14 +159,14 @@ cvTemprano('perfil-nitro', function () {
       fonts.appendChild(b);
     }
     const modes = el('div', 'pep-modos');
-    for (const [m, label] of [['sin', 'Sin color'], ['solido', 'Color'], ['degrade', 'Degradé']]) {
+    for (const [m, label] of [['sin', L('Sin color', 'No color')], ['solido', 'Color'], ['degrade', L('Degradé', 'Gradient')]]) {
       const b = el('button', null, label); b.type = 'button'; b.dataset.m = m;
       b.addEventListener('click', () => { st.mode = m; if (m !== 'sin' && !st.color) st.color = '#5865f2'; if (m === 'degrade' && !st.color2) st.color2 = '#eb459e'; preview(); });
       modes.appendChild(b);
     }
     const colorRow = el('div', 'pep-colores');
     const c1 = el('input'); c1.type = 'color'; c1.title = 'Color'; c1.addEventListener('input', () => { st.color = c1.value.toLowerCase(); preview(); });
-    const c2 = el('input'); c2.type = 'color'; c2.title = 'Segundo color'; c2.addEventListener('input', () => { st.color2 = c2.value.toLowerCase(); preview(); });
+    const c2 = el('input'); c2.type = 'color'; c2.title = L('Segundo color', 'Second color'); c2.addEventListener('input', () => { st.color2 = c2.value.toLowerCase(); preview(); });
     const sw = el('div', 'pep-muestras');
     for (const c of PALETTE) {
       const b = el('button', 'pep-muestra'); b.type = 'button'; b.style.background = c; b.title = c;
@@ -178,7 +178,7 @@ cvTemprano('perfil-nitro', function () {
     left.appendChild(s);
 
     // Avatar, forma y decoracion
-    s = section('Avatar', 'JPG, PNG, WebP o GIF animado.');
+    s = section('Avatar', L('JPG, PNG, WebP o GIF animado.', 'JPG, PNG, WebP or animated GIF.'));
     const avatarRow = $('avatar-upload-btn')?.closest('.avatar-upload-row');
     if (avatarRow) {
       const notes = [];
@@ -189,12 +189,12 @@ cvTemprano('perfil-nitro', function () {
     }
     const shape = $('avatar-shape-picker');
     if (shape) {
-      s.appendChild(el('h5', 'pep-sub', 'Forma')); s.appendChild(shape);
+      s.appendChild(el('h5', 'pep-sub', L('Forma', 'Shape'))); s.appendChild(shape);
       shape.addEventListener('click', () => setTimeout(preview, 0)); // Haven marca la elegida y despues se ve en la vista previa
     }
     left.appendChild(s);
 
-    s = section('Decoración del avatar', 'Una imagen (PNG con transparencia o GIF) que rodea tu foto.');
+    s = section(L('Decoración del avatar', 'Avatar decoration'), L('Una imagen (PNG con transparencia o GIF) que rodea tu foto.', 'An image (PNG with transparency or GIF) that goes around your photo.'));
     const borderRow = $('border-upload-btn')?.closest('.avatar-upload-row');
     if (borderRow) {
       for (let n = borderRow.nextElementSibling; n && n.tagName === 'SMALL'; n = borderRow.nextElementSibling) n.remove();
@@ -203,11 +203,11 @@ cvTemprano('perfil-nitro', function () {
     left.appendChild(s);
 
     // Banner
-    s = section('Banner del perfil', 'Una imagen o un GIF arriba de tu tarjeta.');
+    s = section(L('Banner del perfil', 'Profile banner'), L('Una imagen o un GIF arriba de tu tarjeta.', 'An image or a GIF at the top of your card.'));
     const brow = el('div', 'pep-fila');
     const file = el('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif'; file.hidden = true;
-    const up = el('button', 'pep-boton', 'Cambiar banner'); up.type = 'button';
-    const rm = el('button', 'pep-boton gris', 'Quitar'); rm.type = 'button';
+    const up = el('button', 'pep-boton', L('Cambiar banner', 'Change banner')); up.type = 'button';
+    const rm = el('button', 'pep-boton gris', L('Quitar', 'Remove')); rm.type = 'button';
     const note = el('p', 'pep-nota', '');
     const say = (t, bad) => { note.textContent = t; note.classList.toggle('mal', !!bad); };
     up.addEventListener('click', () => file.click());
@@ -215,14 +215,14 @@ cvTemprano('perfil-nitro', function () {
       const f = file.files && file.files[0];
       file.value = '';
       if (!f) return;
-      if (f.size > 6 * 1024 * 1024) { say('La imagen es muy pesada (hasta 6 MB).', true); return; }
+      if (f.size > 6 * 1024 * 1024) { say(L('La imagen es muy pesada (hasta 6 MB).', 'The image is too large (up to 6 MB).'), true); return; }
       const rd = new FileReader();
       rd.onload = async () => {
-        up.disabled = true; say('Subiendo…');
+        up.disabled = true; say(L('Subiendo…', 'Uploading…'));
         const r = await fetch('/puente/api/perfil/banner', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ imagen: rd.result }) }).catch(() => null);
         const d = r ? await r.json().catch(() => ({})) : {};
         up.disabled = false;
-        if (!r || !r.ok) { say(d.error || 'No se pudo subir. Probá de nuevo.', true); return; }
+        if (!r || !r.ok) { say(d.error || L('No se pudo subir. Probá de nuevo.', "Couldn't upload it. Try again."), true); return; }
         st.banner = d.banner; map[app.user.id] = { ...(map[app.user.id] || {}), b: d.banner }; say(''); preview();
       };
       rd.readAsDataURL(f);
@@ -236,15 +236,15 @@ cvTemprano('perfil-nitro', function () {
     left.appendChild(s);
 
     // Tema del perfil
-    s = section('Tema del perfil', 'Un degradé de dos colores en toda tu tarjeta.');
+    s = section(L('Tema del perfil', 'Profile theme'), L('Un degradé de dos colores en toda tu tarjeta.', 'A two-color gradient across your whole card.'));
     const trow = el('div', 'pep-colores');
-    const t1 = el('input'); t1.type = 'color'; t1.title = 'Principal';
-    const t2 = el('input'); t2.type = 'color'; t2.title = 'Acento';
+    const t1 = el('input'); t1.type = 'color'; t1.title = L('Principal', 'Primary');
+    const t2 = el('input'); t2.type = 'color'; t2.title = L('Acento', 'Accent');
     t1.addEventListener('input', () => { st.tema1 = t1.value.toLowerCase(); if (!st.tema2) st.tema2 = t2.value.toLowerCase(); preview(); });
     t2.addEventListener('input', () => { st.tema2 = t2.value.toLowerCase(); if (!st.tema1) st.tema1 = t1.value.toLowerCase(); preview(); });
-    const tl = el('div', 'pep-etiquetas'); tl.append(el('span', null, 'Principal'), el('span', null, 'Acento'));
+    const tl = el('div', 'pep-etiquetas'); tl.append(el('span', null, L('Principal', 'Primary')), el('span', null, L('Acento', 'Accent')));
     const presets = el('div', 'pep-muestras');
-    const themeNone = el('button', 'pep-sin-tema', 'Sin tema'); themeNone.type = 'button';
+    const themeNone = el('button', 'pep-sin-tema', L('Sin tema', 'No theme')); themeNone.type = 'button';
     themeNone.addEventListener('click', () => { st.tema1 = null; st.tema2 = null; preview(); });
     presets.appendChild(themeNone);
     for (const [a, b] of THEMES) {
@@ -258,12 +258,12 @@ cvTemprano('perfil-nitro', function () {
 
     // Sobre mi, cumpleaños, animaciones
     const bioGroup = $('edit-profile-bio')?.closest('.form-group');
-    if (bioGroup) { s = section('Sobre mí'); bioGroup.querySelector('label')?.remove(); bioGroup.querySelector('.muted-text')?.remove(); s.appendChild(bioGroup); left.appendChild(s); }
+    if (bioGroup) { s = section(L('Sobre mí', 'About me')); bioGroup.querySelector('label')?.remove(); bioGroup.querySelector('.muted-text')?.remove(); s.appendChild(bioGroup); left.appendChild(s); }
     const bday = $('edit-profile-birthday')?.closest('.form-group');
-    if (bday) { s = section('Cumpleaños', 'Se elige una sola vez.'); bday.querySelector('label[for="edit-profile-birthday"]')?.remove(); s.appendChild(bday); left.appendChild(s); }
+    if (bday) { s = section(L('Cumpleaños', 'Birthday'), L('Se elige una sola vez.', 'You can only choose it once.')); bday.querySelector('label[for="edit-profile-birthday"]')?.remove(); s.appendChild(bday); left.appendChild(s); }
     const anim = $('animate-profile-select');
     if (anim) {
-      s = section('Animaciones', 'Cuándo se mueven tu foto y tu decoración si son GIF.');
+      s = section(L('Animaciones', 'Animations'), L('Cuándo se mueven tu foto y tu decoración si son GIF.', 'When your photo and your decoration move, if they are GIFs.'));
       const t = $('animate-learn-more-toggle'), b = $('animate-learn-more-body');
       s.appendChild(anim);
       if (t) s.appendChild(t);
@@ -273,11 +273,12 @@ cvTemprano('perfil-nitro', function () {
     // Lo que sobra del editor viejo (titulos sueltos) no se ve. Escondido y no sacado: desde Haven 4.31 ahi adentro
     // estan su banner y su tema, y al abrir el editor los busca (sin ellos tiraba un error y el nuestro no se
     // actualizaba desde la segunda vez, 1/12/2026)
-    box.querySelector('.avatar-settings')?.classList.add('pep-fuera');
+    // (son dos desde la 4.31: el segundo dejaba "Borde" y "Perfil animado" sueltos arriba de todo)
+    box.querySelectorAll('.avatar-settings').forEach((x) => x.classList.add('pep-fuera'));
 
     // Mas opciones: grupos
     const more = el('details', 'pep-mas');
-    more.appendChild(el('summary', null, 'Más opciones'));
+    more.appendChild(el('summary', null, L('Más opciones', 'More options')));
     const groups = $('rename-modal-groups-section'); if (groups) more.appendChild(groups);
     left.appendChild(more);
 
@@ -287,24 +288,24 @@ cvTemprano('perfil-nitro', function () {
     const pAvatar = el('div', 'pep-t-avatar');
     const body = el('div', 'pep-t-cuerpo');
     const pName = el('div', 'pep-t-nombre'), pUser = el('div', 'pep-t-usuario');
-    const pBioT = el('div', 'pep-t-titulo', 'Sobre mí'), pBio = el('div', 'pep-t-bio');
+    const pBioT = el('div', 'pep-t-titulo', L('Sobre mí', 'About me')), pBio = el('div', 'pep-t-bio');
     body.append(pName, pUser, pBioT, pBio);
     card.append(pBanner, pAvatar, body);
-    mid.append(el('div', 'pep-vista-titulo', 'Vista previa'), card);
+    mid.append(el('div', 'pep-vista-titulo', L('Vista previa', 'Preview')), card);
 
     // Gratis en CV Chat (a la derecha)
-    right.appendChild(el('h4', 'pep-titulo', 'Gratis en ' + CV_APP));
-    right.appendChild(el('p', 'pep-ayuda', 'Lo que en Discord se paga con Nitro, acá viene incluido.'));
+    right.appendChild(el('h4', 'pep-titulo', L('Gratis en ' + CV_APP, `Free in ${CV_APP}`)));
+    right.appendChild(el('p', 'pep-ayuda', L('Lo que en Discord se paga con Nitro, acá viene incluido.', 'What you pay for with Nitro on Discord is included here.')));
     const tbl = el('div', 'pep-tabla');
     const row = (cells, head) => { const r = el('div', 'pep-tfila' + (head ? ' cabeza' : '')); cells.forEach((c, i) => r.appendChild(el('span', i ? 'pep-tcel' : 'pep-tnom', c))); tbl.appendChild(r); };
     row(['', 'Discord', 'Nitro', CV_APP], true);
     for (const r of [
-      ['Banner del perfil', '✕', '✓', '✓'], ['Tema del perfil', '✕', '✓', '✓'], ['Estilo del nombre', '✕', '✓', '✓'],
-      ['Avatar animado (GIF)', '✕', '✓', '✓'], ['Decoración propia', '✕', '✕', '✓'], ['Archivos', '10 MB', '500 MB', '25 MB'],
-      ['Emojis en todos lados', '✕', '✓', '✓'], ['Tu historia y medallas', '✕', '✕', '✓'],
+      [L('Banner del perfil', 'Profile banner'), '✕', '✓', '✓'], [L('Tema del perfil', 'Profile theme'), '✕', '✓', '✓'], [L('Estilo del nombre', 'Name style'), '✕', '✓', '✓'],
+      [L('Avatar animado (GIF)', 'Animated avatar (GIF)'), '✕', '✓', '✓'], [L('Decoración propia', 'Your own decoration'), '✕', '✕', '✓'], [L('Archivos', 'Files'), '10 MB', '500 MB', '25 MB'],
+      [L('Emojis en todos lados', 'Emojis everywhere'), '✕', '✓', '✓'], [L('Tu historia y medallas', 'Your story and medals'), '✕', '✕', '✓'],
     ]) row(r);
     right.appendChild(tbl);
-    right.appendChild(el('p', 'pep-precio', 'Nitro cuesta unos US$ 10 por mes. Acá, nada.'));
+    right.appendChild(el('p', 'pep-precio', L('Nitro cuesta unos US$ 10 por mes. Acá, nada.', 'Nitro costs about US$ 10 a month. Here, nothing.')));
 
     const actions = box.querySelector('.modal-actions');
     box.insertBefore(grid, actions);
@@ -330,7 +331,7 @@ cvTemprano('perfil-nitro', function () {
     if (body.color === (cur.c || null) && body.color2 === (cur.c2 || null) && body.fuente === (cur.f || null) && body.tema1 === (cur.t1 || null) && body.tema2 === (cur.t2 || null)) return;
     const r = await fetch('/puente/api/perfil/estilo', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
-    if (!r || !r.ok) { if (app._showToast) app._showToast(d.error || 'No se pudo guardar el estilo', 'error'); return; }
+    if (!r || !r.ok) { if (app._showToast) app._showToast(d.error || L('No se pudo guardar el estilo', "Couldn't save the style"), 'error'); return; }
     map[app.user.id] = d.perfil || {};
     paintColors();
   }
@@ -352,33 +353,33 @@ cvTemprano('perfil-nitro', function () {
       fetch('/puente/api/cvclub', { headers: { Authorization: 'Bearer ' + token() } }).then((r) => (r.ok ? r.json() : null)).then((c) => {
         if (!c || c.activo || box.querySelector('.pep-club')) return;
         const a = el('div', 'pep-club');
-        a.appendChild(el('b', '', '✨ Esto es de CV Club'));
-        a.appendChild(el('p', '', `El color, degradé y fuente del nombre, el tema, el banner y la forma del avatar son de CV Club: ${c.precio} CV Coins por mes. Podés probar cómo queda; para que lo vean todos, sumate.`));
-        const b = el('button', 'pep-club-btn', c.saldo >= c.precio ? `Sumarme a CV Club (${c.precio} CV Coins)` : `Te faltan ${c.precio - c.saldo} CV Coins`);
+        a.appendChild(el('b', '', L('✨ Esto es de CV Club', '✨ This is part of CV Club')));
+        a.appendChild(el('p', '', L(`El color, degradé y fuente del nombre, el tema, el banner y la forma del avatar son de CV Club: ${c.precio} CV Coins por mes. Podés probar cómo queda; para que lo vean todos, sumate.`, `The name color, gradient and font, the theme, the banner and the avatar shape are part of CV Club: ${c.precio} CV Coins a month. You can try how it looks; join so that everyone can see it.`)));
+        const b = el('button', 'pep-club-btn', c.saldo >= c.precio ? L(`Sumarme a CV Club (${c.precio} CV Coins)`, `Join CV Club (${c.precio} CV Coins)`) : L(`Te faltan ${c.precio - c.saldo} CV Coins`, `You need ${c.precio - c.saldo} more CV Coins`));
         b.type = 'button'; b.disabled = c.saldo < c.precio;
         b.addEventListener('click', () => {
           b.disabled = true;
           fetch('/puente/api/cvclub/pagar', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }).then((r) => r.json()).then((d) => {
-            if (d && d.ok) { a.textContent = ''; a.appendChild(el('b', '', '✨ ¡Ya sos de CV Club! Guardá tu estilo.')); }
-            else { b.textContent = (d && d.error) || 'No se pudo.'; }
+            if (d && d.ok) { a.textContent = ''; a.appendChild(el('b', '', L('✨ ¡Ya sos de CV Club! Guardá tu estilo.', "✨ You're in CV Club now! Save your style."))); }
+            else { b.textContent = (d && d.error) || L('No se pudo.', "That didn't work."); }
           }).catch(() => { b.disabled = false; });
         });
         a.appendChild(b);
         // o solo el color del nombre, por una semana (cvclub.js, desde el 1/12/2026): solido, sin degradé ni fuente
         if (c.color) {
-          const dia = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' });
+          const dia = (t) => new Date(t).toLocaleDateString(L('es-AR', 'en-GB'), { day: 'numeric', month: 'numeric' });
           const pc = el('p', 'pep-club-color');
           a.appendChild(pc);
-          if (c.color.hasta) pc.textContent = `🎨 Tu color se ve hasta el ${dia(c.color.hasta)}: elegí un color sólido y guardá.`;
+          if (c.color.hasta) pc.textContent = L(`🎨 Tu color se ve hasta el ${dia(c.color.hasta)}: elegí un color sólido y guardá.`, `🎨 Your color is visible until ${dia(c.color.hasta)}: choose a solid color and save.`);
           else {
-            pc.textContent = `¿Solo el color del nombre? ${c.color.precio} CV Coins por ${c.color.dias} días (sólido, sin degradé ni fuente).`;
-            const k = el('button', 'pep-club-btn pep-club-color-btn', c.saldo >= c.color.precio ? `Solo el color (${c.color.precio} CV Coins)` : `Te faltan ${c.color.precio - c.saldo} CV Coins`);
+            pc.textContent = L(`¿Solo el color del nombre? ${c.color.precio} CV Coins por ${c.color.dias} días (sólido, sin degradé ni fuente).`, `Just the name color? ${c.color.precio} CV Coins for ${c.color.dias} days (solid, without gradient or font).`);
+            const k = el('button', 'pep-club-btn pep-club-color-btn', c.saldo >= c.color.precio ? L(`Solo el color (${c.color.precio} CV Coins)`, `Just the color (${c.color.precio} CV Coins)`) : L(`Te faltan ${c.color.precio - c.saldo} CV Coins`, `You need ${c.color.precio - c.saldo} more CV Coins`));
             k.type = 'button'; k.disabled = c.saldo < c.color.precio;
             k.addEventListener('click', () => {
               k.disabled = true;
               fetch('/puente/api/cvclub/color', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }).then((r) => r.json()).then((d) => {
-                if (d && d.ok) { k.remove(); pc.textContent = `🎨 ¡Listo! Tu color se ve hasta el ${dia(d.color.hasta)}: elegí un color sólido y guardá.`; }
-                else { k.textContent = (d && d.error) || 'No se pudo.'; }
+                if (d && d.ok) { k.remove(); pc.textContent = L(`🎨 ¡Listo! Tu color se ve hasta el ${dia(d.color.hasta)}: elegí un color sólido y guardá.`, `🎨 Done! Your color is visible until ${dia(d.color.hasta)}: choose a solid color and save.`); }
+                else { k.textContent = (d && d.error) || L('No se pudo.', "That didn't work."); }
               }).catch(() => { k.disabled = false; });
             });
             a.appendChild(k);

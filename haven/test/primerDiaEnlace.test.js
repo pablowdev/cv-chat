@@ -22,7 +22,7 @@ async function entrar(direccion, actual, canales = ['aaaa1111', 'bbbb2222']) {
   let fue = null;
   const app = { currentChannel: actual, channels: [{ code: 'aaaa1111', name: 'charla' }, { code: 'cccc3333', name: 'novedades' }], user: { username: 'ana' }, switchChannel(c) { fue = c; } };
   const ctx = {
-    cvTemprano: (_n, f) => f(), URLSearchParams, JSON, Map, String, Promise, atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    cvTemprano: (_n, f) => f(), L: (es) => es, URLSearchParams, JSON, Map, String, Promise, atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     location: new URL(direccion, 'https://chat.ejemplo.club'), setTimeout: (f) => { tareas.push(f); }, getComputedStyle: () => ({ visibility: 'visible' }),
     localStorage: { getItem: () => 'a.' + Buffer.from('{"id":1}').toString('base64') + '.c' },
     document: { createElement: nodo, querySelectorAll: () => [], body: cuerpo, head: nodo('head') },

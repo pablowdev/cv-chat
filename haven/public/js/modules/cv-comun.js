@@ -232,7 +232,7 @@ window.cvPreguntar = function cvPreguntar(titulo, mensaje, porDefecto) {
 };
 window.cvCopiarAMano = function cvCopiarAMano(url) {
   const a = window.app;
-  if (a && typeof a._showPromptModal === 'function') a._showPromptModal('Copiá el enlace', '', url);
+  if (a && typeof a._showPromptModal === 'function') a._showPromptModal(L('Copiá el enlace', 'Copy the link'), '', url);
 };
 // Desplazarse suave, salvo que se haya pedido menos movimiento (Accesibilidad: app._scrollBehavior)
 window.cvDesplazamiento = function cvDesplazamiento() {

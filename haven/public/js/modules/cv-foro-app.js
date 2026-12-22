@@ -67,20 +67,20 @@ cvTemprano('foro', function () {
     if (!page) {
       page = el('div', 'puente-jg'); page.id = 'puente-foro-app';
       const head = el('div', 'jg-head');
-      const x = el('button', 'jg-icono'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+      const x = el('button', 'jg-icono'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
       x.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
       x.addEventListener('click', cerrar);
       // (moderar se hace en el foro mismo: "Moderar" prende los botones extra para los administradores, foroWeb.cliente.js)
-      head.append(x, el('div', 'jg-titulo', 'Foro'));
+      head.append(x, el('div', 'jg-titulo', L('Foro', 'Forum')));
       // (copiar un enlace y el menu de compartir del celular, desde adentro del marco: los tiene que permitir la app)
-      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = 'Foro'; marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
+      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = L('Foro', 'Forum'); marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
       page.append(head, marco);
       document.body.appendChild(page);
       // (con el menu de la izquierda abierto, el foro queda abajo de el)
       const cuerpo = byId('app-body');
       if (cuerpo) new MutationObserver(() => { if (page) page.classList.toggle('bajo-menu', menuAbierto()); }).observe(cuerpo, { attributes: true, attributeFilter: ['class'] });
     } else if (dir) page.querySelector('iframe').src = dir;
-    if (dir) titular(dir.startsWith(FORO) ? 'Foro' : 'Círculo Vicioso', dir);
+    if (dir) titular(dir.startsWith(FORO) ? L('Foro', 'Forum') : 'Círculo Vicioso', dir);
     const bar = byId('server-bar');
     page.style.left = !mobile() && bar ? Math.round(bar.getBoundingClientRect().right) + 'px' : '0';
     page.hidden = false;
@@ -116,7 +116,7 @@ cvTemprano('foro', function () {
     if (!url) return;
     cerrar();
     try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) window.app._closeMobilePanels?.(); } catch { /* sigue */ }
-    setTimeout(() => { if (!alCuadro(url)) { try { navigator.clipboard.writeText(url); window.app._showToast('Enlace copiado: pegalo en el canal', 'success'); } catch { /* nada */ } } }, 120);
+    setTimeout(() => { if (!alCuadro(url)) { try { navigator.clipboard.writeText(url); window.app._showToast(L('Enlace copiado: pegalo en el canal', 'Link copied: paste it in the channel'), 'success'); } catch { /* nada */ } } }, 120);
   }
   // "Mandar mensaje" (el perfil unico, ?dm=<id>): la conversacion con esa persona, o la nueva si no habia
   function abrirDM(id) {
@@ -201,9 +201,9 @@ cvTemprano('foro', function () {
     const area = byId('message-input-area');
     if (!area || !area.parentNode) return null;
     c = el('div'); c.id = 'puente-largo'; c.hidden = true; c.setAttribute('role', 'status');
-    const ir = el('button', 'pl-ir', 'Pasarlo al foro'); ir.type = 'button';
+    const ir = el('button', 'pl-ir', L('Pasarlo al foro', 'Move it to the forum')); ir.type = 'button';
     ir.addEventListener('click', pasarAlForo);
-    const x = el('button', 'pl-x', '×'); x.type = 'button'; x.title = 'Ahora no'; x.setAttribute('aria-label', 'Cerrar el aviso');
+    const x = el('button', 'pl-x', '×'); x.type = 'button'; x.title = L('Ahora no', 'Not now'); x.setAttribute('aria-label', L('Cerrar el aviso', 'Close the notice'));
     x.addEventListener('click', () => { cartelCerrado = true; revisarLargo(); });
     c.append(el('span', 'pl-texto'), ir, x);
     area.parentNode.insertBefore(c, area);
@@ -217,8 +217,8 @@ cvTemprano('foro', function () {
     const c = ver ? cartel() : byId('puente-largo');
     if (c) {
       if (ver) c.querySelector('.pl-texto').textContent = n >= TOPE - 100
-        ? '✍️ Un mensaje del chat llega hasta 2.000 letras. En el foro entra completo, queda como artículo con su link y da CV Coins.'
-        : '✍️ Está quedando largo. En el foro entra completo, queda como artículo con su link y da CV Coins.';
+        ? L('✍️ Un mensaje del chat llega hasta 2.000 letras. En el foro entra completo, queda como artículo con su link y da CV Coins.', '✍️ A chat message can have up to 2,000 characters. In the forum it fits in full, becomes an article with its own link and earns CV Coins.')
+        : L('✍️ Está quedando largo. En el foro entra completo, queda como artículo con su link y da CV Coins.', '✍️ This is getting long. In the forum it fits in full, becomes an article with its own link and earns CV Coins.');
       c.hidden = !ver;
     }
     // (mientras se ve, por si el cuadro se vacia sin avisar: al mandar el mensaje)
@@ -250,7 +250,7 @@ cvTemprano('foro', function () {
 
   function botones() {
     const mk = (cls) => {
-      const b = el('button', cls + ' puente-fo-btn'); b.type = 'button'; b.title = 'Foro'; b.setAttribute('aria-label', 'Foro');
+      const b = el('button', cls + ' puente-fo-btn'); b.type = 'button'; b.title = L('Foro', 'Forum'); b.setAttribute('aria-label', L('Foro', 'Forum'));
       b.innerHTML = ICONO;
       // el icono propio del foro (/puente/icono-foro.webp, no va al repositorio); si no esta, el dibujo
       { const im = el('img', 'puente-ico-img'); im.alt = ''; im.draggable = false; im.addEventListener('load', () => { b.querySelector('svg')?.remove(); b.classList.add('con-icono'); b.prepend(im); }); im.src = '/puente/icono-foro.webp?v=1'; }
@@ -379,15 +379,15 @@ cvTemprano('crear-canal-categoria', function () {
     const viejo = byId('puente-canal-nuevo'); if (viejo) viejo.remove();
     const o = el('div'); o.id = 'puente-canal-nuevo';
     const box = el('div', 'pcn'); o.appendChild(box);
-    const x = el('button', 'pcn-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
-    box.append(x, el('h2', null, 'Crear canal'), el('p', 'pcn-sub', 'en ' + cat));
-    box.appendChild(el('p', 'pcn-et', 'Nombre del canal'));
+    const x = el('button', 'pcn-x', '×'); x.type = 'button'; x.setAttribute('aria-label', L('Cerrar', 'Close'));
+    box.append(x, el('h2', null, L('Crear canal', 'Create channel')), el('p', 'pcn-sub', L('en ' + cat, `in ${cat}`)));
+    box.appendChild(el('p', 'pcn-et', L('Nombre del canal', 'Channel name')));
     const fila = el('label', 'pcn-nombre'), nombre = el('input'); nombre.maxLength = 50; nombre.placeholder = 'nuevo-canal';
     fila.append(el('span', null, '#'), nombre); box.appendChild(fila);
     const priv = el('label', 'pcn-priv'), cb = el('input'); cb.type = 'checkbox';
-    const pt = el('span'); pt.append('🔒 Canal privado', el('small', null, 'Solo las personas y roles que elijas lo van a poder ver.'));
+    const pt = el('span'); pt.append(L('🔒 Canal privado', '🔒 Private channel'), el('small', null, L('Solo las personas y roles que elijas lo van a poder ver.', 'Only the people and roles you choose will be able to see it.')));
     priv.append(pt, cb); box.appendChild(priv);
-    const pie = el('div', 'pcn-pie'), no = el('button', 'pcn-cancelar', 'Cancelar'), si = el('button', 'pcn-crear', 'Crear canal');
+    const pie = el('div', 'pcn-pie'), no = el('button', 'pcn-cancelar', L('Cancelar', 'Cancel')), si = el('button', 'pcn-crear', L('Crear canal', 'Create channel'));
     no.type = 'button'; si.type = 'button'; si.disabled = true; pie.append(no, si); box.appendChild(pie);
     document.body.appendChild(o);
     setTimeout(() => nombre.focus(), 30);
@@ -417,7 +417,7 @@ cvTemprano('crear-canal-categoria', function () {
     if (!admin()) return;
     for (const lab of document.querySelectorAll('#channel-list .category-label[data-category]')) {
       if (lab.querySelector('.puente-cat-mas')) continue;
-      const b = el('button', 'puente-cat-mas', '+'); b.type = 'button'; b.title = 'Crear canal'; b.setAttribute('aria-label', 'Crear canal en ' + lab.dataset.category);
+      const b = el('button', 'puente-cat-mas', '+'); b.type = 'button'; b.title = L('Crear canal', 'Create channel'); b.setAttribute('aria-label', L('Crear canal en ' + lab.dataset.category, `Create channel in ${lab.dataset.category}`));
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); crear(lab.dataset.category); });
       lab.appendChild(b);
     }
@@ -439,8 +439,8 @@ cvTemprano('crear-canal-categoria', function () {
 // el nombre del grupo debajo de la lista y el boton rosa (cv-chat.css, .cv-gp). Quienes estan elegidos y como se arma el
 // grupo siguen siendo lo de Haven.
 cvTemprano('mas-mensajes-directos', function () {
-  const AYUDA_UNO = 'Elegí a una persona para mandarle un mensaje directo (cifrado), o a varias para armar un grupo.';
-  const AYUDA_GRUPO = 'Los grupos van cifrados. Cada persona recibe una invitación y entra cuando la acepta.';
+  const AYUDA_UNO = L('Elegí a una persona para mandarle un mensaje directo (cifrado), o a varias para armar un grupo.', 'Choose one person to send them an encrypted direct message, or several to create a group.');
+  const AYUDA_GRUPO = L('Los grupos van cifrados. Cada persona recibe una invitación y entra cuando la acepta.', 'Groups are encrypted. Each person gets an invitation and joins when they accept it.');
   // (la primera letra que se ve, aunque sea un emoji)
   const inicial = (s) => (Array.from(String(s || '').trim())[0] || '?').toUpperCase();
 
@@ -451,14 +451,14 @@ cvTemprano('mas-mensajes-directos', function () {
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'cv-gp-x';
-    x.title = 'Cerrar';
-    x.setAttribute('aria-label', 'Cerrar');
+    x.title = L('Cerrar', 'Close');
+    x.setAttribute('aria-label', L('Cerrar', 'Close'));
     x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     x.addEventListener('click', () => modal.remove());
     caja.appendChild(x);
     // (la ayuda de sumar gente a un grupo, groups.add_people_hint, la pone app-groups.js desde el 18/12/2026)
     const bus = caja.querySelector('.gp-search');
-    if (bus) bus.setAttribute('aria-label', bus.placeholder || 'Buscar personas');
+    if (bus) bus.setAttribute('aria-label', bus.placeholder || L('Buscar personas', 'Search people'));
     // Las fotos: la lista de miembros (la misma que usa Haven para armar la lista) y los mensajes directos
     const lista = caja.querySelector('.gp-list');
     if (!lista) return;
@@ -533,7 +533,7 @@ cvTemprano('mas-mensajes-directos', function () {
       const pintar = () => {
         const n = marcados().length;
         go.disabled = n < 1 || n > 49;
-        go.textContent = n <= 1 ? 'Abrir mensaje' : 'Crear grupo';
+        go.textContent = n <= 1 ? L('Abrir mensaje', 'Open message') : L('Crear grupo', 'Create group');
         if (nombre) nombre.style.display = n >= 2 ? '' : 'none';
         if (hint) hint.textContent = n >= 2 ? AYUDA_GRUPO : AYUDA_UNO;
       };
@@ -549,7 +549,7 @@ cvTemprano('mas-mensajes-directos', function () {
           // no, se busca por el nombre
           const uid = Number(ids[0].dataset.uid || 0);
           const nom = ids[0].dataset.nombre || ((ids[0].querySelector('input ~ span') || {}).textContent || '');
-          const abrir = (id, quien) => { app.socket.emit('start-dm', { targetUserId: id }); if (app._showToast) app._showToast('Abriendo el mensaje con ' + quien, 'info'); };
+          const abrir = (id, quien) => { app.socket.emit('start-dm', { targetUserId: id }); if (app._showToast) app._showToast(L('Abriendo el mensaje con ' + quien, `Opening the message with ${quien}`), 'info'); };
           if (uid > 0) abrir(uid, nom);
           else app._groupCandidates().then((ps) => { const p = ps.find(x => x.username === nom); if (p) abrir(p.id, p.username); });
           modal.remove();
@@ -606,10 +606,10 @@ cvTemprano('imagenes-discord', function () {
 
   // ── El menu de la imagen ──
   const ITEMS = {
-    view: ['Ver imagen', I.ver, 0], 'puente-abrir-img': ['Abrir imagen', I.abrir, 0],
-    copy: ['Copiar imagen', I.imagen, 1], save: ['Guardar imagen', I.guardar, 1], 'cv-pegatina': ['Convertir en pegatina', I.pegatina, 1],
-    'puente-copiar-enlace': ['Copiar enlace de la imagen', I.enlace, 2],
-    'edit-tags': ['Editar etiquetas', I.etiqueta, 3], hide: ['Ocultar imagen', I.ocultar, 3],
+    view: [L('Ver imagen', 'View image'), I.ver, 0], 'puente-abrir-img': [L('Abrir imagen', 'Open image'), I.abrir, 0],
+    copy: [L('Copiar imagen', 'Copy image'), I.imagen, 1], save: [L('Guardar imagen', 'Save image'), I.guardar, 1], 'cv-pegatina': [L('Convertir en pegatina', 'Turn into a sticker'), I.pegatina, 1],
+    'puente-copiar-enlace': [L('Copiar enlace de la imagen', 'Copy image link'), I.enlace, 2],
+    'edit-tags': [L('Editar etiquetas', 'Edit tags'), I.etiqueta, 3], hide: [L('Ocultar imagen', 'Hide image'), I.ocultar, 3],
   };
   // En el celular, el menu es una hoja como la del menu de un mensaje (cv-toques.js): sube desde abajo, con la rayita,
   // los iconos a la izquierda y "Ocultar imagen" aparte, al final. El menucito flotante "se ve muy de haven" (el dueño,
@@ -642,7 +642,7 @@ cvTemprano('imagenes-discord', function () {
     const url = absoluta(src);
     if (url) {
       const b = el('button'); b.type = 'button'; b.dataset.action = 'puente-copiar-enlace';
-      b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast('Enlace copiado', 'success'), () => cvCopiarAMano(url)); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); app._hideImageContextMenu(); copiar(url).then(() => toast(L('Enlace copiado', 'Link copied'), 'success'), () => cvCopiarAMano(url)); });
       by.set('puente-copiar-enlace', b);
     }
     // "Convertir en pegatina", como en WhatsApp (cv-pegatinas.js; el dueño lo aprobo con fotos el 6/12/2026): con cuenta, no invitados
@@ -687,17 +687,17 @@ cvTemprano('imagenes-discord', function () {
       x.addEventListener('click', (e) => { e.stopPropagation(); fn(e, x); });
       return x;
     };
-    const zoom = boton(I.lupa, 'Acercar', () => {
+    const zoom = boton(I.lupa, L('Acercar', 'Zoom in'), () => {
       const nivel = document.getElementById('lightbox-zoom-reset');
       if (nivel && nivel.textContent.trim() !== '100%') nivel.click();
       else { const mas = document.getElementById('lightbox-zoom-in'); if (mas) { mas.click(); mas.click(); } }
     });
-    const reenviar = boton(I.reenviar, 'Reenviar', () => { const u = absoluta(img.src); if (u) elegirDestino(app, u); });
-    const mas = boton(I.mas, 'Más', (e, x) => {
+    const reenviar = boton(I.reenviar, L('Reenviar', 'Forward'), () => { const u = absoluta(img.src); if (u) elegirDestino(app, u); });
+    const mas = boton(I.mas, L('Más', 'More'), (e, x) => {
       const r = x.getBoundingClientRect();
       app._showImageContextMenu({ clientX: r.left, clientY: r.bottom + 6, preventDefault() {}, stopPropagation() {} }, img.src, {});
     });
-    const cerrar = boton(I.cerrar, 'Cerrar', () => app._closeLightbox());
+    const cerrar = boton(I.cerrar, L('Cerrar', 'Close'), () => app._closeLightbox());
     cerrar.classList.add('puente-lb-cerrar');
     const grupo = el('div', 'puente-lb-grupo'); grupo.append(zoom, reenviar, mas);
     b.append(grupo, cerrar);
@@ -710,16 +710,16 @@ cvTemprano('imagenes-discord', function () {
     document.getElementById('puente-reenviar')?.remove();
     const fondo = el('div', 'modal-overlay'); fondo.id = 'puente-reenviar'; fondo.style.display = 'flex';
     const box = el('div', 'modal puente-reenviar');
-    box.appendChild(el('h3', null, 'Reenviar a'));
-    const q = el('input', 'settings-text-input'); q.type = 'search'; q.placeholder = 'Buscar un canal o una persona';
+    box.appendChild(el('h3', null, L('Reenviar a', 'Forward to')));
+    const q = el('input', 'settings-text-input'); q.type = 'search'; q.placeholder = L('Buscar un canal o una persona', 'Search for a channel or a person');
     const lista = el('div', 'puente-reenviar-lista');
     box.append(q, lista);
     const acc = el('div', 'modal-actions');
-    const no = el('button', 'btn-sm', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => fondo.remove());
+    const no = el('button', 'btn-sm', L('Cancelar', 'Cancel')); no.type = 'button'; no.addEventListener('click', () => fondo.remove());
     acc.appendChild(no); box.appendChild(acc);
     fondo.appendChild(box);
     fondo.addEventListener('click', (e) => { if (e.target === fondo) fondo.remove(); });
-    const nombre = (c) => (c.is_dm ? (c.is_group && app._groupName ? app._groupName(c) : '@' + ((c.dm_target && (c.dm_target.displayName || c.dm_target.username)) || 'mensaje')) : '#' + c.name);
+    const nombre = (c) => (c.is_dm ? (c.is_group && app._groupName ? app._groupName(c) : '@' + ((c.dm_target && (c.dm_target.displayName || c.dm_target.username)) || L('mensaje', 'message'))) : '#' + c.name);
     const todos = (app.channels || []).filter(c => c && c.code && !c.is_voice && !c.is_forum && (c.is_dm || c.name));
     const pintar = () => {
       const f = q.value.trim().toLowerCase();
@@ -736,12 +736,12 @@ cvTemprano('imagenes-discord', function () {
             i.value = (i.value ? i.value + ' ' : '') + url;
             i.dispatchEvent(new Event('input', { bubbles: true }));
             i.focus();
-            toast('Listo para mandar: apretá Enter', 'info');
+            toast(L('Listo para mandar: apretá Enter', 'Ready to send: press Enter'), 'info');
           }, 700);
         });
         lista.appendChild(r);
       }
-      if (!lista.children.length) lista.appendChild(el('div', 'puente-reenviar-vacio', 'No hay nada con ese nombre.'));
+      if (!lista.children.length) lista.appendChild(el('div', 'puente-reenviar-vacio', L('No hay nada con ese nombre.', "There's nothing with that name.")));
     };
     q.addEventListener('input', pintar);
     pintar();
@@ -758,10 +758,10 @@ cvTemprano('imagenes-discord', function () {
     document.getElementById('puente-quitar-vista')?.remove();
     const fondo = el('div', 'modal-overlay'); fondo.id = 'puente-quitar-vista'; fondo.style.display = 'flex';
     const box = el('div', 'modal');
-    box.append(el('h3', null, '¿Quitar la vista previa?'), el('p', 'puente-qv-texto', 'Va a quedar solo el texto del mensaje, para todos.' + (matchMedia('(pointer: coarse)').matches ? '' : ' (Con Shift + clic en la ✕ no se pregunta.)')));
+    box.append(el('h3', null, L('¿Quitar la vista previa?', 'Remove the preview?')), el('p', 'puente-qv-texto', L('Va a quedar solo el texto del mensaje, para todos.' + (matchMedia('(pointer: coarse)').matches ? '' : ' (Con Shift + clic en la ✕ no se pregunta.)'), `Only the text of the message will be left, for everyone.${matchMedia('(pointer: coarse)').matches ? '' : ' (Shift + click on the ✕ skips this question.)'}`)));
     const acc = el('div', 'modal-actions');
-    const no = el('button', 'btn-sm', 'Cancelar'); no.type = 'button'; no.addEventListener('click', () => fondo.remove());
-    const si = el('button', 'btn-sm btn-danger', 'Quitar'); si.type = 'button'; si.addEventListener('click', () => { fondo.remove(); fn(); });
+    const no = el('button', 'btn-sm', L('Cancelar', 'Cancel')); no.type = 'button'; no.addEventListener('click', () => fondo.remove());
+    const si = el('button', 'btn-sm btn-danger', L('Quitar', 'Remove')); si.type = 'button'; si.addEventListener('click', () => { fondo.remove(); fn(); });
     acc.append(no, si); box.appendChild(acc); fondo.appendChild(box);
     fondo.addEventListener('click', (e) => { if (e.target === fondo) fondo.remove(); });
     document.body.appendChild(fondo);
@@ -772,8 +772,8 @@ cvTemprano('imagenes-discord', function () {
     if (!id) return;
     fetch('/puente/api/embeds/quitar', { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
-      .then(({ ok, d }) => { if (!ok) toast(d.error || 'No se pudo quitar.', 'error'); })
-      .catch(() => toast('No hay conexión.', 'error'));
+      .then(({ ok, d }) => { if (!ok) toast(d.error || L('No se pudo quitar.', "Couldn't remove it."), 'error'); })
+      .catch(() => toast(L('No hay conexión.', 'No connection.'), 'error'));
   }
   // (las vistas previas de un mensaje: las de los enlaces y las tarjetas de cotizaciones, $UMAC o $BLUE)
   const VISTAS = '.puente-embeds > *, .message-content .link-preview, .thread-msg-content .link-preview, .puente-cotizas > .puente-cotiza';
@@ -786,7 +786,7 @@ cvTemprano('imagenes-discord', function () {
     if (!puedeQuitar(app, msgEl)) return;
     for (const v of msgEl.querySelectorAll(VISTAS)) {
       if (v.querySelector(':scope > .puente-qv-x')) continue;
-      const x = el('button', 'puente-qv-x'); x.type = 'button'; x.title = 'Quitar la vista previa'; x.setAttribute('aria-label', x.title);
+      const x = el('button', 'puente-qv-x'); x.type = 'button'; x.title = L('Quitar la vista previa', 'Remove the preview'); x.setAttribute('aria-label', x.title);
       x.innerHTML = svg(I.cerrar, 16);
       x.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) quitar(msgEl); else confirmar(() => quitar(msgEl)); });
       v.appendChild(x);
