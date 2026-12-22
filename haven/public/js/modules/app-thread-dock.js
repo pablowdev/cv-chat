@@ -1,8 +1,7 @@
 // A thread open in the side panel shares the window with the chat instead
 // of covering it: the chat column ends where the panel begins, so its
 // messages wrap beside the thread. The panel still sits over the member list,
-// as it always has. A thread popped out (PiP) floats on top as before, and a
-// forum topic opened full width keeps its own layout (app-forum.js).
+// as it always has. A thread popped out (PiP) floats on top as before.
 //
 // The panel is fixed to the window and can be dragged wider, so the room it
 // needs is measured rather than assumed. On a window too narrow to leave the
@@ -25,7 +24,7 @@ _setupThreadDock() {
       this._syncThreadDock();
     });
   };
-  // Opened, closed, popped out, switched to a forum topic, or dragged wider.
+  // Opened, closed, popped out, or dragged wider.
   new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['style', 'class'] });
   // The slide-in moves the panel with a transform, which no resize reports.
   panel.addEventListener('animationend', sync);
@@ -41,8 +40,7 @@ _setupThreadDock() {
 
 _threadDocked(panel) {
   return getComputedStyle(panel).display !== 'none'
-    && !panel.classList.contains('pip')
-    && !panel.classList.contains('thread-panel-forum');
+    && !panel.classList.contains('pip');
 },
 
 _syncThreadDock() {

@@ -21,7 +21,6 @@ cvTemprano('tiempo-de-uso', function () {
       if (window.puenteForo && window.puenteForo.abierto()) return 'foro';
       if (window.puenteMercado && window.puenteMercado.abierto()) return 'mercado';
       if (window.puenteJuegos && window.puenteJuegos.abierto()) return 'j:' + (window.puenteJuegos.juego ? window.puenteJuegos.juego() : 'juegos');
-      if (window.app && window.app._foroSeccion) return 'foro';
       if (document.getElementById('puente-miembros')) return 'miembros';
       const app = window.app;
       const ch = app && app.currentChannel && (app.channels || []).find(c => c && c.code === app.currentChannel);

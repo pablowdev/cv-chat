@@ -152,7 +152,6 @@ export default {
     return [
       { key: 'chat', emoji: '💬', fields: {} },
       { key: 'announcements', emoji: '📢', fields: { readOnly: true, announcement: true, addAllMembers: true } },
-      { key: 'forum', emoji: '🗂️', fields: { isForum: true } },
       { key: 'team', emoji: '🔒', fields: { isPrivate: true } },
       { key: 'event', emoji: '🎉', fields: { temporary: true, duration: 24, addAllMembers: true } },
       { key: 'slow', emoji: '🐢', fields: { slowMode: 30 } },
@@ -196,7 +195,6 @@ export default {
     const set = (i, v) => { const el = document.getElementById(i); if (el) el.checked = !!v; };
     set('new-channel-private', f.isPrivate);
     set('new-channel-temporary', f.temporary);
-    set('new-channel-forum', f.isForum);
     set('new-channel-add-all', f.addAllMembers && !f.isPrivate);
     this._fillChannelMoreOptions(f);
     const dur = document.getElementById('new-channel-duration');
@@ -258,7 +256,7 @@ export default {
     if (!name || !name.trim()) return;
     const clean = name.trim().slice(0, 30);
     const fields = {
-      isPrivate: !!ch.is_private, isForum: ch.is_forum === 1, readOnly: ch.read_only === 1,
+      isPrivate: !!ch.is_private, readOnly: ch.read_only === 1,
       announcement: ch.notification_type === 'announcement', slowMode: ch.slow_mode_interval || 0,
       mediaEnabled: ch.media_enabled !== 0, voiceEnabled: ch.voice_enabled !== 0, topic: ch.topic || ''
     };

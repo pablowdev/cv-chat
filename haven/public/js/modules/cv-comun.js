@@ -44,7 +44,7 @@ window.haptic = function haptic(tipo) {
   }, true);
 })();
 
-// El estado de la pagina en clases del <body>, para el CSS (cv-chat.css, cv-foro.css, style-emoji-reactions-threads.css).
+// El estado de la pagina en clases del <body>, para el CSS (cv-chat.css y cv-foro.css).
 // Antes eran reglas body:has(...): con ellas cualquier cambio en cualquier parte del chat (un contador, una tarjeta de
 // Juegos, algo que se agrega a la pagina) obligaba al navegador a revisar los estilos de la pagina entera, y mientras se
 // jugaba (Curveball) los recalculaba varias veces por segundo: tirones; el "Mas" de la barra tardaba en abrir (el dueño,
@@ -53,7 +53,6 @@ window.haptic = function haptic(tipo) {
 //  cv-respondiendo   la barra de "Respondiendo a..." (#reply-bar sin "none" en su style)
 //  cv-fotos-en-cola  hay fotos o archivos listos para mandar (#image-queue-bar con algo adentro)
 //  cv-etiquetando    la barra de etiquetas (#tag-queue-bar sin "none" en su style)
-//  cv-tema-foro      un tema del foro abierto en el panel de hilos (#thread-panel.thread-panel-forum, no en ventanita)
 (function estadoDeLaPagina() {
   const b = document.body;
   if (!b) { document.addEventListener('DOMContentLoaded', estadoDeLaPagina, { once: true }); return; }
@@ -66,8 +65,6 @@ window.haptic = function haptic(tipo) {
     const q = byId('image-queue-bar');
     poner('cv-fotos-en-cola', !!(q && q.firstElementChild));
     poner('cv-etiquetando', sinNone(byId('tag-queue-bar')));
-    const t = byId('thread-panel');
-    poner('cv-tema-foro', !!(t && t.classList.contains('thread-panel-forum') && !t.classList.contains('pip')));
   };
   revisar();
   const mo = new MutationObserver(revisar);
@@ -76,7 +73,6 @@ window.haptic = function haptic(tipo) {
   mirar('reply-bar', { attributes: true, attributeFilter: ['style'] });
   mirar('image-queue-bar', { childList: true });
   mirar('tag-queue-bar', { attributes: true, attributeFilter: ['style'] });
-  mirar('thread-panel', { attributes: true, attributeFilter: ['class'] });
 })();
 
 // Las fichas de los juegos (juegos-registro.js; cada juego tiene la suya en su repositorio), pedidas una sola vez

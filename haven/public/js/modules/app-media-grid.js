@@ -317,12 +317,6 @@ async _mediaUploadLine(file, { partner = null, isDm = false } = {}) {
   }
 },
 
-// Attachments from the message box go out together, except in a blog, where
-// each file is a piece of its own (#5763).
-_mediaGroupOn(code) {
-  return !this._forumBlogOn?.(code);
-},
-
 // Whether the typed text goes in the same message as the attachments: not a
 // command, not burn-after-read (pictures never burned), and not where text is
 // switched off. `payload` is the text message the message box built.
@@ -388,7 +382,7 @@ async _sendMediaGroups({ code, files, text = '', base = {}, partner = null, bund
     if (!body) { if (this._uploadsCancelled) break; continue; }
     if (thread) {
       const replyTo = first ? thread.replyTo : null;
-      const reply = { parentId: thread.parentId, content: body, ...(replyTo ? { replyTo, ...this._forumBlogSendExtras?.(thread.parentId, replyTo) } : {}), ...(silent ? { silent: true } : {}) };
+      const reply = { parentId: thread.parentId, content: body, ...(replyTo ? { replyTo } : {}), ...(silent ? { silent: true } : {}) };
       this.socket.emit('send-thread-message', reply, (resp) => {
         if (resp && resp.error) this._showToast(resp.error, 'error');
       });

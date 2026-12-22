@@ -127,14 +127,12 @@ cvTemprano('menu-lateral-celu', function () {
     }
 
     const showDms = (on) => {
-      // (en el foro de CV Chat, sin los mensajes a la vista, el marcado es el foro: cv-foro.js)
-      const foro = !on && !!(window.app && window.app._foroSeccion);
       sb.classList.toggle('puente-ver-dms', on);
       dm.classList.toggle('active', on);
-      srv.classList.toggle('active', !on && !foro);
+      srv.classList.toggle('active', !on);
       if (pcDm) pcDm.classList.toggle('active', on);
-      if (home) home.classList.toggle('puente-inactivo', on || foro);
-      document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', foro));
+      if (home) home.classList.toggle('puente-inactivo', on);
+      document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.remove('active'));
       const list = document.getElementById('dm-list');
       if (on && list && list.style.display === 'none') document.getElementById('dm-toggle-header')?.click();
     };

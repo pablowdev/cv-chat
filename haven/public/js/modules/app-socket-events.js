@@ -1,4 +1,4 @@
-// Everything else the server pushes: reactions, threads, forums, scheduled
+// Everything else the server pushes: reactions, threads, scheduled
 // messages, polls, music, streams, DMs, channel code changes, webhooks,
 // status and profiles, edits, deletes and pins, the gallery, moderation,
 // server settings, preferences, rich presence and search.
@@ -6,8 +6,6 @@
 export default {
 
 _listenFeatureEvents() {
-  this._listenForumVotes?.();
-  this._listenForumBlog?.();
   // ── Read receipts across this account's devices ─────
   // Another connected device (or this same tab, harmlessly) marked a
   // channel read: drop any notification still showing for it here too, and
@@ -50,7 +48,7 @@ _listenFeatureEvents() {
       this._threadAppendNewer?.(data.messages || []);
       return;
     }
-    this._applyThreadClosed?.(!!data.closed);
+    this._applyThreadClosed?.();
     if (data.parentUsername) {
       this._setThreadParentHeader({
         userId: data.parentUserId || null,
@@ -80,17 +78,14 @@ _listenFeatureEvents() {
     const container = document.getElementById('thread-messages');
     if (!container) return;
     container.innerHTML = '';
-    // A forum topic shows its whole first post above the replies (#5659).
-    this._forumThreadRenderTopic?.();
-    // Blog mode: the post's own section, then Comments (#5742).
-    this._forumBlogPrepareThread?.(data);
+    // A thread drawn again starts with no reply armed.
+    this._clearThreadReply?.();
     if (data.messages) {
       // CV Chat: todas de una tanda y despues al fondo, una sola vez (app-threads.js, _appendThreadMessage). Y otra vez
       // en el cuadro siguiente: aviso.js les agrega enseguida etiquetas, tarjetas y avatares, y crecen (quedaba unos
       // 250px arriba del final). No si se abrio para ir a una respuesta (_threadJumpToMention elige donde)
       data.messages.forEach(msg => this._appendThreadMessage(msg, { batch: true }));
-      // (un tema del foro se lee desde el principio: arriba, con su primer mensaje; cv-foro.js)
-      container.scrollTop = this._foroEsTema?.(data.parentId) && !this._threadJumpTarget ? 0 : container.scrollHeight;
+      container.scrollTop = container.scrollHeight;
       if (data.page && !this._threadJumpTarget) {
         requestAnimationFrame(() => { if (container.isConnected && String(this._activeThreadParent) === String(data.parentId)) container.scrollTop = container.scrollHeight; });
       }
@@ -101,7 +96,6 @@ _listenFeatureEvents() {
     this._threadLoadingOlder = false;
     this._threadHasNewer = !!(data.page && data.hasNewer);
     this._threadLoadingNewer = false;
-    this._forumBlogAfterLoad?.();
     this._resetThreadJump?.();
     this._threadJumpToMention?.();
   });
@@ -132,41 +126,13 @@ _listenFeatureEvents() {
   this.socket.on('thread-updated', (data) => {
     if (data.channelCode !== this.currentChannel) return;
     this._updateThreadPreview(data.parentId, data.thread);
-    if (!this._forumActive) this._bumpForumTopic?.(data.parentId);
   });
 
-  // Forum unread dots are per account, so another device opening a topic or
-  // pressing Mark all read clears them here as well (#5641).
-  this.socket.on('thread-read', (data) => {
-    if (!data || data.channelCode !== this.currentChannel) return;
-    this._forumMarkTopicRead?.(data.parentId);
-  });
-  this.socket.on('forum-read', (data) => {
-    if (!data || data.channelCode !== this.currentChannel) return;
-    this._forumMarkAllRead?.(data.channelCode);
-  });
-
-  // Forum topics: retitled or retagged, and the channel's tag list changed.
-  this.socket.on('topic-updated', (data) => {
-    if (data.channelCode !== this.currentChannel) return;
-    this._forumApplyTopicUpdate?.(data);
-  });
-  this.socket.on('forum-tags-updated', (data) => {
-    const ch = this.channels && this.channels.find(c => c.code === data.code);
-    if (ch) ch.forum_tags = JSON.stringify(data.tags || []);
-    if (data.code === this.currentChannel && this._forumActive) this._forumReload?.();
-  });
   // A message you scheduled has just gone out (#5638).
   this.socket.on('scheduled-message-sent', (data) => {
     if (!data) return;
     this._showToast(t('modals.schedule.sent', { channel: data.channelName || '' }), 'info');
     if (document.getElementById('schedule-modal')?.style.display === 'flex') this._loadScheduledList?.();
-  });
-  // An admin set the layout everyone opens this forum in (#5656).
-  this.socket.on('forum-layout-updated', (data) => {
-    const ch = this.channels && this.channels.find(c => c.code === data.code);
-    if (ch) ch.forum_layout = data.layout ? JSON.stringify(data.layout) : null;
-    if (data.code === this.currentChannel && this._forumActive) this._forumReload?.();
   });
 
   // ── Polls ─────────────────────────────────────────
@@ -511,9 +477,6 @@ _listenMessageChanges() {
           displayContent = t('header.messages.decrypt_failed');
         }
       }
-      // A forum card shows a title and a snippet rather than the message
-      // body, so it is rebuilt from the new text instead of patched in place.
-      if (this._forumActive && this._forumApplyContentEdit?.(data.messageId, displayContent)) return;
       msgEls.forEach((msgEl) => {
         const contentEl = msgEl.querySelector('.message-content, .thread-msg-content');
         if (!contentEl) return;
@@ -572,8 +535,6 @@ _listenMessageChanges() {
         }
         msgEl.remove();
       });
-      this._forumBlogPieceRemoved?.(data.messageId);
-      this._forumBlogRecount?.();
     }
     // Drop the row from the search panel too, regardless of which channel is
     // open. Results are cross-channel and this only fires on a confirmed
@@ -661,7 +622,6 @@ _listenMessageChanges() {
           }
           msgEl.remove();
         }
-        this._forumTopics?.delete(Number(id));
       }
     }
     // Move to... took the open thread's message to another channel and its
@@ -706,10 +666,6 @@ _listenMessageChanges() {
       this._appendSystemMessage(`📌 ${t('header.messages.pinned_by', { name: data.pinnedBy })}`);
       this._markPinUnread?.(data.messageId);
       this._bumpPinIndicator?.(1);
-      // A pinned topic heads the forum list and its menu should offer Unpin,
-      // so the cached topic follows and the cards are rebuilt (#5650).
-      const topic = this._forumTopics && this._forumTopics.get(data.messageId);
-      if (topic) { topic.pinned = 1; if (this._forumActive) this._forumReload(); }
 
       // If the Pins PiP is open, silently re-fetch the updated pin list so the
       // new pin appears without requiring the user to reopen anything.
@@ -733,8 +689,6 @@ _listenMessageChanges() {
         const unpinBtn = msgEl.querySelector('[data-action="unpin"]');
         if (unpinBtn) { unpinBtn.dataset.action = 'pin'; unpinBtn.title = t('msg_toolbar.pin'); }
       }
-      const topic = this._forumTopics && this._forumTopics.get(data.messageId);
-      if (topic) { topic.pinned = 0; if (this._forumActive) this._forumReload(); }
       // Remove from pinned sidebar panel if it's open
       const pinnedItem = document.querySelector(`#pinned-panel .pinned-item[data-msg-id="${data.messageId}"]`);
       if (pinnedItem) {
@@ -808,20 +762,12 @@ _listenMessageChanges() {
         if (msgEl.classList.contains('message-compact') && content && !content.querySelector('.archived-tag')) {
           content.insertAdjacentHTML('afterbegin', `<span class="archived-tag" title="${t('app.messages.protected')}">🛡️</span>`);
         }
-        // A forum topic card shows the shield with its tags (#5622).
-        const forumTags = msgEl.classList.contains('forum-topic') ? msgEl.querySelector('.forum-topic-tags') : null;
-        if (forumTags && !forumTags.querySelector('.archived-tag')) {
-          forumTags.insertAdjacentHTML('afterbegin', `<span class="forum-tag forum-tag-protected archived-tag" title="${t('app.messages.protected')}">🛡️</span>`);
-        }
         // Update toolbar: swap archive → unarchive
         const archBtn = msgEl.querySelector('[data-action="archive"]');
         if (archBtn) { archBtn.dataset.action = 'unarchive'; archBtn.title = t('app.messages.unprotect_btn'); }
       }
       this._appendSystemMessage(`🛡️ ${t('header.messages.protected_by', { name: data.archivedBy })}`);
     }
-    // Keep the cached topic in step so a re-rendered card keeps its shield.
-    const topic = this._forumTopics && this._forumTopics.get(data.messageId);
-    if (topic) topic.is_archived = 1;
   });
 
   this.socket.on('message-unarchived', (data) => {
@@ -841,8 +787,6 @@ _listenMessageChanges() {
       }
       this._appendSystemMessage(`🛡️ ${t('header.messages.message_unprotected')}`);
     }
-    const topic = this._forumTopics && this._forumTopics.get(data.messageId);
-    if (topic) topic.is_archived = 0;
   });
 },
 

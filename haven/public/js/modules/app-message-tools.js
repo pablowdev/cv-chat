@@ -266,23 +266,18 @@ _updateMoveCount() {
   if (moveBtn) moveBtn.disabled = n === 0;
   if (deleteBtn) deleteBtn.disabled = n === 0;
   this._syncMoveThreadUi?.();
-  this._forumSyncSelectAll?.();
 },
 
 _showMoveChannelPicker() {
   if (this._moveSelectedIds.size === 0) return;
   // Replies picked in a thread go back to its channel (app-unthread.js).
   if (this._moveSourceThread && this._showUnthreadPicker) return this._showUnthreadPicker();
-  if (this._isForumChannel?.(this._moveSourceChannel || this.currentChannel)) return this._forumShowMovePicker([...this._moveSelectedIds], () => this._exitMoveSelectionMode());
   const list = document.getElementById('move-msg-channel-list');
   const modal = document.getElementById('move-msg-modal');
   const desc = document.getElementById('move-msg-desc');
   if (!list || !modal) return;
 
   const _n = this._moveSelectedIds.size;
-  // The forum's Move to forum shares this window and renames it.
-  const heading = modal.querySelector('h3');
-  if (heading) heading.textContent = t('modals.move_messages.title');
   desc.textContent = t(_n === 1 ? 'modals.move_messages.move_one' : 'modals.move_messages.move_many', { n: _n });
   list.innerHTML = '';
 
@@ -385,7 +380,6 @@ _initMoveMessages() {
     else this._enterMoveSelectionMode();
   });
 
-  document.getElementById('move-msg-all-btn')?.addEventListener('click', () => this._forumSelectAll());
   // "Move to..." button in toolbar
   const moveBtn = document.getElementById('move-msg-move-btn');
   if (moveBtn) moveBtn.addEventListener('click', () => this._showMoveChannelPicker());
@@ -622,12 +616,11 @@ _hideMessageContextMenuHaven() {
 // lookup, normalize, limits) and the shared .tag-* styles. Each change emits
 // set-message-tags with the full set; the server replaces + broadcasts, and the
 // message-tags-updated handler repaints every footer, including this one.
-_openMessageTagEditor(msgId, msgEl, knownTags = null) {
+_openMessageTagEditor(msgId, msgEl) {
   this._closeMessageTagEditor();
   if (!msgId) return;
-  // Seed the working set from the message's current footer chips, or from the
-  // list the caller already has (a forum card has no footer, #5682).
-  const current = Array.isArray(knownTags) ? [...knownTags] : Array.from(msgEl?.querySelectorAll('.message-tags .message-tag') || [])
+  // Seed the working set from the message's current footer chips.
+  const current = Array.from(msgEl?.querySelectorAll('.message-tags .message-tag') || [])
     .map(el => el.dataset.tag).filter(Boolean);
   this._msgTagEditor = { msgId, tags: current };
 
@@ -805,13 +798,7 @@ _msgTagEditorSave() {
 // search results, thread, PiP) after a live tag change. (#tagging phase 3)
 _updateMessageTagsFooter(msgId, tags) {
   const list = Array.isArray(tags) ? tags : [];
-  const topic = this._forumTopics && this._forumTopics.get(msgId);
-  if (topic) {
-    topic.attachmentTags = list.length ? list : undefined;
-    if (this._activeThreadParent === msgId) this._forumThreadRenderTopic?.();
-  }
   document.querySelectorAll(`[data-msg-id="${msgId}"]`).forEach(el => {
-    if (el.classList.contains('forum-topic')) return;
     const existing = el.querySelector('.message-tags');
     if (existing) existing.remove();
     if (!list.length) return;

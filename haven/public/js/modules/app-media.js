@@ -56,8 +56,6 @@ _lightboxShow(imgEl, fallbackSrc = '') {
   if (!lbImg) return;
   const seq = (this._lightboxSeq = (this._lightboxSeq || 0) + 1);
   this._imageZoomReset?.();
-  // A picture of a blog post shows its likes and dislikes (#5784).
-  this._forumPieceVotesLightbox?.(imgEl);
   if (this._lightboxBlobUrl) {
     try { URL.revokeObjectURL(this._lightboxBlobUrl); } catch { /* already gone */ }
     this._lightboxBlobUrl = null;
@@ -135,7 +133,6 @@ _closeLightbox() {
   this._lightboxIndex = -1;
   this._lightboxScope = null;
   this._imageZoomReset?.();
-  this._forumPieceVotesLightbox?.(null);
   this._hideImageContextMenu();
 },
 
@@ -527,26 +524,15 @@ async _saveContextImage(src, sourceImg) {
 },
 
 // The message a picture belongs to, for Edit tags on the image menu: a chat
-// message, a forum topic card, a topic open in full (its first post has no
-// message row of its own), or a reply in a thread. Returns the message id,
-// its author, the element to anchor the editor on and the tags it has.
+// message or a reply in a thread. Returns the message id, its author and the
+// element to anchor the editor on.
 _imageTagTarget(img) {
   if (!img || !img.closest) return null;
-  const topicBody = img.closest('#thread-messages .thread-topic-body');
-  if (topicBody) {
-    const id = this._activeThreadParent;
-    const topic = id && this._forumTopics ? this._forumTopics.get(id) : null;
-    return topic ? { msgId: topic.id, userId: topic.user_id, el: topicBody, tags: topic.attachmentTags || [] } : null;
-  }
   const el = img.closest('#messages [data-msg-id], #thread-messages [data-msg-id]');
   if (!el) return null;
   const msgId = parseInt(el.dataset.msgId, 10);
   if (!msgId) return null;
-  if (el.classList.contains('forum-topic')) {
-    const topic = this._forumTopics ? this._forumTopics.get(msgId) : null;
-    return { msgId, userId: el.dataset.userId, el, tags: (topic && topic.attachmentTags) || [] };
-  }
-  return { msgId, userId: el.dataset.userId, el, tags: null };
+  return { msgId, userId: el.dataset.userId, el };
 },
 
 // CV Chat: _showImageContextMenu pasa por aca: lo que hacen las partes de CV Chat antes (momento '_showImageContextMenu' de cv-base.js; devolver
@@ -564,23 +550,18 @@ _showImageContextMenuHaven(e, src, opts = {}) {
   const menu = document.createElement('div');
   menu.id = 'image-context-menu';
   menu.className = 'image-context-menu';
-  // opts.viewImage: the <img> to open in the lightbox from a View entry, for
-  // places where a left click does something else, like a forum card (#5646).
   // opts.sourceImg: the <img> the menu was opened on, so an encrypted DM
   // picture can be decrypted again for Open and Save (#5663).
-  const sourceImg = opts.sourceImg || opts.viewImage || null;
+  const sourceImg = opts.sourceImg || null;
   // A picture post is mostly picture, so right-clicking it lands here and not
   // on the message menu where Edit tags lives. Offer it here too, under the
   // same rule: your own upload, or anyone's with Manage Tags (#5682).
-  // In a forum that includes a topic's card, the topic open in full, and
-  // the replies under it (#5682).
   const tagTarget = this._imageTagTarget(sourceImg);
   const tagMsgEl = tagTarget && tagTarget.el;
   const tagCh = this.channels?.find(c => c.code === this.currentChannel);
   const canEditTags = !!tagTarget && !!tagCh && !tagCh.is_dm &&
     (String(tagTarget.userId) === String(this.user?.id) || !!this.user?.isAdmin || !!this._hasPerm?.('manage_tags'));
   menu.innerHTML = `
-    ${opts.viewImage ? `<button data-action="view">🔍 ${t('media_runtime.image.view')}</button>` : ''}
     <button data-action="save">💾 ${t('media_runtime.image.save')}</button>
     <button data-action="copy">📋 ${t('media_runtime.image.copy')}</button>
     <button data-action="open">🔗 ${t('media_runtime.image.open_new_tab')}</button>
@@ -746,16 +727,12 @@ _showImageContextMenuHaven(e, src, opts = {}) {
         }
       })();
       return;
-    } else if (action === 'view') {
-      this._hideImageContextMenu();
-      this._openLightbox(src, opts.viewImage);
-      return;
     } else if (action === 'open') {
       if (sourceImg) this._openImageInNewTab(sourceImg);
       else window.open(src, '_blank', 'noopener,noreferrer');
     } else if (action === 'edit-tags') {
       this._hideImageContextMenu();
-      if (tagTarget) this._openMessageTagEditor?.(tagTarget.msgId, tagMsgEl, tagTarget.tags);
+      if (tagTarget) this._openMessageTagEditor?.(tagTarget.msgId, tagMsgEl);
       return;
     } else if (action === 'hide') {
       this._hideImage(src);

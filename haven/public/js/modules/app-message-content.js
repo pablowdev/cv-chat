@@ -122,15 +122,13 @@ _formatContentHaven(str, opts) {
     return `<span class="muted-text">${t('app.messages.e2e_file_parse_error')}</span>`;
   }
 
-  // A post can carry pictures and files on lines of their own between its
-  // text: a forum topic sent with a picture, or one written in New Post. Each
-  // of those lines shows as the picture or file, and the text around them
-  // formats as usual; the link used to print as plain text (#5690, #5689).
-  // Only this server's uploads, and never inside a code block.
+  // A message can carry pictures and files on lines of their own between its
+  // text. Each of those lines shows as the picture or file, and the text
+  // around them formats as usual; the link used to print as plain text
+  // (#5690, #5689). Only this server's uploads, and never inside a code block.
   // Pictures and files sent together use the same form (#5799), encrypted DM
   // ones included, and two or more pictures or videos in a row show as one
-  // grid (app-media-grid.js). A blog post keeps one piece per file, so it
-  // turns the grid off while its post is drawn.
+  // grid (app-media-grid.js).
   if (typeof str === 'string' && str.includes('\n') && !str.includes('```')) {
     const mediaLine = (l) => /^(?:spoiler-img:)?\/uploads\/(?:[\w\-]+\/)?[\w\-.]+\.(jpg|jpeg|png|gif|webp|svg)$/i.test(l) ||
       /^(?:spoiler-img:)?\[file:[^\]\n]+\]\(\/uploads\/[^\s|)]+\|[^)\n]+\)$/.test(l) ||
@@ -149,7 +147,7 @@ _formatContentHaven(str, opts) {
         if (!mediaLine(l.trim())) { text.push(l); continue; }
         flush();
         // With Hide media on, each picture gets its own click-to-show tag.
-        const run = (this._mediaGridOff || this._hideMediaOn?.()) ? [] : (this._mediaGridRun?.(lines, i) || []);
+        const run = this._hideMediaOn?.() ? [] : (this._mediaGridRun?.(lines, i) || []);
         if (run.length >= 2) {
           parts.push(this._mediaGridHtml(run));
           i += run.length - 1;
@@ -980,17 +978,6 @@ _refuseSelfDestructing(msgEl) {
 },
 
 _setReply(msgEl, msgId) {
-  // In a forum a reply to a topic belongs in the topic's thread: that is what
-  // bumps it, and it keeps the answer under the question instead of posting
-  // a second topic that quotes the first. (#144)
-  const forumCh = this.channels && this.channels.find(c => c.code === this.currentChannel);
-  if (forumCh && forumCh.is_forum && msgEl && msgEl.closest && msgEl.closest('#messages')) {
-    this._clearReply();
-    this._openThread(msgId);
-    return;
-  }
-  // Opening a forum topic's thread (above) stays allowed, as from the
-  // Threads button; a reply in the channel itself does not.
   if (this._refuseSelfDestructing(msgEl)) return;
   // Get message info: works for both full messages and compact messages
   let author = msgEl.querySelector('.message-author')?.textContent;

@@ -81,9 +81,8 @@ _bindThreadAndDmPanels() {
     });
 
     // Drag & drop parity with the other composers: queue, never insta-post.
-    // The whole panel takes the drop, not only the reply box: in a forum topic
-    // people drop pictures onto the replies the way they would onto a chat
-    // (#5684).
+    // The whole panel takes the drop, not only the reply box: people drop
+    // pictures onto the replies the way they would onto a chat (#5684).
     const threadArea = threadInput.closest('.thread-panel') || threadInput.closest('.thread-input-area') || threadInput;
     const hasFiles = (e) => !!e.dataTransfer?.types?.includes('Files');
     threadArea.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); threadArea.classList.add('drag-over'); });

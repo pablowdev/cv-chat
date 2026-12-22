@@ -231,11 +231,6 @@ _listenChannelsAndMessages() {
       }
     }
 
-    if (this._forumLoadingMore && this._forumActive) {
-      this._forumLoadingMore = false;
-      this._forumAppendOlder(data.messages);
-      return;
-    }
     if (this._historyBefore) {
       // Pagination request: prepend older messages
       this._historyBefore = null;
@@ -246,8 +241,7 @@ _listenChannelsAndMessages() {
       }
       if (data.messages.length < 80) this._noMoreHistory = true;
       this._oldestMsgId = data.messages[0].id;
-      if (this._isForumFeed?.()) this._appendOlderForum(data.messages);
-      else this._prependMessages(data.messages);
+      this._prependMessages(data.messages);
       // Release lock AFTER DOM manipulation so scroll-triggered re-requests
       // don't fire while _prependMessages is adjusting scroll position.
       this._loadingHistory = false;
@@ -314,13 +308,6 @@ _listenChannelsAndMessages() {
       if (this._suppressCoupleCheck) return;
       const st = msgContainer.scrollTop;
       const dist = msgContainer.scrollHeight - msgContainer.clientHeight - st;
-      if (this._isForumFeed?.()) {
-        // Newest first: nothing to couple to at the bottom, and no jump button.
-        this._coupledToBottom = false;
-        if (jumpBtn) jumpBtn.classList.remove('visible');
-        lastScrollTop = st;
-        return;
-      }
       // CV Chat: not while the "new messages" line is held, nor while someone who scrolled up is reading
       // (app-feed-anchor.js)
       if (dist < 200 && this._noMoreFuture !== false && !this._newDividerPinned?.() && !this._readingAway?.()) {
@@ -351,11 +338,7 @@ _listenChannelsAndMessages() {
     msgContainer.addEventListener('scroll', () => {
       if (this._suppressCoupleCheck) return;
       const now = Date.now();
-      // A forum feed runs newest first, so its older topics load from the bottom.
-      const forumFeed = !!this._isForumFeed?.();
-      const distEnd = msgContainer.scrollHeight - msgContainer.clientHeight - msgContainer.scrollTop;
-      const atOlderEdge = forumFeed ? distEnd < 200 : msgContainer.scrollTop < 200;
-      if (atOlderEdge && !this._forumActive && !this._noMoreHistory && !this._loadingHistory && this._oldestMsgId && this.currentChannel && now - this._historyDebounce > 300) {
+      if (msgContainer.scrollTop < 200 && !this._noMoreHistory && !this._loadingHistory && this._oldestMsgId && this.currentChannel && now - this._historyDebounce > 300) {
         this._loadingHistory = true;
         this._historyBefore = this._oldestMsgId;
         this._historyDebounce = now;
@@ -370,7 +353,7 @@ _listenChannelsAndMessages() {
       // Forward pagination: load newer messages when near the bottom and
       // the DOM window doesn't extend to the latest messages.
       const distBottom = msgContainer.scrollHeight - msgContainer.clientHeight - msgContainer.scrollTop;
-      if (!forumFeed && distBottom < 200 && !this._noMoreFuture && !this._loadingFuture && this._newestMsgId && this.currentChannel && now - this._historyDebounce > 300) {
+      if (distBottom < 200 && !this._noMoreFuture && !this._loadingFuture && this._newestMsgId && this.currentChannel && now - this._historyDebounce > 300) {
         this._loadingFuture = true;
         this._historyAfter = this._newestMsgId;
         this._historyDebounce = now;
@@ -828,22 +811,21 @@ _listenPresenceAndVoice() {
     // this is the only chance to put the row back where it was.
     this._revertPendingChannelToggle();
     this._restoreRefusedDraft(msg);
-    /^You are in a timeout/.test(msg) && (this._forumRestoreDraft?.(), this._showTimeoutNotice(msg));
+    /^You are in a timeout/.test(msg) && this._showTimeoutNotice(msg);
     this._showToast(msg, 'error');
   });
 
   // Auto-mod refused what was just sent (a link or word the server does not
-  // allow): the text, or the forum post, comes back to fix and send again.
+  // allow): the text comes back to fix and send again.
   // The notice itself follows as an error-msg.
   this.socket.on('automod-refused', (data) => {
     const surface = data && data.surface;
     if (surface !== 'message' && surface !== 'dm') return;
     this._restoreRefusedDraft(null, true);
-    this._forumRestoreDraft?.();
   });
 
   // New accounts wait before posting (#5742). The server says how long is
-  // left; the text, or the forum post being written, comes back for later.
+  // left; the text comes back for later.
   this.socket.on('new-account-wait', (data) => {
     const n = Number(data && data.minutes) || 0;
     const msg = !n ? t('automod.new_account_check_failed')
@@ -851,7 +833,6 @@ _listenPresenceAndVoice() {
       : n >= 120 ? t('automod.new_account_wait_hours', { n: Math.round(n / 60) })
       : t('automod.new_account_wait_minutes', { n });
     this._restoreRefusedDraft(null, true);
-    this._forumRestoreDraft?.();
     this._showToast(msg, 'error');
   });
 

@@ -5,8 +5,8 @@
 export default {
 
 _bindCodeBlockCopy() {
-  // Code blocks can appear in messages, threads, search results, and forum
-  // content, so handle the copy control once at the document level.
+  // Code blocks can appear in messages, threads and search results, so
+  // handle the copy control once at the document level.
   document.addEventListener('click', (e) => {
     const button = e.target?.closest?.('.code-block-copy');
     if (!button) return;
@@ -114,9 +114,6 @@ _bindMessageClicks() {
 
   // Image click: open lightbox overlay (CSP-safe, no inline handlers)
   document.getElementById('messages').addEventListener('click', (e) => {
-    // A forum card handles its own clicks: the thumbnail opens the topic,
-    // not the lightbox (#5646).
-    if (e.target.closest('.forum-topic')) return;
     // Concealed media (hidden image / unrevealed spoiler) intercepts the click
     // before the lightbox opens.
     if (this._maybeRevealConcealed(e)) return;
@@ -174,10 +171,8 @@ _bindMessageClicks() {
     this._openImageInNewTab(img);
   });
 
-  // Image right-click: custom context menu for chat thumbnails. Forum cards
-  // open their own menus, so both menus no longer stack up there (#5650).
+  // Image right-click: custom context menu for chat thumbnails.
   document.getElementById('messages').addEventListener('contextmenu', (e) => {
-    if (e.target.closest('.forum-topic')) return;
     if (e.target.classList.contains('chat-image')) {
       e.preventDefault();
       this._showImageContextMenu(e, this._lazyRealSrc ? this._lazyRealSrc(e.target) : e.target.src, { sourceImg: e.target });
@@ -218,8 +213,8 @@ _bindMessageClicks() {
   });
 
   // Risky file download and masked link warnings. Delegated on document so
-  // threads, pins, search and forum views get them too; one listener each,
-  // so a click never prompts twice.
+  // threads, pins and search get them too; one listener each, so a click
+  // never prompts twice.
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || !e.target.closest) return;
     const risky = e.target.closest('a.risky-file');
@@ -313,8 +308,7 @@ _bindMessageActions() {
     if (!this._moveSelectionActive) return;
     // Don't intercept toolbar button clicks, or Move here as thread
     if (e.target.closest('.msg-toolbar, .msg-dots-btn, .move-thread-here-btn')) return;
-    // Forum topic cards can be picked too.
-    const msgEl = e.target.closest('.message, .message-compact, .forum-topic');
+    const msgEl = e.target.closest('.message, .message-compact');
     if (msgEl) {
       e.preventDefault();
       e.stopPropagation();
@@ -330,7 +324,7 @@ _bindMessageActions() {
       if (e.shiftKey && this._lastMoveSelectedEl && !this._moveSourceThread) {
         // Shift+click: select all messages between last selected and this one
         const container = document.getElementById('messages');
-        const allMsgs = Array.from(container.querySelectorAll('.message, .message-compact, .forum-topic'));
+        const allMsgs = Array.from(container.querySelectorAll('.message, .message-compact'));
         const lastIdx = allMsgs.indexOf(this._lastMoveSelectedEl);
         const curIdx = allMsgs.indexOf(msgEl);
         if (lastIdx !== -1 && curIdx !== -1) {

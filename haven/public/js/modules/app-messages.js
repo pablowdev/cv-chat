@@ -1,5 +1,5 @@
-// Messages: sending, drawing history and new messages (and forum feeds),
-// building each message's element, and system notices.
+// Messages: sending, drawing history and new messages, building each
+// message's element, and system notices.
 
 export default {
 
@@ -57,38 +57,6 @@ async _sendMessageHaven() {
     // dialog.
     if (this._lastSendDraft) Object.assign(this._lastSendDraft, { at: Date.now(), selfDestruct: true });
     for (const f of [...(this._imageQueue || []), ...(this._fileQueue || [])]) f._destructAt = destructAt;
-  }
-
-  // In a forum, a picture and its text sent together are one topic, the way
-  // the New Post hint says, not an image topic next to a text topic. The
-  // pictures upload first so the topic lands whole (#5653).
-  if (hasImages && content && !content.startsWith('/') && this._isForumChannel?.(this.currentChannel)) {
-    const code = this.currentChannel;
-    const files = [...this._imageQueue];
-    this._clearImageQueue();
-    input.value = ''; this._draftSent?.();
-    input.style.height = 'auto';
-    input.focus();
-    this._clearReply();
-    this._hideMentionDropdown();
-    this._hideSlashDropdown();
-    const picker = document.getElementById('emoji-picker');
-    if (picker) picker.style.display = 'none';
-    this._uploadsCancelled = false;
-    const lines = [];
-    const mediaTags = [];   // each picture keeps its own (#5799)
-    for (const file of files) {
-      const line = await this._uploadImage(file, code, true, false, { returnContent: true });
-      if (line) lines.push(line);
-      if (line && file?._tags?.length) mediaTags.push({ url: line.slice(line.indexOf('/uploads/')), tags: file._tags });
-      if (this._uploadsCancelled) break;
-    }
-    this.socket.emit('send-message', { code, content: [content, ...lines].join('\n'), ...(mediaTags.length ? { mediaTags } : {}), ...this._destructField(destructAt), ...silentField });
-    this._setSilentArmed(false);
-    if (mediaTags.length) this._recordFrequentTags?.(mediaTags.flatMap(m => m.tags));
-    this.notifications.play('sent');
-    if (hasFiles) this._flushFileQueue?.();
-    return;
   }
 
   // (#5335) Sticker shortcode: if the message is exactly `:stickername:`
@@ -165,7 +133,7 @@ async _sendMessageHaven() {
   this._setSilentArmed(false);
 
   // Pictures and files go out together, with the text when they can (#5799).
-  const groupMedia = (hasImages || hasFiles) && this._mediaGroupOn(this.currentChannel);
+  const groupMedia = hasImages || hasFiles;
   const combine = groupMedia && this._mediaGroupTakesText(content, payload);
   let groupPartner = null;
 
@@ -293,17 +261,8 @@ async _sendMessageHaven() {
     else { this.socket.emit('send-message', payload); this.notifications.play('sent'); }
   }
 
-  // Upload queued images. Mark as bundled when text was also sent so
-  // the server knows not to apply a second slow-mode tick for them (#5342).
-  if (hasImages || hasFiles) {
-    // Everything queued goes out together, ten to a message (#5799).
-    if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content, replyTo: imageReplyTo, destructAt, silent });
-    // (#5425) These were both inside `if (hasImages)`, so a non-image file
-    // queued on its own (no image) never flushed and the attachment was stuck
-    // in the queue forever. Flush each queue based on its own contents.
-    if (hasImages) this._flushImageQueue(!!content, imageReplyTo);
-    if (hasFiles) this._flushFileQueue?.();
-  }
+  // Everything queued goes out together, ten to a message (#5799).
+  if (groupMedia) return void this._flushComposerMedia({ payload, combine, partner: groupPartner, textSent: !!content, replyTo: imageReplyTo, destructAt, silent });
 },
 
 // The message a quote in this box came from, if the quote is still there:
@@ -440,26 +399,6 @@ _drawMessages(messages, lastReadMessageId) {
   this._lastRenderedReadId = lastReadMessageId;
   const container = document.getElementById('messages');
   container.innerHTML = '';
-  container.classList.remove('forum-view', 'forum-gallery', 'forum-feed');
-  container.style.removeProperty('--forum-tile');
-  delete container.dataset.forumTile;
-  this._forumActive = false;
-  if (this._isForumChannel && this._isForumChannel(this.currentChannel)) {
-    this._renderForum(messages);
-    return;
-  }
-  // A forum feed runs newest first: the most recently active topic sits at
-  // the top, where a forum reader expects it. (#144)
-  const forumFeed = this._isForumFeed();
-  // An empty forum explains itself; an empty channel needs no help. (#144)
-  {
-    if (forumFeed && messages.length === 0) {
-      const hint = document.createElement('div');
-      hint.className = 'forum-empty-hint';
-      hint.textContent = t('app.messages.forum_empty_hint');
-      container.appendChild(hint);
-    }
-  }
   // Only render the last MAX_DOM_MESSAGES to prevent OOM on large histories
   const MAX_DOM_MESSAGES = 100;
   const start = messages.length > MAX_DOM_MESSAGES ? messages.length - MAX_DOM_MESSAGES : 0;
@@ -470,20 +409,13 @@ _drawMessages(messages, lastReadMessageId) {
   // Only show it when there are actually unread messages and the last message
   // isn't already "read" (i.e. the user isn't fully caught up).
   let newMsgDividerInserted = false;
-  const showDivider = !forumFeed && lastReadMessageId && messages.length > 0
+  const showDivider = lastReadMessageId && messages.length > 0
     && messages[messages.length - 1].id > lastReadMessageId
     // Don't show divider if ALL messages are unread (nothing before the line)
     && messages[start]?.id <= lastReadMessageId;
 
-  // Chat feeds render oldest first; a forum feed renders its most recently
-  // active topic first.
-  const order = [];
-  for (let i = start; i < messages.length; i++) order.push(i);
-  if (forumFeed) order.reverse();
-  // Pinned topics head a forum feed whatever their activity. (#144)
-  if (forumFeed) order.sort((a, b) => (messages[b].pinned ? 1 : 0) - (messages[a].pinned ? 1 : 0));
-  for (const i of order) {
-    const prevMsg = (!forumFeed && i > start) ? messages[i - 1] : null;
+  for (let i = start; i < messages.length; i++) {
+    const prevMsg = i > start ? messages[i - 1] : null;
 
     // Insert "NEW MESSAGES" divider before the first unread message
     if (showDivider && !newMsgDividerInserted && messages[i].id > lastReadMessageId
@@ -532,11 +464,6 @@ _drawMessages(messages, lastReadMessageId) {
     // Show jump-to-bottom button since we're not at the bottom
     const jumpBtn = document.getElementById('jump-to-bottom');
     if (jumpBtn) jumpBtn.classList.add('visible');
-  } else if (forumFeed) {
-    // The newest topic is at the top, and that is where a forum opens.
-    this._coupledToBottom = false;
-    container.scrollTop = 0;
-    requestAnimationFrame(() => { container.scrollTop = 0; });
   } else {
     this._scrollToBottom(true);
     // Re-scroll after images load, but only if user hasn't scrolled away.
@@ -790,115 +717,33 @@ _appendMessages(messages) {
   requestAnimationFrame(() => { this._suppressCoupleCheck = false; });
 },
 
-// Forum channels (#144): a reply is its topic's newest activity, so the topic
-// moves to the newest end of the list, next to the composer, the way a fresh
-// message would. Topics never compact into each other, so moving the node is
-// safe. A topic that is not loaded (older than the current window) is fetched
-// by reloading the channel, which lands it at the end too.
-/** True while the open channel is a forum, whose feed runs newest first. */
-_isForumFeed() {
-  const ch = this.channels && this.channels.find(c => c.code === this.currentChannel);
-  return !!(ch && ch.is_forum);
-},
-
-/** Older (less recently active) topics arrive oldest first and belong at the
- *  bottom of a forum feed, the most recent of the batch nearest the top. (#144) */
-_appendOlderForum(messages) {
-  const container = document.getElementById('messages');
-  if (!container) return;
-  this._suppressCoupleCheck = true;
-  const fragment = document.createDocumentFragment();
-  const added = [];
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const el = this._createMessageEl(messages[i], null);
-    fragment.appendChild(el);
-    added.push(el);
-  }
-  container.appendChild(fragment);
-  for (const el of added) {
-    this._fetchLinkPreviews(el);
-    this._setupVideos(el);
-    this._decryptE2EImages(el);
-    this._decryptE2EFiles(el);
-  }
-  requestAnimationFrame(() => { this._suppressCoupleCheck = false; });
-},
-
-_bumpForumTopic(parentId) {
-  const ch = this.channels && this.channels.find(c => c.code === this.currentChannel);
-  if (!ch || !ch.is_forum) return;
-  if (this._forumActive && this._forumBump) { this._forumBump(parentId); return; }
-  const container = document.getElementById('messages');
-  if (!container) return;
-  const el = container.querySelector(`[data-msg-id="${parentId}"]`);
-  if (!el) {
-    if (!this._loadingHistory && !this._historyBefore && !this._historyAfter) {
-      this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(this.currentChannel) : { code: this.currentChannel });
-    }
-    return;
-  }
-  const slot = this._forumFeedTopSlot(container, el);
-  if (slot === el) return;
-  const nearTop = container.scrollTop < 40;
-  // Newest activity goes on top, under the pinned block: a reply must never
-  // push a pinned topic down. (#144)
-  container.insertBefore(el, slot);
-  // The window's least active topic may have just moved; keep the pagination
-  // cursor on whatever is last now.
-  const all = container.querySelectorAll('[data-msg-id]');
-  const lastEl = all[all.length - 1];
-  if (lastEl) this._oldestMsgId = parseInt(lastEl.dataset.msgId);
-  if (nearTop) container.scrollTop = 0;
-},
-
-// Where a topic that just became the newest activity goes in a forum feed:
-// the very top when it is pinned itself, otherwise right under the pinned
-// block. Returns the node to insert before (null means the end).
-_forumFeedTopSlot(container, el) {
-  const isPinned = (n) => !!n && (n.classList.contains('pinned') || n.dataset.pinned === '1');
-  if (isPinned(el)) return container.firstElementChild;
-  let node = container.firstElementChild;
-  while (node && isPinned(node)) node = node.nextElementSibling;
-  return node;
-},
-
 _appendMessage(message, forceScroll = false) {
   const container = document.getElementById('messages');
-  if (this._forumActive && this._forumInsertTopic) { this._forumInsertTopic(message); return; }
   const lastMsg = container.lastElementChild;
 
   // Only use last element for grouping if it's an actual message (not a system message)
   const prevMsg = this._groupInfoFromElement(lastMsg);
 
-  const forumFeed = this._isForumFeed();
   // A feed showing its newest message follows the new one, even when no
   // scroll event coupled it (a jump to a message already on screen).
   // CV Chat: not while the "new messages" line is held (app-feed-anchor.js)
   if (!forceScroll && !this._coupledToBottom && this._feedAtEnd?.() && !this._newDividerPinned?.()) this._coupledToBottom = true;
   const wasAtBottom = forceScroll || this._coupledToBottom;
-  const nearTop = container.scrollTop < 40;
-  const msgEl = this._createMessageEl(message, forumFeed ? null : prevMsg);
+  const msgEl = this._createMessageEl(message, prevMsg);
   // CV Chat: noted as drawn, so drawing the channel again reuses it (_renderMessages)
   try { if (msgEl && msgEl.nodeType === 1) msgEl.__drawnAs = msgEl.outerHTML; } catch { /* then it is drawn anew */ }
-  if (forumFeed) {
-    // A new topic is the newest activity, so it goes on top, under the pinned
-    // block. (#144)
-    container.querySelector('.forum-empty-hint')?.remove();
-    container.insertBefore(msgEl, this._forumFeedTopSlot(container, msgEl));
-  } else {
-    container.appendChild(msgEl);
-  }
+  container.appendChild(msgEl);
 
   // ── DOM trimming: drop the least recent messages when the list grows too large ──
   // This prevents unbounded memory growth that causes OOM crashes. The least
-  // recent end is the top of a chat feed and the bottom of a forum feed.
+  // recent end is the top of the feed.
   const MAX_DOM_MESSAGES = 100;
   const trimmed = container.children.length > MAX_DOM_MESSAGES;
   while (container.children.length > MAX_DOM_MESSAGES) {
-    container.removeChild(forumFeed ? container.lastElementChild : container.firstElementChild);
+    container.removeChild(container.firstElementChild);
   }
   // Keep _oldestMsgId in sync with the DOM after trimming
-  const edgeEl = forumFeed ? container.lastElementChild : container.firstElementChild;
+  const edgeEl = container.firstElementChild;
   if (edgeEl && edgeEl.dataset && edgeEl.dataset.msgId) {
     this._oldestMsgId = parseInt(edgeEl.dataset.msgId);
   }
@@ -914,11 +759,7 @@ _appendMessage(message, forceScroll = false) {
   // here, after decryption and before anyone can click. (#5483)
   if (this._isDmContainer((msgEl))) this._enforceDmLinkPolicy((msgEl));
   this._wireBurnMessages?.(msgEl);
-  if (forumFeed) {
-    if (forceScroll || nearTop) container.scrollTop = 0;
-  } else if (wasAtBottom) {
-    this._scrollToBottom(true);
-  }
+  if (wasAtBottom) this._scrollToBottom(true);
   // Scroll after images/gifs load, but only if still coupled to bottom.
   // Use the debounced variant so multiple images loading at different speeds
   // collapse into one scroll call rather than each firing an instant snap.
@@ -987,9 +828,6 @@ _createMessageEl(msg, prevMsg) {
   // The channel this message is drawn in: the open one.
   const curCh = this.channels && this.channels.find(c => c.code === this.currentChannel);
   const isAnnouncement = curCh && curCh.notification_type === 'announcement';
-  // Forum topics never fold into each other: every topic keeps its own header,
-  // which also keeps _bumpForumTopic's node move safe. (#144)
-  const isForum = !!(curCh && curCh.is_forum);
   // Threads were intentionally removed from DMs entirely: in a DM
   // (`curCh.is_dm`) there is no thread button or preview, so no entry point
   // is left in any DM surface.
@@ -997,7 +835,7 @@ _createMessageEl(msg, prevMsg) {
   // Same author within five minutes folds under the message before it
   // (message-grouping.js). Official messages group by the look the reader
   // picked (_highlightGroups in app-message-highlights.js).
-  const isCompact = !!prevMsg && !isForum &&
+  const isCompact = !!prevMsg &&
     this._highlightGroups(msg, prevMsg) &&
     this._groupsWithPrevious(prevMsg, msg);
 
@@ -1008,9 +846,7 @@ _createMessageEl(msg, prevMsg) {
   const tagsHtml = this._renderAttachmentTags(msg.attachmentTags);
   const pollHtml = msg.poll ? this._renderPollWidget(msg.id, msg.poll) : '';
   const destructHtml = this._selfDestructHtml(msg.destruct_at);
-  const threadHtml = isDmContext ? ''
-    : (msg.thread ? this._renderThreadPreview(msg.id, msg.thread, { forum: isForum })
-      : (isForum ? this._renderThreadPreview(msg.id, { count: 0 }, { forum: true }) : ''));
+  const threadHtml = isDmContext || !msg.thread ? '' : this._renderThreadPreview(msg.id, msg.thread);
   const editedHtml = (msg.edited_at ? `<span class="edited-tag" title="${t('app.messages.edited_at', { date: this._fmtDateTime(msg.edited_at) })}">${t('app.messages.edited')}</span>` : '')
     + this._silentTagHtml(msg);
   const pinnedTag = msg.pinned ? `<span class="pinned-tag" title="${t('app.messages.pinned')}">📌</span>` : '';

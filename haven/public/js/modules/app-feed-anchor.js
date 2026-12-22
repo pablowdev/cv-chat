@@ -18,7 +18,7 @@
 // only by the coupling flag. The flag is set from scroll events, and some
 // moves never send one (a jump to a message already on screen), so a reader
 // looking at the newest message could have a reaction or a picture push it
-// out of view. Threads and forum topics get the same rule.
+// out of view. Threads get the same rule.
 
 // How close to the end counts as reading the newest messages.
 const FEED_STICK_PX = 40;
@@ -68,13 +68,11 @@ _scrollToMessage(el) {
 },
 
 // Whether a box stays at its end through a change in height. gapBefore is
-// how far from the end it was just before the change. A chat box is read
-// from the bottom up; a blog topic opens at its top, so there the reader
-// has to have scrolled down to the end themselves.
-_feedShouldStick({ live, coupled, gapBefore, startsAtEnd, scrolled }) {
+// how far from the end it was just before the change.
+_feedShouldStick({ live, coupled, gapBefore }) {
   if (!live) return false;
   if (coupled) return true;
-  return gapBefore <= FEED_STICK_PX && (startsAtEnd || scrolled);
+  return gapBefore <= FEED_STICK_PX;
 },
 
 // How far from its end a box was before its content grew by `grew`. Two
@@ -94,7 +92,7 @@ _feedGapBefore(sc, grew, lastTop) {
 // screen, or a scroll the browser never reported, can leave it stale.
 _feedAtEnd() {
   const sc = document.getElementById('messages');
-  if (!sc || this._noMoreFuture === false || this._isForumFeed?.()) return false;
+  if (!sc || this._noMoreFuture === false) return false;
   return sc.scrollHeight - sc.scrollTop - sc.clientHeight <= FEED_STICK_PX;
 },
 
@@ -234,9 +232,8 @@ _setupFeedAnchor() {
   for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
     window.addEventListener(ev, () => this._releaseNewDivider(), { capture: true, passive: true });
   }
-  // A thread and a forum topic are read the same way. The browser's own
-  // scroll anchoring is on there, so they only need help staying at the
-  // bottom.
+  // A thread is read the same way. The browser's own scroll anchoring is on
+  // there, so it only needs help staying at the bottom.
   const box = document.getElementById('thread-messages');
   if (box) this._watchFeedBox(box, false);
 },
@@ -270,8 +267,7 @@ _watchFeedBox(sc, main) {
     }
     const gapBefore = this._feedGapBefore(sc, grew, A.st);
     if (!main) {
-      const blog = sc.id === 'thread-messages' && !!this._forumBlogThread;
-      if (this._feedShouldStick({ live: true, coupled: false, gapBefore, startsAtEnd: !blog, scrolled: A.st > 0 })) stick();
+      if (this._feedShouldStick({ live: true, coupled: false, gapBefore })) stick();
       else A.st = sc.scrollTop;
       return;
     }
@@ -291,9 +287,9 @@ _watchFeedBox(sc, main) {
       p.top = line.getBoundingClientRect().top;
       return;
     }
-    const live = this._noMoreFuture !== false && !this._isForumFeed?.();
+    const live = this._noMoreFuture !== false;
     // CV Chat: someone who scrolled up to read is not taken to the end (_setupReadingPlace)
-    if (this._feedShouldStick({ live, coupled: this._coupledToBottom && !this._readingAway?.(), gapBefore, startsAtEnd: true })) {
+    if (this._feedShouldStick({ live, coupled: this._coupledToBottom && !this._readingAway?.(), gapBefore })) {
       // At the bottom is coupled, even when no scroll event said so.
       this._coupledToBottom = true;
       stick();
@@ -330,9 +326,9 @@ _watchFeedBox(sc, main) {
     if (changed) hold(grew);
   });
 
-  // The main feed's messages are its children. A forum topic nests its
-  // pieces and comments in sections, so there every child counts; a child
-  // laid over the list (a floating button) takes no room and is left out.
+  // The main feed's messages are its children. In a thread every child
+  // counts; a child laid over the list (a floating button) takes no room and
+  // is left out.
   const counts = (n) => {
     if (n.nodeType !== 1) return false;
     if (main) return !!n.dataset?.msgId;
@@ -371,8 +367,8 @@ _watchFeedBox(sc, main) {
   // the newest messages (the owner, 5/12/2026: "debería empujar todo para
   // arriba"). Now the list's bottom edge stays put, as in Discord or WhatsApp:
   // what was just above the box to write in is still there, and the keyboard
-  // pushes the rest up. Whoever was at the end stays at the end. A blog topic
-  // (read from its top) and a held "new messages" line keep their top.
+  // pushes the rest up. Whoever was at the end stays at the end. A held "new
+  // messages" line keeps its top.
   // The bottom edge is noted from the list's own scrolls only: the window's
   // resize event comes before this and reading the scroll there already
   // gives the new, clamped one.
@@ -390,15 +386,14 @@ _watchFeedBox(sc, main) {
     if (this._feedPinnedEdit || (main && this._suppressCoupleCheck)) { A.st = sc.scrollTop; fondo(); return; }
     // How far from the end the bottom edge was just before the change
     const gapBefore = sc.scrollHeight - A.fondo;
-    const live = !main || (this._noMoreFuture !== false && !this._isForumFeed?.());
-    const blog = !main && sc.id === 'thread-messages' && !!this._forumBlogThread;
+    const live = !main || this._noMoreFuture !== false;
     // (with the "new messages" line held, only if the end really was in view)
     const line = main && this._newDividerPinned();
     const coupled = main && this._coupledToBottom && !this._readingAway?.() && !line;
-    if (this._feedShouldStick({ live, coupled, gapBefore, startsAtEnd: !blog, scrolled: A.fondo > antes })) {
+    if (this._feedShouldStick({ live, coupled, gapBefore })) {
       if (main) this._coupledToBottom = true;
       stick();
-    } else if (!blog && !line) {
+    } else if (!line) {
       sc.scrollTop = Math.max(0, A.fondo - h);
     }
     record();

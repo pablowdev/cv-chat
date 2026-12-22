@@ -34,7 +34,7 @@ _initMoveToThread() {
   });
   box.addEventListener('mouseleave', () => this._hideMoveThreadBtn());
 
-  // Capture, so a forum card's own menu and the chat menu stay out of it.
+  // Capture, so the chat menu stays out of it.
   box.addEventListener('contextmenu', (e) => {
     if (!this._moveSelectionActive) return;
     const row = this._moveThreadRowOf(e.target);
@@ -83,9 +83,9 @@ _initMoveToThread() {
   this.socket.on('messages-threaded', (data) => this._onMessagesThreaded(data));
 },
 
-// A message row in the channel feed or a forum card, or null.
+// A message row in the channel feed, or null.
 _moveThreadRowOf(el) {
-  const row = el?.closest?.('.message, .message-compact, .forum-topic');
+  const row = el?.closest?.('.message, .message-compact');
   if (!row || !row.dataset.msgId || !row.closest('#messages')) return null;
   return row;
 },
@@ -182,8 +182,8 @@ _watchMoveSelection(on) {
     for (const rec of records) {
       for (const node of rec.addedNodes) {
         if (node.nodeType !== 1 || node === this._moveThreadBtn) continue;
-        const rows = node.matches('.message, .message-compact, .forum-topic, .thread-message') ? [node]
-          : [...node.querySelectorAll('.message, .message-compact, .forum-topic, .thread-message')];
+        const rows = node.matches('.message, .message-compact, .thread-message') ? [node]
+          : [...node.querySelectorAll('.message, .message-compact, .thread-message')];
         for (const row of rows) {
           if (this._moveSelectedIds.has(parseInt(row.dataset.msgId, 10))) row.classList.add('move-selected');
         }
@@ -281,8 +281,7 @@ _showMoveThreadMenu(x, y, row) {
 },
 
 // Messages went into a thread (here or from another channel): an open
-// thread panel for it, or for a thread that was folded into it, reloads,
-// and a forum showing either channel redraws its cards.
+// thread panel for it, or for a thread that was folded into it, reloads.
 _onMessagesThreaded(data) {
   if (!data) return;
   const parentId = Number(data.parentId);
@@ -296,9 +295,6 @@ _onMessagesThreaded(data) {
   }
   // Those are no longer threads, so no markers of their own.
   for (const id of absorbed) this._clearThreadUnread?.(id);
-  if (this._forumActive && (data.channelCode === this.currentChannel || data.fromChannel === this.currentChannel)) {
-    this._forumReload?.();
-  }
 },
 
 };

@@ -146,14 +146,14 @@ _bindMediaGallery() {
       this._applyMediaTileSize(px);
     });
   }
-  // Tile shape, shared with the forum gallery (#5645).
+  // Tile shape (#5645).
   const shapeSel = document.getElementById('media-gallery-shape');
-  if (shapeSel && this._tileShapeOptionsHtml) {
+  if (shapeSel) {
     let saved = 'square';
-    try { saved = this._forumParseShape(localStorage.getItem('mediaGalleryShape')); } catch { /* storage blocked (private mode): keep the default */ }
+    try { saved = this._parseTileShape(localStorage.getItem('mediaGalleryShape')); } catch { /* storage blocked (private mode): keep the default */ }
     shapeSel.innerHTML = this._tileShapeOptionsHtml(saved);
     shapeSel.addEventListener('change', () => {
-      try { localStorage.setItem('mediaGalleryShape', this._forumParseShape(shapeSel.value)); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
+      try { localStorage.setItem('mediaGalleryShape', this._parseTileShape(shapeSel.value)); } catch { /* storage blocked (private mode): nothing is remembered, nothing else breaks */ }
       this._applyMediaTileSize();
     });
   }
@@ -337,13 +337,27 @@ _mediaTilePx(raw) {
   return Math.min(360, Math.max(72, n));
 },
 
+// Tile shapes: square, or a landscape/portrait pair at 4:3, 3:2 and 16:9
+// (#5645). Square (fit) is a square tile that shows the whole picture instead
+// of cropping it (#5764).
+_tileShapes() {
+  return { square: '1 / 1', 'square-fit': '1 / 1', '4:3': '4 / 3', '3:4': '3 / 4', '3:2': '3 / 2', '2:3': '2 / 3', '16:9': '16 / 9', '9:16': '9 / 16' };
+},
+
+_parseTileShape(v) { return Object.prototype.hasOwnProperty.call(this._tileShapes(), v) ? v : 'square'; },
+
+_tileShapeOptionsHtml(current) {
+  const labels = { square: t('forum.shape_square'), 'square-fit': t('forum.shape_square_fit'), '4:3': t('forum.shape_wide', { ratio: '4:3' }), '3:4': t('forum.shape_tall', { ratio: '3:4' }), '3:2': t('forum.shape_wide', { ratio: '3:2' }), '2:3': t('forum.shape_tall', { ratio: '2:3' }), '16:9': t('forum.shape_wide', { ratio: '16:9' }), '9:16': t('forum.shape_tall', { ratio: '9:16' }) };
+  return Object.keys(this._tileShapes()).map(k => `<option value="${k}"${k === current ? ' selected' : ''}>${labels[k]}</option>`).join('');
+},
+
 _applyMediaTileSize(px) {
   const size = px != null ? this._mediaTilePx(px) : this._mediaTilePx();
   const modal = document.getElementById('media-gallery-modal');
   if (modal) modal.style.setProperty('--media-tile', `${size}px`);
-  if (modal && this._tileShapes) {
+  if (modal) {
     let shape = 'square';
-    try { shape = this._forumParseShape(localStorage.getItem('mediaGalleryShape')); } catch { /* storage blocked (private mode): keep the default */ }
+    try { shape = this._parseTileShape(localStorage.getItem('mediaGalleryShape')); } catch { /* storage blocked (private mode): keep the default */ }
     modal.style.setProperty('--media-shape', this._tileShapes()[shape] || '1 / 1');
     modal.classList.toggle('media-shape-fit', shape === 'square-fit');
   }

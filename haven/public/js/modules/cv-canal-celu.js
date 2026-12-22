@@ -415,8 +415,7 @@ cvTemprano('encabezado-celu', function () {
     const box = byId('messages');
     if (!box) return;
     const ch = current(app);
-    const want = !!(ch && !ch.is_dm && !ch.is_group && app._noMoreHistory && box.querySelector('.message, .message-compact') &&
-      !(app._isForumFeed && app._isForumFeed()));
+    const want = !!(ch && !ch.is_dm && !ch.is_group && app._noMoreHistory && box.querySelector('.message, .message-compact'));
     const have = box.querySelector(':scope > .puente-inicio');
     if (!want) { if (have) have.remove(); return; }
     if (have && have.dataset.canal === ch.code && box.firstElementChild === have) return;

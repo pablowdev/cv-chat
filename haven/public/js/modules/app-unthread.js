@@ -41,8 +41,7 @@ _syncUnthreadSelectBtn() {
   const btn = document.getElementById('thread-panel-select');
   if (!btn) return;
   const ch = this.channels?.find(c => c.code === this.currentChannel);
-  const blog = !!this._forumBlogOn?.(this.currentChannel);
-  const can = !!ch && !ch.is_dm && !blog && !!(this.user?.isAdmin || this._canModerate?.());
+  const can = !!ch && !ch.is_dm && !!(this.user?.isAdmin || this._canModerate?.());
   btn.style.display = can ? '' : 'none';
 },
 
@@ -149,11 +148,6 @@ _onMessagesUnthreaded(data) {
     this._updateMoveCount();
   }
   if (data.channelCode !== this.currentChannel) return;
-  if (this._forumActive) {
-    this._forumReload?.();
-    this._requestForumUnread?.(data.channelCode);
-    return;
-  }
   // Loaded again from the newest, so they sit in time order and the
   // compact rows and history cursors come out right.
   this._oldestMsgId = null;

@@ -1,10 +1,9 @@
 // Marking one message NSFW from its menu (right-click, or the toolbar's ⋯).
 //
 // A marked message keeps its text, pictures, videos and link cards blurred
-// until it is clicked, in the channel and a thread. The blur
-// follows the "Blur NSFW" setting that forum topics use, and a click only
-// shows the message: it does not also open the picture viewer, a link or a
-// video. The server decides who may set the mark (src/messageNsfw.js).
+// until it is clicked, in the channel and a thread. A click only shows the
+// message: it does not also open the picture viewer, a link or a video. The
+// server decides who may set the mark (src/messageNsfw.js).
 //
 // The state lives in data attributes rather than classes, so a compact row
 // promoted to a full one (which rewrites its classes) stays covered.
@@ -34,6 +33,16 @@ _setupMessageNsfw() {
     e.stopPropagation();
     box.closest('[data-nsfw="1"]').dataset.nsfwShown = '1';
   }, true);
+},
+
+// Whether NSFW channels stay out of the list (a preference of each member).
+_hideNsfw() {
+  return localStorage.getItem('haven_hide_nsfw') === 'true';
+},
+
+// The blur is on unless it was switched off on this device (#5633).
+_blurNsfw() {
+  try { return localStorage.getItem('haven_blur_nsfw') !== 'false'; } catch { return true; }
 },
 
 _applyMessageNsfw(el, nsfw) {

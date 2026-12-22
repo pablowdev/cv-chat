@@ -10,8 +10,8 @@
 //    channel's Threads button shows how many threads have news, and a channel
 //    in the sidebar gets a dot for news in a thread you take part in
 //  - opening the thread clears it, here and on your other devices
-// Forum topics keep their own dots (app-forum-unread.js); only the sound
-// rule applies to them. The server names who takes part (src/threadNotify.js).
+// Forum topics are read on the web forum; only the sound rule applies to them
+// here. The server names who takes part (src/threadNotify.js).
 
 export default {
 
@@ -170,7 +170,7 @@ _updateThreadsButtonBadge() {
 },
 
 // A dot on the channel in the sidebar while a thread you take part in has
-// replies you have not seen. Forums have their own; a muted channel none.
+// replies you have not seen. A muted channel shows none.
 _updateThreadDot(code, el = null) {
   el = el || document.querySelector(`.channel-item[data-code="${code}"]`);
   if (!el) return;
@@ -220,7 +220,6 @@ _markThreadListRead(parentId) {
   if (th && typeof th.new_count === 'number') th.new_count = 0;
   this.socket.emit('mark-thread-read', { parentId: id });
   this._clearThreadUnread(id);
-  if (this._isForumCode(code)) this._requestForumUnread?.(code);
   const search = document.getElementById('threads-list-search');
   this._renderThreadList?.(search ? search.value : '');
 },

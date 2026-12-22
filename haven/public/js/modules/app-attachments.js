@@ -184,8 +184,7 @@ _composerAttachments() {
 },
 
 // Tagging is for plaintext channel uploads: DMs are E2E (the server never sees
-// their bytes, so it can't index a tag). Forums take it too: their topic tags
-// live in the New Post window, not in this message box (#5682).
+// their bytes, so it can't index a tag).
 _tagBarEligible() {
   const ch = this.channels?.find(c => c.code === this.currentChannel);
   return !!(ch && !ch.is_dm);
@@ -544,31 +543,6 @@ _makeSpoilerToggle(file, isPip = false) {
   return btn;
 },
 
-async _flushImageQueue(bundled = false, replyTo = null) {
-  if (!this._imageQueue || this._imageQueue.length === 0) return;
-  // A DM that can't be encrypted asks first; backing out keeps the queue.
-  if (!(await this._dmSendGate(this.currentChannel))) return;
-  const files = [...this._imageQueue];
-  this._clearImageQueue();
-  this._uploadsCancelled = false;
-  // In a blog forum, pictures sent together make one post (app-forum-blog.js).
-  const code = this.currentChannel;
-  if (this._forumBlogOn?.(code) && (bundled || files.length > 1)) {
-    await this._forumFlushBlogImages(code, files, { bundled, replyTo });
-    return;
-  }
-  // When text and images are sent together, the text message carries the
-  // reply relation. The bundled image is a separate message and must not
-  // repeat the same reply banner. Several images on their own: the first
-  // one carries it, the rest follow without the banner.
-  let reply = bundled ? null : replyTo;
-  for (const file of files) {
-    await this._uploadImage(file, undefined, bundled, false, { replyTo: reply });
-    reply = null;
-    if (this._uploadsCancelled) break;   // × on the progress bar stops the batch
-  }
-},
-
 // ── General file queue (non-image attachments) (#5417) ──
 // Mirrors _imageQueue so non-image attachments get a remove-able preview
 // chip in the same bar instead of uploading instantly on selection.
@@ -597,16 +571,6 @@ _queueGeneralFile(file) {
 _clearFileQueue() {
   this._fileQueue = [];
   this._renderImageQueue();
-},
-
-async _flushFileQueue() {
-  if (!this._fileQueue || this._fileQueue.length === 0) return;
-  if (!(await this._dmSendGate(this.currentChannel))) return;
-  const files = [...this._fileQueue];
-  this._clearFileQueue();
-  for (const file of files) {
-    this._uploadGeneralFile(file);
-  }
 },
 
 // ── Thread attachment queue (#thread-paste-instant) ──────────────────
@@ -679,45 +643,15 @@ _renderThreadPending() {
 },
 
 // Upload the held attachments and post them as one thread reply, with the
-// text when `text` is given (#5799). In a blog each file stays a piece of its
-// own (#5763), so there they still go one reply each, after the text.
+// text when `text` is given (#5799).
 async _flushThreadPending(parentId, { text = '', replyTo } = {}) {
   if (!this._threadPending || this._threadPending.length === 0) return;
   if (!parentId) return;
   const files = [...this._threadPending];
   this._threadPending = [];
   this._renderThreadPending();
-  if (!this._forumBlogOn?.(this.currentChannel)) {
-    const to = replyTo !== undefined ? replyTo
-      : (this._threadReplyingTo ? this._threadReplyingTo.id : (this._forumBlogDefaultReply?.() || null));
-    await this._sendMediaGroups({ files, text, thread: { parentId, replyTo: to } });
-    return;
-  }
-  this._uploadsCancelled = false;
-  for (const file of files) {
-    try {
-      const formData = new FormData();
-      const threadCh = this.channels.find(c => c.code === this.currentChannel);
-      formData.append('scope', threadCh && threadCh.is_dm ? 'dm' : 'channel');
-      formData.append('file', file);
-      const data = await this._uploadWithProgress('/api/upload-file', formData);
-      if (!data || data.error) { this._showToast(data?.error || t('media.upload_failed'), 'error'); continue; }
-      let content;
-      if (data.isImage) {
-        content = data.url;
-      } else {
-        const sizeStr = this._formatFileSize(data.fileSize);
-        content = `[file:${data.originalName}](${data.url}|${sizeStr})`;
-      }
-      // A picture dropped while replying (or in a picture's open comments,
-      // #5765) answers what the text would.
-      const replyTo = this._threadReplyingTo ? this._threadReplyingTo.id : (this._forumBlogDefaultReply?.() || null);
-      this.socket.emit('send-thread-message', replyTo ? { parentId, content, replyTo, ...this._forumBlogSendExtras?.(parentId, replyTo) } : { parentId, content });
-    } catch (err) {
-      if (err?.aborted) break;
-      this._showToast(err.message || t('media.upload_failed'), 'error');
-    }
-  }
+  const to = replyTo !== undefined ? replyTo : (this._threadReplyingTo ? this._threadReplyingTo.id : null);
+  await this._sendMediaGroups({ files, text, thread: { parentId, replyTo: to } });
 },
 
 };

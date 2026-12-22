@@ -71,10 +71,6 @@ import RoleAssignMethods from './modules/app-role-assign.js?v=4.29.95.97979653.1
 import ModerationMethods from './modules/app-moderation.js?v=4.31.7441.149908862.143747477.247099419';
 import PlatformMethods from './modules/app-platform.js?v=4.27.49.182998463.73047836.13871101.113494569.125817501.65941075.13100049.220955133.202900709.35373430';
 import SearchMethods   from './modules/app-search.js?v=4.29.79-cv1';
-import ForumMethods    from './modules/app-forum.js?v=4.29.94-cvd972df';
-import ForumBlogMethods from './modules/app-forum-blog.js?v=4.26.4.79706334.3653053';
-import ForumVoteMethods from './modules/app-forum-votes.js?v=4.24.3';
-import ForumPictureVoteMethods from './modules/app-forum-picture-votes.js?v=4.24.3';
 import RoleToolMethods from './modules/app-role-tools.js?v=4.29.102.168923203';
 import ChannelAddMemberMethods from './modules/app-channel-add-members.js?v=4.29.66';
 import PermMatrixMethods from './modules/app-perm-matrix.js?v=4.29.95.191474776.183646479.184662323';
@@ -89,7 +85,7 @@ import CallSettingsMethods from './modules/app-call-settings.js?v=4.29.77.116727
 import MasterVolumeMethods from './modules/app-master-volume.js?v=4.29.71.227206962';
 import ServerMuteMethods from './modules/app-server-mute.js?v=4.24.24.221111128';
 import ForumUnreadMethods from './modules/app-forum-unread.js?v=4.21.2.48508255';
-// CV Chat: el foro en su propia seccion (cv-foro.js)
+// CV Chat: ir a un foro abre la web del foro (cv-foro.js)
 import ForoMethods from './modules/cv-foro.js?v=cv8b1fcc';
 // CV Chat: lo comun a las partes propias del chat (cv-base.js) y la ventana (cv-ventana.js); venian de aviso.js
 import CvBaseMethods, { arrancarTemprano } from './modules/cv-base.js?v=cve807e2';
@@ -503,7 +499,7 @@ class HavenApp {
     this._setupModCases();
     this._setupServerMute();
     this._setupForumUnread();
-    // CV Chat: el foro (cv-foro.js)
+    // CV Chat: ir a un foro abre la web del foro (cv-foro.js)
     this._setupForo();
     // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
     this._setupCambioRapido();
@@ -682,10 +678,6 @@ Object.assign(HavenApp.prototype,
   ModerationMethods,
   PlatformMethods,
   SearchMethods,
-  ForumMethods,
-  ForumVoteMethods,
-  ForumBlogMethods,
-  ForumPictureVoteMethods,
   RoleToolMethods,
   PermMatrixMethods,
   CallMethods,

@@ -2,9 +2,8 @@
 // cual (unificacion, etapa 4). Arrancan donde arrancaba aviso.js (cvTemprano, cv-base.js).
 
 // El foro adentro de CV Chat: un boton debajo del Marketplace y los Juegos (en la columna de la izquierda)
-// lo abre aca mismo, como esas dos paginas. Desde el 3/12/2026 es la web del foro de CV Chat (src/foroWeb.js: el
-// feed, los temas como articulo, publicar y responder), la misma que en el navegador; el foro de la app (los foros
-// de haven/public/js/modules/cv-foro.js) ya no se abre desde aca: se modera en el foro mismo. Las direcciones del
+// lo abre aca mismo, como esas dos paginas. Es la web del foro de CV Chat (src/foroWeb.js: el feed, los temas como
+// articulo, publicar, responder y moderar), la misma que en el navegador. Las direcciones del
 // foro (las del foro viejo tambien) y los enlaces a temas en los mensajes van aca. El foro se ve sin la barra de la web (barra.js lo reconoce por
 // el nombre "cv-foro"); "Mensajes" del foro abre los mensajes directos de aca. En la misma ventana se ven
 // la wiki, Full Fat Search y el resto de la web (los enlaces del foro, de la web y de los mensajes), y lo
@@ -42,18 +41,13 @@ cvTemprano('foro', function () {
   // El menu de la izquierda del celular (app-mobile.js): esta abierto, y abrirlo (arriba del foro: .bajo-menu)
   const menuAbierto = () => !!(byId('app-body') && byId('app-body').classList.contains('mobile-sidebar-open'));
   function abrirMenu() { if (!menuAbierto()) { const b = byId('mobile-menu-btn'); if (b) b.click(); } }
-  // El foro de CV Chat, si esta persona tiene foros (cv-foro.js)
-  const nativo = () => !!(window.app && typeof window.app._foroHay === 'function' && window.app._foroHay());
   function cerrar() {
     if (page) page.hidden = true;
     document.documentElement.classList.remove('cvb-visor');
-    const enForo = !!(window.app && window.app._foroSeccion);
-    document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.toggle('active', enForo));
+    document.querySelectorAll('.puente-fo-btn').forEach(b => b.classList.remove('active'));
   }
-  // ruta: del foro ("/node/123") o una direccion entera del foro o de la web. Desde el 3/12 a la noche el foro se ve
-  // aca como en el navegador: la web del foro (el feed, los temas como articulo, publicar y responder; src/foroWeb.js).
-  // El foro de la app (cv-foro.js) queda para moderar: "Moderar" arriba, solo para los administradores (moderar=true)
-  function abrir(ruta, moderar) {
+  // ruta: del foro ("/node/123") o una direccion entera del foro o de la web
+  function abrir(ruta) {
     // (en el celular, desde el menu de la izquierda abierto: la fila de CV Foro, un enlace del club. El menu se cierra y el
     // foro queda a la vista; antes se abria abajo del menu, sin poder verlo. El dueño, 17/12/2026)
     if (mobile() && menuAbierto()) { try { window.app._closeMobilePanels(); } catch { /* sigue */ } }
@@ -62,13 +56,6 @@ cvTemprano('foro', function () {
     // Solo marca el foro como "visto" al entrar al feed (no al abrir un enlace directo a un tema puntual)
     const esFeed = !ruta || ruta === '/' || ruta === FORO || ruta === FORO + '/';
     if (delForo && esFeed) { try { localStorage.setItem('cv_foro_visto', String(Date.now())); document.dispatchEvent(new CustomEvent('cv-foro-visto')); } catch { /* sin almacenamiento */ } }
-    if (delForo && moderar === true && nativo()) {
-      if (abierto()) cerrar();
-      try { if (window.puenteJuegos && window.puenteJuegos.abierto()) { if (window.puenteJuegos.ocultar) window.puenteJuegos.ocultar(); else { let n = 0; while (window.puenteJuegos.abierto() && n++ < 20) window.puenteJuegos.atras(); } } } catch { /* sigue */ }
-      try { if (window.puenteMercado && window.puenteMercado.abierto()) { let n = 0; while (window.puenteMercado.abierto() && n++ < 20) window.puenteMercado.atras(); } } catch { /* sigue */ }
-      Promise.resolve(window.app._foroAbrir(ruta || null)).catch((err) => console.warn('[puente] foro:', err));
-      return;
-    }
     let dir = null;
     if (ruta && /^https:\/\//.test(ruta)) { try { const u = new URL(ruta); if (nuestro(u.origin)) dir = u.href; } catch { /* no */ } if (!dir) return; }
     else if (ruta) dir = FORO + ruta;
@@ -159,7 +146,6 @@ cvTemprano('foro', function () {
     const ch = (app.channels || []).find(c => c && !c.is_dm && String(c.name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() === 'circulo-vicioso');
     if (ch && app.currentChannel !== ch.code) app.switchChannel(ch.code);
   }
-  // (abierto: esta ventana; enSeccion: el foro de CV Chat)
   // Publicar en el foro desde un mensaje del chat: el cuadro de publicar del foro, con el enlace al mensaje (se ve como una
   // cita). En los canales comunes (no en los mensajes directos ni en el foro)
   function puedeCitar(app, msgEl) {
@@ -192,7 +178,7 @@ cvTemprano('foro', function () {
     clearTimeout(p.t); atrasEsperando.delete(d.n);
     if (!d.hecho) p.nada();
   }
-  window.puenteForo = { abierto, abrir, cerrar, atras, puedeCitar, citar, enSeccion: () => !!(window.app && window.app._foroSeccion) };
+  window.puenteForo = { abierto, abrir, cerrar, atras, puedeCitar, citar };
 
   // Un mensaje muy largo: un cartel arriba del cuadro sugiere escribirlo en el foro (el dueño, 4/12/2026: "quiero que
   // cuando alguien esté escribiendo algo muy largo en cv chat, le aparezca un cartel sugiriendo escribirlo en el

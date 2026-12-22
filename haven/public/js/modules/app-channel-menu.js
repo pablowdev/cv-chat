@@ -35,9 +35,8 @@ _bindChannelMenu() {
       const temporary = document.getElementById('new-channel-temporary')?.checked || false;
       const duration = parseInt(document.getElementById('new-channel-duration')?.value, 10) || 24;
       const addAllMembers = document.getElementById('new-channel-add-all')?.checked || false;
-      const isForum = document.getElementById('new-channel-forum')?.checked || false;
       if (name) {
-        this.socket.emit('create-channel', { name, isPrivate, temporary, duration, addAllMembers, isForum, ...this._channelTemplateExtras() });
+        this.socket.emit('create-channel', { name, isPrivate, temporary, duration, addAllMembers, ...this._channelTemplateExtras() });
         this._resetChannelTemplate();
         nameInput.value = '';
         const pvt = document.getElementById('new-channel-private');
@@ -124,12 +123,6 @@ _bindChannelMenu() {
     this.unreadCounts[code] = 0;
     this._updateBadge(code);
     this.socket.emit('mark-read-channel', { code });
-    // In a forum the unread things are replies in its topics, which have
-    // read positions of their own: this used to leave the forum's dot on.
-    if (this.channels?.find(c => c.code === code)?.is_forum) {
-      this.socket.emit('mark-forum-read', { code });
-      this._forumMarkAllRead?.(code);
-    }
   });
   // Mute channel toggle
   document.querySelector('#channel-ctx-menu [data-action="mute"]')?.addEventListener('click', () => {
@@ -272,15 +265,6 @@ _bindChannelMenu() {
       const newVal = ch && ch.read_only ? 0 : 1;
       optimistic({ read_only: newVal });
       this.socket.emit('toggle-channel-permission', { code, permission: 'read_only' });
-    } else if (fn === 'forum') {
-      const newVal = ch && ch.is_forum ? 0 : 1;
-      optimistic({ is_forum: newVal });
-      this.socket.emit('toggle-channel-permission', { code, permission: 'forum' });
-      // The ordering rule just changed under the open channel; reload it so
-      // the topics re-sort now instead of on the next visit.
-      if (code === this.currentChannel) {
-        setTimeout(() => this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(code) : { code }), 400);
-      }
     } else if (fn === 'private') {
       const newVal = ch && ch.is_private ? 0 : 1;
       optimistic({ is_private: newVal });
@@ -289,22 +273,6 @@ _bindChannelMenu() {
       const newVal = ch && ch.is_nsfw ? 0 : 1;
       optimistic({ is_nsfw: newVal });
       this.socket.emit('toggle-channel-permission', { code, permission: 'nsfw' });
-    } else if (fn === 'forum-tags') {
-      document.getElementById('channel-functions-panel').style.display = 'none';
-      this._forumEditTags?.(code);
-    } else if (fn === 'forum-blog') {
-      // Blog mode (#5742). Everyone viewing the forum redraws when the
-      // server confirms (app-forum-blog.js).
-      const newVal = ch && Number(ch.forum_blog) === 1 ? 0 : 1;
-      optimistic({ forum_blog: newVal });
-      this.socket.emit('toggle-channel-permission', { code, permission: 'forum_blog' });
-    } else if (fn === 'forum-blog-pics-only') {
-      const newVal = ch && Number(ch.forum_blog_pics_only) === 1 ? 0 : 1;
-      optimistic({ forum_blog_pics_only: newVal });
-      this.socket.emit('toggle-channel-permission', { code, permission: 'forum_blog_pics_only' });
-    } else if (fn === 'forum-votes') {
-      document.getElementById('channel-functions-panel').style.display = 'none';
-      this._forumVotesEdit?.(code);
     } else if (fn === 'slow-mode') {
       const badge = row.querySelector('.cfn-badge');
       if (!badge || badge.tagName === 'INPUT') return;

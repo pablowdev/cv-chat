@@ -2,7 +2,7 @@
 // replies and quotes in it, sending, @mention tracking, and pop-out mode.
 
 // CV Chat: un hilo de un canal abre con sus ultimas respuestas, y las anteriores llegan de a tantas al subir
-// (_threadLoadOlder). Un foro va entero (el servidor no lo pagina).
+// (_threadLoadOlder).
 const THREAD_PAGE = 50;
 
 export default {
@@ -11,19 +11,8 @@ export default {
 // THREADS
 // ═══════════════════════════════════════════════════════
 
-_renderThreadPreview(parentId, thread, opts = {}) {
-  if (!thread) return '';
-  if (!thread.count) {
-    // A forum topic with no replies yet gets the same button as an
-    // invitation, so a fresh topic reads as a topic rather than a message.
-    if (!opts.forum) return '';
-    return `
-    <button class="thread-preview thread-preview-empty" data-thread-parent="${parentId}">
-      <span class="thread-preview-count">${t('thread_runtime.reply_to_topic')}</span>
-      <span class="thread-preview-arrow">›</span>
-    </button>
-  `;
-  }
+_renderThreadPreview(parentId, thread) {
+  if (!thread || !thread.count) return '';
   const participantAvatars = (thread.participants || []).map(p => {
     const shape = this._threadAvatarShape(p.avatarShape);
     if (p.avatar) {
@@ -35,10 +24,9 @@ _renderThreadPreview(parentId, thread, opts = {}) {
   }).join('');
 
   const timeAgo = this._relativeTime(thread.lastReplyAt);
-  // Replies you have not seen yet (app-thread-unread.js); forum cards have
-  // their own dot.
-  const fresh = opts.forum ? 0 : (this._threadNewCount?.(parentId, thread) || 0);
-  if (!opts.forum) this._queueThreadsBadge?.();
+  // Replies you have not seen yet (app-thread-unread.js).
+  const fresh = this._threadNewCount?.(parentId, thread) || 0;
+  this._queueThreadsBadge?.();
   return `
     <button class="thread-preview${fresh ? ' thread-preview-has-new' : ''}" data-thread-parent="${parentId}">
       ${participantAvatars}
@@ -99,7 +87,6 @@ _setThreadReply(msgEl, msgId) {
   const rawContent = msgEl.dataset.rawContent || msgEl.querySelector('.thread-msg-content')?.textContent || '';
   const preview = rawContent.length > 70 ? rawContent.substring(0, 70) + '…' : rawContent;
   this._threadReplyingTo = { id: msgId, username: author, content: rawContent };
-  this._forumBlogThread && this._forumBlogComposerHint?.();
 
   const bar = document.getElementById('thread-reply-bar');
   const text = document.getElementById('thread-reply-preview-text');
@@ -113,7 +100,6 @@ _setThreadReply(msgEl, msgId) {
 
 _clearThreadReply() {
   this._threadReplyingTo = null;
-  this._forumBlogThread && this._forumBlogComposerHint?.();
   const bar = document.getElementById('thread-reply-bar');
   if (bar) bar.style.display = 'none';
 },
@@ -267,16 +253,13 @@ _openThread(parentId) {
   this._clearThreadMentionsForParent(this.currentChannel, parentId);
   // Opening it is reading it: the "N new" marker goes (app-thread-unread.js).
   this._clearThreadUnread?.(parentId);
-  // The server records the read position when it serves the thread; drop the
-  // forum card's dot right away rather than on the next reload (#5641).
-  if (this._forumActive && this._forumMarkTopicRead) this._forumMarkTopicRead(parentId);
   const panel = document.getElementById('thread-panel');
   if (!panel) return;
   panel.style.display = 'flex';
   panel.dataset.parentId = parentId;
   this._setThreadPiPEnabled(localStorage.getItem('haven_thread_panel_pip') === '1');
   this._syncUnthreadSelectBtn?.();
-  if (this._channelBlocksPosting?.()) this._applyThreadClosed(false);
+  if (this._channelBlocksPosting?.()) this._applyThreadClosed();
 
   // Request thread messages from server
   // (CV Chat: de a una pagina; para ir a una respuesta (un enlace, un aviso que te nombro), la parte del hilo alrededor de
@@ -285,10 +268,8 @@ _openThread(parentId) {
   this._threadLoadingOlder = false;
   this._threadHasNewer = false;
   this._threadLoadingNewer = false;
-  // (y un tema del foro, entero: se lee desde el principio)
   const jump = Number(this._threadJumpTarget) || 0;
-  this.socket.emit('get-thread-messages', this._foroEsTema?.(parentId) ? { parentId }
-    : jump ? { parentId, limit: THREAD_PAGE, around: jump } : { parentId, limit: THREAD_PAGE });
+  this.socket.emit('get-thread-messages', jump ? { parentId, limit: THREAD_PAGE, around: jump } : { parentId, limit: THREAD_PAGE });
 
   // Update header
   const msgEl = document.querySelector(`[data-msg-id="${parentId}"]`);
@@ -306,9 +287,6 @@ _openThread(parentId) {
   const parentUserIdRaw = msgEl?.dataset?.userId;
   const parentUserId = parentUserIdRaw ? parseInt(parentUserIdRaw, 10) : null;
   this._setThreadParentHeader({ userId: parentUserId, username: author, avatar, avatarShape });
-  // A forum topic opens across the chat column with a title bar; this runs
-  // after the header above so the bar's title is what shows (#5659).
-  this._forumApplyThreadChrome?.(parentId);
 
   // Focus input
   const input = document.getElementById('thread-input');
@@ -346,18 +324,16 @@ _toggleThreadPiP() {
   this._setThreadPiPEnabled(!panel.classList.contains('pip'));
 },
 
-// A closed forum topic takes no replies, except from moderators and admins
-// (the server checks the same). Everyone sees why; those who may still reply
-// keep the box.
-_applyThreadClosed(closed) {
+// A thread in a read-only channel takes no replies from those who cannot
+// post there (the server checks the same), and says why.
+_applyThreadClosed() {
   const panel = document.getElementById('thread-panel');
   const note = document.getElementById('thread-closed-note');
   const text = document.getElementById('thread-closed-text');
-  const canReply = !!(this.user?.isAdmin || this._hasPerm?.('delete_message'));
   const readOnly = !!this._channelBlocksPosting?.();
-  panel?.classList.toggle('thread-locked', readOnly || (!!closed && !canReply));
-  if (note) note.style.display = closed || readOnly ? '' : 'none';
-  if (text) text.textContent = readOnly ? t('thread_runtime.read_only_no_replies') : closed ? t(canReply ? 'forum.closed_you_can_reply' : 'forum.closed_no_replies') : '';
+  panel?.classList.toggle('thread-locked', readOnly);
+  if (note) note.style.display = readOnly ? '' : 'none';
+  if (text) text.textContent = readOnly ? t('thread_runtime.read_only_no_replies') : '';
 },
 
 _closeThread() {
@@ -376,8 +352,6 @@ _closeThread() {
   // playing (#5690). Opening a thread fetches and redraws it anyway.
   const threadMsgs = document.getElementById('thread-messages');
   if (threadMsgs) threadMsgs.innerHTML = '';
-  this._forumApplyThreadChrome?.(null);
-  this._forumBlogClose?.();
 },
 
 _sendThreadMessage() {
@@ -390,11 +364,10 @@ _sendThreadMessage() {
   const hasPending = !!(this._threadPending && this._threadPending.length);
   // Nothing to send: no text and no held attachments.
   if (!content && !hasPending) return;
-  const replyTo = this._threadReplyingTo ? this._threadReplyingTo.id : (this._forumBlogDefaultReply?.() || null);
+  const replyTo = this._threadReplyingTo ? this._threadReplyingTo.id : null;
 
-  // Text and attachments sent together are one reply (#5799), except in a
-  // blog, where each file is a piece of its own.
-  if (content && hasPending && !this._forumBlogOn?.(this.currentChannel)) {
+  // Text and attachments sent together are one reply (#5799).
+  if (content && hasPending) {
     this._lastSendDraft = { text: input.value, code: parentId, at: Date.now(), inputId: 'thread-input' };
     input.value = '';
     this._flushThreadPending?.(parentId, { text: content, replyTo });
@@ -405,7 +378,7 @@ _sendThreadMessage() {
   if (content) {
     // Kept so a reply refused as too long comes back to the box (#5691).
     this._lastSendDraft = { text: input.value, code: parentId, at: Date.now(), inputId: 'thread-input' };
-    this.socket.emit('send-thread-message', { parentId, content, replyTo, ...this._forumBlogSendExtras?.(parentId, replyTo) }, (resp) => {
+    this.socket.emit('send-thread-message', { parentId, content, replyTo }, (resp) => {
       if (resp && resp.error) {
         this._showToast(resp.error, 'error');
         return;
@@ -430,9 +403,7 @@ _appendThreadMessage(msg, opts = {}) {
   if (!container) return;
   // Where the reader was before this reply went in (app-thread-scroll.js).
   const gapBefore = opts.batch ? 0 : container.scrollHeight - container.scrollTop - container.clientHeight;
-  // In a blog-mode forum a reply goes to the post's own section or to the
-  // comments under it (#5742); otherwise straight into the thread.
-  const target = opts.into || this._forumBlogTargetFor?.(msg) || container;
+  const target = opts.into || container;
 
   // Apply the local user's nickname assignment so thread messages match
   // everywhere else nicknames are honored. (#5291)
@@ -454,8 +425,7 @@ _appendThreadMessage(msg, opts = {}) {
 
   const reactionsHtml = this._renderReactions(msg.id, msg.reactions || []);
   // Some clients send every thread reply as a reply to the thread's own
-  // first message; in the thread that says nothing, so no banner. A blog
-  // keeps it: there it is a comment on the post's first picture (#5753).
+  // first message; in the thread that says nothing, so no banner.
   const toRoot = this._isThreadRootReply(msg);
   const replyHtml = msg.replyContext && !toRoot ? this._renderReplyBanner(msg.replyContext) : '';
   const canDelete = msg.user_id === this.user.id || this.user.isAdmin || this._canModerate();
@@ -489,11 +459,7 @@ _appendThreadMessage(msg, opts = {}) {
   // container, so we only ever group reply-against-reply.
   let threadCompact = false;
   const prevEl = target.lastElementChild;
-  // The author's additions to a blog post read as more of the post, with no
-  // name header of their own (#5742).
-  if (this._forumBlogIsPart?.(msg)) {
-    threadCompact = true;
-  } else if (prevEl && prevEl.classList?.contains('thread-message') && (!msg.reply_to || toRoot)) {
+  if (prevEl && prevEl.classList?.contains('thread-message') && (!msg.reply_to || toRoot)) {
     // The same rule as the channel (message-grouping.js). A reply to the
     // thread's own first message counts as a plain message here.
     threadCompact = this._groupsWithPrevious(this._groupInfoFromElement(prevEl), toRoot ? { ...msg, reply_to: null } : msg);
@@ -558,7 +524,6 @@ _appendThreadMessage(msg, opts = {}) {
   }
   if (msg.nsfw) this._applyMessageNsfw?.(el, true);
   target.appendChild(el);
-  if (target !== container && !opts.into) this._forumBlogRecount?.();
   // Link cards in threads, the same as in the channel (#5620).
   this._fetchLinkPreviews(el);
   try { this._decryptE2EImages?.(el); } catch (err) { console.warn('[Thread] _decryptE2EImages failed', err); }
@@ -653,13 +618,12 @@ _threadTitleFrom(content) {
 },
 
 // CV Chat: arriba del hilo, el mensaje que lo empezo con su formato (negritas, enlaces, emojis; una foto o un archivo
-// por su nombre, como en las respuestas: _threadRootPreview); y su nombre en el titulo (en un foro el titulo es el del
-// canal: app-forum.js)
+// por su nombre, como en las respuestas: _threadRootPreview); y su nombre en el titulo
 _setThreadStarter(content) {
   const preview = document.getElementById('thread-parent-preview');
   if (preview) preview.innerHTML = this._formatContent(this._threadRootPreview(String(content || ''), 300));
   const title = document.getElementById('thread-panel-title');
-  const name = this._forumActive ? '' : this._threadTitleFrom(content);
+  const name = this._threadTitleFrom(content);
   if (title && name) title.textContent = name;
 },
 
@@ -670,7 +634,7 @@ _threadRootPreview(content, max = 120) {
 
 // Whether a thread reply answers the thread's own first message.
 _isThreadRootReply(msg) {
-  if (!msg || msg.reply_to == null || this._forumBlogThread) return false;
+  if (!msg || msg.reply_to == null) return false;
   const root = msg.thread_id != null ? msg.thread_id : this._activeThreadParent;
   return root != null && Number(msg.reply_to) === Number(root);
 },
@@ -729,10 +693,8 @@ _promoteThreadCompactToFull(compactEl) {
 _updateThreadPreview(parentId, thread) {
   const msgEl = document.querySelector(`[data-msg-id="${parentId}"]`);
   if (!msgEl) return;
-  if (msgEl.classList.contains('forum-topic')) { this._forumBump && this._forumBump(parentId, thread); return; }
   const oldPreview = msgEl.querySelector('.thread-preview');
-  const ch = this.channels && this.channels.find(c => c.code === this.currentChannel);
-  const newHtml = this._renderThreadPreview(parentId, thread, { forum: !!(ch && ch.is_forum) });
+  const newHtml = this._renderThreadPreview(parentId, thread);
   if (oldPreview) {
     oldPreview.outerHTML = newHtml;
   } else if (newHtml) {

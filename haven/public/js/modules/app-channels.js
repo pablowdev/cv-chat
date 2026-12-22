@@ -16,9 +16,7 @@ _updateComposerVisibility(channel) {
   // override in one channel used to reveal the composer in all of them, and the
   // send was then refused. (#5468)
   const _isReadOnly = channel && channel.read_only === 1 && !this.user?.isAdmin && !channel.canOverrideReadOnly;
-  // CV Chat: en un foro los temas se empiezan con "Nueva publicacion" y se responden adentro: sin el cuadro del canal
-  const _foro = !!(channel && channel.is_forum && !channel.is_dm && this._foroSinCuadro);
-  if (msgInputArea) msgInputArea.style.display = (_isReadOnly || (_textOff && _mediaOff) || _foro) ? 'none' : '';
+  if (msgInputArea) msgInputArea.style.display = (_isReadOnly || (_textOff && _mediaOff)) ? 'none' : '';
   // A media-only channel has no text box to press Enter in, so the send
   // button is the only way to post an attachment: it stays, even for
   // someone who chose to hide it (#5880).
@@ -62,8 +60,6 @@ switchChannel(code, ...resto) {
 },
 
 async _cambiarCanal(code) {
-  // CV Chat: la seccion del foro sigue al canal, tambien si ya era este (venia de la portada: cv-foro.js)
-  this._foroAlCambiar?.(code);
   if (this.currentChannel === code) return;
 
   // Clear any pending image queue from previous channel
@@ -208,16 +204,12 @@ async _cambiarCanal(code) {
   this._updateDmCleanupNotice(channel);
 
   this._updateComposerVisibility(channel);
-  // In a forum the composer starts topics, and says so. (#144)
   const _msgInput = document.getElementById('message-input');
   if (_msgInput) {
-    const _forumCh = this.channels && this.channels.find(c => c.code === code);
     // A DM's box says who the message goes to (#5920).
     const _dmTo = isDm && !channel.is_group && channel.dm_target
       ? this._getNickname(channel.dm_target.id, channel.dm_target.username) : '';
-    _msgInput.placeholder = (_forumCh && _forumCh.is_forum)
-      ? t('app.messages.placeholder_forum')
-      : _dmTo ? t('app.messages.placeholder_dm', { name: _dmTo })
+    _msgInput.placeholder = _dmTo ? t('app.messages.placeholder_dm', { name: _dmTo })
       : isDm ? t('app.messages.placeholder_dm_group')
       : t(window.innerWidth <= 480 ? 'app.messages.placeholder_short' : 'header.message_placeholder_commands');
   }
@@ -267,7 +259,7 @@ async _cambiarCanal(code) {
       console.warn('[Haven] DM partner key fetch failed, continuing unencrypted:', err);
     }
   }
-  this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(code) : { code });
+  this.socket.emit('get-messages', { code });
   // Belt-and-braces mark-read: if the server already told us the latest
   // message id for this channel (channels-list snapshot), fire a
   // mark-read IMMEDIATELY (not via the debounced _markRead path) so that
@@ -497,9 +489,9 @@ _renderChannels() {
   // out from under us until we navigate away). Hiding a parent hides its
   // sub-channels too, since they're orphaned once the parent isn't rendered.
   const _hiddenChannels = this._getHiddenChannels();
-  // CV Chat: los foros van en su propia seccion (cv-foro.js): con ella, solo los foros; sin ella, todo lo demas
+  // CV Chat: los foros no van en la lista: se ven en la web del foro (cv-foro.js)
   const regularChannels = this.channels.filter(c =>
-    !c.is_dm && (!_hiddenChannels.includes(c.code) || c.code === this.currentChannel) && (!this._foroEnLista || this._foroEnLista(c)));
+    !c.is_dm && !c.is_forum && (!_hiddenChannels.includes(c.code) || c.code === this.currentChannel));
   const dmChannels = this.channels.filter(c => c.is_dm);
 
   // Build parent → sub-channel tree
@@ -647,7 +639,7 @@ _renderChannels() {
     const isAnnouncement = ch.notification_type === 'announcement';
     const isTemporary = !!ch.expires_at;
     const isTempVoice = !!ch.is_temp_voice;
-    const hashIcon = isSub ? (ch.is_private ? '🔒' : '↳') : (isTempVoice ? '🔊' : (isTemporary ? '⏱️' : (isAnnouncement ? '📢' : (ch.is_forum ? '🗂️' : (ch.is_nsfw ? '🔞' : '#')))));
+    const hashIcon = isSub ? (ch.is_private ? '🔒' : '↳') : (isTempVoice ? '🔊' : (isTemporary ? '⏱️' : (isAnnouncement ? '📢' : (ch.is_nsfw ? '🔞' : '#'))));
     // NSFW channels stay out of sight when the user asked for that (phone in
     // public), except the one they are actually in.
     if (ch.is_nsfw && this._hideNsfw && this._hideNsfw() && ch.code !== this.currentChannel) el.style.display = 'none';
@@ -733,9 +725,6 @@ _renderChannels() {
     }
 
     el.addEventListener('click', (e) => {
-      // Clicking the forum you are already in, with one of its topics open,
-      // goes back to the topic list (#5688).
-      if (ch.code === this.currentChannel && this._activeThreadParent && this._isForumChannel?.(ch.code)) this._closeThread();
       this.switchChannel(ch.code);
       // A voice-only channel has nothing else to do there, so one click joins.
       // Not from its ... button, which is there to change the channel (#5846).
@@ -1043,9 +1032,6 @@ _renderChannels() {
     list.appendChild(hiddenBar);
   }
 
-  // CV Chat: en la seccion del foro, la portada arriba de los foros (cv-foro.js)
-  this._foroListaArriba?.(list);
-
   // ── DM section (separate pane) ──
   const dmList = document.getElementById('dm-list');
   if (dmList) {
@@ -1256,9 +1242,8 @@ _renderChannels() {
   this._setupChannelDragDrop();
   this._setupDmDragDrop();
   this._updateNestedIndicators();
-  // Forum dots are drawn apart from the counts above (app-forum-unread.js).
-  Object.keys(this.forumUnread || {}).forEach(code => this._updateForumDot?.(code));
-  // So are the dots for news in threads you take part in (app-thread-unread.js).
+  // The dots for news in threads you take part in are drawn apart from the
+  // counts above (app-thread-unread.js).
   this._paintThreadDots?.();
 },
 

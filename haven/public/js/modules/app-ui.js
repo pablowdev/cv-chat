@@ -306,10 +306,10 @@ _bindAppChrome() {
     this._jumpToLatest();
   }, true);
 
-  // Escape closes the open thread or forum topic when nothing in front of
-  // it (a menu, picker or window) has Escape to close, and no message is
-  // being edited. A reply half typed in the thread box keeps it open, so
-  // the draft is not lost to a stray key.
+  // Escape closes the open thread when nothing in front of it (a menu,
+  // picker or window) has Escape to close, and no message is being edited. A
+  // reply half typed in the thread box keeps it open, so the draft is not
+  // lost to a stray key.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const panel = document.getElementById('thread-panel');
@@ -657,101 +657,6 @@ _maybeRevealConcealed(e) {
     return true;
   }
   return false;
-},
-
-async _uploadImage(file, targetCode, bundled = false, spoiler = false, opts = {}) {
-  if (!this.currentChannel && !targetCode) return;
-  // The queue stores the per-image spoiler choice on the File object itself.
-  if (!spoiler && file && file._spoiler) spoiler = true;
-  // Capture the target channel NOW (before any await) so a mid-upload channel
-  // switch doesn't send the image to the wrong channel.
-  const targetChannel = targetCode || this.currentChannel;
-  // Queued images may be uploaded after _sendMessage has cleared the composer
-  // and reply state. In that case use the reply id captured by the queue flush.
-  const replyTo = Object.prototype.hasOwnProperty.call(opts, 'replyTo')
-    ? opts.replyTo
-    : ((targetChannel === this.currentChannel && this.replyingTo) ? this.replyingTo.id : null);
-  const _maxMb = this._uploadCapMb();
-  if (file.size > _maxMb * 1024 * 1024) {
-    return this._showToast(t('toasts.image_too_large', { max: _maxMb }), 'error');
-  }
-
-  // Detect E2E DM: encrypt file bytes before uploading
-  // A DM picture that can't be encrypted goes up only if the sender agrees.
-  const ch = this.channels.find(c => c.code === targetChannel);
-  const isDm = ch && ch.is_dm && (ch.dm_target || ch.is_group);
-  const gate = isDm ? await this._dmSendGate(targetChannel) : { partner: null };
-  if (!gate) { this._uploadsCancelled = true; return; }
-  const partner = gate.partner;
-
-  if (partner) {
-    // E2E path: encrypt file → upload as opaque blob → send encrypted text marker
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const encrypted = await this._e2eEncryptBytes(partner, arrayBuffer);
-      const blob = new Blob([encrypted], { type: 'application/octet-stream' });
-      const formData = new FormData();
-      formData.append('scope', 'dm');
-      formData.append('file', blob, 'e2e-image.enc');
-      const data = await this._uploadWithProgress('/api/upload-file', formData);
-      const mime = file.type || 'image/png';
-      const marker = `${spoiler ? 'spoiler-img:' : ''}e2e-img:${mime}:${data.url}`;
-      const encryptedText = await this._e2eEncryptText(partner, marker);
-      this.socket.emit('send-message', {
-        code: targetChannel,
-        content: encryptedText,
-        encrypted: true,
-        // So deleting the message removes the file too (#5699).
-        files: [data.url],
-        replyTo,
-        ...(bundled && { bundled: true })
-      });
-      this.notifications.play('sent');
-    } catch (err) {
-      if (err?.aborted) return;
-      console.error('[E2E] Image encryption failed:', err);
-      const detail = err?.message ? ` (${err.message})` : '';
-      this._showToast(`${t('toasts.encrypted_image_failed')}${detail}`, 'error');
-    }
-    return;
-  }
-
-  try {
-    // SVG must use /api/upload-file (the raster-only /api/upload rejects it)
-    let data;
-    const uploadScope = isDm ? 'dm' : 'channel';
-    if (file.type === 'image/svg+xml') {
-      const fd = new FormData();
-      fd.append('scope', uploadScope);
-      fd.append('file', file);
-      data = await this._uploadWithProgress('/api/upload-file', fd);
-    } else {
-      const formData = new FormData();
-      formData.append('scope', uploadScope);
-      formData.append('image', file);
-      data = await this._uploadWithProgress('/api/upload', formData);
-    }
-
-    // Send the image URL as a message to the channel that was active at upload time.
-    const line = (spoiler ? 'spoiler-img:' : '') + data.url;
-    // A forum topic sent with text collects its picture lines and goes out as
-    // one message instead (#5653).
-    if (opts.returnContent) return line;
-    this.socket.emit('send-message', {
-      code: targetChannel,
-      content: line,
-      isImage: true,
-      replyTo,
-      ...(bundled && { bundled: true }),
-      ...this._destructField(file && file._destructAt),
-      ...(file && file._tags && file._tags.length ? { attachmentTags: file._tags } : {})
-    });
-    if (file && file._tags && file._tags.length) this._recordFrequentTags(file._tags);
-    this.notifications.play('sent');
-  } catch (err) {
-    if (err?.aborted) return;
-    this._showToast(err.message || t('toasts.upload_failed'), 'error');
-  }
 },
 
 // ═══════════════════════════════════════════════════════

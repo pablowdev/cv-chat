@@ -182,7 +182,7 @@ _setupCambioRapido() {
       if (!code || !this.socket || !this.socket.connected) { bombeando = false; return; }
       if (sePide(code) && code !== this.currentChannel && !fresco(code) && !pidiendo.has(code)) {
         pidiendo.set(code, Date.now());
-        try { this.socket.emit('get-messages', this._getMessagesParams ? this._getMessagesParams(code) : { code }); } catch { pidiendo.delete(code); }
+        try { this.socket.emit('get-messages', { code }); } catch { pidiendo.delete(code); }
       }
       setTimeout(siguiente, SEPARACION_MS);
     };
@@ -262,9 +262,8 @@ _setupCambioRapido() {
     if (abiertos) return;
     if (!this.socket || !this.socket.connected || !(this.channels || []).length) { setTimeout(alAbrir, 1000); return; }
     // (primero el canal que se ve: mientras no estan dibujados sus mensajes, pedir otros compite con el, en un celular
-    // con poca señal sobre todo; 10/12/2026. Un foro se dibuja como lista de temas. Como mucho se espera 20 segundos)
-    const ch = (this.channels || []).find((c) => c.code === this.currentChannel);
-    const visto = !this.currentChannel || (ch && ch.is_forum) || !!document.querySelector('#messages [data-msg-id]');
+    // con poca señal sobre todo; 10/12/2026. Como mucho se espera 20 segundos)
+    const visto = !this.currentChannel || !!document.querySelector('#messages [data-msg-id]');
     if (!visto && Date.now() - empezo < 20000) { setTimeout(alAbrir, 500); return; }
     abiertos = true;
     setTimeout(() => {
@@ -313,8 +312,7 @@ _setupCambioRapido() {
   // Antes de que Haven vacie la lista: lo dibujado del canal que se deja se guarda (los mismos elementos)
   this.cvAl('cambio:vaciar', (antes, code, box) => {
     if (apagado()) return;
-    if (box && antes && code && antes !== code && sirve(antes) && !box.classList.contains('forum-view')
-        && box.querySelector('.message, .message-compact')) {
+    if (box && antes && code && antes !== code && sirve(antes) && box.querySelector('.message, .message-compact')) {
       try {
         const fotos = new Map();
         box.querySelectorAll('img[data-lazy="loaded"]').forEach((i) => {
@@ -367,8 +365,6 @@ _setupCambioRapido() {
       const d = datos.get(code);
       try {
         if (g && Date.now() - g.en < VENCE_DIBUJO_MS) {
-          // (si el que se dejo era un foro, la lista todavia tiene su aspecto; al dibujar, _drawMessages se lo saca)
-          box.classList.remove('forum-view', 'forum-gallery', 'forum-feed');
           box.appendChild(g.frag);
           this._cvFotosGuardadas = g.fotos;
           box.scrollTop = box.scrollHeight;

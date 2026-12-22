@@ -326,8 +326,6 @@ _updateBadgeHaven(code) {
     } else if (badge) {
       badge.remove();
     }
-    // A forum's replies show as a dot of their own (app-forum-unread.js).
-    if (this.forumUnread && code in this.forumUnread) this._updateForumDot?.(code, el);
     this._updateThreadDot?.(code, el);
 
     // If this is a sub-channel whose parent is currently collapsed, bubble an unread

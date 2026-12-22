@@ -87,9 +87,7 @@ _openChannelCtxMenuHaven(code, btnEl) {
   if (cfnArrow) cfnArrow.textContent = '▶';
   // Show/hide "Mark as Read" based on unread count
   const markReadBtn = menu.querySelector('[data-action="mark-read"]');
-  // A forum's dot comes from replies in its topics, which are counted apart
-  // from channel messages, so it needs the button too.
-  if (markReadBtn) markReadBtn.style.display = (this.unreadCounts[code] > 0 || (this.forumUnread?.[code] || 0) > 0) ? '' : 'none';
+  if (markReadBtn) markReadBtn.style.display = this.unreadCounts[code] > 0 ? '' : 'none';
   const copyChannelLinkBtn = menu.querySelector('[data-action="copy-channel-link"]');
   if (copyChannelLinkBtn) {
     const canShare = !!(ch && !ch.is_dm && !ch.is_private && ch.code_visibility !== 'private');
@@ -365,33 +363,9 @@ _updateChannelFunctionsPanel(ch) {
   // Read-only toggle
   const isReadOnly = ch.read_only === 1;
   this._setCfnBadge('read-only', isReadOnly, t(isReadOnly ? 'channel_functions.on' : 'channel_functions.off'));
-  const isForum = ch.is_forum === 1;
-  this._setCfnBadge('forum', isForum, t(isForum ? 'channel_functions.on' : 'channel_functions.off'));
   const isPrivate = !!ch.is_private;
-  {
-    const _cfnPanel = document.getElementById('channel-functions-panel'); const nsfwRow = _cfnPanel?.querySelector('.cfn-row[data-fn="nsfw"] .cfn-badge');
-    if (nsfwRow) { nsfwRow.textContent = ch.is_nsfw ? t('channel_functions.on') : t('channel_functions.off'); nsfwRow.className = 'cfn-badge ' + (ch.is_nsfw ? 'cfn-on' : 'cfn-off'); }
-    const tagsRow = _cfnPanel?.querySelector('.cfn-row[data-fn="forum-tags"]');
-    if (tagsRow) { tagsRow.style.display = ch.is_forum ? '' : 'none'; const b = tagsRow.querySelector('.cfn-badge'); if (b) b.textContent = String(this._forumTagsOf ? this._forumTagsOf(ch.code).length : 0); }
-    // Votes on posts (#5742): forums only.
-    const votesRow = _cfnPanel?.querySelector('.cfn-row[data-fn="forum-votes"]');
-    if (votesRow) {
-      votesRow.style.display = ch.is_forum ? '' : 'none';
-      const on = !!Number(ch.forum_votes);
-      const b = votesRow.querySelector('.cfn-badge');
-      if (b) { b.textContent = this._forumVotesBadge ? this._forumVotesBadge(ch) : ''; b.className = 'cfn-badge ' + (on ? 'cfn-on' : 'cfn-off'); }
-    }
-    // Blog mode (#5742): forums only.
-    const blogRow = _cfnPanel?.querySelector('.cfn-row[data-fn="forum-blog"]');
-    if (blogRow) blogRow.style.display = ch.is_forum ? '' : 'none';
-    const blogOn = Number(ch.forum_blog) === 1;
-    this._setCfnBadge('forum-blog', blogOn, t(blogOn ? 'channel_functions.on' : 'channel_functions.off'));
-    // Comments on pictures only (#5765): a blog forum's own setting.
-    const picsRow = _cfnPanel?.querySelector('.cfn-row[data-fn="forum-blog-pics-only"]');
-    if (picsRow) picsRow.style.display = ch.is_forum && blogOn ? '' : 'none';
-    const picsOn = Number(ch.forum_blog_pics_only) === 1;
-    this._setCfnBadge('forum-blog-pics-only', picsOn, t(picsOn ? 'channel_functions.on' : 'channel_functions.off'));
-  }
+  const nsfwRow = document.getElementById('channel-functions-panel')?.querySelector('.cfn-row[data-fn="nsfw"] .cfn-badge');
+  if (nsfwRow) { nsfwRow.textContent = ch.is_nsfw ? t('channel_functions.on') : t('channel_functions.off'); nsfwRow.className = 'cfn-badge ' + (ch.is_nsfw ? 'cfn-on' : 'cfn-off'); }
   this._setCfnBadge('private', isPrivate, t(isPrivate ? 'channel_functions.on' : 'channel_functions.off'));
   const gateBadge = this._roleGateBadge(ch);
   this._setCfnBadge('role-gate', gateBadge.on, gateBadge.text);
@@ -515,7 +489,7 @@ _initDmContextMenu() {
         codes.forEach(code => { this.unreadCounts[code] = 0; });
         (this.channels || []).forEach(c => { c.unreadCount = 0; });
         // Forums keep their unread topics apart from channel messages, so
-        // each one with a dot is marked read as well.
+        // each one with any is marked read as well.
         Object.keys(this.forumUnread || {}).forEach(code => {
           if ((this.forumUnread[code] || 0) > 0) this.socket.emit('mark-forum-read', { code });
         });

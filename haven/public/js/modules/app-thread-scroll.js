@@ -39,8 +39,7 @@ _threadGap(box) {
 // reader was before it went in.
 _threadAfterLiveReply(box, gapBefore, msg) {
   const mine = !!(msg && this.user && msg.user_id != null && msg.user_id === this.user.id);
-  const blog = !!this._forumBlogThread;
-  const follow = this._feedShouldStick({ live: true, coupled: mine, gapBefore, startsAtEnd: !blog, scrolled: box.scrollTop > 0 });
+  const follow = this._feedShouldStick({ live: true, coupled: mine, gapBefore });
   if (follow) {
     box.scrollTop = box.scrollHeight;
     this._threadUnseen = 0;

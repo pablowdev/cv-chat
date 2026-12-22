@@ -464,8 +464,8 @@ _fetchLinkPreviewsHaven(containerEl) {
 },
 
 // The preview data for one link, from the cache, a fetch already on its way,
-// or the network, in that order. Shared by the chat cards and the forum topic
-// cards (#5745). Resolves to null when there is nothing to show.
+// or the network, in that order. Resolves to null when there is nothing to
+// show.
 _linkPreviewData(url) {
   if (!this._linkPreviewCache) this._linkPreviewCache = new Map();
   if (!this._linkPreviewInflight) this._linkPreviewInflight = new Map();

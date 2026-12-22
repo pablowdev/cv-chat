@@ -175,12 +175,12 @@ _closeGifPicker() {
 
 // A GIF in a thread goes straight out as a reply (threads are never
 // encrypted), keeping what was typed and any attachments waiting to send.
-// A reply being answered, or a blog picture being commented on, still is.
+// A reply being answered still is.
 _sendGifToThread(url) {
   const parentId = this._activeThreadParent;
   if (!url || !parentId || !this.socket) return;
   const replyTo = this._threadReplyingTo ? this._threadReplyingTo.id : null;
-  this.socket.emit('send-thread-message', { parentId, content: url, replyTo, ...this._forumBlogSendExtras?.(parentId, replyTo) }, (resp) => {
+  this.socket.emit('send-thread-message', { parentId, content: url, replyTo }, (resp) => {
     if (resp && resp.error) { this._showToast?.(resp.error, 'error'); return; }
     this._clearThreadReply?.();
   });

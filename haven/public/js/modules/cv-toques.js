@@ -308,14 +308,14 @@ cvTemprano('menu-del-mensaje-tactil', function () {
     // ("Guardar imagen", "Copiar imagen"...), en vez del menucito aparte de Haven.
     // Las opciones son las de Haven: su menu se arma escondido y cada boton lo usa.
     const IMG_LABELS = {
-      view: ['🔍', 'Ver imagen'], save: ['💾', 'Guardar imagen'], copy: ['📋', 'Copiar imagen'],
+      save: ['💾', 'Guardar imagen'], copy: ['📋', 'Copiar imagen'],
       'edit-tags': ['🏷️', 'Editar etiquetas'], hide: ['🙈', 'Ocultar imagen'],
     };
     // (momento '_showImageContextMenu' de cv-base.js: si es la foto de un mensaje, lo toma; si no, el de Haven)
     {
       cvAl('_showImageContextMenu', function (e, src, opts = {}, ...rest) {
         const img = opts && opts.sourceImg;
-        const msgEl = img && !opts.viewImage && img.closest('#messages .message[data-msg-id], #messages .message-compact[data-msg-id], #thread-panel [data-msg-id]');
+        const msgEl = img && img.closest('#messages .message[data-msg-id], #messages .message-compact[data-msg-id], #thread-panel [data-msg-id]');
         if (!msgEl) return; // (el de Haven)
         this._showMessageContextMenu(e, msgEl);
         const sheet = document.getElementById('message-context-menu');

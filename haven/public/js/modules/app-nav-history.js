@@ -1,11 +1,10 @@
 // Back and forward, on the mouse's two side buttons (often called Mouse 4
 // and Mouse 5), the way a browser uses them.
 //
-// A "place" is what the main view shows: the channel, and the thread or
-// forum topic open in it. Haven remembers the places you pass through. Back
-// returns to the one before, forward undoes a back. So back closes a thread
-// you opened, leaves a forum topic for the forum's list, or returns to the
-// channel you came from, whichever was your last step.
+// A "place" is what the main view shows: the channel, and the thread open in
+// it. The places you pass through are remembered. Back returns to the one
+// before, forward undoes a back. So back closes a thread you opened, or
+// returns to the channel you came from, whichever was your last step.
 //
 // Back first closes a window that is open on top (settings, a picture, a
 // picker), without moving through the places.
@@ -192,21 +191,17 @@ async _navGo(step) {
   }
 },
 
-// Reopen a thread or forum topic. After a channel switch its opening
-// message has to be on the page first: a forum topic's title bar is drawn
-// from the forum's list, which arrives with the channel's messages.
+// Reopen a thread. After a channel switch, a moment is given for its opening
+// message to arrive with the channel's.
 async _navOpenThread(target, run) {
-  const loaded = () => (this._forumActive && this._forumTopics
-    ? this._forumTopics.has(target.thread)
-    : !!document.querySelector(`#messages [data-msg-id="${target.thread}"]`));
+  const loaded = () => !!document.querySelector(`#messages [data-msg-id="${target.thread}"]`);
   const until = Date.now() + NAV_THREAD_WAIT_MS;
   while (!loaded() && Date.now() < until) {
     await new Promise(resolve => setTimeout(resolve, 50));
     if (run !== this._navRun || this.currentChannel !== target.channel) return;
   }
-  // A forum only opens topics it lists; a thread in a normal channel opens
-  // from the server even when its first message is further up than loaded.
-  if (this._forumActive && !loaded()) return;
+  // It opens from the server even when its first message is further up than
+  // loaded.
   this._openThread(target.thread);
 },
 
