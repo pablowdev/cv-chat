@@ -20,7 +20,7 @@ El chat de [Círculo Vicioso Club](https://circulovicioso.club): la casa propia 
 - Vistas previas propias: los enlaces al foro y a los juegos tienen su tarjeta, también al compartirlos afuera; los productos de Mercado Libre se ven con su nombre (y con foto y precio, en los enlaces meli.la); y las cotizaciones como `$BTC` o `$DÓLAR` (también las cripto chicas que no están en Yahoo Finanzas, con los precios de CoinGecko), con el precio del momento del mensaje.
 - Guardados, búsqueda, la lista de miembros, "Ahora en el club" (quién está y a qué juega) y la Guía del club.
 - Avisos al celular y a la PC, y una sola campanita para el chat, el foro y la wiki.
-- En castellano, con opción de inglés.
+- En castellano, con opción de inglés. La web, CV Juegos y las pantallas de entrar y de crear la cuenta salen en inglés si el navegador está en inglés.
 
 ### Una sola cuenta
 - La misma para el chat, la web, el foro, la wiki, el Marketplace y los juegos. CV Hotel y Capa 2 tienen su botón "Entrar con CV Chat".
