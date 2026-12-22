@@ -22,7 +22,7 @@ C.setup({
     json: (res, estado, d) => { res.estado = estado; res.d = d; return true; },
     send: (res, estado, tipo, cuerpo, cabeceras) => { res.estado = estado; res.cabeceras = cabeceras || {}; return true; },
     readJson: async (req) => req.cuerpo,
-    sessionUser: () => null,
+    sessionUser: (req) => req.usuario || null,
     discord: { on: () => true, info: () => null, start: (id, volver) => `https://discord.ejemplo/?volver=${volver}`, unlink: (id) => { desvinculados.push(id); } },
     foro,
   },
@@ -33,7 +33,7 @@ async function pedir(id, metodo, ruta, o = {}) {
   let cookie = '';
   if (id) { const r = respuesta(); C.open({ headers: {} }, r, id); cookie = r.h['Set-Cookie'][0].split(';')[0]; }
   const res = respuesta(), u = new URL(ruta, 'https://chat.ejemplo.club');
-  await C.handle({ method: metodo, headers: { cookie, origin: o.origen || 'https://ejemplo.club', 'content-type': 'application/json' }, cuerpo: o.cuerpo }, res, u.pathname, u);
+  await C.handle({ method: metodo, headers: { cookie: o.cookie || cookie, origin: o.origen || 'https://ejemplo.club', 'content-type': 'application/json', authorization: o.token }, cuerpo: o.cuerpo, usuario: o.usuario }, res, u.pathname, u);
   return res;
 }
 
@@ -117,4 +117,12 @@ test('salir vuelve directo a la pagina propia, sin pasar por la salida del foro 
   assert.equal(r.cabeceras.Location, 'https://foro.ejemplo.club/tema/5');
   const mala = await pedir(3, 'GET', '/puente/cuenta/salir?volver=' + encodeURIComponent('https://otro.club/'));
   assert.equal(mala.cabeceras.Location, 'https://chat.ejemplo.club/');
+});
+
+test('despues de salir, un chat que quedo cargando con la sesion de antes no vuelve a abrir la de la web', async () => {
+  const token = (iat) => 'Bearer x.' + Buffer.from(JSON.stringify({ id: 3, iat })).toString('base64url') + '.y';
+  const abre = async (iat, cookie) => { const r = await pedir(0, 'POST', '/puente/api/cuenta/sesion', { origen: 'https://chat.ejemplo.club', usuario: { id: 3, username: 'carla' }, token: token(iat), cookie }); return [r.d.ok, /cv_cuenta=[^;]/.test(String(r.h['Set-Cookie'] || ''))]; };
+  assert.deepEqual(await abre(1000, 'otra=1'), [true, true], 'sin haber salido, el chat abre la de la web');
+  assert.deepEqual(await abre(1000, 'otra=1; cv_salio=2000'), [false, false], 'la de antes de salir, no');
+  assert.deepEqual(await abre(2500, 'cv_salio=2000'), [true, true], 'entrando de nuevo, si');
 });

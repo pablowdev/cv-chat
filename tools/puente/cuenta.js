@@ -144,6 +144,15 @@ function close(req, res) {
   if (on()) { addCookie(res, cookieHeader('', 0)); addCookie(res, saliHeader(String(Math.floor(Date.now() / 1000)), 365 * 24 * 3600)); }
 }
 
+// La sesion del chat de este pedido es de antes de tocar "Salir" (la cookie cv_salio). Pasa con la ventanita de mensajes,
+// que la barra carga escondida: si se salia justo mientras cargaba, volvia a abrir la sesion de la web. El chat, al
+// cargar, cierra la suya con la misma cuenta (cv-mensajes-2.js, 'cuenta-unica')
+function deAntesDeSalir(req) {
+  const salio = Number((String(req.headers.cookie || '').match(/(?:^|;\s*)cv_salio=(\d+)/) || [])[1]) || 0;
+  if (!salio) return false;
+  try { return JSON.parse(Buffer.from(String(req.headers.authorization || '').split('.')[1], 'base64url').toString('utf8')).iat < salio; } catch { return false; }
+}
+
 // Para la barra: cuantas conversaciones de mensajes directos tienen algo sin leer
 function dmSinLeer(userId) {
   try {
@@ -354,6 +363,7 @@ async function handle(req, res, p, u) {
     if (!on()) return json(res, 200, { ok: false });
     // los invitados (el truco sin cuenta) no tienen la web ni el foro: su cuenta se borra al irse
     if ((db.prepare('SELECT is_guest FROM users WHERE id = ?').get(user.id) || {}).is_guest) return json(res, 200, { ok: false });
+    if (deAntesDeSalir(req)) return json(res, 200, { ok: false });
     const cur = userFromCookie(req);
     if (!cur || cur.id !== user.id) open(req, res, user.id);
     return json(res, 200, { ok: true });

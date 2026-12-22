@@ -28,7 +28,6 @@ cvTemprano('atras-celu', function () {
   const conBoton = (raiz, boton) => [() => document.querySelector(raiz), () => { const r = document.querySelector(raiz); const b = r && r.querySelector(boton); if (b) b.click(); else if (r) r.remove(); }];
   const LAYERS = [
     [() => byId('puente-medalla-globo'), () => byId('puente-medalla-globo').remove()],
-    [() => byId('puente-sumar-foro'), () => byId('puente-sumar-foro').remove()], // sumar la cuenta del foro viejo (cv-configuracion.js)
     // la hoja "Agregar al club" y "Todavía no podés" (cv-pegatinas.js), encima de la imagen abierta y del selector
     [() => !!(window.cvPegatinas && window.cvPegatinas.abierta()), () => window.cvPegatinas.cerrar()],
     // el menu de una imagen (en el celular, la hoja de abajo: cv-foro-app.js), encima de la imagen abierta
@@ -49,6 +48,7 @@ cvTemprano('atras-celu', function () {
     conBoton('#puente-guardados', '.pm-cerrar'), // Guardados
     conBoton('#puente-actividad', '.pm-cerrar'), // Actividad
     [() => document.querySelector('.puente-hoja-fondo'), () => window.puenteClub && window.puenteClub.cerrar()], // la Guia, El club hoy
+    [() => byId('puente-sumar-foro'), () => byId('puente-sumar-foro').remove()], // sumar la cuenta del foro viejo (cv-configuracion.js)
     [() => byId('puente-who-sheet'), () => { byId('puente-who-sheet')?.remove(); byId('puente-who-backdrop')?.remove(); }], // quien reacciono
     [() => shown(byId('image-lightbox')), (app) => app._closeLightbox ? app._closeLightbox() : (byId('image-lightbox').style.display = 'none')],
     [() => byId('puente-tema-hoja'), () => { byId('puente-tema-hoja')?.remove(); byId('puente-tema-fondo')?.remove(); }],
