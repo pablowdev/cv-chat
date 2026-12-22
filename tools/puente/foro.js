@@ -25,14 +25,15 @@ function setup(ctx) {
   ctx.log('cuentas del foro: listo (las del foro viejo se suman con un codigo a su mail, clave.js)');
 }
 
-// Para "Mi cuenta" de la web (cuenta.js): la cuenta del foro viejo que tiene sumada { usuario, nombre }, o null
+// Para "Mi cuenta" de la web (cuenta.js): la cuenta del foro viejo que ya es parte de la suya { usuario, nombre }, o null.
+// Por foro_viejo_personas, igual que "Sumar tu cuenta del foro" (clave.js): en puente_foro hay ademas cuentas que el foro
+// viejo creaba solas al entrar con la de CV Chat, sin nada escrito ahi, y esa gente puede tener otra de antes
 function info(havenUserId) {
-  const l = db.prepare('SELECT foro_username FROM puente_foro WHERE haven_user_id = ?').get(havenUserId);
   let p = null;
   try { p = db.prepare('SELECT usuario, nombre FROM foro_viejo_personas WHERE haven_user_id = ? ORDER BY userid LIMIT 1').get(havenUserId); } catch { /* sin el foro viejo */ }
-  if (!l && !p) return null;
-  const usuario = (p && p.usuario) || (l && l.foro_username) || p.nombre || '';
-  return { usuario, nombre: (p && p.nombre) || usuario };
+  if (!p) return null;
+  const usuario = p.usuario || p.nombre || '';
+  return { usuario, nombre: p.nombre || usuario };
 }
 
 module.exports = { setup, info };

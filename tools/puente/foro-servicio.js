@@ -33,17 +33,18 @@ function privadosGuardados(foroId) {
   for (const u of gente) { const p = persona.get(u); if (p) { nombres[u] = p.nombre || p.usuario; if (p.avatar) fotos[u] = p.avatar; } }
   return { mensajes, nombres, fotos };
 }
-// La cuenta del foro de una cuenta de CV Chat (y al reves): la union de siempre (puente_foro) o la del foro pasado
-// (foro_viejo_personas: la habilitada, la del mismo mail)
+// La cuenta del foro de una cuenta de CV Chat (y al reves): la persona del foro que ya es parte de la suya
+// (foro_viejo_personas) o, si no, la union de antes (puente_foro). En ese orden: a quien entraba al foro viejo con su
+// cuenta de CV Chat se le creaba una sola, vacia, que quedo en puente_foro; si despues recupera la suya, vale esa
 function foroDe(havenUserId) {
+  try { const p = db.prepare('SELECT userid FROM foro_viejo_personas WHERE haven_user_id = ?').get(havenUserId); if (p) return p.userid; } catch { /* sin el foro viejo */ }
   const r = db.prepare('SELECT foro_user_id FROM puente_foro WHERE haven_user_id = ?').get(havenUserId);
-  if (r) return r.foro_user_id;
-  try { const p = db.prepare('SELECT userid FROM foro_viejo_personas WHERE haven_user_id = ?').get(havenUserId); return p ? p.userid : null; } catch { return null; }
+  return r ? r.foro_user_id : null;
 }
 function cuentaDe(foroUserId) {
+  try { const p = db.prepare('SELECT haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(foroUserId); if (p && p.haven_user_id) return p.haven_user_id; } catch { /* sin el foro viejo */ }
   const r = db.prepare('SELECT haven_user_id FROM puente_foro WHERE foro_user_id = ?').get(foroUserId);
-  if (r) return r.haven_user_id;
-  try { const p = db.prepare('SELECT haven_user_id FROM foro_viejo_personas WHERE userid = ?').get(foroUserId); return p ? p.haven_user_id || null : null; } catch { return null; }
+  return r ? r.haven_user_id : null;
 }
 
 // El texto del foro sin BBCode (las citas quedan como "> ")

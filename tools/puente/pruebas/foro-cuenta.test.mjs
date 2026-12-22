@@ -41,12 +41,12 @@ cuenta(db, 1, 'ana'); cuenta(db, 2, 'beto'); cuenta(db, 3, 'carla'); cuenta(db, 
 db.prepare('INSERT INTO puente_foro (haven_user_id, foro_user_id, foro_username) VALUES (?, ?, ?)').run(1, 10, 'AnaForo');
 db.prepare('INSERT INTO puente_foro (haven_user_id, foro_user_id, foro_username) VALUES (?, ?, ?)').run(4, 40, 'DaniForo');
 
-test('en una instalacion sin foro viejo no falla: solo cuenta la union de siempre', () => {
-  assert.deepEqual(foro.info(1), { usuario: 'AnaForo', nombre: 'AnaForo' });
+test('en una instalacion sin foro viejo no falla: nadie tiene nada de ahi', () => {
+  assert.equal(foro.info(1), null);
   assert.equal(foro.info(3), null);
 });
 
-test('la cuenta del foro viejo de cada uno: unida a mano, sumada por su mail, o ninguna', () => {
+test('la cuenta del foro viejo de cada uno: la que ya es parte de la suya, o ninguna', () => {
   db.exec('CREATE TABLE foro_viejo_personas (userid INTEGER PRIMARY KEY, usuario TEXT, nombre TEXT, email TEXT, avatar TEXT, haven_user_id INTEGER)');
   const persona = db.prepare('INSERT INTO foro_viejo_personas (userid, usuario, nombre, haven_user_id) VALUES (?, ?, ?, ?)');
   persona.run(10, 'AnaForo', 'Ana del Foro', 1);
@@ -55,7 +55,7 @@ test('la cuenta del foro viejo de cada uno: unida a mano, sumada por su mail, o 
   assert.deepEqual(foro.info(1), { usuario: 'AnaForo', nombre: 'Ana del Foro' });
   assert.deepEqual(foro.info(2), { usuario: 'BetoForo', nombre: 'BetoForo' }); // (sin fila en puente_foro)
   assert.equal(foro.info(3), null);
-  assert.deepEqual(foro.info(4), { usuario: 'DaniForo', nombre: 'DaniForo' }); // (sin fila en foro_viejo_personas)
+  assert.equal(foro.info(4), null); // (la que el foro viejo le creo sola, sin nada escrito: puede tener otra de antes)
 });
 
 test('al arrancar dice "listo" con el nombre de siempre (desplegar.mjs compara los modulos de antes y despues)', () => {
@@ -69,6 +69,26 @@ test('"Mi cuenta": lo del foro viejo si lo tiene; Discord es lo unico que se con
   assert.deepEqual(ana.d.disponible, { discord: true });
   const carla = await pedir(3, 'GET', '/puente/api/cuenta/perfil');
   assert.equal(carla.d.foro, null);
+});
+
+test('los privados del foro viejo: los de la cuenta recuperada, aunque antes el foro le hubiera creado una vacia', async () => {
+  const servicio = require('../foro-servicio.js');
+  db.exec(`CREATE TABLE foro_viejo_privados (nodeid INTEGER PRIMARY KEY, conversacion INTEGER, de INTEGER, autor TEXT, titulo TEXT, texto TEXT, fecha INTEGER);
+    CREATE TABLE foro_viejo_privados_para (nodeid INTEGER, userid INTEGER);`);
+  // de Ana (10) para la persona 30, que todavia no es de nadie
+  db.prepare("INSERT INTO foro_viejo_privados VALUES (900, 900, 10, 'Ana del Foro', 'hola', 'el asado es el sabado', 1700000000)").run();
+  for (const u of [10, 30]) db.prepare('INSERT INTO foro_viejo_privados_para VALUES (900, ?)').run(u);
+  let yo = 4;
+  servicio.setup({ db, log: nada, helpers: { json: (res, estado, d) => { res.estado = estado; res.d = d; return true; }, sessionUser: () => ({ id: yo }) } });
+  const leer = async (con) => { const res = {}, u = new URL('https://chat.ejemplo.club/puente/api/foro/privados' + (con ? '?con=' + con : '')); await servicio.handle({ method: 'GET', headers: {} }, res, u.pathname, u); return res.d; };
+  assert.deepEqual((await leer()).conversaciones, [], 'Dani tiene solo la que se le creo sola: vacia');
+  db.prepare('UPDATE foro_viejo_personas SET haven_user_id = 4 WHERE userid = 30').run(); // Dani recupera la suya
+  assert.deepEqual((await leer()).conversaciones.map((c) => [c.con, c.cuentas, c.mensajes.length]), [[['Ana del Foro'], [1], 1]]);
+  assert.equal((await leer(1)).mensajes[0].texto, 'el asado es el sabado');
+  yo = 1;
+  assert.deepEqual((await leer()).conversaciones[0].cuentas, [4], 'y Ana ve de que cuenta es');
+  assert.equal((await leer(4)).mensajes.length, 1);
+  db.prepare('UPDATE foro_viejo_personas SET haven_user_id = NULL WHERE userid = 30').run();
 });
 
 test('conectar o desconectar "foro" ya no existe; Discord sigue', async () => {
