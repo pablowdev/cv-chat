@@ -31,7 +31,7 @@ function quienJuega(db, id) {
   return u && u.n ? u.n : 'un invitado';
 }
 
-// Las mesas: en juego (cuantas), las abiertas esperando rival (cuales) y las que se estan jugando ahora
+// Las mesas: en juego (cuantas, con una jugada en los ultimos 30 minutos), las abiertas esperando rival (cuales) y las que se estan jugando ahora
 // entre gente del club (enJuego, para la tarjeta "Ahora en el club" de club.js: con movimiento en los
 // ultimos 30 minutos, de dos o mas personas con cuenta, sin las de la compu sola ni las de invitados)
 // conIds: con los ids de los que juegan (uids), para que club.js no le ofrezca a nadie sus propias partidas
@@ -51,12 +51,12 @@ function mesas(db, conIds) {
     const pj = porJuego[j.juego] = { jugando: 0, esperando: 0 };
     for (const r of filas) {
       let g; try { g = JSON.parse(r.estado); } catch { continue; }
-      if (g.estado === 'jugando') jugando++;
       if (g.estado === 'esperando' && g.publica) pj.esperando++;
       // (la ultima jugada de verdad: el chat, los zumbidos y el barrido no cuentan; chat-partida.js)
       const ultima = g.estado === 'jugando' ? require('./chat-partida.js').ultimaJugada(g) : 0;
-      if (g.estado === 'jugando' && Date.now() - ultima < 30 * 60e3) pj.jugando++;
+      // (las que quedaron sin terminar, como una contra la compu de hace un mes, no se estan jugando)
       if (g.estado === 'jugando' && Date.now() - ultima < 30 * 60e3) {
+        jugando++; pj.jugando++;
         // (todas: con invitados y con la compu tambien; en GlobalSiege, los ejercitos de la compu cuentan una vez)
         const todos = g.jugadores || (g.asientos || []).map(a => (a && a.uid) || -1);
         const ids = todos.filter(x => x > 0);
