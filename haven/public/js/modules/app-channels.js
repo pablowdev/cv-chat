@@ -886,6 +886,9 @@ _renderChannels() {
           if (badge) badge.style.display = 'none';
         }
         this._updateNestedIndicators();
+        // CV Chat: lo sin leer de una categoria cerrada no cuenta en el titulo ni en el icono de la app (cv-ventana.js)
+        this._updateTabTitle?.();
+        this._updateDesktopBadge?.();
       });
     }
 

@@ -45,20 +45,32 @@ _cvTitulo() {
   try { this._updateTabTitle(); } catch { /* despues */ }
 },
 
+// Un canal que en la lista no se ve: los de la Guia y SERVER STATS (cv-club.js) y los de una categoria cerrada en este
+// dispositivo (cerrada no dice que adentro hay algo sin leer: cv-chat.css). Lo que tengan sin leer no prende el icono de la
+// app ni suma en el titulo de la pestaña: quedaba el punto blanco sin nada para leer (el dueño, 6/12 y 22/12/2026)
+_cvFueraDeVista(code) {
+  try {
+    if (window.puenteClub && window.puenteClub.oculto(code)) return true;
+    const canales = this.channels || [];
+    let ch = canales.find(c => c && c.code === code);
+    if (ch && ch.parent_channel_id) ch = canales.find(c => c && c.id === ch.parent_channel_id) || ch;
+    const categoria = ch && !ch.is_dm && ch.category;
+    return !!categoria && localStorage.getItem('haven_cat_collapsed_' + String(categoria).toLowerCase()) === 'true';
+  } catch { return false; }
+},
+
 // ── Los no leidos en el icono de la app instalada ──
 _cvGlobitoPoner() {
   if (!('setAppBadge' in navigator)) return;
   const silenciados = new Set(this._mutedChannels());
   const servidorCallado = (typeof this._serverMuteMode === 'function' && this._serverMuteMode()) || 'off';
-  // (los foros se leen en la web del foro y los canales escondidos del club no estan en la lista: no cuentan; con ellos
-  // el icono quedaba con el punto blanco sin nada para leer, el dueño 6/12/2026)
-  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
+  // (los foros se leen en la web del foro: no cuentan, y tampoco los canales que en la lista no se ven)
   let directos = 0, canales = 0;
   for (const ch of this.channels || []) {
     const n = (this.unreadCounts || {})[ch.code] || 0;
     if (!n || silenciados.has(ch.code)) continue;
     if (ch.is_dm) directos += n;
-    else if (servidorCallado === 'off' && !ch.is_forum && !escondido(ch.code)) canales += n;
+    else if (servidorCallado === 'off' && !ch.is_forum && !this._cvFueraDeVista(ch.code)) canales += n;
   }
   const valor = directos > 0 ? directos : canales > 0 ? 0 : -1; // 0 = punto, -1 = nada
   if (valor === this._cvGlobitoUltimo) return;

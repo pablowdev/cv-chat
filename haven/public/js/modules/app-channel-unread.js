@@ -487,8 +487,8 @@ _updateNestedIndicators() {
 
 _updateTabTitle() {
   const mutedSet = new Set(this._mutedChannels());
-  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
-  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && !escondido(c.code)).map(c => c.code));
+  // CV Chat: tampoco los que en la lista no se ven (cv-ventana.js)
+  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && this.unreadCounts[c.code] && !this._cvFueraDeVista?.(c.code)).map(c => c.code));
   const total = Object.entries(this.unreadCounts).reduce((s, [k, v]) => {
     if (!validCodes.has(k)) return s;
     if (mutedSet.has(k)) return s;
@@ -512,8 +512,8 @@ _updateDesktopBadge() {
   // the taskbar even though every sidebar indicator was suppressed, which
   // looked like a phantom badge to the user. (#desktop-phantom-badge)
   const mutedSet = new Set(this._mutedChannels());
-  const escondido = (code) => { try { return !!(window.puenteClub && window.puenteClub.oculto(code)); } catch { return false; } };
-  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && !escondido(c.code)).map(c => c.code));
+  // CV Chat: tampoco los que en la lista no se ven (cv-ventana.js)
+  const validCodes = new Set((this.channels || []).filter(c => !c.is_forum && this.unreadCounts[c.code] && !this._cvFueraDeVista?.(c.code)).map(c => c.code));
   const dmCodes = _serverMute === 'off' ? null : new Set((this.channels || []).filter(c => c.is_dm).map(c => c.code));
   const total = Object.entries(this.unreadCounts).reduce((s, [k, v]) => {
     if (!validCodes.has(k)) return s;
