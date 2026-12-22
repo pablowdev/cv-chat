@@ -550,6 +550,7 @@
     let bar = document.getElementById('cv-barra');
     if (!bar) { bar = el('header', 'cv-barra cvb'); bar.id = 'cv-barra'; document.body.insertBefore(bar, document.body.firstChild); }
     bar.textContent = '';
+    bar.classList.toggle('cvb--adentro', !!(yo && yo.conectado));
     document.documentElement.classList.toggle('cvb-admin', !!(yo && yo.admin));
     const inner = el('div', 'cvb-in');
     // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)
@@ -627,8 +628,10 @@
     caja.appendChild(el('hr'));
     if (yo && yo.conectado) {
       fila(ICO.yo, 'Mi cuenta', null, WEB + '/cuenta');
+      filaIdioma(caja);
       fila(ICO.salir, _L('Salir', 'Sign out'), null, salir);
     } else {
+      filaIdioma(caja);
       const b = el('div', 'cvb-hoja-botones');
       const a = enlaceCuenta('cvb-entrar', _L('Entrar', 'Sign in'), false);
       const r = enlaceCuenta('cvb-crear', _L('Crear cuenta', 'Sign up'), true);
@@ -641,6 +644,22 @@
     document.body.appendChild(hoja);
     marcar(); // (en "Más" tambien se ve en que seccion se esta)
     requestAnimationFrame(() => hoja && hoja.classList.add('es-abierta'));
+  }
+  // El idioma en "Más": en el celular el ES · EN no siempre entra arriba (barra.css). Abre la misma hoja que en
+  // Configuración del chat (abrirLista). En el chat no va: ahi se elige en Configuración
+  function filaIdioma(caja) {
+    const id = window.__cvIdioma;
+    if (!id || enChatHost) return;
+    const ahora = id.actual(), NOMBRES = { es: 'Español', en: 'English' };
+    const b = el('button', 'cvb-hoja-it'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog');
+    const i = el('span', 'cvb-hoja-ico'); i.innerHTML = ICO.globo;
+    const tx = el('span', 'cvb-hoja-tx'); tx.append(el('b', null, _L('Idioma', 'Language')), el('small', null, NOMBRES[ahora]));
+    b.append(i, tx);
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      abrirLista({ titulo: _L('Idioma', 'Language'), filas: Object.keys(NOMBRES).map((c) => ({ t: NOMBRES[c], letras: c.toUpperCase(), actual: c === ahora, elegir: () => id.elegir(c) })) });
+    });
+    caja.appendChild(b);
   }
   function cerrarMas() { if (hoja) { const h = hoja; hoja = null; h.classList.remove('es-abierta'); setTimeout(() => h.remove(), 200); } }
   // Una hoja como "Más" para elegir una cosa de una lista: el idioma en Configuración del chat (i18n.js; el dueño eligió
@@ -978,16 +997,18 @@
       }).catch(function () {});
     } catch (_) {}
   }
+  function elegirLang(c) {
+    if (leerLang() === c) return;
+    guardarLang(c);
+    location.reload();
+  }
+  // (para la fila "Idioma" de "Más", arriba)
+  window.__cvIdioma = { actual: leerLang, elegir: elegirLang };
   function montarPillBarra() {
     var h = location.hostname || '';
     if (h.indexOf('chat.') === 0) return;
     var der = document.getElementById('cvb-der');
     if (!der || der.querySelector('.cvb-lang-pill')) return;
-    if (!document.getElementById('cvb-lang-css')) {
-      var st = document.createElement('style'); st.id = 'cvb-lang-css';
-      st.textContent = '.cvb-lang-pill{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);margin-right:4px;}.cvb-lang-pill button{border:0;background:transparent;color:#b5bac1;font:700 11px/1 system-ui,sans-serif;padding:4px 6px;border-radius:999px;cursor:pointer;}.cvb-lang-pill button.activo{background:#5865f2;color:#fff;}';
-      document.head.appendChild(st);
-    }
     var actual = leerLang();
     var wrap = document.createElement('div');
     wrap.className = 'cvb-lang-pill';
@@ -997,11 +1018,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.lang = c; b.textContent = c.toUpperCase();
       b.classList.toggle('activo', c === actual);
-      b.addEventListener('click', function () {
-        if (leerLang() === c) return;
-        guardarLang(c);
-        location.reload();
-      });
+      b.addEventListener('click', function () { elegirLang(c); });
       wrap.appendChild(b);
     });
     der.insertBefore(wrap, der.firstChild);
