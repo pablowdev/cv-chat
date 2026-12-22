@@ -52,6 +52,8 @@
     if (!overlay.classList.contains('puente-email-obligatorio')) yaPuede = true;
     overlay.remove(); overlay = null;
   }
+  // El email quedo confirmado: el chat vuelve a mirar si se puede escribir en el canal abierto (cv-reacciones-permisos.js)
+  const confirmado = () => { try { document.dispatchEvent(new CustomEvent('puente-email-confirmado')); } catch { /* */ } };
   // Mientras es obligatorio, Escape no lo cierra, y si algo lo esconde vuelve a aparecer
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && overlay && overlay.classList.contains('puente-email-obligatorio')) { e.stopPropagation(); e.preventDefault(); }
@@ -125,6 +127,7 @@
         call('POST', '/puente/api/email/codigo', { codigo: c }).then(({ ok, d }) => {
           mandando = false; listo.disabled = false;
           if (!ok) { status.textContent = d.error || L('No se pudo. Probá de nuevo.', "That didn't work. Try again."); input.select(); return; }
+          confirmado();
           // (a quien recien se registra: el aviso y al chat; antes le aparecia el formulario para cambiar el email)
           if (forced) { yaPuede = true; close(); const a = window.app; if (a && a._showToast) a._showToast(L('¡Listo! Tu email quedó confirmado.', 'Done! Your email is confirmed.'), 'success'); return; }
           build(Object.assign({}, state, { email: d.email || state.email, confirmado: true }), L('¡Listo! Tu email quedó confirmado.', 'Done! Your email is confirmed.'));
@@ -140,7 +143,7 @@
       otro.addEventListener('click', () => {
         otro.disabled = true; status.textContent = L('Mandando…', 'Sending…');
         call('POST', '/puente/api/email/reenviar').then(({ ok, d }) => {
-          if (ok && d.confirmado) { build(Object.assign({}, state, { confirmado: true }), L('¡Listo!', 'Done!')); return; }
+          if (ok && d.confirmado) { confirmado(); build(Object.assign({}, state, { confirmado: true }), L('¡Listo!', 'Done!')); return; }
           status.textContent = ok ? L('Te mandamos otro código a ', "We've sent another code to ") + state.email + '.' : (d.error || L('No se pudo. Probá de nuevo en un rato.', "That didn't work. Try again in a while."));
           setTimeout(() => { otro.disabled = false; }, 20000);
         }).catch(() => { otro.disabled = false; status.textContent = L('No hay conexión. Probá de nuevo.', 'No connection. Try again.'); });
@@ -167,7 +170,7 @@
         call('POST', '/puente/api/email/guardar', { email: value }).then(({ ok, d }) => {
           save.disabled = false;
           if (!ok) { status.textContent = d.error || L('No se pudo. Probá de nuevo en un rato.', "That didn't work. Try again in a while."); return; }
-          if (d.confirmado) { build(Object.assign({}, state, { email: value, confirmado: true }), L('¡Listo!', 'Done!')); return; }
+          if (d.confirmado) { confirmado(); build(Object.assign({}, state, { email: value, confirmado: true }), L('¡Listo!', 'Done!')); return; }
           build(Object.assign({}, state, { email: value, confirmado: false }), L('Te mandamos un código a ', "We've sent a code to ") + value + '.');
         }).catch(() => { save.disabled = false; status.textContent = L('No hay conexión. Probá de nuevo.', 'No connection. Try again.'); });
       });

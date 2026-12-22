@@ -209,6 +209,10 @@ cvTemprano('canales-sin-escribir', function () {
     } catch { /* sin conexion: no se cambia nada */ }
   }
 
+  // (al confirmar el email: hasta el 22/12/2026 el cuadro del canal abierto seguia cerrado, pidiendo confirmarlo, hasta
+  // cambiar de canal o volver a entrar)
+  document.addEventListener('puente-email-confirmado', () => { cache.clear(); check(window.app && window.app.currentChannel); });
+
   let tries = 0;
   (function wait() {
     const app = window.app;
