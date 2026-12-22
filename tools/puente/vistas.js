@@ -16,7 +16,8 @@
 //  GET /puente/vista/web.jpg?p=<pagina>          (inicio, wiki, full-fat-search, descargar...)
 //  GET /puente/vista/wiki.jpg?s=<entrada> | ?cat=<categoria>
 //  GET /puente/vista/hola.jpg?u=<usuario de X>  (la invitacion para responderle a alguien en X: /app?hola=<usuario>)
-//  GET /puente/vista/pagina/wiki/<entrada>, /puente/vista/pagina/wiki-categorias/<categoria>
+//  GET /puente/vista/articulo.jpg?id=<publicacion>  (la foto de una publicacion del Marketplace: mercado.js, fotoVista)
+//  GET /puente/vista/pagina/wiki/<entrada>, /puente/vista/pagina/wiki-categorias/<categoria>, /puente/vista/pagina/marketplace
 //
 // Sin sesion: lo que muestran ya es publico (o, en el chat, lo eligio quien comparte el enlace). Si algo
 // falla, la imagen es el logo.
@@ -328,11 +329,15 @@ function chatEnlace(code, msgId) {
 // ── La web ──
 const PAGINAS = { inicio: '/', wiki: '/wiki', 'full-fat-search': '/full-fat-search', descargar: '/descargar', legal: '/legal', 'borrar-cuenta': '/borrar-cuenta', 'seguridad-infantil': '/seguridad-infantil' };
 const paginaCache = new Map();
-// El HTML de una pagina de la web (guardado 10 minutos)
+// El HTML de una pagina de la web (guardado 10 minutos). La del Marketplace no se puede leer en <dominio>/marketplace.html:
+// esa direccion lleva a marketplace.<dominio>, que la arma el chat. Se le pide a ese dominio con ?plantilla=1: el chat
+// contesta 502 (handle, mas abajo) y su Caddy da la pagina de la web tal cual, igual que cuando el chat no contesta.
+// (Desde que tiene su dominio, el 3/11/2026, hasta el 22/12/2026 fallaba con "web 301" y salia siempre la pagina sin armar)
+const direccionDe = (ruta) => (ruta === '/marketplace.html' ? require('./mercado.js').MK() + '/?plantilla=1' : `https://${DOMINIO()}${ruta}`);
 async function html(ruta) {
   const c = paginaCache.get(ruta);
   if (c && Date.now() - c.at < 10 * 60e3) return c.t;
-  const r = await fetch(`https://${DOMINIO()}${ruta}`, { signal: AbortSignal.timeout(8000), redirect: 'manual' });
+  const r = await fetch(direccionDe(ruta), { signal: AbortSignal.timeout(8000), redirect: 'manual' });
   if (!r.ok) throw new Error('web ' + r.status);
   const t = await r.text();
   paginaCache.set(ruta, { at: Date.now(), t });
@@ -398,6 +403,16 @@ async function wikiPagina(ruta) {
   meta('description', 'name', desc); meta('og:title', 'property', titulo); meta('og:description', 'property', desc); meta('og:image', 'property', publicUrl + img);
   meta('og:image:width', 'property', '1200'); meta('og:image:height', 'property', '630');
   return t;
+}
+
+// ── Una publicacion del Marketplace ──
+// Su foto, en JPG y del tamaño de la tarjeta (las del Marketplace son WebP, que no todos los lectores muestran). Se ve
+// entera: si no es apaisada, a los costados va la misma foto borrosa y oscura, en vez de cortarla
+async function articuloJpg(archivo) {
+  const { data, info } = await sharp(archivo).rotate().flatten({ background: FONDO_2 }).toBuffer({ resolveWithObject: true });
+  if (info.width / info.height >= 1.6) return jpg(await sharp(data).resize(W, H, { fit: 'cover' }).toBuffer(), []);
+  const fondo = await sharp(data).resize(W, H, { fit: 'cover' }).blur(28).modulate({ brightness: 0.5 }).toBuffer();
+  return jpg(fondo, [{ input: await sharp(data).resize(W, H, { fit: 'inside' }).toBuffer(), gravity: 'centre' }]);
 }
 
 // ── Pedidos ──
@@ -553,6 +568,7 @@ async function handle(req, res, p, u, h) {
   const q = u.searchParams;
   // El Marketplace de la web, ya escrito (mercado.js, paginaWeb): una publicacion (?id=) o la lista
   if (p === '/puente/vista/pagina/marketplace') {
+    if (q.has('plantilla')) return h.send(res, 502, 'text/plain', 'La pagina tal cual, sin armar'); // (html, mas arriba)
     let t;
     try { t = require('./mercado.js').paginaWeb(await html('/marketplace.html'), q); } catch (err) { warn('vistas: marketplace:', err.message); return h.send(res, 502, 'text/plain', 'La web no contestó'); }
     return h.send(res, 200, 'text/html', t, { 'Cache-Control': 'no-cache' });
@@ -599,6 +615,10 @@ async function handle(req, res, p, u, h) {
     const x = usuarioX(q.get('u'));
     if (!x) return h.send(res, 404, 'text/plain', 'No encontrado');
     clave = 'hola:' + x.toLowerCase(); hacer = () => holaJpg(x);
+  } else if (p === '/puente/vista/articulo.jpg') {
+    const mk = require('./mercado.js'), f = mk.fotoVista(q.get('id'));
+    if (!f) return h.send(res, 404, 'text/plain', 'No encontrado');
+    clave = 'articulo:' + f; hacer = () => articuloJpg(f);
   } else return h.send(res, 404, 'text/plain', 'No encontrado');
   const buf = sharp ? await guardada(clave, hacer) : null;
   if (!buf) { res.writeHead(302, { Location: '/puente/logo-carga.png', 'Cache-Control': 'public, max-age=300' }); return res.end(); }

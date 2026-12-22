@@ -374,7 +374,10 @@ function paginaWeb(t, q) {
     t = t.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(titulo)}</title>`);
     meta('description', 'name', desc); meta('og:title', 'property', titulo); meta('og:description', 'property', desc);
     if (img) meta('og:image', 'property', img);
-    meta('og:url', 'property', url);
+    // (con lo que traiga de mas el enlace, ?de= o ?v=, igual que los del chat: asi X lee la tarjeta de nuevo en vez de usar la
+    // que tenia guardada)
+    const mas = ['de', 'v'].filter(k => /^[\w.-]{1,40}$/.test(q.get(k) || '')).map(k => `${k}=${q.get(k)}`).join('&');
+    meta('og:url', 'property', url + (mas ? (url.includes('?') ? '&' : '?') + mas : ''));
     const can = `<link rel="canonical" href="${escHtml(url)}">`;
     t = /<link rel="canonical" href="[^"]*">/.test(t) ? t.replace(/<link rel="canonical" href="[^"]*">/, can) : t.replace('</head>', can + '\n</head>');
     if (extra) t = t.replace('</head>', extra + '\n</head>');
@@ -387,6 +390,10 @@ function paginaWeb(t, q) {
     if (!r) { t = t.replace('</head>', '<meta name="robots" content="noindex">\n</head>'); return t; }
     const url = `${sitio}/?id=${r.id}`;
     const fotos = fotosOf(r).map(f => base + URL_DIR + f);
+    // (la imagen al compartirla: su primera foto, vistas.js; con el nombre del archivo en la direccion, asi si cambia la
+    // foto la vuelven a pedir)
+    const vista = fotoVista(r.id);
+    const imagen = vista ? `${base}/puente/vista/articulo.jpg?id=${r.id}&v=${path.basename(vista).replace(/\W/g, '').slice(-12)}` : vistaPortada().image;
     const vencida = r.estado === 'activa' && vence(r) < now();
     const desc = corto([precio(r), r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ') + '. ' + (r.descripcion || ''), 200);
     const prod = { '@context': 'https://schema.org', '@type': r.tipo === 'servicio' ? 'Service' : 'Product', name: r.titulo, description: corto(r.descripcion || r.titulo, 600), url };
@@ -397,7 +404,7 @@ function paginaWeb(t, q) {
         itemCondition: r.condicion === 'nuevo' ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition' };
     }
     const noIndex = r.estado !== 'activa' || vencida ? '<meta name="robots" content="noindex">\n' : '';
-    cabeza(`${r.titulo} · ${precio(r)} - Marketplace - Círculo Vicioso Club`, desc, fotos[0] || base + '/puente/api/mercado/portada.jpg', url, noIndex + ld(prod));
+    cabeza(`${r.titulo} · ${precio(r)} - Marketplace - Círculo Vicioso Club`, desc, imagen, url, noIndex + ld(prod));
     // La publicacion, ya puesta (con el "Cargando…" escondido: el script lo usa)
     t = t.replace('<section class="caja mk-item" id="mk-item" hidden>', '<section class="caja mk-item" id="mk-item">')
       .replace('<p class="chico" id="cargando">Cargando…</p>', '<p class="chico" id="cargando" hidden>Cargando…</p>')
@@ -412,11 +419,9 @@ function paginaWeb(t, q) {
   const l = lista(new URLSearchParams(), 0);
   const url = `${sitio}/`;
   const v = vistaPortada();
-  // (la imagen al compartir marketplace.<dominio>: la tarjeta del Marketplace, tapas/marketplace-tarjeta.jpg, propia de cada
-  // servidor, si esta; si no, la de las ultimas publicaciones. El enlace del chat, /app?mercado, sigue con esa)
-  let tarjeta = null;
-  try { const st = fs.statSync(path.join(__dirname, 'web', 'tapas', 'marketplace-tarjeta.jpg')); tarjeta = `${base}/puente/tapas/marketplace-tarjeta.jpg?v=${st.size.toString(36)}${Math.round(st.mtimeMs).toString(36)}`; } catch { /* no esta */ }
-  cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), tarjeta || v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
+  // (la imagen al compartir marketplace.<dominio>: las ultimas publicaciones, con su foto y su precio, igual que el enlace del
+  // chat, /app?mercado. El dueño la prefiere a una tarjeta fija, que no atrae a nadie: 22/12/2026)
+  cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
     itemListElement: l.items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${sitio}/?id=${c.id}`, name: c.titulo })) }));
   // (la foto achicada, miniaturas.js: 320 y 640, el navegador elige; igual que en marketplace.js de la pagina)
   const fotoTarjeta = (f) => { const m = /^\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i.exec(f); if (!m) return `src="${escHtml(base + f)}"`;
@@ -428,6 +433,12 @@ function paginaWeb(t, q) {
     .replace('<p class="chico" id="cargando">Cargando…</p>', '<p class="chico" id="cargando" hidden>Cargando…</p>')
     .replace('<ul class="lista-limpia mk__grilla" id="mk-grilla"></ul>', `<ul class="lista-limpia mk__grilla" id="mk-grilla">${tarjetas}</ul>`);
   return t;
+}
+// El archivo de la primera foto de una publicacion que ve cualquiera, para la imagen de su enlace (vistas.js, articuloJpg)
+function fotoVista(id) {
+  const r = db.prepare("SELECT fotos FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(Number(id) || 0);
+  const f = r && fotosOf(r)[0];
+  return f ? path.join(DIR, path.basename(f)) : null;
 }
 // Las publicaciones para el mapa del sitio del Marketplace (vistas.js, marketplace.<dominio>/sitemap.xml): las activas
 function paraMapa() {
@@ -905,4 +916,4 @@ function ultimas(n = 6) {
     .map(c => ({ titulo: c.titulo, precio: precioTexto(c), foto: base + c.foto, zona: c.zona || '', url: MK() + '/?id=' + c.id }));
 }
 
-module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, paraMapa, ultimas };
+module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, fotoVista, paraMapa, ultimas };

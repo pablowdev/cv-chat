@@ -75,7 +75,11 @@ const VIEJAS = {
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const d of ['css', 'js', 'images', 'fonts']) fs.cpSync(path.join(__dirname, d), path.join(out, d), { recursive: true });
+for (const d of ['css', 'js', 'images', 'fonts']) {
+  // (las imagenes no estan en el repositorio: solo en el servidor. Sin esa carpeta, las paginas salen igual)
+  if (!fs.existsSync(path.join(__dirname, d))) { console.warn('aviso: no esta la carpeta', d); continue; }
+  fs.cpSync(path.join(__dirname, d), path.join(out, d), { recursive: true });
+}
 const PAGINAS = require('./paginas/paginas.js');
 for (const [archivo, p] of Object.entries(PAGINAS)) {
   const cuerpo = fs.readFileSync(path.join(__dirname, 'paginas', p.fuente), 'utf8');

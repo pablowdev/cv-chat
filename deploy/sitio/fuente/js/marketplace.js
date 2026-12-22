@@ -133,7 +133,7 @@
       $('mk-i-aviso').hidden = !vencida;
       $('mk-i-aviso').textContent = !vencida ? '' : it.mia ? 'Venció: ya no aparece entre las activas. Republicala con un toque desde CV Chat y vuelve arriba de todo.'
         : sinCuenta ? 'Publicado en el foro en ' + new Date(it.creado).getFullYear() + ': ya no está disponible.'
-          : 'Vencida: no se renovó en 30 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.';
+          : 'Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.';
       document.querySelector('.mk-item').classList.toggle('is-vencida', vencida);
       var t = $('mk-i-texto'); t.textContent = '';
       (it.descripcion || '').split(/\n{2,}/).forEach(function (par) { if (par.trim()) t.appendChild(el('p', '', par)); });
