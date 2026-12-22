@@ -754,7 +754,10 @@ async function handle(req, res) {
         const q = u.includes('?') ? '&' : '?';
         return `src="${e(u + q + 'w=640')}" srcset="${e(u + q + 'w=320')} 320w, ${e(u + q + 'w=640')} 640w, ${e(u)} 1200w" sizes="(max-width: 599px) calc(50vw - 17px), (max-width: 1088px) calc(50vw - 28px), 516px" decoding="async"`;
       };
-      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : ' solo'}" data-juego="${e(j.id)}" href="__CHAT__/app?juegos=${e(j.enlace.param)}"><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${j.invitados ? 'Jugar' : 'Solo usuarios'}</span></a>`).join('\n');
+      // CV Hotel se prueba sin cuenta en su propio dominio: para quien llega sin sesion (y para los buscadores), su tarjeta
+      // va ahi; con la sesion, juegos.js la deja como las demas (data-chat: el enlace al chat)
+      const prueba = (j) => (j.id === 'hotel' && /^https?:\/\/chat\./.test(chat) ? chat.replace(/^(https?:\/\/)chat\./, '$1hotel.') + '/' : '');
+      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : prueba(j) ? ' prueba' : ' solo'}" data-juego="${e(j.id)}" ${prueba(j) ? `href="${prueba(j)}" data-chat="__CHAT__/app?juegos=${e(j.enlace.param)}"` : `href="__CHAT__/app?juegos=${e(j.enlace.param)}"`}><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${j.invitados ? 'Jugar' : prueba(j) ? 'Probar sin cuenta' : 'Solo usuarios'}</span></a>`).join('\n');
       // (la descripcion dice "sin registrarte": ahi van solo los que se juegan como invitado)
       const nombres = e(yNombres(pj.filter((j) => j.invitados).map((j) => j.nombre)));
       // La vista previa de la pagina al compartirla: la tarjeta de CV Juegos (tapas/juegos-tarjeta.jpg, propia de cada

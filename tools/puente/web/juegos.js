@@ -123,6 +123,11 @@
   document.addEventListener('cv-yo', (e) => {
     if (!e.detail || !e.detail.conectado) return;
     conectado = true;
+    // CV Hotel: sin sesion su tarjeta va a su pagina, donde se prueba sin cuenta; con la sesion, al chat como las demas
+    for (const a of document.querySelectorAll('.puente-sala-juego[data-chat]')) {
+      a.href = a.dataset.chat; a.removeAttribute('data-chat');
+      a.classList.replace('prueba', 'solo'); a.querySelector('.puente-sala-jugar').textContent = 'Solo usuarios';
+    }
     aplicarIdioma();
   });
   window.addEventListener('cv:idioma', () => {
