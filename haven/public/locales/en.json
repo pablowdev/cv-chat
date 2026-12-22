@@ -1452,7 +1452,7 @@
         "larger": "Larger text",
         "slider_label": "Message text size",
         "preview": "The quick brown fox jumps over the lazy dog.",
-        "hint": "Messages, threads, forum posts and the message box, on top of Zoom. The rest of the interface stays as it is."
+        "hint": "Messages, threads and the message box, on top of Zoom. The rest of the interface stays as it is."
       },
       "line_spacing": {
         "title": "Line Spacing",

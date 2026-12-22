@@ -87,9 +87,16 @@ cvTemprano('enlaces-a-mensajes', function () {
     flash(el);
   }
 
+  // En la ventanita de mensajes de la web y del foro (cv-foro-dms.js) solo entran los mensajes directos: un canal o un
+  // tema del foro va al chat completo, en otra pestaña y en ese mensaje
+  const enVentanita = window.name === 'cv-ventana';
+  const vaAfuera = (app, code) => { const ch = enVentanita && app && (app.channels || []).find(c => c && c.code === code); return !!ch && !ch.is_dm; };
+  const enOtraPestana = (url) => window.open(url, '_blank', 'noopener');
+
   // Ir al canal y al mensaje (o al hilo y a su mensaje)
   async function open(app, r) {
     if (!r || !r.codigo) return;
+    if (vaAfuera(app, r.codigo)) { enOtraPestana(location.origin + '/app?channel=' + r.codigo + (r.mensaje ? '&message=' + r.mensaje : '') + (r.hilo ? '&thread=' + r.hilo : '')); return; }
     // En el celular, el panel de los canales tapa el chat (al tocar una notificacion o un enlace desde ahi)
     try { if (document.getElementById('app-body')?.classList.contains('mobile-sidebar-open')) app._closeMobilePanels?.(); } catch { /* sigue */ }
     // Un foro (un tema o una respuesta): en la web del foro (cv-foro.js)
@@ -126,6 +133,12 @@ cvTemprano('enlaces-a-mensajes', function () {
   // Si el mensaje ya no esta (lo borraron), se abre el canal igual y se avisa
   function openUrl(href) {
     const p = parse(href); if (!p) return false;
+    // (en la ventanita, si el enlace ya dice que es un canal, en el acto: el navegador deja abrir una pestaña solo un
+    // ratito despues del toque, y si el servidor tardaba en contestar no pasaba nada)
+    if (enVentanita && !p.discord) {
+      const u = new URL(href, location.href);
+      if (vaAfuera(window.app, u.searchParams.get('channel'))) { enOtraPestana(u.href); return true; }
+    }
     resolve(p).then(res => {
       const app = window.app;
       if (!app) return;

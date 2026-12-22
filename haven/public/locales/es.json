@@ -1452,7 +1452,7 @@
         "larger": "Texto más grande",
         "slider_label": "Tamaño del texto de los mensajes",
         "preview": "El veloz murciélago hindú comía feliz cardillo y kiwi.",
-        "hint": "Mensajes, hilos, publicaciones del foro y el cuadro de mensaje, además del Zoom. El resto de la interfaz no cambia."
+        "hint": "Mensajes, hilos y el cuadro de mensaje, además del Zoom. El resto de la interfaz no cambia."
       },
       "line_spacing": {
         "title": "Interlineado",
