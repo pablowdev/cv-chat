@@ -722,7 +722,9 @@ cvTemprano('primer-dia', function () {
   try { if (JSON.parse(atob(token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).isGuest === true) return; } catch { return; }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const api = (p, post) => fetch('/puente/api/primer-dia' + p, { method: post ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
-  const tapado = () => [...document.querySelectorAll('.modal-overlay, .puente-hoja-fondo')].some((m) => m.offsetParent !== null && getComputedStyle(m).display !== 'none');
+  // (ni encima de un juego o del Marketplace: quien se registro para eso lo ve al volver a los canales. Por el lugar que
+  // ocupan y no por offsetParent, que en una ventana fija es siempre null: hasta el 21/12/2026 salia encima igual)
+  const tapado = () => [...document.querySelectorAll('.modal-overlay, .puente-hoja-fondo, #puente-juegos, #puente-mercado')].some((m) => m.getClientRects().length > 0 && getComputedStyle(m).visibility !== 'hidden');
   let vueltas = 0;
   function probar() {
     const app = window.app;

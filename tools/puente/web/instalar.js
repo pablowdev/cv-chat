@@ -57,6 +57,8 @@
   const isMacSafari = !isIOS && /Macintosh/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium|Edg|Firefox/i.test(ua);
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || isIOS;
 
+  // La primera vez en este dispositivo (se mira ahora, antes de que se abra y se anote un canal)
+  const primera = !store('l', s => s.getItem('puente_ultimo_canal'));
   let deferred = null; // evento beforeinstallprompt guardado
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); // sin la mini barra del navegador: se usa el cartel propio
@@ -234,8 +236,10 @@
     document.body.appendChild(node);
   }
 
-  // Una vez por inicio de sesion, unos segundos despues de entrar
+  // Una vez por inicio de sesion, unos segundos despues de entrar. A quien entra por primera vez en este dispositivo, desde
+  // la vez siguiente: recien registrado ya pone el codigo del email y viene a algo (la Guia, un juego); desde el 21/12/2026
   function start() {
+    if (primera) { store('s', s => s.setItem(SESSION_KEY, '1')); return; }
     if (installed() || store('l', s => s.getItem(NEVER_KEY)) || store('s', s => s.getItem(SESSION_KEY))) return;
     let tries = 0;
     (function wait() {

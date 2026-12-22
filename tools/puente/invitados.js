@@ -135,6 +135,7 @@ async function cuenta(req, res, h) {
   // las conexiones que tiene abiertas ya no son de invitado (si no, al cerrarlas Haven la trataria como uno)
   try { for (const [, s] of io.of('/').sockets) if (s.user && s.user.id === u.id) s.user.isGuest = false; } catch { /* sin io */ }
   preparar(u.id, u.username);
+  require('./origenes.js').alCrear(u.id, req);
   try { const x = await email.saveAndVerify(u.id, correo); if (x && x.error) warn(`invitados: email de ${u.username}:`, x.error); } catch (err) { warn('invitados: email:', err.message); }
   try { const dp = require('./dospasos.js'); if (dp.on()) res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], dp.recordar(req, u.id))); } catch (err) { warn('invitados: dispositivo:', err.message); }
   const user = { id: u.id, username: u.username, isAdmin: false, displayName: u.display_name || u.username };

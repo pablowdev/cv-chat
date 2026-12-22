@@ -510,19 +510,19 @@ router.post('/register', cvchat.antesDeRegistrar, authLimiter, async (req, res) 
     }
 
     if (username.length < 3 || username.length > 20) {
-      return res.status(400).json({ error: 'Username must be 3-20 characters' });
+      return res.status(400).json({ error: 'Username must be 3-20 characters', code: 'name_length' });
     }
     if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      return res.status(400).json({ error: 'Username: letters, numbers, underscores only' });
+      return res.status(400).json({ error: 'Username: letters, numbers, underscores only', code: 'name_chars' });
     }
     // Words the admin has blocked from names (src/blockedNames.js).
     const blockedName = nameRefusal(getDb(), username);
-    if (blockedName) return res.status(400).json({ error: blockedName });
+    if (blockedName) return res.status(400).json({ error: blockedName, code: 'name_unusable' });
     if (password.length < 8 || password.length > 128) {
-      return res.status(400).json({ error: 'Password must be 8-128 characters' });
+      return res.status(400).json({ error: 'Password must be 8-128 characters', code: 'password_length' });
     }
     if (password.toLowerCase().includes(username.toLowerCase())) {
-      return res.status(400).json({ error: 'Password must not contain your username' });
+      return res.status(400).json({ error: 'Password must not contain your username', code: 'password_has_name' });
     }
 
     const db = getDb();
@@ -721,11 +721,11 @@ router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
       // Spend the time a real check would, so how fast "invalid" comes back
       // does not tell which usernames exist.
       await bcrypt.compare(password, _dummyHash());
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials' });
     }
 
     // A bot account has no password: it connects with its token.
-    if (user.is_bot) return res.status(401).json({ error: 'Invalid credentials' });
+    if (user.is_bot) return res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials' });
 
     // Per account, whatever address the attempts come from: the address
     // limit alone can be stepped around behind a proxy that is trusted.
@@ -747,7 +747,7 @@ router.post('/login', cvchat.antesDeEntrar, authLimiter, async (req, res) => {
     }
     if (!okWithOriginal && !usedTemp) {
       _notePwFail(user.id, req.ip);
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials' });
     }
     _clearPwFails(user.id, req.ip);
 

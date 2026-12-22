@@ -34,7 +34,14 @@
   }
 
   let overlay = null;
-  function close() { if (overlay) { overlay.remove(); overlay = null; } }
+  // Si la cuenta ya puede usar el chat (el email confirmado, o sin que haga falta): lo espera la Guia de la primera vez
+  // (cv-club.js), para no taparle a quien recien se registra el codigo que tiene que poner
+  let yaPuede = false;
+  function close() {
+    if (!overlay) return;
+    if (!overlay.classList.contains('puente-email-obligatorio')) yaPuede = true;
+    overlay.remove(); overlay = null;
+  }
   // Mientras es obligatorio, Escape no lo cierra, y si algo lo esconde vuelve a aparecer
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && overlay && overlay.classList.contains('puente-email-obligatorio')) { e.stopPropagation(); e.preventDefault(); }
@@ -103,6 +110,8 @@
         call('POST', '/puente/api/email/codigo', { codigo: c }).then(({ ok, d }) => {
           mandando = false; listo.disabled = false;
           if (!ok) { status.textContent = d.error || 'No se pudo. Probá de nuevo.'; input.select(); return; }
+          // (a quien recien se registra: el aviso y al chat; antes le aparecia el formulario para cambiar el email)
+          if (forced) { yaPuede = true; close(); const a = window.app; if (a && a._showToast) a._showToast('¡Listo! Tu email quedó confirmado.', 'success'); return; }
           build(Object.assign({}, state, { email: d.email || state.email, confirmado: true }), '¡Listo! Tu email quedó confirmado.');
           setTimeout(() => { if (overlay && !overlay.classList.contains('puente-email-obligatorio')) close(); }, 2500);
         }).catch(() => { mandando = false; listo.disabled = false; status.textContent = 'No hay conexión. Probá de nuevo.'; });
@@ -194,7 +203,7 @@
     if (!token()) return;
     call('GET', '/puente/api/email/estado').then(({ ok, d }) => { if (ok) build(d, msg); }).catch(() => {});
   }
-  window.puenteEmail = { open: () => open() };
+  window.puenteEmail = { open: () => open(), listo: () => yaPuede && !overlay };
 
   // Vuelta de Discord con el boton "Usar el email de mi Discord"
   const RESULTS = {
@@ -218,22 +227,24 @@
     const busy = [...document.querySelectorAll('.modal-overlay')].some(m => m.id !== 'puente-email-modal' && getComputedStyle(m).display !== 'none');
     if (busy) { setTimeout(maybeShow, 5000); return; }
     call('GET', '/puente/api/email/estado').then(({ ok, d }) => {
-      if (!ok || d.confirmado || d.invitado) return; // (los invitados, jugar sin cuenta: sin email)
+      if (!ok || d.confirmado || d.invitado) { yaPuede = true; return; } // (los invitados, jugar sin cuenta: sin email)
       // (sin email, o sin confirmar si hay que confirmarlo: no se puede dejar para despues)
       const forced = d.obligatorio && (!d.email || !!d.confirmar);
       const until = parseInt(store(s => s.getItem(SNOOZE_KEY)) || '0', 10);
-      if (!forced && until > Date.now()) return; // "Ahora no" vale solo si ya puso uno o no es obligatorio
+      if (!forced && until > Date.now()) { yaPuede = true; return; } // "Ahora no" vale solo si ya puso uno o no es obligatorio
       build(d);
-    }).catch(() => {});
+    }).catch(() => { yaPuede = true; });
   }
 
+  const primera = !store(s => s.getItem('puente_ultimo_canal'));
   function start() {
     const msg = fromUrl();
     let tries = 0;
     (function wait() {
       if (!token()) { if (++tries < 120) setTimeout(wait, 5000); return; }
       if (msg) { setTimeout(() => open(msg), 1500); return; }
-      setTimeout(maybeShow, 4000);
+      // (la primera vez en este dispositivo, enseguida: es lo unico que falta para usar el chat)
+      setTimeout(maybeShow, primera ? 1200 : 4000);
     })();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

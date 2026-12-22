@@ -815,7 +815,7 @@ cvTemprano('miembros', function () {
   const SECCIONES = [['resumen', 'Resumen'], ['crecimiento', 'Crecimiento'], ['uso', 'Uso'], ['retencion', 'Retención'], ['web', 'Web y mails'], ['tecnico', 'Técnico']];
   const SECCION_DE = [
     ['Resumen', 'resumen'],
-    ['Registros de usuarios', 'crecimiento'], ['Nuevos miembros', 'crecimiento'], ['Embudo de los nuevos', 'crecimiento'], ['De dónde', 'crecimiento'], ['Sitios y enlaces', 'crecimiento'],
+    ['Registros de usuarios', 'crecimiento'], ['Nuevos miembros', 'crecimiento'], ['Embudo de los nuevos', 'crecimiento'], ['De dónde', 'crecimiento'], ['Sitios y enlaces', 'crecimiento'], ['Enlaces con etiqueta', 'crecimiento'],
     ['Enlaces a canales', 'crecimiento'], ['Los nuevos, uno por uno', 'crecimiento'], ['Armá un enlace', 'crecimiento'],
     ['Argentina, por provincia', 'crecimiento'], ['Cada persona, con su país', 'crecimiento'],
     ['Activos por', 'uso'], ['Horas de actividad', 'uso'], ['Canales más activos', 'uso'], ['Dispositivo', 'uso'], ['Tiempo de uso', 'uso'],
@@ -1318,6 +1318,14 @@ cvTemprano('miembros', function () {
       const maxD = Math.max(1, ...d.detalles.map(x => x.cuentas));
       for (const x of d.detalles) det.appendChild(filaBarra(x.detalle, x.cuentas, maxD, fmt(x.cuentas)));
       box.appendChild(tarjeta('Sitios y enlaces', det));
+    }
+    // Los enlaces con etiqueta (?de=x3): cuántos entraron por cada publicación y cuántos se crearon la cuenta
+    if (d.enlaces && d.enlaces.length) {
+      const enl = el('div');
+      const maxE = Math.max(1, ...d.enlaces.map(x => x.visitas));
+      for (const x of d.enlaces) enl.appendChild(filaBarra('de=' + x.enlace, x.visitas, maxE, (x.visitas ? fmt(x.visitas) + (x.visitas === 1 ? ' visita' : ' visitas') + ' · ' : '') + fmt(x.cuentas) + (x.cuentas === 1 ? ' cuenta' : ' cuentas')));
+      enl.appendChild(el('div', 'pe-nota', 'Las visitas de cada enlace se cuentan desde el 21/12/2026.'));
+      box.appendChild(tarjeta('Enlaces con etiqueta', enl));
     }
     // Los enlaces de canales (el botón de la cadenita): cuántos entraron por cada uno y desde dónde
     if (d.canales && d.canales.length) {

@@ -143,7 +143,12 @@
       "enter_admin_credentials": "Enter your admin username and password above first",
       "enter_auth_code": "Enter your authentication code",
       "session_expired": "Session expired. Please log in again",
-      "password_reset_success": "Password reset successfully. You can now log in with your new password."
+      "password_reset_success": "Password reset successfully. You can now log in with your new password.",
+      "name_taken": "That name is already taken. Try another one.",
+      "name_unusable": "That name can't be used. Pick another one.",
+      "password_length": "The password must be 8 to 128 characters long.",
+      "password_has_name": "The password can't contain your username.",
+      "invalid_credentials": "The username or password is wrong."
     }
   },
   "app": {

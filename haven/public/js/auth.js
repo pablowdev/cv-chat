@@ -298,6 +298,24 @@
     errorEl.style.display = 'none';
   }
 
+  // CV Chat: lo que contesta el servidor al entrar o al crear la cuenta, dicho por la pagina en su idioma. El servidor
+  // manda el texto en ingles (tambien lo leen las paginas propias de los juegos) y, ademas, un codigo; hasta el
+  // 21/12/2026 aca salia tal cual, en ingles
+  const SERVER_ERRORS = {
+    name_length: 'auth.guest.errors.name_length',
+    name_chars: 'auth.guest.errors.name_chars',
+    name_unusable: 'auth.errors.name_unusable',
+    username_unavailable: 'auth.errors.name_taken',
+    password_length: 'auth.errors.password_length',
+    password_has_name: 'auth.errors.password_has_name',
+    invalid_credentials: 'auth.errors.invalid_credentials',
+    too_many: 'auth.guest.errors.too_many',
+  };
+  function serverErrorText(status, data) {
+    const code = status === 429 ? 'too_many' : data && data.code;
+    return typeof code === 'string' && Object.prototype.hasOwnProperty.call(SERVER_ERRORS, code) ? t(SERVER_ERRORS[code]) : '';
+  }
+
   // ── Admin Recovery ────────────────────────────────────
   document.getElementById('admin-recover-show').addEventListener('click', (e) => {
     e.preventDefault();
@@ -420,7 +438,7 @@
           showBanAppeal(username, password, data.reason);
           return;
         }
-        return showError(data.error || t('auth.errors.login_failed'));
+        return showError(serverErrorText(res.status, data) || data.error || t('auth.errors.login_failed'));
       }
 
       // ── TOTP challenge ──
@@ -732,7 +750,7 @@
           await _initRegistrationForm();
         }
 
-        showError(error);
+        showError(serverErrorText(res.status, data) || error);
         return;
       }
 

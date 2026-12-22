@@ -9,10 +9,18 @@
   var me = document.currentScript;
   var CHAT = me && me.src ? new URL(me.src).origin : location.origin;
   var host = location.hostname.replace(/^www\./, '');
-  var DOM = host.replace(/^(chat|foro)\./, '');
+  // El dominio del club, del chat: la cookie es de todo el dominio. (Hasta el 21/12/2026 se sacaba de la pagina, y en
+  // juegos., marketplace. y podcast. quedaba solo ahi: quien entraba por esas paginas contaba como "Directo")
+  var DOM = new URL(CHAT).hostname.replace(/^chat\./, '');
   function leer() {
     var m = document.cookie.match(/(?:^|; )cv_origen=([^;]*)/);
     try { return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch (e) { return null; }
+  }
+  function guardar(t) {
+    try {
+      document.cookie = 'cv_origen=' + encodeURIComponent(JSON.stringify(t)) + '; max-age=7776000; path=/; SameSite=Lax' +
+        (location.protocol === 'https:' ? '; Secure' : '') + (host.slice(-DOM.length) === DOM && DOM.indexOf('.') > 0 ? '; domain=.' + DOM : '');
+    } catch (e) { /* sin cookies */ }
   }
   var q = new URLSearchParams(location.search);
   var ref = document.referrer || '';
@@ -28,15 +36,17 @@
   if (/^\/puente\/(entrar|vincular)$/.test(location.pathname) && /(^|\.)discord(app)?\.com$/.test(refHost)) refHost = '';
   var deAfuera = !!etiqueta || !!invita || (!!refHost && !propio);
   var ya = leer();
+  if (host !== DOM && host.slice(-DOM.length - 1) === '.' + DOM && DOM.indexOf('.') > 0) {
+    // (la que quedo solo en esta pagina, de antes: pasa al dominio)
+    document.cookie = 'cv_origen=; max-age=0; path=/; domain=.' + host;
+    if (ya && !leer()) guardar(ya);
+  }
   if (!ya || deAfuera) {
     // (el enlace de un canal dice cual: /app?channel=<codigo>)
     var canal = /^\/app/.test(location.pathname) && /^[a-f0-9]{8}$/i.test(q.get('channel') || '') ? '?channel=' + q.get('channel') : '';
     var t = { r: refHost ? ref.split('?')[0].split('#')[0].slice(0, 300) : '', l: (host + location.pathname + canal).slice(0, 200), d: etiqueta.slice(0, 40),
       c: (q.get('utm_campaign') || '').slice(0, 60), m: (q.get('utm_medium') || '').slice(0, 40), i: invita.slice(0, 40), a: android ? 'android' : '', t: Date.now() };
-    try {
-      document.cookie = 'cv_origen=' + encodeURIComponent(JSON.stringify(t)) + '; max-age=7776000; path=/; SameSite=Lax' +
-        (location.protocol === 'https:' ? '; Secure' : '') + (host.slice(-DOM.length) === DOM && DOM.indexOf('.') > 0 ? '; domain=.' + DOM : '');
-    } catch (e) { /* sin cookies */ }
+    guardar(t);
     // (quien ya tiene la sesion abierta en el chat y entra derecho no es una visita nueva)
     var miembro = false;
     try { miembro = location.origin === CHAT && !!localStorage.getItem('haven_token'); } catch (e) { /* nada */ }
@@ -48,18 +58,20 @@
   window.cvMedirBusqueda = function (donde, q, n) { medir({ t: 'busqueda', d: donde, q: String(q || '').slice(0, 60), n: n }); };
   if (!(location.origin === CHAT && /^\/app/.test(location.pathname)) && window.name !== 'cv-ventana') {
     var visible = 0, desde = document.visibilityState === 'visible' ? Date.now() : 0, hondo = 0, mandada = false;
-    var leer = function () {
+    // (con otro nombre que leer(), la de la cookie: hasta el 21/12/2026 se llamaban igual, esta la pisaba y la cuenta nueva
+    // reclamaba su origen vacio en todas las paginas menos /app)
+    var mirar = function () {
       var alto = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
       var vio = (window.scrollY || 0) + window.innerHeight;
       hondo = Math.max(hondo, alto ? Math.min(100, Math.round((vio / alto) * 100)) : 100);
     };
-    window.addEventListener('scroll', leer, { passive: true });
-    setTimeout(leer, 1500);
+    window.addEventListener('scroll', mirar, { passive: true });
+    setTimeout(mirar, 1500);
     var irse = function () {
       if (desde) { visible += Date.now() - desde; desde = 0; }
       if (mandada) return;
       mandada = true;
-      leer();
+      mirar();
       medir({ t: 'pagina', p: location.hostname + location.pathname, s: Math.round(visible / 1000), sc: hondo });
     };
     document.addEventListener('visibilitychange', function () {
@@ -68,7 +80,8 @@
     });
     window.addEventListener('pagehide', irse);
   }
-  // En CV Chat: la cuenta nueva dice de donde llego (una sola vez por cuenta en este navegador)
+  // En CV Chat: la cuenta nueva dice de donde llego (una sola vez por cuenta en este navegador). Desde el 21/12/2026 ya lo
+  // anota el servidor al crearla (origenes.js, alCrear); esto queda por si la cookie no viajo en ese pedido
   if (location.origin !== CHAT) return;
   var intentos = 0;
   (function reclamar() {

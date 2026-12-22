@@ -646,14 +646,19 @@ cvTemprano('club', function () {
     })();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') traerDatos(); });
     document.getElementById('mobile-menu-btn')?.addEventListener('click', () => traerDatos());
-    // La primera vez en este dispositivo, la Guía sola
-    // (espera a que no haya otra ventana abierta, como el aviso de las notificaciones, hasta medio minuto)
+    // La primera vez en este dispositivo, la Guía sola, cuando la persona ya está en los canales: primero va lo que hace
+    // falta para usar el chat (el código del email, web/email.js) y, si vino a un juego o al Marketplace, eso; hasta el
+    // 21/12/2026 la Guía tapaba las dos cosas. Tampoco encima de otra ventana. Espera hasta una hora
     if (primeraVez && guia().length) {
-      let n = 0;
+      const desde = Date.now();
       const probar = () => {
-        const otra = [...document.querySelectorAll('.modal-overlay, .modal')].some(m => m.offsetParent !== null && getComputedStyle(m).display !== 'none');
-        if (!otra && !hoja) { abrirGuia(); return; }
-        if (++n < 30) setTimeout(probar, 1000);
+        if (hoja || Date.now() - desde > 3600e3) return;
+        const seVe = (m) => m.getClientRects().length > 0 && getComputedStyle(m).visibility !== 'hidden';
+        const email = window.puenteEmail; // (si no está, no hace falta el código)
+        const falta = email && email.listo && !email.listo() && (document.getElementById('puente-email-modal') || Date.now() - desde < 15e3);
+        const otra = [...document.querySelectorAll('.modal-overlay, .modal, #puente-juegos, #puente-mercado')].some(seVe);
+        if (!falta && !otra && document.visibilityState === 'visible') { abrirGuia(); return; }
+        setTimeout(probar, 1000);
       };
       setTimeout(probar, 1500);
     }

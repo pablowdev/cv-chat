@@ -624,6 +624,7 @@ const STATIC = path.join(__dirname, 'web');
 async function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname;
+  require('./origenes.js').alServirPagina(req, res, p, u); // (la pagina propia de un juego: por donde llego)
   // Las imagenes propias tambien contestan a HEAD (X y otros lectores de vistas previas preguntan asi
   // primero; con un error dejan la tarjeta vacia). Se atiende como GET: Node no manda el cuerpo de un HEAD
   if (req.method === 'HEAD' && !p.startsWith('/puente/api/') && /\.(png|jpe?g|webp|gif|ico)$/i.test(p)) req.method = 'GET';
@@ -2063,7 +2064,7 @@ async function registerThroughHaven(req, username) {
     });
     const data = await r.json().catch(() => ({}));
     // Con una contraseña que la persona no sabe: "Poné una contraseña" (clave.js)
-    if (r.ok && data.user && data.user.id) { clave.marcar(data.user.id); return { ok: true, user: data.user }; }
+    if (r.ok && data.user && data.user.id) { clave.marcar(data.user.id); require('./origenes.js').alCrear(data.user.id, req); return { ok: true, user: data.user }; }
     if (data.code === 'username_unavailable') return { ok: false, error: 'Ese nombre de usuario ya existe: elegí otro.' };
     if (r.status === 429) return { ok: false, error: 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.' };
     if (r.status === 403) return { ok: false, error: 'El registro de cuentas nuevas está cerrado ahora. Pedile ayuda a un administrador.' };
@@ -2119,6 +2120,7 @@ async function sesionNueva(req, res, como, cuerpo) {
   if (!preparado || !cuerpo || !cuerpo.token || !cuerpo.user || !cuerpo.user.id) return cuerpo;
   const id = cuerpo.user.id;
   const reg = como === 'registro' ? registros.get(req) : null;
+  if (como === 'registro') require('./origenes.js').alCrear(id, req); // por donde llego (las del puente mismo, en registerThroughHaven)
   if (reg) setImmediate(() => email.saveAndVerify(id, reg.email, reg.pista).catch(err => warn('email al registrarse:', err.message)));
   return dospasos.on() ? dospasos.sesionNueva(req, res, como, cuerpo) : cuerpo;
 }

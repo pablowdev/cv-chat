@@ -128,7 +128,8 @@ html:not(.puente-jugar) #guest-login-section, html:not(.puente-jugar) #guest-for
 .puente-inv-dado:hover { background: rgba(255, 255, 255, 0.08); }
 /* Una sola casilla, arriba del boton, en lugar de las dos de Haven de abajo (que se marcan con esta) */
 html.puente-jugar #eula-notice { display: none !important; }
-.puente-inv-acepto { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 12px; color: #b5bac1; font-size: 0.875rem; line-height: 1.4; text-align: left; cursor: pointer; }
+/* (mas especifica que las etiquetas del formulario, que van en mayusculas y en bloque) */
+html body.auth-page .auth-form label.puente-inv-acepto { display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 12px; color: #b5bac1; font-size: 0.875rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none; text-align: left; cursor: pointer; }
 .puente-inv-acepto input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #5865f2; cursor: pointer; }
 .puente-inv-acepto a { color: #00a8fc; }
 .puente-inv-acepto-err { margin: -4px 0 12px; color: #f23f43; font-size: 0.875rem; text-align: left; }

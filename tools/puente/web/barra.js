@@ -53,6 +53,13 @@
   if (!enChat && !enChatHost) { const s = document.createElement('script'); s.src = CHAT + '/puente/origen.js'; s.async = true; document.head.appendChild(s); }
   const entrar = CHAT + '/?volver=' + encodeURIComponent(aca);
   const registrarse = CHAT + '/?registro=1&volver=' + encodeURIComponent(aca);
+  // "Entrar" y "Crear cuenta" vuelven a la pagina que se esta viendo en el momento de tocarlos: en el foro se pasa de un
+  // tema a otro sin recargar, y hasta el 21/12/2026 volvian a la primera que se habia abierto (la portada del foro)
+  const enlaceCuenta = (clase, texto, crear) => {
+    const a = el('a', clase, texto), poner = () => { a.href = CHAT + (crear ? '/?registro=1&volver=' : '/?volver=') + encodeURIComponent(location.href.split('#')[0]); };
+    poner(); for (const ev of ['pointerdown', 'click']) a.addEventListener(ev, poner, true);
+    return a;
+  };
   const salir = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(enForo ? FORO + '/' : enChatHost ? CHAT + '/' : aca);
   const ruta = location.pathname.replace(/\/+$/, '') || '/';
   // La seccion en la que se esta
@@ -302,8 +309,8 @@
   function usuario(yo) {
     const box = el('div', 'cvb-yo-caja');
     if (!yo || !yo.conectado) {
-      const a = el('a', 'cvb-entrar', _L('Entrar', 'Sign in')); a.href = entrar;
-      const r = el('a', 'cvb-crear', _L('Crear cuenta', 'Sign up')); r.href = registrarse;
+      const a = enlaceCuenta('cvb-entrar', _L('Entrar', 'Sign in'), false);
+      const r = enlaceCuenta('cvb-crear', _L('Crear cuenta', 'Sign up'), true);
       // (en la pantalla de entrar misma: el formulario de ahi, con la pestaña que corresponde)
       if (enEntrar) for (const [b, tab] of [[a, 'login'], [r, 'register']]) b.addEventListener('click', (e) => { if (alFormulario(tab)) e.preventDefault(); });
       box.append(a, r);
@@ -648,8 +655,8 @@
       fila(ICO.salir, _L('Salir', 'Sign out'), null, salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
     } else {
       const b = el('div', 'cvb-hoja-botones');
-      const a = el('a', 'cvb-entrar', _L('Entrar', 'Sign in')); a.href = entrar;
-      const r = el('a', 'cvb-crear', _L('Crear cuenta', 'Sign up')); r.href = registrarse;
+      const a = enlaceCuenta('cvb-entrar', _L('Entrar', 'Sign in'), false);
+      const r = enlaceCuenta('cvb-crear', _L('Crear cuenta', 'Sign up'), true);
       if (enEntrar) for (const [x, tab] of [[a, 'login'], [r, 'register']]) x.addEventListener('click', (e) => { cerrarMas(); if (alFormulario(tab)) e.preventDefault(); });
       b.append(a, r); caja.appendChild(b);
     }

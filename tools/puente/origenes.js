@@ -8,8 +8,12 @@
 //    la pagina en la que entro, y la etiqueta del enlace si tiene (?de=whatsapp, ?utm_source=..., o
 //    ?invita=<usuario>). Lo de afuera reemplaza a lo anterior; pasar de la web al chat no.
 //  - Cada vez que eso cambia, suma una visita a esa fuente (puente_origen_visitas: solo cuantas por dia,
-//    sin datos de nadie), y la cuenta nueva (de menos de 48 horas) lo reclama una sola vez
-//    (puente_origenes). Las cuentas de antes quedan "sin dato".
+//    sin datos de nadie). La cuenta nueva lo guarda una sola vez (puente_origenes): desde el 21/12/2026, el servidor al
+//    crearla, con la cookie que viaja en el pedido (alCrear); y si no viajo, la pagina del chat lo reclama en sus primeras
+//    48 horas. Las cuentas de antes quedan "sin dato".
+//  - Las paginas propias de los juegos que sirve el puente (hotel., worms., elastomania., hanzi.) no cargan origen.js: se
+//    anota al servirlas (alServirPagina), con las mismas reglas. Antes, quien se registraba ahi quedaba sin origen.
+//  - Cada enlace con etiqueta (?de=x3) cuenta ademas sus visitas aparte (puente_origen_enlaces).
 //  - WhatsApp y Telegram casi nunca dicen de donde viene alguien (abren el enlace sin "sitio anterior"):
 //    para esos estan los enlaces con etiqueta (?de=whatsapp), que se arman en "Estadisticas".
 //
@@ -47,6 +51,13 @@ function setup(ctx) {
       fuente TEXT NOT NULL,
       n INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (dia, canal, fuente)
+    );
+    -- Las visitas de cada enlace con etiqueta (?de=x3), para comparar una publicacion con otra
+    CREATE TABLE IF NOT EXISTS puente_origen_enlaces (
+      dia TEXT NOT NULL,
+      enlace TEXT NOT NULL,
+      n INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (dia, enlace)
     );
   `);
 }
@@ -125,6 +136,82 @@ async function leerTexto(req, max = 4000) {
   });
 }
 
+// La etiqueta de un enlace, igual en las visitas y en las cuentas (puente_origenes.campania): "x3", "x · video · 571"
+const etiquetaDe = (t) => [t.d, t.m, t.c].filter(Boolean).join(' · ') || null;
+
+function contarVisita(t, ua) {
+  const { fuente } = clasificar(t, ua), dia = diaAR(Date.now());
+  db.prepare('INSERT INTO puente_origen_visitas (dia, fuente, n) VALUES (?, ?, 1) ON CONFLICT(dia, fuente) DO UPDATE SET n = n + 1').run(dia, fuente);
+  const canal = codigoCanal(t.l);
+  if (canal) db.prepare('INSERT INTO puente_origen_canales (dia, canal, fuente, n) VALUES (?, ?, ?, 1) ON CONFLICT(dia, canal, fuente) DO UPDATE SET n = n + 1').run(dia, canal, fuente);
+  // (hasta 200 enlaces distintos por dia: una etiqueta inventada no llena la tabla)
+  const enlace = t.d ? etiquetaDe(t) : null;
+  if (enlace && (db.prepare('SELECT 1 FROM puente_origen_enlaces WHERE dia = ? AND enlace = ?').get(dia, enlace) || db.prepare('SELECT COUNT(*) n FROM puente_origen_enlaces WHERE dia = ?').get(dia).n < 200))
+    db.prepare('INSERT INTO puente_origen_enlaces (dia, enlace, n) VALUES (?, ?, 1) ON CONFLICT(dia, enlace) DO UPDATE SET n = n + 1').run(dia, enlace);
+}
+
+// Guarda por donde llego una cuenta (una sola vez por cuenta)
+function anotar(userId, t, ua) {
+  const { fuente, detalle } = clasificar(t, ua);
+  const r = db.prepare(`INSERT OR IGNORE INTO puente_origenes (user_id, fuente, detalle, ref, aterrizaje, campania, dispositivo, creado)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, fuente, detalle, t.r || null, t.l || null, etiquetaDe(t), dispositivo(t, ua), Date.now());
+  if (r.changes) log(`origen: la cuenta #${userId} llegó desde ${fuente}${detalle ? ' (' + detalle + ')' : ''}`);
+}
+
+// ── En el servidor: la cookie del pedido y la pagina en la que esta ──
+function cookieDe(req) {
+  const m = /(?:^|;\s*)cv_origen=([^;]*)/.exec(String(req.headers.cookie || ''));
+  if (!m) return null;
+  try { const t = limpio(JSON.parse(decodeURIComponent(m[1]))); return t.t ? t : null; } catch { return null; }
+}
+const hostDe = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '').replace(/^www\./, '');
+const hostChat = () => { try { return new URL(process.env.PUBLIC_URL).hostname; } catch { return 'chat.' + dominio(); } };
+// Una direccion del club: la web o cualquiera de sus paginas (solo para contar visitas: no abre nada mas)
+function delClub(origen) {
+  try { const h = new URL(origen).hostname, dom = dominio(); return !!dom && (h === dom || h.endsWith('.' + dom)); } catch { return false; }
+}
+
+// La cuenta recien creada (vincular.js, con el formulario, con Discord o con el foro viejo, desde cualquier pagina;
+// invitados.js, el invitado que se queda con su nombre)
+function alCrear(userId, req) {
+  try {
+    if (!db || !userId || !req || !req.headers) return;
+    const dom = dominio(), host = hostDe(req);
+    let t = cookieDe(req);
+    // Sin la cookie: en el chat lo dice despues el navegador (reclamar); en la pagina propia de un juego, al menos por cual
+    if (!t && dom && host.endsWith('.' + dom) && host !== hostChat()) t = limpio({ l: host + '/', t: Date.now() });
+    if (t) anotar(userId, t, req.headers['user-agent'] || '');
+  } catch (err) { warn('origen al crear la cuenta:', err.message); }
+}
+
+// La pagina propia de un juego, al servirla: lo mismo que hace web/origen.js (que esas paginas no cargan)
+const PAGINA_JUEGO = /^\/puente\/[a-z0-9-]{2,24}\/(?:(?:index|juego)\.html)?$/;
+const ROBOT = /bot|crawl|spider|slurp|preview|monitor|uptime|headless|curl|wget|python|go-http|facebookexternalhit|^whatsapp|embedly|lighthouse/i;
+function alServirPagina(req, res, p, u) {
+  try {
+    if (!db || req.method !== 'GET' || !PAGINA_JUEGO.test(p)) return;
+    const dom = dominio(), host = hostDe(req), ua = String(req.headers['user-agent'] || '');
+    if (!dom || !host.endsWith('.' + dom) || host === hostChat()) return;
+    // (la pagina abierta por una persona: no un marco, ni un archivo que pide otra, ni un robot)
+    const destino = req.headers['sec-fetch-dest'];
+    if ((destino && destino !== 'document') || !/text\/html/.test(req.headers.accept || '') || !ua || ROBOT.test(ua)) return;
+    const ref = String(req.headers.referer || '');
+    let refHost = '';
+    try { refHost = /^https?:/.test(ref) ? new URL(ref).hostname.replace(/^www\./, '').toLowerCase() : ''; } catch { /* sin sitio anterior */ }
+    const propio = refHost === dom || refHost.endsWith('.' + dom);
+    const de = u.searchParams.get('de') || u.searchParams.get('utm_source') || '', invita = u.searchParams.get('invita') || '';
+    const deAfuera = !!de || !!invita || (!!refHost && !propio);
+    if (cookieDe(req) && !deAfuera) return;
+    const t = limpio({ r: refHost ? ref : '', l: host + '/', d: de, c: u.searchParams.get('utm_campaign'), m: u.searchParams.get('utm_medium'), i: invita, t: Date.now() });
+    res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [],
+      `cv_origen=${encodeURIComponent(JSON.stringify(t))}; Max-Age=7776000; Path=/; Domain=.${dom}; SameSite=Lax; Secure`));
+    // (quien ya tiene su sesion y entra derecho no es una visita nueva)
+    let miembro = false;
+    try { miembro = !!require('./cuenta.js').userFromCookie(req); } catch { /* sin la cuenta unica */ }
+    if ((deAfuera || !miembro) && !demasiadas(String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || (req.socket && req.socket.remoteAddress) || '')) contarVisita(t, ua);
+  } catch (err) { warn('origen en la pagina de un juego:', err.message); }
+}
+
 async function handle(req, res, p, u, h) {
   if (!p.startsWith('/puente/api/origen/')) return false;
   const ua = req.headers['user-agent'] || '';
@@ -132,14 +219,11 @@ async function handle(req, res, p, u, h) {
   if (p === '/puente/api/origen/visita' && req.method === 'POST') {
     // Lo manda el navegador (sendBeacon) desde la web, el foro o el chat
     const o = req.headers.origin;
-    if (o && !h.allowedOrigin(o) && o !== (process.env.PUBLIC_URL || '').replace(/\/+$/, '')) return h.json(res, 403, { error: 'origen' });
+    if (o && !h.allowedOrigin(o) && !delClub(o) && o !== (process.env.PUBLIC_URL || '').replace(/\/+$/, '')) return h.json(res, 403, { error: 'origen' });
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     const t = limpio(await leerTexto(req));
     if (/bot|crawl|spider|preview|facebookexternalhit|WhatsApp\/|Discordbot|TelegramBot|Twitterbot|Slackbot/i.test(ua) || demasiadas(ip)) return h.json(res, 200, { ok: true });
-    const { fuente } = clasificar(t, ua);
-    db.prepare('INSERT INTO puente_origen_visitas (dia, fuente, n) VALUES (?, ?, 1) ON CONFLICT(dia, fuente) DO UPDATE SET n = n + 1').run(diaAR(Date.now()), fuente);
-    const canal = codigoCanal(t.l);
-    if (canal) db.prepare('INSERT INTO puente_origen_canales (dia, canal, fuente, n) VALUES (?, ?, ?, 1) ON CONFLICT(dia, canal, fuente) DO UPDATE SET n = n + 1').run(diaAR(Date.now()), canal, fuente);
+    contarVisita(t, ua);
     return h.json(res, 200, { ok: true });
   }
 
@@ -153,10 +237,7 @@ async function handle(req, res, p, u, h) {
     const t = limpio(await leerTexto(req));
     // Solo lo que se anoto antes de crear la cuenta (lo de despues no dice por donde llego)
     if (!t.t || t.t > creada + 5 * 60e3) return h.json(res, 200, { ok: true, sinDato: true });
-    const { fuente, detalle } = clasificar(t, ua);
-    db.prepare(`INSERT OR IGNORE INTO puente_origenes (user_id, fuente, detalle, ref, aterrizaje, campania, dispositivo, creado)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(user.id, fuente, detalle, t.r || null, t.l || null, [t.d, t.m, t.c].filter(Boolean).join(' · ') || null, dispositivo(t, ua), Date.now());
-    log(`origen: ${user.username} llegó desde ${fuente}${detalle ? ' (' + detalle + ')' : ''}`);
+    anotar(user.id, t, ua);
     return h.json(res, 200, { ok: true });
   }
 
@@ -265,6 +346,7 @@ function resumen(rango) {
         fuente: o.fuente, detalle: o.detalle, aterrizaje: o.aterrizaje ? aterrizajeLindo(o.aterrizaje) : null, campania: o.campania || null, dispositivo: o.dispositivo || null, estimado: !!o.estimado };
     }),
     canales: enlacesCanales(desde, cuentas, anotado),
+    enlaces: enlacesConEtiqueta(desde, cuentas, anotado),
     dominio: dominio(),
   };
 }
@@ -289,4 +371,13 @@ function enlacesCanales(desde, cuentas, anotado) {
     .map(x => ({ canal: x.canal, visitas: x.visitas, cuentas: x.cuentas, fuentes: [...x.fuentes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, n]) => f + ' ' + n).join(' · ') }));
 }
 
-module.exports = { setup, handle, deCadaUno, clasificar, resumen };
+// Los enlaces con etiqueta (?de=x3): cuantos entraron por cada uno y cuantos se crearon la cuenta
+function enlacesConEtiqueta(desde, cuentas, anotado) {
+  const por = new Map();
+  const de = (k) => { if (!por.has(k)) por.set(k, { enlace: k, visitas: 0, cuentas: 0 }); return por.get(k); };
+  for (const r of db.prepare('SELECT enlace, SUM(n) n FROM puente_origen_enlaces WHERE dia >= ? GROUP BY enlace').all(diaAR(desde))) de(r.enlace).visitas = r.n;
+  for (const c of cuentas) { const o = anotado.get(c.id); if (o && o.campania) de(o.campania).cuentas++; }
+  return [...por.values()].sort((a, b) => b.cuentas - a.cuentas || b.visitas - a.visitas).slice(0, 15);
+}
+
+module.exports = { setup, handle, deCadaUno, clasificar, resumen, alCrear, alServirPagina };

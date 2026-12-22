@@ -143,7 +143,12 @@
       "enter_admin_credentials": "Ingresá primero tu usuario y contraseña de admin arriba",
       "enter_auth_code": "Ingresá tu código de autenticación",
       "session_expired": "Sesión expirada — por favor inicia sesión de nuevo",
-      "password_reset_success": "Contraseña restablecida correctamente. Ya podés iniciar sesión con tu nueva contraseña."
+      "password_reset_success": "Contraseña restablecida correctamente. Ya podés iniciar sesión con tu nueva contraseña.",
+      "name_taken": "Ese nombre ya está usado. Probá con otro.",
+      "name_unusable": "Ese nombre no se puede usar. Elegí otro.",
+      "password_length": "La contraseña tiene que tener entre 8 y 128 caracteres.",
+      "password_has_name": "La contraseña no puede tener adentro tu nombre de usuario.",
+      "invalid_credentials": "El usuario o la contraseña no son correctos."
     }
   },
   "app": {

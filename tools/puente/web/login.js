@@ -7,7 +7,8 @@
   if (document.getElementById('puente-recuperar')) return;
   // Con el aspecto nuevo (login.css): un enlace mas dentro de la tarjeta, junto a los de Haven
   const links = document.querySelector('#login-form .auth-recovery-links');
-  if (links && document.querySelector('link[href="/puente/login.css"]')) {
+  // (la direccion lleva "?v=" desde el 19/12/2026: buscandola exacta salia el cartel flotante de abajo, encima de todo)
+  if (links && document.querySelector('link[href^="/puente/login.css"]')) {
     const a = document.createElement('a');
     a.id = 'puente-recuperar';
     a.className = 'puente-login-discord';
@@ -556,8 +557,13 @@
   }
   // Lo que esta pasando en el club (portada.js): la actividad arriba, y abajo el chat, las mesas abiertas, el
   // Marketplace y el foro. Quien ya entro alguna vez en este navegador (cv_ya_entro, aviso.js) ve primero el
-  // formulario en el celular; el que llega por primera vez, primero el club (login.css, html.puente-volvio)
-  try { if (localStorage.getItem('cv_ya_entro')) document.documentElement.classList.add('puente-volvio'); } catch { /* sin almacenamiento */ }
+  // formulario en el celular; el que llega por primera vez, primero el club (login.css, html.puente-volvio). Quien toco
+  // "Crear cuenta" o "Entrar" en la web, el foro o los juegos (?registro=1, ?volver=) tambien ve primero el formulario:
+  // hasta el 21/12/2026 en el celular le aparecia el club, sin ningun formulario a la vista
+  try {
+    const q = new URLSearchParams(location.search);
+    if (localStorage.getItem('cv_ya_entro') || q.has('registro') || q.has('volver') || sessionStorage.getItem('puente_volver')) document.documentElement.classList.add('puente-volvio');
+  } catch { /* sin almacenamiento */ }
   const irAlFormulario = (tab) => {
     const b = tab && document.querySelector('.auth-tab[data-tab="' + tab + '"]');
     if (b && !b.classList.contains('active')) b.click();
@@ -742,13 +748,16 @@
     del: k => { try { sessionStorage.removeItem(k); } catch { /* */ } },
   };
   const q = new URLSearchParams(location.search);
-  // Solo las paginas propias: el chat, la web (con y sin www) y el foro
+  // Solo las paginas propias: el chat, la web (con y sin www), el foro, el Marketplace, los juegos y el podcast
   const dom = location.hostname.split('.').slice(1).join('.');
   const propia = (url) => {
-    try { const u = new URL(url); return u.protocol === 'https:' && [location.hostname, dom, 'www.' + dom, 'foro.' + dom, 'marketplace.' + dom].includes(u.hostname); } catch { return false; }
+    try { const u = new URL(url); return u.protocol === 'https:' && [location.hostname, dom, 'www.' + dom, 'foro.' + dom, 'marketplace.' + dom, 'juegos.' + dom, 'podcast.' + dom].includes(u.hostname); } catch { return false; }
   };
   const volver = q.get('volver');
-  if (volver && propia(volver)) ss.set('puente_volver', volver);
+  // Quien crea la cuenta desde la portada de la web viene a conocer el club: despues va al chat, no de vuelta a la
+  // portada. Desde un tema, un aviso o los juegos, vuelve a donde estaba
+  const portada = (url) => { const u = new URL(url); return [dom, 'www.' + dom].includes(u.hostname) && /^\/(index\.html)?$/.test(u.pathname); };
+  if (volver && propia(volver)) { if (q.get('registro') === '1' && portada(volver)) ss.del('puente_volver'); else ss.set('puente_volver', volver); }
   if (q.has('volver') || q.has('registro')) history.replaceState(null, '', location.pathname);
   if (ss.get('puente_salio')) {
     ss.del('puente_salio'); ss.del('puente_volver');
