@@ -35,6 +35,8 @@ a { color: inherit; text-decoration: none; }
 /* (CV Hotel sin sesion: "Probar sin cuenta") */
 .puente-sala-juego.prueba .puente-sala-jugar { white-space: nowrap; }
 @media (min-width: 600px) { .puente-sala-juego.solo .puente-sala-txt, .puente-sala-juego.prueba .puente-sala-txt { padding-right: 186px; } }
+/* (en ingles, "Members only" es mas ancho que "Solo usuarios") */
+@media (min-width: 800px) { html[lang="en"] .puente-sala-juego.solo .puente-sala-txt { padding-right: 204px; } }
 /* (en los celulares mas angostos, una letra un poco mas chica para que entre en una linea) */
 @media (max-width: 340px) { .puente-sala-juego.solo .puente-sala-jugar, .puente-sala-juego.prueba .puente-sala-jugar { font-size: 0.8125rem; } }
 .puente-sala-mesas:not(:empty) { margin-top: 1.5rem; padding: 16px 18px; border: 1px solid #2c2d33; border-radius: 18px; background: #222327; }

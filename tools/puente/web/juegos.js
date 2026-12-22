@@ -40,6 +40,17 @@
     elasto: 'Elastic physics · levels & time ranking',
     worms: 'Turn-based battle · up to 6 players'
   };
+  // (los juegos se llaman igual en los dos idiomas, menos el ajedrez)
+  const NOMBRES_EN = { ajedrez: 'Chess' };
+  // Un texto que viene en castellano en la pagina: en ingles va el otro, y el de la pagina queda guardado para volver
+  const poner = (el, enIngles) => {
+    if (!el) return;
+    if (el.dataset.es === undefined) el.dataset.es = el.textContent;
+    el.textContent = enIngles || el.dataset.es;
+  };
+  // El boton de cada tarjeta: se juega con un nombre, se prueba sin cuenta (CV Hotel) o hace falta la cuenta (vincular.js)
+  const boton = (a, en) => (a.classList.contains('solo') ? (en ? 'Members only' : 'Solo usuarios')
+    : a.classList.contains('prueba') ? (en ? 'Try as a guest' : 'Probar sin cuenta') : (en ? 'Play' : 'Jugar'));
 
   function aplicarIdioma() {
     const en = esEn();
@@ -66,11 +77,10 @@
     }
     for (const a of document.querySelectorAll('.puente-sala-juego[data-juego]')) {
       const id = a.dataset.juego;
-      const sub = a.querySelector('.puente-sala-sub, p');
-      if (sub && SUBS_EN[id]) {
-        if (sub.dataset.esOrig === undefined) sub.dataset.esOrig = sub.textContent;
-        sub.textContent = en ? SUBS_EN[id] : sub.dataset.esOrig;
-      }
+      poner(a.querySelector('.puente-sala-txt b'), en && NOMBRES_EN[id]);
+      poner(a.querySelector('.puente-sala-txt small:not(.puente-sala-vivo)'), en && SUBS_EN[id]);
+      const b = a.querySelector('.puente-sala-jugar');
+      if (b) b.textContent = boton(a, en);
     }
   }
 
@@ -99,7 +109,7 @@
       const li = mk('li', 'puente-mesa');
       const t = mk('div', 'puente-mesa-txt');
       t.append(
-        mk('b', '', m.nombre + (m.detalle ? ' ' + m.detalle : '')),
+        mk('b', '', ((en && NOMBRES_EN[m.juego]) || m.nombre) + (m.detalle ? ' ' + m.detalle : '')),
         mk('span', '', en ? (m.quien + ' is looking for an opponent') : (m.quien + ' busca rival'))
       );
       const a = mk('a', 'puente-sala-btn', en ? 'Play' : 'Jugar'); a.href = chat + m.enlace;
@@ -126,7 +136,7 @@
     // CV Hotel: sin sesion su tarjeta va a su pagina, donde se prueba sin cuenta; con la sesion, al chat como las demas
     for (const a of document.querySelectorAll('.puente-sala-juego[data-chat]')) {
       a.href = a.dataset.chat; a.removeAttribute('data-chat');
-      a.classList.replace('prueba', 'solo'); a.querySelector('.puente-sala-jugar').textContent = 'Solo usuarios';
+      a.classList.replace('prueba', 'solo');
     }
     aplicarIdioma();
   });
