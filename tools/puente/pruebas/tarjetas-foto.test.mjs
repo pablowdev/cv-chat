@@ -48,7 +48,7 @@ for (const n of Object.keys(FORMAS)) {
       const buf = await vistas.mensajeFotoJpg({ name: canal }, { username: autor, content: texto + '\n/uploads/x.png', created_at: '2026-12-22 02:21:00' }, await foto(n));
       if (n === 'chica') { assert.equal(buf, null, 'agrandada se veria mal: va la tarjeta de siempre'); continue; }
       const { izq, limpio } = await mirar(buf);
-      limpio(0, izq - 6, 510, H - 72, 'abajo, donde X pone el titulo'); // (mas abajo va "CV Chat · dominio")
+      limpio(0, izq - 6, 510, H, 'abajo, donde X pone el titulo');
     }
   });
 }

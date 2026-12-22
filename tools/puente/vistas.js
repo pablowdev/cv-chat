@@ -425,7 +425,8 @@ async function wikiPagina(ruta) {
 
 // ── Una foto grande a la derecha y, a la izquierda, lo que dice ──
 // Un mensaje del chat con foto y una publicacion del Marketplace (las eligio el dueño, 22/12/2026). Lo que importa del texto
-// termina antes de ABAJO_TEMA: abajo a la izquierda X pone el titulo del enlace, encima de la imagen.
+// termina antes de ABAJO_TEMA: abajo a la izquierda X pone el titulo del enlace, encima de la imagen. Por eso ahi no va nada (el
+// dominio y "CV Chat" ya los ponen X, WhatsApp y Telegram con el enlace).
 // DISENO_FOTO entra en la direccion de las dos imagenes (chatEnlace y mercado.js, articuloVista): al cambiar el dibujo,
 // cambiarlo, asi WhatsApp y X piden la nueva en vez de la que tienen guardada.
 const DISENO_FOTO = 'f1';
@@ -480,8 +481,6 @@ async function mensajeFotoJpg(ch, r, archivo) {
   poner(await texto(fechaHora(r.created_at), { size: 20, color: GRIS, width: ancho - 78, renglones: 1 }), 118, y + 36);
   y += 84;
   poner(await queEntre(leer(r.content).texto, [40, 35, 30, 26], TOPE_FOTO() - y, { color: TEXTO, width: ancho }), 40, y);
-  const pie = await texto('CV Chat · ' + (DOMINIO() || 'circulovicioso.club'), { size: 21, color: GRIS, mono: true, width: ancho, renglones: 1 });
-  if (pie) poner(pie, 40, H - 40 - pie.h);
   return jpg(svg(W, H, `<rect width="${W}" height="${H}" fill="${FONDO}"/><rect x="40" y="96" width="64" height="4" fill="${ROSA}"/>`), capas);
 }
 // Una publicacion del Marketplace: el precio bien grande, el nombre y, chico, la zona y el estado. d = mercado.js, articuloVista
