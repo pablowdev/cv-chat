@@ -103,6 +103,16 @@ cvTemprano('atras-celu', function () {
 
   function topLayer() { for (const l of LAYERS) { try { if (l[0]()) return l; } catch { /* sigue */ } } return null; }
 
+  // Los botones del costado del mouse, en la compu (app-nav-history.js): atras tambien cierra primero lo que haya encima.
+  // Devuelve si habia algo; con soloVer no lo cierra. El hilo (el ultimo de LAYERS) no cuenta: es uno de los lugares por
+  // los que se pasa, y volver de el es un paso como los demas
+  window.cvCerrarEncima = function (soloVer) {
+    const l = window.app && topLayer();
+    if (!l || l === LAYERS[LAYERS.length - 1]) return false;
+    if (!soloVer) { try { l[1](window.app); } catch (err) { console.warn('[puente] atras:', err); } }
+    return true;
+  };
+
   // El menu de la izquierda con los mensajes directos (cv-menu-celu.js)
   const enDms = () => { const sb = document.querySelector('[data-haven-region="navigation-sidebar"]'); return !!(sb && sb.classList.contains('puente-ver-dms')); };
 

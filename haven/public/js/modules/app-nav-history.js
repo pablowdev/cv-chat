@@ -26,7 +26,10 @@ const NAV_SETTLE_MS = 120;
 // thread in it anyway.
 const NAV_THREAD_WAIT_MS = 3000;
 // Windows that back closes before it moves anywhere. Each closes on Escape.
-const NAV_ON_TOP = '.modal-overlay, #quick-switcher-overlay, #search-container, ' +
+// CV Chat: on a PC the search box is always in view (cv-pc.js), so there it
+// only counts while someone is typing in it.
+const NAV_ON_TOP = '.modal-overlay, #quick-switcher-overlay, ' +
+  '#search-container:not(.puente-busca-caja), #search-container.enfocada, ' +
   '#search-panel, #image-lightbox, .image-lightbox, #emoji-picker, #gif-picker';
 
 const samePlace = (a, b) => !!a && !!b && a.channel === b.channel && a.thread === b.thread;
@@ -137,15 +140,17 @@ _navBack() {
     (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     return;
   }
+  // CV Chat: its own windows, the way the phone's back button closes them (cv-celu-atras.js)
+  if (window.cvCerrarEncima?.()) return;
   if (this._navTimer) this._navRecord();
   if (this._navIndex > 0) { this._navGo(-1); return; }
-  // Nothing earlier is remembered (a thread that was already open when Haven
+  // Nothing earlier is remembered (a thread that was already open when the page
   // loaded): close it, newest idea of "back".
   if (this._navPlace().thread != null) this._closeThread();
 },
 
 _navForward() {
-  if (this._navOnTop()) return;
+  if (this._navOnTop() || window.cvCerrarEncima?.(true)) return;
   if (this._navTimer) this._navRecord();
   if (this._navIndex < this._navPlaces.length - 1) this._navGo(1);
 },
