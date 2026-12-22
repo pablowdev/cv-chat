@@ -970,12 +970,22 @@
   if (window.__cvSitioI18n) return;
   window.__cvSitioI18n = true;
   var MAPA = {"Ir al contenido": "Skip to content", "Club social de gordos internet del tipo GGG": "An internet social club for the terminally online", "El chat, el foro, los juegos, el Marketplace, el podcast y la wiki del club, con una sola cuenta.": "The club's chat, forum, games, Marketplace, podcast, and wiki — all with one account.", "Crear cuenta": "Create account", "Entrar": "Sign in", "Todo CV": "All of CV", "El chat del club, en vivo": "The club chat, live", "Los canales del club, los mensajes directos, los juegos y la gente, en vivo durante el programa y toda la semana.": "Club channels, direct messages, games, and the community — live during the show and all week long.", "Entrar a CV Chat →": "Open CV Chat →", "Foro": "Forum", "Lo que se está hablando": "What everyone's talking about", "Temas, debates, artículos y años de historia del club. Con la misma cuenta que el chat.": "Topics, debates, articles, and years of club history. Same account as the chat.", "Ir a CV Foro →": "Go to CV Forum →", "Juegos": "Games", "Contra la compu o contra la gente del club": "Play against the CPU or club members", "Truco, Pool, Ajedrez, GlobalSiege, Curveball y más. Se puede jugar sin cuenta.": "Truco, Pool, Chess, GlobalSiege, Curveball, and more. Play with no account required.", "Ver CV Juegos →": "Browse CV Games →", "Compra, venta y servicios del club": "Club classifieds, goods & services", "Lo que publican los miembros, sin comisiones: se arregla por mensaje en el chat.": "Posted by club members with zero fees: arrange everything directly via chat message.", "Ver CV Marketplace →": "Open CV Marketplace →", "El programa del club, en pausa": "The club's show, on hiatus", "Buscar": "Search", "Ir a CV Podcast →": "Go to CV Podcast →", "El lore, los efectos y los personajes": "The lore, sound effects & characters", "La wiki del club, escrita por la comunidad.": "The club encyclopedia, written by the community.", "Ver CV Wiki →": "Open CV Wiki →", "la app": "the app", "CV Chat en tu celular y tu PC": "CV Chat on your phone and PC", "El chat, el foro y los juegos del club, con avisos cuando te escriben.": "The club's chat, forum, and games with instant message notifications.", "El podcast se encuentra en pausa indefinida, podés ver los episodios en": "The podcast is currently on indefinite hiatus — you can watch past episodes on", "Ir al canal": "Visit channel", "Entrar a CV Chat": "Open CV Chat", "último episodio": "latest episode", "Todos los episodios ↗": "All episodes ↗", "¿En qué episodio se dijo…?": "Which episode was it said in…?", "Buscá cualquier palabra en todo lo que se habló en el programa.": "Search any word across everything ever said on the show.", "redes": "socials", "compra, venta y servicios del club": "club classifieds, goods & services", "Lo que publican los miembros en CV Chat. La compra, el pago y la entrega quedan entre ustedes: se arregla por mensaje en el chat.": "Items and services posted by members on CV Chat. Purchase, payment, and delivery are arranged directly between you via chat.", "Para escribirle a alguien o publicar lo tuyo, hacete una cuenta en CV Chat: es gratis y sin comisiones.": "To message a seller or post your own listing, create a free CV Chat account — zero fees.", "Crear mi cuenta": "Create my account", "Publicar en CV Chat": "Post on CV Chat", "Mis publicaciones": "My listings", "Todo": "All", "Productos": "Products", "Servicios": "Services", "Lo más nuevo": "Newest", "Más barato": "Lowest price", "Más caro": "Highest price", "ya vencidas": "expired", "No se renovaron en 90 días: puede que ya no estén disponibles.": "Not renewed in 90 days — may no longer be available.", "Ver más": "See more", "Escribirle en CV Chat": "Message on CV Chat", "Ver en CV Chat": "View on CV Chat", "Solo para miembros": "Members only", "La compra y venta del club es para los que tienen cuenta. Entrá con tu cuenta de CV Chat (la misma del foro) para verlo.": "The club marketplace is for registered members. Sign in with your CV Chat account (same as the forum) to view it.", "Iniciar sesión": "Sign in", "Crear una cuenta": "Create an account", "cv coins · en vivo": "cv coins · live", "La economía del club": "The club economy", "Las CV Coins de todas las cuentas juntas: cuántas hay, cuántas se crearon y se gastaron esta semana, y cómo está la economía. Nunca se muestra lo de nadie en particular.": "Combined CV Coins across all accounts: total supply, weekly minted and spent, and overall economic health. Individual balances are never shown.", "Cómo está": "Current status", "Juntando los números…": "Gathering numbers…", "Ver el panel completo en CV Chat": "View full dashboard in CV Chat", "Descargá CV Chat": "Download CV Chat", "celular": "mobile", "Bajala de Google Play": "Get it on Google Play", "iPhone y iPad": "iPhone & iPad", "Bajala de Microsoft Store": "Get it on Microsoft Store", "¿Preferís el instalador?": "Prefer the standalone installer?", "Bajalo de acá": "Download it here", "Cargando…": "Loading…", "La app": "The app", "Privacidad": "Privacy", "Contacto": "Contact"};
-  function leerLang() {
+  // El que eligio la persona (la galleta de todo el club), o null si todavia no eligio
+  function langElegido() {
     try {
       var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
       if (m) { var c = decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0]; if (c === 'en' || c === 'es') return c; }
     } catch (_) {}
+    return null;
+  }
+  // El que se esta viendo. Sin elegir, la web y Juegos salen en el idioma del navegador; el foro, el Marketplace y el
+  // podcast, en castellano (con el navegador en ingles, ahi quedaba marcado EN con la pagina en castellano, y tocarlo no
+  // hacia nada; 22/12/2026)
+  function leerLang() {
+    var c = langElegido();
+    if (c) return c;
     try {
+      if (!/^(www\.|juegos\.)?circulovicioso\.club$/.test(location.hostname || '')) return 'es';
       var nv = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().split(/[-_]/)[0];
       if (nv === 'en') return 'en';
     } catch (_) {}
@@ -998,7 +1008,7 @@
     } catch (_) {}
   }
   function elegirLang(c) {
-    if (leerLang() === c) return;
+    if (langElegido() === c) return;
     guardarLang(c);
     location.reload();
   }
