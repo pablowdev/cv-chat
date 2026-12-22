@@ -16,7 +16,7 @@ const TOPE = 8 * 1024 * 1024;
 
 async function leer(origen) {
   if (!origen.startsWith('https:')) return fs.readFileSync(origen, 'utf8');
-  const r = await fetch(origen, { headers: { 'User-Agent': 'cv-chat-geo' }, signal: AbortSignal.timeout(60000) });
+  const r = await fetch(origen, { signal: AbortSignal.timeout(60000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const t = await r.text();
   if (t.length > TOPE) throw new Error('la lista vino demasiado grande');
