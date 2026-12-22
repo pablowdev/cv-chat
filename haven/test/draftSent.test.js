@@ -15,14 +15,13 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 
-function setup() {
-  const data = new Map();
+function setup(data = new Map()) {
   const localStorage = { getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)) };
   const src = fs.readFileSync(path.join(ROOT, 'public/js/modules/app-drafts.js'), 'utf8');
   const context = vm.createContext({ module: { exports: {} }, localStorage, console, document: {}, window: {} });
   vm.runInContext(src.replace(/^export default/m, 'module.exports ='), context, { filename: 'app-drafts.js' });
   const app = { ...context.module.exports, user: { id: 7 }, currentChannel: 'aaaaaaaa' };
-  return { app, saved: () => JSON.parse(data.get('haven_drafts_7') || '{}') };
+  return { app, data, saved: () => JSON.parse(data.get('haven_drafts_7') || '{}') };
 }
 
 test('sending forgets the saved draft of that channel only', () => {
@@ -32,6 +31,13 @@ test('sending forgets the saved draft of that channel only', () => {
   app._draftPersist();
   app._draftSent();
   assert.deepEqual(saved(), { bbbbbbbb: 'half typed' });
+});
+
+test('a draft kept in one visit is there in the next one', () => {
+  const { app, data } = setup();
+  app._draftKeep('aaaaaaaa', 'a channel draft');
+  app._draftPersist();
+  assert.equal(setup(data).app._draftStore().aaaaaaaa, 'a channel draft');
 });
 
 test('every place the send path empties the box forgets the draft', () => {

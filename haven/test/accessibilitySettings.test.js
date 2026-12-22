@@ -167,13 +167,10 @@ test('message text, the message boxes and code blocks scale, and only once a siz
   for (const [selector, base] of [
     ['.message-content', '0.875'],
     ['.thread-msg-content', '0.8125'],
-    ['.thread-topic-body', '0.95'],
     ['.code-block pre', '0.8125'],
     [':is(.message-input-area textarea, .edit-textarea)', '0.875'],
     ['.thread-input', '0.8125'],
   ]) assert.match(css, scaled(selector, base), `${selector} scales`);
-  // A topic body is also .message-content, so its own size must come later to win the tie.
-  assert.ok(css.indexOf(') .thread-topic-body {') > css.indexOf(') .message-content {'));
   // The phone layout keeps the message box at 1rem or more, or iOS zooms in on focus.
   assert.match(css, /font-size: max\(1rem, calc\(0\.875rem \* var\(--msg-text-scale, 1\)\)\) !important;/);
 });

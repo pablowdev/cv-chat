@@ -1,7 +1,7 @@
 /**
- * Votes on forum topics (#5742): a per-forum switch (off, likes, likes and
- * dislikes), one vote per person per topic, live counts for everyone in the
- * forum, and the Most liked order.
+ * Votes on forum topics (#5742): how each forum has them (off, likes, likes
+ * and dislikes), one vote per person per topic, live counts for everyone in
+ * the forum, and the Most liked order.
  *
  * Boots its own Haven server on a scratch port and data dir.
  */
@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 const { io } = require('socket.io-client');
+const Database = require('better-sqlite3');
 
 const PORT = 3438;
 const BASE = `http://localhost:${PORT}`;
@@ -45,6 +46,13 @@ function next(sock, event, filter = () => true, ms = 4000) {
 
 const ask = (sock, event, payload) => new Promise((res) => sock.emit(event, payload, res));
 const vote = (sock, messageId, value) => ask(sock, 'vote-topic', { messageId, value });
+
+// CV Chat: como tiene los votos un foro (0 no hay, 1 me gusta, 2 me gusta y no me gusta) se guarda en su canal y no hay
+// pantalla que lo cambie: aca se pone directo en la base
+function modo(code, valor) {
+  const db = new Database(path.join(DATA, 'haven.db'), { fileMustExist: true });
+  try { db.prepare('UPDATE channels SET forum_votes = ? WHERE code = ?').run(valor, code); } finally { db.close(); }
+}
 
 function history(sock, code, opts = {}) {
   const p = next(sock, 'message-history', (d) => d && d.channelCode === code);
@@ -110,15 +118,10 @@ test('votes on forum topics', async (t) => {
     assert.match(r.error || '', /turned off/);
   });
 
-  await t.test('only someone who can change the channel settings turns votes on', async () => {
-    const r = await ask(B, 'set-forum-votes', { code, mode: 'likes' });
-    assert.ok(r.error, 'a member is refused');
-    const seen = next(B, 'forum-votes-mode', (d) => d && d.code === code);
-    const ok = await ask(A, 'set-forum-votes', { code, mode: 'likes' });
-    assert.ok(ok.success, 'the admin turns likes on');
-    assert.deepStrictEqual(await seen, { code, mode: 'likes' }, 'members in the forum hear about it');
+  await t.test('the channel list carries the setting', async () => {
+    modo(code, 1);
     const chs = await new Promise((res) => { B.once('channels-list', res); B.emit('get-channels'); });
-    assert.strictEqual(chs.find((c) => c.code === code).forum_votes, 1, 'the channel list carries the setting');
+    assert.strictEqual(chs.find((c) => c.code === code).forum_votes, 1);
   });
 
   await t.test('like, take it back, and see the counts live', async () => {
@@ -138,7 +141,7 @@ test('votes on forum topics', async (t) => {
   await t.test('dislikes need the likes and dislikes setting', async () => {
     const r = await vote(B, first.id, -1);
     assert.match(r.error || '', /Dislikes are turned off/);
-    await ask(A, 'set-forum-votes', { code, mode: 'both' });
+    modo(code, 2);
     const d = await vote(B, first.id, -1);
     assert.deepStrictEqual([d.likes, d.dislikes, d.mine], [0, 1, -1]);
     const l = await vote(B, first.id, 1);
@@ -181,10 +184,34 @@ test('votes on forum topics', async (t) => {
     assert.match((await vote(B, reply.id, 1)).error || '', /not a forum topic/);
   });
 
+  await t.test('a vote names a topic and is 1, -1 or 0', async () => {
+    assert.match((await vote(B, 'x', 1)).error || '', /Invalid vote/);
+    assert.match((await vote(B, first.id, 2)).error || '', /Invalid vote/);
+    assert.match((await vote(B, 999999, 1)).error || '', /not a forum topic/);
+  });
+
+  await t.test('your other devices learn your vote', async () => {
+    const B2 = await connect(bob.token);
+    const mine = next(B2, 'topic-vote-mine', (d) => d && d.messageId === first.id);
+    await vote(B, first.id, 1);
+    const got = await mine;
+    assert.strictEqual(got && got.value, 1);
+    B2.close();
+  });
+
+  await t.test('a timed out member cannot vote', async () => {
+    A.emit('mute-user', { userId: bob.user.id, duration: 5 });
+    await wait(300);
+    assert.match((await vote(B, first.id, 0)).error || '', /timeout/);
+    A.emit('unmute-user', { userId: bob.user.id });
+    await wait(300);
+    assert.ok((await vote(B, first.id, 0)).success, 'votes again once the timeout ends');
+  });
+
   await t.test('turning votes off refuses votes and keeps the stored ones', async () => {
-    await ask(A, 'set-forum-votes', { code, mode: 'off' });
+    modo(code, 0);
     assert.match((await vote(B, second.id, 0)).error || '', /turned off/);
-    await ask(A, 'set-forum-votes', { code, mode: 'likes' });
+    modo(code, 1);
     const hb = await history(B, code);
     assert.strictEqual(hb.messages.find((m) => m.id === second.id).votes.likes, 2, 'counts come back');
   });

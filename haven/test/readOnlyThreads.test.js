@@ -34,14 +34,14 @@ test('only members who cannot post in a read-only channel are blocked', () => {
 });
 test('the thread panel takes no replies and says why in a read-only channel', () => {
   const { app, els } = makeApp();
-  app._applyThreadClosed(false);
+  app._applyThreadClosed();
   assert.equal(els['thread-panel'].classList.contains('thread-locked'), true);
   assert.equal(els['thread-closed-note'].style.display, '');
   assert.equal(els['thread-closed-text'].textContent, 'thread_runtime.read_only_no_replies');
 });
 test('members with Read-Only Override keep the thread reply box', () => {
   const { app, els } = makeApp({ override: true });
-  app._applyThreadClosed(false);
+  app._applyThreadClosed();
   assert.equal(els['thread-panel'].classList.contains('thread-locked'), false);
   assert.equal(els['thread-closed-note'].style.display, 'none');
 });

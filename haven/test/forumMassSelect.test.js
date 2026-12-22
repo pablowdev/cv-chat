@@ -10,11 +10,6 @@ const { io } = require('socket.io-client');
 const css = require('./coreCss').readCoreCss();
 
 const ROOT = path.join(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const forum = read('public/js/modules/app-forum.js');
-const tools = read('public/js/modules/app-message-tools.js');
-const html = read('public/app.html');
-const en = JSON.parse(read('public/locales/es.json'));
 const PORT = 3414;
 const BASE = `http://localhost:${PORT}`;
 const DATA = path.join(os.tmpdir(), `haven-forum-mass-select-${Date.now()}`);
@@ -95,38 +90,6 @@ test('several forum topics move to another forum and are deleted in one go, repl
   A.close();
 });
 
-test('the forum has its own way into selection mode, on the toolbar and in the topic menu', () => {
-  assert.match(forum, /_forumCanSelect\(\) \{ return !!\(this\.user\?\.isAdmin \|\| this\._canModerate\?\.\(\)\); \}/);
-  assert.match(forum, /id="forum-select-btn"/);
-  assert.match(forum, /bar\.querySelector\('#forum-select-btn'\)\?\.addEventListener\('click', \(\) => this\._moveSelectionActive \? this\._exitMoveSelectionMode\(\) : this\._enterMoveSelectionMode\(\)\)/);
-  assert.match(forum, /if \(this\._forumCanSelect\(\)\) items\.push\(item\('select'/);
-  assert.match(forum, /action === 'select'/);
-  assert.match(forum, /this\._enterMoveSelectionMode\(\);\s+card && this\._toggleMoveSelect\(card\);/);
-});
-
-test('moving a selection of forum topics offers forums only and closes the selection', () => {
-  assert.match(tools, /if \(this\._isForumChannel\?\.\(this\._moveSourceChannel \|\| this\.currentChannel\)\) return this\._forumShowMovePicker\(\[\.\.\.this\._moveSelectedIds\], \(\) => this\._exitMoveSelectionMode\(\)\)/);
-  assert.match(forum, /_forumShowMovePicker\(ids, done\)/);
-  assert.match(forum, /for \(const ch of this\._forumMoveTargets\(\)\)/);
-  assert.match(forum, /_forumShowMovePicker\(\[msg\.id\]\)/);
-  assert.match(forum, /done\?\.\(\)/);
-});
-
-test('selected topics stay marked across a reload and unseen ones are dropped', () => {
-  assert.match(forum, /this\._moveSelectionActive && this\._moveSelectedIds\.has\(msg\.id\) \? ' move-selected' : ''/);
-  assert.match(forum, /this\._forumTopics\.has\(id\) \|\| this\._moveSelectedIds\.delete\(id\)/);
-  assert.match(forum, /if \(this\._moveSelectionActive && !this\._moveSourceThread\)/);
-});
-
-test('Select all sits in the selection toolbar, shows for forums only, and stops at 200', () => {
-  assert.match(html, /id="move-msg-all-btn" style="display:none"/);
-  assert.match(tools, /document\.getElementById\('move-msg-all-btn'\)\?\.addEventListener\('click', \(\) => this\._forumSelectAll\(\)\)/);
-  assert.match(tools, /this\._forumSyncSelectAll\?\.\(\)/);
-  assert.match(forum, /this\._moveSelectedIds\.size >= 200\) return this\._showToast/);
-  for (const k of ['select', 'select_title', 'select_all', 'select_none', 'move_topics_desc', 'move_topics_done']) assert.ok(en.forum[k], `forum.${k} is in es.json`);
-});
-
-test('the selection toolbar wraps inside a phone screen and selected cards show a check', () => {
+test('the selection toolbar wraps inside a phone screen', () => {
   assert.match(css, /\.move-msg-toolbar \{[^}]*flex-wrap: wrap;[^}]*max-width: calc\(100vw - 1rem\);/);
-  assert.match(css, /\.move-selection-mode \.messages \.forum-topic\.move-selected::after \{ content: '✓';/);
 });

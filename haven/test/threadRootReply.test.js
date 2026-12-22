@@ -14,7 +14,7 @@ let T;
 test.before(async () => {
   T = (await import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'modules', 'app-threads.js')).href)).default;
 });
-const app = (extra = {}) => Object.assign(Object.create(null), T, { _activeThreadParent: 40, _forumBlogThread: null }, extra);
+const app = (extra = {}) => Object.assign(Object.create(null), T, { _activeThreadParent: 40 }, extra);
 
 test('a reply to the thread root is recognised, from the open thread or the message', () => {
   assert.equal(app()._isThreadRootReply({ reply_to: 40 }), true);
@@ -26,10 +26,6 @@ test('replies to other messages in the thread keep their banner', () => {
   assert.equal(app()._isThreadRootReply({ reply_to: 41 }), false);
   assert.equal(app()._isThreadRootReply({ reply_to: null }), false);
   assert.equal(app()._isThreadRootReply({}), false);
-});
-
-test('in a blog a reply to the root is a comment on the first picture and stays', () => {
-  assert.equal(app({ _forumBlogThread: {} })._isThreadRootReply({ reply_to: 40 }), false);
 });
 
 test('the thread panel drops the banner and groups such replies like plain ones', () => {

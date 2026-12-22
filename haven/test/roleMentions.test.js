@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Role mentions (#5579) and forum topic cues (#144).
+ * Role mentions (#5579) and the reply count under a message.
  *
  *   node --test test/roleMentions.test.js
  */
@@ -115,17 +115,10 @@ test('an unknown @name is left as plain text', () => {
   assert.equal(app._formatContent('hi @Nobody'), 'hi @Nobody');
 });
 
-// ── forum topic cues ──────────────────────────────────────────────────────
-test('a forum topic with no replies still gets its reply button', () => {
-  const app = loadApp();
-  const html = app._renderThreadPreview(42, { count: 0 }, { forum: true });
-  assert.match(html, /thread-preview thread-preview-empty/);
-  assert.match(html, /data-thread-parent="42"/);
-  assert.match(html, /thread_runtime\.reply_to_topic/);
-});
+// ── the reply count under a message ───────────────────────────────────────
 
-test('outside a forum an empty thread renders nothing', () => {
+test('an empty thread renders nothing', () => {
   const app = loadApp();
   assert.equal(app._renderThreadPreview(42, { count: 0 }), '');
-  assert.equal(app._renderThreadPreview(42, null, { forum: true }), '');
+  assert.equal(app._renderThreadPreview(42, null), '');
 });

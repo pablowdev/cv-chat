@@ -19,14 +19,14 @@ test.before(async () => {
 
 // A thread box with 2000px of replies in a 600px panel, after a 100px reply
 // was added at the end.
-function setup({ scrollTop, blog = false }) {
+function setup({ scrollTop }) {
   const box = { scrollHeight: 2100, scrollTop, clientHeight: 600 };
   const classes = new Set();
   const btn = { title: '', classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
   const label = { textContent: '' };
   global.document = { getElementById: (id) => ({ 'thread-messages': box, 'thread-jump-latest': btn, 'thread-jump-count': label }[id] || null) };
   global.t = (k, v) => `${k}:${v ? v.count : ''}`;
-  const app = Object.assign(Object.create(null), Anchor, Scroll, { user: { id: 1 }, _forumBlogThread: blog ? {} : null, _threadUnseen: 0 });
+  const app = Object.assign(Object.create(null), Anchor, Scroll, { user: { id: 1 }, _threadUnseen: 0 });
   const gapBefore = 2000 - scrollTop - 600;
   return { app, box, classes, label, gapBefore };
 }
@@ -65,14 +65,6 @@ test('your own reply always takes you to the bottom', () => {
   assert.equal(app._threadUnseen, 0);
 });
 
-test('a blog topic opened at its top is not pulled to the end', () => {
-  const { app, box } = setup({ scrollTop: 0, blog: true });
-  // A short post: everything fits, so the gap is 0, but the reader never
-  // scrolled; the rule for blog topics keeps them at the top.
-  app._threadAfterLiveReply(box, 0, { user_id: 2 });
-  assert.equal(box.scrollTop, 0);
-});
-
 test('jumping to the latest clears the count and hides the button', () => {
   const { app, box, classes, gapBefore } = setup({ scrollTop: 0 });
   app._threadAfterLiveReply(box, gapBefore, { user_id: 2 });
@@ -91,8 +83,7 @@ test('only a live reply goes through the rule; loading a thread lands at its end
   // panel al fondo una sola vez; una respuesta suelta sigue bajando sola
   assert.match(threads, /if \(opts\.live && this\._threadAfterLiveReply\) this\._threadAfterLiveReply\(container, gapBefore, msg\);\n\s*else if \(!opts\.batch\) container\.scrollTop = container\.scrollHeight;/);
   const ev = read('public/js/modules/app-socket-events.js');
-  // CV Chat: un hilo queda al final; un tema del foro, arriba (se lee desde el principio: cv-foro.js)
-  assert.match(ev, /this\._appendThreadMessage\(msg, \{ batch: true \}\)\);\n\s*\/\/[^\n]*\n\s*container\.scrollTop = this\._foroEsTema\?\.\(data\.parentId\) && !this\._threadJumpTarget \? 0 : container\.scrollHeight;/);
+  assert.match(ev, /this\._appendThreadMessage\(msg, \{ batch: true \}\)\);\n\s*container\.scrollTop = container\.scrollHeight;/);
   assert.match(ev, /this\._appendThreadMessage\(data\.message, \{ live: true \}\);/);
   assert.match(ev, /this\._resetThreadJump\?\.\(\);/);
   assert.match(read('public/app.html'), /id="thread-jump-latest"/);

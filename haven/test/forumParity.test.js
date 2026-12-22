@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 const { io } = require('socket.io-client');
+const Database = require('better-sqlite3');
 
 const PORT = 3399;
 const BASE = `http://localhost:${PORT}`;
@@ -77,12 +78,15 @@ test('forum topics carry titles and tags, sort and filter, and channels can be N
   assert.strictEqual(ch.is_forum, 1);
 
   await t.test('forum tags are kept on the channel and shipped in channels-list', async () => {
+    // CV Chat: no hay pantalla que cambie las etiquetas de un foro: aca se ponen directo en la base
+    const db = new Database(path.join(DATA, 'haven.db'), { fileMustExist: true });
+    try { db.prepare('UPDATE channels SET forum_tags = ? WHERE code = ?').run(JSON.stringify([{ name: 'Question', emoji: '❓' }, { name: 'Art' }, { name: 'Tip' }]), code); } finally { db.close(); }
     list = next(A, 'channels-list', (chs) => Array.isArray(chs) && chs.some((c) => c.code === code && c.forum_tags));
-    A.emit('set-forum-tags', { code, tags: [{ name: 'Question', emoji: '❓' }, 'Art', { name: 'Art' }, { name: 'Tip' }] });
+    A.emit('get-channels');
     channels = await list;
-    assert.ok(channels, 'channel list arrived after set-forum-tags');
+    assert.ok(channels, 'the channel list carries the tags');
     const tags = JSON.parse(channels.find((c) => c.code === code).forum_tags);
-    assert.deepStrictEqual(tags.map((x) => x.name), ['Question', 'Art', 'Tip'], 'deduplicated, order kept');
+    assert.deepStrictEqual(tags.map((x) => x.name), ['Question', 'Art', 'Tip']);
     assert.strictEqual(tags[0].emoji, '❓');
   });
 

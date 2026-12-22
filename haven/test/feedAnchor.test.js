@@ -28,36 +28,31 @@ test('it follows the bottom, holds the reader otherwise, and leaves history load
   const src = read('public/js/modules/app-feed-anchor.js');
   assert.match(src, /new ResizeObserver/);
   assert.match(src, /if \(this\._suppressCoupleCheck\) return;/);
-  assert.match(src, /this\._noMoreFuture !== false && !this\._isForumFeed\?\.\(\)/);
+  assert.match(src, /const live = this\._noMoreFuture !== false;/);
   assert.match(src, /sc\.scrollTop \+= drift;/);
 });
 
-test('threads and forum topics are watched too', () => {
+test('threads are watched too', () => {
   const src = read('public/js/modules/app-feed-anchor.js');
   assert.match(src, /const box = document\.getElementById\('thread-messages'\);\n {2}if \(box\) this\._watchFeedBox\(box, false\);/);
 });
 
 test('a coupled feed always stays at the bottom', () => {
-  assert.equal(M._feedShouldStick({ live: true, coupled: true, gapBefore: 900, startsAtEnd: true }), true);
+  assert.equal(M._feedShouldStick({ live: true, coupled: true, gapBefore: 900 }), true);
 });
 
 test('a feed at the bottom stays there even when the flag missed it', () => {
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 0, startsAtEnd: true }), true);
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 40, startsAtEnd: true }), true);
+  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 0 }), true);
+  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 40 }), true);
 });
 
 test('a reader scrolled up into history is not pulled down', () => {
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 41, startsAtEnd: true }), false);
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 500, startsAtEnd: true }), false);
+  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 41 }), false);
+  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 500 }), false);
 });
 
-test('a trimmed window or a forum feed never sticks', () => {
-  assert.equal(M._feedShouldStick({ live: false, coupled: true, gapBefore: 0, startsAtEnd: true }), false);
-});
-
-test('a blog topic sticks only once the reader has scrolled to its end', () => {
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 0, startsAtEnd: false, scrolled: false }), false);
-  assert.equal(M._feedShouldStick({ live: true, coupled: false, gapBefore: 0, startsAtEnd: false, scrolled: true }), true);
+test('a trimmed window never sticks', () => {
+  assert.equal(M._feedShouldStick({ live: false, coupled: true, gapBefore: 0 }), false);
 });
 
 test('the gap before a change takes the growth back out', () => {

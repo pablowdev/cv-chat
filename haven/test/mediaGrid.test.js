@@ -113,7 +113,6 @@ test('the grid is loaded with the app and its styles sit in their own file', () 
   const content = read('public/js/modules/app-message-content.js');
   assert.match(content, /this\._mediaGridHtml\(run\)/);
   assert.match(read('public/js/modules/app-media.js'), /this\._lightboxScope = \(imgEl && imgEl\.closest && imgEl\.closest\('\.media-grid'\)\) \|\| null;/);
-  assert.match(read('public/js/modules/app-forum.js'), /this\._mediaGridOff = !!this\._forumBlogOn\?\.\(\);/);
 });
 
 test('text goes with the attachments unless it is a command, a burn message or text is off', () => {
@@ -123,8 +122,6 @@ test('text goes with the attachments unless it is a command, a burn message or t
   assert.equal(app._mediaGroupTakesText('/shrug', { code: 'aaaaaaaa' }), false);
   assert.equal(app._mediaGroupTakesText('gone soon', { code: 'aaaaaaaa', burnSeconds: 30 }), false);
   assert.equal(app._mediaGroupTakesText('caption', { code: 'bbbbbbbb' }), false);
-  assert.equal(Object.assign(Object.create(M), { _forumBlogOn: () => true })._mediaGroupOn('x'), false, 'a blog keeps one piece per file');
-  assert.equal(M._mediaGroupOn('x'), true);
 });
 
 // The grid is a choice (#5799): the server's default and each member's own.
