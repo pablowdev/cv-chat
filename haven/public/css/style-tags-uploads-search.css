@@ -1,4 +1,4 @@
-﻿/* Haven core styles, part 8 of 16: attachment tags, uploads, dropdowns, forums, the /time picker, pins and search. Loaded in order by style.css; the order matters. */
+﻿/* Haven core styles, part 8 of 16: attachment tags, uploads, dropdowns, the /time picker, pins and search. Loaded in order by style.css; the order matters. */
 /* ── Attachment tagging (composer, #tagging) ─────── */
 /* The active attachment (the one the tag bar edits) gets an accent ring; any
    attachment carrying tags gets a subtle accent underline. */
@@ -228,9 +228,8 @@
 /* ── Retroactive tag editor popup (#tagging phase 3) ─── */
 .tag-editor-popup {
   position: fixed;
-  /* Above the thread panel (99996, PiP 99999), where a forum post opens, so
-  Edit tags on a picture there is not hidden behind it (#5752). Below the
-  modal overlay (100001). */
+  /* Above the thread panel (99996, PiP 99999), so Edit tags on a picture
+  there is not hidden behind it (#5752). Below the modal overlay (100001). */
   z-index: 100000;
   width: 27rem;
   max-width: calc(100vw - 1.5rem);
@@ -611,21 +610,6 @@
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    @MENTION STYLES
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-
-/* Forum channels (#144): topics wear their reply button, empty forums explain themselves. */
-.thread-preview-empty { opacity: 0.7; }
-.thread-preview-empty:hover { opacity: 1; }
-.forum-empty-hint {
-  margin: 1.5rem auto;
-  max-width: 34rem;
-  padding: 0.875rem 1rem;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  text-align: center;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-}
 
 /* <t:...> timestamps. Same instant for everyone, each reader's own clock. */
 .chat-timestamp {

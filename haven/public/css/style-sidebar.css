@@ -513,16 +513,6 @@
 .category-tabs .category-label.cat-pill { margin: 0; flex: 0 1 auto; max-width: 100%; }
 .category-tabs .category-label .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A forum with topics you have not caught up on (app-forum-unread.js). */
-.channel-forum-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-left: 0.375rem;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
-}
-
 .pip-input-gif-btn { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; }
 
 /* ── Private channel styling (muted appearance) ─── */
@@ -958,9 +948,8 @@
 
 .channel-ctx-menu {
   position: fixed;
-  /* Above the thread panel (99996, PiP 99999), where a forum post opens,
-     so a channel or topic menu is not drawn behind it (#5762). Below the
-     modal overlay (100001). */
+  /* Above the thread panel (99996, PiP 99999), so a channel menu is not
+     drawn behind it (#5762). Below the modal overlay (100001). */
   z-index: 100000;
   background: var(--bg-secondary);
   border: 1px solid var(--border);

@@ -1242,7 +1242,7 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
     transition: transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1.25), opacity 0.15s ease;
   }
   .puente-rail-btn.active::before { transform: translateY(-50%) scaleY(1); opacity: 1; }
-  /* (las clases cv-pagina-izq, cv-respondiendo, cv-fotos-en-cola, cv-etiquetando y cv-tema-foro del body las pone
+  /* (las clases cv-pagina-izq, cv-respondiendo, cv-fotos-en-cola y cv-etiquetando del body las pone
      cv-comun.js; antes eran body:has(...), que hacian recalcular los estilos de toda la pagina con cualquier cambio.
      #cv-esp y .cv-esp no existen: solo dejan la misma especificidad que tenian esas reglas) */
   body:where(.cv-pagina-izq):is(#cv-esp, body) .puente-rail-dm::before,
@@ -1936,9 +1936,6 @@ html body #channel-ctx-menu .cfn-arrow { font-family: "Segoe UI Symbol", "Noto S
 .pa-savebar.shake { animation: pa-shake 0.4s; background: var(--cv-fondo-f23f43); }
 .pa-savebar.shake .pa-savebar-text { color: var(--cv-texto-ffffff); }
 @keyframes pa-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-/* En las funciones del canal no va el interruptor "Foro": las categorias de CV Foro son canales foro y no se arman ni
-   se deshacen desde el chat (pasar un canal a foro, o un foro a canal, lo sacaba de su lugar) */
-html body #channel-functions-panel .cfn-row[data-fn="forum"] { display: none !important; }
 /* El panel de Funciones de Haven dentro de la pagina */
 html body #channel-functions-panel.puente-ajustes-panel {
   position: static !important; display: block; width: 100% !important; max-width: none; max-height: none; overflow: visible;
@@ -1950,16 +1947,16 @@ html body #channel-functions-panel.puente-ajustes-panel {
 }
 :is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:hover { background: var(--cv-fondo-222226); }
 /* Funciones de si/no: interruptores como los de Discord en vez de "ON/OFF" */
-:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge {
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge {
   position: relative; width: 2.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 0.75rem;
   font-size: 0; color: transparent; background: var(--cv-fondo-80848e); transition: background 0.15s; flex-shrink: 0;
 }
-:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge::after {
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge::after {
   content: ""; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%;
   background: var(--cv-fondo-ffffff); transition: left 0.15s;
 }
-:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on { background: var(--cv-fondo-248046); }
-:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="forum"], [data-fn="forum-blog"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on::after { left: 1.1875rem; }
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on { background: var(--cv-fondo-248046); }
+:is(.puente-ajustes-panel, .puente-canal-hoja .channel-functions-panel) .cfn-row:is([data-fn="voice"], [data-fn="text"], [data-fn="streams"], [data-fn="music"], [data-fn="soundboard"], [data-fn="media"], [data-fn="reactions"], [data-fn="read-only"], [data-fn="nsfw"], [data-fn="private"], [data-fn="cleanup-exempt"], [data-fn="welcome"], [data-fn="announcement"]) .cfn-badge.cfn-on::after { left: 1.1875rem; }
 
 /* Pantallas tactiles: la ventanita de Haven con quienes reaccionaron no aparece
    (la reemplaza la hoja de quienes reaccionaron, aviso.js) */
@@ -4236,7 +4233,7 @@ html body .puente-foro-fila.puente-guia-nuevo .puente-guia-sub { color: var(--cv
 html body #puente-guia-btn { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 0.375rem; margin: 0; border: 0; border-radius: 999px; background: var(--cv-fondo-2b2d31); color: var(--cv-texto-dbdee1); font-family: inherit; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 html body #puente-guia-btn:hover { background: var(--cv-fondo-35373c); color: var(--cv-texto-f2f3f5); }
 html body #puente-guia-btn:active { opacity: 0.7; }
-html body #puente-guia-btn[hidden], html body [data-haven-region="navigation-sidebar"].puente-ver-dms #puente-guia-btn, html body.cv-foro-seccion #puente-guia-btn { display: none !important; }
+html body #puente-guia-btn[hidden], html body [data-haven-region="navigation-sidebar"].puente-ver-dms #puente-guia-btn { display: none !important; }
 html body #puente-guia-btn .puente-guia-icono { font-size: 1em; line-height: 1; }
 html body #puente-guia-btn .puente-guia-punto { width: 0.4375rem; height: 0.4375rem; background: var(--cv-fondo-ee2d6f); }
 html body #puente-guia-btn.puente-guia-nuevo { color: var(--cv-texto-fbfbfb); }

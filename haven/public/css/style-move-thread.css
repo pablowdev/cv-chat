@@ -26,13 +26,9 @@
 .move-thread-here-btn:hover { filter: brightness(1.12); }
 .move-thread-here-btn:focus-visible { outline: 2px solid var(--text-primary, #fff); outline-offset: 2px; }
 
-/* Forum cards hold the button too. */
-.move-selection-mode .messages .forum-topic { position: relative; }
-
 /* Picking the message in another channel: every message is a target. */
 .move-thread-picking .messages .message:hover,
-.move-thread-picking .messages .message-compact:hover,
-.move-thread-picking .messages .forum-topic:hover {
+.move-thread-picking .messages .message-compact:hover {
   outline: 2px dashed var(--accent, #5865f2);
   outline-offset: -2px;
 }
