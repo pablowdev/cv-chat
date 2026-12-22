@@ -51,6 +51,7 @@ function makeApp(fields) {
     toasts,
     _showToast: (message, type) => toasts.push({ message, type }),
     _groupName: (ch) => ch.name,
+    _delServidor: (text) => text, // (cv-del-servidor.js: here the reason is what a person wrote)
     ...fields,
   };
   const app = new Proxy(base, { get: (o, k) => (k in o ? o[k] : (typeof k === 'string' && k.startsWith('_') ? () => {} : undefined)) });

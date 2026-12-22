@@ -5,7 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public/js/modules/app-context.js'), 'utf8');
-async function pushReason(error) {
+async function pushReason(error, enCompu = false) {
   const fetched = [];
   const context = vm.createContext({
     module: { exports: {} },
@@ -18,7 +18,7 @@ async function pushReason(error) {
     fetch: async url => { fetched.push(url); return { json: async () => ({}) }; },
   });
   vm.runInContext(SOURCE.replace(/^export default/m, 'module.exports ='), context, { filename: 'app-context.js' });
-  const app = Object.assign(Object.create(null), context.module.exports, { _showPushError(reason) { this.shown = reason; } });
+  const app = Object.assign(Object.create(null), context.module.exports, { _showPushError(reason) { this.shown = reason; }, _enCompu: () => enCompu });
   await app._setupPushNotifications();
   return { reason: app._pushErrorReason, fetched };
 }
@@ -31,5 +31,11 @@ test('a certificate error on the service worker says push needs HTTPS, without a
 test('a service worker failure that is not about the certificate shows the real error', async () => {
   const r = await pushReason(new TypeError('Failed to register a ServiceWorker: A bad HTTP response code (404) was received when fetching the script.'));
   assert.equal(r.reason, 'context.push_error.service_worker');
+  assert.deepEqual(r.fetched, []);
+});
+// CV Chat: on a PC there are no system notifications (cv-base.js, _enCompu), so nothing is asked and nothing can fail
+test('on a PC push is not set up, so there is no error to show', async () => {
+  const r = await pushReason(sslError, true);
+  assert.equal(r.reason, undefined);
   assert.deepEqual(r.fetched, []);
 });
