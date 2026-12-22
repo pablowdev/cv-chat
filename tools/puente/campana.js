@@ -1,6 +1,5 @@
-// La campanita de la barra de la web (barra.js): las respuestas, citas y menciones del foro
-// (foro-servicio.js las anota) y las de CV Chat (te mencionaron con @usuario o te respondieron un
-// mensaje, en un canal; los mensajes directos tienen su boton aparte). Se guardan en puente_campana
+// La campanita de la barra de la web (barra.js): te mencionaron con @usuario o te respondieron un mensaje, en un
+// canal o en el foro (los mensajes directos tienen su boton aparte). Se guardan en puente_campana
 // (puente_campana: las ultimas 100 por persona) y se marcan como vistas al abrir la campanita.
 //
 //  GET  /puente/api/cuenta/avisos        (cuenta.js) { sinLeer, avisos: [...] }

@@ -7,10 +7,6 @@
 // Adentro de CV Chat (chat.<dominio>/app) es la misma barra: las secciones se abren ahi mismo, sin recargar (el foro,
 // el Marketplace, los juegos y la web en sus paginas de adentro del chat), y las monedas y la campanita son las del
 // chat. El foro y la web adentro del chat (el marco "cv-foro") no llevan barra: ya esta la del chat.
-//
-// Cuenta unica en el foro viejo (vBulletin, apagado desde el 3/12/2026): si hay sesion en CV Chat y no en el foro,
-// entra solo (/puente/foro/sso); si hay sesion en el foro y no en CV Chat, entra tambien a CV Chat (/puente/foro/auto).
-// Una vez por pestaña, para no dar vueltas.
 (function () {
   'use strict';
   if (window.__cvBarra) return;
@@ -29,10 +25,8 @@
   const me = document.currentScript;
   const CHAT = new URL(me.src).origin;
   const host = location.hostname.replace(/^www\./, '');
+  // (en el foro, src/foroWeb.js, la barra tambien cuenta quien es: evento cv-yo, para publicar y responder)
   const enForo = host.startsWith('foro.');
-  // El foro propio de CV Chat (src/foroWeb.js, desde el 3/12): sin nada del vBulletin (su barra, sus cuentas, entrar y
-  // salir por cvchat.php); la barra es la misma de la web y cuenta quien es (evento cv-yo) para publicar y responder
-  const foroNativo = enForo && document.documentElement.getAttribute('data-cv-foro') === 'nativo';
   // el Marketplace y los juegos tienen su propio dominio (marketplace.<dominio>, juegos.<dominio>)
   const enMk = host.startsWith('marketplace.');
   const enJuegos = host.startsWith('juegos.');
@@ -40,7 +34,6 @@
   const enChatHost = location.origin === CHAT;
   const DOM = new URL(CHAT).hostname.replace(/^chat\./, '');
   const WEB = 'https://' + DOM, FORO = 'https://foro.' + DOM, MK = 'https://marketplace.' + DOM, JUEGOS = 'https://juegos.' + DOM, PODCAST = 'https://podcast.' + DOM;
-  if (enForo && location.pathname.startsWith('/cvchat.php')) return;
   const aca = location.href;
   // El foro adentro de CV Chat (el boton del foro), o la web en esa misma ventana (la wiki, Full Fat
   // Search): sin la barra (ya esta la de CV Chat)
@@ -51,8 +44,6 @@
   if (enChatHost && !enApp && !enEntrar) return; // (otras paginas del chat: sin barra)
   // De donde llego la gente (origenes.js): la web y el foro tambien lo anotan (el chat ya lo hace solo)
   if (!enChat && !enChatHost) { const s = document.createElement('script'); s.src = CHAT + '/puente/origen.js'; s.async = true; document.head.appendChild(s); }
-  const entrar = CHAT + '/?volver=' + encodeURIComponent(aca);
-  const registrarse = CHAT + '/?registro=1&volver=' + encodeURIComponent(aca);
   // "Entrar" y "Crear cuenta" vuelven a la pagina que se esta viendo en el momento de tocarlos: en el foro se pasa de un
   // tema a otro sin recargar, y hasta el 21/12/2026 volvian a la primera que se habia abierto (la portada del foro)
   const enlaceCuenta = (clase, texto, crear) => {
@@ -101,7 +92,6 @@
     { id: 'wiki', nombre: 'Wiki', cv: true, href: WEB + '/wiki' },
   ];
   const nombreDe = (id) => { const s = SECCIONES.find((x) => x.id === id); return s ? (s.cv ? 'CV ' : '') + s.nombre : 'Círculo Vicioso'; };
-  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return '1'; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch { /* */ } }, del: k => { try { sessionStorage.removeItem(k); } catch { /* */ } } };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const conIco = (tag, cls, ico, texto) => { const e = el(tag, cls); e.innerHTML = ico; if (texto != null) e.appendChild(el('span', null, texto)); return e; };
   // "CV Foro": el CV chiquito y fuerte, y el nombre
@@ -272,21 +262,6 @@
     if (alCerrar) alCerrar();
   }
 
-  // En el foro viejo, a quien tiene solo cuenta del foro: los mensajes privados son los de CV Chat
-  function avisoUnir(unirUrl) {
-    if (document.querySelector('.cv-unir')) return;
-    const o = el('div', 'cv-unir'), box = el('div', 'cv-unir__caja');
-    o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Mensajes privados');
-    const x = el('button', 'cv-unir__x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
-    const ir = el('a', 'cv-unir__btn', 'Unir mis cuentas'); ir.href = unirUrl;
-    box.append(x, el('b', null, 'Mensajes privados'),
-      el('p', null, 'Los mensajes privados ahora son los de CV Chat: los mismos en la página, el foro y el chat, y cifrados.'),
-      el('p', null, 'Para usarlos, uní tu cuenta del foro con la de la página. Tus mensajes del foro de antes siguen ahí.'), ir);
-    o.appendChild(box); document.body.appendChild(o);
-    const cerrar = () => o.remove();
-    x.addEventListener('click', cerrar); o.addEventListener('click', (e) => { if (e.target === o) cerrar(); });
-  }
-
   // En la pantalla de entrar: la pestaña (entrar o registrarse) y el formulario a la vista
   function alFormulario(tab) {
     const b = document.querySelector('.auth-tab[data-tab="' + tab + '"]'), card = document.querySelector('.auth-card');
@@ -329,7 +304,7 @@
     item(ICO.yo, _L('Mi cuenta', 'My account'), WEB + '/cuenta');
     if (enApp) item(ICO.ajustes, _L('Ajustes del chat', 'Chat settings'), '#', (e) => { e.preventDefault(); cerrarMenus(); const g = document.getElementById('open-settings-btn') || document.querySelector('[data-haven-region="user-panel"] .settings-btn, .user-bar .settings-btn, #settings-btn'); if (g) g.click(); });
     menu.appendChild(el('hr'));
-    item(ICO.salir, _L('Salir', 'Sign out'), salir, () => { ss.del('cv_sso'); ss.del('cv_auto'); });
+    item(ICO.salir, _L('Salir', 'Sign out'), salir);
     menuDe(b, menu);
     box.append(b, menu);
     return box;
@@ -652,7 +627,7 @@
     caja.appendChild(el('hr'));
     if (yo && yo.conectado) {
       fila(ICO.yo, 'Mi cuenta', null, WEB + '/cuenta');
-      fila(ICO.salir, _L('Salir', 'Sign out'), null, salir).addEventListener('click', () => { ss.del('cv_sso'); ss.del('cv_auto'); });
+      fila(ICO.salir, _L('Salir', 'Sign out'), null, salir);
     } else {
       const b = el('div', 'cvb-hoja-botones');
       const a = enlaceCuenta('cvb-entrar', _L('Entrar', 'Sign in'), false);
@@ -791,52 +766,7 @@
   document.addEventListener('focusin', mirarTeclado);
   document.addEventListener('focusout', () => setTimeout(mirarTeclado, 50));
 
-  // En el foro viejo: los accesos a la izquierda de la barra del foro, y entrar y salir por la cuenta unica
-  const delForo = (sel) => { const a = enForo && document.querySelector('nav.js-top-menu-user ' + sel); return a && a.href ? a.href : null; };
-  void delForo;
-  function foroBar(yo) {
-    const cont = document.querySelector('nav.js-top-menu-user .b-top-menu__container');
-    const vbId = Number((window.pageData && window.pageData.userid) || 0);
-    const unida = !!(vbId && yo && yo.conectado && Number(yo.foro) === vbId);
-    const sinUnir = !!(vbId && yo && !unida);
-    const arriba = () => document.getElementById('cv-barra') || cont;
-    const unirUrl = yo && yo.conectado ? CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(location.href.split('#')[0]) : entrar;
-    const abrirMensajes = () => (enChat && unida ? window.parent.postMessage({ cv: 'mensajes' }, CHAT) : unida ? abrirVentana(arriba()) : avisoUnir(unirUrl));
-    if ((unida || sinUnir) && /^\/(privatemessage|pmchat)/.test(location.pathname)) { location.replace(FORO + '/#mensajes'); return; }
-    if (cont && (unida || sinUnir)) {
-      for (const li of cont.querySelectorAll('li')) {
-        const t = li.querySelector('.b-comp-menu-dropdown__trigger, a');
-        if (t && /^\s*mensajes\s*$/i.test(t.textContent || '')) {
-          li.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); abrirMensajes(); }, true);
-          if (unida) li.style.display = 'none';
-        }
-        const tr = li.querySelector('.b-comp-menu-dropdown__trigger') || t;
-        if (unida && tr && /^\s*notificaciones\b/i.test(tr.textContent || '')) li.style.display = 'none';
-      }
-    }
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a[href*="/privatemessage"], a[href*="/pmchat"]');
-      if (a && (unida || sinUnir)) { e.preventDefault(); e.stopImmediatePropagation(); abrirMensajes(); }
-    }, true);
-    if ((unida || sinUnir) && location.hash === '#mensajes') { history.replaceState(null, '', location.pathname + location.search); abrirMensajes(); }
-    document.addEventListener('click', (e) => {
-      const t = e.target.closest && e.target.closest('#lnkLoginSignupMenu, a[href$="/register"], a[href*="/register?"], a[href*="auth/logout"]');
-      if (!t) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      if (t.id === 'lnkLoginSignupMenu') location.href = entrar;
-      else if (/logout/.test(t.getAttribute('href') || '')) { ss.del('cv_sso'); ss.del('cv_auto'); location.href = salir; }
-      else location.href = registrarse;
-    }, true);
-    if (/^\/(login|register)\/?$/.test(location.pathname) && !vbId) { location.replace(location.pathname.startsWith('/register') ? CHAT + '/?registro=1&volver=' + encodeURIComponent(FORO + '/') : CHAT + '/?volver=' + encodeURIComponent(FORO + '/')); return; }
-    if (!yo) return;
-    if (yo.conectado && !vbId && !ss.get('cv_sso')) { ss.set('cv_sso'); location.replace(CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(aca)); return; }
-    if (!yo.conectado && vbId && !ss.get('cv_auto')) { ss.set('cv_auto'); location.replace(CHAT + '/puente/foro/auto?volver=' + encodeURIComponent(aca)); return; }
-    let noUnir = false; try { noUnir = !!localStorage.getItem('cv_unir_no'); } catch { /* */ }
-    if (yo.conectado && vbId && !yo.foro && !noUnir && !ss.get('cv_sso')) { ss.set('cv_sso'); location.replace(CHAT + '/puente/foro/sso?volver=' + encodeURIComponent(aca)); }
-  }
-
   function start() {
-    if (enForo && !foroNativo) document.documentElement.classList.add(enChat ? 'cv-foro-en-chat' : 'cv-en-foro');
     if (!enChat) {
       document.documentElement.classList.add('cvb-con-barra');
       if (enApp) document.documentElement.classList.add('cvb-app');
@@ -847,7 +777,6 @@
       .then(r => r.json()).catch(() => null)
       .then(yo => {
         if (!enChat) { barra(yo); barraAbajo(yo); }
-        if (enForo && !foroNativo) foroBar(yo);
         // Quien es, para la pagina (el foro: publicar y responder)
         window.__cvYo = yo || { conectado: false };
         try { document.dispatchEvent(new CustomEvent('cv-yo', { detail: window.__cvYo })); } catch { /* nada */ }

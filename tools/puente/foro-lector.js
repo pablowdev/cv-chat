@@ -1,7 +1,5 @@
-// El foro adentro de CV Chat. Hasta el 10/12/2026 esto le preguntaba al lector del foro viejo (vBulletin,
-// deploy/foro/lector); ese foro quedo apagado para siempre y todo sale del foro de CV Chat: sus temas y respuestas son
-// mensajes de los canales is_forum (haven/src/foro.js y foroWeb.js, que se leen desde aca: los dos corren adentro del
-// mismo contenedor).
+// El foro adentro del chat. Sale todo del foro de CV Chat: sus temas y respuestas son mensajes de los canales is_forum
+// (haven/src/foro.js y foroWeb.js, que se leen desde aca: los dos corren adentro del mismo contenedor).
 //
 //  - Los temas nuevos del foro, en #que-paso (FORO_CANAL): cada tema nuevo, un aviso con el webhook "Foro" del canal,
 //    con el nombre y la foto de quien lo escribio, como avisaba los del foro viejo. Empieza desde lo que haya cuando se
@@ -11,8 +9,7 @@
 //    respuesta): el tema con su conversacion (web: haven/public/js/modules/cv-imagenes.js), con lo que quedo en el
 //    foro nuevo. GET /puente/api/foro/vista?url=
 //  - GET /puente/api/foro/buscar?q=  temas del foro (el "/foro <texto>" del chat), con el buscador del foro nuevo.
-// (/puente/api/foro/vivo era para las paginas del foro viejo, y la imagen de sus vistas previas, vistas.js foroJpg,
-// tambien: sin el foro viejo no contestan. Las direcciones viejas llevan al foro nuevo con un 301, foroWeb.js.)
+// (Las direcciones del foro viejo llevan al foro nuevo con un 301: foroWeb.js.)
 
 const CADA_MS = 60 * 1000, POR_VUELTA = 20, ESPERA_MS = 2 * 60 * 1000, VIGENTE_MS = 24 * 60 * 60 * 1000;
 let db, log, warn, h, canal = '', foroUrl = '';
@@ -31,9 +28,6 @@ function setup(ctx) {
   setTimeout(vuelta, 15000);
   setInterval(vuelta, CADA_MS);
 }
-// El foro viejo esta apagado: nada pregunta por el (monedas-fuentes.js y vistas.js lo miran antes de pedirle algo)
-const on = () => false;
-async function lector() { return null; }
 
 const estado = (k, v) => {
   if (v === undefined) { const r = db.prepare('SELECT valor FROM puente_foro_estado WHERE clave = ?').get(k); return r ? r.valor : null; }
@@ -128,27 +122,22 @@ async function vuelta() {
 }
 
 // ── Un enlace al foro viejo ──
-// Que es el enlace: un tema o una respuesta (/node/123, /forum/.../123-titulo, con ?p=456 o #post456 la
-// respuesta), un perfil (/member/12-nombre), o la portada o un foro (/, /forum, /forum/tech/hardware).
+// El numero del tema o de la respuesta (/node/123, /forum/.../123-titulo, con ?p=456 o #post456 la respuesta); null si
+// el enlace es otra cosa (un perfil, la portada, un foro entero)
 function nodoDe(enlace) {
   try {
     const u = new URL(enlace);
     if (!foroUrl || u.origin !== new URL(foroUrl).origin) return null;
     const p = u.pathname.replace(/\/+$/, '');
     const post = Number(u.searchParams.get('p')) || Number((u.hash.match(/^#post(\d+)$/) || [])[1]) || 0;
-    let m = p.match(/^\/member\/(\d+)(?:-[^/]*)?$/);
-    if (m) return { tipo: 'miembro', id: Number(m[1]) };
-    if ((m = p.match(/^\/node\/(\d+)$/) || p.match(/^\/forum\/.*\/(\d+)-[^/]*$/))) return { tipo: 'tema', id: post || Number(m[1]) };
-    if (p === '' || p === '/forum' || /^\/forum\/[^.]+$/.test(p)) return { tipo: 'canal', ruta: decodeURIComponent(p.slice(1)) };
-    return null;
+    const m = p.match(/^\/node\/(\d+)$/) || p.match(/^\/forum\/.*\/(\d+)-[^/]*$/);
+    return m ? post || Number(m[1]) : null;
   } catch { return null; }
 }
-// (lo que daba el lector de un tema, un foro o un miembro para la imagen de vistas.js: sin el foro viejo, nada)
-async function datos() { return null; }
 
 // Debajo de un enlace a un tema o una respuesta del foro viejo: el tema y su conversacion en el foro nuevo (el primer
 // mensaje y las ultimas 3 respuestas; o, si el enlace es a una respuesta, el primer mensaje, la respuesta de antes, esa
-// respuesta marcada y la de despues), como la armaba el lector. null si no quedo en el foro nuevo o no es publico.
+// respuesta marcada y la de despues). null si no quedo en el foro nuevo o no es publico.
 const COLS = `m.id, m.title, m.content, m.created_at, COALESCE(m.nsfw, 0) AS nsfw,
   COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, '[Deleted User]') AS autor,
   COALESCE(m.persona_avatar, m.webhook_avatar, u.avatar) AS foto`;
@@ -181,22 +170,17 @@ function charla(nodo) {
 // Guardada 2 minutos por enlace
 const charlas = new Map();
 async function contexto(enlace) {
-  const d = nodoDe(enlace);
-  if (!d || d.tipo !== 'tema') return null;
-  const c = charlas.get(d.id);
+  const nodo = nodoDe(enlace);
+  if (!nodo) return null;
+  const c = charlas.get(nodo);
   if (c && Date.now() - c.at < 2 * 60 * 1000) return c.data;
-  const data = charla(d.id);
-  charlas.set(d.id, { at: Date.now(), data });
+  const data = charla(nodo);
+  charlas.set(nodo, { at: Date.now(), data });
   if (charlas.size > 500) charlas.delete(charlas.keys().next().value);
   return data;
 }
 
 async function handle(req, res, p, u) {
-  if (p === '/puente/api/foro/vivo' && req.method === 'GET') {
-    // (lo pedian las paginas del foro viejo para actualizarse solas)
-    res.setHeader('Cache-Control', 'no-store');
-    return h.json(res, 503, { error: 'no' });
-  }
   if (p === '/puente/api/foro/vista' && req.method === 'GET') {
     const { json, sessionUser } = h;
     if (!sessionUser(req)) return json(res, 401, { error: 'sin sesion' });
@@ -210,9 +194,9 @@ async function handle(req, res, p, u) {
   if (!sessionUser(req)) return json(res, 401, { error: 'sin sesion' });
   const q = String(u.searchParams.get('q') || '').trim().slice(0, 80);
   if (q.length < 2) return json(res, 200, { resultados: [] });
-  // (con el buscador del foro nuevo: haven/src/foroBuscar.js, por foroWeb.js; hasta el 4/12/2026 buscaba en el viejo)
+  // (con el buscador del foro: haven/src/foroBuscar.js, por foroWeb.js)
   try { return json(res, 200, { resultados: await webDe().buscarParaChat(db, q) }); }
   catch (err) { warn('foro: buscar:', err.message); return json(res, 500, { error: 'No se pudo buscar en el foro. Probá de nuevo.' }); }
 }
 
-module.exports = { setup, handle, nodoDe, on, datos, lector, _test: { charla, enMs, limpio, foroPublico, vuelta } };
+module.exports = { setup, handle, nodoDe, _test: { charla, enMs, limpio, foroPublico, vuelta } };

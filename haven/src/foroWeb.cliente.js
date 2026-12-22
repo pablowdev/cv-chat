@@ -138,7 +138,7 @@
   // puede (otra version del foro, un error), se va como siempre, recargando
   const PRECARGA_MS = 30e3, PRECARGA_PRIVADA_MS = 10e3, GUARDADAS = 8;
   // (lo que no es una pagina del foro, y /ir: redirige a una respuesta con su #, que pidiendo la pagina se pierde)
-  const SIN_ESTO = /^\/(?:(?:uploads|mini|me-gusta|mios|fuente|vista|previa-foto|tarjeta|fuentes|foro-puente)(?:[\/.]|$)|(?:ir|cvchat\.php|editor\.js|foro\.js|estilo\.css|robots\.txt|sitemap\.xml|favicon\.ico)$|google)/;
+  const SIN_ESTO = /^\/(?:(?:uploads|mini|me-gusta|mios|fuente|vista|previa-foto|tarjeta|fuentes|foro-puente)(?:[\/.]|$)|(?:ir|editor\.js|foro\.js|estilo\.css|robots\.txt|sitemap\.xml|favicon\.ico)$|google)/;
   const precargas = new Map(); // direccion -> { en, p: Promise<{ url, estado, html }> }
   function navegable(href) {
     let u; try { u = new URL(href, location.href); } catch { return null; }

@@ -134,17 +134,9 @@ function setup(ctx) {
 
   email.setup({ db, log, warn, publicUrl, appName, setPassword });
   llave.setup({ db, io, log, appName, publicUrl });
-  foro.setup({ db, log, warn, helpers: {
-    json, send, readJson, sessionUser, appName, sessionFor, usernameTaken, usernameProblem,
-    register: registerThroughHaven, canLogin: () => !!generateToken,
-    handoff: (code, userId) => handoffs.set(code, { ...sessionFor(userId), exp: Date.now() + HANDOFF_TTL_MS }),
-    emailIfMissing: (userId, addr) => email.fromForoIfMissing(userId, addr),
-    confirmedEmail: (userId) => { const e = email.status(userId); return e.confirmado ? e.email : null; },
-    takeHandoff: (code) => { const x = handoffs.get(code); handoffs.delete(code); return x ? x.user.id : null; },
-    checkPassword,
-  } });
-  cuenta.setup({ db, log, warn, publicUrl, helpers: { json, send, readJson, sessionUser, sessionFor, foroSalir: v => foro.salirUrl(v),
-    // "Mi cuenta" en la web: Discord y el foro
+  foro.setup({ db, log });
+  cuenta.setup({ db, log, warn, publicUrl, helpers: { json, send, readJson, sessionUser, sessionFor,
+    // "Mi cuenta" en la web: Discord y lo del foro viejo
     discord: {
       on: () => !!(clientId && clientSecret),
       info: (userId) => { const l = db.prepare('SELECT discord_user_id, discord_username, discord_global_name, discord_avatar FROM puente_vinculos WHERE haven_user_id = ?').get(userId);
@@ -171,8 +163,7 @@ function setup(ctx) {
   // Las cuentas sin contraseña conocida y entrar con un codigo por mail (despues del foro: lee puente_foro)
   clave.setup({ db, log, warn, email, appName, dominio: () => cuenta.dominio() });
   require('./cifrado.js').setup({ db, io, log, warn, publicUrl, email, campana, avisarUsuario: (...a) => require('./avisos.js').avisarUsuario(...a) });
-  foroServicio.setup({ db, log, warn, helpers: { io, json, sessionUser, avisarUsuario: (...a) => require('./avisos.js').avisarUsuario(...a), campana } });
-  require('./foro-mercado.js').setup({ db, log, warn, publicUrl });
+  foroServicio.setup({ db, log, helpers: { json, sessionUser } });
   // Las vistas previas de los enlaces (la imagen con un pedacito del chat, del foro o de la web)
   require('./vistas.js').setup({ db, log, warn, publicUrl });
   // Las tarjetas de los enlaces guardadas, y junto con los mensajes (previas.js)
@@ -250,8 +241,8 @@ async function vistaPrevia(req, res, url) {
   if (isMessageLink(url)) { json(res, 400, { error: 'enlace a un mensaje' }); return true; }
   // Las ya guardadas, al instante; lo que se conteste se guarda (previas.js; lo de Haven, con vistaPreviaGuardar)
   if (req.method === 'GET' && require('./previas.js').servir(res, url, sessionUser(req))) return true;
-  // (Un enlace al foro sigue como cualquier sitio: Haven lee la pagina del foro nuevo, con su tarjeta, y una
-  // direccion del foro viejo lleva a la nueva con un 301. Antes salia del lector del foro viejo, sin imagen)
+  // (Un enlace al foro sigue como cualquier sitio: se lee la pagina del foro, con su tarjeta, y una direccion del foro
+  // viejo lleva a la nueva con un 301)
   const x = twitterAX(url);
   if (await tweetPreview(req, res, x, url)) return true;
   return x;
@@ -693,7 +684,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true });
   }
 
-  if (req.method === 'GET' && (p === '/puente/vincular' || p === '/puente/vincular.js' || p === '/puente/aviso.js' || p === '/puente/login.js' || p === '/puente/instalar.js' || p === '/puente/vincular.css' || p === '/puente/login.css' || p === '/puente/email.js' || p === '/puente/olvide.js' || p === '/puente/olvide' || p === '/puente/entrar' || p === '/puente/entrar.js' || p === '/puente/historia' || p === '/puente/historia.js' || p === '/puente/historia.css' || p === '/puente/descargar' || p === '/puente/descargar.js' || p === '/puente/descargar.css' || p === '/puente/barra.js' || p === '/puente/cv-i18n.js' || p === '/puente/barra.css' || p === '/puente/foro-vivo.js' || p === '/puente/wiki.js' || p === '/puente/wiki.css' || p === '/puente/codigo.js' || p === '/puente/origen.js' || p === '/puente/afuera.js' || p === '/puente/juegos' || p === '/puente/juegos.js' || p === '/puente/juegos.css' || p === '/puente/capa2-admin' || p === '/puente/capa2-admin.js' || p === '/puente/capa2-admin.css' || p === '/puente/economia-admin' || p === '/puente/economia-admin.js' || p === '/puente/economia-admin.css' || p === '/puente/economia' || p === '/puente/economia.js' || p === '/puente/economia.css')) {
+  if (req.method === 'GET' && (p === '/puente/vincular' || p === '/puente/vincular.js' || p === '/puente/aviso.js' || p === '/puente/login.js' || p === '/puente/instalar.js' || p === '/puente/vincular.css' || p === '/puente/login.css' || p === '/puente/email.js' || p === '/puente/olvide.js' || p === '/puente/olvide' || p === '/puente/entrar' || p === '/puente/entrar.js' || p === '/puente/historia' || p === '/puente/historia.js' || p === '/puente/historia.css' || p === '/puente/descargar' || p === '/puente/descargar.js' || p === '/puente/descargar.css' || p === '/puente/barra.js' || p === '/puente/cv-i18n.js' || p === '/puente/barra.css' || p === '/puente/wiki.js' || p === '/puente/wiki.css' || p === '/puente/codigo.js' || p === '/puente/origen.js' || p === '/puente/afuera.js' || p === '/puente/juegos' || p === '/puente/juegos.js' || p === '/puente/juegos.css' || p === '/puente/capa2-admin' || p === '/puente/capa2-admin.js' || p === '/puente/capa2-admin.css' || p === '/puente/economia-admin' || p === '/puente/economia-admin.js' || p === '/puente/economia-admin.css' || p === '/puente/economia' || p === '/puente/economia.js' || p === '/puente/economia.css')) {
     const file = p === '/puente/juegos' ? 'juegos.html' : p === '/puente/capa2-admin' ? 'capa2-admin.html' : p === '/puente/economia-admin' ? 'economia-admin.html' : p === '/puente/economia' ? 'economia.html' : p === '/puente/descargar' ? 'descargar.html' : p === '/puente/vincular' ? 'vincular.html' : p === '/puente/olvide' ? 'olvide.html' : p === '/puente/entrar' ? 'entrar.html' : p === '/puente/historia' ? 'historia.html' : p.slice('/puente/'.length);
     const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'application/javascript';
     // Los .js y .css se guardan ya armados (aviso.js pesa 1 MB) y van con una huella (ETag): el
@@ -1723,12 +1714,8 @@ async function handle(req, res) {
     const r = await foroServicio.handle(req, res, p, u);
     if (r !== false) return;
   }
-  if (p === '/puente/api/foro/buscar' || p === '/puente/api/foro/vivo' || p === '/puente/api/foro/vista') {
+  if (p === '/puente/api/foro/buscar' || p === '/puente/api/foro/vista') {
     const r = await foroLector.handle(req, res, p, u);
-    if (r !== false) return;
-  }
-  if (p.startsWith('/puente/api/foro/') || p.startsWith('/puente/foro/')) {
-    const r = await foro.handle(req, res, p, u);
     if (r !== false) return;
   }
   if (p.startsWith('/puente/api/logros/') || p === '/historia2026' || p.startsWith('/h/')) {
@@ -2125,29 +2112,7 @@ async function sesionNueva(req, res, como, cuerpo) {
   return dospasos.on() ? dospasos.sesionNueva(req, res, como, cuerpo) : cuerpo;
 }
 
-// Usuario y contraseña de una cuenta (el inicio de sesion de Haven, con sus limites de intentos)
-async function checkPassword(req, username, password) {
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '';
-  try {
-    const r = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
-      body: JSON.stringify({ username, password, eulaVersion: '2.0', ageVerified: true }),
-      signal: AbortSignal.timeout(20000),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (r.ok && data.requiresTOTP) return { ok: false, status: 400, error: 'Tu cuenta tiene verificación en dos pasos: entrá a CV Chat con tu usuario y uní el foro desde "Vincular cuentas".' };
-    if (r.ok && data.token && data.user) return { ok: true, userId: data.user.id, token: data.token, user: data.user };
-    if (r.status === 429) return { ok: false, status: 429, error: 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.' };
-    if (r.status === 403) return { ok: false, status: 403, error: 'Esa cuenta está suspendida.' };
-    return { ok: false, status: 401, error: 'El usuario o la contraseña no son correctos.' };
-  } catch (err) {
-    warn('unir cuentas:', err.message);
-    return { ok: false, status: 503, error: 'No se pudo comprobar la cuenta. Probá de nuevo en un momento.' };
-  }
-}
-
-const MSG_CON_HISTORIAL = () => `El historial de ese Discord ya está en una cuenta de ${appName()}. Entrá con esa cuenta (usuario y contraseña, o el foro) y, si querés, volvé a vincular Discord desde "Mi cuenta".`;
+const MSG_CON_HISTORIAL = () => `El historial de ese Discord ya está en una cuenta de ${appName()}. Entrá con esa cuenta (con tu usuario y contraseña, o con un código por mail) y, si querés, volvé a vincular Discord desde "Mi cuenta".`;
 function ghostId() {
   const g = db.prepare("SELECT id FROM users WHERE username = 'discord-historial'").get();
   return g ? g.id : null;

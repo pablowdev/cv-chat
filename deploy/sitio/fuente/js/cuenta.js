@@ -1,7 +1,7 @@
 // "Mi cuenta" (circulovicioso.club/cuenta): quien sos y tus cuentas vinculadas, con la cuenta unica (cuenta.js del puente)
 (function () {
   'use strict';
-  var CHAT = 'https://chat.circulovicioso.club';
+  var CHAT = 'https://chat.circulovicioso.club', FORO = 'https://foro.circulovicioso.club';
   var $ = function (id) { return document.getElementById(id); };
   var aca = location.origin + '/cuenta';
   function api(p, body) {
@@ -11,37 +11,46 @@
   }
   function mensaje(t, mal) { var m = $('c-mensaje'); m.textContent = t; m.hidden = !t; m.className = 'aviso cuenta__mensaje ' + (mal ? 'aviso--mal' : 'aviso--bien'); }
 
-  // Volviendo de Discord o del foro
+  // Volviendo de Discord
   var q = new URLSearchParams(location.search);
   if (q.get('vinculo')) {
-    var que = q.get('vinculo') === 'foro' ? 'del foro' : 'de Discord';
-    var ERR = { cancelado: 'Cancelaste la vinculación.', caducado: 'El paso caducó. Probá de nuevo.', ocupada: 'Esa cuenta ' + que + ' ya está vinculada a otra cuenta de Círculo Vicioso.', ban: 'Esa cuenta está suspendida.' };
-    setTimeout(function () { q.get('historial') === 'ajeno' ? mensaje('Tu cuenta ' + que + ' quedó vinculada, pero su historial ya es de otra cuenta de Círculo Vicioso, así que no se movió. Si es tuyo, hablá con un administrador.', true) : q.get('ok') ? mensaje('¡Listo! Tu cuenta ' + que + ' quedó vinculada.') : mensaje(ERR[q.get('error')] || 'No se pudo vincular. Probá de nuevo.', true); }, 0);
+    var ERR = { cancelado: 'Cancelaste la vinculación.', caducado: 'El paso caducó. Probá de nuevo.', ocupada: 'Esa cuenta de Discord ya está vinculada a otra cuenta de Círculo Vicioso.' };
+    setTimeout(function () { q.get('historial') === 'ajeno' ? mensaje('Tu cuenta de Discord quedó vinculada, pero su historial ya es de otra cuenta de Círculo Vicioso, así que no se movió. Si es tuyo, hablá con un administrador.', true) : q.get('ok') ? mensaje('¡Listo! Tu cuenta de Discord quedó vinculada.') : mensaje(ERR[q.get('error')] || 'No se pudo vincular. Probá de nuevo.', true); }, 0);
     history.replaceState(null, '', location.pathname);
   }
 
-  function vinculo(id, info, disponible, con, nombre) {
-    var box = $(id), est = box.querySelector('.vinculo__estado'), btn = box.querySelector('button'), icono = box.querySelector('.vinculo__icono');
+  function discord(info, disponible) {
+    var box = $('v-discord'), est = box.querySelector('.vinculo__estado'), btn = box.querySelector('button'), icono = box.querySelector('.vinculo__icono');
     if (info) {
       est.textContent = 'Vinculada: ' + (info.nombre || info.usuario) + (info.usuario && info.nombre && info.usuario !== info.nombre ? ' (@' + info.usuario + ')' : '');
       est.className = 'vinculo__estado es-bien';
       if (info.avatar) { icono.innerHTML = ''; var i = document.createElement('img'); i.src = info.avatar; i.alt = ''; icono.appendChild(i); }
-      if (info.perfil) { var a = document.createElement('a'); a.href = info.perfil; a.textContent = ' · ver perfil'; a.target = '_blank'; a.rel = 'noopener'; est.appendChild(a); }
       btn.textContent = 'Desvincular'; btn.className = 'btn btn--chico btn--peligro';
       btn.onclick = function () {
-        if (!confirm('¿Desvincular tu cuenta ' + nombre + '?' + (con === 'discord' ? ' Tus mensajes de Discord siguen siendo tuyos: solo se corta la sincronización.' : ' Ya no vas a poder entrar con ella.'))) return;
+        if (!confirm('¿Desvincular tu cuenta de Discord? Tus mensajes de Discord siguen siendo tuyos: solo se corta la sincronización.')) return;
         btn.disabled = true;
-        api('/puente/api/cuenta/desconectar', { con: con }).then(function () { mensaje('Cuenta ' + nombre + ' desvinculada.'); cargar(); }).catch(function (e) { mensaje(e.message, true); btn.disabled = false; });
+        api('/puente/api/cuenta/desconectar', { con: 'discord' }).then(function () { mensaje('Cuenta de Discord desvinculada.'); cargar(); }).catch(function (e) { mensaje(e.message, true); btn.disabled = false; });
       };
     } else {
-      est.textContent = !disponible ? 'No disponible ahora' : con === 'foro' ? 'Sin unir · si no tenés cuenta en el foro, se crea sola la primera vez que entrás' : 'Sin vincular';
+      est.textContent = disponible ? 'Sin vincular' : 'No disponible ahora';
       est.className = 'vinculo__estado';
       btn.textContent = 'Conectar'; btn.className = 'btn btn--chico'; btn.disabled = !disponible;
       btn.onclick = function () {
         btn.disabled = true;
-        api('/puente/api/cuenta/conectar', { con: con, volver: aca }).then(function (d) { location.href = d.url; }).catch(function (e) { mensaje(e.message, true); btn.disabled = false; });
+        api('/puente/api/cuenta/conectar', { con: 'discord', volver: aca }).then(function (d) { location.href = d.url; }).catch(function (e) { mensaje(e.message, true); btn.disabled = false; });
       };
     }
+  }
+
+  // El foro es parte de CV Chat desde el 3/12/2026: la misma cuenta, sin nada que conectar. Abajo, lo del foro viejo: el
+  // nombre con el que escribia ahi quien ya lo tiene en su cuenta o, si no, como recuperarlo (el chat le manda un codigo a
+  // su mail del foro: /app?foro-viejo=1, cv-configuracion.js)
+  function foro(d) {
+    var est = $('v-foro').querySelector('.vinculo__estado');
+    est.textContent = 'La misma cuenta: @' + d.usuario + ' · ';
+    var a = document.createElement('a'); a.href = FORO + '/u/' + encodeURIComponent(d.usuario.toLowerCase()); a.textContent = 'ver perfil'; est.appendChild(a);
+    $('c-foro-viejo').textContent = d.foro ? 'Con lo de tu cuenta del foro viejo: ' + (d.foro.nombre || d.foro.usuario) : '¿Tenías cuenta en el foro viejo?';
+    $('c-foro-recuperar').hidden = !!d.foro;
   }
 
   function cargar() {
@@ -53,8 +62,8 @@
       else av.textContent = (d.nombre || '?').charAt(0).toUpperCase();
       $('c-nombre').textContent = d.nombre;
       $('c-usuario').textContent = '@' + d.usuario + (d.admin ? ' · administrador' : '') + (d.email ? (d.email.confirmado ? ' · email confirmado' : ' · email sin confirmar') : ' · sin email');
-      // CV Chat y la pagina son la misma cuenta: las dos con tu foto
-      if (d.avatar) ['v-web', 'v-chat'].forEach(function (id) { var ic = $(id).querySelector('.vinculo__icono'); ic.innerHTML = ''; var f = document.createElement('img'); f.src = d.avatar; f.alt = ''; ic.appendChild(f); });
+      // CV Chat, la pagina y el foro son la misma cuenta: con tu foto
+      if (d.avatar) ['v-web', 'v-chat', 'v-foro'].forEach(function (id) { var ic = $(id).querySelector('.vinculo__icono'); ic.innerHTML = ''; var f = document.createElement('img'); f.src = d.avatar; f.alt = ''; ic.appendChild(f); });
       $('v-web').querySelector('.vinculo__estado').textContent = 'Esta es tu cuenta: @' + d.usuario;
       var ec = $('v-chat').querySelector('.vinculo__estado'); ec.textContent = 'La misma cuenta: @' + d.usuario + ' · ';
       var ab = document.createElement('a'); ab.href = CHAT + '/app'; ab.textContent = 'abrir'; ec.appendChild(ab);
@@ -62,8 +71,8 @@
       dp.appendChild(document.createTextNode(d.dosPasos ? '✓ Activada. Vale para todo: la página, el foro y el chat te piden el código al entrar. ' : 'Desactivada. Si la activás en los ajustes del chat, vale para todo: la página, el foro y el chat. '));
       var cf = document.createElement('a'); cf.href = CHAT + '/app'; cf.textContent = d.dosPasos ? 'Cambiarla en el chat' : 'Activarla en el chat'; dp.appendChild(cf);
       if (d.dosPasos) dp.classList.add('es-bien');
-      vinculo('v-discord', d.discord, d.disponible.discord, 'discord', 'de Discord');
-      vinculo('v-foro', d.foro, d.disponible.foro, 'foro', 'del foro');
+      discord(d.discord, d.disponible.discord);
+      foro(d);
       $('c-salir').href = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(location.origin + '/');
       return api('/puente/api/wiki/mias').then(function (m) {
         var ul = $('c-aportes'); ul.textContent = '';

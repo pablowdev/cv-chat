@@ -4110,10 +4110,6 @@ html.puente-md-sin-ubicacion .dm-safety-notice[data-kind="gps"] { display: none 
 }
 @media (min-width: 769px) { html body #puente-fotos-btn { display: none !important; } }
 
-/* Marketplace: el aviso tambien en la compra/venta del foro (foro-mercado.js) */
-.mk-foro { display: block; margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--bg-tertiary, var(--cv-fondo-1e1f22)); color: var(--text-link, var(--cv-texto-00a8fc)); font-size: 14px; text-decoration: none; }
-.mk-foro:hover { text-decoration: underline; }
-
 .puente-jg .aj-tapa { position: absolute; inset: 0; background: var(--cv-fondo-2b2d2c); }
 .puente-jg .aj-tapa-tab { position: absolute; inset: 12% 22%; display: grid; grid-template-columns: repeat(4, 1fr); transform: perspective(26rem) rotateX(48deg); border-radius: 0.25rem; overflow: hidden; box-shadow: 0 1rem 1.5rem var(--cv-sombra-000000-50); }
 .puente-jg .aj-tapa-tab span.cl { background: var(--cv-fondo-f1e4e9); }

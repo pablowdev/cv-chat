@@ -238,7 +238,7 @@ function onInbound(d) {
   } catch (err) { warn('avisos:', err.message); }
 }
 
-// Un aviso para una persona (las notificaciones del foro, foro-servicio.js): en la app abierta,
+// Un aviso para una persona (la campanita, el Marketplace, la economia...): en la app abierta,
 // un cartelito (aviso.js, "puente-aviso"); si no la tiene abierta y enfocada, la notificacion push
 // (canal: el del aviso, para que la pagina abierta del service worker lo use: un foro va al post de url, alPost)
 function avisarUsuario(userId, { title, body, url, tag, canal }) {

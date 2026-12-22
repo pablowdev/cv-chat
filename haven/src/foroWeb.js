@@ -61,16 +61,6 @@ function sitios() {
   };
 }
 
-// Adonde se puede volver (salir de la cuenta): solo a las paginas propias
-function volverSeguro(v, s) {
-  try {
-    const u = new URL(String(v || ''));
-    const propios = [s.web, `https://www.${s.dominio}`, s.foro, s.chat, s.marketplace].map((x) => new URL(x).origin);
-    if (u.protocol === 'https:' && propios.includes(u.origin)) return u.href;
-  } catch { /* no es una direccion */ }
-  return s.foro + '/';
-}
-
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function slug(s) {
@@ -463,7 +453,7 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'cvchat-php', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -891,7 +881,7 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
   // (el editor grande se baja recien cuando se abre: foroEditor.cliente.js)
   const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, ...datos };
   return `<!doctype html>
-<html lang="es" data-cv-foro="nativo">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
@@ -1610,8 +1600,6 @@ function router() {
   });
   r.get('/' + VERIFICACION, (req, res) => res.type('text/html').send('google-site-verification: ' + VERIFICACION));
   r.get('/favicon.ico', (req, res) => res.redirect(301, `${req.cvforo.chat}/puente/icono-192.png`));
-  // Al salir de la cuenta, el chat todavia pasaba por la salida del foro viejo (cvchat.php?salir=1&volver=...): vuelve
-  r.get('/cvchat.php', (req, res) => res.redirect(302, req.query.salir ? volverSeguro(req.query.volver, req.cvforo) : '/'));
 
   const db = () => getDb();
   // Las paginas: la politica propia (la de Haven no deja la barra ni la ventanita) y, recien publicado, sin guardar

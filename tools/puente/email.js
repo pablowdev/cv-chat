@@ -410,21 +410,6 @@ function fromDiscordIfMissing(userId, me) {
   try { fromDiscord(userId, me); } catch (err) { warn('email de Discord:', err.message); }
 }
 
-// El email que el foro ya confirmo (foro.js), si todavia no tiene uno confirmado
-function fromForoIfMissing(userId, rawEmail) {
-  if (!on() || status(userId).confirmado) return;
-  const email = norm(rawEmail);
-  if (!valid(email) || takenByOther(email, userId)) return;
-  try {
-    db.prepare(`INSERT INTO puente_emails (haven_user_id, email, confirmado, origen, actualizado)
-                VALUES (?, ?, 1, 'foro', CURRENT_TIMESTAMP)
-                ON CONFLICT(haven_user_id) DO UPDATE SET email = excluded.email, confirmado = 1, origen = 'foro',
-                  token_hash = NULL, token_vence = NULL, actualizado = CURRENT_TIMESTAMP`).run(userId, email);
-    log(`email: tomado del foro para Haven #${userId}`);
-    alConfirmar(userId, email);
-  } catch (err) { warn('email del foro:', err.message); }
-}
-
 // "¿Olvidaste tu contraseña?": siempre la misma respuesta, exista o no la cuenta
 async function forgot(rawEmail, ip) {
   const email = norm(rawEmail);
@@ -497,4 +482,4 @@ function paraRegistrarse(body, validate) {
   return { email };
 }
 
-module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, enviarRecordatorioConfirmacion, confirm, fromDiscord, fromDiscordIfMissing, fromForoIfMissing, forgot, resetInfo, reset, paraRegistrarse };
+module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, enviarRecordatorioConfirmacion, confirm, fromDiscord, fromDiscordIfMissing, forgot, resetInfo, reset, paraRegistrarse };

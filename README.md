@@ -73,7 +73,7 @@ Node.js 22, Express, Socket.IO y SQLite (better-sqlite3), en Docker y detrás de
 |---|---|
 | `haven/` | El servidor y la app web del chat: `server.js`, `src/` (el servidor), `public/` (la app) y `test/` (sus pruebas). La carpeta conserva el nombre del proyecto en el que se basó CV Chat (ver [Origen y licencia](#origen-y-licencia)). |
 | `tools/puente/` | Los módulos de CV Chat que arranca el servidor (`haven/src/cvchat.js`), con la misma base y el mismo Socket.IO. Sus páginas están en `tools/puente/web/` y sus pruebas en `tools/puente/pruebas/`. |
-| `tools/` | Scripts de mantenimiento: la sincronización con Discord, y el pasaje y la exportación del foro (`tools/foro/`). |
+| `tools/` | Scripts de mantenimiento: la sincronización con Discord, y la exportación del foro (`tools/foro/`). |
 | `deploy/` | Docker Compose, Caddy, el armado de la imagen (`armar-imagen.mjs`), el despliegue con controles (`desplegar.mjs`), los scripts del servidor (`servidor/`, con cómo restaurar un respaldo en [RESTAURAR.md](deploy/servidor/RESTAURAR.md)) y la web del club (`sitio/`). |
 | `apps/` | Las apps de Android y de Windows ([apps/README.md](apps/README.md)). |
 | `scripts/` | El chequeo de los textos en castellano y en inglés. |

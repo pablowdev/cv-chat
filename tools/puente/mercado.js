@@ -17,8 +17,8 @@
 //
 // Las fotos se guardan achicadas (hasta 1280 px, WebP) en /data/uploads/puente-mercado.
 //
-// La compra/venta del foro ("tejemanejes") quedo de archivo en el foro: el Marketplace es el unico lugar.
-// Los avisos que se habian traido de ahi (origen 'foro', foro-mercado.js) salen como los vencidos.
+// La compra/venta del foro viejo ("tejemanejes") quedo de archivo: el Marketplace es el unico lugar. Los avisos que se
+// trajeron de ahi (origen 'foro') salen como los vencidos, y su direccion vieja lleva a la publicacion (foroWeb.js).
 // A los 90 dias sin renovar (DURA), una publicacion vence: sigue a la vista pero aparte, abajo (ver=vencidas), y
 // quien la publico la republica con un toque. Tres dias antes se le avisa (recordar). Cada publicacion nueva se avisa en #que-paso (MERCADO_CANAL, o el canal del foro).
 // La pagina del Marketplace en la web (marketplace.circulovicioso.club) usa /web/lista y /web/item: la ve cualquiera, sin
@@ -146,9 +146,9 @@ function setup(ctx) {
       PRIMARY KEY (item_id, user_id)
     );
   `);
-  // Con el foro (foro-mercado.js)
+  // (los que vinieron del foro viejo: origen 'foro', foro_nodo, foro_url y foro_autor)
   const cols = new Set(db.prepare('PRAGMA table_info(puente_mercado)').all().map(c => c.name));
-  for (const [c, t] of [['origen', "TEXT NOT NULL DEFAULT 'cv'"], ['foro_nodo', 'INTEGER'], ['foro_url', 'TEXT'], ['foro_autor', 'TEXT'], ['foro_hash', 'TEXT'], ['foro_editado', 'INTEGER'], ['vendida_en', 'INTEGER'], ['avisado_vence', 'INTEGER'], ['avisado_seguimiento', 'INTEGER']]) {
+  for (const [c, t] of [['origen', "TEXT NOT NULL DEFAULT 'cv'"], ['foro_nodo', 'INTEGER'], ['foro_url', 'TEXT'], ['foro_autor', 'TEXT'], ['vendida_en', 'INTEGER'], ['avisado_vence', 'INTEGER'], ['avisado_seguimiento', 'INTEGER']]) {
     if (!cols.has(c)) db.exec(`ALTER TABLE puente_mercado ADD COLUMN ${c} ${t}`);
   }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_puente_mercado_foro ON puente_mercado(foro_nodo) WHERE foro_nodo IS NOT NULL');
@@ -217,8 +217,7 @@ function full(r, me) {
   return c;
 }
 
-// Se marca borrada (las ventas y opiniones siguen valiendo); las fotos se van. Tambien cuando se borra
-// el tema en el foro (foro-mercado.js)
+// Se marca borrada (las ventas y opiniones siguen valiendo); las fotos se van
 function borrarAviso(r) {
   db.prepare("UPDATE puente_mercado SET estado = 'borrada', fotos = '[]' WHERE id = ?").run(r.id);
   removeFiles(fotosOf(r));

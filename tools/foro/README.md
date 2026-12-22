@@ -1,48 +1,32 @@
 # El foro de CV Chat
 
-Desde diciembre de 2026 el foro es parte de CV Chat (`haven/src/foro.js`, `haven/src/foroWeb.js`), con las cuentas, las
-monedas y los avisos del chat. El foro viejo (vBulletin 5, en foro.circulovicioso.club hasta el 30/11/2026) se pasó
-entero a este foro con lo de esta carpeta, en diciembre de 2026. Lo que sigue explica cómo se hizo, y cómo se exporta
-el foro para llevarlo a otro sistema ([EXPORTACION.md](EXPORTACION.md)).
+Desde el 3/12/2026 el foro es parte de CV Chat (`haven/src/foro.js`, `haven/src/foroWeb.js`), con las cuentas, las
+monedas y los avisos del chat. El foro viejo (vBulletin 5) se pasó entero ese día y ya no existe. En esta carpeta quedan
+las herramientas que se siguen usando:
 
-## Qué se pasa
+- `exportar.js`: exporta el foro para llevarlo a otro sistema ([EXPORTACION.md](EXPORTACION.md)).
+- `abrir.js`: abre los foros a todos o los cierra.
+- `habilitar.js`: une a mano una cuenta del foro viejo a una de CV Chat.
 
-- Los 11 foros que tienen temas (sin las categorías vacías que solo ordenaban, sin la compra-venta vieja
-  "tejemanejes", que ya está en el Marketplace, y sin blogs, grupos ni mensajes en perfiles).
+## Lo que vino del foro viejo
+
+- Los 11 foros que tenían temas (sin las categorías vacías que solo ordenaban, sin la compra-venta vieja
+  "tejemanejes", que ya estaba en el Marketplace, y sin blogs, grupos ni mensajes en perfiles).
 - Cada tema con su título, sus etiquetas, su fecha, sus ediciones y sus votos de "me gusta"; cada respuesta en su tema;
   los comentarios a una respuesta, como respuestas que la citan.
-- Las fotos, galerías y adjuntos (los mismos archivos; a las fotos se les sacan los datos de ubicación, como a cualquier
+- Las fotos, galerías y adjuntos (los mismos archivos; a las fotos se les sacaron los datos de ubicación, como a cualquier
   foto que se sube al chat), los videos y enlaces, y las encuestas con sus votos.
-- Quien tiene la cuenta del foro unida a la de CV Chat queda como autor de lo suyo, con su cuenta. Quien es solo del
-  foro no se crea como usuario: sus mensajes se ven con su nombre y su avatar del foro hasta que habilite su cuenta.
+- Quien tenía la cuenta del foro unida a la de CV Chat quedó como autor de lo suyo, con su cuenta. Quien era solo del
+  foro no es un usuario: sus mensajes se ven con su nombre y su avatar del foro hasta que habilite su cuenta.
 
 Lo original queda guardado tal cual en las tablas `foro_viejo_*` de la base del chat (el texto con su BBCode, los
 números del foro viejo, los me gusta, los votos, las etiquetas, las suscripciones, las ediciones y las personas). Sirve
 para exportar el foro entero a otro sistema, para que los enlaces viejos lleven a su tema nuevo y para que cada persona
 reclame lo suyo.
 
-## Cómo se hace
-
-1. **La base del foro viejo, aislada.** Se carga un respaldo de la base del foro (`foro-db_<fecha>.sql.zst`, en el
-   respaldo diario) en un MariaDB sin red (`foro-migra-db`). Se usa una copia de antes del 29/11/2026.
-2. **La exportación** (`deploy/foro/migrar/exportar.sh`, como root en el servidor): deja en
-   `/opt/foro-migra/export/foro-v1` un archivo JSON por línea de cada cosa, los archivos y los avatares, sin contraseñas,
-   IP ni cumpleaños. Cada texto lleva su huella (MD5) para comprobar que salió idéntico.
-3. **El pasaje** (`importar.js`, adentro del contenedor de Haven, con la exportación copiada a `/data/foro-v1`):
-
-   ```sh
-   docker exec -u node -e DIR=/data/foro-v1 -e MODO=probar haven node /tools/foro/importar.js
-   docker exec -u node -e DIR=/data/foro-v1 -e MODO=hacer haven node /tools/foro/importar.js
-   ```
-
-   `MODO=probar` no escribe nada: arma todo, cuenta y muestra ejemplos (`VER=<números de nodo>`). `MODO=hacer` crea los
-   foros (privados, solo para los admins, salvo `ABRIR=1`) y escribe todo. `MODO=deshacer` borra todo lo pasado (los
-   mensajes, los foros, los archivos y las tablas `foro_viejo_*`) y deja el chat como estaba. Se puede correr de nuevo:
-   lo que ya está no se repite.
-
-El texto de cada mensaje pasa del formato del foro (BBCode) al del chat con `bbcode.js`: negritas, cursivas, citas con
-quién las escribió, listas, tablas, enlaces, videos, menciones y los adjuntos donde estaban. Lo que el chat no tiene
-(tamaños, fuentes, colores, centrado) se saca y queda el texto; el original está en `foro_viejo_nodos`.
+El programa que lo pasó (`importar.js`, `importar-privados.js` y `bbcode.js`), la exportación del vBulletin y cómo
+estaba armado aquel servidor (`deploy/foro/`) se sacaron del repositorio el 22/12/2026, cuando ya no quedaba nada por
+pasar. Están en el historial, hasta el commit `f13df0c7`.
 
 ## En la app
 
@@ -55,9 +39,9 @@ cuenta se ven igual que en el foro viejo: se suman al mostrarlos (`foro_viejo_me
 
 ## Abrirlo a todos
 
-El pasaje crea los foros privados (solo los administradores los ven). Para abrirlos, `abrir.js` (`MODO=ver`, `abrir` o
-`cerrar`, adentro del contenedor de Haven): públicos y con todos adentro (las cuentas nuevas se suman solas a los canales
-públicos), o privados otra vez. La web pública del foro (`foro.<dominio>`, `haven/src/foroWeb.js`) muestra solo los foros
+El pasaje creó los foros privados (solo los administradores los veían), y se abrieron con `abrir.js` (`MODO=ver`,
+`abrir` o `cerrar`, adentro del contenedor de Haven): públicos y con todos adentro (las cuentas nuevas se suman solas a
+los canales públicos), o privados otra vez. La web pública del foro (`foro.<dominio>`, `haven/src/foroWeb.js`) muestra solo los foros
 públicos; Caddy le pasa todo ese dominio al chat en `/cvforo` y las fotos en `/uploads`.
 
 ## Las cuentas del foro viejo
@@ -74,11 +58,9 @@ habilita (todo lo suyo pasa a la cuenta: mensajes, me gusta, votos y su foto si 
 
 ## Los mensajes privados
 
-Los privados del foro viejo se leían en vivo del vBulletin (`tools/puente/foro-servicio.js`, `/puente/api/foro/privados`).
-Para apagarlo sin perderlos: `deploy/foro/migrar/exportar-privados.sh` los exporta de la copia aislada (con sus
-destinatarios, las personas y sus fotos) e `importar-privados.js` (`MODO=probar`, `hacer` o `deshacer`, `UNIR_EMAIL=1`)
-los guarda en `foro_viejo_privados` y `foro_viejo_privados_para`. Desde ahí se leen, con la misma respuesta: cada uno los
-ve con la cuenta unida a la suya del foro. La copia se comparó con lo que daba el foro en vivo, persona por persona.
+Los privados del foro viejo están en `foro_viejo_privados` y `foro_viejo_privados_para` (con sus destinatarios, las
+personas y sus fotos). Se leen en los mensajes directos del chat (`tools/puente/foro-servicio.js`,
+`/puente/api/foro/privados`): cada uno ve los suyos con la cuenta unida a la del foro. No se pueden contestar.
 
 ## Exportar el foro (para llevarlo a otro sistema)
 

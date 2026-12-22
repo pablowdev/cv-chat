@@ -1,6 +1,6 @@
 // Cuenta unica: una sola sesion para la web, el chat y el foro.
 //
-// Quien entra al chat (con contraseña, Discord o el foro) recibe tambien una
+// Quien entra al chat (con contraseña, Discord o un codigo por mail) recibe tambien una
 // cookie "cv_cuenta" para todo el dominio (CUENTA_DOMINIO, por ejemplo
 // circulovicioso.club): asi la web y el foro saben quien es, y el chat la usa
 // para volver a entrar solo. La cookie es un numero al azar (HttpOnly); la
@@ -12,14 +12,14 @@
 //  POST /puente/api/cuenta/token    la sesion del chat a partir de la cookie (solo el chat)
 //  POST /puente/api/cuenta/salir    corta la sesion (la web y el foro, con CORS); el chat sale
 //                                   tambien la proxima vez que se abre (cookie cv_salio)
-//  GET  /puente/cuenta/salir        corta la sesion, sale del foro y vuelve a ?volver=
+//  GET  /puente/cuenta/salir        corta la sesion y vuelve a ?volver=
 //  GET  /puente/barra.js|css        la barra de arriba de la web y del foro (web/barra.*)
 //  GET  /puente/api/cuenta/perfil   "Mi cuenta" en la web (circulovicioso.club/cuenta): quien es y que tiene vinculado
-//  POST /puente/api/cuenta/conectar { con: 'discord' | 'foro', volver } -> { url } (y despues vuelve a "volver")
-//  POST /puente/api/cuenta/desconectar { con }
+//  POST /puente/api/cuenta/conectar { con: 'discord', volver } -> { url } (y despues vuelve a "volver")
+//  POST /puente/api/cuenta/desconectar { con: 'discord' }
 //  GET  /puente/api/cuenta/avisos   la campanita (campana.js); POST .../avisos/leer las marca vistas
 //  GET  /puente/api/cuenta/monedas  las monedas del club en la barra de la web y del foro (monedas.js mias: saldo y movimientos)
-//  GET  /puente/cuenta/autorizar?app=hotel|capa2//  GET  /puente/cuenta/autorizar?app=hotel&volver=/...   "Entrar con CV Chat" desde otra pagina propia (CV Hotel envolver=/...   "Entrar con CV Chat" desde otra pagina propia (CV Hotel en
+//  GET  /puente/cuenta/autorizar?app=hotel&volver=/...   "Entrar con CV Chat" desde otra pagina propia (CV Hotel en
 //       hotel.<dominio>, Capa 2 en capa2.<dominio>): en el chat, "¿Entrar a CV Hotel como X?". Con "Sí, entrar" (POST, solo desde el chat) vuelve
 //       a esa pagina con #cvcodigo=<codigo> (sirve una vez, un minuto); sin la sesion de la cuenta, vuelve con #cvsin=1
 //  POST /puente/api/cuenta/canje { codigo }   (solo desde la pagina de ese codigo) -> la sesion del chat { token, user }
@@ -282,10 +282,9 @@ async function handle(req, res, p, u) {
     res.setHeader('Cache-Control', 'no-store');
     const user = userFromCookie(req);
     if (!user) return json(res, 200, { conectado: false, chat: publicUrl });
-    const foro = db.prepare('SELECT foro_user_id FROM puente_foro WHERE haven_user_id = ?').get(user.id);
     return json(res, 200, {
       conectado: true, chat: publicUrl, id: user.id, usuario: user.username, nombre: user.display_name || user.username,
-      avatar: absolute(user.avatar), admin: !!user.is_admin, foro: foro ? foro.foro_user_id : null,
+      avatar: absolute(user.avatar), admin: !!user.is_admin,
       wikiPendientes: user.is_admin ? wikiPendientes() : 0,
       mensajes: dmSinLeer(user.id),
       avisos: require('./campana.js').sinLeer(user.id),
@@ -302,9 +301,11 @@ async function handle(req, res, p, u) {
     return json(res, 200, {
       chat: publicUrl, usuario: user.username, nombre: user.display_name || user.username, avatar: absolute(user.avatar), admin: !!user.is_admin,
       email: em && em.email ? { confirmado: !!em.confirmado } : null,
-      discord: h.discord.info(user.id), foro: h.foro.info(user.id),
-      disponible: { discord: h.discord.on(), foro: h.foro.on() },
-      // La verificacion en dos pasos de CV Chat vale para todo (el foro entra solo por CV Chat, cvpuerta.php)
+      discord: h.discord.info(user.id),
+      // La cuenta que tenia en el foro viejo, si la sumo a esta (foro.js); si no, la web le ofrece sumarla
+      foro: h.foro.info(user.id),
+      disponible: { discord: h.discord.on() },
+      // La verificacion en dos pasos de CV Chat vale para todo
       dosPasos: !!(db.prepare('SELECT totp_enabled FROM users WHERE id = ?').get(user.id) || {}).totp_enabled,
     });
   }
@@ -314,19 +315,11 @@ async function handle(req, res, p, u) {
     const user = userFromCookie(req);
     if (!user) return json(res, 401, { error: 'Iniciá sesión de nuevo.' });
     const body = await h.readJson(req) || {};
-    const con = body.con === 'foro' ? 'foro' : body.con === 'discord' ? 'discord' : null;
-    if (!con) return json(res, 400, { error: 'con' });
-    if (p === '/puente/api/cuenta/desconectar') {
-      if (con === 'discord') h.discord.unlink(user.id); else h.foro.unlink(user.id);
-      return json(res, 200, { ok: true });
-    }
+    if (body.con !== 'discord') return json(res, 400, { error: 'con' });
+    if (p === '/puente/api/cuenta/desconectar') { h.discord.unlink(user.id); return json(res, 200, { ok: true }); }
     const volver = safeReturn(body.volver, `https://${dominio}/cuenta`);
-    if (con === 'discord') {
-      if (!h.discord.on()) return json(res, 503, { error: 'La vinculación con Discord no está disponible ahora.' });
-      return json(res, 200, { url: h.discord.start(user.id, volver, res) });
-    }
-    if (!h.foro.on()) return json(res, 503, { error: 'La vinculación con el foro no está disponible ahora.' });
-    return json(res, 200, { url: h.foro.start(res, 'vincular', user, volver) });
+    if (!h.discord.on()) return json(res, 503, { error: 'La vinculación con Discord no está disponible ahora.' });
+    return json(res, 200, { url: h.discord.start(user.id, volver, res) });
   }
 
   // ── Las monedas del club (la pastilla de la barra) ──
@@ -384,15 +377,13 @@ async function handle(req, res, p, u) {
     close(req, res);
     if (user) log(`salio de la cuenta unica: ${user.username} (Haven #${user.id})`);
     const volver = safeReturn(u.searchParams.get('volver'), `${publicUrl}/`);
-    // Sale tambien del foro (cvchat.php) y de ahi vuelve
-    const foroSalir = foroUrl && h.foroSalir ? h.foroSalir(volver) : null;
-    return send(res, 302, 'text/plain', '', { Location: foroSalir || volver, 'Cache-Control': 'no-store' });
+    return send(res, 302, 'text/plain', '', { Location: volver, 'Cache-Control': 'no-store' });
   }
 
   return false;
 }
 
-// Para las cookies de "vincular" (Discord, foro): empezado en el chat quedan solo en el chat; empezado en otro lugar
+// Para la cookie de vincular Discord: empezado en el chat quedan solo en el chat; empezado en otro lugar
 // del dominio (la pagina "Mi cuenta" de la web, en <dominio>) van para todo el dominio, porque la vuelta llega siempre
 // al chat. siempre: para borrarlas (tambien la que se puso para todo el dominio)
 function dominioCookie(req, siempre = false) {

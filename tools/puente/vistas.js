@@ -5,16 +5,14 @@
 //    o los que rodean al mensaje, con nombres y fotos, como se ven en la app. Solo los canales que ve
 //    cualquiera con cuenta (sin candadito, accesos.js): nunca mensajes directos, canales cerrados ni +18.
 //    Los demas enlaces de la app siguen con el logo (vincular.js, shareTags).
-//  - Un tema, un foro o la portada del foro: el titulo, quien lo escribio y el principio del texto, con lo
-//    que da el lector del foro (solo lo publico). El foro pide la imagen desde su cabecera (deploy/foro/estilo,
-//    ajustes.php: un gancho de plantilla en header_head).
+//  - Un tema del foro: su tarjeta, con el titulo, quien lo escribio y el principio del texto. La pide la web del
+//    foro (haven/src/foroWeb.js, /tarjeta/<tema>.jpg): ver "El foro de CV Chat" mas abajo.
 //  - La web: cada pagina (su titulo y su descripcion) y la wiki: cada entrada y cada categoria tienen su
 //    vista previa. Las paginas de la wiki son una sola (wiki.html, que llena web/wiki.js): el Caddy principal
 //    las manda aca (/puente/vista/pagina/wiki/...) y se devuelve wiki.html con el titulo y la imagen de esa
 //    entrada; si el chat no contesta, Caddy da wiki.html tal cual.
 //
 //  GET /puente/vista/chat.jpg?c=<codigo>[&m=<id>]
-//  GET /puente/vista/foro.jpg?u=<direccion del foro, sin el dominio>
 //  GET /puente/vista/web.jpg?p=<pagina>          (inicio, wiki, full-fat-search, descargar...)
 //  GET /puente/vista/wiki.jpg?s=<entrada> | ?cat=<categoria>
 //  GET /puente/vista/hola.jpg?u=<usuario de X>  (la invitacion para responderle a alguien en X: /app?hola=<usuario>)
@@ -38,7 +36,6 @@ function setup(ctx) {
 }
 const on = () => !!sharp;
 const DOMINIO = () => { try { const c = require('./cuenta.js'); return c.on() ? c.dominio() : ''; } catch { return ''; } };
-const FORO = () => String(process.env.FORO_URL || '').replace(/\/+$/, '');
 
 // ── Dibujo ──
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -328,41 +325,6 @@ function chatEnlace(code, msgId) {
   return { title: `#${ch.name}`, desc: corto(sinEmojis(desc), 300), image: `/puente/vista/chat.jpg?c=${ch.code}${m ? '&m=' + m.id : ''}&v=${ult}` };
 }
 
-// ── Foro ──
-async function foroJpg(ruta) {
-  const fl = require('./foro-lector.js');
-  if (!fl.on() || !FORO()) return null;
-  const d = fl.nodoDe(FORO() + '/' + String(ruta || '').replace(/^\/+/, ''));
-  if (!d) return null;
-  const x = await fl.datos(d);
-  if (!x) return null;
-  const lugar = { titulo: 'Foro', sitio: FORO().replace(/^https?:\/\//, '') };
-  if (d.tipo === 'tema') {
-    const linea = [x.es_tema ? '' : 'respuesta', x.respuestas != null ? `${x.respuestas} ${x.respuestas === 1 ? 'respuesta' : 'respuestas'}` : ''].filter(Boolean).join(' · ');
-    let foto; try { foto = x.foto ? await descargar(x.foto) : null; } catch { foto = null; }
-    return tarjeta({ lugar, rotulo: x.canal, titulo: x.tema, autor: x.autor, autorFoto: foto, linea, cuerpo: x.texto });
-  }
-  if (d.tipo === 'canal') {
-    const u = x.ultimo;
-    return tarjeta({ lugar, rotulo: x.portada ? 'el foro del club' : 'foro', titulo: x.portada ? 'Círculo Vicioso' : x.nombre,
-      linea: `${x.temas} temas · ${x.mensajes} mensajes`, cuerpo: [x.portada ? 'Los temas del club, en el foro de siempre.' : x.descripcion, u ? `Último tema: «${u.tema}», de ${u.autor}.` : ''].filter(Boolean).join(' ') });
-  }
-  if (d.tipo === 'miembro') {
-    let foto; try { foto = x.foto ? await descargar(x.foto) : null; } catch { foto = null; }
-    return tarjeta({ lugar, rotulo: 'miembro del foro', titulo: x.nombre, autor: x.nombre, autorFoto: foto, linea: `${x.mensajes} mensajes` });
-  }
-  return null;
-}
-// Una foto del foro (la de quien escribio): solo de su misma direccion, chica y con tiempo limite
-async function descargar(url) {
-  const u = new URL(url, FORO());
-  if (u.origin !== new URL(FORO()).origin) return null;
-  const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
-  if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return null;
-  const b = Buffer.from(await r.arrayBuffer());
-  return b.length < 5e6 ? b : null;
-}
-
 // ── La web ──
 const PAGINAS = { inicio: '/', wiki: '/wiki', 'full-fat-search': '/full-fat-search', descargar: '/descargar', legal: '/legal', 'borrar-cuenta': '/borrar-cuenta', 'seguridad-infantil': '/seguridad-infantil' };
 const paginaCache = new Map();
@@ -628,8 +590,6 @@ async function handle(req, res, p, u, h) {
     const c = String(q.get('c') || ''), m = /^\d+$/.test(q.get('m') || '') ? q.get('m') : '';
     // sin el mensaje, el pedacito cambia con cada mensaje nuevo: se guarda solo un minuto
     clave = `chat:${c}:${m}:${m ? '' : Math.floor(Date.now() / 60e3)}`; hacer = () => chatJpg(c, m);
-  } else if (p === '/puente/vista/foro.jpg') {
-    const r = String(q.get('u') || '').slice(0, 300); clave = 'foro:' + r; hacer = () => foroJpg(r);
   } else if (p === '/puente/vista/web.jpg') {
     const pg = String(q.get('p') || ''); clave = 'web:' + pg; hacer = () => webJpg(pg);
   } else if (p === '/puente/vista/wiki.jpg') {

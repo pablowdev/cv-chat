@@ -1,26 +1,17 @@
-// Los mensajes privados del foro viejo (vBulletin), en CV Chat. Hasta el 10/12/2026 este modulo hablaba con el servicio
-// del foro (deploy/foro/servicio: el codigo del propio vBulletin) para pasar el avatar y el nombre de un lado al otro,
-// traer las notificaciones del foro y avisar de sus privados nuevos. Ese foro quedo apagado para siempre (el foro es el
-// de CV Chat desde el 3/12/2026), asi que eso ya no corre: queda solo leer los privados que se hablaron alla, guardados
-// en la base del chat (tools/foro/importar-privados.js, tablas foro_viejo_privados*), con lo mismo que daba el foro.
-// Con quien tiene solo cuenta del foro no hay mensajes privados nuevos: se lee lo que se hablaron.
+// Los mensajes privados del foro viejo (el de antes del 3/12/2026), en CV Chat: los que se hablaron alla se leen aca,
+// guardados en la base del chat (tablas foro_viejo_privados*). Con quien tiene solo cuenta de ese foro no hay mensajes
+// privados nuevos: se lee lo que se hablaron.
 //    GET  /puente/api/foro/privados?con=<cuenta>  los del foro con esa persona (en su conversacion de CV Chat)
 //    GET  /puente/api/foro/privados               todas las conversaciones del foro (tambien con quien no tiene cuenta)
 
-let db, log, h;
+let db, h;
 
 function setup(ctx) {
-  ({ db, log, helpers: h } = ctx);
-  log('foro: los privados del foro viejo se leen de la copia guardada');
+  ({ db, helpers: h } = ctx);
+  ctx.log('foro: los privados del foro viejo se leen de la copia guardada');
 }
-// El servicio del foro viejo esta apagado (foro-mercado.js y foro.js lo miran antes de pedirle algo)
-const on = () => false;
-async function servicio() { throw new Error('el foro viejo esta apagado'); }
-// (las cuentas unidas o separadas se le avisaban al foro: ya no hay a quien)
-const unidasYa = () => {};
 
-// Los privados del foro viejo guardados en la base del chat (tools/foro/importar-privados.js), con lo mismo que daba el
-// foro ({ mensajes, nombres, fotos }). null si no estan guardados.
+// Los privados del foro viejo de una persona: { mensajes, nombres, fotos }. null si no estan guardados.
 let privTablas = null, privTablasEn = 0;
 function privadosGuardados(foroId) {
   if (privTablas === null || Date.now() - privTablasEn > 60000) {
@@ -95,4 +86,4 @@ async function handle(req, res, p, u) {
   return json(res, 200, { unida: true, conversaciones });
 }
 
-module.exports = { setup, on, servicio, handle, unidasYa };
+module.exports = { setup, handle };

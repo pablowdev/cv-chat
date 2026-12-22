@@ -10,6 +10,8 @@ cvTemprano('enlace-sin-sesion', function () {
     const tk = localStorage.getItem('haven_token');
     const ch = q.get('channel'), msg = q.get('message');
     if (!tk) {
+      // (recuperar la cuenta del foro viejo, desde circulovicioso.club/cuenta: al entrar vuelve a eso, cv-configuracion.js)
+      if (q.get('foro-viejo') === '1') sessionStorage.setItem('puente_volver', location.origin + '/app?foro-viejo=1');
       if (ch && /^[a-f0-9]{8}$/i.test(ch)) {
         sessionStorage.setItem('haven_pending_channel', ch);
         if (msg && /^\d+$/.test(msg)) sessionStorage.setItem('haven_pending_message', msg); else sessionStorage.removeItem('haven_pending_message');

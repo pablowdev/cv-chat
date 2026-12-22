@@ -150,6 +150,8 @@ cvTemprano('foro', function () {
     if (!app) return;
     let u = null; try { u = new URL(url); } catch { /* el canal de siempre */ }
     if (u && u.origin === location.origin && /^\/app/.test(u.pathname) && u.searchParams.get('dm') && abrirDM(Number(u.searchParams.get('dm')))) return;
+    // (recuperar la cuenta del foro viejo, desde la pagina de la cuenta abierta aca adentro)
+    if (u && u.origin === location.origin && u.searchParams.get('foro-viejo') === '1' && window.puenteAjustes) { window.puenteAjustes.foroViejo(); return; }
     if (u && u.origin === location.origin && /^\/app/.test(u.pathname) && (u.searchParams.get('channel') || u.searchParams.get('message'))) {
       try { if (window.puenteEnlaces && window.puenteEnlaces.abrir(u.href)) return; } catch { /* abajo */ }
     }

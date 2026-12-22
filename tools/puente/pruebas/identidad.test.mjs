@@ -61,8 +61,8 @@ test('nadie se pone el nombre de otro, y el propio si', async () => {
   assert.match(identidad.problem(2, 'Ana'), MSG, 'el de otra cuenta');
   assert.equal(identidad.problem(1, 'ana'), null, 'el propio');
   assert.equal(identidad.problem(2, 'Libre'), null, 'uno que no es de nadie');
-  assert.equal(identidad.deDiscord('Zeta'), true);
-  assert.equal(identidad.deDiscord('Alfa'), false, 'del historial queda un nombre por persona, como antes');
+  assert.match(identidad.problem(2, 'Zeta'), MSG, 'otro nombre del historial de Discord');
+  assert.equal(identidad.problem(2, 'Alfa'), null, 'del historial queda un nombre por persona, como antes');
 });
 
 test('un mensaje nuevo del historial entra en la proxima vuelta', async () => {

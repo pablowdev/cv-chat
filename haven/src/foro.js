@@ -3,7 +3,7 @@
 // CV Chat: el foro. Cada foro es un canal foro de Haven (is_forum): un tema es un mensaje del canal con su titulo y
 // cada respuesta va en el hilo del tema. Aca se arma lo que muestra la portada del foro (los foros con sus numeros
 // y los ultimos temas) y se encuentra adonde fue a parar algo del foro viejo (vBulletin) por su numero, con las
-// tablas foro_viejo_* que deja tools/foro/importar.js. Solo lee.
+// tablas foro_viejo_* que dejo el pasaje del foro viejo (3/12/2026, tools/foro/README.md). Solo lee.
 
 const { utcStamp } = require('./socketHandlers/helpers');
 
@@ -118,8 +118,8 @@ function donde(db, { mensaje, nodo, foro } = {}) {
 }
 
 // ── Los me gusta y los votos del foro viejo de quien todavia no tiene cuenta ──
-// Los de las cuentas unidas ya son me gusta y votos de verdad (forum_votes, reactions, poll_votes: los pone
-// tools/foro/importar.js y los pasa la habilitacion de una cuenta). Los demas quedan en foro_viejo_megusta y
+// Los de las cuentas unidas ya son me gusta y votos de verdad (forum_votes, reactions, poll_votes: los pone la
+// habilitacion de una cuenta, abajo). Los demas quedan en foro_viejo_megusta y
 // foro_viejo_votos y se suman al mostrarlos: los me gusta de un tema, a su cuenta; los de una respuesta, como 👍 a nombre
 // de esa persona; los votos, a su opcion de la encuesta.
 
@@ -256,7 +256,6 @@ function habilitar(db, foroUserId, havenUserId, como) {
       db.prepare('INSERT INTO puente_foro (haven_user_id, foro_user_id, foro_username, foro_avatar) VALUES (?, ?, ?, ?)').run(havenUserId, foroUserId, p.usuario || p.nombre || '', p.avatar || null);
     }
   })();
-  nombresCache = null;
   return r;
 }
 
@@ -269,21 +268,6 @@ function habilitarPorEmail(db, havenUserId, email) {
   const filas = db.prepare('SELECT userid FROM foro_viejo_personas WHERE haven_user_id IS NULL AND lower(trim(email)) = ?').all(e);
   if (filas.length !== 1) return null;
   return { userid: filas[0].userid, ...habilitar(db, filas[0].userid, havenUserId, 'mismo email') };
-}
-
-// Los nombres de las personas dormidas (usuario y nombre del foro), para no dejarlos usar a otro (tools/puente/
-// identidad.js): Map(nombre en minusculas -> userid del foro). Un minuto guardados.
-let nombresCache = null;
-function nombresDurmientes(db) {
-  if (nombresCache && Date.now() - nombresCache.en < 60000) return nombresCache.mapa;
-  const mapa = new Map();
-  if (tablaExiste(db, 'foro_viejo_personas')) {
-    for (const p of db.prepare('SELECT userid, usuario, nombre FROM foro_viejo_personas WHERE haven_user_id IS NULL').all()) {
-      for (const n of [p.usuario, p.nombre]) { const k = normal(n); if (k) mapa.set(k, p.userid); }
-    }
-  }
-  nombresCache = { en: Date.now(), mapa };
-  return mapa;
 }
 
 // ── El chat y el foro son de todos ──
@@ -350,4 +334,4 @@ function portadas(db, ids) {
   return out;
 }
 
-module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, nombresDurmientes, unirAlForo, portadaValida, ponerPortada, portadas };
+module.exports = { portada, donde, tituloDe, resumenDe, fotoDe, ACTIVIDAD, megustaTemas, megustaViejos, megustaEnReacciones, votosViejos, durmiente, habilitar, habilitarPorEmail, unirAlForo, portadaValida, ponerPortada, portadas };

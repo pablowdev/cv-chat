@@ -1,8 +1,7 @@
-// El equipo de CV Chat (y con el, la web, que usa los mismos permisos) tiene que tener la verificacion en dos
+// El equipo de CV Chat (y con el, la web y el foro, que usan los mismos permisos) tiene que tener la verificacion en dos
 // pasos: quien es administrador o tiene un rol de moderacion (Mod, Mod del canal, Admin) y no la tiene prendida,
 // queda como miembro comun hasta que la prende. Lo que tenia (administrador y esos roles) se guarda en
 // puente_equipo y se le devuelve solo al prenderla. Se le cierra la conexion, para que el cambio valga enseguida.
-// El del foro lo hace el servicio del foro (foro-servicio.js, /equipo).
 
 const CADA_MS = 60 * 1000;
 const NIVEL_EQUIPO = 25; // "Mod del canal" para arriba

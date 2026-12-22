@@ -552,7 +552,6 @@ cvTemprano('privados-del-foro', function () {
     new MutationObserver(() => { poner(); ponerAvisoHuerfano(); }).observe(msgs, { childList: true });
     so.on('new-message', (d) => { if (d && vacios.delete(d.channelCode)) aplicar(); });
     so.on('dm-opened', (d) => { if (d && d.code) { recien.add(d.code); aplicar(); } });
-    so.on('puente-aviso', (a) => { if (a && / en el foro$/.test(a.title || '')) setTimeout(pedir, 500); });
     so.on('connect', () => { setTimeout(pedir, 1500); setTimeout(pedirHuerfanos, 1600); });
     setTimeout(pedir, 1200);
     setTimeout(pedirHuerfanos, 1300);

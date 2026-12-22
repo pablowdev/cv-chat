@@ -4,14 +4,14 @@
 // (TOTP de Haven) sigue con esa.
 //
 // Donde se abre una sesion: el inicio de sesion de Haven (/api/auth/login y el paso del codigo de la app,
-// /api/auth/totp/validate: haven/src/auth.js llama a sesionNueva), entrar con Discord o con el foro (/puente/api/entrar/sesion)
-// y la entrada sola desde el foro (foro.js). En un dispositivo nuevo, en vez de la sesion vuelve
+// /api/auth/totp/validate: haven/src/auth.js llama a sesionNueva) y entrar con Discord
+// (/puente/api/entrar/sesion). En un dispositivo nuevo, en vez de la sesion vuelve
 // { puenteCodigo, ticket, email } y la pagina (web/codigo.js) pide el codigo:
 //   POST /puente/api/auth/codigo            { ticket, codigo }  -> la sesion que se estaba abriendo
 //   POST /puente/api/auth/codigo/reenviar   { ticket }
 //   POST /puente/api/auth/codigo/email      { ticket, email }   (cuenta sin email: se manda ahi, y queda confirmado)
 // "Entrar con un codigo por mail" (clave.js) usa el mismo paso, con tickets fijos (el mail no se cambia)
-// Entrar con Discord o con el foro a una cuenta con la app de codigos: el mismo paso pide el codigo de la app
+// Entrar con Discord a una cuenta con la app de codigos: el mismo paso pide el codigo de la app
 // ({ puenteCodigo, ticket, app }), siempre, como el inicio de sesion de Haven.
 // y señuelos para las cuentas que no existen o no pueden entrar asi.
 // Una cuenta nueva (registrarse) deja recordado el dispositivo donde se creo.

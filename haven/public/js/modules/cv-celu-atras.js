@@ -28,6 +28,7 @@ cvTemprano('atras-celu', function () {
   const conBoton = (raiz, boton) => [() => document.querySelector(raiz), () => { const r = document.querySelector(raiz); const b = r && r.querySelector(boton); if (b) b.click(); else if (r) r.remove(); }];
   const LAYERS = [
     [() => byId('puente-medalla-globo'), () => byId('puente-medalla-globo').remove()],
+    [() => byId('puente-sumar-foro'), () => byId('puente-sumar-foro').remove()], // sumar la cuenta del foro viejo (cv-configuracion.js)
     // la hoja "Agregar al club" y "Todavía no podés" (cv-pegatinas.js), encima de la imagen abierta y del selector
     [() => !!(window.cvPegatinas && window.cvPegatinas.abierta()), () => window.cvPegatinas.cerrar()],
     // el menu de una imagen (en el celular, la hoja de abajo: cv-foro-app.js), encima de la imagen abierta

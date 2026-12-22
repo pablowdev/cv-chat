@@ -182,6 +182,26 @@ cvTemprano('configuracion', function () {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); seguir(); } if (e.key === 'Escape') cerrar(); });
   }
 
+  // El enlace "Recuperarla" de la fila Foro de circulovicioso.club/cuenta (/app?foro-viejo=1): el mismo cuadro, apenas se
+  // ve el chat. A quien ya sumo la suya se lo dice (los invitados no tienen cuenta que sumar)
+  async function foroViejo() {
+    const app = window.app, token = (() => { try { return localStorage.getItem('haven_token'); } catch { return null; } })();
+    if (!app || !token || (app.user && app.user.isGuest)) return;
+    const cf = await fetch('/puente/api/foro/cuenta', { headers: { Authorization: 'Bearer ' + token } }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (cf && cf.unida) { app._showToast('Tu cuenta ya tiene lo de tu cuenta del foro viejo (' + cf.nombre + ').', 'success'); return; }
+    if (cf && !cf.disponible) return;
+    sumarForo();
+  }
+  (function porEnlace() {
+    if (new URLSearchParams(location.search).get('foro-viejo') !== '1') return;
+    if (!document.documentElement.classList.contains('puente-listo')) { setTimeout(porEnlace, 150); return; }
+    const q = new URLSearchParams(location.search);
+    q.delete('foro-viejo');
+    const resto = q.toString();
+    history.replaceState(history.state, '', location.pathname + (resto ? '?' + resto : '') + location.hash);
+    foroViejo();
+  })();
+
   function build(modal) {
     if (built) return;
     const box = modal.querySelector('.modal');
@@ -285,6 +305,7 @@ cvTemprano('configuracion', function () {
   window.puenteAjustes = {
     enDetalle: () => !!(refs.modal && refs.modal.classList.contains('pas-detalle') && mobile() && document.getElementById('settings-modal')?.style.display === 'flex'),
     volver: () => backToList(),
+    foroViejo,
   };
 
   const css = el('style');
