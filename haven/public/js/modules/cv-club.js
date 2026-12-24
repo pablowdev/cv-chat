@@ -365,6 +365,11 @@ cvTemprano('club', function () {
     document.body.append(fondo);
   }
 
+  // Los que juegan sin cuenta los nombra el servidor, en castellano (portada.js)
+  function traducirQuienes(d) {
+    const nombres = { 'la compu': L('la compu', 'the computer'), 'un invitado': L('un invitado', 'a guest') };
+    for (const x of [...(d.enJuego || []), ...(d.mias || [])]) if (x.quienes) x.quienes = x.quienes.map((n) => (Object.hasOwn(nombres, n) ? nombres[n] : n));
+  }
   let pidiendo = false;
   async function traerDatos() {
     const tk = token();
@@ -372,7 +377,7 @@ cvTemprano('club', function () {
     pidiendo = true;
     try {
       const r = await fetch('/puente/api/club', { headers: { Authorization: 'Bearer ' + tk } });
-      if (r.ok) { datos = await r.json(); pintar(); pintarTarjeta(); if (hoja && hoja.dataset.que === 'hoy') llenarHoy(); }
+      if (r.ok) { datos = await r.json(); traducirQuienes(datos); pintar(); pintarTarjeta(); if (hoja && hoja.dataset.que === 'hoy') llenarHoy(); }
     } catch { /* la proxima */ }
     pidiendo = false;
   }
@@ -561,21 +566,37 @@ cvTemprano('club', function () {
       if (datos.conectados > datos.fotos.length) g.append(el('span', 'puente-club-persona puente-club-gris', L('y ' + num(datos.conectados - datos.fotos.length) + ' más', `and ${num(datos.conectados - datos.fotos.length)} more`)));
       c.append(g); cuerpo.append(c);
     }
+    // Las mesas: todo lo que muestra la tarjeta esta tambien aca. Las propias primero, con "Volver"
+    const mias = datos.mias || [], abiertas = datos.abiertas || [], enJuego = datos.enJuego || [];
+    const fila = (x, detalle, boton, alTocar) => {
+      const r = el('div', 'puente-club-mesa');
+      const t = el('span', 'puente-club-mesa-txt');
+      t.append(el('b', '', x.nombre), document.createTextNode(detalle));
+      r.append(el('span', 'puente-club-mesa-ico', icono(x.juego)), t, boton);
+      r.addEventListener('click', alTocar); // (tocar la fila, y no el boton: en el celular el texto queda cortado)
+      return r;
+    };
+    const botonIr = (texto, x, clase) => { const b = el('button', 'puente-club-entrar' + (clase || ''), texto); b.type = 'button'; b.dataset.ir = '1'; b.addEventListener('click', (e) => { e.stopPropagation(); irA(x.enlace); }); return b; };
+    const volver = (x) => (x.teToca ? botonIr(L('Te toca', 'Your turn'), x, ' puente-club-tetoca') : botonIr(L('Volver', 'Back'), x));
     const mesas = caja(L('ESPERANDO RIVAL', 'WAITING FOR AN OPPONENT'));
-    if (datos.abiertas && datos.abiertas.length) {
-      for (const m of datos.abiertas) {
-        const r = el('div', 'puente-club-mesa');
-        const t = el('span', 'puente-club-mesa-txt');
-        t.append(el('b', '', m.nombre), document.createTextNode((m.detalle ? ' ' + m.detalle : '') + ' · ' + m.quien));
-        r.append(el('span', 'puente-club-mesa-ico', icono(m.juego)), t, entrar(m));
-        mesas.append(r);
-      }
-    } else {
+    for (const m of mias.filter((x) => !x.quienes)) mesas.append(fila(m, (m.detalle ? ' ' + m.detalle : '') + ' · ' + L('tu mesa', 'your table'), volver(m), () => irA(m.enlace)));
+    for (const m of abiertas) mesas.append(fila(m, (m.detalle ? ' ' + m.detalle : '') + ' · ' + m.quien, entrar(m), () => ventanaMesa(m, true)));
+    if (mesas.childElementCount < 2) { // (solo el titulo)
       const r = el('div', 'puente-club-gris', L('Ninguna mesa esperando ahora. ', 'No tables waiting right now. '));
       const a = el('a', 'puente-club-link', L('Armar una partida ›', 'Start a game ›')); a.href = '/app?juegos';
       r.append(a); mesas.append(r);
     }
     cuerpo.append(mesas);
+    // Las que se estan jugando (Truco, Pool, Ajedrez...), para mirarlas. Los juegos que tienen su lugar van abajo
+    const jugando = [...mias.filter((x) => x.quienes), ...enJuego];
+    if (jugando.length) {
+      const c = caja(L('JUGANDO AHORA', 'PLAYING NOW'));
+      for (const j of jugando) {
+        const q = j.quienes, quienes = q.length < 2 ? q.join('') : q.slice(0, -1).join(', ') + L(' y ', ' and ') + q[q.length - 1];
+        c.append(mias.includes(j) ? fila(j, ' · ' + quienes, volver(j), () => irA(j.enlace)) : fila(j, ' · ' + quienes, botonIr(L('Mirar', 'Watch'), j), () => ventanaMesa(j, false)));
+      }
+      cuerpo.append(c);
+    }
     for (const bc of lugares()) {
       const c = caja(L('EN ' + String(bc.nombre).toUpperCase() + ' AHORA', `IN ${String(bc.nombre).toUpperCase()} NOW`));
       const g = el('div', 'puente-club-gente');
