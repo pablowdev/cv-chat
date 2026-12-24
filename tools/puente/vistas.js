@@ -4,7 +4,7 @@
 //  - Un canal o un mensaje de CV Chat (/app?channel=<codigo>[&message=<id>]): los ultimos mensajes del canal,
 //    o los que rodean al mensaje, con nombres y fotos, como se ven en la app. Solo los canales que ve
 //    cualquiera con cuenta (sin candadito, accesos.js): nunca mensajes directos, canales cerrados ni +18.
-//    Un mensaje con foto se ve solo, con su foto grande (mensajeFotoJpg).
+//    Un mensaje con foto (el del enlace, o lo ultimo del canal) se ve solo, con su foto grande (mensajeFotoJpg).
 //    Los demas enlaces de la app siguen con el logo (vincular.js, shareTags).
 //  - Un tema del foro: su tarjeta, con el titulo, quien lo escribio y el principio del texto. La pide la web del
 //    foro (haven/src/foroWeb.js, /tarjeta/<tema>.jpg): ver "El foro de CV Chat" mas abajo.
@@ -29,11 +29,12 @@ const path = require('path');
 let db, log, warn, publicUrl = '', sharp = null;
 const W = 1200, H = 630;
 const ROSA = '#ee2d6f', FONDO = '#211c1f', FONDO_2 = '#2b2528', BLANCO = '#f2eef0', GRIS = '#a89ca2', TEXTO = '#ddd5d9';
-const UPLOADS = '/data/uploads';
+let UPLOADS = '/data/uploads'; // (las pruebas usan otra carpeta)
 
 function setup(ctx) {
   ({ db, log, warn, publicUrl } = ctx);
   publicUrl = String(publicUrl || '').replace(/\/+$/, '');
+  if (ctx.uploads) UPLOADS = ctx.uploads;
   try { sharp = require('./vendor/node_modules/sharp'); } catch { warn('vistas: sin sharp, las vistas previas van con el logo'); }
 }
 const on = () => !!sharp;
@@ -266,71 +267,81 @@ function fotoUrl(r) {
   return r.webhook_username && DISCORD_FOTO.test(r.webhook_avatar || '') ? r.webhook_avatar : null;
 }
 
+// ── Un canal, o un mensaje sin foto con los de alrededor ──
+// Como se ve el chat: los mensajes ocupan todo el lugar, con la letra mas grande con la que entran, y abajo queda el cuadro para
+// escribir, vacio: ahi X pone el titulo del enlace, encima de la imagen, y tapaba el ultimo mensaje (el dueño, 23/12/2026).
+// DISENO_CHAT entra en la direccion de la imagen (chatEnlace): al cambiar el dibujo, cambiarlo, asi WhatsApp y X piden la nueva.
+const DISENO_CHAT = 'c1';
+const LETRAS_CHAT = [41, 38, 35, 32, 30, 28, 26, 24];
+// Cuantos mensajes entran: se prueba en este orden, [mensajes, renglones de cada uno, la letra mas chica que se acepta]
+const REPARTOS = [[8, 2, 35], [7, 2, 35], [6, 2, 35], [5, 2, 32], [4, 2, 28], [3, 3, 28], [3, 2, 26], [2, 4, 26], [2, 2, 24], [1, 6, 24]];
+const momento = r => new Date(r.created_at.replace(' ', 'T') + 'Z').getTime();
+// Los seguidos de la misma persona (menos de 7 minutos) van juntos, sin repetir el nombre, como en la app; el del enlace, siempre con el suyo
+const sigue = (p, r, marcado) => !!p && autorDe(p) === autorDe(r) && Math.abs(momento(r) - momento(p)) < 7 * 60e3 && r.id !== marcado && p.id !== marcado;
+// Los mensajes con esa letra: lo que dice cada uno (ya dibujado), el tamaño de su foto, su alto y la distancia al de arriba.
+// hechos guarda lo que ya se dibujo al probar otro reparto. masFoto: cuanto mas alta puede ser la foto
+async function medirMensajes(filas, marcado, letra, renglones, hechos, masFoto = 0) {
+  const px = n => Math.round(n * letra / 24), ancho = W - 90 - px(72);
+  const una = (clave, hacer) => { if (!hechos.has(clave)) hechos.set(clave, hacer()); return hechos.get(clave); };
+  return Promise.all(filas.map(async (r, i) => {
+    const p = filas[i - 1], l = leer(r.content), suyo = r.id === marcado, reng = suyo ? renglones + 2 : renglones, archivo = l.foto && subido(l.foto);
+    const junto = sigue(p, r, marcado);
+    const t = l.texto ? await una(`${r.id}:${letra}:${reng}`, () => texto(l.texto, { size: letra, color: TEXTO, width: ancho, renglones: reng })) : null;
+    const m = archivo ? await una(archivo, () => medidas(archivo).catch(() => null)) : null; // (null: foto rota)
+    const b = { r, junto, suyo, t, yTexto: junto ? 0 : px(34), sep: !p ? 0 : px(junto ? 7 : 20) };
+    let h = b.yTexto + (t ? apoyo(t) + px(6) : 0);
+    if (m) { const e = Math.min(ancho / m.w, (px(150) + masFoto) / m.h, 2); b.foto = { archivo, w: Math.ceil(m.w * e), h: Math.ceil(m.h * e), y: h + px(4) }; h = b.foto.y + b.foto.h; }
+    return { ...b, h: Math.max(h, junto ? 0 : px(55)) };
+  }));
+}
+const altoDe = l => l.reduce((n, b) => n + b.h + b.sep, 0);
 async function chatJpg(code, msgId) {
   const ch = canalPublico(code);
   if (!ch) return null;
-  const { filas, marcado } = pedacito(ch, msgId);
+  const { filas: todas, marcado } = pedacito(ch, msgId);
+  // Los que solo tienen emojis no van: quedaria el nombre sin nada abajo
+  const filas = todas.filter(r => { const l = leer(r.content); return r.id === marcado || sinEmojis(l.texto).trim() || (l.foto && subido(l.foto)); });
   if (!filas.length) return null;
-  // El del enlace tiene una foto: el solo, con la foto grande (si es muy chica o esta rota, con los de alrededor, como los demas)
-  const conFoto = filas.find(r => r.id === marcado), suya = conFoto && subido(leer(conFoto.content).foto);
-  if (suya) { try { const b = await mensajeFotoJpg(ch, conFoto, suya); if (b) return b; } catch (err) { warn('vistas: mensaje con foto:', err.message); } }
-  // Cada mensaje dibujado; los seguidos de la misma persona (menos de 7 minutos) van juntos, como en la app
-  const bloques = [];
-  let prev = null;
-  for (const r of filas) {
-    const l = leer(r.content), autor = autorDe(r);
-    const junto = prev && prev.autor === autor && Math.abs(new Date(r.created_at.replace(' ', 'T') + 'Z') - new Date(prev.creado.replace(' ', 'T') + 'Z')) < 7 * 60e3 && r.id !== marcado && prev.id !== marcado;
-    const b = { id: r.id, autor, creado: r.created_at, junto, marcado: r.id === marcado, capas: [], h: 0 };
-    const x0 = 112;
-    if (!junto) {
-      b.capas.push({ input: await avatar(await fotoDeChat(r), autor, 52), left: 40, top: 4 });
-      const nom = await texto(autor, { size: 24, color: BLANCO, bold: true, width: 600, renglones: 1 });
-      const hr = await texto(hora(r.created_at), { size: 18, color: GRIS, width: 300, renglones: 1 });
-      if (nom) b.capas.push({ input: nom.buf, left: x0, top: 0 });
-      if (hr) b.capas.push({ input: hr.buf, left: x0 + (nom ? nom.w : 0) + 14, top: 5 });
-      b.h = 34;
-    }
-    if (l.texto) {
-      const t = await texto(l.texto, { size: 24, color: TEXTO, width: W - x0 - 50, renglones: b.marcado ? 4 : 2 });
-      if (t) { b.capas.push({ input: t.buf, left: x0, top: b.h }); b.h += t.h + 4; }
-    }
-    const f = l.foto && subido(l.foto);
-    if (f) {
-      try {
-        const { data, info } = await sharp(f, { animated: false }).rotate().resize(360, 150, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
-        b.capas.push({ input: data, left: x0, top: b.h + 6 }); b.h += info.height + 12;
-      } catch { /* foto rota */ }
-    }
-    if (!b.h) continue;
-    b.h = Math.max(b.h, junto ? b.h : 60);
-    bloques.push(b);
-    prev = { autor, creado: r.created_at, id: r.id };
+  // El del enlace, o lo ultimo del canal, tiene una foto: el solo, con la foto grande (si es muy chica o esta rota, con los demas)
+  const i = marcado ? filas.findIndex(r => r.id === marcado) : filas.length - 1, suya = subido(leer(filas[i].content).foto);
+  if (suya) { try { const b = await mensajeFotoJpg(ch, filas[i], suya); if (b) return b; } catch (err) { warn('vistas: mensaje con foto:', err.message); } }
+  // k mensajes seguidos: los ultimos, o el del enlace con uno de despues y los demas de antes
+  const seguidos = k => { const fin = Math.min(filas.length, Math.max(i + (k > 2 ? 2 : 1), k)); return filas.slice(Math.max(0, fin - k), fin); };
+  const ARRIBA = 100, ALTO = H - ABAJO_TEMA - ARRIBA, hechos = new Map();
+  let l = [], letra = 24, probar = null;
+  buscar: for (const [k, renglones, minima] of REPARTOS) for (letra of LETRAS_CHAT) {
+    if (letra < minima) break;
+    const f = seguidos(k);
+    if (f.reduce((n, r, j) => n + (sigue(f[j - 1], r, marcado) ? 31 : 78), -20) * letra / 24 > ALTO + 10) continue; // ni con un renglon cada uno
+    probar = masFoto => medirMensajes(f, marcado, letra, renglones, hechos, masFoto);
+    if (altoDe(l = await probar()) <= ALTO) break buscar;
   }
-  // Los que entran (de 100 a 610): siempre el del enlace; desde abajo hacia arriba
-  const ARRIBA = 100, ABAJO = H - 20, SEP = 18, SEP_JUNTO = 6;
-  let usados = [], alto = 0;
-  const imarc = bloques.findIndex(b => b.marcado);
-  const orden = imarc < 0 ? bloques.map((_, i) => bloques.length - 1 - i) : [imarc, ...bloques.map((_, i) => i).filter(i => i > imarc), ...bloques.map((_, i) => i).filter(i => i < imarc).reverse()];
-  for (const i of orden) {
-    const b = bloques[i], sep = b.junto ? SEP_JUNTO : SEP;
-    if (alto + b.h + sep > ABAJO - ARRIBA) { if (i < imarc || imarc < 0) break; continue; }
-    usados.push(i); alto += b.h + sep;
-  }
-  usados.sort((a, b) => a - b);
-  // Arriba de todo no queda la continuacion de un mensaje que no entro (sin nombre ni foto)
-  while (usados.length > 1 && bloques[usados[0]].junto && !bloques[usados[0]].marcado) usados.shift();
+  // Lo que sobra: a la foto, si hay, y si no, repartido entre los mensajes
+  const fotos = l.filter(b => b.foto).length;
+  if (fotos && altoDe(l) < ALTO) l = await probar(Math.floor((ALTO - altoDe(l)) / fotos));
+  const px = n => Math.round(n * letra / 24), x0 = 40 + px(72), sobra = Math.max(0, ALTO - altoDe(l)), cortes = l.slice(1).filter(b => !b.junto).length;
+  const aire = cortes ? Math.min(Math.floor(sobra / cortes), 40) : 0;
+  let y = ARRIBA + Math.floor((sobra - aire * cortes) / 2);
   const capas = [];
-  let total = 0;
-  for (const [k, i] of usados.entries()) total += bloques[i].h + SEP_JUNTO + (k && !bloques[i].junto ? SEP - SEP_JUNTO : 0);
-  let y = Math.max(ARRIBA + 6, ABAJO - total);
-  for (const [k, i] of usados.entries()) {
-    const b = bloques[i];
-    if (k && !b.junto) y += SEP - SEP_JUNTO;
-    if (b.marcado) capas.push({ input: svg(W, b.h + 16, `<rect width="${W}" height="${b.h + 16}" fill="#3a2a31"/><rect width="6" height="${b.h + 16}" fill="${ROSA}"/>`), left: 0, top: y - 8 });
-    for (const c of b.capas) capas.push({ ...c, top: y + c.top });
-    y += b.h + SEP_JUNTO;
+  for (const [n, b] of l.entries()) {
+    y += b.sep + (n && !b.junto ? aire : 0);
+    if (b.suyo) capas.push({ input: svg(W, b.h + 20, `<rect width="${W}" height="${b.h + 20}" fill="#3a2a31"/><rect width="6" height="${b.h + 20}" fill="${ROSA}"/>`), left: 0, top: y - 10 });
+    if (!b.junto) {
+      const autor = autorDe(b.r), nom = await texto(autor, { size: letra, color: BLANCO, bold: true, width: 640, renglones: 1 }), hr = await texto(hora(b.r.created_at), { size: px(18), color: GRIS, width: 300, renglones: 1 });
+      capas.push({ input: await avatar(await fotoDeChat(b.r), autor, px(52)), left: 40, top: y + px(3) });
+      // (la imagen de un texto empieza donde empieza su letra mas alta: "agus" quedaria mas arriba que la hora)
+      if (nom) capas.push({ input: nom.buf, left: x0, top: y + (/^[acegm-su-z\s.,_-]+$/.test(autor) ? px(4.6) : 0) });
+      if (hr) capas.push({ input: hr.buf, left: x0 + (nom ? nom.w + px(14) : 0), top: y + px(5) });
+    }
+    if (b.t) capas.push({ input: b.t.buf, left: x0, top: y + b.yTexto });
+    if (b.foto) { try { capas.push({ input: await sharp(b.foto.archivo).rotate().resize(b.foto.w, b.foto.h, { fit: 'fill' }).png().toBuffer(), left: x0, top: y + b.foto.y }); } catch { /* foto rota */ } }
+    y += b.h;
   }
-  return jpg(svg(W, H, cabecera('# ' + ch.name, 'CV Chat · ' + (DOMINIO() || 'circulovicioso.club'))), capas);
+  // El cuadro para escribir. Lo que dice va bien apagado: el titulo de X queda justo encima
+  const cuadro = `<rect x="24" y="538" width="${W - 48}" height="78" rx="22" fill="${FONDO_2}"/>
+    <text x="50" y="586" font-family="DejaVu Sans" font-size="23" fill="#7d7278">Escribí un mensaje…</text>
+    <circle cx="${W - 64}" cy="577" r="28" fill="${ROSA}"/><path transform="translate(${W - 79} 562) scale(1.25)" fill="#fff" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>`;
+  return jpg(svg(W, H, cabecera('# ' + ch.name, 'CV Chat · ' + (DOMINIO() || 'circulovicioso.club')) + cuadro), capas);
 }
 // Para la pagina de la app (vincular.js, shareTags): titulo, descripcion e imagen de un enlace a un canal o mensaje
 function chatEnlace(code, msgId) {
@@ -341,7 +352,7 @@ function chatEnlace(code, msgId) {
   const m = filas.find(r => r.id === marcado);
   const desc = m ? `${autorDe(m)}: ${leer(m.content).texto || '[imagen]'}` : filas.slice(-3).map(r => `${autorDe(r)}: ${leer(r.content).texto || '[imagen]'}`).join(' · ');
   const ult = filas[filas.length - 1].id;
-  return { title: `#${ch.name}`, desc: corto(sinEmojis(desc), 300), image: `/puente/vista/chat.jpg?c=${ch.code}${m ? '&m=' + m.id : ''}&v=${ult}${m && leer(m.content).foto ? DISENO_FOTO : ''}` };
+  return { title: `#${ch.name}`, desc: corto(sinEmojis(desc), 300), image: `/puente/vista/chat.jpg?c=${ch.code}${m ? '&m=' + m.id : ''}&v=${ult}${leer((m || filas[filas.length - 1]).content).foto ? DISENO_FOTO : DISENO_CHAT}` };
 }
 
 // ── La web ──
@@ -430,12 +441,12 @@ async function wikiPagina(ruta) {
 // DISENO_FOTO entra en la direccion de las dos imagenes (chatEnlace y mercado.js, articuloVista): al cambiar el dibujo,
 // cambiarlo, asi WhatsApp y X piden la nueva en vez de la que tienen guardada.
 const DISENO_FOTO = 'f1';
+// El ancho y el alto de una foto como se ve (la sacada con el celular girado, ya derecha; de un GIF, los de un cuadro)
+async function medidas(archivo) { const m = await sharp(archivo).metadata(), h = m.pageHeight || m.height; return m.orientation >= 5 ? { w: h, h: m.width } : { w: m.width, h }; }
 // La foto entera: la cuadrada o la parada, de arriba a abajo contra el borde (de una muy larga, como una captura de varias
 // pantallas, el principio); la ancha, con margen y las puntas redondeadas. Devuelve la capa y el ancho que queda para el texto
 async function fotoGrande(archivo, minimo = 0) {
-  const m = await sharp(archivo).metadata();
-  let w = m.width, h = m.pageHeight || m.height;
-  if (m.orientation >= 5) [w, h] = [h, w];
+  const { w, h } = await medidas(archivo);
   if (!w || !h || Math.max(w, h) < minimo) return null;
   const r = w / h, alBorde = r <= 1.05, larga = r < 0.45;
   const { data, info } = await sharp(archivo).rotate()
@@ -866,4 +877,4 @@ function foroRespuestaJpg(d) {
   });
 }
 
-module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, foroRespuestaJpg, mensajeFotoJpg, articuloJpg, queEntre, leer, DISENO_TEMA, DISENO_RESP, DISENO_FOTO };
+module.exports = { setup, on, handle, holaEnlace, chatEnlace, canalPublico, pedacitoDatos, ultimosDatos, foroTemaJpg, foroRespuestaJpg, chatJpg, mensajeFotoJpg, articuloJpg, queEntre, leer, DISENO_TEMA, DISENO_RESP, DISENO_FOTO, DISENO_CHAT };
