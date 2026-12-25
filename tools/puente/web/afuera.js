@@ -28,7 +28,7 @@
     x.send();
     if (x.status === 200) {
       var d = JSON.parse(x.responseText);
-      if (d && d.token) { localStorage.setItem('haven_token', d.token); localStorage.setItem('haven_user', JSON.stringify(d.user)); return; }
+      if (d && d.token) { localStorage.setItem('haven_token', d.token); localStorage.setItem('haven_user', JSON.stringify(d.user)); listo(); return; }
     }
   } catch (e) { /* sin la cuenta de la web */ }
   // la invitacion de X (/app?hola=<usuario>&invita=<quien>): a la pantalla de entrar, con "<quien> te invitó" (login.js)
@@ -40,6 +40,10 @@
   if (juegos) { location.replace('/?jugar=' + (q.has('truco') || q.get('juegos') === 'truco' ? 'truco' : 'juegos') + '&volver=' + encodeURIComponent(location.href)); return; }
   var id = q.get('mercado');
   location.replace('https://marketplace.' + dom + '/' + (/^\d+$/.test(id || '') ? '?id=' + id : ''));
+
+  // Entro con la sesion de la web y el juego se abre ya, en esta misma carga: lo que guardo instalar.js para despues de
+  // entrar no hace falta (si quedaba, la proxima vez que se cargaba el chat volvia a abrir el juego)
+  function listo() { try { sessionStorage.removeItem('puente_ir'); } catch (e) { /* sin almacenamiento */ } }
 
   // A donde iba y desde que app, en la pestaña: lo mismo que guarda el chat cuando el que lo manda a entrar es el (con la
   // cookie de la cuenta y sin la sesion del chat): cv-inicio.js ('enlace-sin-sesion'), cv-app.js ('version-app') y app.js.

@@ -36,6 +36,9 @@ cvTemprano('club', function () {
     if (primeraVez && sessionStorage.getItem('puente_rivales') === '1') { localStorage.setItem('puente_guia_luego', '1'); primeraVez = false; }
   } catch { /* sin almacenamiento */ }
 
+  // Vino a un juego, a una mesa o al Marketplace (/app?juegos=…, /app?truco=…): se mira ahora, que después el chat limpia la dirección
+  const aOtraCosa = /[?&](?!channel=|message=|thread=|rivales=|app=|v=|de=)[\w-]+/.test(location.search);
+
   let app = null, datos = null, arriba = null, fila = null, tarjeta = null, hoja = null;
 
   const canalDe = (nombre) => (app.channels || []).find(c => c && !c.is_dm && !c.is_group && norm(c.name) === norm(nombre));
@@ -678,16 +681,19 @@ cvTemprano('club', function () {
     document.getElementById('mobile-menu-btn')?.addEventListener('click', () => traerDatos());
     // La primera vez en este dispositivo, la Guía sola, cuando la persona ya está en los canales: primero va lo que hace
     // falta para usar el chat (el código del email, web/email.js) y, si vino a un juego o al Marketplace, eso; hasta el
-    // 21/12/2026 la Guía tapaba las dos cosas. Tampoco encima de otra ventana. Espera hasta una hora
+    // 21/12/2026 la Guía tapaba las dos cosas. Tampoco encima de otra ventana. Espera hasta una hora. (El juego de la
+    // dirección tarda lo mismo en abrirse que esto en mirar: hasta que no se lo vio abierto, o 15 segundos, no se abre)
     if (primeraVez && guia().length) {
       const desde = Date.now();
+      let llego = !aOtraCosa;
       const probar = () => {
         if (hoja || Date.now() - desde > 3600e3) return;
         const seVe = (m) => m.getClientRects().length > 0 && getComputedStyle(m).visibility !== 'hidden';
         const email = window.puenteEmail; // (si no está, no hace falta el código)
         const falta = email && email.listo && !email.listo() && (document.getElementById('puente-email-modal') || Date.now() - desde < 15e3);
         const otra = [...document.querySelectorAll('.modal-overlay, .modal, #puente-juegos, #puente-mercado')].some(seVe);
-        if (!falta && !otra && document.visibilityState === 'visible') { abrirGuia(); return; }
+        if (otra || Date.now() - desde > 15e3) llego = true;
+        if (llego && !falta && !otra && document.visibilityState === 'visible') { abrirGuia(); return; }
         setTimeout(probar, 1000);
       };
       setTimeout(probar, 1500);

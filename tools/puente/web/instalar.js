@@ -25,8 +25,11 @@
     const sesion = !!localStorage.getItem('haven_token');
     if ([...ir.keys()].length) { if (!sesion) sessionStorage.setItem('puente_ir', ir.toString()); return; }
     const guardado = sessionStorage.getItem('puente_ir');
-    if (!guardado || !sesion) return;
+    // (ahora vino por el enlace de un canal, un mensaje o una invitación: vale ese, y no el juego al que iba antes)
+    const aOtro = ['channel', 'message', 'thread', 'invite'].some((k) => q.has(k));
+    if (!guardado || (!sesion && !aOtro)) return;
     sessionStorage.removeItem('puente_ir');
+    if (aOtro) return;
     const limpio = new URLSearchParams();
     for (const [k, v] of new URLSearchParams(guardado)) if (CLAVES.includes(k)) limpio.set(k, v);
     const qs = limpio.toString().replace(/=(?=&|$)/g, '');

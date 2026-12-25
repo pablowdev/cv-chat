@@ -35,13 +35,13 @@ test('con la cookie de la cuenta, y en la ventanita de mensajes, la pagina queda
 });
 
 // Corre web/afuera.js como si se abriera esa direccion: a donde manda, que guarda y si pregunto por la sesion de la web
-function abrir(url, { token, guardado = {}, ref = '', ua = 'Mozilla/5.0 (Linux; Android 14)', nombre = '', marco = false, sinAlmacen = false, mesas = ['truco', 'pool'] } = {}) {
+function abrir(url, { token, guardado = {}, ref = '', ua = 'Mozilla/5.0 (Linux; Android 14)', nombre = '', marco = false, sinAlmacen = false, mesas = ['truco', 'pool'], web = false } = {}) {
   const u = new URL(url, 'https://chat.ejemplo.club'), local = token ? { haven_token: token } : {}, sesion = { ...guardado }, r = { va: null, pregunto: false };
   const almacen = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
   const ctx = {
     location: { href: u.href, search: u.search, origin: u.origin, hostname: u.hostname, replace: (a) => { r.va ??= a; } }, document: { referrer: ref },
     navigator: { userAgent: ua }, name: nombre, sessionStorage: almacen(sesion), URLSearchParams, JSON, encodeURIComponent,
-    XMLHttpRequest: class { open() { r.pregunto = true; } send() { this.status = 401; } },
+    XMLHttpRequest: class { open() { r.pregunto = true; } send() { this.status = web ? 200 : 401; this.responseText = web ? JSON.stringify({ token: 'nuevo', user: { id: 1 } }) : ''; } },
   };
   Object.defineProperty(ctx, 'localStorage', { get: () => { if (sinAlmacen) throw new Error('bloqueado'); return almacen(local); } });
   ctx.window = ctx; ctx.top = marco ? {} : ctx;
@@ -96,4 +96,31 @@ test('las claves son las mismas que guarda y lee el chat', hayChat, () => {
     assert.ok(afuera.includes(`'${k}'`), 'afuera.js: ' + k);
   }
   for (const k of ['haven_pending_channel', 'haven_pending_message', 'haven_pending_invite']) assert.ok(leer('auth.js').includes(`'${k}'`), 'la pantalla de entrar: ' + k);
+});
+
+// El principio de web/instalar.js: a donde iba (un juego, una mesa, el Marketplace) mientras inicia sesion
+function volver(url, { token, guardado = {} } = {}) {
+  const u = new URL(url, 'https://chat.ejemplo.club'), local = token ? { haven_token: token } : {}, sesion = { ...guardado }; let direccion = null;
+  const almacen = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
+  const fuente = fs.readFileSync(path.join(PUENTE, 'web', 'instalar.js'), 'utf8').replace(/\r\n/g, '\n');
+  vm.runInNewContext(fuente.slice(0, fuente.indexOf('\n})();') + 6), { location: { pathname: u.pathname, search: u.search, hash: '' }, history: { state: null, replaceState: (s, x, d) => { direccion = d; } },
+    localStorage: almacen(local), sessionStorage: almacen(sesion), URLSearchParams });
+  return { direccion, sesion };
+}
+
+test('el juego al que iba vuelve despues de iniciar sesion, una sola vez', () => {
+  const { sesion } = volver('/app?juegos=cs16');
+  assert.deepEqual(sesion, { puente_ir: 'juegos=cs16' });
+  assert.deepEqual(volver('/app', { guardado: sesion }), { direccion: null, sesion }, 'todavia sin sesion: se guarda');
+  assert.deepEqual(volver('/app', { token: 't', guardado: sesion }), { direccion: '/app?juegos=cs16', sesion: {} });
+});
+
+test('si despues abre el enlace de un canal o de un mensaje, vale ese y no el juego de antes', () => {
+  const guardado = { puente_ir: 'juegos=cs16' };
+  for (const url of ['/app?channel=c6401620&message=5&rivales=1', '/app?channel=c6401620', '/app?invite=abc']) for (const token of ['t', undefined]) assert.deepEqual(volver(url, { token, guardado }), { direccion: null, sesion: {} }, url);
+});
+
+test('con la sesion de la web el juego se abre en esa misma carga: no queda guardado para la proxima', () => {
+  const r = abrir('/app?juegos=cs16', { web: true, guardado: volver('/app?juegos=cs16').sesion });
+  assert.deepEqual([r.va, r.pregunto, r.sesion], [null, true, {}]);
 });
