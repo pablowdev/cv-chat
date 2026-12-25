@@ -43,6 +43,7 @@ const clave = require('./clave.js');
 const nombres = require('./nombres.js');
 const foro = require('./foro.js');
 const cuenta = require('./cuenta.js');
+const confirmados = require('./confirmados.js');
 const wiki = require('./wiki.js');
 const foroLector = require('./foro-lector.js');
 const foroServicio = require('./foro-servicio.js');
@@ -195,6 +196,11 @@ function atender(req, res, next) {
   if (!preparado || typeof req.url !== 'string') return next();
   const url = req.url;
   if (appHaven(req.headers['user-agent'])) { json(res, 403, { error: mensajeAppHaven(), message: mensajeAppHaven() }); return; }
+  // Subir un archivo, sin el email confirmado (confirmados.js; lo del puente, en handle)
+  if (req.method === 'POST' && /^\/api\/upload/i.test(url)) {
+    const freno = confirmados.frenoWeb(req, url.split('?')[0], sessionUser);
+    if (freno) { json(res, 403, freno); req.resume(); return; }
+  }
   // (los archivos con ?v= que se guardan un dia: haven/server.js, express.static)
   if (url.startsWith('/manifest.webmanifest') || url.startsWith('/puente/icono-') || url.startsWith('/icon-192.svg') || url.startsWith('/icon-512.svg') || url.startsWith('/locales/')) {
     try { if (instalable.handle(db, req, res)) return; } catch (err) { warn('error en', url, err.message); }
@@ -628,6 +634,11 @@ async function handle(req, res) {
   const p = u.pathname;
   const json = jsonDe(p, u);
   require('./origenes.js').alServirPagina(req, res, p, u); // (la pagina propia de un juego: por donde llego)
+  // Lo que es solo para cuentas con el email confirmado (confirmados.js). Antes que nada: ningun modulo tiene que mirarlo
+  if (p.startsWith('/puente/api/')) {
+    const freno = confirmados.frenoWeb(req, p, (r) => sessionUser(r) || cuenta.userFromCookie(r));
+    if (freno) { cuenta.cors(req, res); json(res, 403, freno); req.resume(); return; }
+  }
   // Las imagenes propias tambien contestan a HEAD (X y otros lectores de vistas previas preguntan asi
   // primero; con un error dejan la tarjeta vacia). Se atiende como GET: Node no manda el cuerpo de un HEAD
   if (req.method === 'HEAD' && !p.startsWith('/puente/api/') && /\.(png|jpe?g|webp|gif|ico)$/i.test(p)) req.method = 'GET';

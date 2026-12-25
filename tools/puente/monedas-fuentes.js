@@ -81,7 +81,8 @@ const juegoDelDia = (ms) => JUEGOS_DESAFIO[Math.floor((ms - AR) / DIA) % JUEGOS_
 
 const leer = (k, d) => { const r = db.prepare('SELECT valor FROM puente_monedas_estado WHERE clave = ?').get(k); return r ? r.valor : d; };
 const poner = (k, v) => db.prepare('INSERT INTO puente_monedas_estado (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor').run(k, String(v));
-const esCuenta = (u) => { const r = db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(Number(u)); return !!r && !r.g; };
+// (sin el email confirmado, como un invitado: no suma, y una partida con ella tampoco paga: confirmados.js, 25/12/2026)
+const esCuenta = (u) => { const r = db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(Number(u)); return !!r && !r.g && !require('./confirmados.js').falta(u); };
 const pagar = (u, n, tipo, origen, clave, detalle) => (n > 0 && esCuenta(u) ? M.dar(Number(u), R(n), { tipo, origen, clave, detalle }) : null);
 
 // el tope suave del dia (partidas, compu, desafio y tiempo): lo que se paga sale de lo "bruto" acumulado ese dia

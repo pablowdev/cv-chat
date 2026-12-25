@@ -337,24 +337,43 @@ async function resend(userId) {
   return saveAndVerify(userId, cur.email);
 }
 
-// Recordatorio automatico para cuentas que todavia no confirmaron su email (bienvenida-mail.js).
-// Renueva el enlace (7 dias) y manda fuera de la reserva de codigos de entrada. Sin codigo de 6 numeros (16/12/2026): vence
-// en una hora y el recordatorio sale a cualquier hora, y al renovarlo pisaba el que la persona pudiera estar escribiendo.
-// Tampoco a cuentas baneadas.
-async function enviarRecordatorioConfirmacion(userId, intento = 1) {
-  if (!on()) return { skip: true };
+// A quien se le puede recordar que confirme (null si no corresponde), con el enlace renovado por 7 dias
+function paraRecordar(userId) {
+  if (!on()) return null;
   const cur = db.prepare('SELECT email, confirmado FROM puente_emails WHERE haven_user_id = ?').get(userId);
-  if (!cur || cur.confirmado) return { skip: true };
-  if (takenByOther(cur.email, userId)) return { skip: true };
-  if (db.prepare('SELECT 1 FROM bans WHERE user_id = ?').get(userId)) return { skip: true };
+  if (!cur || cur.confirmado) return null;
+  if (takenByOther(cur.email, userId)) return null;
+  if (db.prepare('SELECT 1 FROM bans WHERE user_id = ?').get(userId)) return null;
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('UPDATE puente_emails SET token_hash = ?, token_vence = ? WHERE haven_user_id = ? AND confirmado = 0')
     .run(hash(token), Date.now() + VERIFY_TTL_MS, userId);
   const u = db.prepare('SELECT COALESCE(display_name, username) nombre, username FROM users WHERE id = ?').get(userId);
   const nombre = (u && (u.nombre || u.username)) ? String(u.nombre || u.username).trim() : '';
-  const en = idiomaDe(userId) === 'en';
-  const enlace = `${publicUrl}/puente/email/confirmar?t=${token}`;
+  return { cur, nombre, usuario: (u && u.username) || '', en: idiomaDe(userId) === 'en', enlace: `${publicUrl}/puente/email/confirmar?t=${token}` };
+}
+// Recordatorio automatico para cuentas que todavia no confirmaron su email (bienvenida-mail.js).
+// Renueva el enlace (7 dias) y manda fuera de la reserva de codigos de entrada. Sin codigo de 6 numeros (16/12/2026): vence
+// en una hora y el recordatorio sale a cualquier hora, y al renovarlo pisaba el que la persona pudiera estar escribiendo.
+// Tampoco a cuentas baneadas.
+async function enviarRecordatorioConfirmacion(userId, intento = 1) {
+  const para = paraRecordar(userId);
+  if (!para) return { skip: true };
+  const { cur, nombre, en, enlace } = para;
   const segundo = intento >= 2;
+  // (con el ultimo aviso encendido, sin-confirmar.js, este ya no es el ultimo mail: no lo dice)
+  if (segundo && require('./sin-confirmar.js').encendido()) {
+    const ok = en
+      ? await sendMail(cur.email, `Reminder: confirm your email on ${appName()}`, 'You still need to confirm your email',
+        [`Hi${nombre ? ' ' + nombre : ''}!`, `Your ${appName()} account still needs email confirmation.`,
+          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel & more).`],
+        ['Confirm my email now', enlace], "If this wasn't you, ignore this email.", { en: true })
+      : await sendMail(cur.email, `Te falta confirmar tu email en ${appName()}`, 'Tu email sigue sin confirmar',
+        [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Tu cuenta en ${appName()} sigue sin email confirmado.`,
+          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel y más).`],
+        ['Confirmar mi email ahora', enlace], 'Si no fuiste vos, ignorá este mail.');
+    if (ok) log(`email: recordatorio #${intento} de confirmacion para Haven #${userId}${en ? ' (en ingles)' : ''}`);
+    return { ok };
+  }
   const ok = en
     ? (segundo
       ? await sendMail(cur.email, `Final reminder: confirm your email on ${appName()}`, 'Final reminder to confirm your email',
@@ -379,6 +398,27 @@ async function enviarRecordatorioConfirmacion(userId, intento = 1) {
         ['Confirmar mi email', enlace],
         'Si no creaste esta cuenta, podés ignorar este mail.'));
   if (ok) log(`email: recordatorio #${intento} de confirmacion para Haven #${userId}${en ? ' (en ingles)' : ''}`);
+  return { ok };
+}
+
+// El ultimo mail a una cuenta vacia, sin uso y sin confirmar, antes de borrarla (sin-confirmar.js). dia: AAAA-MM-DD, el del borrado
+async function enviarUltimoAviso(userId, dia) {
+  const para = paraRecordar(userId);
+  if (!para) return { skip: true };
+  const { cur, nombre, usuario, en, enlace } = para, f = new Date(dia + 'T12:00:00Z');
+  const fecha = en ? f.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : f.toLocaleDateString('es-AR', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const ok = en
+    ? await sendMail(cur.email, `Your ${appName()} account will be deleted on ${fecha}`, 'Do you want to keep your account?',
+      [`Hi${nombre ? ' ' + nombre : ''}!`, `You created the account ${usuario} on ${appName()}, but you never confirmed your email and you haven't used it in a while.`,
+        `To keep it, tap the button before ${fecha}. That's all it takes.`,
+        "If you do nothing, it will be deleted that day and the name will be free for someone else. It can't be recovered afterwards, but you can create a new one anytime."],
+      ['Keep my account', enlace], "If you didn't create this account, you don't need to do anything.", { en: true })
+    : await sendMail(cur.email, `Tu cuenta en ${appName()} se borra el ${fecha}`, '¿Querés quedarte con tu cuenta?',
+      [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Creaste la cuenta ${usuario} en ${appName()}, pero nunca confirmaste tu email y hace rato que no la usás.`,
+        `Para quedártela, tocá el botón antes del ${fecha}. Con eso alcanza.`,
+        'Si no hacés nada, ese día se borra y el nombre queda libre para otra persona. Después no se puede recuperar, pero podés crear otra cuando quieras.'],
+      ['Quedarme con mi cuenta', enlace], 'Si no creaste esta cuenta, no hace falta que hagas nada.');
+  if (ok) log(`email: ultimo aviso para Haven #${userId} (se borra el ${dia})${en ? ' (en ingles)' : ''}`);
   return { ok };
 }
 
@@ -483,4 +523,7 @@ function paraRegistrarse(body, validate) {
   return { email };
 }
 
-module.exports = { setup, on, norm, valid, status, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, enviarRecordatorioConfirmacion, confirm, fromDiscord, fromDiscordIfMissing, forgot, resetInfo, reset, paraRegistrarse };
+// Para los juegos que lo preguntan aparte (Elastomania, al guardar un tiempo): si esa cuenta ya puede (confirmados.js)
+const emailConfirmadoParaJugar = (userId) => !require('./confirmados.js').falta(userId);
+
+module.exports = { setup, on, norm, valid, status, emailConfirmadoParaJugar, sendMail, pistaDe, idiomaPara, idiomaDe, traducir, hayLugarMasivo, takenByOther, confirmarDirecto, saveAndVerify, confirmarConCodigo, resend, enviarRecordatorioConfirmacion, enviarUltimoAviso, confirm, fromDiscord, fromDiscordIfMissing, forgot, resetInfo, reset, paraRegistrarse };

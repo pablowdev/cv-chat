@@ -268,13 +268,13 @@ async function handle(req, res, p, u) {
   if (p === '/puente/cuenta/autorizar') return autorizar(req, res, u);
   if (p === '/puente/api/cuenta/canje') return canje(req, res);
   // La transmision de CV Worms (Caddy le pregunta aca antes de cada pedido a /worms-stream/, con forward_auth): solo con la
-  // sesion de una cuenta registrada (la cookie de la cuenta, que el chat renueva al abrir y Worms pide al entrar). Sin
+  // sesion de una cuenta registrada y con el email confirmado (la cookie de la cuenta, que el chat renueva al abrir y Worms pide al entrar). Sin
   // esto, la pagina del juego en vivo se abria sin cuenta (16/12/2026)
   if (p === '/puente/api/cuenta/permiso-stream' && (req.method === 'GET' || req.method === 'HEAD')) {
     res.setHeader('Cache-Control', 'no-store');
     const user = userFromCookie(req);
     let ok = false;
-    try { ok = !!user && !(db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(user.id) || {}).g; } catch { ok = false; }
+    try { ok = !!user && !(db.prepare('SELECT IFNULL(is_guest, 0) g FROM users WHERE id = ?').get(user.id) || {}).g && !require('./confirmados.js').falta(user.id); } catch { ok = false; }
     return h.send(res, ok ? 204 : 401, 'text/plain', '');
   }
 
@@ -404,4 +404,4 @@ function dominioCookie(req, siempre = false) {
   return siempre || host !== chat ? `; Domain=${dominio}` : '';
 }
 
-module.exports = { setup, handle, on, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio, dominioCookie };
+module.exports = { setup, handle, on, cors, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio, dominioCookie };

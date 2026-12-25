@@ -54,6 +54,11 @@
   }
   // El email quedo confirmado: el chat vuelve a mirar si se puede escribir en el canal abierto (cv-reacciones-permisos.js)
   const confirmado = () => { try { document.dispatchEvent(new CustomEvent('puente-email-confirmado')); } catch { /* */ } };
+  // Un juego que se abrio abajo del cartel (un enlace a un juego) y no dejo entrar por faltar esto (confirmados.js): se
+  // carga de nuevo, y ahora si
+  function reabrirJuego() {
+    for (const f of document.querySelectorAll('#puente-juegos iframe')) { try { f.src = f.getAttribute('src'); } catch { /* queda como estaba */ } }
+  }
   // Mientras es obligatorio, Escape no lo cierra, y si algo lo esconde vuelve a aparecer
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && overlay && overlay.classList.contains('puente-email-obligatorio')) { e.stopPropagation(); e.preventDefault(); }
@@ -129,7 +134,7 @@
           if (!ok) { status.textContent = d.error || L('No se pudo. Probá de nuevo.', "That didn't work. Try again."); input.select(); return; }
           confirmado();
           // (a quien recien se registra: el aviso y al chat; antes le aparecia el formulario para cambiar el email)
-          if (forced) { yaPuede = true; close(); const a = window.app; if (a && a._showToast) a._showToast(L('¡Listo! Tu email quedó confirmado.', 'Done! Your email is confirmed.'), 'success'); return; }
+          if (forced) { yaPuede = true; close(); reabrirJuego(); const a = window.app; if (a && a._showToast) a._showToast(L('¡Listo! Tu email quedó confirmado.', 'Done! Your email is confirmed.'), 'success'); return; }
           build(Object.assign({}, state, { email: d.email || state.email, confirmado: true }), L('¡Listo! Tu email quedó confirmado.', 'Done! Your email is confirmed.'));
           setTimeout(() => { if (overlay && !overlay.classList.contains('puente-email-obligatorio')) close(); }, 2500);
         }).catch(() => { mandando = false; listo.disabled = false; status.textContent = L('No hay conexión. Probá de nuevo.', 'No connection. Try again.'); });

@@ -129,6 +129,8 @@ function start(deps) {
   `);
   for (const w of db.prepare('SELECT webhook_id FROM puente_webhooks').all()) ourWebhookIds.add(w.webhook_id);
 
+  // Lo que es solo para cuentas con el email confirmado: antes que las demas revisiones de lo que llega
+  require('./confirmados.js').setup({ db, log, warn });
   accesos.setup({ db, io, api: (m, e, b) => api(m, e, b), log, warn, getGuildId: () => guildId, channelInfo: id => discordChannels.get(id) });
   baneos.setup({ db, io, api: (m, e, b) => api(m, e, b), log, warn, getGuildId: () => guildId });
   rol.setup({ db, api: (m, e, b) => api(m, e, b), log, warn, getGuildId: () => guildId, appName });
@@ -181,6 +183,8 @@ function start(deps) {
   try { require('./resumen-semanal.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('resumen:', err.message); }
   // Mail de bienvenida diferido (3h) + recordatorios de confirmacion para cuentas nuevas sin confirmar
   try { require('./bienvenida-mail.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('bienvenida-mail:', err.message); }
+  // Las cuentas vacias que nunca confirman: el ultimo mail y el borrado (apagado hasta que el dueño lo apruebe)
+  try { require('./sin-confirmar.js').setup({ db, io, log, warn }); } catch (err) { warn('sin-confirmar:', err.message); }
   // "Mandar mi opinión" sobre la app (para la prueba de Google Play)
   try { require('./opiniones.js').setup({ db, log, warn }); } catch (err) { warn('opiniones:', err.message); }
   // La medalla "Tester de la app" (quien usa la app de Google Play durante la prueba)

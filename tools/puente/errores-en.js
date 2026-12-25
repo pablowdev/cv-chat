@@ -143,6 +143,18 @@ const EN = {
   'Ese usuario representa a la gente de Discord sin cuenta vinculada: no se le pueden mandar mensajes directos.': "That user stands for the people on Discord without a linked account: it can't get direct messages.",
   // Escribir en un canal (accesos.js) y el nombre (identidad.js)
   'Para escribir en este canal confirmá tu email (te mandamos un enlace).': 'To write in this channel, confirm your email (we sent you a link).',
+  // confirmados.js (sin el email confirmado)
+  'Para jugar falta confirmar tu email: tocá el botón del mail que te mandamos (mirá también en spam) y probá de nuevo. ¿No te llegó? Pedí otro en CV Chat.':
+    "To play, you still need to confirm your email: tap the button in the email we sent you (check spam too) and try again. Didn't get it? Ask for another one in CV Chat.",
+  'Para esto falta confirmar tu email: tocá el botón del mail que te mandamos (mirá también en spam) y probá de nuevo. ¿No te llegó? Pedí otro en CV Chat.':
+    "To do this, you still need to confirm your email: tap the button in the email we sent you (check spam too) and try again. Didn't get it? Ask for another one in CV Chat.",
+  'Para jugar falta confirmar tu email: poné arriba el código que te mandamos (mirá también en spam).':
+    'To play, you still need to confirm your email: enter the code we sent you above (check spam too).',
+  'Para jugar falta poner tu email y confirmarlo: entrá a CV Chat, seguí los pasos y probá de nuevo.':
+    'To play, you still need to add your email and confirm it: open CV Chat, follow the steps and try again.',
+  'Para esto falta poner tu email y confirmarlo: entrá a CV Chat, seguí los pasos y probá de nuevo.':
+    'To do this, you still need to add your email and confirm it: open CV Chat, follow the steps and try again.',
+  'Para jugar falta poner tu email y confirmarlo: agregalo arriba.': 'To play, you still need to add your email and confirm it: add it above.',
   'No tenés permiso para enviar mensajes en este canal.': "You don't have permission to send messages in this channel.",
   'No tenés permiso para escribir en los hilos de este canal.': "You don't have permission to write in this channel's threads.",
   'No tenés permiso para agregar reacciones nuevas en este canal.': "You don't have permission to add new reactions in this channel.",
