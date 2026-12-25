@@ -238,7 +238,8 @@ function liquidarDia(dia) {
     if (n >= REG.diaActivoMensajes) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(u, dia);
   }
   // 10 minutos usando CV Chat ese dia, sumando todo (canales, juegos, el hotel, Capa 2, el Marketplace...)
-  for (const r of db.prepare('SELECT user_id u, SUM(seg) seg FROM puente_uso WHERE dia = ? GROUP BY user_id').all(dia)) {
+  // (sin el Cstrike: su tiempo se cuenta desde el 25/12/2026, y es solo para las estadisticas; los pagos siguen como estaban)
+  for (const r of db.prepare("SELECT user_id u, SUM(seg) seg FROM puente_uso WHERE dia = ? AND seccion != 'j:cs16' GROUP BY user_id").all(dia)) {
     if (r.seg >= REG.diaActivoSeg) db.prepare('INSERT OR IGNORE INTO puente_monedas_activos (user_id, dia) VALUES (?, ?)').run(r.u, dia);
   }
   for (const r of db.prepare("SELECT user_id u, SUM(seg) seg FROM puente_uso WHERE dia = ? AND seccion = 'j:hotel' GROUP BY user_id").all(dia)) {

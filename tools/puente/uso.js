@@ -11,6 +11,7 @@
 
 const AR = 3 * 3600 * 1000; // Argentina, UTC-3
 const hoyAR = () => new Date(Date.now() - AR).toISOString().slice(0, 10);
+// (sin numeros: "j:cs16" no se toma del navegador, lo cuenta el servidor; ver jugado())
 const SECCION = /^(c:\d{1,9}|dm|j:[a-z]{2,20}|mercado|foro|miembros|otros)$/;
 const MAX_POR_ENVIO = 150; // un minuto de una pestaña (con margen); mas que eso no se cuenta
 const MAX_DIA = 20 * 3600;
@@ -68,6 +69,20 @@ async function handle(req, res, p, u, h) {
   return h.json(res, 200, { ok: true });
 }
 
+// El tiempo jugado que cuenta el servidor y no el navegador: el Cstrike (cs16.js dice quienes estan adentro de la partida).
+// Se juega tambien desde su propia pagina, sin el chat abierto, y adentro del chat esta en un marco de otra direccion,
+// que no avisa cuando se lo usa. ids: las cuentas; seg: los segundos desde la vez anterior
+function jugado(juego, ids, seg) {
+  const n = Math.min(MAX_POR_ENVIO, Math.floor(Number(seg)));
+  if (!poner || !/^[a-z0-9]{2,20}$/.test(juego) || !(n > 0)) return;
+  const dia = hoyAR();
+  try {
+    db.transaction(() => {
+      for (const id of ids) { const k = Math.min(n, MAX_DIA - cuantoHoy.get(dia, id).n); if (k > 0) poner.run(dia, id, 'j:' + juego, k, 0); }
+    })();
+  } catch (err) { warn('uso: jugado:', err.message); }
+}
+
 // Para las estadisticas: tiempo y visitas entre dos dias (incluidos), por seccion y por persona
 function entre(desde, hasta) {
   const porSeccion = new Map(), porPersona = new Map(), dias = new Map();
@@ -90,4 +105,4 @@ function minutos7() {
   } catch { return new Map(); }
 }
 
-module.exports = { setup, handle, entre, medidoDesde, minutos7 };
+module.exports = { setup, handle, jugado, entre, medidoDesde, minutos7 };

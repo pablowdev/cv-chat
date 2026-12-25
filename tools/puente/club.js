@@ -75,31 +75,36 @@ function armar(db, io, warn) {
   return d;
 }
 
-// CS 1.6 (stack aparte, cs16.js): quiénes están en la partida ahora. Se le
-// pregunta como mucho cada 15 segundos y solo cuando alguien mira la tarjeta.
+// CS 1.6 (stack aparte, cs16.js): quiénes están en la partida ahora. cs16.js ya se lo pregunta al juego cada 15 segundos
+// y avisa a todos cuando alguien entra o sale: se usa lo que ya sabe. Si no lo sabe, se le pregunta desde acá, como mucho
+// cada 15 segundos y solo cuando alguien mira la tarjeta.
 let cs16 = { at: 0, d: null, pidiendo: null };
+function filaCs16(db, e) {
+  const todos = e && Array.isArray(e.conectados) ? e.conectados : [];
+  const conectados = todos.filter((c) => !oculto(db, c.uid));
+  const gente = Math.max(Number(e && e.webPlayers) || 0, todos.length) - (todos.length - conectados.length);
+  if (!(gente > 0)) return null;
+  const q = db.prepare('SELECT avatar FROM users WHERE id = ?');
+  const quienes = conectados.slice(0, 30).map((c) => {
+    let f = null;
+    try { f = (q.get(Number(c.uid)) || {}).avatar || null; } catch { /* sin foto */ }
+    return { nombre: String(c.nombre || 'Jugador'), foto: f };
+  });
+  return { gente, invitados: Math.max(0, gente - quienes.length), quienes, mapa: String((e && e.map) || 'de_dust2').slice(0, 32) };
+}
 function enCs16(db) {
   const clave = String(process.env.CS16_SECRETO || '');
   if (clave.length < 24) return Promise.resolve(null);
+  let sabe = null;
+  try { const juego = require('./cs16.js'); if (typeof juego.ahora === 'function') sabe = juego.ahora(); } catch { /* sin el modulo */ }
+  if (sabe) return Promise.resolve(filaCs16(db, sabe));
   if (Date.now() - cs16.at < 15e3) return Promise.resolve(cs16.d);
   if (!cs16.pidiendo) {
     const interno = String(process.env.CS16_INTERNO || 'http://cs16-web:27016').replace(/\/+$/, '');
     cs16.pidiendo = fetch(interno + '/api/estado', { headers: { 'x-cvchat-clave': clave }, signal: AbortSignal.timeout(3000) })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((e) => {
-        let d = null;
-        const todos = e && Array.isArray(e.conectados) ? e.conectados : [];
-        const conectados = todos.filter((c) => !oculto(db, c.uid));
-        const gente = Math.max(Number(e && e.webPlayers) || 0, todos.length) - (todos.length - conectados.length);
-        if (gente > 0) {
-          const q = db.prepare('SELECT avatar FROM users WHERE id = ?');
-          const quienes = conectados.slice(0, 30).map((c) => {
-            let f = null;
-            try { f = (q.get(Number(c.uid)) || {}).avatar || null; } catch { /* sin foto */ }
-            return { nombre: String(c.nombre || 'Jugador'), foto: f };
-          });
-          d = { gente, invitados: Math.max(0, gente - quienes.length), quienes, mapa: String((e && e.map) || 'de_dust2').slice(0, 32) };
-        }
+        const d = filaCs16(db, e);
         cs16 = { at: Date.now(), d, pidiendo: null };
         return d;
       });
@@ -287,4 +292,4 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora, worms: wormsAhora, elasto: elastoAhora, curveball: curveballAhora, hanzi: hanziAhora });
 }
 
-module.exports = { handle, enDiscord, cuentas, enLaCiudad, veCiudad };
+module.exports = { handle, enDiscord, cuentas, enLaCiudad, veCiudad, _filaCs16: filaCs16 };
