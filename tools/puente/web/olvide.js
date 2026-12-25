@@ -13,8 +13,24 @@
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d })));
   const busy = (form, on) => { const b = form.querySelector('button'); b.disabled = on; };
+  // Vino de la pagina de un juego (?app=cs16): los enlaces para seguir vuelven ahi. Se guarda porque el enlace del mail abre
+  // esta pagina de nuevo, sin saber de donde vino
+  const JUEGOS = { cs16: ['cs', 'Cstrike'], worms: ['worms', 'Worms'] };
+  const deJuego = (app) => (Object.prototype.hasOwnProperty.call(JUEGOS, String(app)) ? JUEGOS[app] : null);
+  const GUARDADO = 'puente_olvide_juego';
+  function juego() {
+    try {
+      const app = new URLSearchParams(location.search).get('app');
+      if (deJuego(app)) localStorage.setItem(GUARDADO, JSON.stringify({ app, t: Date.now() }));
+      const g = JSON.parse(localStorage.getItem(GUARDADO) || 'null');
+      const j = g && Date.now() - g.t < 2 * 3600e3 && deJuego(g.app);
+      return j ? { url: 'https://' + j[0] + '.' + location.hostname.split('.').slice(1).join('.') + '/', texto: T('Volver a ', 'Back to ') + j[1] } : null;
+    } catch { return null; }
+  }
+  const j = juego();
 
   function start() {
+    if (j) for (const a of document.querySelectorAll('#ir, #otras a[href="/"]')) { a.href = j.url; a.textContent = j.texto; }
     if (!token) {
       $('pedir').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -58,6 +74,7 @@
         $('bajada').textContent = '';
         note(T('Tu contraseña nueva quedó guardada. Ya podés iniciar sesión con ', 'Your new password is saved. You can now sign in as ') + d.usuario + '.');
         $('ir').hidden = false;
+        try { localStorage.removeItem(GUARDADO); } catch { /* sin almacenamiento */ }
       }).catch(() => { busy(form, false); note(T('No hay conexión. Probá de nuevo.', 'No connection. Try again.'), true); });
     });
   }

@@ -180,7 +180,21 @@ const APPS = {
   elasto: { nombre: 'Elastomania', sub: 'elastomania' },
 };
 const origenApp = (a) => `https://${APPS[a].sub}.${dominio}`;
+// (para lo unico que las paginas de los juegos le piden al chat con la cuenta puesta: guardar el idioma elegido, idioma.js)
+const esJuego = (o) => on() && Object.keys(APPS).some((a) => origenApp(a) === o);
 const permisos = new Map(), codigos = new Map(); // nonce del boton -> { uid, app, volver, vence }; codigo -> { uid, app, vence }
+// Un codigo de un solo uso para la pagina de un juego: la direccion a la que hay que mandar a la persona
+function pase(uid, j) {
+  podar(codigos);
+  const codigo = crypto.randomBytes(32).toString('base64url');
+  codigos.set(codigo, { uid, app: j.app, vence: Date.now() + 60e3 });
+  return aJuego(j, '#cvcodigo=' + codigo);
+}
+// La pagina de un juego que mando a la persona a entrar con Discord (vincular.js, /puente/entrar/discord): { app, volver },
+// o null si no es una de APPS. Con la sesion ya abierta, vuelve con el mismo codigo que "Entrar con CV Chat"
+const juego = (app, volver) => (on() && Object.prototype.hasOwnProperty.call(APPS, String(app)) ? { app: String(app), volver: volverLimpio(volver) } : null);
+const aJuego = (j, hash = '') => origenApp(j.app) + j.volver + hash;
+const fichaJuego = (j) => ({ nombre: APPS[j.app].nombre, url: aJuego(j) });
 function podar(m) { const t = Date.now(); for (const [k, v] of m) if (v.vence < t) m.delete(k); while (m.size > 5000) m.delete(m.keys().next().value); }
 const volverLimpio = (v) => { v = String(v || '/'); return /^\/(?!\/)[A-Za-z0-9\-._~/?=&%]{0,200}$/.test(v) ? v : '/'; };
 const escHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -192,21 +206,22 @@ function leerForm(req) {
     req.on('error', () => ok(new URLSearchParams()));
   });
 }
-function paginaAutorizar(res, app, user, nonce) {
+function paginaAutorizar(res, app, user, nonce, en = false) {
   const a = APPS[app];
+  const L = (es, ingles) => (en ? ingles : es);
   const nombre = escHtml(user.display_name || user.username);
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Entrar a ${a.nombre} · CV Chat</title><style>
+  const html = `<!doctype html><html lang="${L('es', 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${L('Entrar a', 'Sign in to')} ${a.nombre} · CV Chat</title><style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1e1f22;color:#dbdee1;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}
 .c{background:#2b2d31;border-radius:12px;padding:28px 24px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 h1{font-size:20px;margin:0 0 8px;color:#fff}p{margin:0 0 20px;color:#b5bac1}b{color:#fff}
 button{display:block;width:100%;border:0;border-radius:8px;padding:12px;font:600 15px system-ui,sans-serif;cursor:pointer;margin-top:10px}
 .si{background:#5865f2;color:#fff}.si:hover{background:#4752c4}.no{background:transparent;color:#b5bac1}.no:hover{text-decoration:underline}
 </style></head><body><form class="c" method="post" action="/puente/cuenta/autorizar">
-<h1>Entrar a ${a.nombre}</h1><p>Vas a entrar a ${a.nombre} con tu cuenta de CV Chat: <b>${nombre}</b>.</p>
+<h1>${L('Entrar a', 'Sign in to')} ${a.nombre}</h1><p>${L(`Vas a entrar a ${a.nombre} con tu cuenta de CV Chat:`, `You'll sign in to ${a.nombre} with your CV Chat account:`)} <b>${nombre}</b>.</p>
 <input type="hidden" name="n" value="${nonce}">
-<button class="si" type="submit" name="ok" value="1">Sí, entrar</button>
-<button class="no" type="submit" name="ok" value="0">No, volver</button>
+<button class="si" type="submit" name="ok" value="1">${L('Sí, entrar', 'Yes, sign in')}</button>
+<button class="no" type="submit" name="ok" value="0">${L('No, volver', 'No, go back')}</button>
 </form></body></html>`;
   return h.send(res, 200, 'text/html; charset=utf-8', html, {
     'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
@@ -226,7 +241,7 @@ async function autorizar(req, res, u) {
     podar(permisos);
     const nonce = crypto.randomBytes(24).toString('base64url');
     permisos.set(nonce, { uid: user.id, app, volver, vence: Date.now() + 10 * 60e3 });
-    return paginaAutorizar(res, app, user, nonce);
+    return paginaAutorizar(res, app, user, nonce, require('./entrar-en.js').quiere(req));
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'metodo' });
   // Solo el boton de la pagina del chat (otra pagina, aunque sea del mismo dominio, no lo puede mandar). La pagina va con
@@ -239,11 +254,8 @@ async function autorizar(req, res, u) {
   const user = userFromCookie(req);
   if (!p || p.vence < Date.now() || !user || user.id !== p.uid) return send(res, 400, 'text/plain; charset=utf-8', 'Se venció: volvé a la página y tocá "Entrar con CV Chat" de nuevo.', { 'Cache-Control': 'no-store' });
   if (f.get('ok') !== '1') return send(res, 303, 'text/plain', '', { Location: origenApp(p.app) + p.volver, 'Cache-Control': 'no-store' });
-  podar(codigos);
-  const codigo = crypto.randomBytes(32).toString('base64url');
-  codigos.set(codigo, { uid: user.id, app: p.app, vence: Date.now() + 60e3 });
   log(`entrar con CV Chat: ${user.username} (Haven #${user.id}) a ${p.app}`);
-  return send(res, 303, 'text/plain', '', { Location: origenApp(p.app) + p.volver + '#cvcodigo=' + codigo, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  return send(res, 303, 'text/plain', '', { Location: pase(user.id, p), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
 }
 async function canje(req, res) {
   const { json, readJson } = h;
@@ -405,4 +417,4 @@ function dominioCookie(req, siempre = false) {
   return siempre || host !== chat ? `; Domain=${dominio}` : '';
 }
 
-module.exports = { setup, handle, on, cors, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio, dominioCookie };
+module.exports = { setup, handle, on, cors, juego, aJuego, esJuego, fichaJuego, pase, userFromCookie, open, close, safeReturn, allowedOrigin: o => origins().includes(o), origins, dominio: () => dominio, dominioCookie };

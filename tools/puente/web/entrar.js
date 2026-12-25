@@ -27,7 +27,10 @@
       note(L('Tu navegador no deja guardar la sesión (¿modo privado?).', "Your browser won't let us keep you signed in (private mode?)."), true);
       return backToLogin();
     }
-    location.replace('/app');
+    // Vino a entrar desde la pagina de un juego (cs., worms.): vuelve ahi, ya con su cuenta
+    if (!d.juego) return location.replace('/app');
+    fetch(conIdioma(API + 'juego'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.token }, body: JSON.stringify(d.juego) })
+      .then(r => r.json()).then(x => location.replace(x.ir || '/app')).catch(() => location.replace('/app'));
   }
 
   const ERRORS = en ? {
@@ -97,6 +100,12 @@
       $('crear').hidden = false;
       $('otras').hidden = false;
       if (d.existente) yaTenes(d.existente, d.app);
+      if (d.juego) { // vino de la pagina de un juego: el que ya tiene cuenta vuelve ahi y entra con su usuario
+        $('ir').href = d.juego.url;
+        const a = $('otras').querySelector('a');
+        a.href = d.juego.url;
+        a.textContent = L('¿Ya tenés cuenta? Volvé a ' + d.juego.nombre + ' y entrá con tu usuario', 'Already have an account? Go back to ' + d.juego.nombre + ' and sign in with your username');
+      }
       // Las condiciones: las mismas que muestra Haven al registrarse
       $('terminos').addEventListener('click', (e) => { e.preventDefault(); window.open('/?terminos=1', '_blank', 'noopener'); });
     }).catch(() => { title(L('No hay conexión', 'No connection'), L('Recargá la página.', 'Reload the page.')); backToLogin(); });

@@ -1366,20 +1366,38 @@ async function handle(req, res) {
     if (!clientId || !clientSecret || !generateToken) return json(res, 503, { error: 'Entrar con Discord todavía no está configurado en el servidor.' });
     return json(res, 200, { url: authorizeUrl({ purpose: 'login' }, 'identify email', res) });
   }
+  // Lo mismo desde la pagina de un juego (cs., worms.): /puente/entrar/discord?app=cs16&volver=/ va derecho a Discord y, al
+  // terminar, vuelve al juego con la sesion abierta. Si algo no se pudo, vuelve igual y el juego lo dice (#cverror=<motivo>)
+  if (p === '/puente/entrar/discord' && req.method === 'GET') {
+    const j = cuenta.juego(u.searchParams.get('app'), u.searchParams.get('volver'));
+    if (!j) return send(res, 404, 'text/plain; charset=utf-8', 'No está.');
+    const listo = clientId && clientSecret && generateToken;
+    return send(res, 302, 'text/plain', '', { Location: listo ? authorizeUrl({ purpose: 'login', juego: j }, 'identify email', res) : cuenta.aJuego(j, '#cverror=discord'), 'Cache-Control': 'no-store' });
+  }
+  // La vuelta al juego (web/entrar.js), con la sesion que se acaba de abrir: un codigo de un solo uso para su pagina
+  if (p === '/puente/api/entrar/juego' && req.method === 'POST') {
+    const body = (await readJson(req)) || {}, user = sessionUser(req);
+    const j = cuenta.juego(body.app, body.volver);
+    if (!user || !j) return json(res, user ? 404 : 401, { error: 'El paso caducó. Volvé a tocar "Entrar con Discord".' });
+    log(`entrar con Discord desde un juego: ${user.username} (Haven #${user.id}) a ${j.app}`);
+    return json(res, 200, { ir: cuenta.pase(user.id, j) });
+  }
   if (p === '/puente/api/entrar/sesion' && req.method === 'POST') {
     const body = await readJson(req);
     const code = body && typeof body.codigo === 'string' ? body.codigo : '';
     const h = handoffs.get(code);
     handoffs.delete(code); // un solo uso
     if (!h || h.exp < Date.now()) return json(res, 404, { error: 'El paso caducó. Volvé a tocar "Entrar con Discord".' });
+    const abierta = { token: h.token, user: h.user, ...(h.juego ? { juego: h.juego } : {}) };
     // Con la app de codigos (TOTP de Haven): siempre su codigo, como al entrar con la contraseña (dospasos.js)
-    if (dospasos.on() && dospasos.tieneTotp(h.user.id)) return json(res, 200, dospasos.pedirApp(h.user.id, { token: h.token, user: h.user }));
-    if (dospasos.on() && !dospasos.confiable(req, h.user.id)) return json(res, 200, await dospasos.pedir(req, h.user.id, { token: h.token, user: h.user }));
-    return json(res, 200, { token: h.token, user: h.user });
+    if (dospasos.on() && dospasos.tieneTotp(h.user.id)) return json(res, 200, dospasos.pedirApp(h.user.id, abierta));
+    if (dospasos.on() && !dospasos.confiable(req, h.user.id)) return json(res, 200, await dospasos.pedir(req, h.user.id, abierta));
+    return json(res, 200, abierta);
   }
   // Entrar con un codigo por mail (clave.js): siempre con el codigo, aunque el dispositivo sea conocido. Tambien quien
   // escribio en el foro viejo y todavia no tiene cuenta: el codigo va a su mail del foro, y despues la habilita
-  if (p === '/puente/api/entrar/codigo' && req.method === 'POST') {
+  // (/puente/api/auth/codigo/pedir: el mismo pedido desde la pagina de un juego, que solo pasa las direcciones de auth/codigo)
+  if ((p === '/puente/api/entrar/codigo' || p === '/puente/api/auth/codigo/pedir') && req.method === 'POST') {
     if (!generateToken) return json(res, 503, { error: 'Entrar con un código no está disponible ahora. Entrá con tu usuario y contraseña.' });
     return clave.entrar(req, res, { json, readJson, sessionFor, dospasos, usernameTaken });
   }
@@ -1392,7 +1410,8 @@ async function handle(req, res) {
     if (!sg || sg.exp < Date.now()) return json(res, 404, { error: 'El paso caducó. Volvé a tocar "Entrar con Discord".' });
     const ya = cuentaConMismoMail(sg.me);
     return json(res, 200, { nombre: sg.me.global_name || sg.me.username, discord: sg.me.username, avatar: discordAvatarUrl(sg.me), usuario: proposeUsername(sg.me), app: appName(),
-      ...(ya ? { existente: { usuario: ya.username, nombre: ya.display_name || ya.username, avatar: ya.avatar || null } } : {}) });
+      ...(ya ? { existente: { usuario: ya.username, nombre: ya.display_name || ya.username, avatar: ya.avatar || null } } : {}),
+      ...(sg.juego ? { juego: cuenta.fichaJuego(sg.juego) } : {}) });
   }
   // Un Discord nuevo con el mismo mail que una cuenta que ya existe (la persona borro o cambio su Discord):
   // en vez de una cuenta vacia, entra a la suya y el Discord nuevo queda unido a ella. Discord confirmo
@@ -1413,7 +1432,7 @@ async function handle(req, res) {
     try { await onLinked(me.id); } catch (err) { warn('accesos al vincular:', err.message); }
     log(`entro con un Discord nuevo a su cuenta (mismo mail): ${ya.username} (Haven #${ya.id}) <-> Discord ${me.username} (${me.id})${antes ? '; antes era ' + antes.discord_username : ''}; ${moved} mensajes historicos`);
     const hc = crypto.randomBytes(24).toString('hex');
-    handoffs.set(hc, { ...sessionFor(ya.id), exp: Date.now() + HANDOFF_TTL_MS });
+    handoffs.set(hc, { ...sessionFor(ya.id), juego: sg.juego, exp: Date.now() + HANDOFF_TTL_MS });
     return json(res, 200, { listo: hc });
   }
   if (p === '/puente/api/entrar/crear' && req.method === 'POST') {
@@ -1440,14 +1459,14 @@ async function handle(req, res) {
     try { email.fromDiscordIfMissing(r.user.id, me); } catch (err) { warn('email de Discord:', err.message); }
     log(`cuenta nueva con Discord: ${username} (Haven #${r.user.id}) <-> Discord ${me.username} (${me.id}); ${moved} mensajes historicos pasados a su cuenta`);
     if (dospasos.on()) res.setHeader('Set-Cookie', [].concat(res.getHeader('Set-Cookie') || [], dospasos.recordar(req, r.user.id)));
-    return json(res, 200, sessionFor(r.user.id));
+    return json(res, 200, { ...sessionFor(r.user.id), ...(sg.juego ? { juego: sg.juego } : {}) });
   }
 
   // Solo en la copia de prueba (PUENTE_PRUEBA_ENTRAR=1): la vuelta de Discord, simulada
   if (p === '/puente/api/entrar/prueba' && req.method === 'POST' && process.env.PUENTE_PRUEBA_ENTRAR === '1') {
     const body = await readJson(req);
     if (!body || !body.me || !body.me.id) return json(res, 400, { error: 'falta me' });
-    return json(res, 200, loginWithDiscord(body.me));
+    return json(res, 200, loginWithDiscord(body.me, cuenta.juego(body.app, body.volver)));
   }
 
   if (p === '/puente/discord/callback' && req.method === 'GET') {
@@ -1455,8 +1474,8 @@ async function handle(req, res) {
     const entry = states.get(state);
     states.delete(state);
     // Al entrar con Discord, los avisos van a /puente/entrar; el resto, a /puente/vincular
-    // Desde "Mi cuenta" de la web (entry.volver): vuelve ahi
-    const back = (params) => send(res, 302, 'text/plain', '', { Location: entry && entry.volver ? ((to, params) => { const v = new URL(to); for (const [k, x] of Object.entries(params)) v.searchParams.set(k, x); return v.href; })(entry.volver, { vinculo: 'discord', ...params })
+    // Desde "Mi cuenta" de la web (entry.volver): vuelve ahi. Desde la pagina de un juego (entry.juego): si no se pudo, tambien
+    const back = (params) => send(res, 302, 'text/plain', '', { Location: entry && entry.juego && params.error ? cuenta.aJuego(entry.juego, '#cverror=' + params.error) : entry && entry.volver ? ((to, params) => { const v = new URL(to); for (const [k, x] of Object.entries(params)) v.searchParams.set(k, x); return v.href; })(entry.volver, { vinculo: 'discord', ...params })
       : `${entry && entry.purpose === 'login' ? '/puente/entrar' : '/puente/vincular'}?${new URLSearchParams(params)}` });
     if (u.searchParams.get('error')) return back({ error: 'cancelado' });
     if (!entry || entry.exp < Date.now()) return back({ error: 'caducado' });
@@ -1488,7 +1507,7 @@ async function handle(req, res) {
     }).catch(() => {});
     if (!me.id) return back({ error: 'discord' });
 
-    if (entry.purpose === 'login') return back(loginWithDiscord(me));
+    if (entry.purpose === 'login') return back(loginWithDiscord(me, entry.juego));
 
     if (entry.purpose === 'email') {
       const r = email.on() ? email.fromDiscord(entry.userId, me) : { error: 'sin-email' };
@@ -1604,7 +1623,7 @@ async function handle(req, res) {
   }
   // Preferencia de idioma compartida en todo el ecosistema (idioma.js)
   if (p === '/puente/api/idioma') {
-    const r = await require('./idioma.js').handle(req, res, p, u, { sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: cuenta.allowedOrigin, json, readJson });
+    const r = await require('./idioma.js').handle(req, res, p, u, { sessionUser, webUser: cuenta.userFromCookie, allowedOrigin: (o) => cuenta.allowedOrigin(o) || cuenta.esJuego(o), json, readJson });
     if (r !== false) return;
   }
   // Lo que pasa ahora (el chat en el foro y el foro en el chat: ahora.js)
@@ -2004,7 +2023,8 @@ function readJson(req, limit = 10000) {
 
 // ── Entrar con Discord: ayudas ──
 // Que hacer con quien volvio de Discord: { listo } (entra), { nuevo } (crear la cuenta) o { error }
-function loginWithDiscord(me) {
+// (juego: la pagina del juego desde la que vino, para volver ahi)
+function loginWithDiscord(me, juego = null) {
   const now = Date.now();
   for (const m of [handoffs, signups]) for (const [k, v] of m) if (v.exp < now) m.delete(k);
   const code = crypto.randomBytes(24).toString('hex');
@@ -2013,7 +2033,7 @@ function loginWithDiscord(me) {
     if (require('./baneos.js').isDiscordBanned(me.id)) return { error: 'ban' };
     // Su historial ya es de una cuenta (que lo desvinculo): que entre con esa, en vez de crear otra
     if (historyOwner(me.id)) return { error: 'con-historial' };
-    signups.set(code, { me, exp: now + SIGNUP_TTL_MS }); return { nuevo: code };
+    signups.set(code, { me, juego, exp: now + SIGNUP_TTL_MS }); return { nuevo: code };
   }
   const user = db.prepare('SELECT id, username, is_admin, totp_enabled FROM users WHERE id = ?').get(l.haven_user_id);
   if (!user) return { error: 'discord' };
@@ -2022,7 +2042,7 @@ function loginWithDiscord(me) {
   if (!dospasos.on() && user.is_admin) return { error: 'admin' };
   if (!dospasos.on() && user.totp_enabled) return { error: '2fa' };
   if (db.prepare('SELECT 1 FROM bans WHERE user_id = ?').get(user.id)) return { error: 'ban' };
-  handoffs.set(code, { ...sessionFor(user.id), exp: now + HANDOFF_TTL_MS });
+  handoffs.set(code, { ...sessionFor(user.id), juego, exp: now + HANDOFF_TTL_MS });
   log(`entro con Discord: ${user.username} (Haven #${user.id})`);
   return { listo: code };
 }
