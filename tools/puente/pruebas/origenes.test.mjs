@@ -77,6 +77,30 @@ test('ni los marcos, ni los robots, ni el chat, ni otros archivos anotan nada', 
   assert.deepEqual(pagina('worms.ejemplo.club', { url: '/puente/worms/worms.js' }), []);
 });
 
+test('la pagina de un juego con servidor propio (el Cstrike) cuenta su visita al preguntar quien es', () => {
+  const pedido = (host, o = {}) => ({ headers: { host, 'user-agent': o.ua || NAVEGADOR, 'x-forwarded-for': o.ip || '8.8.8.8' }, socket: { remoteAddress: '1.1.1.1' } });
+  const pregunta = (host, t, miembro, o) => O.alPreguntar(pedido(host, o), typeof t === 'string' ? t : JSON.stringify(t), !!miembro);
+  const enlace = (e) => (db.prepare('SELECT n FROM puente_origen_enlaces WHERE enlace = ?').get(e) || {}).n || 0;
+  const antes = visitas('X');
+  assert.equal(pregunta('cs.ejemplo.club', { r: 'https://t.co/abc', l: 'cualquiera.com/', d: 'x8', t: Date.now() }), true);
+  assert.equal(visitas('X'), antes + 1);
+  assert.equal(enlace('x8'), 1);
+  // quien ya tiene su cuenta: cuenta si llego por un enlace, no si entro derecho
+  assert.equal(pregunta('cs.ejemplo.club', { r: 'https://t.co/abc', d: 'x8' }, true), true);
+  assert.equal(enlace('x8'), 2);
+  assert.equal(pregunta('cs.ejemplo.club', { r: '', d: '' }, true), false);
+  assert.equal(pregunta('cs.ejemplo.club', { r: 'https://worms.ejemplo.club/', d: '' }, true), false);
+  // ni desde el chat o desde afuera del club, ni robots, ni cualquier texto
+  assert.equal(pregunta('chat.ejemplo.club', { d: 'x8' }), false);
+  assert.equal(pregunta('cs.otrositio.com', { d: 'x8' }), false);
+  assert.equal(pregunta('cs.ejemplo.club', { d: 'x8' }, false, { ua: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }), false);
+  for (const malo of ['', 'hola', '{', 'null', '[]'.repeat(2000)]) assert.equal(pregunta('cs.ejemplo.club', malo), false, malo.slice(0, 9));
+  assert.equal(enlace('x8'), 2);
+  // y una misma conexion no puede inflar el numero
+  let n = 0; for (let i = 0; i < 400; i++) if (pregunta('cs.ejemplo.club', { d: 'x7' }, false, { ip: '7.7.7.7' })) n++;
+  assert.ok(n > 0 && n < 400, 'conto ' + n);
+});
+
 test('el informe junta las visitas y las cuentas de cada enlace con etiqueta', () => {
   db.exec("CREATE TABLE IF NOT EXISTS channels (id INTEGER, code TEXT, name TEXT, is_dm INTEGER)");
   try { db.exec("ALTER TABLE users ADD COLUMN created_at TEXT"); } catch { /* ya esta */ }

@@ -16,7 +16,7 @@ const desde = fuente.indexOf("cvTemprano('primer-dia'"), bloque = fuente.slice(d
 
 // Corre el bloque como si la cuenta nueva abriera esa direccion con el chat en `actual`; devuelve a que canal la llevo
 // (null: a ninguno) y lo que dice el cartel
-async function entrar(direccion, actual, canales = ['aaaa1111', 'bbbb2222']) {
+async function entrar(direccion, actual, canales = ['aaaa1111', 'bbbb2222'], pestania = {}) {
   const nodo = (tag) => ({ tag, hijos: [], textContent: '', className: '', setAttribute() {}, addEventListener() {}, remove() {}, append(...n) { this.hijos.push(...n); }, appendChild(n) { this.hijos.push(n); return n; } });
   const cuerpo = nodo('body'), tareas = [], pedidos = [];
   let fue = null;
@@ -24,6 +24,7 @@ async function entrar(direccion, actual, canales = ['aaaa1111', 'bbbb2222']) {
   const ctx = {
     cvTemprano: (_n, f) => f(), L: (es) => es, URLSearchParams, JSON, Map, String, Promise, atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     location: new URL(direccion, 'https://chat.ejemplo.club'), setTimeout: (f) => { tareas.push(f); }, getComputedStyle: () => ({ visibility: 'visible' }),
+    sessionStorage: { getItem: (k) => pestania[k] || null },
     localStorage: { getItem: () => 'a.' + Buffer.from('{"id":1}').toString('base64') + '.c' },
     document: { createElement: nodo, querySelectorAll: () => [], body: cuerpo, head: nodo('head') },
     fetch: (u) => { pedidos.push(u); return Promise.resolve({ ok: true, json: async () => ({ nuevo: true, canales }) }); },
@@ -55,4 +56,14 @@ test('la que llego por el enlace de un mensaje se queda ahi, con el mismo saludo
 
 test('si el enlace no se pudo abrir (quedo en otro canal), la lleva como a cualquiera', async () => {
   assert.equal((await entrar('/app?channel=dddd4444', 'cccc3333')).fue, 'aaaa1111');
+});
+
+test('la que viene de "Buscar rivales en CV Chat" se queda en su aviso, y no se le ofrecen otros juegos', async () => {
+  const r = await entrar('/app?channel=cccc3333&message=5', 'cccc3333', undefined, { puente_rivales: '1' });
+  assert.equal(r.fue, null);
+  assert.match(r.dice, /¡Hola, ana!/);
+  assert.match(r.dice, /Ya avisamos que buscás con quién jugar/);
+  assert.doesNotMatch(r.dice, /Truco|Pool|Armá una mesa/);
+  // si el enlace no abrió el canal, el saludo de siempre
+  assert.match((await entrar('/app?channel=dddd4444', 'cccc3333', undefined, { puente_rivales: '1' })).dice, /Te trajimos a #charla/);
 });

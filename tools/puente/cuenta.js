@@ -290,6 +290,7 @@ async function handle(req, res, p, u) {
   if (p === '/puente/api/cuenta/yo' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
     const user = userFromCookie(req);
+    if (u.searchParams.has('visita')) require('./origenes.js').alPreguntar(req, u.searchParams.get('visita'), !!user);
     if (!user) return json(res, 200, { conectado: false, chat: publicUrl });
     return json(res, 200, {
       conectado: true, chat: publicUrl, id: user.id, usuario: user.username, nombre: user.display_name || user.username,

@@ -741,6 +741,8 @@ cvTemprano('primer-dia', function () {
   function mostrar(app, d) {
     const mios = new Map(app.channels.filter((c) => c && !c.is_dm && !c.is_group).map((c) => [String(c.code), c]));
     const seQueda = !!enlace && String(app.currentChannel) === enlace;
+    // (quien viene de "Buscar rivales en CV Chat", cv-club.js: ya esta buscando partida, no se le ofrecen otras)
+    const rivales = seQueda && (() => { try { return sessionStorage.getItem('puente_rivales') === '1'; } catch { return false; } })();
     const code = seQueda ? null : (d.canales || []).map(String).find((c) => mios.has(c)), canal = code ? mios.get(code) : null;
     if (canal && String(app.currentChannel) !== code) app.switchChannel(code);
     api('/visto', true).catch(() => {});
@@ -749,8 +751,9 @@ cvTemprano('primer-dia', function () {
     t.setAttribute('role', 'status');
     const x = el('button', 'puente-pd-x', '✕'); x.type = 'button'; x.title = L('Cerrar', 'Close'); x.addEventListener('click', () => t.remove());
     t.append(x, el('b', 'puente-pd-titulo', L(`👋 ¡Hola${nombre ? ', ' + nombre : ''}!`, `👋 Hi${nombre ? ', ' + nombre : ''}!`)));
-    t.append(el('p', 'puente-pd-texto', canal ? L(`Te trajimos a #${canal.name}, donde hay gente charlando ahora. Escribí cuando quieras.`, `We brought you to #${canal.name}, where people are chatting right now. Write whenever you like.`) : L('Escribí cuando quieras: acá se charla de todo.', 'Write whenever you like: we talk about everything here.')));
-    t.append(el('p', 'puente-pd-texto', L('¿Jugamos una partida? Armá una mesa y les avisamos a los que quieren jugar.', "Fancy a game? Open a table and we'll tell the people who want to play.")));
+    t.append(el('p', 'puente-pd-texto', rivales ? L('Ya avisamos que buscás con quién jugar. Si alguien se suma, te contesta acá.', "We've told everyone you're looking for someone to play with. If anyone joins in, they'll reply here.")
+      : canal ? L(`Te trajimos a #${canal.name}, donde hay gente charlando ahora. Escribí cuando quieras.`, `We brought you to #${canal.name}, where people are chatting right now. Write whenever you like.`) : L('Escribí cuando quieras: acá se charla de todo.', 'Write whenever you like: we talk about everything here.')));
+    if (!rivales) t.append(el('p', 'puente-pd-texto', L('¿Jugamos una partida? Armá una mesa y les avisamos a los que quieren jugar.', "Fancy a game? Open a table and we'll tell the people who want to play.")));
     const fila = el('div', 'puente-pd-juegos');
     for (const [id, txt] of [['truco', '🃏 Truco'], ['pool', '🎱 Pool'], ['', L('Ver todos los juegos', 'See all the games')]]) {
       const a = el('a', 'puente-pd-btn' + (id ? '' : ' otro'), txt);
@@ -758,7 +761,7 @@ cvTemprano('primer-dia', function () {
       a.addEventListener('click', () => setTimeout(() => t.remove(), 0));
       fila.appendChild(a);
     }
-    t.appendChild(fila);
+    if (!rivales) t.appendChild(fila);
     document.body.appendChild(t);
   }
   const css = el('style');

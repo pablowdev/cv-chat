@@ -27,7 +27,14 @@ cvTemprano('club', function () {
   const num = (n) => Number(n || 0).toLocaleString(L('es-AR', 'en-GB'));
   // Primera vez en este dispositivo (antes de que se anote el primer canal abierto)
   let primeraVez = false;
-  try { primeraVez = !localStorage.getItem('puente_ultimo_canal') && !localStorage.getItem('puente_guia_vista'); } catch { /* sin almacenamiento */ }
+  // Quien viene del botón "Buscar rivales en CV Chat" de un juego (/app?channel=…&message=…&rivales=1) llega a ver si le
+  // contestan: la Guía no se le abre encima, queda para la próxima vez que abra el chat. (En la pestaña, porque la primera
+  // vez pasa por la pantalla de entrar y vuelve sin el rivales=1)
+  try {
+    primeraVez = !localStorage.getItem('puente_guia_vista') && (!localStorage.getItem('puente_ultimo_canal') || localStorage.getItem('puente_guia_luego') === '1');
+    if (/[?&]rivales=1\b/.test(location.search)) sessionStorage.setItem('puente_rivales', '1');
+    if (primeraVez && sessionStorage.getItem('puente_rivales') === '1') { localStorage.setItem('puente_guia_luego', '1'); primeraVez = false; }
+  } catch { /* sin almacenamiento */ }
 
   let app = null, datos = null, arriba = null, fila = null, tarjeta = null, hoja = null;
 

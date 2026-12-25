@@ -64,7 +64,12 @@ function setup(ctx) {
   // Sin vincular, con los canales publicos: al conectarse (p. ej. una cuenta recien creada) ya los ve
   if (OPEN_UNLINKED) {
     io.on('connection', socket => {
-      if (socket.user && !socket.user.isAdmin) setTimeout(() => { try { recomputeUnlinked(socket.user.id); } catch (err) { warn('accesos: sin vincular:', err.message); } }, 1000);
+      if (!socket.user || socket.user.isAdmin) return;
+      const dar = () => { try { recomputeUnlinked(socket.user.id); } catch (err) { warn('accesos: sin vincular:', err.message); } };
+      // La primera vez, en el momento: el chat pide la lista de canales apenas se conecta, y con esa primera lista abre el
+      // enlace con el que llego la persona (/app?channel=...). Un segundo despues ya era tarde: una cuenta nueva que venia
+      // de un enlace a un canal veia "no disponible" y quedaba en el de inicio (hasta el 25/12/2026)
+      if (primeraVez(socket.user.id)) dar(); else setTimeout(dar, 1000);
     });
   }
   log(`accesos: modo vinculados${n ? ` (${n} canales pasaron a privados)` : ''}`);
@@ -72,6 +77,14 @@ function setup(ctx) {
   const bridged = () => { const r = db.prepare('SELECT COUNT(*) n, MAX(id) m FROM channels WHERE discord_channel_id IS NOT NULL').get(); return r.n + ':' + r.m; };
   let known = bridged();
   setInterval(() => { try { const now = bridged(); if (now !== known) { known = now; scheduleAll(); } } catch (err) { warn('accesos: canales nuevos:', err.message); } }, 60 * 1000);
+}
+
+// Una cuenta (no un invitado) a la que todavia no se le calcularon los canales
+function primeraVez(havenUserId) {
+  try {
+    const u = db.prepare('SELECT is_guest FROM users WHERE id = ?').get(havenUserId);
+    return !!u && !u.is_guest && !db.prepare('SELECT 1 FROM puente_permisos WHERE haven_user_id = ? LIMIT 1').get(havenUserId);
+  } catch { return false; }
 }
 
 // En Haven un canal privado se puede abrir con su codigo (cuadro "Unirse a un

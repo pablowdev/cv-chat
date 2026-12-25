@@ -212,6 +212,27 @@ function alServirPagina(req, res, p, u) {
   } catch (err) { warn('origen en la pagina de un juego:', err.message); }
 }
 
+// La pagina de un juego que sirve otro servidor (el Cstrike, en cs.<dominio>) no pasa por alServirPagina, y solo puede pedirle
+// a su propia direccion. Ella misma escribe la cookie, como web/origen.js, y manda la visita junto con la pregunta de quien es
+// (GET /puente/api/cuenta/yo?visita={...}, cuenta.js). La pagina es la del pedido, no la que diga el texto
+function alPreguntar(req, texto, miembro) {
+  try {
+    const dom = dominio(), host = hostDe(req), ua = String(req.headers['user-agent'] || '');
+    if (!db || !dom || !host.endsWith('.' + dom) || host === hostChat() || !ua || ROBOT.test(ua)) return false;
+    const dicho = JSON.parse(String(texto || '').slice(0, 2000));
+    if (!dicho || typeof dicho !== 'object' || Array.isArray(dicho)) return false;
+    const t = { ...limpio(dicho), l: host + '/', a: '' };
+    let refHost = '';
+    try { refHost = t.r ? new URL(t.r).hostname.replace(/^www\./, '').toLowerCase() : ''; } catch { /* sin sitio anterior */ }
+    const deAfuera = !!t.d || !!t.i || (!!refHost && refHost !== dom && !refHost.endsWith('.' + dom));
+    // (quien ya tiene su sesion y entra derecho no es una visita nueva)
+    if (!deAfuera && miembro) return false;
+    if (demasiadas(String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || (req.socket && req.socket.remoteAddress) || '')) return false;
+    contarVisita(t, ua);
+    return true;
+  } catch { return false; } // (un texto que no se entiende no cuenta)
+}
+
 async function handle(req, res, p, u, h) {
   if (!p.startsWith('/puente/api/origen/')) return false;
   const ua = req.headers['user-agent'] || '';
@@ -380,4 +401,4 @@ function enlacesConEtiqueta(desde, cuentas, anotado) {
   return [...por.values()].sort((a, b) => b.cuentas - a.cuentas || b.visitas - a.visitas).slice(0, 15);
 }
 
-module.exports = { setup, handle, deCadaUno, clasificar, resumen, alCrear, alServirPagina };
+module.exports = { setup, handle, deCadaUno, clasificar, resumen, alCrear, alServirPagina, alPreguntar };
