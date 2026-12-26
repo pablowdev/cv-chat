@@ -2,8 +2,11 @@
 //
 //  1) Mail de bienvenida (3 h despues de registrarse, una sola vez por cuenta):
 //     A cuentas reales (no invitados, no revisores) con email confirmado, creadas hace entre 3 h y 7 dias,
-//     que no se dieron de baja (puente_resumen_bajas). Muestra los temas activos del foro, los juegos del club
-//     y el enlace directo a CV Chat, con baja en 1 toque (reutiliza el enlace firmado de resumen-semanal.js).
+//     que no se dieron de baja (puente_resumen_bajas). Desde el 26/12/2026 (el dueño) es una invitacion a saludar en el
+//     chat y nada mas: nombra el juego por el que vino cada persona y el boton abre el chat con un saludo escrito
+//     (saludar.js). Con baja en 1 toque (reutiliza el enlace firmado de resumen-semanal.js).
+//     Sale de dia (DESDE a HASTA, hora de Argentina): a quien va a saludar, que le conteste alguien. A quien ya escribio
+//     en el chat no se le manda: queda anotado como hecho.
 //
 //  2) Recordatorios de confirmacion (hasta 2 avisos espaciados):
 //     A cuentas reales creadas hace entre 3 h y 14 dias cuyo email sigue sin confirmar (puente_emails.confirmado = 0):
@@ -25,27 +28,14 @@ const ESPERA_CONFIRMAR_1_MS = 3 * HORA;
 const ESPERA_CONFIRMAR_2_MS = 36 * HORA;
 const SEPARACION_CONFIRMAR_MS = 24 * HORA;
 const VENTANA_CONFIRMAR_MS = 14 * DIA;
+const DESDE = 11, HASTA = 23; // a que horas sale la bienvenida (de Argentina)
 
-let db = null, log = () => {}, warn = () => {}, publicUrl = '', foroUrl = '', juegosUrl = '';
+let db = null, log = () => {}, warn = () => {}, publicUrl = '';
 let corriendo = false;
-
-function urlsDesde(pub) {
-  const clean = String(pub || process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-  let dom = String(process.env.CUENTA_DOMINIO || '').replace(/^\.+/, '').toLowerCase();
-  if (!dom && clean) {
-    try {
-      const parts = new URL(clean).hostname.split('.');
-      if (parts.length >= 3) dom = parts.slice(1).join('.');
-    } catch { /* sin dominio */ }
-  }
-  const foro = String(process.env.FORO_URL || (dom ? `https://foro.${dom}` : '')).replace(/\/+$/, '');
-  const juegos = dom ? `https://juegos.${dom}` : (clean ? `${clean}/app?juegos` : '');
-  return { publicUrl: clean, foroUrl: foro, juegosUrl: juegos };
-}
 
 function setup(ctx) {
   ({ db, log, warn } = ctx);
-  ({ publicUrl, foroUrl, juegosUrl } = urlsDesde(ctx.publicUrl));
+  publicUrl = String(ctx.publicUrl || process.env.PUBLIC_URL || '').replace(/\/+$/, '');
   db.exec(`
     CREATE TABLE IF NOT EXISTS puente_bienvenida_mail (
       user_id INTEGER NOT NULL,
@@ -60,22 +50,10 @@ function setup(ctx) {
   log('bienvenida-mail: encendido (bienvenida diferida + recordatorios de confirmacion)');
 }
 
-const corto = (t, n) => {
-  t = String(t || '').trim();
-  return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
-};
+const horaAR = (ms) => new Date(ms - 3 * HORA).getUTCHours();
 
 function esRevisor(uid) {
   try { return require('./revisores.js').esRevisor(db, uid); } catch { return false; }
-}
-
-function temasForo(limite = 3) {
-  try {
-    const lista = require('/app/src/foroWeb.js').recientes(db, limite);
-    return Array.isArray(lista) ? lista.slice(0, limite) : [];
-  } catch {
-    return [];
-  }
 }
 
 function bajaPara(uid) {
@@ -138,54 +116,26 @@ function pendientesConfirmacion(ahoraMs = Date.now()) {
   return [...primero, ...segundo].filter((u) => !esRevisor(u.id));
 }
 
-function armarBienvenida(u, foro, en) {
-  const nombre = String(u.nombre || '').trim();
+// u: { id, nombre }. juego: por cual vino ('' si no se sabe)
+function armarBienvenida(u, juego, en) {
+  const saludar = require('./saludar.js');
+  const nombre = String(u.nombre || '').trim(), para = saludar.paraQue(juego, en);
+  const boton = saludar.enlace(publicUrl, juego, 'mail');
   if (en) {
-    const p = [
-      `Hi${nombre ? ' ' + nombre : ''}! Thanks for joining Círculo Vicioso. Your account works everywhere in the club: CV Chat, the forum, and all games.`,
-      { titulo: '🎮 Games ready to play with your account' },
-      'Worms Armageddon, Cstrike 1.6, Elastomania, Truco, Pool, Chess, Curveball, Global Siege, Hanzi Quest, CV Hotel, and Capa 2.',
-    ];
-    if (juegosUrl) p.push({ texto: 'Browse all club games →', url: juegosUrl });
-    if (foro && foro.length) {
-      p.push({ titulo: '📰 Active discussions on CV Forum' });
-      for (const f of foro) {
-        p.push({ texto: `${corto(f.tema, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
-      }
-      if (foroUrl) p.push({ texto: 'Open CV Forum →', url: foroUrl });
-    }
-    p.push({ titulo: '💬 Drop by CV Chat' });
-    p.push("That's where we organize Worms and CS matches, chat about games, movies, and tech, and earn CV Coins by participating.");
     return {
-      asunto: `Welcome to Círculo Vicioso${nombre ? ', ' + nombre : ''}!`,
-      titulo: 'Welcome to Círculo Vicioso!',
-      parrafos: p,
-      boton: ['Open CV Chat', `${publicUrl}/app`],
-      pie: "You're receiving this one-time welcome email because you joined Círculo Vicioso.",
+      asunto: `${nombre ? nombre + ', come' : 'Come'} say hi on CV Chat`,
+      titulo: 'Come say hi 👋',
+      parrafos: [`Hi${nombre ? ', ' + nombre : ''}! ${para ? `The account you made to ${para} also works on CV Chat` : 'Your account lets you talk on CV Chat'}, where the club talks every day: games, music, politics, memes and whatever comes up.`],
+      boton: ['Say hi', boton],
+      pie: 'We send this email only once, because you created your account at Círculo Vicioso.',
     };
   }
-
-  const p = [
-    `¡Hola${nombre ? ' ' + nombre : ''}! Gracias por sumarte a Círculo Vicioso. Tu cuenta ya sirve en todo el club: el chat, el foro y todos los juegos.`,
-    { titulo: '🎮 Todo lo que podés jugar con tu cuenta' },
-    'Worms Armageddon, Cstrike 1.6, Elastomania, Truco, Pool, Ajedrez, Curveball, Global Siege, Hanzi Quest, CV Hotel y Capa 2.',
-  ];
-  if (juegosUrl) p.push({ texto: 'Ver todos los juegos del club →', url: juegosUrl });
-  if (foro && foro.length) {
-    p.push({ titulo: '📰 Lo que se está hablando en el foro' });
-    for (const f of foro) {
-      p.push({ texto: `${corto(f.tema, 72)}${f.respuestas ? ` (${f.respuestas})` : ''}`, url: f.url });
-    }
-    if (foroUrl) p.push({ texto: 'Entrar a CV Foro →', url: foroUrl });
-  }
-  p.push({ titulo: '💬 Pasate por CV Chat' });
-  p.push('Ahí armamos partidas de Worms y Cstrike, charlamos de juegos, pelis y tecnología, y además sumás CV Coins de bienvenida al participar.');
   return {
-    asunto: `¡Bienvenido a Círculo Vicioso${nombre ? ', ' + nombre : ''}!`,
-    titulo: '¡Bienvenido a Círculo Vicioso!',
-    parrafos: p,
-    boton: ['Entrar a CV Chat', `${publicUrl}/app`],
-    pie: 'Te mandamos este mail una sola vez por haberte sumado a Círculo Vicioso.',
+    asunto: `${nombre ? nombre + ', pasá' : 'Pasá'} a saludar por CV Chat`,
+    titulo: 'Pasá a saludar 👋',
+    parrafos: [`¡Hola${nombre ? ', ' + nombre : ''}! ${para ? `La cuenta que te hiciste para ${para} también sirve para CV Chat` : 'Con tu cuenta ya podés escribir en CV Chat'}, donde la gente del club charla todos los días: juegos, música, política, memes y lo que venga.`],
+    boton: ['Ir a saludar', boton],
+    pie: 'Te mandamos este mail una sola vez, por haber creado tu cuenta en Círculo Vicioso.',
   };
 }
 
@@ -195,7 +145,6 @@ async function revisar(deps = {}) {
   if (!email.on()) return { bienvenidas: 0, recordatorios: 0 };
   const ahoraMs = typeof deps.ahora === 'number' ? deps.ahora : Date.now();
   const pausaMs = typeof deps.pausaMs === 'number' ? deps.pausaMs : PAUSA_MS;
-  const foro = Array.isArray(deps.foro) ? deps.foro : temasForo(3);
 
   corriendo = true;
   let bienvenidas = 0, recordatorios = 0, fallas = 0;
@@ -223,14 +172,19 @@ async function revisar(deps = {}) {
     }
 
     // 2) Mail de bienvenida diferido para cuentas confirmadas
-    if (fallas < 3) {
+    const deDia = horaAR(ahoraMs) >= DESDE && horaAR(ahoraMs) < HASTA;
+    if (fallas < 3 && deDia) {
+      const saludar = require('./saludar.js');
       for (const u of pendientesBienvenida(ahoraMs)) {
+        const escribio = saludar.yaEscribio(u.id);
+        if (escribio === null) continue; // (no se sabe: la proxima vez)
+        if (escribio) { db.prepare('INSERT OR IGNORE INTO puente_bienvenida_mail (user_id, tipo, cuando) VALUES (?, ?, ?)').run(u.id, 'bienvenida', ahoraMs); continue; }
         if (!email.hayLugarMasivo()) {
           log(`bienvenida-mail: cupo masivo alcanzado (${recordatorios} recordatorios, ${bienvenidas} bienvenidas); sigue despues`);
           break;
         }
         const en = typeof email.idiomaDe === 'function' && email.idiomaDe(u.id) === 'en';
-        const m = armarBienvenida(u, foro, en);
+        const m = armarBienvenida(u, saludar.juegoDe(u.id), en);
         const baja = deps.baja ? deps.baja(u.id) : bajaPara(u.id);
         const ok = await email.sendMail(u.email, m.asunto, m.titulo, m.parrafos, m.boton, m.pie, Object.assign({ en }, baja ? { baja } : {}));
         if (!ok) {
@@ -257,5 +211,5 @@ async function revisar(deps = {}) {
 module.exports = {
   setup,
   revisar,
-  _test: { pendientesBienvenida, pendientesConfirmacion, armarBienvenida, urlsDesde },
+  _test: { pendientesBienvenida, pendientesConfirmacion, armarBienvenida },
 };

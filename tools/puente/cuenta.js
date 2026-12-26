@@ -311,6 +311,8 @@ async function handle(req, res, p, u) {
       mensajes: dmSinLeer(user.id),
       avisos: require('./campana.js').sinLeer(user.id),
       monedas: saldoVisible(user.id),
+      // a quien nunca escribió en el chat, las salas de los juegos le ofrecen pasar a saludar (saludar.js)
+      ...(require('./saludar.js').leToca(user.id) ? { saludar: true } : {}),
     });
   }
 

@@ -62,6 +62,14 @@ test('una invitacion, la cuenta del foro viejo y el chat sin nada', () => {
   assert.deepEqual(abrir('/app'), { va: '/', pregunto: false, sesion: {} });
 });
 
+test('de la sala de un juego a saludar o a buscar rivales: entra con la sesion del juego en esa misma carga; sin sesion, a entrar, y el saludo queda guardado', () => {
+  for (const url of ['/app?channel=c6401620&saludo=cs16', '/app?channel=c6401620&message=5&rivales=1']) assert.deepEqual(abrir(url, { web: true }), { va: null, pregunto: true, sesion: {} }, url);
+  assert.deepEqual(abrir('/app?channel=c6401620&saludo=cs16'), { va: '/', pregunto: true, sesion: { haven_pending_channel: 'c6401620', puente_saludo: 'cs16' } });
+  assert.deepEqual(abrir('/app?channel=c6401620&saludo=<b>').sesion, { haven_pending_channel: 'c6401620', puente_saludo: 'cv' });
+  assert.deepEqual(abrir('/app?channel=c6401620&message=5&rivales=1'), { va: '/', pregunto: true, sesion: { haven_pending_channel: 'c6401620', haven_pending_message: '5' } });
+  assert.deepEqual(abrir('/app?channel=c6401620&saludo=cs16', { token: 'a.b.c' }), { va: null, pregunto: false, sesion: {} });
+});
+
 test('la app de Android queda anotada (sin la direccion con app=play, al volver no se sabria); la de Windows se ve en el navegador', () => {
   assert.deepEqual(abrir('/app?app=play&v=1.1.6'), { va: '/', pregunto: false, sesion: { puente_app_play: '1' } });
   assert.deepEqual(abrir('/app?app=android&v=1.0.3').sesion, { puente_app_android: '1.0.3' });

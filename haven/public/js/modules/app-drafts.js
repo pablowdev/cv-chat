@@ -38,6 +38,7 @@ _draftKeep(code, text) {
   if (!code) return;
   const store = this._draftStore();
   delete store[code];
+  if (text === this._textoPuesto) return; // CV Chat: lo escribió el chat (cv-saludo.js) y nadie lo tocó
   if (text && text.trim()) store[code] = text.slice(0, MAX_LEN);
   const codes = Object.keys(store);
   for (let i = 0; i < codes.length - MAX_DRAFTS; i++) delete store[codes[i]];

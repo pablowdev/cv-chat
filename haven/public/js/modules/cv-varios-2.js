@@ -265,7 +265,8 @@ cvTemprano('borradores', function () {
   const editando = () => !!document.querySelector('#messages .editing[data-msg-id], #messages [data-msg-id].editing');
   function anotar(canal, texto) {
     if (!canal || editando()) return;
-    const b = leer(), t = String(texto || '');
+    // (lo que escribió el chat y nadie tocó, cv-saludo.js, tampoco es un borrador)
+    const b = leer(), t = texto === window.app?._textoPuesto ? '' : String(texto || '');
     if (t.trim()) b[canal] = { t: t.slice(0, 4000), at: Date.now() };
     else if (b[canal]) delete b[canal];
     else return;

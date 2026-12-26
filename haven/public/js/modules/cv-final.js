@@ -717,8 +717,10 @@ cvTemprano('privados-hotel', function () {
 // ultima hora y le muestra una invitacion a jugar una partida. Espera a que no haya otra ventana abierta (el cartel
 // del email, la Guia, el aviso de las notificaciones). Una sola vez por cuenta (el servidor lo anota). Quien llego por
 // el enlace de un canal o de un mensaje (de X, por ejemplo) se queda ahi: se creo la cuenta para ver eso (22/12/2026).
+// Y a quien vino a saludar (cv-saludo.js) no se le muestra: ya tiene el saludo escrito.
 cvTemprano('primer-dia', function () {
   if (window.name === 'cv-ventana') return;
+  try { if (sessionStorage.getItem('puente_saludo')) return; } catch { /* sin almacenamiento */ }
   const token = () => { try { return localStorage.getItem('haven_token') || ''; } catch { return ''; } };
   try { if (JSON.parse(atob(token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).isGuest === true) return; } catch { return; }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };

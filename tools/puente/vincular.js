@@ -378,8 +378,8 @@ function pagina(req, html, cual) {
   }
   // Un enlace al Marketplace sin la sesion del chat: al Marketplace de la web, que se ve sin cuenta; uno
   // de los juegos: a jugar como invitado (afuera.js, antes que Haven; origen.js primero, para que cuente de
-  // donde llego)
-  if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = antesDeLaCarga(html, '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script>');
+  // donde llego); y quien viene de la sala de un juego a saludar o a buscar rivales, entra con la sesion del juego
+  if (src === '/puente/aviso.js' && new RegExp('^/app/?\\?(?:.*&)?(?:' + ['mercado', 'juegos', 'hola', 'saludo', 'rivales', ...registro().lista().filter((j) => j.mesa).map((j) => j.id)].join('|') + ')(?:[=&]|$)').test(req.url || '') && html.includes('</head>')) html = antesDeLaCarga(html, '<script src="/puente/origen.js"></script><script src="/puente/afuera.js"></script>');
   // La ventanita de mensajes de la web y del foro (/app?ventana=1): no se ve el chat entero mientras
   // carga, solo cuando ya esta la lista de mensajes (aviso.js pone puente-ventana-lista); si no, a los 4 s
   if (src === '/puente/aviso.js' && /[?&]ventana=1(&|$)/.test(req.url || '') && html.includes('</head>')) html = enLugarDeLaCarga(html, '<style>html{background:' + (/[?&]tema=oscuro(&|$)/.test(req.url || '') ? '#3a3a3a' : '#313338') + '}@keyframes puente-ventana-ver{to{visibility:visible}}html:not(.puente-ventana-lista) body{visibility:hidden;animation:puente-ventana-ver 0s 4s forwards}' +
@@ -1557,6 +1557,8 @@ async function handle(req, res) {
     const r = await require('./torneo.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  // «Saludar en CV Chat», de las salas de los juegos y del mail de bienvenida (saludar.js)
+  if (p === '/puente/saludar' && require('./saludar.js').handle(req, res, p, u)) return;
   // El primer dia de alguien nuevo: el canal con movimiento y la invitacion a jugar (primer-dia.js)
   if (p.startsWith('/puente/api/primer-dia')) {
     const r = await require('./primer-dia.js').handle(req, res, p, u, { sessionUser, json, readJson });

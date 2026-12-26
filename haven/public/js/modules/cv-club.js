@@ -28,16 +28,16 @@ cvTemprano('club', function () {
   // Primera vez en este dispositivo (antes de que se anote el primer canal abierto)
   let primeraVez = false;
   // Quien viene del botón "Buscar rivales en CV Chat" de un juego (/app?channel=…&message=…&rivales=1) llega a ver si le
-  // contestan: la Guía no se le abre encima, queda para la próxima vez que abra el chat. (En la pestaña, porque la primera
-  // vez pasa por la pantalla de entrar y vuelve sin el rivales=1)
+  // contestan, y quien viene de "Saludar en CV Chat" (cv-saludo.js), a saludar: la Guía no se le abre encima, queda para la
+  // próxima vez que abra el chat. (En la pestaña, porque la primera vez pasa por la pantalla de entrar y vuelve sin eso)
   try {
     primeraVez = !localStorage.getItem('puente_guia_vista') && (!localStorage.getItem('puente_ultimo_canal') || localStorage.getItem('puente_guia_luego') === '1');
     if (/[?&]rivales=1\b/.test(location.search)) sessionStorage.setItem('puente_rivales', '1');
-    if (primeraVez && sessionStorage.getItem('puente_rivales') === '1') { localStorage.setItem('puente_guia_luego', '1'); primeraVez = false; }
+    if (primeraVez && (sessionStorage.getItem('puente_rivales') === '1' || sessionStorage.getItem('puente_saludo'))) { localStorage.setItem('puente_guia_luego', '1'); primeraVez = false; }
   } catch { /* sin almacenamiento */ }
 
   // Vino a un juego, a una mesa o al Marketplace (/app?juegos=…, /app?truco=…): se mira ahora, que después el chat limpia la dirección
-  const aOtraCosa = /[?&](?!channel=|message=|thread=|rivales=|app=|v=|de=)[\w-]+/.test(location.search);
+  const aOtraCosa = /[?&](?!channel=|message=|thread=|rivales=|saludo=|app=|v=|de=)[\w-]+/.test(location.search);
 
   let app = null, datos = null, arriba = null, fila = null, tarjeta = null, hoja = null;
 

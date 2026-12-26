@@ -6,6 +6,8 @@
 //  - A un juego o una mesa (/app?juegos=truco, /app?juegos=worgs, ?truco=<id>, ?pool=<id>...: las mesas, por el id de
 //    cada juego con mesas, de su ficha): a la pantalla de entrar, a poner el nombre de invitado (login.js); despues vuelve ahi.
 //    Si hay sesion en la web o el foro, primero entra con esa (como el login, cuenta.js) y sigue en el chat.
+//  - A saludar o a buscar rivales (/app?channel=...&saludo=<juego>, &rivales=1: los botones de las salas de los juegos): si
+//    hay sesion en el juego, entra con esa en esta misma carga; si no, a la pantalla de entrar.
 //  - A cualquier otra parte (un canal, un mensaje, una invitacion, la app de Android la primera vez), desde el 22/12/2026: a
 //    la pantalla de entrar, sin bajar antes el chat entero (../sin-sesion.js); con la cuenta, vuelve a donde iba.
 // Va en la cabeza de /app, siempre despues de origen.js (asi cuenta de donde llego): en los enlaces de los juegos, el
@@ -20,7 +22,8 @@
   var juegos = q.has('juegos') || mesa;
   if (window.name === 'cv-ventana' || window.top !== window) return;
   try { if (localStorage.getItem('haven_token')) return; } catch (e) { return; }
-  if (!q.has('mercado') && !juegos && !q.has('hola')) { guardar(); location.replace('/'); return; }
+  var deUnaSala = q.has('saludo') || q.has('rivales');
+  if (!q.has('mercado') && !juegos && !q.has('hola') && !deUnaSala) { guardar(); location.replace('/'); return; }
   // la sesion de la web o el foro (la cookie del dominio): sincronico, para llegar antes que Haven
   try {
     var x = new XMLHttpRequest();
@@ -31,6 +34,7 @@
       if (d && d.token) { localStorage.setItem('haven_token', d.token); localStorage.setItem('haven_user', JSON.stringify(d.user)); listo(); return; }
     }
   } catch (e) { /* sin la cuenta de la web */ }
+  if (deUnaSala) { guardar(); location.replace('/'); return; }
   // la invitacion de X (/app?hola=<usuario>&invita=<quien>): a la pantalla de entrar, con "<quien> te invitó" (login.js)
   if (q.has('hola')) { var inv = q.get('invita') || ''; location.replace('/' + (/^[\w.-]{1,40}$/.test(inv) ? '?invita=' + encodeURIComponent(inv) : '')); return; }
   var dom = location.hostname.replace(/^chat\./, '');
@@ -56,6 +60,8 @@
       if (/^[a-f0-9]{8}$/i.test(canal)) {
         s.setItem('haven_pending_channel', canal);
         if (/^\d+$/.test(mensaje)) s.setItem('haven_pending_message', mensaje); else s.removeItem('haven_pending_message');
+        // (el saludo de quien viene de un juego o del mail de bienvenida: cv-saludo.js)
+        if (q.has('saludo')) s.setItem('puente_saludo', /^[a-z0-9]{1,20}$/.test(q.get('saludo')) ? q.get('saludo') : 'cv');
       }
       if (/CVChat\/[\d.]+/.test(navigator.userAgent)) return; // (la app de Windows se reconoce por el navegador)
       if (q.get('app') === 'play') s.setItem('puente_app_play', '1');

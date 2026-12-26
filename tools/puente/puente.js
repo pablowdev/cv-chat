@@ -181,6 +181,8 @@ function start(deps) {
   // Los juegos de cada uno en su tarjeta, y "La semana en CV Chat" por mail los domingos
   try { require('./perfil-juegos.js').setup({ warn }); } catch (err) { warn('perfil juegos:', err.message); }
   try { require('./resumen-semanal.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('resumen:', err.message); }
+  // «Pasá a saludar»: el chat, para quien se hizo la cuenta por un juego y todavía no escribió
+  try { require('./saludar.js').setup({ db, warn }); } catch (err) { warn('saludar:', err.message); }
   // Mail de bienvenida diferido (3h) + recordatorios de confirmacion para cuentas nuevas sin confirmar
   try { require('./bienvenida-mail.js').setup({ db, log, warn, publicUrl }); } catch (err) { warn('bienvenida-mail:', err.message); }
   // Las cuentas vacias que nunca confirman: el ultimo mail y el borrado (apagado hasta que el dueño lo apruebe)
