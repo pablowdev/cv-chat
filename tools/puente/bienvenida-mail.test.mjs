@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 const require = createRequire(import.meta.url);
 const mod = require('./bienvenida-mail.js');
+const saludar = require('./saludar.js');
 
 function crearDb() {
   const db = new DatabaseSync(':memory:');
@@ -43,12 +44,22 @@ const isoDe = (ms) => new Date(ms).toISOString().replace('T', ' ').slice(0, 19);
 
 test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7d sin baja y sin repetir', async () => {
   const db = crearDb();
+  // (quien ya escribio en el chat sale del resumen por persona: panel-estadisticas.js)
+  db.exec(`
+    CREATE TABLE channels (id INTEGER PRIMARY KEY, is_dm INTEGER DEFAULT 0);
+    CREATE TABLE messages (id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, is_webhook INTEGER DEFAULT 0);
+    CREATE TABLE puente_est_u (user_id INTEGER, mes TEXT, canal_id INTEGER, n INTEGER);
+    CREATE TABLE puente_est_estado (clave TEXT PRIMARY KEY, valor INTEGER);
+    INSERT INTO puente_est_estado VALUES ('ultimo_u', 1);
+    INSERT INTO puente_est_u VALUES (8, '2026-12', 1, 3);
+  `);
+  saludar.setup({ db, warn: () => {} });
   const prevFlag = process.env.PUENTE_BIENVENIDA_MAIL;
   process.env.PUENTE_BIENVENIDA_MAIL = '0';
   mod.setup({ db, log: () => {}, warn: () => {}, publicUrl: 'https://chat.circulovicioso.club' });
   if (prevFlag === undefined) delete process.env.PUENTE_BIENVENIDA_MAIL; else process.env.PUENTE_BIENVENIDA_MAIL = prevFlag;
 
-  const ahora = Date.UTC(2026, 11, 15, 12, 0, 0);
+  const ahora = Date.UTC(2026, 11, 15, 15, 0, 0); // (las 12 en Argentina)
   const insU = db.prepare('INSERT INTO users (id, username, display_name, is_guest, created_at) VALUES (?, ?, ?, ?, ?)');
   const insE = db.prepare('INSERT INTO puente_emails (haven_user_id, email, confirmado, idioma) VALUES (?, ?, ?, ?)');
 
@@ -75,6 +86,9 @@ test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7
   insU.run(7, 'baneado', 'Baneado', 0, isoDe(ahora - 5 * 3600e3));
   insE.run(7, 'baneado@example.com', 1, 'es');
   db.prepare('INSERT INTO bans (user_id) VALUES (7)').run();
+  // 8: confirmado hace 5h, pero ya escribio en el chat -> NO
+  insU.run(8, 'charla', 'Charla', 0, isoDe(ahora - 5 * 3600e3));
+  insE.run(8, 'charla@example.com', 1, 'es');
 
   const enviados = [];
   const fakeEmail = {
@@ -88,21 +102,23 @@ test('bienvenida-mail: manda bienvenida diferida solo a confirmados entre 3h y 7
     },
   };
 
-  // (con la forma real de foroWeb.recientes: el titulo viene en "tema")
-  const foro = [{ tema: 'Torneo de Worms el sabado', respuestas: 12, url: 'https://foro.circulovicioso.club/tema/1' }];
-  const r1 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, foro, baja: (uid) => `https://chat.circulovicioso.club/puente/resumen/baja?u=${uid}&t=abc` });
+  // De noche no sale
+  const r0 = await mod.revisar({ email: fakeEmail, ahora: ahora - 4 * 3600e3, pausaMs: 0 });
+  assert.equal(r0.bienvenidas, 0);
+  const r1 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, baja: (uid) => `https://chat.circulovicioso.club/puente/resumen/baja?u=${uid}&t=abc` });
   assert.equal(r1.bienvenidas, 2);
   assert.equal(r1.recordatorios, 0);
   assert.deepEqual(enviados.map((x) => x.to), ['juan@example.com', 'mike@example.com']);
-  assert.match(enviados[0].asunto, /Bienvenido a Círculo Vicioso, Juan/);
-  assert.ok(enviados[0].parrafos.some((x) => x && x.texto === 'Torneo de Worms el sabado (12)'), 'el tema del foro aparece en el mail');
+  assert.equal(enviados[0].asunto, 'Juan, pasá a saludar por CV Chat');
+  assert.equal(enviados[0].parrafos.length, 1);
+  assert.deepEqual(enviados[0].boton, ['Ir a saludar', 'https://chat.circulovicioso.club/puente/saludar?j=cv&de=mail']);
   assert.equal(enviados[0].opts.en, false);
   assert.match(enviados[0].opts.baja, /u=1/);
-  assert.match(enviados[1].asunto, /Welcome to Círculo Vicioso, Mike/);
+  assert.equal(enviados[1].asunto, 'Mike, come say hi on CV Chat');
   assert.equal(enviados[1].opts.en, true);
 
   // Segunda pasada inmediata: no repite nada
-  const r2 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0, foro });
+  const r2 = await mod.revisar({ email: fakeEmail, ahora, pausaMs: 0 });
   assert.equal(r2.bienvenidas, 0);
 });
 
