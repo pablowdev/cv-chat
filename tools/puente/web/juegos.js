@@ -33,7 +33,7 @@
     ajedrez: '1v1, with or without clock',
     globalsiege: 'Classic world conquest strategy',
     curveball: 'Neon, solo or 1v1, 5 lives',
-    cs16: 'de_dust2 · up to 12 players',
+    cs16: 'CS 1.6 · up to 12 players',
     hotel: 'Rooms, Javos & furniture',
     bacity: 'Layer 1 of reality let you down. Time to move to Layer 2.',
     hanzi: 'Chinese from scratch · HSK 1 to 3',
