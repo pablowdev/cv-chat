@@ -393,7 +393,9 @@ cvTemprano('buscador-pc', function () {
     });
     if (box) box.classList.toggle('con-texto', !!(chips.length || input.value));
   }
-  function addChip(tk) { if (!chips.includes(tk)) chips.push(tk); drawChips(); }
+  // Uno por filtro: elegir otra persona reemplaza a la anterior (el servidor usa solo la ultima)
+  const keyOf = tk => tk.slice(0, tk.indexOf(':')).toLowerCase();
+  function addChip(tk) { chips = chips.filter(c => keyOf(c) !== keyOf(tk)); chips.push(tk); drawChips(); }
   const fullQuery = () => [...chips, input.value.trim()].filter(Boolean).join(' ');
   // Una busqueda guardada (historial) vuelve a la caja con sus fichas
   function setQuery(q) {
@@ -449,6 +451,42 @@ cvTemprano('buscador-pc', function () {
     input.setSelectionRange(input.value.length, input.value.length);
     if (run) { hide(); go(); } else render();
   }
+  // Elegir un filtro con algo ya escrito ("sairum" y "De un usuario específico"). Si es el nombre de alguien (o de un
+  // canal, o un tipo de contenido), es el valor del filtro y no un texto a buscar: con uno solo que se llame asi, busca
+  // de una; con varios (o a medio escribir), quedan para elegir, y abajo un renglon para seguir usandolo como texto.
+  // Si no es el nombre de nadie, queda como texto y el filtro va despues ("hola from:").
+  let moved = null; // { key, typed }: lo escrito que paso a ser el valor del filtro
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const people = (term) => fetch('/puente/api/buscar/personas?q=' + encodeURIComponent(term), { headers: { Authorization: 'Bearer ' + token() } })
+    .then(r => (r.ok ? r.json() : null)).then(d => (d ? d.personas || [] : null));
+  const channels = (term) => (app.channels || []).filter(c => !c.is_dm && c.name && String(c.name).toLowerCase().startsWith(term)).slice(0, 12);
+  function choose(key) {
+    const typed = input.value.trim();
+    if (!typed || /[":]/.test(typed)) { put(key + ':'); return; }
+    const use = (found) => { // found: [[valor, ...nombres con los que se lo puede escribir]]
+      if (input.value.trim() !== typed || drop.style.display === 'none') return; // siguio escribiendo, o lo cerro
+      if (!found.length) { put(key + ':'); return; }
+      if (found.length === 1 && found[0].some(n => same(n, typed))) { input.value = ''; put(key + ':' + quote(found[0][0]), true); return; }
+      moved = { key, typed };
+      input.value = '';
+      put(key + ':' + (/\s/.test(typed) ? '"' : '') + typed);
+    };
+    const term = typed.toLowerCase();
+    if (key === 'in') use(channels(term.replace(/^#/, '')).map(c => [c.name, '#' + c.name]));
+    else if (key === 'has') use(HAS.filter(([val]) => val.startsWith(term)));
+    else people(typed).then(l => use((l || []).map(p => [p.nombre, p.usuario])), () => use([]));
+  }
+  // El renglon para volver atras: lo escrito era un texto a buscar, no el nombre de nadie
+  function textRow(key, term) {
+    if (!moved || moved.key !== key || !same(moved.typed, term)) { moved = null; return; }
+    const t = moved.typed;
+    const label = key === 'in' ? L('Buscar "' + t + '" en otro canal', 'Search for "' + t + '" in another channel')
+      : key === 'has' ? L('Buscar "' + t + '" con otro tipo de contenido', 'Search for "' + t + '" with another type of content')
+        : key === 'mentions' ? L('Buscar "' + t + '" con otra mención', 'Search for "' + t + '" with another mention')
+          : L('Buscar "' + t + '" de otra persona', 'Search for "' + t + '" from someone else');
+    drop.appendChild(el('div', 'puente-busca-sep'));
+    drop.appendChild(row(IC.hist, label, null, () => { moved = null; input.value = t; put(key + ':'); }));
+  }
   function go() {
     const q = fullQuery();
     if (!q) return;
@@ -459,10 +497,10 @@ cvTemprano('buscador-pc', function () {
   function renderRoot() {
     if (!isDm()) {
       section(L('Filtros', 'Filters'));
-      drop.appendChild(row(IC.from, L('De un usuario específico', 'From a specific user'), exampleSub('from:', L('usuario', 'user')), () => put('from:')));
-      drop.appendChild(row(IC.in, L('Enviado en un canal específico', 'Sent in a specific channel'), exampleSub('in:', L('canal', 'channel')), () => put('in:')));
-      drop.appendChild(row(IC.has, L('Incluye un tipo de contenido', 'Includes a type of content'), exampleSub('has:', L('enlace, imagen, video o archivo', 'link, image, video or file')), () => put('has:')));
-      drop.appendChild(row(IC.mentions, L('Menciona a un usuario', 'Mentions a user'), exampleSub('mentions:', L('usuario', 'user')), () => put('mentions:')));
+      drop.appendChild(row(IC.from, L('De un usuario específico', 'From a specific user'), exampleSub('from:', L('usuario', 'user')), () => choose('from')));
+      drop.appendChild(row(IC.in, L('Enviado en un canal específico', 'Sent in a specific channel'), exampleSub('in:', L('canal', 'channel')), () => choose('in')));
+      drop.appendChild(row(IC.has, L('Incluye un tipo de contenido', 'Includes a type of content'), exampleSub('has:', L('enlace, imagen, video o archivo', 'link, image, video or file')), () => choose('has')));
+      drop.appendChild(row(IC.mentions, L('Menciona a un usuario', 'Mentions a user'), exampleSub('mentions:', L('usuario', 'user')), () => choose('mentions')));
       drop.appendChild(row(IC.more, L('Más filtros', 'More filters'), L('fechas y mensajes fijados', 'dates and pinned messages'), () => renderMore()));
     }
     const recent = (app._searchLoadRecent ? app._searchLoadRecent() : []).filter(Boolean);
@@ -494,18 +532,19 @@ cvTemprano('buscador-pc', function () {
     const my = ++seq;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      fetch('/puente/api/buscar/personas?q=' + encodeURIComponent(term), { headers: { Authorization: 'Bearer ' + token() } })
-        .then(r => (r.ok ? r.json() : null)).then(d => {
-          if (my !== seq || !d) return;
+      people(term)
+        .then(list => {
+          if (my !== seq || !list) return;
           drop.textContent = ''; items = []; active = -1;
           section(key === 'from' ? L('De', 'From') : L('Menciona a', 'Mentions'));
-          for (const p of d.personas || []) {
+          for (const p of list) {
             const sub = p.discord ? 'Discord' : (p.usuario || '');
             drop.appendChild(row(p.avatar ? { url: p.avatar } : { letter: String(p.nombre).charAt(0).toUpperCase() }, p.nombre, sub,
               () => put(key + ':' + quote(p.nombre), true)));
           }
           if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', term ? L('No encontramos a nadie con ese nombre', "We couldn't find anyone with that name") : L('Escribí un nombre', 'Type a name')));
           else mark(0);
+          textRow(key, term);
           show();
         }).catch(() => {});
     }, 150);
@@ -534,7 +573,7 @@ cvTemprano('buscador-pc', function () {
       if (key === 'from' || key === 'mentions') { renderPeople(key, m[3].trim()); return; }
       if (key === 'in') {
         section(L('En', 'In'));
-        for (const c of (app.channels || []).filter(c => !c.is_dm && c.name && String(c.name).toLowerCase().startsWith(term)).slice(0, 12)) {
+        for (const c of channels(term)) {
           drop.appendChild(row(IC.in, c.name, null, () => put('in:' + c.name, true)));
         }
       } else if (key === 'has') {
@@ -543,6 +582,7 @@ cvTemprano('buscador-pc', function () {
       } else { renderDate(key); return; }
       if (!items.length) drop.appendChild(el('div', 'puente-busca-vacio', L('Sin coincidencias', 'No matches')));
       else mark(0);
+      textRow(key, term);
       show();
       return;
     }

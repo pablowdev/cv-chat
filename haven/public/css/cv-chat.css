@@ -3196,15 +3196,16 @@ html body .channel-item.puente-cerrado .channel-hash::after {
   .puente-busca-ficha:hover { background: var(--cv-fondo-4a4950); }
   html body #search-container.puente-busca-caja .puente-busca-fichas:not(:empty) + #search-input { padding-left: 0.25rem !important; }
 
-  /* Encabezado: "N resultados" con Filtros y Ordenar */
-  html body #search-panel .search-panel-header { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; }
-  html body #search-panel .search-panel-header #search-panel-close { order: 3; }
-  .puente-sr-cabeza { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
-  .puente-sr-total { font-size: 1.125rem; font-weight: 700; color: var(--cv-texto-fbfbfb); white-space: nowrap; }
-  .puente-sr-botones { display: flex; gap: 0.375rem; }
+  /* Encabezado: "N resultados" con Filtros, Ordenar y la X, en un renglon. La X tiene su lugar: si no entra todo, se corta el numero */
+  html body #search-panel .search-panel-header { display: flex; align-items: center; gap: 0.25rem; padding: 0.75rem 0.375rem 0.75rem 1rem; }
+  html body #search-panel .search-panel-header #search-panel-close { order: 3; flex: 0 0 auto; width: 1.75rem; height: 2.125rem; padding: 0; border-radius: 0.375rem; font-size: 1.375rem; line-height: 1; color: var(--cv-texto-b5bac1); }
+  html body #search-panel .search-panel-header #search-panel-close:hover { background: var(--cv-fondo-2b2a30); color: var(--cv-texto-fbfbfb); }
+  .puente-sr-cabeza { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 0.375rem; min-width: 0; }
+  .puente-sr-total { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1rem; font-weight: 700; color: var(--cv-texto-fbfbfb); white-space: nowrap; }
+  .puente-sr-botones { flex: 0 0 auto; display: flex; gap: 0.25rem; }
   .puente-sr-boton {
-    display: inline-flex; align-items: center; gap: 0.375rem; height: 2.125rem; padding: 0 0.75rem; border: 0; border-radius: 0.375rem;
-    background: var(--cv-fondo-2b2a30); color: var(--cv-texto-dbdee1); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 0.25rem; height: 2.125rem; padding: 0 0.5rem; border: 0; border-radius: 0.375rem;
+    background: var(--cv-fondo-2b2a30); color: var(--cv-texto-dbdee1); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
   .puente-sr-boton:hover { background: var(--cv-fondo-3a3940); color: var(--cv-texto-fbfbfb); }
   .puente-sr-orden {
