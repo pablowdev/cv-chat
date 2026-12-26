@@ -90,7 +90,10 @@ function filaCs16(db, e) {
     try { f = (q.get(Number(c.uid)) || {}).avatar || null; } catch { /* sin foto */ }
     return { nombre: String(c.nombre || 'Jugador'), foto: f };
   });
-  return { gente, invitados: Math.max(0, gente - quienes.length), quienes, mapa: String((e && e.map) || 'de_dust2').slice(0, 32) };
+  // El juego cuenta a cada persona apenas se conecta y dice quién es cuando terminó de cargar el mapa: hasta ahí está
+  // entrando. Solo si se puede jugar sin cuenta (CS16_ABIERTO) puede ser un invitado.
+  const sinNombre = Math.max(0, gente - quienes.length), sinCuenta = process.env.CS16_ABIERTO !== '0';
+  return { gente, invitados: sinCuenta ? sinNombre : 0, entrando: sinCuenta ? 0 : sinNombre, quienes, mapa: String((e && e.map) || 'de_dust2').slice(0, 32) };
 }
 function enCs16(db) {
   const clave = String(process.env.CS16_SECRETO || '');

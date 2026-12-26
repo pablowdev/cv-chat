@@ -63,6 +63,14 @@ test('la fila de "Ahora en el club": quienes estan, los sin cuenta reconocida ap
   assert.equal(club._filaCs16(db, { map: 'de_dust2', webPlayers: 0, conectados: [] }), null);
   assert.equal(club._filaCs16(db, null), null);
   assert.equal(club._filaCs16(db, { webPlayers: 1, conectados: [c(3, 'caro')] }), null); // sola y sin aparecer: no hay fila
-  assert.deepEqual(club._filaCs16(db, { map: 'cs_militia', webPlayers: 4, conectados: [c(1, 'ana'), c(2, 'beto'), c(3, 'caro')] }),
-    { gente: 3, invitados: 1, quienes: [{ nombre: 'ana', foto: '/a.png' }, { nombre: 'beto', foto: null }], mapa: 'cs_militia' });
+  const e = { map: 'cs_militia', webPlayers: 4, conectados: [c(1, 'ana'), c(2, 'beto'), c(3, 'caro')] }, quienes = [{ nombre: 'ana', foto: '/a.png' }, { nombre: 'beto', foto: null }];
+  const antes = process.env.CS16_ABIERTO;
+  try {
+    // Solo con cuenta: el que todavia no tiene nombre no es un invitado, esta entrando (el juego dice quien es al terminar de cargar)
+    process.env.CS16_ABIERTO = '0';
+    assert.deepEqual(club._filaCs16(db, e), { gente: 3, invitados: 0, entrando: 1, quienes, mapa: 'cs_militia' });
+    assert.deepEqual(club._filaCs16(db, { map: 'cs_assault', webPlayers: 1, conectados: [] }), { gente: 1, invitados: 0, entrando: 1, quienes: [], mapa: 'cs_assault' });
+    process.env.CS16_ABIERTO = '1';
+    assert.deepEqual(club._filaCs16(db, e), { gente: 3, invitados: 1, entrando: 0, quienes, mapa: 'cs_militia' });
+  } finally { if (antes === undefined) delete process.env.CS16_ABIERTO; else process.env.CS16_ABIERTO = antes; }
 });

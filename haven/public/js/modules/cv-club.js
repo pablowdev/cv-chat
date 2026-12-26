@@ -198,10 +198,19 @@ cvTemprano('club', function () {
   // BACITY: quienes andan por la ciudad ahora (un renglon, con "Entrar"; el servidor lo manda solo a quien puede entrar)
   const ciudadLista = (b, max) => {
     const nom = (b.quienes || []).map(q => q.nombre), inv = b.invitados | 0;
-    const partes = nom.slice(0, max), resto = nom.length - partes.length + inv;
+    const partes = nom.slice(0, max), resto = nom.length - partes.length + inv + (b.entrando | 0);
     if (resto > 0) partes.push(partes.length ? (resto === 1 ? L('1 más', '1 more') : L(resto + ' más', `${resto} more`)) : (resto === 1 ? L('1 invitado', '1 guest') : L(resto + ' invitados', `${resto} guests`)));
     return partes.length > 1 ? L(partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1], `${partes.slice(0, -1).join(', ')} and ${partes[partes.length - 1]}`) : (partes[0] || L('alguien', 'someone'));
   };
+  // Los que no tienen nombre: invitados, o quien está entrando a una partida (el Cstrike dice quién es recién cuando
+  // terminó de cargar el mapa)
+  const sinNombre = (b) => {
+    const con = (b.quienes || []).length > 0, inv = b.invitados | 0, ent = b.entrando | 0;
+    const que = inv ? inv + (inv === 1 ? L(' invitado', ' guest') : L(' invitados', ' guests'))
+      : ent ? ent + (con ? L(' entrando', ' joining') : ent === 1 ? L(' persona entrando', ' person joining') : L(' personas entrando', ' people joining')) : '';
+    return que && (con ? L('y ', 'and ') : '') + que;
+  };
+  const soloEntran = (b) => (b.entrando | 0) > 0 && !(b.quienes || []).length && !(b.invitados | 0);
   // Los lugares donde se "anda" (BACITY, CV Hotel, Cstrike, Worms, Elastomania, Curveball, Hanzi Quest): como se dicen
   const LUGAR = {
     bacity: { fila: [L('anda', 'is'), L('andan', 'are'), L('por la ciudad', 'around the city')], ventana: L('en la ciudad ahora', 'in the city now'), sub: [L('Anda', 'Here now'), L('Andan', 'Here now')], link: L('Entrar a la ciudad ›', 'Enter the city ›'), ico: '🏙️' },
@@ -231,7 +240,9 @@ cvTemprano('club', function () {
     const sitio = lugar(b);
     const r = el('div', 'puente-club-mesa puente-club-ciudad');
     const t = el('span', 'puente-club-mesa-txt');
-    t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + ciudadLista(b, 3) + ' ' + (b.gente === 1 ? sitio.fila[0] : sitio.fila[1]) + ' ' + sitio.fila[2]));
+    t.append(el('b', '', b.nombre + ':'), document.createTextNode(' ' + (soloEntran(b)
+      ? (b.gente === 1 ? L('1 persona está entrando', '1 person is joining') : L(b.gente + ' personas están entrando', `${b.gente} people are joining`))
+      : ciudadLista(b, 3) + ' ' + (b.gente === 1 ? sitio.fila[0] : sitio.fila[1]) + ' ' + sitio.fila[2])));
     const a = el('button', 'puente-club-entrar', L('Entrar', 'Join')); a.type = 'button'; a.title = L('Entrar a ' + b.nombre, `Join ${b.nombre}`);
     r.append(el('span', 'puente-club-mesa-ico', fichaClub(b.juego).icono || sitio.ico), t, a);
     // tocar el renglon (o su boton): primero la ventanita con quienes estan, y ahi Entrar o Cerrar
@@ -239,6 +250,7 @@ cvTemprano('club', function () {
     r.addEventListener('click', (e) => { e.stopPropagation(); ventanaCiudad(b); });
     return r;
   }
+  let abierta = null; // la ventanita que está a la vista: se actualiza con cada dato nuevo
   function ventanaCiudad(b) {
     document.querySelector('.puente-club-ventana-fondo')?.remove();
     const fondo = el('div', 'puente-club-ventana-fondo');
@@ -249,16 +261,22 @@ cvTemprano('club', function () {
     document.addEventListener('keydown', esc);
     fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
     const cab = el('div', 'puente-club-ventana-cab');
-    const sitio = lugar(b);
-    cab.append(el('span', 'puente-club-ventana-ico', fichaClub(b.juego).icono || sitio.ico), el('span', 'puente-club-ventana-t', b.nombre));
-    v.append(cab);
-    v.append(el('div', 'puente-club-ventana-s', (b.gente === 1 ? L('1 persona', '1 person') : L(b.gente + ' personas', `${b.gente} people`)) + ' ' + sitio.ventana));
-    v.append(el('div', 'puente-club-ventana-sub', b.gente === 1 ? sitio.sub[0] : sitio.sub[1]));
-    const l = el('ul', 'puente-club-ventana-lista');
-    for (const q of b.quienes || []) { const li = el('li', 'puente-club-ventana-quien'); li.append(foto(q, 'chica'), el('span', '', q.nombre)); l.append(li); }
-    const inv = b.invitados | 0;
-    if (inv) l.append(el('li', 'puente-club-gris', ((b.quienes || []).length ? L('y ', 'and ') : '') + inv + (inv === 1 ? L(' invitado', ' guest') : L(' invitados', ' guests'))));
-    v.append(l);
+    cab.append(el('span', 'puente-club-ventana-ico', fichaClub(b.juego).icono || lugar(b).ico), el('span', 'puente-club-ventana-t', b.nombre));
+    const s = el('div', 'puente-club-ventana-s'), sub = el('div', 'puente-club-ventana-sub'), l = el('ul', 'puente-club-ventana-lista');
+    const llenar = (x) => {
+      const sitio = lugar(x || b), entran = !!x && soloEntran(x);
+      s.textContent = !x ? L('Ahora no hay nadie', 'Nobody there right now')
+        : (x.gente === 1 ? L('1 persona', '1 person') : L(x.gente + ' personas', `${x.gente} people`)) + ' ' + (entran ? L('entrando a la partida', 'joining the match') : sitio.ventana);
+      sub.hidden = l.hidden = !x || entran;
+      sub.textContent = x && x.gente === 1 ? sitio.sub[0] : sitio.sub[1];
+      l.replaceChildren();
+      for (const q of (x && x.quienes) || []) { const li = el('li', 'puente-club-ventana-quien'); li.append(foto(q, 'chica'), el('span', '', q.nombre)); l.append(li); }
+      const otros = x ? sinNombre(x) : '';
+      if (otros) l.append(el('li', 'puente-club-gris', otros));
+    };
+    llenar(b);
+    abierta = { juego: b.juego, fondo, llenar };
+    v.append(cab, s, sub, l);
     const acc = el('div', 'puente-club-ventana-acc');
     const c = el('button', 'puente-club-ventana-cerrar', L('Cerrar', 'Close')); c.type = 'button'; c.addEventListener('click', cerrar);
     const en = el('button', 'puente-club-entrar', L('Entrar', 'Join')); en.type = 'button';
@@ -387,7 +405,10 @@ cvTemprano('club', function () {
     pidiendo = true;
     try {
       const r = await fetch('/puente/api/club', { headers: { Authorization: 'Bearer ' + tk } });
-      if (r.ok) { datos = await r.json(); traducirQuienes(datos); pintar(); pintarTarjeta(); if (hoja && hoja.dataset.que === 'hoy') llenarHoy(); }
+      if (r.ok) {
+        datos = await r.json(); traducirQuienes(datos); pintar(); pintarTarjeta(); if (hoja && hoja.dataset.que === 'hoy') llenarHoy();
+        if (abierta && abierta.fondo.isConnected) abierta.llenar(lugares().find((x) => x.juego === abierta.juego));
+      }
     } catch { /* la proxima */ }
     pidiendo = false;
   }
@@ -611,8 +632,8 @@ cvTemprano('club', function () {
       const c = caja(L('EN ' + String(bc.nombre).toUpperCase() + ' AHORA', `IN ${String(bc.nombre).toUpperCase()} NOW`));
       const g = el('div', 'puente-club-gente');
       for (const p of bc.quienes || []) { const x = el('span', 'puente-club-persona'); x.append(foto(p, 'chica'), el('span', '', p.nombre)); g.append(x); }
-      const inv = bc.invitados | 0;
-      if (inv) g.append(el('span', 'puente-club-persona puente-club-gris', ((bc.quienes || []).length ? L('y ', 'and ') : '') + inv + (inv === 1 ? L(' invitado', ' guest') : L(' invitados', ' guests'))));
+      const otros = sinNombre(bc);
+      if (otros) g.append(el('span', 'puente-club-persona puente-club-gris', otros));
       c.append(g);
       const b = el('button', 'puente-club-link', lugar(bc).link); b.type = 'button'; b.dataset.ir = '1';
       b.addEventListener('click', () => irA(bc.enlace));
