@@ -517,7 +517,7 @@ cvTemprano('club', function () {
     const pie = el('div', 'puente-guia-pie', L('La volvés a ver tocando "Guía del club", arriba de los canales', 'You can see it again by tapping "Club guide", above the channels'));
     cuerpo.append(pie);
     // Con el chat en ingles, la traduccion de cada mensaje (cv-guia-en.js), mientras diga lo mismo que cuando se tradujo
-    const traducido = L('es', 'en') === 'en' ? await import('./cv-guia-en.js?v=cvb357f1').then((x) => x.enIngles, () => null) : null;
+    const traducido = L('es', 'en') === 'en' ? await import('./cv-guia-en.js?v=cvae1a9b').then((x) => x.enIngles, () => null) : null;
     for (const { g, msgs } of cajas) {
       const lista = await traerConReintento(g.code, app.currentChannel === g.code);
       if (!hoja || !msgs.isConnected) return;

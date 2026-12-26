@@ -365,11 +365,11 @@ async function enviarRecordatorioConfirmacion(userId, intento = 1) {
     const ok = en
       ? await sendMail(cur.email, `Reminder: confirm your email on ${appName()}`, 'You still need to confirm your email',
         [`Hi${nombre ? ' ' + nombre : ''}!`, `Your ${appName()} account still needs email confirmation.`,
-          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel & more).`],
+          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, CV Strike, Elastomania, Truco, Pool, CV Hotel & more).`],
         ['Confirm my email now', enlace], "If this wasn't you, ignore this email.", { en: true })
       : await sendMail(cur.email, `Te falta confirmar tu email en ${appName()}`, 'Tu email sigue sin confirmar',
         [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Tu cuenta en ${appName()} sigue sin email confirmado.`,
-          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel y más).`],
+          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, CV Strike, Elastomania, Truco, Pool, CV Hotel y más).`],
         ['Confirmar mi email ahora', enlace], 'Si no fuiste vos, ignorá este mail.');
     if (ok) log(`email: recordatorio #${intento} de confirmacion para Haven #${userId}${en ? ' (en ingles)' : ''}`);
     return { ok };
@@ -378,7 +378,7 @@ async function enviarRecordatorioConfirmacion(userId, intento = 1) {
     ? (segundo
       ? await sendMail(cur.email, `Final reminder: confirm your email on ${appName()}`, 'Final reminder to confirm your email',
         [`Hi${nombre ? ' ' + nombre : ''}!`, `Just one last nudge: your ${appName()} account still needs email confirmation.`,
-          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel & more).`],
+          `Tap the button below to unlock CV Chat, the forum, password recovery, and all club games (Worms, CV Strike, Elastomania, Truco, Pool, CV Hotel & more).`],
         ['Confirm my email now', enlace],
         "This is the last reminder we'll send about this. If this wasn't you, ignore this email.", { en: true })
       : await sendMail(cur.email, `Confirm your email on ${appName()}`, 'One last step: confirm your email',
@@ -389,7 +389,7 @@ async function enviarRecordatorioConfirmacion(userId, intento = 1) {
     : (segundo
       ? await sendMail(cur.email, `Último aviso: confirmá tu email en ${appName()}`, 'Último recordatorio para confirmar tu email',
         [`¡Hola${nombre ? ' ' + nombre : ''}!`, `Te avisamos una última vez: tu cuenta en ${appName()} sigue sin email confirmado.`,
-          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, Cstrike, Elastomania, Truco, Pool, CV Hotel y más).`],
+          `Con un toque en el botón de abajo queda lista para usar CV Chat, el foro, recuperar tu contraseña si la olvidás y jugar a todos los juegos del club (Worms, CV Strike, Elastomania, Truco, Pool, CV Hotel y más).`],
         ['Confirmar mi email ahora', enlace],
         'Es el último recordatorio que te mandamos por esto. Si no fuiste vos, ignorá este mail.')
       : await sendMail(cur.email, `Confirmá tu email en ${appName()}`, 'Te falta confirmar tu email',

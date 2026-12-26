@@ -83,7 +83,7 @@ function olvide(busqueda, guardado = {}) {
 test('recuperar la contraseña desde un juego vuelve a ese juego, tambien desde el enlace del mail', () => {
   const a = olvide('?app=cs16');
   assert.equal(a.otra.href, 'https://cs.ejemplo.club/');
-  assert.equal(a.otra.textContent, 'Volver a Cstrike');
+  assert.equal(a.otra.textContent, 'Volver a CV Strike');
   const b = olvide('?t=abc', a.guarda); // (el enlace del mail abre la pagina de nuevo, sin decir de donde vino)
   assert.equal(b.ir.href, 'https://cs.ejemplo.club/');
   assert.equal(olvide('?app=worms').otra.href, 'https://worms.ejemplo.club/');
@@ -105,7 +105,7 @@ test('las direcciones de esa pagina son las mismas que las de los juegos del ser
 });
 
 test('quien viene de un juego y ya tiene cuenta puede volver a ese juego: con su nombre y su direccion', () => {
-  assert.deepEqual(C.fichaJuego(C.juego('cs16', '/?de=x8')), { nombre: 'Cstrike', url: 'https://cs.ejemplo.club/?de=x8' });
+  assert.deepEqual(C.fichaJuego(C.juego('cs16', '/?de=x8')), { nombre: 'CV Strike', url: 'https://cs.ejemplo.club/?de=x8' });
   assert.equal(new URL(C.fichaJuego(C.juego('worms', '/')).url).origin, 'https://worms.ejemplo.club');
   // (la pagina de crear la cuenta los usa tal cual: el enlace de abajo y el boton de volver)
   const web = leer('web/entrar.js');
@@ -124,12 +124,12 @@ test('la pregunta «¿Entrar al juego con tu cuenta?» sale en el idioma de la p
     return paginas[0];
   };
   const es = await pedir({});
-  assert.match(es, /<html lang="es">/); assert.match(es, /Entrar a Cstrike/); assert.match(es, /Sí, entrar/);
+  assert.match(es, /<html lang="es">/); assert.match(es, /Entrar a CV Strike/); assert.match(es, /Sí, entrar/);
   const en = await pedir({ cookie: 'cv_lang=en' });
-  assert.match(en, /<html lang="en">/); assert.match(en, /Sign in to Cstrike/); assert.match(en, /Yes, sign in/);
+  assert.match(en, /<html lang="en">/); assert.match(en, /Sign in to CV Strike/); assert.match(en, /Yes, sign in/);
   assert.doesNotMatch(en, /Vas a entrar|Sí, entrar|No, volver/);
-  assert.match(await pedir({ 'accept-language': 'en-US,en;q=0.9,es;q=0.8' }), /Sign in to Cstrike/);
-  assert.match(await pedir({ 'accept-language': 'es-AR,es;q=0.9,en;q=0.8' }), /Entrar a Cstrike/);
+  assert.match(await pedir({ 'accept-language': 'en-US,en;q=0.9,es;q=0.8' }), /Sign in to CV Strike/);
+  assert.match(await pedir({ 'accept-language': 'es-AR,es;q=0.9,en;q=0.8' }), /Entrar a CV Strike/);
 });
 
 test('la pagina de un juego puede guardar el idioma elegido en la cuenta, y nada mas de la cuenta', async () => {

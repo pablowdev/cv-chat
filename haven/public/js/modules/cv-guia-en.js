@@ -27,7 +27,7 @@ The whole Discord community is here, with every message since 2020. You can read
 ✨ Tap your photo to see **Your story** and your medals, **customize your profile** (name color and banner) and **invite people**.` },
 
   // #monedas
-  1668838: { huella: '5803-1jagsl2', texto: `**🪙 The club economy**
+  1668838: { huella: '5807-estbqu', texto: `**🪙 The club economy**
 
 CV Chat has a single currency for everything: **CV Coins**. You earn them by taking part and you can spend them anywhere in the club. Your balance is the same one in the chat, the forum, CV Hotel and Capa 2: what you earn in one place you can use in another. You can see it in the pill with your balance, next to the bell; tap it to see your activity.
 
@@ -35,7 +35,7 @@ CV Coins can't be bought or exchanged for money: you only earn them by taking pa
 
 **The parts**
 • **The chat**: where you earn the most, by chatting and coming in often.
-• **The games**: Truco, Pool, Chess, Curveball, GlobalSiege, Cstrike and Hanzi Quest, and the weekend tournament.
+• **The games**: Truco, Pool, Chess, Curveball, GlobalSiege, CV Strike and Hanzi Quest, and the weekend tournament.
 • **CV Hotel**: your Javo (your character), your room and your furni, including the pieces the community makes.
 • **Capa 2**: the city, with jobs, cars and properties.
 • **The forum**: the topics, the debates, their replies and the articles.
@@ -48,7 +48,7 @@ CV Coins can't be bought or exchanged for money: you only earn them by taking pa
 • **Chatting**: 10 for each active day (one message, one game or 10 minutes in CV Chat is enough) and 30 more for every 7 days in a row. Each week you also get up to 120 for the days you wrote, 5 for each person who reacted to your messages (up to 10), and the 3 people who took part the most get 150, 100 and 50.
 • **Playing against other people** (Truco, Pool, Chess, Curveball and GlobalSiege): for playing, and more for winning. Beating someone better pays more. Against the computer, a little.
 • **The weekend tournament** (Saturday and Sunday, whenever you like, until Sunday at 23:00, Argentina time; one week Truco and the next one Pool): the winner is whoever beats the other players the most times. Signing up costs 20, which go to the pot (minus 15%). First place gets 100 plus the pot; second, 50, and third, 25.
-• **Each game's prizes**: in **Cstrike**, 150, 100 and 50 for the 3 players with the most kills of the week. In **Hanzi Quest**, 100, 60 and 30 for the top 3 of the week, 5 for the day's missions, 20 for every 7 days in a row, and 200, 300 or 500 when you master HSK 1, 2 or 3. In **Curveball**, 100 for being first in the ranking (once a month).
+• **Each game's prizes**: in **CV Strike**, 150, 100 and 50 for the 3 players with the most kills of the week. In **Hanzi Quest**, 100, 60 and 30 for the top 3 of the week, 5 for the day's missions, 20 for every 7 days in a row, and 200, 300 or 500 when you master HSK 1, 2 or 3. In **Curveball**, 100 for being first in the ranking (once a month).
 • **In CV Hotel and in Capa 2**: spending time in the hotel, working in the city (taxi, delivery, bus, races) and with the income from your businesses.
 • **Making furni for CV Hotel**: you design a piece in the hotel's editor and propose it. If the team approves it, you get 150 (75 if it's a painting, a poster or a rug), it goes into the catalog with your name, and every time someone buys it you get a share, usually half the price. Accounts with 2 weeks and 50 messages can propose.
 • **Writing in the forum**: 10 for each new topic (up to 2 a day) and 3 for each reply (up to 5 a day), and 5 for each person who replies to you or likes your topic. Topics count with 200 characters or a photo, and replies with 80. If a moderator pins your topic, 50. It's paid the next day.

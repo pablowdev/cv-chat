@@ -14,7 +14,7 @@ const vm = require('node:vm');
 const JS = path.join(__dirname, '..', 'public/js');
 const leer = (f) => fs.readFileSync(path.join(JS, f), 'utf8').replace(/\r\n/g, '\n');
 const fuente = leer('modules/cv-saludo.js').replace('export function', 'function');
-const SALUDO = '¡Hola! Recién llego al club, vine por el Cstrike 👋';
+const SALUDO = '¡Hola! Recién llego al club, vine por el CV Strike 👋';
 
 // Abre esa dirección con el chat en `actual`; devuelve con qué mirar y mover lo que pasa
 function abrir(direccion, { token = 'a.b.c', actual = 'aaaa1111', pestania = {}, escrito = '', en = false } = {}) {

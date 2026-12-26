@@ -174,7 +174,7 @@ const absolute = p => (!p ? null : /^https?:\/\//.test(p) ? p : `${publicUrl}${p
 const APPS = {
   hotel: { nombre: 'CV Hotel', sub: 'hotel' },
   capa2: { nombre: 'Capa 2', sub: 'capa2' },
-  cs16: { nombre: 'Cstrike', sub: 'cs' },
+  cs16: { nombre: 'CV Strike', sub: 'cs' },
   hanzi: { nombre: 'Hanzi Quest', sub: 'hanzi' },
   worms: { nombre: 'Worms Armageddon', sub: 'worms' },
   elasto: { nombre: 'Elastomania', sub: 'elastomania' },

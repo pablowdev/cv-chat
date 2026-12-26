@@ -15,7 +15,7 @@
   const busy = (form, on) => { const b = form.querySelector('button'); b.disabled = on; };
   // Vino de la pagina de un juego (?app=cs16): los enlaces para seguir vuelven ahi. Se guarda porque el enlace del mail abre
   // esta pagina de nuevo, sin saber de donde vino
-  const JUEGOS = { cs16: ['cs', 'Cstrike'], worms: ['worms', 'Worms'] };
+  const JUEGOS = { cs16: ['cs', 'CV Strike'], worms: ['worms', 'Worms'] };
   const deJuego = (app) => (Object.prototype.hasOwnProperty.call(JUEGOS, String(app)) ? JUEGOS[app] : null);
   const GUARDADO = 'puente_olvide_juego';
   function juego() {

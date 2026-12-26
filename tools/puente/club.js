@@ -196,7 +196,7 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   try {
     if (veCs16(db, user.id)) {
       const c = await enCs16(db);
-      if (c) cs16Ahora = { juego: 'cs16', nombre: nombreDeJuego('cs16', 'Cstrike'), enlace: '/app?juegos=' + paramDeJuego('cs16'), ...c };
+      if (c) cs16Ahora = { juego: 'cs16', nombre: nombreDeJuego('cs16', 'CV Strike'), enlace: '/app?juegos=' + paramDeJuego('cs16'), ...c };
     }
   } catch (err) { warn('club: cs16:', err.message); }
   // Worms Armageddon (worms.js): quiénes están en sala o jugando ahora

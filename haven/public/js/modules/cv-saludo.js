@@ -10,7 +10,7 @@ const CLAVE = 'puente_saludo';
 
 // Por qué juego vino: [castellano, inglés]
 const VINE = {
-  cs16: ['vine por el Cstrike', 'I came for Cstrike'],
+  cs16: ['vine por el CV Strike', 'I came for CV Strike'],
   worms: ['vine por el Worms', 'I came for Worms'],
   truco: ['vine por el Truco', 'I came for Truco'],
   pool: ['vine por el Pool', 'I came for Pool'],

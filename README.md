@@ -125,7 +125,7 @@ CV Chat está hecho para Círculo Vicioso: lo de `deploy/` trae los valores del 
 4. La primera imagen se arma a mano en el servidor, con la etiqueta de la línea `image:` de `docker-compose.yml` (los primeros 12 caracteres de `git rev-parse HEAD:haven`): `docker build -t cv-chat/haven:<etiqueta> haven/`. Después, `docker compose up -d`.
 5. La primera cuenta que se registra con el nombre de `ADMIN_USERNAME` es la del administrador. Para seguir siéndolo, tiene que prender la verificación en dos pasos con una app de códigos: sin eso, en menos de un minuto queda como miembro común.
 6. Las actualizaciones siguientes se arman desde una PC con este repositorio (sin cambios sin guardar e igual a `origin/main`) y acceso por SSH al servidor, con sudo sin contraseña: `CV_HOST=<usuario>@<servidor> CV_CLAVE=<archivo de la clave ssh> node deploy/armar-imagen.mjs --si`.
-7. Los scripts que corre root (respaldo, vigía, aviso de disco) se instalan con `sudo sh deploy/servidor/instalar.sh`, que también copia los temporizadores de `deploy/systemd/`. Prende solo `haven-binfmt.service`, que es para Cstrike (sin ese juego, apagalo); los demás se prenden con `systemctl enable --now`. Revisá antes sus valores: adónde va el respaldo y a quién avisan.
+7. Los scripts que corre root (respaldo, vigía, aviso de disco) se instalan con `sudo sh deploy/servidor/instalar.sh`, que también copia los temporizadores de `deploy/systemd/`. Prende solo `haven-binfmt.service`, que es para CV Strike (sin ese juego, apagalo); los demás se prenden con `systemctl enable --now`. Revisá antes sus valores: adónde va el respaldo y a quién avisan.
 
 Los juegos no están en este repositorio, y tampoco la mayoría de las imágenes del club (el logo, las tapas).
 
