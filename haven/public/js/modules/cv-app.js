@@ -8,10 +8,12 @@
 // nueva. Si cambio solo el tema, lo cambia en el momento, sin recargar. Si cambio el programa,
 // recarga cuando no molesta: con la app en segundo plano, o quieta y sin nada escrito, sin
 // llamada de voz ni ventanas abiertas. Nadie tiene que tocar Ctrl+Shift+R ni cerrar la app.
+// Con un juego abierto, en segundo plano espera 10 minutos: quien solo cambia un momento de aplicacion vuelve a su
+// partida, y quien se fue vuelve al chat.
 // Tambien cuenta como programa nuevo un cambio de la llave de conexion (llave.js): una pestaña
 // vieja, sin la llave, se recarga sola antes de que se termine el tiempo en que todavia entra.
 cvTemprano('actualizar-sola', () => {
-  let base = null, pendiente = false, ultimaAccion = Date.now();
+  let base = null, pendiente = false, ultimaAccion = Date.now(), tapada = Date.now();
   const leer = () => fetch('/puente/version', { cache: 'no-store', credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { ultimaAccion = Date.now(); }, { capture: true, passive: true });
   function temaNuevo() {
@@ -30,7 +32,7 @@ cvTemprano('actualizar-sola', () => {
   function tranquilo() {
     const a = window.app;
     if (a && a.voice && a.voice.inVoice) return false; // en una llamada, nunca
-    if (document.hidden) return true;
+    if (document.hidden) return !document.getElementById('puente-juegos') || Date.now() - tapada > 10 * 60e3;
     if (Date.now() - ultimaAccion < 45000) return false;
     const escrito = [...document.querySelectorAll('textarea, input[type="text"], input:not([type]), [contenteditable="true"]')]
       .some(x => x.offsetParent !== null && String(x.value != null ? x.value : x.textContent).trim());
@@ -55,7 +57,7 @@ cvTemprano('actualizar-sola', () => {
   revisar();
   setInterval(revisar, 60000);
   setInterval(intentar, 10000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) intentar(); else revisar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { tapada = Date.now(); intentar(); } else revisar(); });
   addEventListener('focus', revisar);
   // al reconectarse (por ejemplo, despues de un reinicio del servidor)
   let t = 0;

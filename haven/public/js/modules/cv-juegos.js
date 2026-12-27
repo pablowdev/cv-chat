@@ -78,6 +78,22 @@ cvTemprano('juegos', function () {
 
   // ── La pantalla ──
   let page = null, stack = [], tickT = null, oculto = false;
+  // La dirección de un enlace o de un aviso (/app?juegos=hanzi, /app?truco=<mesa>) vale mientras ese juego está en la
+  // pantalla: si la página se recarga, vuelve al mismo lugar. Al irse de ahí, se limpia. Antes quedaba pegada, y cada vez
+  // que el chat se recargaba solo por una versión nueva (cv-app.js) el juego se abría sin que nadie lo pidiera (el dueño,
+  // 26/12/2026: Hanzi Quest cada vez que volvía a la app de Windows, que al cerrarla queda abierta junto al reloj)
+  let entrada = null; // { id: el juego (null: la biblioteca), q: los parámetros de la dirección }
+  function revisarDireccion() {
+    if (!entrada || (page && !oculto && (!entrada.id || idActual() === entrada.id))) return;
+    try {
+      const u = new URL(location.href);
+      if (!entrada.q.some((k) => u.searchParams.has(k))) return;
+      for (const k of entrada.q) u.searchParams.delete(k);
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch { /* queda como está */ }
+  }
+  // (en el celular, "atrás" puede traer de vuelta la dirección de antes)
+  addEventListener('popstate', () => setTimeout(revisarDireccion, 0));
   // Lo ultimo que se movio en la mesa (mouse, dedo, rueda o tecla): ver zumbidoRecibido
   let ultimoMovimiento = 0;
   const marcarMovimiento = () => { ultimoMovimiento = Date.now(); };
@@ -89,6 +105,7 @@ cvTemprano('juegos', function () {
     document.querySelectorAll('.puente-jg-btn').forEach(b => b.classList.remove('active', 'jg-corriendo'));
     document.querySelector('.jg-menu-rapido')?.remove();
     tituloBoton();
+    revisarDireccion();
     refreshBadge();
   }
   // En segundo plano, como otro programa abierto: ir al chat (un canal, los mensajes directos, el inicio, el
@@ -108,6 +125,7 @@ cvTemprano('juegos', function () {
     document.querySelectorAll('.puente-jg-btn').forEach(b => { b.classList.remove('active'); b.classList.add('jg-corriendo'); });
     tituloBoton();
     avisarVentanas(true);
+    revisarDireccion();
     refreshBadge();
   }
   function mostrar() {
@@ -135,7 +153,7 @@ cvTemprano('juegos', function () {
     else close();
   }
   // "Todos los juegos": a la biblioteca (cierra el juego que estaba abierto)
-  function biblio() { stack = [['inicio']]; show('inicio'); refreshBadge(); }
+  function biblio() { stack = [['inicio']]; show('inicio'); revisarDireccion(); refreshBadge(); }
   // (juego: en cual se esta, para el tiempo de uso)
   const juegoActual = () => {
     const v = stack.length ? stack[stack.length - 1][0] : '', j = fichasYa.find((x) => x.vistas && x.vistas[v]);
@@ -199,7 +217,7 @@ cvTemprano('juegos', function () {
     document.querySelectorAll('.puente-jg-btn').forEach(b => b.classList.add('active'));
     return page;
   }
-  function go(view, arg) { frame(); stack.push([view, arg]); show(view, arg); refreshBadge(); }
+  function go(view, arg) { frame(); stack.push([view, arg]); show(view, arg); revisarDireccion(); refreshBadge(); }
   // Boton para pasar el enlace de la biblioteca (/app?juegos) o de un juego (/app?juegos=truco)
   function botonEnlace(ruta, titulo) {
     const b = el('button', 'jg-icono'); b.type = 'button';
@@ -1338,18 +1356,26 @@ cvTemprano('juegos', function () {
         stack = pilaDe(j); go(j.mesa, id); return;
       }
     }, true);
-    // Lo mismo al entrar al chat por uno de esos enlaces
+    // Lo mismo al entrar al chat por uno de esos enlaces. Salvo que la página se haya recargado sola, tapada: nadie está
+    // esperando ese juego, queda el chat
     const q = new URLSearchParams(location.search);
+    const sola = document.hidden && (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
     if ([...q.keys()].length) setTimeout(() => fichas().then((js) => {
       if (q.has('juegos')) {
         const p = q.get('juegos'), j = p ? fichaDeEnlace(p) : null, mesa = q.get('mesa');
         if (p && !j) return;
+        entrada = { id: j ? j.id : null, q: ['juegos', 'mesa'] };
+        if (sola) { revisarDireccion(); return; }
         if (j && j.mesa && mesa && MESA.test(mesa)) { stack = pilaDe(j); go(j.mesa, mesa); return; }
         stack = []; go('inicio', j ? j.id : undefined); return;
       }
       for (const j of js) {
         const id = j.mesa && q.get(j.id);
-        if (id && MESA.test(id)) { stack = pilaDe(j); go(j.mesa, id); return; }
+        if (id && MESA.test(id)) {
+          entrada = { id: j.id, q: [j.id] };
+          if (sola) { revisarDireccion(); return; }
+          stack = pilaDe(j); go(j.mesa, id); return;
+        }
       }
     }).catch(() => { /* sin fichas: queda el chat */ }), 1500);
     addEventListener('resize', () => { if (page && !mobile()) { const bar = byId('server-bar'); page.style.left = bar ? Math.round(bar.getBoundingClientRect().right) + 'px' : '0'; } else if (page) page.style.left = ''; });
