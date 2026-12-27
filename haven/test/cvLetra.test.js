@@ -62,6 +62,15 @@ test('los estilos: cada letra con tope se agranda y se compensa, y en un telefon
   for (const [todo, rem, vw] of topes) assert.ok(rem * 16 <= vw * 3.93 + 0.01, `${todo}: ${rem * 16}px y el tope es ${(vw * 3.93).toFixed(1)}px`);
 });
 
+// La app de Android no mira scrollbar-width: sin ::-webkit-scrollbar queda una raya gris debajo de los botones
+test('las filas que se deslizan de costado esconden la barra tambien en la app de Android', () => {
+  const css = lee('css/cv-chat.css').replace(/\/\*[\s\S]*?\*\//g, ''), limpio = (x) => x.trim().replace(/\s+/g, ' ');
+  const conRegla = new Set([...css.matchAll(/([^{};]+)\{\s*display:\s*none;?\s*\}/g)].flatMap((m) => m[1].split(',')).map(limpio).filter((x) => x.endsWith('::-webkit-scrollbar')).map((x) => x.replace('::-webkit-scrollbar', '')));
+  const filas = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter((m) => /scrollbar-width:\s*none/.test(m[2]) && /overflow-x:\s*auto/.test(m[2])).flatMap((m) => m[1].split(',').map(limpio));
+  assert.ok(filas.length >= 8, `solo ${filas.length}`);
+  for (const s of filas) assert.ok(conRegla.has(s), `${s}: falta ::-webkit-scrollbar { display: none }`);
+});
+
 // La ayuda del cuadro de escribir (cv-perfiles.js, "placeholder"): "Mensaje #canal" entero, o "Mensaje" solo
 test('el cuadro de escribir: si "Mensaje #canal" no entra, dice "Mensaje"', () => {
   const archivo = lee('js/modules/cv-perfiles.js');

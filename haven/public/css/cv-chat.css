@@ -5108,3 +5108,7 @@ html body .auth-error::before {
   border-radius: 50%; background: var(--cv-fondo-f23f43); color: var(--cv-texto-ffffff); font-size: 0.6875rem; font-weight: 900; line-height: 1;
 }
 html body .auth-error.cv-ok::before { content: '✓'; background: var(--cv-fondo-23a55a); }
+/* Las filas que se deslizan de costado, sin la raya gris debajo: la app de Android no mira scrollbar-width, mira esta regla
+   (las del Marketplace ya la tenian; 27/12/2026) */
+.puente-react-tabs::-webkit-scrollbar, .puente-emoji-sheet .emoji-tab-row::-webkit-scrollbar, .puente-who-tabs::-webkit-scrollbar, .puente-lupa-pagina .pl-tabs::-webkit-scrollbar,
+.puente-jg .jg-chat-rapidos::-webkit-scrollbar, .pm-celular .pm-filtros::-webkit-scrollbar, .pm-celular .pm-pestanas::-webkit-scrollbar { display: none; }
