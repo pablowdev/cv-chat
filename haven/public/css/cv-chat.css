@@ -1218,7 +1218,13 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
    panel de canales con la esquina redondeada, categorias en minuscula con la
    flecha despues, canales sin leer en blanco y negrita con un puntito (sin el
    numero rojo), y abajo solo la tarjeta del usuario. Colores medidos sobre
-   capturas de la app de Discord. */
+   capturas de la app de Discord.
+   La letra del telefono: quien la agranda en los ajustes de Android ve todas las letras mas grandes, pero los lugares
+   miden lo mismo, y en una pantalla angosta el menu salia cortado ("CV" en lugar de "CV Chat", "656 miembr…"; el dueño,
+   26/12/2026). cv-letra.js mide cuanto la agrando y lo deja en --cv-letra (1 = normal). En las partes apretadas:
+     font-size: calc(min(<letra de siempre> * var(--cv-letra, 1), <tope>vw) / var(--cv-letra, 1))
+   o sea, crece con la letra de la persona hasta donde entra (el tope sigue al ancho, que es de donde sale el del menu) */
+.cv-mide-letra { position: fixed; top: 0; left: 0; width: 0; overflow: hidden; visibility: hidden; pointer-events: none; font-size: 100px; line-height: 1; }
 .puente-rail, .puente-account-avatar { display: none; }
 /* Cuantos miembros hay en CV Chat, debajo del nombre del servidor (en la PC tambien; aviso.js) */
 @media (min-width: 769px) {
@@ -1264,7 +1270,7 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
   }
   html body .sidebar-header .brand .logo-sm { display: none; }
   html body .sidebar-header .brand-text { letter-spacing: 0; text-transform: none; font-size: 1.375rem; font-weight: 800; color: var(--cv-texto-fbfbfb); font-family: var(--font-heading, inherit); }
-  #puente-server-info { display: block; margin-top: 0.125rem; color: var(--cv-texto-96969e); font-size: 0.875rem; }
+  #puente-server-info { display: block; margin-top: 0.125rem; color: var(--cv-texto-96969e); font-size: calc(min(0.875rem * var(--cv-letra, 1), 4.4vw) / var(--cv-letra, 1)); line-height: calc(1.0625rem / var(--cv-letra, 1)); }
   /* Sin el titulo "CANALES" ni la seccion de mensajes directos en la vista de canales */
   html body #channels-toggle { display: none !important; }
   html body [data-haven-region="navigation-sidebar"]:not(.puente-ver-dms) #dm-pane,
@@ -1291,8 +1297,8 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
   html body .channel-item.active .channel-name, html body .channel-item.active .channel-hash { color: var(--cv-texto-fbfbfb); }
   html body .channel-item:has(> .channel-badge) .channel-name { color: var(--cv-texto-fbfbfb); font-weight: 700; }
   html body .channel-item:has(> .channel-badge)::before {
-    content: ''; position: absolute; left: -0.5rem; top: 50%; transform: translateY(-50%);
-    width: 0.25rem; height: 0.5rem; border-radius: 0 0.25rem 0.25rem 0; background: var(--cv-fondo-fbfbfb);
+    content: ''; position: absolute; left: -0.4375rem; top: 50%; transform: translateY(-50%);
+    width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--cv-fondo-fbfbfb);
   }
   html body .channel-item > .channel-badge:not(.channel-badge-bubble) { display: none; }
   html body .channel-item .channel-more-btn { display: none; }
@@ -1319,6 +1325,14 @@ html:not(.puente-bienvenida):not(.puente-con-canal) #channel-header-name { visib
   html body [data-haven-region="account"] :is(#rename-btn, .puente-account-gear)::before { content: ''; flex: none; width: 1.375rem; height: 1.375rem; background: currentColor; }
   html body [data-haven-region="account"] #logout-btn svg { width: 1.375rem; height: 1.375rem; }
   html body [data-haven-region="account"] #user-status-dot { width: 0.75rem; height: 0.75rem; }
+  html body [data-haven-region="account"] .current-user { font-size: calc(min(0.9375rem * var(--cv-letra, 1), 4.5vw) / var(--cv-letra, 1)); }
+  html body [data-haven-region="account"] .login-name { font-size: calc(min(0.8125rem * var(--cv-letra, 1), 3.9vw) / var(--cv-letra, 1)); }
+}
+@media (max-width: 400px) {
+  html body [data-haven-region="account"] :is(#user-status-btn, #rename-btn, #logout-btn, .puente-account-gear) { width: 2.125rem; min-width: 2.125rem; border-radius: 999px; }
+}
+@media (max-width: 340px) {
+  html body [data-haven-region="account"] :is(#user-status-btn, #rename-btn, #logout-btn, .puente-account-gear) { width: 1.875rem; min-width: 1.875rem; }
 }
 
 /* ── Celular: mensajes directos como la app de Discord ── (aviso.js) */
@@ -1411,6 +1425,9 @@ html body #profile-popup.puente-profile-sheet {
 .puente-profile-sheet .profile-popup-roles { order: 8; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .puente-profile-sheet .profile-popup-role { border: 0 !important; background: var(--cv-fondo-252429); color: var(--cv-texto-fbfbfb) !important; border-radius: 0.5rem; padding: 0.375rem 0.75rem; font-size: 1rem; }
 .puente-profile-sheet #profile-popup-activity-slot { order: 9; }
+@media (max-width: 768px) {
+  .puente-profile-sheet .profile-popup-action-btn { font-size: calc(min(1rem * var(--cv-letra, 1), 4.3vw) / var(--cv-letra, 1)); }
+}
 /* Botones del perfil: "Mensaje" ancho en una linea y el engranaje cuadrado al lado, como Discord */
 html body .puente-profile-sheet .profile-popup-actions { flex-wrap: nowrap; align-items: stretch; width: 100%; }
 html body .puente-profile-sheet .profile-dm-btn,
@@ -1452,6 +1469,7 @@ html body .puente-profile-sheet .profile-gear-btn::before { content: '⚙️'; f
 @media (max-width: 768px) {
   html body #message-input { width: 100% !important; flex: 1 1 auto; white-space: normal; }
   html body #message-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-mide-ayuda { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; white-space: pre; font-size: 1.0625rem; }
   html body #message-input-area .input-actions-box:not(.open) > #gif-btn { width: auto !important; min-width: 0; padding: 0 0.375rem !important; font-size: 0.8125rem !important; font-weight: 800; }
   html body #message-input-area .input-actions-box:not(.open) > #emoji-btn { width: 2.75rem !important; height: 2.75rem !important; min-width: 2.75rem; }
   html body #message-input-area .input-actions-box:not(.open) { gap: 0.125rem !important; flex: 0 0 auto; }
@@ -2476,6 +2494,8 @@ html body #right-sidebar #online-users .user-group-label.offline-label { margin-
    corta justo ahi parecia estar detras de la fila (11/12/2026) */
 @media (max-width: 768px) {
   html body #puente-atajos { margin: 0; padding: 0 0.375rem 0.375rem; border-bottom: 1px solid var(--cv-borde-29292d); }
+  /* (con "Admin" son tres: su letra crece con la del telefono solo hasta donde entran los tres; --cv-letra, cv-letra.js) */
+  html body #puente-atajos:has(> #puente-miembros-btn) .puente-miembros-btn { font-size: calc(min(0.8125rem * var(--cv-letra, 1), 3.7vw) / var(--cv-letra, 1)); }
 }
 #puente-miembros-btn { order: 1; }
 #puente-actividad-btn { order: 2; }
@@ -2539,6 +2559,7 @@ html body #right-sidebar #online-users .user-group-label.offline-label { margin-
 .pg-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cv-barra-3a3940) transparent; }
 .pg-lista { max-width: 47.5rem; padding: 0.625rem 1rem 1.5rem; }
 .pm-celular .pg-lista { padding: 0.375rem 0.5rem 1rem; }
+.pm-celular .pg-tx span { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; font-size: calc(min(0.8125rem * var(--cv-letra, 1), 3.8vw) / var(--cv-letra, 1)); }
 .pg-fila { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 0.625rem; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { .pg-fila:hover { background: var(--cv-fondo-232228); } }
 .pg-fila:active, .pg-fila:focus-visible { background: var(--cv-fondo-232228); outline: none; }
@@ -2854,6 +2875,12 @@ html body .sidebar-header .brand .brand-text { min-width: 0; white-space: nowrap
 .puente-monedas-btn { flex: 0 0 auto; display: flex; align-items: center; gap: 0.25rem; height: 1.75rem; margin-left: auto; padding: 0 0.5rem 0 0.375rem; border: 0; border-radius: 999px; background: var(--cv-fondo-2b2d31); color: var(--cv-texto-f0c96a); font: inherit; font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
 .puente-monedas-btn:hover { background: var(--cv-fondo-35373c); }
 .puente-monedas-btn + .puente-campana-btn { margin-left: 0.25rem; }
+/* (en el celular, con la letra del telefono mas grande: el numerito entero y centrado en su circulo, y la pastilla sin comerse
+   el lugar del titulo; --cv-letra, cv-letra.js) */
+@media (max-width: 768px) {
+  .puente-campana-n { font-size: calc(0.6875rem / var(--cv-letra, 1)); line-height: calc(0.75rem / var(--cv-letra, 1)); }
+  .puente-monedas-btn { font-size: calc(min(0.8125rem * var(--cv-letra, 1), 3.8vw) / var(--cv-letra, 1)); }
+}
 html.puente-invitado #puente-monedas-btn { display: none !important; }
 .puente-monedas-panel { position: fixed; z-index: 100006; width: min(22rem, calc(100vw - 16px)); max-height: min(30rem, calc(100vh - 80px)); display: flex; flex-direction: column; border: 1px solid var(--cv-borde-29292d); border-radius: 0.625rem; background: var(--cv-fondo-1e1e22); color: var(--cv-texto-dbdee1); box-shadow: 0 12px 32px var(--cv-sombra-000000-50); overflow: hidden; }
 .pmo-cab { padding: 0.875rem 1rem 0.625rem; border-bottom: 1px solid var(--cv-borde-29292d); }
@@ -3518,7 +3545,7 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 @media (max-width: 768px) {
   html body header.channel-header .puente-tema { display: none !important; }
   html body header.channel-header > .channel-info { align-items: flex-start !important; text-align: left !important; cursor: pointer; }
-  html body header.channel-header #channel-header-name { font-size: 1.1875rem !important; font-weight: 700 !important; }
+  html body header.channel-header #channel-header-name { font-size: calc(min(1.1875rem * var(--cv-letra, 1), 5.1vw) / var(--cv-letra, 1)) !important; font-weight: 700 !important; }
   html.puente-con-canal body header.channel-header #channel-header-name::after { content: " \203A"; color: var(--cv-texto-949ba4); font-weight: 400; }
   html body #mobile-users-btn { display: none !important; }
   /* Fijados, multimedia, hilos y buscar: en la lupa, como en Discord */
@@ -3640,6 +3667,12 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
   border-radius: 0.75rem; background: var(--cv-fondo-111114); border: 1px solid var(--cv-borde-2e2d32); color: var(--cv-texto-949ba4);
 }
 .puente-mk .mk-buscar input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--cv-texto-f2f3f5); font: inherit; font-size: 1rem; }
+@media (max-width: 768px) {
+  .puente-mk .mk-titulo { font-size: calc(min(1.125rem * var(--cv-letra, 1), 4.9vw) / var(--cv-letra, 1)); }
+  .puente-mk .mk-btn.mk-publicar { font-size: calc(min(0.9375rem * var(--cv-letra, 1), 4vw) / var(--cv-letra, 1)); }
+  .puente-mk .mk-buscar input::placeholder { font-size: calc(min(1rem * var(--cv-letra, 1), 4.1vw) / var(--cv-letra, 1)); }
+}
+@media (max-width: 340px) { .puente-mk .mk-head { gap: 0.25rem; } .puente-mk .mk-publicar { padding: 0 0.625rem; } }
 .puente-mk .mk-chips { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem 0.75rem; padding: 0 1rem; }
 /* (sin la barra de desplazamiento, como las categorias del foro: en la app de Android se veia una raya gris encima de los
    botones; el dueño, 6/12/2026: "Los botones se ven muy superpuestos") */
@@ -4057,6 +4090,12 @@ html body .reactions-row .puente-mas-reaccion:active { background: var(--cv-fond
 .puente-jg .jg-mini > .jg-mini-av { position: absolute; right: -0.5rem; bottom: -0.5rem; width: 1.875rem !important; height: 1.875rem !important; min-width: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--cv-sombra-2e2d32); overflow: hidden; font-size: 0.8125rem; }
 .puente-jg .jg-fila-tapa.toca .jg-mini > .jg-mini-av { box-shadow: 0 0 0 3px var(--cv-sombra-3a3214); }
 .puente-jg .jg-mini-n { display: flex; align-items: center; justify-content: center; background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); font-weight: 800; }
+@media (max-width: 400px) {
+  .puente-jg .jg-fila.jg-fila-tapa { gap: 0.75rem; }
+  .puente-jg .jg-fila-tapa .jg-mini { width: 4.5rem; height: 3rem; }
+  .puente-jg .jg-fila-tapa .jg-fnombre { white-space: normal; font-size: calc(min(1rem * var(--cv-letra, 1), 4.6vw) / var(--cv-letra, 1)); }
+  .puente-jg .jg-fila-tapa .jg-chip { padding: 0.4375rem 0.6875rem; font-size: calc(min(0.875rem * var(--cv-letra, 1), 3.9vw) / var(--cv-letra, 1)); }
+}
 .puente-jg .jg-enlinea { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.375rem; border-radius: 50%; background: var(--cv-fondo-23a55a); vertical-align: 0.0625rem; }
 .puente-jg .jg-tapa-vivo { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.1875rem 0.5625rem; border-radius: 999px; background: var(--cv-fondo-000000-72); color: var(--cv-texto-ffffff); font-size: 0.75rem; font-weight: 700; }
 /* La tapa de un juego que es solo con cuenta, para quien entro como invitado: el cartel con un candado */
@@ -4223,6 +4262,10 @@ html body .puente-foro-act {
   font-size: 0.75rem; line-height: 1.3; color: var(--cv-texto-949ba4);
 }
 html body .puente-foro-act b { color: var(--cv-texto-f2f3f5); font-weight: 600; }
+@media (max-width: 768px) {
+  html body .puente-foro-fila .puente-guia-nombre { font-size: calc(min(1rem * var(--cv-letra, 1), 4.7vw) / var(--cv-letra, 1)); }
+  html body .puente-foro-fila .puente-guia-sub { font-size: calc(min(0.75rem * var(--cv-letra, 1), 3.5vw) / var(--cv-letra, 1)); }
+}
 
 /* Destapa la app apenas carga cv-chat.css (cv-tapa-carga en app.html); si fallo style.css, html.cv-sin-css la mantiene tapada */
 html:not(.cv-sin-css) body #app { visibility: visible; }
@@ -4242,8 +4285,9 @@ html body #puente-guia-btn .puente-guia-punto { width: 0.4375rem; height: 0.4375
 html body #puente-guia-btn.puente-guia-nuevo { color: var(--cv-texto-fbfbfb); }
 html body #puente-guia-btn.puente-guia-nuevo .puente-guia-punto { display: block; }
 @media (max-width: 768px) {
-  html body #puente-guia-btn { top: calc(env(safe-area-inset-top, 0px) + 57px); right: 14px; height: 30px; padding: 0 12px 0 10px; font-size: 13.5px; }
-  html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 7.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body [data-haven-region="navigation-sidebar"] { --letra-guia: min(13.5px * var(--cv-letra, 1), 4.2vw); }
+  html body #puente-guia-btn { top: calc(env(safe-area-inset-top, 0px) + 57px); right: 14px; height: 30px; padding: 0 12px 0 10px; font-size: calc(var(--letra-guia) / var(--cv-letra, 1)); }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header:has(> #puente-guia-btn:not([hidden])) > #puente-server-info { max-width: calc(100% - 17px - 6.3 * var(--letra-guia)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 769px) {
   html body #puente-guia-btn { top: 30px; right: 16px; height: 20px; gap: 0.25rem; padding: 0 9px 0 7px; font-size: 12px; }
@@ -4258,15 +4302,22 @@ html body .puente-club-n { display: inline-flex; flex: none; align-items: center
 html body .puente-club-flecha { color: var(--cv-texto-80848e); margin-left: 0.125rem; }
 html body .puente-club-punto { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--cv-fondo-23a55a); }
 html body .puente-club-fotos { display: flex; align-items: center; margin-top: 0.5rem; min-width: 0; }
+/* (las caras se pisan: cada una ocupa 22 px aunque mide 28; si no entran todas se juntan mas, en lugar de cortarse la ultima) */
 html body .puente-club-caras { display: flex; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+html body .puente-club-cara { display: flex; flex: 0 1 auto; width: 1.375rem; min-width: 0.625rem; }
+html body .puente-club-cara:last-child { flex: none; width: 1.75rem; }
 html body .puente-club-foto {
   flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
   overflow: hidden; box-sizing: border-box; border: 2px solid var(--cv-borde-232228); background: var(--cv-fondo-5865f2); color: var(--cv-sobre-acento-ffffff); font-size: 0.75rem; font-weight: 700;
 }
-html body .puente-club-caras .puente-club-foto + .puente-club-foto { margin-left: -0.375rem; }
 html body .puente-club-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 html body .puente-club-foto.puente-club-mas { background: var(--cv-fondo-4a4a55); font-size: 0.6875rem; }
 html body .puente-club-foto.chica { width: 1.375rem; height: 1.375rem; border: 0; font-size: 0.625rem; }
+@media (max-width: 768px) {
+  html body .puente-club-n { font-size: calc(min(0.8125rem * var(--cv-letra, 1), 4.1vw) / var(--cv-letra, 1)); }
+  html body .puente-club-caras .puente-club-foto { font-size: calc(0.75rem / var(--cv-letra, 1)); }
+  html body .puente-club-caras .puente-club-foto.puente-club-mas { font-size: calc(0.6875rem / var(--cv-letra, 1)); }
+}
 html body .puente-club-mesa { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--cv-borde-2f2e35); font-size: 0.8125rem; color: var(--cv-texto-dbdee1); }
 html body .puente-club-mesa-ico { font-size: 1rem; line-height: 1; }
 html body .puente-club-mesa-txt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4329,7 +4380,7 @@ html body #puente-guia .message.pinned { border-left: 0; }
 html body #puente-guia .msg-toolbar, html body #puente-guia .msg-dots-btn, html body #puente-guia .message-actions { display: none !important; }
 html body .puente-guia-pie { margin-top: 1.25rem; text-align: center; font-size: 0.75rem; color: var(--cv-texto-949ba4); }
 /* El club hoy */
-html body .puente-club-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem; }
+html body .puente-club-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
 html body .puente-club-dato, html body .puente-club-caja { padding: 0.75rem; background: var(--cv-fondo-232228); border-radius: 0.625rem; }
 html body .puente-club-caja { margin-top: 0.625rem; }
 html body .puente-club-caja-tit { margin-bottom: 0.375rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--cv-texto-949ba4); }
@@ -4337,6 +4388,10 @@ html body .puente-club-valor { display: flex; align-items: center; gap: 0.375rem
 html body .puente-club-caja .puente-club-mesa { margin-top: 0; padding: 0.375rem 0; border-top: 0; }
 html body .puente-club-caja .puente-club-mesa + .puente-club-mesa { border-top: 1px solid var(--cv-borde-2f2e35); }
 html body .puente-club-unidad { align-self: flex-end; margin-bottom: 0.1875rem; font-size: 0.8125rem; font-weight: 500; color: var(--cv-texto-949ba4); }
+@media (max-width: 768px) {
+  html body .puente-club-dato .puente-club-valor { flex-wrap: wrap; font-size: calc(min(1.375rem * var(--cv-letra, 1), 6vw) / var(--cv-letra, 1)); }
+  html body .puente-club-dato .puente-club-unidad { font-size: calc(min(0.8125rem * var(--cv-letra, 1), 3.6vw) / var(--cv-letra, 1)); }
+}
 html body .puente-club-gente { display: flex; flex-wrap: wrap; gap: 0.375rem 0.875rem; }
 html body .puente-club-persona { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--cv-texto-dbdee1); }
 html body .puente-club-gris { color: var(--cv-texto-949ba4); font-size: 0.8125rem; }
@@ -4971,9 +5026,15 @@ html body #group-picker-modal > .modal.cv-gp > .modal-actions .gp-go:disabled { 
 .puente-celu-dm { display: none; }
 @media (max-width: 768px) {
   html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text { font-size: 0 !important; }
+  /* El titulo ocupa lo que dejan libre las monedas, el sobre y la campanita, y su letra se acomoda a ese lugar (cqi = el ancho
+     del titulo). Si ni con la mas chica entra, "Chat" pasa a un segundo renglon que no se ve: queda "CV" entero, nunca "CV Ch" */
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; height: 2.25rem; container-type: inline-size; }
   /* (como en la barra de arriba de la PC: "CV" en rosa y bien grueso, y "Chat" en blanco; el dueño, 10/12/2026) */
-  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::before { content: "CV"; margin-right: 0.3125rem; color: var(--cv-texto-ee2d6f); font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; }
-  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::after { content: "Chat"; color: var(--cv-texto-fbfbfb); font-size: 1.375rem; font-weight: 700; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::before { content: "CV"; margin-right: 0.25em; color: var(--cv-texto-ee2d6f); font-size: 1.25rem; font-size: calc(clamp(0.7375rem, 22.7cqi, 1.25rem * var(--cv-letra, 1)) / var(--cv-letra, 1)); line-height: calc(2.25rem / var(--cv-letra, 1)); font-weight: 900; letter-spacing: 0.02em; }
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::after { content: "Chat"; color: var(--cv-texto-fbfbfb); font-size: 1.375rem; font-size: calc(clamp(0.8125rem, 25cqi, 1.375rem * var(--cv-letra, 1)) / var(--cv-letra, 1)); line-height: calc(2.25rem / var(--cv-letra, 1)); font-weight: 700; }
+  @container (max-width: 3.2rem) {
+    html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand .brand-text::before { font-size: calc(1.25rem / var(--cv-letra, 1)); }
+  }
   html body .sidebar-header .brand #puente-monedas-btn { order: 1; }
   html body .sidebar-header .brand #puente-campana-btn { order: 3; }
   html body .sidebar-header .brand .puente-celu-dm {
@@ -4985,8 +5046,17 @@ html body #group-picker-modal > .modal.cv-gp > .modal-actions .gp-go:disabled { 
   .puente-celu-dm-n {
     position: absolute; top: -0.3125rem; right: -0.4375rem; min-width: 0.75rem; height: 1rem; padding: 0 0.25rem; border-radius: 0.5rem;
     border: 2px solid var(--cv-borde-1a1a1e); background: var(--cv-fondo-f23f43); color: var(--cv-sobre-acento-ffffff);
-    font-size: 0.625rem; font-weight: 700; line-height: 1rem; text-align: center; box-sizing: content-box;
+    font-size: calc(0.625rem / var(--cv-letra, 1)); font-weight: 700; line-height: calc(1rem / var(--cv-letra, 1)); text-align: center; box-sizing: content-box;
   }
+}
+/* (celulares angostos: las monedas, el sobre y la campanita mas juntos, para que el titulo entre entero) */
+@media (max-width: 400px) {
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand { gap: 0.375rem; }
+  html body .sidebar-header .brand .puente-celu-dm { margin: 0; }
+}
+@media (max-width: 340px) {
+  html body [data-haven-region="navigation-sidebar"] .sidebar-header .brand { gap: 0.25rem; }
+  html body .sidebar-header .brand .puente-celu-dm { width: 2rem; height: 2rem; }
 }
 html.puente-invitado .puente-celu-dm { display: none !important; }
 /* El menu rapido del boton de Juegos (cv-juegos.js: volver o salir del juego); antes este estilo lo ponian los accesos

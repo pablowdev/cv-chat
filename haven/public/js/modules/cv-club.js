@@ -301,9 +301,11 @@ cvTemprano('club', function () {
     if (datos.fotos && datos.fotos.length) {
       const caras = el('div', 'puente-club-caras');
       const MAX = 4;
-      datos.fotos.slice(0, MAX).forEach(p => caras.append(foto(p)));
+      // (cada cara va en su lugarcito, que se achica si no entran todas: se pisan mas, en lugar de cortarse la ultima)
+      const poner = (x) => { const c = el('span', 'puente-club-cara'); c.append(x); caras.append(c); };
+      datos.fotos.slice(0, MAX).forEach(p => poner(foto(p)));
       const resto = datos.conectados - Math.min(MAX, datos.fotos.length);
-      if (resto > 0) caras.append(el('span', 'puente-club-foto puente-club-mas', '+' + resto));
+      if (resto > 0) poner(el('span', 'puente-club-foto puente-club-mas', '+' + resto));
       fotos.append(caras);
     }
     fotos.append(n);

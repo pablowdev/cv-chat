@@ -75,8 +75,23 @@ cvTemprano('placeholder', function () {
         : ch.is_group ? (app._groupName ? app._groupName(ch) : ch.name) : '#' + ch.name;
       // (el texto, de es.json desde el 18/12/2026: app.messages.placeholder_to; el nombre se pone tal cual, aunque tenga $)
       const plantilla = window.t ? window.t('app.messages.placeholder_to') : '';
-      input.placeholder = plantilla.includes('{{to}}') ? plantilla.replace('{{to}}', () => label) : L('Mensaje ' + label, `Message ${label}`);
+      const texto = plantilla.includes('{{to}}') ? plantilla.replace('{{to}}', () => label) : L('Mensaje ' + label, `Message ${label}`);
+      input.placeholder = entra(input, texto) ? texto : L('Mensaje', 'Message');
     };
+    // En el celular, si no entra en el cuadro (pantalla angosta, o la letra del telefono mas grande) queda "Mensaje" solo,
+    // en lugar de "Mensaje #círcu": el nombre ya se lee arriba (26/12/2026)
+    let regla = null;
+    function entra(input, texto) {
+      if (window.innerWidth > 768) return true;
+      const st = getComputedStyle(input), lugar = input.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+      if (!(lugar > 0)) return true; // (todavia no se ve: se vuelve a poner al rato)
+      if (!regla) { regla = document.createElement('span'); regla.className = 'cv-mide-ayuda'; regla.setAttribute('aria-hidden', 'true'); document.body.appendChild(regla); }
+      regla.style.fontFamily = st.fontFamily; regla.textContent = texto;
+      const ancho = regla.offsetWidth; regla.textContent = '';
+      return ancho <= lugar;
+    }
+    let anchoAntes = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth === anchoAntes) return; anchoAntes = window.innerWidth; setTimeout(placeholder, 200); });
     // (al cambiar de canal: momento 'cambio', cv-base.js)
     cvAl('cambio', () => { setTimeout(placeholder, 0); setTimeout(placeholder, 600); });
     placeholder();
