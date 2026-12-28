@@ -716,17 +716,16 @@ function weekSummary(startMs) {
   const links = new Map(db.prepare('SELECT haven_user_id h, discord_user_id d FROM puente_vinculos').all().map(r => [r.h, String(r.d)]));
   const pubIds = [...channels.values()].filter(c => publicChannel(c, lockedIds)).map(c => c.id);
   const rows = [];
-  const q = db.prepare(`SELECT m.id, m.channel_id, m.user_id, m.webhook_username, m.content, m.imported_from, m.is_webhook, pa.discord_user_id d
+  const q = db.prepare(`SELECT m.id, m.channel_id, m.user_id, m.webhook_username, m.content, pa.discord_user_id d
     FROM messages m LEFT JOIN puente_autores pa ON pa.message_id = m.id WHERE m.channel_id = ? AND m.created_at >= ? AND m.created_at < ?`);
   for (const id of pubIds) rows.push(...q.all(id, sqlTs(startMs), sqlTs(endMs)));
   const people = new Map(), perChannel = new Map();
-  let total = 0, fromHaven = 0;
+  let total = 0;
   for (const m of rows) {
     if (/^🧵 \*\*/.test(m.content || '') && m.user_id === g) continue; // inicio de hilo armado por el puente
     const k = m.d ? 'd' + m.d : (m.user_id && m.user_id !== g ? (links.has(m.user_id) ? 'd' + links.get(m.user_id) : 'h' + m.user_id) : null);
     if (!k) continue; // de un bot o un webhook
     total++;
-    if (!m.d && !m.imported_from && !m.is_webhook) fromHaven++;
     const p = people.get(k) || { n: 0, sample: m };
     p.n++; people.set(k, p);
     const c = channels.get(m.channel_id);
@@ -762,8 +761,11 @@ function weekSummary(startMs) {
     WHERE v.linked_at >= ? AND v.linked_at < ? ORDER BY v.linked_at`).all(sqlTs(startMs), sqlTs(endMs)).map(r => r.n);
   let reclutadores = [];
   try { reclutadores = require('./invitaciones.js').weekTop(sqlTs(startMs), sqlTs(endMs)); } catch { /* sin invitaciones */ }
+  // Los juegos (semana-juegos.js). Si algo falla, el resumen sale igual, sin ellos
+  let juegos = null;
+  try { juegos = require('./semana-juegos.js').datos(db, startMs, endMs); } catch (err) { warn('logros: los juegos de la semana:', err.message); }
   return {
-    desde: startMs, total, fromHaven, reclutadores,
+    desde: startMs, total, reclutadores, juegos,
     canales: top(perChannel, 3).map(([id, n]) => ({ c: channels.get(id), n })),
     podio: podium, destacado: destacadoMsg, rachas, nuevos,
   };
@@ -777,7 +779,7 @@ function summaryText(s) {
   const ch = c => (c.discord_channel_id ? `<#${c.discord_channel_id}>` : '#' + c.name);
   const medal = ['🥇', '🥈', '🥉', '4.', '5.'];
   const lines = [`📰 **Qué pasó en ${community()}** · semana ${range}`, ''];
-  lines.push(`💬 **${num(s.total)} mensajes**` + (s.total ? ` · ${Math.round(100 * s.fromHaven / s.total)} % desde ${appName()}` : ''));
+  lines.push(`💬 **${num(s.total)} mensajes**`);
   if (s.canales.length) lines.push(`📈 **Los canales que más se movieron:** ${s.canales.map(x => `${ch(x.c)} (${num(x.n)})`).join(' · ')}`);
   if (s.podio.length) lines.push(`🗣️ **Los que más hablaron:** ${s.podio.map((p, i) => `${medal[i]} ${p.nombre} (${num(p.n)})`).join(' · ')}`);
   if (s.destacado) {
@@ -791,12 +793,14 @@ function summaryText(s) {
   if (s.reclutadores && s.reclutadores.length) lines.push(`🤝 **Reclutadores de la semana:** ${s.reclutadores.map(r => `${r.nombre} (${r.n})`).join(' · ')}`);
   if (s.nuevos.length) lines.push(`🆕 **Se sumaron a ${appName()}:** ${s.nuevos.slice(0, 12).join(', ')}${s.nuevos.length > 12 ? ` y ${s.nuevos.length - 12} más` : ''}. ¡Bienvenidos!`);
   const base = (publicUrl || '').replace(/\/+$/, '');
-  if (base) {
-    lines.push('');
-    lines.push(`👉 ¿Todavía no estás en ${appName()}? Entrá y creá tu cuenta en un clic: <${base}>`);
-    lines.push(`📖 Mirá tu historia en ${community()}: <${base}/puente/historia>`);
-  }
-  let text = lines.join('\n');
+  const pie = base ? ['', `👉 ¿Todavía no estás en ${appName()}? Entrá y creá tu cuenta en un clic: <${base}>`,
+    `📖 Mirá tu historia en ${community()}: <${base}/puente/historia>`] : [];
+  let juegos = [];
+  try { juegos = require('./semana-juegos.js').renglones(s.juegos); } catch { /* sin los juegos */ }
+  // Discord corta en 2000: si no entra todo, se van las ultimas lineas de los juegos, no los enlaces del final
+  const armar = () => [...lines, ...(juegos.length ? ['', ...juegos] : []), ...pie].join('\n');
+  let text = armar();
+  while (text.length > 2000 && juegos.length) { juegos.pop(); text = armar(); }
   if (text.length > 2000) text = text.slice(0, 1999) + '…';
   return text;
 }
