@@ -72,8 +72,9 @@ cvTemprano('foro', function () {
       x.addEventListener('click', cerrar);
       // (moderar se hace en el foro mismo: "Moderar" prende los botones extra para los administradores, foroWeb.cliente.js)
       head.append(x, el('div', 'jg-titulo', L('Foro', 'Forum')));
-      // (copiar un enlace y el menu de compartir del celular, desde adentro del marco: los tiene que permitir la app)
-      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = L('Foro', 'Forum'); marco.allow = 'clipboard-write; web-share'; marco.src = dir || FORO + '/';
+      // (copiar un enlace, el menu de compartir del celular y un video a toda la pantalla, desde adentro del marco: los tiene
+      // que permitir la app)
+      const marco = el('iframe'); marco.name = 'cv-foro'; marco.title = L('Foro', 'Forum'); marco.allow = 'clipboard-write; web-share; fullscreen'; marco.src = dir || FORO + '/';
       page.append(head, marco);
       document.body.appendChild(page);
       // (con el menu de la izquierda abierto, el foro queda abajo de el)

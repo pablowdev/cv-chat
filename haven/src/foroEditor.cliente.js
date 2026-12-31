@@ -2,12 +2,12 @@
 // pero mas ancha, que se agranda a toda la pantalla con un boton (en el celular ya ocupa toda la pantalla), para
 // escribir un articulo largo: portada ("Añadir una portada": se ve arriba del tema, en la tarjeta del feed y en la
 // vista previa cuando se comparte), titulo, categoria y el texto con sus herramientas (tamaños, negrita, italica,
-// subrayado, tachado, colores, listas, cita, enlace, fotos en su lugar y separador) y una encuesta (12/12/2026).
+// subrayado, tachado, colores, listas, cita, enlace, fotos y videos en su lugar y separador) y una encuesta (12/12/2026).
 // "Editor completo" en el cuadro del feed lo abre con lo que ya se habia escrito ahi (op.desdeCuadro).
 // Lo escrito se guarda solo como borrador en este navegador (y al cerrar, o si se cierra la pagina): "Borradores"
 // muestra los guardados para seguirlos. El texto se guarda con el formato del chat (el que entiende src/foroWeb.js:
 // # titulos, **negrita**, *italica*, __subrayado__, ~~tachado~~, [color=#hex]...[/color], listas, > citas, ---, y
-// cada foto en su renglon), asi se ve igual en la web y se puede volver a editar.
+// cada foto o video en su renglon), asi se ve igual en la web y se puede volver a editar.
 // Lo abre foroWeb.cliente.js (window.cvForoEditor.abrir), que le pasa como publicar y subir fotos (la pagina puente).
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
   const TAMANOS = [['p', 'Normal'], ['h1', 'Título'], ['h2', 'Subtítulo'], ['h3', 'Encabezado'], ['h6', 'Chico']];
   const MAX_BORRADORES = 30;
   const FOTO_LINEA = /^\s*((?:spoiler-img:)?\/uploads\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif))\s*$/i;
+  const VIDEO_LINEA = /^\s*(\[file:[^\]\n]+\.(?:mp4|webm|mov|m4v|ogv)\]\(\/uploads\/([^\s|)]+)\|[^)\n]*\))\s*$/i;
   const HEX = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i;
 
   const ICO = {
@@ -108,6 +109,7 @@
       if (n.nodeType === 3) { if (n.nodeValue.trim()) parrafo(n.nodeValue, cita); return; }
       if (n.nodeType !== 1) return;
       const t = n.tagName;
+      if (t === 'FIGURE' && n.dataset.linea) { if (VIDEO_LINEA.test(n.dataset.linea)) { lineas.push(cita + n.dataset.linea); lineas.push(''); } return; } // (un video)
       if (t === 'FIGURE' || t === 'IMG') {
         const src = n.dataset.src || (t === 'IMG' ? n.getAttribute('src') : (n.querySelector('img') || {}).getAttribute && n.querySelector('img').getAttribute('src'));
         if (src && FOTO_LINEA.test(src)) { lineas.push(cita + src); lineas.push(''); }
@@ -170,6 +172,8 @@
     return s;
   }
   const fotoHtml = (src) => `<figure class="ed-foto" contenteditable="false" data-src="${esc(src)}"><img src="${esc(src.replace(/^spoiler-img:/, ''))}" alt=""><button type="button" class="ed-foto-x" title="Sacar la foto" aria-label="Sacar la foto">×</button></figure>`;
+  // Un video: su tapa (src/foroVideo.js), con el ▶ encima (foroWeb.css)
+  const videoHtml = (linea) => `<figure class="ed-foto ed-video" contenteditable="false" data-linea="${esc(linea)}"><img src="/video/${esc(VIDEO_LINEA.exec(linea)[2])}.jpg" alt=""><button type="button" class="ed-foto-x" title="Sacar el video" aria-label="Sacar el video">×</button></figure>`;
   function aHtml(texto) {
     const ls = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
     const out = [];
@@ -178,6 +182,7 @@
       let m;
       if (!l.trim()) continue;
       if ((m = FOTO_LINEA.exec(l))) { out.push(fotoHtml(m[1])); continue; }
+      if ((m = VIDEO_LINEA.exec(l))) { out.push(videoHtml(m[1])); continue; }
       if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { out.push('<hr>'); continue; }
       if ((m = /^\s*-#\s+(.*)$/.exec(l))) { out.push(`<h6>${enLineaHtml(m[1])}</h6>`); continue; }
       if ((m = /^\s*(#{1,3})\s+(.*)$/.exec(l))) { out.push(`<h${m[1].length}>${enLineaHtml(m[2])}</h${m[1].length}>`); continue; }
@@ -198,7 +203,7 @@
       }
       // Un parrafo: los renglones seguidos (hasta uno vacio o un bloque)
       const p = [l];
-      for (i++; i < ls.length && ls[i].trim() && !FOTO_LINEA.test(ls[i]) && !/^\s*(#{1,3}\s|-#\s|>|[-*•]\s|\d+[.)]\s|-{3,}\s*$)/.test(ls[i]); i++) p.push(ls[i]);
+      for (i++; i < ls.length && ls[i].trim() && !FOTO_LINEA.test(ls[i]) && !VIDEO_LINEA.test(ls[i]) && !/^\s*(#{1,3}\s|-#\s|>|[-*•]\s|\d+[.)]\s|-{3,}\s*$)/.test(ls[i]); i++) p.push(ls[i]);
       i--;
       out.push(`<p>${p.map(enLineaHtml).join('<br>')}</p>`);
     }
@@ -216,10 +221,14 @@
 
   let abierto = null; // (una sola ventana a la vez)
 
-  // op: { api: { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente }, cita, editar: { id, canal, titulo, tituloDerivado, etiquetas, texto, portada } }
+  // op: { api: { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, ACEPTA, esVideo, sirve, cuantoVa }, cita, editar: { id, canal, titulo, tituloDerivado, etiquetas, texto, portada } }
   function abrir(op) {
     if (abierto) { abierto.enfocar(); return; }
     const { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente } = op.api;
+    const SOLO_FOTOS = 'image/jpeg,image/png,image/gif,image/webp';
+    const esFoto = (f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type) || (aviso('Solo fotos (JPG, PNG, GIF o WEBP).'), false);
+    // (una pagina abierta desde antes de que hubiera videos no los conoce: ahi, solo fotos)
+    const { ACEPTA = SOLO_FOTOS, esVideo = () => false, sirve = esFoto, cuantoVa = () => '' } = op.api;
     const editando = op.editar || null;
     // Responder un tema (la barra de abajo del tema, foroWeb.cliente.js): sin portada, titulo ni categoria; lo escrito es
     // el de la barra y, al cerrar, vuelve a ella (respuesta: { titulo, autorA, texto, tomarFotos, guardar, cerrar, publicar })
@@ -245,7 +254,7 @@
 
     // Portada
     const cajaPortada = el('div', { class: 'ed-portada' });
-    const inputPortada = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', hidden: true, 'data-ed': 'portada' });
+    const inputPortada = el('input', { type: 'file', accept: SOLO_FOTOS, hidden: true, 'data-ed': 'portada' });
     function pintarPortada() {
       cajaPortada.textContent = '';
       if (!portada) {
@@ -261,7 +270,7 @@
       const f = inputPortada.files && inputPortada.files[0];
       inputPortada.value = '';
       if (!f) return;
-      const url = await subirFoto(f);
+      const url = esFoto(f) && await subirArchivo(f);
       if (url) { portada = url; pintarPortada(); tocar(); }
     });
 
@@ -293,8 +302,8 @@
     const bNum = conIcono(herr('Lista numerada', '', () => alternarLista('OL')), ICO.numeros);
     const bCita = conIcono(herr('Cita', '', () => alternarCita()), ICO.cita);
     const bEnlace = conIcono(herr('Enlace (Ctrl+K)', '', () => ponerEnlace()), ICO.enlace);
-    const inputFotos = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', multiple: true, hidden: true, 'data-ed': 'fotos' });
-    const bFoto = conIcono(herr('Foto (va donde está el cursor)', '', () => { guardarSeleccion(); inputFotos.click(); }), ICO.foto);
+    const inputFotos = el('input', { type: 'file', accept: ACEPTA, multiple: true, hidden: true, 'data-ed': 'fotos' });
+    const bFoto = conIcono(herr('Foto o video (va donde está el cursor)', '', () => { guardarSeleccion(); inputFotos.click(); }), ICO.foto);
     const bRaya = conIcono(herr('Separador', '', () => comando('insertHorizontalRule')), ICO.raya);
     const bEnc = conEncuesta ? conIcono(herr('Encuesta', '', () => alternarEncuesta(!encOn), { 'aria-pressed': 'false' }), ICO.encuesta) : null;
     const bDesh = conIcono(herr('Deshacer (Ctrl+Z)', '', () => comando('undo')), ICO.deshacer);
@@ -579,13 +588,13 @@
     const alSeleccionar = () => { guardarSeleccion(); pintarEstado(); };
     document.addEventListener('selectionchange', alSeleccionar);
 
-    // ── Fotos ──
-    async function subirFoto(f) {
-      if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) { aviso('Solo fotos (JPG, PNG, GIF o WEBP).'); return null; }
-      subiendo++; pintarMsg('Subiendo la foto…');
+    // ── Fotos y videos ──
+    // Sube uno: una foto da su direccion; un video, su renglon (el del chat: [file:nombre](direccion|peso))
+    async function subirArchivo(f) {
+      subiendo++; pintarMsg(esVideo(f) ? 'Subiendo el video…' : 'Subiendo la foto…');
       try {
-        const r = await pedir('subir', { fotos: [f] }, 120000);
-        return r && r.url ? r.url : null;
+        const r = await pedir('subir', { fotos: [f] }, 120000, (parte) => pintarMsg(cuantoVa(parte)));
+        return (r && (r.linea || r.url)) || null;
       } catch (err) {
         if (sinSesion(err)) { irAEntrar(); return null; }
         aviso(enCastellano(err.message));
@@ -618,11 +627,12 @@
     }
     async function insertarFotos(files) {
       for (const f of files) {
-        const url = await subirFoto(f);
-        if (!url) continue;
+        const r = sirve(f) && await subirArchivo(f);
+        if (!r) continue;
+        const html = (VIDEO_LINEA.test(r) ? videoHtml(r) : fotoHtml(r)) + '<p><br></p>';
         volverSeleccion();
         lugarParaFoto();
-        try { document.execCommand('insertHTML', false, fotoHtml(url) + '<p><br></p>'); } catch { texto.insertAdjacentHTML('beforeend', fotoHtml(url) + '<p><br></p>'); }
+        try { document.execCommand('insertHTML', false, html); } catch { texto.insertAdjacentHTML('beforeend', html); }
         guardarSeleccion();
         tocar();
       }
@@ -632,18 +642,18 @@
       const x = e.target.closest && e.target.closest('.ed-foto-x');
       if (x) { const fig = x.closest('.ed-foto'); if (fig) { fig.remove(); tocar(); } }
     });
-    // Pegar: el texto, sin el formato de otro lado (y las fotos, a subir)
+    // Pegar: el texto, sin el formato de otro lado (y las fotos y los videos, a subir)
     texto.addEventListener('paste', (e) => {
       const cd = e.clipboardData;
       if (!cd) return;
-      const fs = Array.from(cd.files || []).filter((f) => /^image\//.test(f.type));
+      const fs = Array.from(cd.files || []).filter((f) => /^(?:image|video)\//.test(f.type));
       e.preventDefault();
       if (fs.length) { guardarSeleccion(); insertarFotos(fs.slice(0, 10)); return; }
       const t = cd.getData('text/plain');
       if (t) { try { document.execCommand('insertText', false, t); } catch { /* sigue */ } tocar(); }
     });
     texto.addEventListener('drop', (e) => {
-      const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => /^image\//.test(f.type));
+      const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => /^(?:image|video)\//.test(f.type));
       if (!fs.length) return;
       e.preventDefault();
       // (donde se solto)
@@ -723,7 +733,7 @@
     function pintarMsg(t, error) { msg.textContent = t || ''; msg.className = 'ed-msg' + (error ? ' error' : ''); }
     async function publicar() {
       if (publicando) return;
-      if (subiendo) { pintarMsg('Esperá que termine de subir la foto.', true); return; }
+      if (subiendo) { pintarMsg('Esperá que termine de subir el archivo.', true); return; }
       if (resp) {
         const cuerpoResp = aTexto(texto);
         if (!cuerpoResp) { pintarMsg('Escribí algo.', true); texto.focus(); return; }

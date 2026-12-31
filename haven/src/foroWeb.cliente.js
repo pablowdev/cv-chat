@@ -59,6 +59,7 @@
     chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.3A8 8 0 1 1 20.5 11.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
     agrandar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     foto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 12h14l-4.5-6-3.5 4.5-2.5-3z" fill="currentColor"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
     link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>',
     wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.6-.1a14 14 0 0 1-1.5-.5 11.4 11.4 0 0 1-4.4-3.9 5 5 0 0 1-1-2.7 2.9 2.9 0 0 1 .9-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6a8.4 8.4 0 0 0 1.6 2 7.6 7.6 0 0 0 2.3 1.4c.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>',
@@ -67,10 +68,11 @@
   };
 
   // ── Avisos cortos y errores en castellano ──
-  function aviso(txt) {
+  function aviso(txt, ms = 2600) {
+    for (const otro of $$('.aviso-flota')) otro.remove();
     const a = el('div', { class: 'aviso-flota', role: 'status' }, txt);
     document.body.appendChild(a);
-    setTimeout(() => a.remove(), 2600);
+    setTimeout(() => a.remove(), ms);
   }
   const ERRORES = [
     [/slow down|too fast/i, 'Despacio: estás mandando muy rápido. Esperá unos segundos y probá de nuevo.'],
@@ -78,7 +80,10 @@
     [/not a member/i, 'No podés escribir en esta categoría.'],
     [/topic is closed/i, 'Este tema está cerrado: no se puede responder.'],
     [/too long|max \d+ characters/i, 'El texto es demasiado largo.'],
+    [/^file too large/i, 'Ese archivo pesa demasiado. Probá con uno más liviano.'],
     [/too large/i, 'La foto es demasiado grande.'],
+    [/upload rate limit/i, 'Subiste muchos archivos seguidos. Esperá un minuto y probá de nuevo.'],
+    [/low on disk space|failed to store/i, 'Ahora no se pueden subir archivos. Probá de nuevo más tarde.'],
     [/muted|timed? ?out|timeout/i, 'Ahora no podés escribir: estás silenciado por un rato.'],
     [/permission/i, 'Tu cuenta no tiene permiso para eso.'],
     [/role/i, 'Esta categoría es solo para algunos roles.'],
@@ -360,51 +365,97 @@
     if (d.tipo === 'caido') { for (const p of puente.pend.values()) p.mal(new Error(d.error || 'Se cortó la conexión con el chat.')); puente.pend.clear(); return; }
     const p = d.id && puente.pend.get(d.id);
     if (!p) return;
+    if (d.tipo === 'avance') { p.esperar(); if (p.avance) p.avance(Number(d.parte) || 0); return; }
+    clearTimeout(p.reloj);
     puente.pend.delete(d.id);
     if (d.error) p.mal(new Error(d.error)); else p.ok(d);
   });
   // Las fotos van leidas (bytes, no el archivo elegido): un archivo del disco no se puede leer desde la pagina del chat
   // (otro proceso del navegador) y la subida fallaba ("Failed to fetch")
-  const leidas = (lista) => Promise.all((lista || []).map(async (f) => ({ nombre: f.name || 'foto', tipo: f.type || 'image/jpeg', datos: await f.arrayBuffer() })));
-  async function pedir(tipo, datos, ms = 90000) {
+  const leer = async (f) => ({ nombre: f.name || 'foto', tipo: f.type || 'image/jpeg', video: esVideo(f), datos: await f.arrayBuffer() });
+  // Los videos pesan: se suben de a uno y en su lugar va su renglon ({ linea }). Si despues hay que probar de nuevo, el que
+  // ya se subio no se sube otra vez
+  const subidos = new WeakMap();
+  async function leidas(lista, avance) {
+    const r = [];
+    for (const f of lista) {
+      if (!esVideo(f)) { r.push(await leer(f)); continue; }
+      if (!subidos.has(f)) subidos.set(f, (await pedir('subir', { fotos: [f] }, 90000, avance)).linea);
+      r.push({ linea: subidos.get(f) });
+    }
+    return r;
+  }
+  // avance: con un video, se llama con cuanto va subido (de 0 a 1); la espera (ms) cuenta desde la ultima noticia
+  async function pedir(tipo, datos, ms = 90000, avance = null) {
     await abrirPuente();
-    if (datos && Array.isArray(datos.fotos)) datos = Object.assign({}, datos, { fotos: await leidas(datos.fotos) });
-    const pasar = datos && Array.isArray(datos.fotos) ? datos.fotos.map((f) => f.datos) : [];
+    if (datos && Array.isArray(datos.fotos)) datos = Object.assign({}, datos, { fotos: tipo === 'subir' ? [await leer(datos.fotos[0])] : await leidas(datos.fotos, avance) });
+    const pasar = datos && Array.isArray(datos.fotos) ? datos.fotos.map((f) => f.datos).filter(Boolean) : [];
     return new Promise((ok, mal) => {
       const id = ++puente.n;
-      puente.pend.set(id, { ok, mal });
+      const p = { ok, mal, avance, reloj: null };
+      p.esperar = () => {
+        clearTimeout(p.reloj);
+        p.reloj = setTimeout(() => { if (puente && puente.pend.has(id)) { puente.pend.delete(id); mal(new Error('Tardó demasiado. Fijate si se publicó antes de probar de nuevo.')); } }, ms);
+      };
+      puente.pend.set(id, p);
+      p.esperar();
       puente.frame.contentWindow.postMessage(Object.assign({ cvForo: 1, id, tipo }, datos), C.chat, pasar);
-      setTimeout(() => { if (puente && puente.pend.has(id)) { puente.pend.delete(id); mal(new Error('Tardó demasiado. Fijate si se publicó antes de probar de nuevo.')); } }, ms);
     });
   }
   const sinSesion = (err) => err && (err.sinSesion || /sin sesion/i.test(err.message));
   function irAEntrar() { if (enChat) { aviso('Volvé a entrar a CV Chat.'); return; } location.href = entrarUrl(); }
 
-  // ── Fotos para publicar o responder ──
+  // ── Fotos y videos para publicar o responder (los videos, desde el 31/12/2026) ──
+  // Un video pesa hasta lo mismo que cualquier archivo del chat (C.maxMb): si se pasa, se dice antes de subirlo
   const MAX_FOTOS = 10;
+  const ACEPTA = 'image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,video/x-m4v';
+  const esVideo = (f) => /^video\/(?:mp4|webm|quicktime|x-m4v)$/.test(f.type) || (!f.type && /\.(?:mp4|m4v|mov|webm)$/i.test(f.name || ''));
+  function sirve(f) {
+    if (/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return true;
+    if (!esVideo(f)) { aviso('Solo fotos (JPG, PNG, GIF o WEBP) y videos (MP4, MOV o WEBM).', 4500); return false; }
+    const max = Number(C.maxMb) || 25;
+    if (f.size <= max * 1048576) return true;
+    aviso(`Ese video pesa ${Math.ceil(f.size / 1048576)} MB y el máximo es ${max} MB. Probá con uno más corto o de menor calidad.`, 7000);
+    return false;
+  }
+  // Lo que se lee mientras se manda, y con un video, cuanto va subido
+  const alMandar = (lista, sinNada) => (lista.some(esVideo) ? 'Subiendo el video…' : lista.length ? 'Subiendo las fotos…' : sinNada);
+  const cuantoVa = (parte) => (parte < 1 ? `Subiendo el video… ${Math.floor(parte * 100)} %` : 'Preparando el video…');
   function selectorFotos(caja, lista) {
-    const input = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', multiple: true, hidden: true });
+    const input = el('input', { type: 'file', accept: ACEPTA, multiple: true, hidden: true });
+    let videos = []; // (las direcciones de los que se estan mostrando)
     input.addEventListener('change', () => {
       for (const f of Array.from(input.files || [])) {
-        if (lista.length >= MAX_FOTOS) { aviso(`Hasta ${MAX_FOTOS} fotos por vez.`); break; }
-        if (!/^image\/(jpeg|png|gif|webp)$/.test(f.type)) { aviso('Solo fotos (JPG, PNG, GIF o WEBP).'); continue; }
-        lista.push(f);
+        if (lista.length >= MAX_FOTOS) { aviso(`Hasta ${MAX_FOTOS} fotos o videos por vez.`); break; }
+        if (sirve(f)) lista.push(f);
       }
       input.value = '';
       pintar();
     });
     function pintar() {
       caja.textContent = '';
+      for (const u of videos.splice(0)) URL.revokeObjectURL(u);
       lista.forEach((f, i) => {
-        const url = URL.createObjectURL(f);
-        const img = el('img', { src: url, alt: '' });
-        img.onload = () => URL.revokeObjectURL(url);
-        caja.append(el('div', { class: 'comp-foto' }, img, el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar la foto', onclick: () => { lista.splice(i, 1); pintar(); } }, '×')));
+        const url = URL.createObjectURL(f), video = esVideo(f);
+        let vista;
+        if (video) {
+          // (un cuadro del video, con ▶ y cuanto dura en la esquina)
+          videos.push(url);
+          const v = el('video', { src: url + '#t=0.1', preload: 'metadata', playsinline: true, tabindex: '-1', 'aria-hidden': 'true' }), dura = el('span', { class: 'cf-dura', html: ICO.play });
+          v.muted = true;
+          v.onloadedmetadata = () => { if (isFinite(v.duration)) dura.append(`${Math.floor(v.duration / 60)}:${String(Math.floor(v.duration % 60)).padStart(2, '0')}`); };
+          vista = [v, dura];
+        } else {
+          const img = el('img', { src: url, alt: '' });
+          img.onload = () => URL.revokeObjectURL(url);
+          vista = [img];
+        }
+        caja.append(el('div', { class: 'comp-foto' + (video ? ' cf-video' : '') }, ...vista, el('button', { type: 'button', title: 'Sacar', 'aria-label': video ? 'Sacar el video' : 'Sacar la foto', onclick: () => { lista.splice(i, 1); pintar(); } }, '×')));
       });
       caja.dispatchEvent(new Event('fotos'));
     }
-    // Tambien pegar una foto (Ctrl+V) en el texto
-    return { input, abrir: () => input.click(), pintar, agregar(files) { for (const f of files) if (lista.length < MAX_FOTOS && /^image\//.test(f.type)) lista.push(f); pintar(); } };
+    // Tambien pegar una foto o un video (Ctrl+V) en el texto
+    return { input, abrir: () => input.click(), pintar, agregar(files) { for (const f of files) if (lista.length < MAX_FOTOS && sirve(f)) lista.push(f); pintar(); } };
   }
   // ── Nombrar a alguien con @ (el dueño, 6/12/2026: "Quisiera que se pueda taggear a los usuarios en posts del foro y les
   // notifique a estos desde la campanita y notificación push") ──
@@ -684,11 +735,11 @@
       publicar.addEventListener('click', async () => {
         if (publicar.disabled) return;
         publicando = true; listo();
-        msg.className = 'comp-aviso'; msg.textContent = fotos.length ? 'Subiendo las fotos…' : 'Publicando…';
+        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, 'Publicando…');
         // La pagina puente se abre recien ahora: lo primero que se escribe tarda un poco mas
         abrirPuente().catch(() => {});
         try {
-          const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice(), encuesta: leerEncuesta() });
+          const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice(), encuesta: leerEncuesta() }, 90000, (parte) => { msg.textContent = cuantoVa(parte); });
           limpiarCacheForo();
           msg.textContent = '¡Listo! Abriendo tu publicación…';
           location.href = C.foro + '/tema/' + r.tema + '?nuevo=1';
@@ -728,7 +779,7 @@
         } });
       });
       caja.append(miFoto, el('div', { class: 'comp-der' }, el('div', { class: 'comp-tit' }, titulo, completo), texto, encBox, vistas, cajaFotos,
-        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
+        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
       // "Publicar en el foro" desde un mensaje del chat: el enlace al mensaje va en el texto (se ve como una cita)
@@ -754,7 +805,7 @@
       if (!y.conectado) { irAEntrar(); return; }
       cerrarHoja();
       cargarEditor()
-        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces, menciones: conMenciones } }, extra || {})))
+        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces, menciones: conMenciones, ACEPTA, esVideo, sirve, cuantoVa } }, extra || {})))
         .catch((err) => aviso(err.message));
     });
   }
@@ -814,7 +865,7 @@
       const msg = el('div', { class: 'comp-aviso', role: 'status' });
       // (los botones no le sacan el foco al texto: si no, la barra se cerraba antes del toque)
       const sinFoco = (e) => e.preventDefault();
-      const bFoto = (clase) => el('button', { class: 'ico ' + clase, type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onmousedown: sinFoco, onclick: () => sel.abrir() });
+      const bFoto = (clase) => el('button', { class: 'ico ' + clase, type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onmousedown: sinFoco, onclick: () => sel.abrir() });
       const bGrande = el('button', { class: 'ico dock-grande', type: 'button', title: 'Abrir el editor grande (con formato)', 'aria-label': 'Abrir el editor grande', html: ICO.agrandar, onmousedown: sinFoco, onclick: () => agrandar() });
       const dock = el('div', { class: 'dock', role: 'region', 'aria-label': 'Responder' },
         el('div', { class: 'dock-fila' }, avatar(yo, 'av dock-av'), el('div', { class: 'dock-area' }, cita, texto, vistas, cajaFotos), bFoto('dock-foto-c'), bGrande),
@@ -874,7 +925,7 @@
         location.replace(P.foro + P.dir + '?' + (pag > 1 ? 'pagina=' + pag + '&' : '') + 'nuevo=1#final');
       };
       async function mandar(t, fs) {
-        await pedir('responder', { tema: P.tema, texto: t, fotos: fs, respondeA });
+        await pedir('responder', { tema: P.tema, texto: t, fotos: fs, respondeA }, 90000, (parte) => { msg.textContent = cuantoVa(parte); });
         limpiarCacheForo();
         terminado = true;
         try { localStorage.removeItem(clave); } catch { /* sin borrador */ }
@@ -883,7 +934,7 @@
       boton.addEventListener('click', async () => {
         if (boton.disabled) return;
         mandando = true; pintar();
-        msg.className = 'comp-aviso'; msg.textContent = fotos.length ? 'Subiendo las fotos…' : 'Mandando…';
+        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, 'Mandando…');
         try { await mandar(texto.value, fotos.slice()); } catch (err) {
           mandando = false; pintar();
           if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
@@ -1059,10 +1110,11 @@
   }
 
   // ── Editar lo propio (el tema o una respuesta) ──
-  // El texto tal cual (la web lo da en /fuente/ID); las fotos que ya tiene quedan como [foto 1], [foto 2]... en su lugar
+  // El texto tal cual (la web lo da en /fuente/ID); las fotos y los videos que ya tiene quedan como [foto 1], [video 2]... en su lugar
   // del texto, y abajo se ven, con una × para sacarlas. Las nuevas van al final. Lo cambia el chat (edit-message y, el
   // titulo, set-topic-meta: foroPuente.cliente.js), con sus mismos controles, y la pagina dice "editado el ..."
   const FOTO_LINEA = /^\s*((?:spoiler-img:)?\/uploads\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif))\s*$/i;
+  const VIDEO_LINEA = /^\s*(\[file:[^\]\n]+\.(?:mp4|webm|mov|m4v|ogv)\]\(\/uploads\/([^\s|)]+)\|[^)\n]*\))\s*$/i;
   function mostrarEditar(yo) {
     if (!yo || !yo.conectado || !yo.id) return;
     for (const b of $$('[data-editar]')) if (Number(b.dataset.uid) === Number(yo.id)) b.hidden = false;
@@ -1085,13 +1137,14 @@
       return;
     }
     zona.__editando = true;
-    // Las fotos que ya tiene, como [foto N]
-    const viejas = [];
+    // Las fotos y los videos que ya tiene, como [foto N] o [video N]
+    const viejas = []; // { linea, nombre: 'foto 1', img }
     const lineas = String(d.texto || '').replace(/\r\n?/g, '\n').split('\n').map((l) => {
-      const m = FOTO_LINEA.exec(l);
-      if (!m) return l;
-      viejas.push(m[1]);
-      return `[foto ${viejas.length}]`;
+      const m = FOTO_LINEA.exec(l), v = m ? null : VIDEO_LINEA.exec(l);
+      if (!m && !v) return l;
+      const nombre = (v ? 'video ' : 'foto ') + (viejas.length + 1);
+      viejas.push({ linea: v ? v[1] : m[1], nombre, img: v ? `/video/${v[2]}.jpg` : m[1].replace(/^spoiler-img:/, '') });
+      return `[${nombre}]`;
     });
     const quitadas = new Set();
     const nuevas = [];
@@ -1102,12 +1155,12 @@
     const cajaViejas = el('div', { class: 'comp-fotos' });
     const pintarViejas = () => {
       cajaViejas.textContent = '';
-      viejas.forEach((u, i) => {
+      viejas.forEach(({ nombre, img }, i) => {
         if (quitadas.has(i + 1)) return;
-        cajaViejas.append(el('div', { class: 'comp-foto' }, el('img', { src: u.replace(/^spoiler-img:/, ''), alt: '' }), el('span', { class: 'ef-n' }, 'foto ' + (i + 1)),
-          el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar la foto ' + (i + 1), onclick: () => {
+        cajaViejas.append(el('div', { class: 'comp-foto' }, el('img', { src: img, alt: '' }), el('span', { class: 'ef-n' }, nombre),
+          el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar ' + nombre, onclick: () => {
             quitadas.add(i + 1);
-            texto.value = texto.value.split('\n').filter((l) => l.trim() !== `[foto ${i + 1}]`).join('\n').replace(new RegExp('\\[foto ' + (i + 1) + '\\]', 'g'), '');
+            texto.value = texto.value.split('\n').filter((l) => l.trim() !== `[${nombre}]`).join('\n').split(`[${nombre}]`).join('');
             pintarViejas();
           } }, '×')));
       });
@@ -1121,9 +1174,11 @@
     const msg = el('div', { class: 'comp-aviso', role: 'status' });
     const guardar = el('button', { class: 'btn-pub', type: 'button' }, 'Guardar');
     const cancelar = el('button', { class: 'btn-gris', type: 'button' }, 'Cancelar');
-    const ayuda = viejas.length ? el('div', { class: 'ed-ayuda' }, 'Las fotos van donde dice [foto 1], [foto 2]…: podés moverlas en el texto. Para sacar una, tocá su ×.') : null;
+    const ayuda = viejas.length ? el('div', { class: 'ed-ayuda' }, viejas.some((x) => x.nombre.startsWith('video'))
+      ? `Las fotos y los videos van donde dice ${viejas.slice(0, 2).map((x) => `[${x.nombre}]`).join(', ')}${viejas.length > 2 ? '…' : ''}: podés moverlos en el texto. Para sacar uno, tocá su ×.`
+      : 'Las fotos van donde dice [foto 1], [foto 2]…: podés moverlas en el texto. Para sacar una, tocá su ×.') : null;
     const editor = el('div', { class: 'editor' + (esTema ? ' ed-tema' : '') }, titulo, texto, ayuda, cajaViejas, cajaNuevas,
-      el('div', { class: 'fila' }, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos', 'aria-label': 'Agregar fotos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, guardar), msg);
+      el('div', { class: 'fila' }, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, guardar), msg);
     zona.hidden = true;
     zona.after(editor);
     const cerrar = () => { editor.remove(); zona.hidden = false; zona.__editando = false; };
@@ -1131,18 +1186,18 @@
     let guardando = false;
     guardar.addEventListener('click', async () => {
       if (guardando) return;
-      // Cada [foto N] vuelve a ser su foto (en su propio renglon); las que se sacaron, fuera
+      // Cada [foto N] o [video N] vuelve a ser lo que era (en su propio renglon); lo que se saco, fuera
       const salida = [];
       for (const l of texto.value.replace(/\r\n?/g, '\n').split('\n')) {
-        const sola = /^\s*\[foto (\d+)\]\s*$/.exec(l);
-        if (sola) { const n = Number(sola[1]); if (viejas[n - 1] && !quitadas.has(n)) salida.push(viejas[n - 1]); continue; }
+        const sola = /^\s*\[(?:foto|video) (\d+)\]\s*$/.exec(l);
+        if (sola) { const n = Number(sola[1]); if (viejas[n - 1] && !quitadas.has(n)) salida.push(viejas[n - 1].linea); continue; }
         const sueltas = [];
-        const resto = l.replace(/\[foto (\d+)\]/g, (x, n) => { n = Number(n); if (viejas[n - 1] && !quitadas.has(n)) sueltas.push(viejas[n - 1]); return ''; });
+        const resto = l.replace(/\[(?:foto|video) (\d+)\]/g, (x, n) => { n = Number(n); if (viejas[n - 1] && !quitadas.has(n)) sueltas.push(viejas[n - 1].linea); return ''; });
         if (resto.trim() || !sueltas.length) salida.push(resto);
         salida.push(...sueltas);
       }
       const cuerpo = salida.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-      if (!cuerpo && !nuevas.length) { msg.className = 'comp-aviso error'; msg.textContent = 'Escribí algo o dejá una foto.'; return; }
+      if (!cuerpo && !nuevas.length) { msg.className = 'comp-aviso error'; msg.textContent = 'Escribí algo o dejá una foto o un video.'; return; }
       const datos = { mensaje: id, canal: d.canal, texto: cuerpo, fotos: nuevas.slice() };
       if (esTema) {
         const t = titulo.value.trim();
@@ -1151,9 +1206,9 @@
         if (d.titulo || t !== d.tituloDerivado) { datos.titulo = t; datos.etiquetas = d.etiquetas || []; }
       }
       guardando = true; guardar.disabled = true;
-      msg.className = 'comp-aviso'; msg.textContent = nuevas.length ? 'Subiendo las fotos…' : 'Guardando…';
+      msg.className = 'comp-aviso'; msg.textContent = alMandar(nuevas, 'Guardando…');
       try {
-        await pedir('editar', datos);
+        await pedir('editar', datos, 90000, (parte) => { msg.textContent = cuantoVa(parte); });
         msg.textContent = '¡Listo!';
         // La pagina de nuevo (sin la copia de un minuto), en el mismo lugar
         const u = new URL(location.href);
@@ -1170,6 +1225,17 @@
     crecer(texto);
     editor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+
+  // ── Los videos ──
+  // De a uno: al darle play a uno, se frenan los demas. Y si el navegador no lo puede mostrar (algunos no ven los videos
+  // de ciertos celulares), en su lugar queda para bajarlo
+  document.addEventListener('play', (e) => { for (const v of $$('.video video')) if (v !== e.target && !v.paused) v.pause(); }, true);
+  document.addEventListener('error', (e) => {
+    const v = e.target, caja = v && v.tagName === 'VIDEO' && v.closest('.video');
+    if (!caja || !v.error) return;
+    caja.textContent = '';
+    caja.append(el('p', { class: 'video-no' }, 'Este video no se puede ver acá. ', el('a', { href: v.getAttribute('src'), download: v.dataset.nombre || '' }, 'Bajarlo')));
+  }, true);
 
   // ── Compartir ──
   let menu = null;

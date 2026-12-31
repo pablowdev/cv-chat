@@ -21,7 +21,7 @@ function tituloDe(m) {
 function resumenDe(content) {
   const s = String(content || '')
     .split('\n').filter((l) => !/^\s*\/uploads\/\S+\s*$/.test(l)).join(' ')
-    .replace(/\[file:([^\]]*)\]\([^)]*\)/g, '📎 $1')
+    .replace(/\[file:([^\]]*)\]\([^)]*\)/g, (x, nombre) => (/\.(?:mp4|webm|mov|m4v|ogv)$/i.test(nombre) ? '🎬 Video' : '📎 ' + nombre))
     .replace(/!?\[([^\]]*)\]\((?:https?:\/\/|\/)[^)]*\)/g, '$1')
     .replace(/^>\s?/gm, '').replace(/\*\*|__|~~|\|\||`+/g, '')
     .replace(/\s+/g, ' ').trim();

@@ -771,7 +771,8 @@ async function marcaForo(sobreFoto) {
 function foroTemaJpg(d) {
   if (!sharp || !d || !d.id) return Promise.resolve(null);
   return guardada(`forotema:${DISENO_TEMA}:${d.id}:${d.version || ''}`, async () => {
-    const archivo = (d.foto && subido(d.foto)) || null;
+    // (deVideo: el archivo de la tapa de su video, si el tema no tiene fotos; haven/src/foroVideo.js)
+    const archivo = (d.foto && subido(d.foto)) || d.deVideo || null;
     let foto = null;
     if (archivo) {
       try { foto = await sharp(archivo).rotate().resize(W, H, { fit: 'cover', position: 'centre' }).toBuffer(); } catch { /* foto rota: sin foto */ }

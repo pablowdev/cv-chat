@@ -72,11 +72,18 @@ function createHarness(port, name) {
       reconnection: options.reconnection !== false,
     });
     sockets.push(s);
+    // The server sends this right after connecting, sometimes before the test starts to wait for it: `next` hands it over.
+    s.once('session-info', (d) => { s.firstSessionInfo = d; });
     return new Promise((res, rej) => { s.on('connect', () => res(s)); s.on('connect_error', rej); });
   }
 
   // The next matching event, or null after `ms`.
   function next(sock, event, filter = () => true, ms = 3000) {
+    if (event === 'session-info' && sock.firstSessionInfo) {
+      const first = sock.firstSessionInfo;
+      sock.firstSessionInfo = null;
+      if (filter(first)) return Promise.resolve(first);
+    }
     return new Promise((res) => {
       const t = setTimeout(() => { sock.off(event, h); res(null); }, ms);
       const h = (...args) => { if (!filter(...args)) return; clearTimeout(t); sock.off(event, h); res(args.length > 1 ? args : args[0]); };

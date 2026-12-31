@@ -32,7 +32,7 @@ El chat de [Círculo Vicioso Club](https://circulovicioso.club): la casa propia 
 ### El foro
 - Es parte de CV Chat: se lee dentro del chat y en la web, es público y Google lo encuentra.
 - Tiene los temas y las respuestas del foro anterior (desde 2023), y los enlaces viejos llevan a su tema nuevo.
-- Editor completo con fotos y encuestas, me gusta, citas, menciones, búsqueda, y temas y personas que se siguen, con avisos a la campanita, al celular o por mail.
+- Editor completo con fotos, videos y encuestas, me gusta, citas, menciones, búsqueda, y temas y personas que se siguen, con avisos a la campanita, al celular o por mail.
 - Los artículos útiles se premian con CV Coins, siempre después de que un administrador los aprueba.
 - Se puede exportar entero (textos, archivos y autores) en un paquete que se carga en un phpBB, para llevarlo a otro sistema de foros ([tools/foro/](tools/foro/), [deploy/foro/exportar/phpbb/](deploy/foro/exportar/phpbb/)).
 
@@ -87,7 +87,7 @@ Node.js 22, Express, Socket.IO y SQLite (better-sqlite3), en Docker y detrás de
 | Entrar con código por mail, contraseña y dos pasos | `tools/puente/dospasos.js`, `tools/puente/clave.js`, `tools/puente/equipo.js` |
 | Mails (Resend, con Brevo de respaldo) | `tools/puente/email.js` |
 | Mensajes directos cifrados, solicitudes y bloqueos | `tools/puente/cifrado.js`, `tools/puente/solicitudes.js` |
-| Foro | `haven/src/foro.js`, `haven/src/foroWeb.js`, `haven/src/foroBuscar.js`, `tools/puente/seguir.js` |
+| Foro | `haven/src/foro.js`, `haven/src/foroWeb.js`, `haven/src/foroBuscar.js`, `haven/src/foroVideo.js`, `tools/puente/seguir.js` |
 | Marketplace | `tools/puente/mercado.js` |
 | Juegos: registro, sala, invitados y torneo | `tools/puente/juegos-registro.js`, `haven/public/js/modules/cv-juegos.js`, `tools/puente/invitados.js`, `tools/puente/torneo.js` |
 | Juegos: chat de la partida y quienes miran | `tools/puente/chat-partida.js` |

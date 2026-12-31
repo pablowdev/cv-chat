@@ -23,6 +23,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { getDb } = require('./database');
 const foro = require('./foro');
+const foroVideo = require('./foroVideo');
 const { votesFor } = require('./forumVotes');
 const { utcStamp } = require('./socketHandlers/helpers');
 const buscador = require('./foroBuscar');
@@ -337,6 +338,15 @@ function tarjetaEnlace(url) {
     ${foto ? `<img class="ec-foto" src="${esc(foto)}" alt="" loading="lazy">` : ''}</a>`;
 }
 
+// Un video, con su tapa y su forma (foroVideo.js): la pagina le guarda el lugar justo y no salta al cargar. Uno parado (o
+// cuadrado) queda mas angosto, para que entre entero en la pantalla. Si el navegador no lo puede mostrar,
+// foroWeb.cliente.js ofrece bajarlo (con data-nombre)
+function videoHtml(dir, nombre) {
+  const d = foroVideo.datos(dir) || {};
+  const w = d.ancho || 16, h = d.alto || 9;
+  const angosto = w / h < 8 / 7 ? `;max-width:min(100%,${Math.round(560 * w / h)}px)` : '';
+  return `<figure class="video"><video controls playsinline preload="${d.tapa ? 'none' : 'metadata'}" src="${esc(dir)}"${d.tapa ? ` poster="${esc(d.tapa)}"` : ''} style="aspect-ratio:${w}/${h}${angosto}" data-nombre="${esc(nombre)}"></video></figure>`;
+}
 function pieza(l, s) {
   const t = l.trim();
   const e = s ? enlaceAMensaje(t, s) : null;
@@ -351,7 +361,7 @@ function pieza(l, s) {
   const m = ARCHIVO.exec(t);
   if (!m) return null;
   const nombre = m[1], dir = m[2], tam = m[3];
-  if (VIDEO.test(nombre)) return `<figure class="video"><video controls preload="none" src="${esc(dir)}"></video><figcaption>${esc(nombre)}</figcaption></figure>`;
+  if (VIDEO.test(nombre)) return videoHtml(dir, nombre);
   if (AUDIO.test(nombre)) return `<figure class="audio"><audio controls preload="none" src="${esc(dir)}"></audio><figcaption>${esc(nombre)}</figcaption></figure>`;
   return `<p class="archivo"><a href="${esc(dir)}" target="_blank" rel="noopener">📎 ${esc(nombre)}</a>${tam ? ` <span class="tam">(${esc(tam)})</span>` : ''}</p>`;
 }
@@ -438,6 +448,16 @@ function fotosDe(content) {
     if (IMAGEN.test(t) && !t.startsWith('spoiler-img:')) out.push(t);
   }
   return out;
+}
+// Los videos de un mensaje, en orden, y el mensaje sin ellos (en el feed se ven abajo del texto)
+const esVideo = (l) => { const m = ARCHIVO.exec(l.trim()); return m && VIDEO.test(m[1]) ? { nombre: m[1], dir: m[2] } : null; };
+const videosDe = (content) => String(content || '').split('\n').map(esVideo).filter(Boolean);
+const sinVideos = (content) => String(content || '').split('\n').filter((l) => !esVideo(l)).join('\n');
+// La tapa del primer video, si ya esta hecha: la foto de un tema que no tiene ninguna (al compartirlo) -> { dir, archivo }
+function tapaDeVideo(content) {
+  const v = videosDe(content)[0];
+  const archivo = v && foroVideo.tapaLista(v.dir);
+  return archivo ? { dir: foroVideo.datos(v.dir).tapa, archivo } : null;
 }
 // Cuantos minutos lleva leerlo (200 palabras por minuto)
 function minutosDeLectura(content) {
@@ -793,8 +813,11 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   const tit = tituloDe(t);
   const dir = dirTema(t);
   const fotos = fotosDe(t.content);
+  const portada = portadas && portadas.get(t.id);
+  const video = portada ? null : videosDe(t.content)[0];
   const cita = primeraCita(t.content, s);
-  const texto = resumen(cita ? sinCitas(t.content, s) : t.content, 280);
+  const cuerpo = cita ? sinCitas(t.content, s) : t.content;
+  const texto = resumen(video ? sinVideos(cuerpo) : cuerpo, 280);
   const mg = (votos.get(t.id) || {}).likes || 0;
   const lec = lecturas.get(t.id) || 0;
   const url = s.foro + dir;
@@ -802,7 +825,8 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
-  ${portadas && portadas.get(t.id) ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portadas.get(t.id))} alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
+  ${video ? `<div class="post-video">${videoHtml(video.dir, video.nombre)}</div>` : ''}
+  ${portada ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portada)} alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
     ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
@@ -855,6 +879,11 @@ function politica(s) {
   ].join('; ');
 }
 
+// Cuanto puede pesar un archivo, en MB: el mismo limite del chat (Configuracion del servidor)
+function topeMb() {
+  try { return parseInt(getDb().prepare("SELECT value FROM server_settings WHERE key = 'max_upload_mb'").get()?.value, 10) || 25; } catch { return 25; }
+}
+
 // articulo (un tema): { publicado, modificado, autor, seccion }, para que al compartirlo se vea como un articulo;
 // tarjeta: la imagen es la tarjeta del tema (1200x630). datos: lo que necesita foroWeb.cliente.js
 // La tarjeta del foro (la imagen al compartir el inicio, una categoria o la pagina de alguien; el dueño, 4/12/2026: "la
@@ -879,7 +908,7 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
     articulo.seccion ? `<meta property="article:section" content="${esc(articulo.seccion)}">` : '',
   ].filter(Boolean).join('\n') : '';
   // (el editor grande se baja recien cuando se abre: foroEditor.cliente.js)
-  const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, ...datos };
+  const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, maxMb: topeMb(), ...datos };
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -1327,7 +1356,8 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   // Las fotos quedan donde las puso quien escribio (4/12: antes la primera salia del texto y se veia arriba, de portada);
   // la primera es la imagen de la vista previa cuando se comparte
   const tapa = portadaDe(db, t.id);
-  const portada = tapa || fotosDe(t.content)[0] || null;
+  const deVideo = tapa || foro.fotoDe(t.content) ? null : tapaDeVideo(t.content);
+  const portada = tapa || fotosDe(t.content)[0] || (deVideo && deVideo.dir) || null;
   const contenido = t.content;
   const { html: textoArt, indice } = pag === 1 ? conIndice(textoHtml(contenido, s, 0, true)) : { html: '', indice: [] };
   const foros = forosPublicos(db);
@@ -1397,7 +1427,7 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   const ogUrl = respDest ? url + (pag > 1 ? `?pagina=${pag}&r=${respDest.id}` : `?r=${respDest.id}`) : url + (pag > 1 ? `?pagina=${pag}` : '');
   const ogTarjeta = respDest
     ? `${s.foro}/tarjeta/${t.id}-r${respDest.id}.jpg?v=${versionTarjetaResp(t, respDest)}`
-    : `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa)}`;
+    : `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa || (deVideo && deVideo.dir))}`;
   return pagina(s, {
     titulo: ogTit,
     descripcion: ogDesc,
@@ -1594,6 +1624,11 @@ function router() {
     const m = delPuente('miniaturas.js');
     if (!m || typeof m.serve !== 'function') return res.status(404).end();
     Promise.resolve(m.serve(req, res, '/puente' + req.path)).catch((err) => { console.warn('[foro web] mini:', err.message); if (!res.headersSent) res.status(404).end(); });
+  });
+  // La tapa de un video (foroVideo.js): /video/<ruta en /uploads>.jpg
+  foroVideo.arrancar();
+  r.get(/^\/video\/(.+)\.jpg$/, (req, res) => {
+    foroVideo.servirTapa(res, req.params[0]).catch((err) => { console.warn('[foro web] tapa de video:', err.message); if (!res.headersSent) res.status(404).end(); });
   });
   r.get('/robots.txt', (req, res) => {
     res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(`User-agent: *\nAllow: /\n\nSitemap: ${req.cvforo.foro}/sitemap.xml\n`);
@@ -1855,10 +1890,10 @@ function router() {
       } else {
         if (typeof v.foroTemaJpg !== 'function') return porDefecto();
         const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
-        const tapa = portadaDe(base, t.id);
+        const tapa = portadaDe(base, t.id), foto = tapa || foro.fotoDe(t.content), deVideo = foto ? null : tapaDeVideo(t.content);
         buf = await v.foroTemaJpg({
-          id: t.id, version: versionTarjeta(t, total, tapa), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
-          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto: tapa || foro.fotoDe(t.content),
+          id: t.id, version: versionTarjeta(t, total, tapa || (deVideo && deVideo.dir)), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
+          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto, deVideo: deVideo && deVideo.archivo,
         });
       }
       if (!buf) return porDefecto();

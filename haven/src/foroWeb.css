@@ -89,7 +89,11 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .comp-fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .comp-fotos:empty { display: none; }
 .comp-foto { position: relative; width: 88px; height: 88px; border-radius: 12px; overflow: hidden; background: #111; }
-.comp-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.comp-foto img, .comp-foto video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* (un video elegido: un cuadro, con ▶ y cuanto dura en la esquina) */
+.cf-video video { pointer-events: none; }
+.cf-dura { position: absolute; left: 4px; bottom: 4px; display: flex; align-items: center; gap: 1px; padding: 1px 6px 1px 3px; border-radius: 999px; background: rgba(0, 0, 0, .72); color: #fff; font-size: 11.5px; font-weight: 700; pointer-events: none; }
+.cf-dura svg { width: 14px; height: 14px; }
 .comp-foto button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .75); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
 .comp-aviso { margin-top: 8px; color: #f0b232; font-size: 13.5px; }
 .comp-aviso.error { color: #f23f43; }
@@ -142,6 +146,10 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .post-fotos.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 10; }
 .post-fotos.n3 .pf:first-child { grid-row: span 2; }
 .post-fotos.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 11; }
+/* (el video de un tema: se ve ahi mismo; foroWeb.js videoHtml le da su forma) */
+.post-video { margin: 12px 0 2px; }
+.post-video .video { margin: 0; }
+.post-video .video video { max-width: 100%; border-radius: 16px; }
 .post-fotos .mas { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); color: #fff; font-size: 30px; font-weight: 800; }
 /* La cita de un mensaje del chat (un enlace al mensaje, solo en su linea) */
 .cita { display: block; margin: 12px 0 4px; padding: 12px 14px 11px; border-radius: 14px; background: #1b1c20; border: 1px solid var(--borde); border-left: 4px solid var(--acento); color: inherit; text-decoration: none; }
@@ -275,7 +283,8 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .texto .foto img { display: block; max-width: min(100%, 560px); max-height: 480px; border-radius: 14px; }
 .texto .foto.con-spoiler img { filter: blur(24px); }
 .texto .foto.con-spoiler:hover img { filter: none; }
-.texto .video video { display: block; max-width: min(100%, 640px); border-radius: 12px; background: #000; }
+.video video { display: block; width: 100%; max-width: min(100%, 640px); height: auto; border-radius: 12px; background: #000; }
+.video-no { margin: 0; padding: 14px 16px; border: 1px solid var(--borde); border-radius: 12px; color: var(--apagado); font-size: 14px; }
 .texto figcaption, .texto .tam { color: var(--apagado); font-size: 12px; }
 .texto .tabla { overflow-x: auto; margin: 8px 0; }
 .texto table { border-collapse: collapse; font-size: 14px; }
@@ -502,6 +511,8 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 
 /* ── El editor grande: una ventana flotante (como la de X, mas ancha), que se agranda a toda la pantalla ── */
 .ed-abierto, .ed-abierto body { overflow: hidden; }
+/* (en el celular, la barra de las secciones va arriba de todo: con el editor abierto tapaba "Publicar" y cuanto va subido) */
+.ed-abierto .cvb-abajo { display: none; }
 .ed-fondo { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px 16px; background: rgba(91, 112, 131, .4); }
 .ed-ventana { position: relative; display: flex; flex-direction: column; width: min(100%, 780px); max-height: 90vh; background: #1a1a1e; border: 1px solid #2e2f35; border-radius: 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); }
 .ed-ventana.ed-max { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; border: 0; }
@@ -564,6 +575,10 @@ svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .ed-texto blockquote { margin: .5em 0 .9em; }
 .ed-foto { position: relative; display: inline-block; max-width: 100%; margin: .4em 0 .9em; user-select: none; }
 .ed-foto img { display: block; max-width: 100%; max-height: 420px; border-radius: 12px; }
+/* (un video en el texto: su tapa, con el ▶ encima) */
+.ed-video { min-width: 220px; min-height: 124px; border-radius: 12px; background: #000; }
+.ed-video::before { content: ''; position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; background: rgba(0, 0, 0, .6); }
+.ed-video::after { content: ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 24px; background: #fff; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
 .ed-foto-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .75); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
 /* El pie */
 /* La encuesta del editor grande (12/12/2026): abajo del texto, como queda en el tema */

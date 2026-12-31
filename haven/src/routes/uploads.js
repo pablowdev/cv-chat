@@ -118,6 +118,8 @@ module.exports = function registerUploads(deps) {
 
       try { await storage.admitUpload(req.file); } catch { return res.status(500).json({ error: 'Failed to store the upload' }); }
       recordUploadOwnership(user.id, req.file.filename, fileSize, uploadScopeFromRequest(req));
+      // CV Chat: un video para el foro (foroPuente.cliente.js manda foro=1): su tapa queda hecha antes de publicarlo
+      if (req.body?.foro === '1') { try { await require('../foroVideo').preparar(req.file.filename); } catch { /* sin tapa se ve igual */ } }
 
       res.json({
         url: `/uploads/${req.file.filename}`,

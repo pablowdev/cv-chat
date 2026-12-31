@@ -65,11 +65,44 @@
     if (!r.ok || !d.url) throw new Error(d.error || 'No se pudo subir la foto.');
     return d.url;
   }
+  // Un video, como lo sube la app (/api/upload-file, con su mismo limite de peso): da su renglon, igual que en el chat. Con
+  // XMLHttpRequest, que cuenta cuanto va subido (avance, de 0 a 1). Con foro=1 el servidor le hace la tapa (src/foroVideo.js)
+  const VIDEOS = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v' };
+  const peso = (n) => (n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+  function subirVideo(f, avance) {
+    return new Promise((ok, mal) => {
+      let nombre = String(f.nombre || 'video').replace(/[[\]\r\n]+/g, ' ').trim().slice(-100);
+      if (!/\.(?:mp4|m4v|mov|webm)$/i.test(nombre)) nombre += '.' + (VIDEOS[f.tipo] || 'mp4');
+      const fd = new FormData();
+      fd.append('scope', 'channel');
+      fd.append('foro', '1');
+      fd.append('file', new Blob([f.datos], { type: VIDEOS[f.tipo] ? f.tipo : 'video/mp4' }), nombre);
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/upload-file');
+      x.setRequestHeader('Authorization', 'Bearer ' + token);
+      x.upload.onprogress = (e) => { if (e.lengthComputable) avance(e.loaded / e.total); };
+      x.onload = () => {
+        let d = {};
+        try { d = JSON.parse(x.responseText) || {}; } catch { /* sin datos */ }
+        if (x.status === 401) mal(new Error('sin sesion'));
+        else if (x.status !== 200 || !d.url) mal(new Error(d.error || 'No se pudo subir el video.'));
+        else if (!/^video\//.test(d.mimetype || '')) mal(new Error('Ese archivo no es un video.'));
+        else ok(`[file:${String(d.originalName || nombre).replace(/[[\]\r\n]+/g, ' ')}](${d.url}|${peso(Number(d.fileSize) || 0)})`);
+      };
+      x.onerror = () => mal(new Error('Se cortó la conexión mientras se subía el video. Probá de nuevo.'));
+      x.send(fd);
+    });
+  }
+  // Un video llega ya subido, con su renglon ({ linea }: el foro los sube de a uno, con 'subir')
+  const RENGLON_VIDEO = /^\[file:[^\]\n]{1,140}\]\(\/uploads\/[^\s|)]+\|[^)\n]{1,20}\)$/;
   async function contenido(texto, fotos) {
     const lineas = [];
     const t = String(texto || '').replace(/\r\n?/g, '\n').trim();
     if (t) lineas.push(t);
-    for (const f of (Array.isArray(fotos) ? fotos : []).slice(0, 10)) if (f && f.datos instanceof ArrayBuffer && f.datos.byteLength) lineas.push(await subir(f));
+    for (const f of (Array.isArray(fotos) ? fotos : []).slice(0, 10)) {
+      if (f && typeof f.linea === 'string' && RENGLON_VIDEO.test(f.linea)) lineas.push(f.linea);
+      else if (f && f.datos instanceof ArrayBuffer && f.datos.byteLength) lineas.push(await subir(f));
+    }
     return lineas.join('\n');
   }
 
@@ -108,7 +141,7 @@
       const portada = typeof m.portada === 'string' ? m.portada : '';
       const enc = m.encuesta && typeof m.encuesta === 'object' ? m.encuesta : null;
       const cuerpo = await contenido(m.texto, m.fotos);
-      if (!cuerpo && !portada && !enc) throw new Error('Escribí algo o agregá una foto.');
+      if (!cuerpo && !portada && !enc) throw new Error('Escribí algo o agregá una foto o un video.');
       await conectar();
       // Entrar a la categoria: asi llega la publicacion nueva (y se sabe su numero)
       socket.emit('enter-channel', { code: canal });
@@ -135,17 +168,18 @@
       if (r.status === 401) throw new Error('sin sesion');
       return { ok: r.ok };
     },
-    // Subir una foto (el editor grande: la portada, o una foto en el texto) -> { url }
+    // Subir una foto (el editor grande: la portada, o una foto en el texto) -> { url }; o un video -> { linea }, su renglon
     async subir(m) {
       const f = Array.isArray(m.fotos) ? m.fotos[0] : null;
-      if (!f || !(f.datos instanceof ArrayBuffer) || !f.datos.byteLength) throw new Error('No llegó la foto.');
+      if (!f || !(f.datos instanceof ArrayBuffer) || !f.datos.byteLength) throw new Error('No llegó el archivo.');
+      if (f.video) return { linea: await subirVideo(f, (parte) => avisar({ id: m.id, tipo: 'avance', parte })) };
       return { url: await subir(f) };
     },
     async responder(m) {
       const tema = Number(m.tema);
       if (!Number.isInteger(tema) || tema <= 0) throw new Error('No está ese tema.');
       const cuerpo = await contenido(m.texto, m.fotos);
-      if (!cuerpo) throw new Error('Escribí algo o agregá una foto.');
+      if (!cuerpo) throw new Error('Escribí algo o agregá una foto o un video.');
       await conectar();
       const datos = { parentId: tema, content: cuerpo };
       if (Number.isInteger(m.respondeA) && m.respondeA > 0) datos.replyTo = m.respondeA;
@@ -203,7 +237,7 @@
       const titulo = typeof m.titulo === 'string' ? m.titulo.trim().replace(/\s+/g, ' ').slice(0, 120) : null;
       if (titulo !== null && !titulo) throw new Error('Poné un título.');
       const cuerpo = await contenido(m.texto, m.fotos);
-      if (!cuerpo) throw new Error('Escribí algo o dejá una foto.');
+      if (!cuerpo) throw new Error('Escribí algo o dejá una foto o un video.');
       await conectar();
       // Entrar a la categoria: asi llega la confirmacion
       socket.emit('enter-channel', { code: canal });
