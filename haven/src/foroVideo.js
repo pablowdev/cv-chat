@@ -15,6 +15,9 @@ const { DATA_DIR, UPLOADS_DIR } = require('./paths');
 const CARPETA = path.join(DATA_DIR, 'foro-video');
 const REL = /^(?!deleted-attachments\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:mp4|webm|mov|m4v|ogv)$/i;
 const LADO = 1280; // el lado mas largo de la tapa
+// Lo que se sube puede ser cualquier cosa con nombre de video: ffmpeg solo abre videos de verdad (MP4/MOV, WEBM y OGV) y
+// solo ese archivo. Sin esto, una lista de reproduccion disfrazada le haria leer otros archivos
+const SOLO_VIDEO = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,ogg'];
 
 // "/uploads/x.mp4" -> "x.mp4", si es un video de los subidos; si no, null
 function relDe(dir) {
@@ -70,7 +73,7 @@ async function hacer(origen, salida) {
   try {
     // El cuadro que mejor lo representa de los primeros segundos (muchos videos arrancan en negro); si no, el primero
     for (const [desde, filtro] of [['0.5', `${achicar},thumbnail=50`], ['0', achicar]]) {
-      const r = await tools.run('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-ss', desde, '-i', origen,
+      const r = await tools.run('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', ...SOLO_VIDEO, '-ss', desde, '-i', origen,
         '-map', '0:V:0', '-vf', `${filtro},format=yuvj420p`, '-frames:v', '1', '-q:v', '4', tmp], { timeoutMs: 20000 });
       if (r.code === 0 && medidaJpg(tmp)) { fs.renameSync(tmp, salida); return true; }
     }

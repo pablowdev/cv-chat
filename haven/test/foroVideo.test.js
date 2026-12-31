@@ -112,3 +112,10 @@ test('un archivo que no es un video queda sin tapa y sin restos', sinTools, asyn
   assert.equal(await fv.preparar('../haven.db'), null);
   assert.deepEqual(enProceso(), []);
 });
+
+test('una lista de reproduccion con nombre de video no hace leer otro archivo', sinTools, async () => {
+  video('privado.mp4', ['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10:duration=1', '-c:v', 'mpeg4']);
+  guardar(path.join(UPLOADS_DIR, 'lista.mp4'), Buffer.from('ffconcat version 1.0\nfile privado.mp4\n'));
+  assert.equal(await fv.preparar('lista.mp4'), null);
+  assert.ok(await fv.preparar('privado.mp4'), 'el video de verdad si tiene su tapa');
+});

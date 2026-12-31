@@ -1228,11 +1228,11 @@
 
   // ── Los videos ──
   // De a uno: al darle play a uno, se frenan los demas. Y si el navegador no lo puede mostrar (algunos no ven los videos
-  // de ciertos celulares), en su lugar queda para bajarlo
+  // de ciertos celulares), en su lugar queda para bajarlo. (si lo que se corto es la conexion, no: se puede seguir)
   document.addEventListener('play', (e) => { for (const v of $$('.video video')) if (v !== e.target && !v.paused) v.pause(); }, true);
   document.addEventListener('error', (e) => {
     const v = e.target, caja = v && v.tagName === 'VIDEO' && v.closest('.video');
-    if (!caja || !v.error) return;
+    if (!caja || !v.error || v.error.code === 2) return;
     caja.textContent = '';
     caja.append(el('p', { class: 'video-no' }, 'Este video no se puede ver acá. ', el('a', { href: v.getAttribute('src'), download: v.dataset.nombre || '' }, 'Bajarlo')));
   }, true);
