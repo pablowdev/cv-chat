@@ -118,6 +118,16 @@ test('la revision: charla, castellano, largos raros y un modelo pegado', () => {
   assert.equal(revisar('2 * 3 * 4', '2 * 3 * 4'), null);
 });
 
+test('el enfasis que agrega el modelo, afuera; el que ya estaba, queda', async () => {
+  const c = { preguntar: traductor.preguntar, fondo: '' }, va = async (o, s) => { pedidos = []; responder = () => s; const r = await traductor.traducirTexto(o, c); return [r.texto, r.faltan, pedidos.length]; };
+  assert.deepEqual(await va('ni en pedo me pongo a programar con eso', 'I don\'t think I\'d *ever* start coding with that'), ['I don\'t think I\'d ever start coding with that', 0, 1]);
+  assert.deepEqual(await va('es lo mejor que hay, posta', 'it\'s **the best** there is, _for real_'), ['it\'s the best there is, for real', 0, 1]);
+  assert.deepEqual(await va('es *muy* lindo', 'it is *very* nice'), ['it is *very* nice', 0, 1]);
+  assert.deepEqual(await va('mirá mi_archivo_nuevo.txt', 'look at mi_archivo_nuevo.txt'), ['look at mi_archivo_nuevo.txt', 0, 1]);
+  // (una mala palabra con asteriscos no es enfasis: no sirve, y queda el original)
+  assert.deepEqual(await va('a la mierda con esta porqueria', 'f**k this s**t'), ['a la mierda con esta porqueria', 1, 3]);
+});
+
 test('titulos y opciones: sin las comillas ni el punto que agrega el modelo; los que no tienen palabras, igual', async () => {
   const c = { preguntar: traductor.preguntar, fondo: '' };
   responder = (x) => `"${traducido(x)}."`;
@@ -148,6 +158,9 @@ test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca'
 test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   assert.deepEqual(traductor.glosario('Tu novia no te mira más. Ah no, cierto'), ['ah no, cierto translates to oh wait, that\'s right']);
   const g = (x) => traductor.glosario(x);
+  assert.deepEqual(g('Creo que ni en pedo me pondría a programar'), ['ni en pedo translates to there\'s no way'], 'en el medio de la frase');
+  assert.deepEqual(g('¿Pagarías eso? Ni en pedo.'), ['ni en pedo translates to no way'], 'suelto');
+  assert.deepEqual(g('Ni a palos, gordo'), ['ni a palos translates to no way']);
   assert.deepEqual(g('El disco es una masa y el tipo un groso'), ['una masa translates to awesome', 'groso translates to legend']);
   assert.deepEqual(g('Hace una banda que no juego'), ['hace una banda translates to for ages'], 'la mas larga, sola');
   assert.deepEqual(g('Lucas subió la foto de una persona con una capa'), [], 'un nombre, "de una" en el medio y una capa no son lunfardo');
