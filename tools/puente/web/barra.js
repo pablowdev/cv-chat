@@ -120,7 +120,7 @@ window.__cvLang = window.__cvLang || (function () {
   const SECCIONES = [
     { id: 'chat', nombre: 'Chat', cv: true, href: CHAT + '/app', abajo: 'Chat' },
     { id: 'foro', nombre: _L('Foro', 'Forum'), cv: true, href: FOROI, abajo: _L('Foro', 'Forum') },
-    { id: 'juegos', nombre: _L('Juegos', 'Games'), cv: true, href: JUEGOS + '/', abajo: _L('Juegos', 'Games') },
+    { id: 'juegos', nombre: _L('Juegos', 'Games'), cv: true, href: JUEGOS + (EN || '/'), abajo: _L('Juegos', 'Games') },
     { id: 'market', nombre: 'Marketplace', cv: true, href: MK + (EN || '/'), abajo: 'Market' },
     { id: 'podcast', nombre: 'Podcast', cv: true, href: POD },
     { id: 'wiki', nombre: 'Wiki', cv: true, href: WEBI + '/wiki' },

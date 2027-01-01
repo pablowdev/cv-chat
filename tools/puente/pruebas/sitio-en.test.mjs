@@ -49,6 +49,7 @@ test('en ingles no queda nada en castellano', o, () => {
     assert.deepEqual(mal, [], f);
     // (los enlaces de la web van a las paginas en ingles)
     assert.deepEqual([...en.matchAll(/href="\/(?!en\/|css\/|js\/|images\/|fonts\/)([^"]*)"/g)].map((m) => m[1]).filter((x) => !/original=1/.test(x)), [], f);
+    assert.doesNotMatch(en.replace(/<head>[\s\S]*?<\/head>/, ''), /href="https:\/\/(?:foro|juegos|marketplace)\.circulovicioso\.club\/"/, f + ': y los de los otros sitios, tambien');
   }
 });
 

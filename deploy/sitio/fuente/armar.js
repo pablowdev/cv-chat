@@ -108,7 +108,7 @@ for (const [archivo, p] of Object.entries(PAGINAS)) {
   const ruta = p.canonica || '/' + archivo.replace(/\.html$/, '');
   const es = /^https:/.test(ruta) ? ruta : WEB + ruta, en = archivo === '404.html' ? null : p.en.direccion || (/^https:/.test(ruta) ? ruta + 'en' : WEB + '/en' + ruta);
   // En ingles: su pagina entera, si la tiene, o la misma con los textos cambiados; y los enlaces a las otras, a las que estan en ingles
-  const ingles = (fs.existsSync(suya) ? fs.readFileSync(suya, 'utf8') : alIngles(cuerpo, faltan)).replace(/href="\/(full-fat-search|wiki|descargar|legal|economia)?(\?[^"]*)?"/g, (x, r, q) => `href="/en/${r || ''}${q || ''}"`).replace('action="/full-fat-search"', 'action="/en/full-fat-search"').replace('circulovicioso.club/full-fat-search"', 'circulovicioso.club/en/full-fat-search"');
+  const ingles = (fs.existsSync(suya) ? fs.readFileSync(suya, 'utf8') : alIngles(cuerpo, faltan)).replace(/href="\/(full-fat-search|wiki|descargar|legal|economia)?(\?[^"]*)?"/g, (x, r, q) => `href="/en/${r || ''}${q || ''}"`).replace(/href="(https:\/\/(foro|juegos|marketplace)\.circulovicioso\.club)\/"/g, (x, sitio, cual) => `href="${sitio}/en${cual === 'foro' ? '/' : ''}"`).replace('action="/full-fat-search"', 'action="/en/full-fat-search"').replace('circulovicioso.club/full-fat-search"', 'circulovicioso.club/en/full-fat-search"');
   if (archivo === '404.html') { fs.writeFileSync(path.join(out, archivo), pagina({ ...p, cuerpo: cuerpo + ingles.replace('<section ', '<section hidden ') + DOS(p.en.titulo), es, en })); continue; }
   fs.writeFileSync(path.join(out, archivo), pagina({ salto: true, ...p, cuerpo, es, en }));
   fs.writeFileSync(path.join(out, 'en', archivo), pagina({ salto: true, ...p, ...p.en, cuerpo: ingles, lengua: 'en', es, en }));
