@@ -3,6 +3,9 @@
 //  /wiki                      portada (y ?buscar=, ?cambios=1, ?todas=1, ?aportar=1, ?revisar=1)
 //  /wiki/<entrada>            una entrada (y ?editar=1, ?historial=1, ?version=<id>)
 //  /wiki-categorias/<cat>     las entradas de una categoria
+// Y lo mismo en ingles en /en/wiki y /en/wiki-categorias (1/1/2027): las entradas, traducidas solas (traducciones.js). Cada
+// pagina llega ya escrita (wiki.js del puente, paginaArmada: los textos son los mismos que aca) y esto la cambia por la suya,
+// con los botones, cuando tiene los datos.
 (function () {
   'use strict';
   var CHAT = new URL(document.currentScript.src).origin;
@@ -10,7 +13,9 @@
   var raiz = document.getElementById('wiki');
   if (!raiz) return;
   var q = new URLSearchParams(location.search);
-  var ruta = location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/wiki';
+  var EN = /^\/en(?=\/|$)/.test(location.pathname), B = EN ? '/en' : '';
+  var tr = function (esTxt, enTxt) { return EN ? enTxt : esTxt; };
+  var ruta = location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/+$/, '') || '/wiki';
   var lista = null; // la ultima respuesta de "lista": entradas, categorias, yo, pendientes
 
   // ── Ayudas ──
@@ -28,23 +33,16 @@
     var opt = { credentials: 'include', cache: 'no-store' };
     if (raw) { opt.method = 'POST'; opt.headers = { 'Content-Type': raw.type || 'image/jpeg' }; opt.body = raw; }
     else if (body) { opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
-    return fetch(API + p, opt).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'No se pudo. Probá de nuevo.'); e.status = r.status; e.data = d; throw e; } return d; });
+    return fetch(API + p + (EN && !opt.method ? (p.indexOf('?') < 0 ? '?' : '&') + 'en=1' : ''), opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || tr('No se pudo. Probá de nuevo.', 'Something went wrong. Try again.')); e.status = r.status; e.data = d; throw e; } return d; });
     });
   }
-  function esEn() {
-    try {
-      var m = document.cookie.match(/(?:^|;\s*)cv_lang=([^;]+)/);
-      if (m) return decodeURIComponent(m[1]).trim().toLowerCase().split(/[-_]/)[0] === 'en';
-    } catch (_) {}
-    return false;
-  }
-  var EN = esEn();
-  var tr = function (esTxt, enTxt) { return EN ? enTxt : esTxt; };
   var fecha = function (t) { return new Date(t).toLocaleDateString(EN ? 'en-US' : 'es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
   var fechaCorta = function (t) { return new Date(t).toLocaleDateString(EN ? 'en-US' : 'es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
   var entrar = function () { return CHAT + '/?volver=' + encodeURIComponent(location.href); };
-  var urlEntrada = function (slug) { return '/wiki/' + encodeURIComponent(slug); };
+  var urlEntrada = function (slug) { return B + '/wiki/' + encodeURIComponent(slug); };
+  var urlCat = function (slug) { return B + '/wiki-categorias/' + slug; };
+  var articulos = function (n) { return n === 1 ? tr('1 artículo', '1 article') : n + tr(' artículos', ' articles'); };
   function titulo(t) { document.title = (t ? t + ' · ' : '') + 'Wiki - Círculo Vicioso Club'; }
   function aviso(texto, tipo) { return h('p', { class: 'aviso' + (tipo ? ' aviso--' + tipo : '') }, texto); }
   function cargando() { return h('p', { class: 'chico wk-cargando' }, tr('Cargando…', 'Loading…')); }
@@ -53,16 +51,18 @@
   // ── El armado: costado (buscar, navegar, categorias) + lo principal ──
   var costado = h('aside', { class: 'wk-lado', 'aria-label': 'Wiki' });
   var principal = h('div', { class: 'wk-principal' });
-  raiz.textContent = '';
-  raiz.appendChild(h('div', { class: 'wk' }, costado, principal));
+  // (lo que ya vino escrito queda a la vista hasta tener todo: mostrar() pone lo de aca en su lugar)
+  var armado = h('div', { class: 'wk' }, costado, principal), servido = raiz.querySelector('.wk');
+  function mostrar() { if (armado.isConnected) return; raiz.textContent = ''; raiz.appendChild(armado); }
+  if (!servido) mostrar();
 
   function pintarCostado() {
     costado.textContent = '';
-    costado.appendChild(h('form', { class: 'wk-buscar', role: 'search', action: '/wiki' },
+    costado.appendChild(h('form', { class: 'wk-buscar', role: 'search', action: B + '/wiki' },
       h('input', { class: 'input', type: 'search', name: 'buscar', placeholder: tr('Buscar…', 'Search…'), 'aria-label': tr('Buscar en la wiki', 'Search the wiki'), value: q.get('buscar') || '' }),
       h('button', { class: 'btn btn--degrade', type: 'submit', 'aria-label': tr('Buscar', 'Search') }, '→')));
     var nav = h('nav', { class: 'wk-nav' });
-    var item = function (t, href, extra) { nav.appendChild(h('a', { href: href, class: extra || null }, t)); };
+    var item = function (t, href, extra) { nav.appendChild(h('a', { href: B + href, class: extra || null }, t)); };
     item(tr('Portada', 'Home'), '/wiki');
     item(tr('Todas las entradas', 'All articles'), '/wiki?todas=1');
     item(tr('Cambios recientes', 'Recent changes'), '/wiki?cambios=1');
@@ -72,7 +72,7 @@
     costado.appendChild(nav);
     if (lista && lista.categorias.length) {
       var ul = h('ul', { class: 'lista-limpia' });
-      lista.categorias.forEach(function (c) { ul.appendChild(h('li', null, h('a', { href: '/wiki-categorias/' + c.slug }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n))); });
+      lista.categorias.forEach(function (c) { ul.appendChild(h('li', null, h('a', { href: urlCat(c.slug) }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n))); });
       costado.appendChild(h('div', { class: 'wk-cats' }, h('p', { class: 'rotulo' }, tr('categorías', 'categories')), ul));
     }
     if (lista && !lista.yo) costado.appendChild(h('p', { class: 'chico wk-lado__sesion' }, h('a', { href: entrar() }, tr('Iniciá sesión', 'Sign in')), tr(' para aportar a la wiki.', ' to contribute to the wiki.')));
@@ -107,13 +107,13 @@
     var n = lista.entradas.length;
     principal.appendChild(h('section', { class: 'caja wk-portada' },
       h('div', { class: 'caja__cuerpo' },
-        cabecera('wiki', tr('La wiki del Círculo', 'The Círculo Wiki'), tr('La enciclopedia del club: el lore, los efectos, los personajes y todo lo que hay que saber. La escribe la comunidad.', 'The club encyclopedia: lore, sound effects, characters, and everything worth knowing. Written by the community.')),
-        h('p', { class: 'wk-portada__n' }, (n === 1 ? '1 artículo' : n + ' artículos') + (lista.categorias.length ? ' · ' + lista.categorias.length + (lista.categorias.length === 1 ? ' categoría' : ' categorías') : '')),
-        h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: '/wiki?aportar=1' }, tr('Aportar un artículo', 'Contribute an article')), h('a', { class: 'btn', href: '/wiki?todas=1' }, tr('Ver todas', 'View all'))))));
+        cabecera('wiki', tr('La wiki del Círculo', 'The Círculo Wiki'), tr('La enciclopedia del club: el lore, los efectos, los personajes y todo lo que hay que saber. La escribe la comunidad.', 'The club encyclopedia: lore, sound effects, characters, and everything you need to know. Written by the community.')),
+        h('p', { class: 'wk-portada__n' }, articulos(n) + (lista.categorias.length ? ' · ' + lista.categorias.length + (lista.categorias.length === 1 ? tr(' categoría', ' category') : tr(' categorías', ' categories')) : '')),
+        h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: B + '/wiki?aportar=1' }, tr('Aportar un artículo', 'Contribute an article')), h('a', { class: 'btn', href: B + '/wiki?todas=1' }, tr('Ver todas', 'View all'))))));
     lista.categorias.forEach(function (c) {
       var de = lista.entradas.filter(function (w) { return w.categoriaSlug === c.slug; });
       principal.appendChild(h('section', { class: 'wk-bloque' },
-        h('h2', { class: 'wk-bloque__t' }, h('a', { href: '/wiki-categorias/' + c.slug }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n)), grilla(de.slice(0, 6))));
+        h('h2', { class: 'wk-bloque__t' }, h('a', { href: urlCat(c.slug) }, c.nombre), h('span', { class: 'chico' }, ' ' + c.n)), grilla(de.slice(0, 6))));
     });
     if (!n) principal.appendChild(aviso(tr('La wiki está vacía. ¡Escribí la primera entrada!', 'The wiki is empty. Write the first article!')));
   }
@@ -135,20 +135,20 @@
   function categoria(slug) {
     var c = lista.categorias.find(function (x) { return x.slug === slug; });
     var de = lista.entradas.filter(function (w) { return w.categoriaSlug === slug; });
-    titulo(c ? c.nombre : 'Categoría');
-    principal.appendChild(cabecera('categoría', c ? c.nombre : slug, de.length ? (de.length === 1 ? '1 artículo' : de.length + ' artículos') : null));
-    principal.appendChild(grilla(de, 'No hay entradas en esta categoría.'));
+    titulo(c ? c.nombre : tr('Categoría', 'Category'));
+    principal.appendChild(cabecera(tr('categoría', 'category'), c ? c.nombre : slug, de.length ? articulos(de.length) : null));
+    principal.appendChild(grilla(de, tr('No hay entradas en esta categoría.', 'There are no articles in this category.')));
   }
 
   function buscar(t) {
-    titulo('Buscar: ' + t);
-    principal.appendChild(cabecera('buscar', '“' + t + '”'));
+    titulo(tr('Buscar: ', 'Search: ') + t);
+    principal.appendChild(cabecera(tr('buscar', 'search'), '“' + t + '”'));
     var box = h('div', null, cargando()); principal.appendChild(box);
     api('buscar?q=' + encodeURIComponent(t)).then(function (d) {
       box.textContent = '';
       var exacta = d.resultados.find(function (w) { return w.titulo.toLowerCase() === t.toLowerCase(); });
-      if (!d.resultados.length) box.appendChild(aviso('No encontramos nada con “' + t + '”.'));
-      if (!exacta) box.appendChild(h('p', { class: 'wk-crear' }, 'No hay una entrada que se llame así. ', h('a', { href: '/wiki?aportar=1&titulo=' + encodeURIComponent(t) }, '¿La escribís vos?')));
+      if (!d.resultados.length) box.appendChild(aviso(tr('No encontramos nada con “', 'Nothing found for “') + t + '”.'));
+      if (!exacta) box.appendChild(h('p', { class: 'wk-crear' }, tr('No hay una entrada que se llame así. ', 'There is no article with that name. '), h('a', { href: B + '/wiki?aportar=1&titulo=' + encodeURIComponent(t) }, tr('¿La escribís vos?', 'Want to write it?'))));
       if (d.resultados.length) {
         var g = h('div', { class: 'wk-resultados' });
         d.resultados.forEach(function (w) { g.appendChild(tarjeta(w, w.pedazo)); });
@@ -158,18 +158,18 @@
   }
 
   function cambios() {
-    titulo('Cambios recientes');
-    principal.appendChild(cabecera('wiki', 'Cambios recientes'));
+    titulo(tr('Cambios recientes', 'Recent changes'));
+    principal.appendChild(cabecera('wiki', tr('Cambios recientes', 'Recent changes')));
     var box = h('div', null, cargando()); principal.appendChild(box);
     api('cambios').then(function (d) {
       box.textContent = '';
-      if (!d.cambios.length) return box.appendChild(aviso('Todavía no hay cambios.'));
+      if (!d.cambios.length) return box.appendChild(aviso(tr('Todavía no hay cambios.', 'No changes yet.')));
       var ul = h('ul', { class: 'lista-limpia wk-cambios' });
       d.cambios.forEach(function (c) {
         ul.appendChild(h('li', null,
           h('span', { class: 'wk-cambios__fecha chico' }, fechaCorta(c.fecha)),
-          h('span', null, h('a', { href: urlEntrada(c.slug) }, c.titulo), ' ', h('span', { class: 'chico' }, (c.nueva ? 'nueva entrada' : 'edición') + ' de ' + c.autor), c.nota ? h('span', { class: 'chico' }, ' · ' + c.nota) : null),
-          h('a', { class: 'chico', href: urlEntrada(c.slug) + '?version=' + c.id }, 'ver')));
+          h('span', null, h('a', { href: urlEntrada(c.slug) }, c.titulo), ' ', h('span', { class: 'chico' }, (c.nueva ? tr('nueva entrada', 'new article') : tr('edición', 'edit')) + tr(' de ', ' by ') + c.autor), c.nota ? h('span', { class: 'chico' }, ' · ' + c.nota) : null),
+          h('a', { class: 'chico', href: urlEntrada(c.slug) + '?version=' + c.id }, tr('ver', 'view'))));
       });
       box.appendChild(ul);
     }).catch(function (e) { box.textContent = ''; box.appendChild(aviso(e.message, 'mal')); });
@@ -178,19 +178,20 @@
   // ── Una entrada ──
   function pestanas(slug, actual) {
     var t = function (txt, href, k) { return h('a', { href: href, class: 'wk-pest' + (k === actual ? ' is-actual' : ''), 'aria-current': k === actual ? 'page' : null }, txt); };
-    return h('nav', { class: 'wk-pestanas', 'aria-label': 'Entrada' },
-      t('Leer', urlEntrada(slug), 'leer'), t('Editar', urlEntrada(slug) + '?editar=1', 'editar'), t('Historial', urlEntrada(slug) + '?historial=1', 'historial'));
+    return h('nav', { class: 'wk-pestanas', 'aria-label': tr('Entrada', 'Article') },
+      t(tr('Leer', 'Read'), urlEntrada(slug), 'leer'), t(tr('Editar', 'Edit'), urlEntrada(slug) + '?editar=1', 'editar'), t(tr('Historial', 'History'), urlEntrada(slug) + '?historial=1', 'historial'));
   }
   function noExiste(slug) {
-    titulo('No encontrada');
+    titulo(tr('No encontrada', 'Not found'));
     var t = decodeURIComponent(slug).replace(/-/g, ' ');
     principal.appendChild(h('article', { class: 'caja wk-art' }, h('div', { class: 'caja__cuerpo' },
-      cabecera('wiki', 'Esta entrada no existe'),
-      h('p', null, 'Todavía nadie escribió sobre “' + t + '”.'),
-      h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: '/wiki?aportar=1&titulo=' + encodeURIComponent(t.charAt(0).toUpperCase() + t.slice(1)) }, 'Escribirla'), h('a', { class: 'btn', href: '/wiki?buscar=' + encodeURIComponent(t) }, 'Buscar parecidas')))));
+      cabecera('wiki', tr('Esta entrada no existe', 'This article doesn’t exist')),
+      h('p', null, tr('Todavía nadie escribió sobre “', 'Nobody has written about “') + t + tr('”.', '” yet.')),
+      h('div', { class: 'wk-portada__acciones' }, h('a', { class: 'btn btn--degrade', href: B + '/wiki?aportar=1&titulo=' + encodeURIComponent(t.charAt(0).toUpperCase() + t.slice(1)) }, tr('Escribirla', 'Write it')), h('a', { class: 'btn', href: B + '/wiki?buscar=' + encodeURIComponent(t) }, tr('Buscar parecidas', 'Find similar ones'))))));
   }
   function entrada(slug) {
     var box = cargando(); principal.appendChild(box);
+    if (q.get('editar') || q.get('historial') || q.get('version')) mostrar();
     api('entrada?slug=' + encodeURIComponent(slug)).then(function (d) {
       box.remove();
       var w = d.entrada;
@@ -198,8 +199,8 @@
       if (q.get('historial')) return historial(w, d.historial);
       var vid = q.get('version');
       var p = vid ? api('version?id=' + encodeURIComponent(vid)).then(function (r) { return r.version; }).catch(function () { return null; }) : Promise.resolve(null);
-      return p.then(function (v) { leer(w, d, v); });
-    }).catch(function (e) { box.remove(); if (e.status === 404) noExiste(slug); else principal.appendChild(aviso(e.message, 'mal')); });
+      return p.then(function (v) { leer(w, d, v); mostrar(); });
+    }).catch(function (e) { box.remove(); if (e.status === 404) noExiste(slug); else if (!servido || armado.isConnected) principal.appendChild(aviso(e.message, 'mal')); else return; mostrar(); });
   }
   function leer(w, d, v) {
     var ver = v || w;
@@ -207,50 +208,52 @@
     var art = h('article', { class: 'caja wk-art' });
     art.appendChild(pestanas(w.slug, 'leer'));
     var cuerpo = h('div', { class: 'caja__cuerpo wk-art__cuerpo' });
-    cuerpo.appendChild(h('p', { class: 'rotulo wk-miga' }, h('a', { href: '/wiki' }, 'wiki'), w.categoria ? frag(' › ', h('a', { href: '/wiki-categorias/' + w.categoriaSlug }, w.categoria)) : null));
+    cuerpo.appendChild(h('p', { class: 'rotulo wk-miga' }, h('a', { href: B + '/wiki' }, 'wiki'), w.categoria ? frag(' › ', h('a', { href: urlCat(w.categoriaSlug) }, w.categoria)) : null));
     cuerpo.appendChild(h('h1', { class: 'titulo wk-art__titulo' }, ver.titulo));
+    if (EN && !v && w.tr === 'si') cuerpo.appendChild(h('p', { class: 'wk-traducida' }, 'Auto-translated from Spanish · ', h('a', { href: '/wiki/' + encodeURIComponent(w.slug) + '?original=1', hreflang: 'es' }, 'See original')));
+    if (EN && !v && w.tr === 'falta') cuerpo.appendChild(h('p', { class: 'wk-traducida' }, 'Not translated yet: this is the original, in Spanish'));
     if (v) {
-      var b = h('div', { class: 'aviso' }, 'Estás viendo la versión del ' + fecha(v.fecha) + ' (de ' + v.autor + (v.estado === 'pendiente' ? ', todavía sin aprobar' : v.estado === 'rechazada' ? ', no aprobada' : '') + '). ', h('a', { href: urlEntrada(w.slug) }, 'Ver la actual'));
-      if (d.yo && d.yo.admin && v.estado === 'aprobada') b.appendChild(h('button', { class: 'btn btn--chico wk-volver', type: 'button', onclick: function (e) { e.target.disabled = true; api('volver', { id: v.id }).then(function () { location.href = urlEntrada(w.slug); }).catch(function (er) { alert(er.message); e.target.disabled = false; }); } }, 'Volver a esta versión'));
+      var b = h('div', { class: 'aviso' }, tr('Estás viendo la versión del ', 'You are viewing the version from ') + fecha(v.fecha) + tr(' (de ', ' (by ') + v.autor + (v.estado === 'pendiente' ? tr(', todavía sin aprobar', ', not approved yet') : v.estado === 'rechazada' ? tr(', no aprobada', ', not approved') : '') + '). ', h('a', { href: urlEntrada(w.slug) }, tr('Ver la actual', 'View the current one')));
+      if (d.yo && d.yo.admin && v.estado === 'aprobada') b.appendChild(h('button', { class: 'btn btn--chico wk-volver', type: 'button', onclick: function (e) { e.target.disabled = true; api('volver', { id: v.id }).then(function () { location.href = urlEntrada(w.slug); }).catch(function (er) { alert(er.message); e.target.disabled = false; }); } }, tr('Volver a esta versión', 'Restore this version')));
       cuerpo.appendChild(b);
     }
-    if (w.borrada) cuerpo.appendChild(aviso('Esta entrada está sacada de la wiki: solo la ven los administradores.', 'mal'));
+    if (w.borrada) cuerpo.appendChild(aviso(tr('Esta entrada está sacada de la wiki: solo la ven los administradores.', 'This article was removed from the wiki: only administrators can see it.'), 'mal'));
     // La ficha (como en las wikis): foto y datos
     var otros = (w.editores || []).filter(function (n) { return n !== w.autor; });
     var ficha = h('aside', { class: 'wk-ficha' },
       ver.imagen ? h('img', { src: ver.imagen, alt: ver.titulo }) : null,
       h('p', { class: 'wk-ficha__t' }, ver.titulo),
       h('dl', null,
-        w.categoria ? h('dt', null, 'Categoría') : null, w.categoria ? h('dd', null, h('a', { href: '/wiki-categorias/' + w.categoriaSlug }, w.categoria)) : null,
-        h('dt', null, 'Escrita por'), h('dd', null, w.autor),
-        otros.length ? h('dt', null, 'Aportes de') : null, otros.length ? h('dd', null, otros.join(', ')) : null,
-        h('dt', null, 'Actualizada'), h('dd', null, fecha(w.actualizada))));
-    var texto = h('div', { class: 'wk-texto', html: v ? v.html : w.html });
+        w.categoria ? h('dt', null, tr('Categoría', 'Category')) : null, w.categoria ? h('dd', null, h('a', { href: urlCat(w.categoriaSlug) }, w.categoria)) : null,
+        h('dt', null, tr('Escrita por', 'Written by')), h('dd', null, w.autor),
+        otros.length ? h('dt', null, tr('Aportes de', 'With edits by')) : null, otros.length ? h('dd', null, otros.join(', ')) : null,
+        h('dt', null, tr('Actualizada', 'Updated')), h('dd', null, fecha(w.actualizada))));
+    var texto = h('div', { class: 'wk-texto', lang: EN && (v || w.tr === 'falta') ? 'es' : null, html: v ? v.html : w.html });
     var heads = texto.querySelectorAll('h2[id], h3[id], h4[id]');
     var indice = null;
     if (heads.length >= 2) {
       var ol = h('ol', null);
       heads.forEach(function (x) { ol.appendChild(h('li', { class: 'wk-indice__' + x.tagName.toLowerCase() }, h('a', { href: '#' + x.id }, x.textContent))); });
-      indice = h('nav', { class: 'wk-indice', 'aria-label': 'Contenido' }, h('p', { class: 'rotulo' }, 'contenido'), ol);
+      indice = h('nav', { class: 'wk-indice', 'aria-label': tr('Contenido', 'Contents') }, h('p', { class: 'rotulo' }, tr('contenido', 'contents')), ol);
     }
     cuerpo.appendChild(h('div', { class: 'wk-art__contenido' }, ficha, indice, texto));
     // Pie: categoria y relacionadas
     var pie = h('footer', { class: 'wk-art__pie' });
-    if (w.categoria) pie.appendChild(h('p', null, h('span', { class: 'rotulo' }, 'categoría: '), h('a', { class: 'wk-chip', href: '/wiki-categorias/' + w.categoriaSlug }, w.categoria)));
+    if (w.categoria) pie.appendChild(h('p', null, h('span', { class: 'rotulo' }, tr('categoría: ', 'category: ')), h('a', { class: 'wk-chip', href: urlCat(w.categoriaSlug) }, w.categoria)));
     if (d.relacionadas.length) {
-      var rel = h('p', null, h('span', { class: 'rotulo' }, 'también en ' + w.categoria + ': '));
+      var rel = h('p', null, h('span', { class: 'rotulo' }, tr('también en ', 'also in ') + w.categoria + ': '));
       d.relacionadas.forEach(function (r, i) { if (i) rel.appendChild(document.createTextNode(' · ')); rel.appendChild(h('a', { href: urlEntrada(r.slug) }, r.titulo)); });
       pie.appendChild(rel);
     }
-    pie.appendChild(h('p', { class: 'chico' }, '¿Falta algo o hay un error? ', h('a', { href: urlEntrada(w.slug) + '?editar=1' }, 'Sugerí una edición'), '.'));
+    pie.appendChild(h('p', { class: 'chico' }, tr('¿Falta algo o hay un error? ', 'Something missing or wrong? '), h('a', { href: urlEntrada(w.slug) + '?editar=1' }, tr('Sugerí una edición', 'Suggest an edit')), '.'));
     if (d.yo && d.yo.admin) pie.appendChild(h('p', null, h('button', { class: 'btn btn--chico btn--peligro', type: 'button', onclick: function () {
-      if (!w.borrada && !confirm('¿Sacar esta entrada de la wiki? Se puede volver a poner.')) return;
+      if (!w.borrada && !confirm(tr('¿Sacar esta entrada de la wiki? Se puede volver a poner.', 'Remove this article from the wiki? It can be put back.'))) return;
       api('borrar', { slug: w.slug, volver: w.borrada }).then(function () { location.reload(); }).catch(function (e) { alert(e.message); });
-    } }, w.borrada ? 'Volver a poner en la wiki' : 'Sacar de la wiki')));
+    } }, w.borrada ? tr('Volver a poner en la wiki', 'Put back in the wiki') : tr('Sacar de la wiki', 'Remove from the wiki'))));
     cuerpo.appendChild(pie);
     art.appendChild(cuerpo);
     principal.appendChild(art);
-    if (location.hash) { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) setTimeout(function () { t.scrollIntoView(); }, 50); }
+    if (location.hash) setTimeout(function () { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }, 50);
   }
 
   // Diferencias por renglon (lo que sale en rosa, lo que entra en verde)
@@ -266,47 +269,49 @@
   }
 
   function historial(w, hist) {
-    titulo('Historial de ' + w.titulo);
+    titulo(tr('Historial de ', 'History of ') + w.titulo);
     var art = h('article', { class: 'caja wk-art' }, pestanas(w.slug, 'historial'));
-    var cuerpo = h('div', { class: 'caja__cuerpo' }, h('p', { class: 'rotulo' }, 'historial'), h('h1', { class: 'titulo wk-art__titulo' }, w.titulo));
-    var EST = { aprobada: '', pendiente: 'sin aprobar', rechazada: 'no aprobada' };
+    var cuerpo = h('div', { class: 'caja__cuerpo' }, h('p', { class: 'rotulo' }, tr('historial', 'history')), h('h1', { class: 'titulo wk-art__titulo' }, w.titulo));
+    var EST = { aprobada: '', pendiente: tr('sin aprobar', 'pending'), rechazada: tr('no aprobada', 'not approved') };
     var ul = h('ol', { class: 'lista-limpia wk-hist' });
     hist.forEach(function (r) {
       ul.appendChild(h('li', null,
         h('a', { href: urlEntrada(w.slug) + '?version=' + r.id }, fecha(r.fecha)),
         h('span', null, ' · ' + r.autor),
-        r.actual ? h('span', { class: 'wk-chip' }, 'actual') : EST[r.estado] ? h('span', { class: 'wk-chip wk-chip--gris' }, EST[r.estado]) : null));
+        r.actual ? h('span', { class: 'wk-chip' }, tr('actual', 'current')) : EST[r.estado] ? h('span', { class: 'wk-chip wk-chip--gris' }, EST[r.estado]) : null));
     });
-    cuerpo.appendChild(hist.length ? ul : h('p', { class: 'chico' }, 'Sin cambios todavía.'));
+    cuerpo.appendChild(hist.length ? ul : h('p', { class: 'chico' }, tr('Sin cambios todavía.', 'No changes yet.')));
     art.appendChild(cuerpo); principal.appendChild(art);
   }
 
   // ── Escribir o editar ──
   function editor(w) {
     var nueva = !w;
-    titulo(nueva ? 'Aportar un artículo' : 'Editar ' + w.titulo);
+    var o = w && w.original ? w.original : w; // (en ingles: se edita el original)
+    titulo(nueva ? tr('Aportar un artículo', 'Contribute an article') : tr('Editar ', 'Edit ') + w.titulo);
     var art = h('article', { class: 'caja wk-art' });
     if (!nueva) art.appendChild(pestanas(w.slug, 'editar'));
     var cuerpo = h('div', { class: 'caja__cuerpo' });
-    cuerpo.appendChild(h('p', { class: 'rotulo' }, nueva ? 'aportar' : 'sugerí una edición'));
-    cuerpo.appendChild(h('h1', { class: 'titulo wk-art__titulo' }, nueva ? 'Un artículo nuevo' : w.titulo));
+    cuerpo.appendChild(h('p', { class: 'rotulo' }, nueva ? tr('aportar', 'contribute') : tr('sugerí una edición', 'suggest an edit')));
+    cuerpo.appendChild(h('h1', { class: 'titulo wk-art__titulo' }, nueva ? tr('Un artículo nuevo', 'A new article') : w.titulo));
     art.appendChild(cuerpo); principal.appendChild(art);
     if (!lista.yo) {
-      cuerpo.appendChild(h('p', null, 'Para aportar a la wiki entrá con tu cuenta de Círculo Vicioso (la misma del chat y del foro).'));
-      cuerpo.appendChild(h('a', { class: 'btn btn--degrade', href: entrar() }, 'Iniciar sesión o registrarte'));
+      cuerpo.appendChild(h('p', null, tr('Para aportar a la wiki entrá con tu cuenta de Círculo Vicioso (la misma del chat y del foro).', 'To contribute to the wiki, sign in with your Círculo Vicioso account (the same one as the chat and the forum).')));
+      cuerpo.appendChild(h('a', { class: 'btn btn--degrade', href: entrar() }, tr('Iniciar sesión o registrarte', 'Sign in or create an account')));
       return;
     }
-    cuerpo.appendChild(h('p', { class: 'chico' }, lista.yo.admin ? 'Sos administrador: se publica directo.' : 'Un administrador lo revisa antes de que aparezca en la wiki. Recordá: tiene que ser del lore del club y aportarle algo a quien lo lea.'));
+    cuerpo.appendChild(h('p', { class: 'chico' }, lista.yo.admin ? tr('Sos administrador: se publica directo.', 'You are an administrator: it is published right away.') : tr('Un administrador lo revisa antes de que aparezca en la wiki. Recordá: tiene que ser del lore del club y aportarle algo a quien lo lea.', 'An administrator reviews it before it appears in the wiki. Remember: it has to be club lore and give something to whoever reads it.')));
+    if (EN) cuerpo.appendChild(h('p', { class: 'chico' }, nueva ? 'The wiki is written in Spanish, and the English version is translated automatically. You can write in either language.' : 'You are editing the original, in Spanish. The English version updates by itself.'));
     var imagen = w ? w.imagen : null;
-    var tit = h('input', { class: 'input', maxlength: '120', required: true, value: w ? w.titulo : (q.get('titulo') || '') });
-    var cat = h('input', { class: 'input', maxlength: '40', list: 'wk-cats', placeholder: 'Lore, Efectos…', value: w ? (w.categoria || '') : '' });
+    var tit = h('input', { class: 'input', maxlength: '120', required: true, value: w ? o.titulo : (q.get('titulo') || '') });
+    var cat = h('input', { class: 'input', maxlength: '40', list: 'wk-cats', placeholder: 'Lore, Efectos…', value: w ? (o.categoria || '') : '' });
     var dl = h('datalist', { id: 'wk-cats' }); lista.categorias.forEach(function (c) { dl.appendChild(h('option', { value: c.nombre })); });
-    var txt = h('textarea', { class: 'textarea', maxlength: '60000', required: true, placeholder: 'Escribí acá. Podés usar # para títulos, **negrita**, *cursiva*, - listas y [enlaces](https://…).' });
+    var txt = h('textarea', { class: 'textarea', maxlength: '60000', required: true, placeholder: tr('Escribí acá. Podés usar # para títulos, **negrita**, *cursiva*, - listas y [enlaces](https://…).', 'Write here. You can use # for headings, **bold**, *italics*, - lists and [links](https://…).') });
     txt.value = w ? w.contenido : '';
     // Foto principal (la de la ficha)
     var foto = h('img', { class: 'wk-ed__foto', alt: '' });
     var fotoIn = h('input', { type: 'file', accept: 'image/*', class: 'wk-ed__archivo' });
-    var sacar = h('button', { class: 'btn btn--chico', type: 'button' }, 'Sacar la foto');
+    var sacar = h('button', { class: 'btn btn--chico', type: 'button' }, tr('Sacar la foto', 'Remove the photo'));
     var pintarFoto = function () { foto.hidden = !imagen; sacar.hidden = !imagen; if (imagen) foto.src = imagen; };
     sacar.onclick = function () { imagen = null; pintarFoto(); };
     var subir = function (file) { return api('imagen', null, file).then(function (r) { return r.url; }); };
@@ -322,40 +327,40 @@
     var fotoTexto = h('input', { type: 'file', accept: 'image/*', hidden: true });
     fotoTexto.onchange = function () { var file = fotoTexto.files[0]; if (!file) return; subir(file).then(function (u) { txt.setRangeText('\n![](' + u + ')\n', txt.selectionStart, txt.selectionEnd, 'end'); }).catch(function (e) { alert(e.message); }); fotoTexto.value = ''; };
     var bot = function (t, nombre, fn) { return h('button', { class: 'wk-ed__b', type: 'button', title: nombre, 'aria-label': nombre, onclick: fn }, t); };
-    var barra = h('div', { class: 'wk-ed__barra', role: 'toolbar', 'aria-label': 'Formato' },
-      bot('T', 'Título', function () { linea('# '); }), bot('B', 'Negrita', function () { envolver('**', '**', 'negrita'); }), bot('I', 'Cursiva', function () { envolver('*', '*', 'cursiva'); }),
-      bot('•', 'Lista', function () { linea('- '); }), bot('❝', 'Cita', function () { linea('> '); }),
+    var barra = h('div', { class: 'wk-ed__barra', role: 'toolbar', 'aria-label': tr('Formato', 'Formatting') },
+      bot('T', tr('Título', 'Heading'), function () { linea('# '); }), bot('B', tr('Negrita', 'Bold'), function () { envolver('**', '**', tr('negrita', 'bold')); }), bot('I', tr('Cursiva', 'Italics'), function () { envolver('*', '*', tr('cursiva', 'italics')); }),
+      bot('•', tr('Lista', 'List'), function () { linea('- '); }), bot('❝', tr('Cita', 'Quote'), function () { linea('> '); }),
       // (sin prompt(), que no existe en la app de Windows: queda [texto](https://) con la direccion marcada para pegarla)
-      bot('↗', 'Enlace', function () { var s = txt.selectionStart, e = txt.selectionEnd, sel = txt.value.slice(s, e) || 'texto'; txt.setRangeText('[' + sel + '](https://)', s, e, 'end'); txt.focus(); var ini = s + sel.length + 3; txt.setSelectionRange(ini, ini + 8); }),
-      bot('▣', 'Foto en el texto', function () { fotoTexto.click(); }), fotoTexto);
+      bot('↗', tr('Enlace', 'Link'), function () { var s = txt.selectionStart, e = txt.selectionEnd, sel = txt.value.slice(s, e) || tr('texto', 'text'); txt.setRangeText('[' + sel + '](https://)', s, e, 'end'); txt.focus(); var ini = s + sel.length + 3; txt.setSelectionRange(ini, ini + 8); }),
+      bot('▣', tr('Foto en el texto', 'Photo in the text'), function () { fotoTexto.click(); }), fotoTexto);
     var vista = h('div', { class: 'wk-texto wk-ed__vista', hidden: true });
-    var escBtn = h('button', { class: 'wk-ed__tab is-actual', type: 'button' }, 'Escribir'), verBtn = h('button', { class: 'wk-ed__tab', type: 'button' }, 'Vista previa');
+    var escBtn = h('button', { class: 'wk-ed__tab is-actual', type: 'button' }, tr('Escribir', 'Write')), verBtn = h('button', { class: 'wk-ed__tab', type: 'button' }, tr('Vista previa', 'Preview'));
     escBtn.onclick = function () { vista.hidden = true; txt.hidden = false; barra.hidden = false; escBtn.classList.add('is-actual'); verBtn.classList.remove('is-actual'); };
     verBtn.onclick = function () {
       vista.hidden = false; txt.hidden = true; barra.hidden = true; verBtn.classList.add('is-actual'); escBtn.classList.remove('is-actual');
-      vista.textContent = 'Cargando…';
-      api('vista', { contenido: txt.value }).then(function (r) { vista.innerHTML = r.html || '<p class="chico">(vacío)</p>'; }).catch(function (e) { vista.textContent = e.message; });
+      vista.textContent = tr('Cargando…', 'Loading…');
+      api('vista', { contenido: txt.value }).then(function (r) { vista.innerHTML = r.html || '<p class="chico">' + tr('(vacío)', '(empty)') + '</p>'; }).catch(function (e) { vista.textContent = e.message; });
     };
-    var enviar = h('button', { class: 'btn btn--rosa', type: 'submit' }, lista.yo.admin ? 'Publicar' : (nueva ? 'Proponer el artículo' : 'Proponer la edición'));
+    var enviar = h('button', { class: 'btn btn--rosa', type: 'submit' }, lista.yo.admin ? tr('Publicar', 'Publish') : (nueva ? tr('Proponer el artículo', 'Submit the article') : tr('Proponer la edición', 'Submit the edit')));
     var estado = h('div', { class: 'wk-ed__estado', 'aria-live': 'polite' });
     var campo = function (t, el) { return h('label', { class: 'campo' }, h('span', null, t), el); };
     var form = h('form', { class: 'wk-ed' },
-      h('div', { class: 'wk-ed__fila' }, campo('título', tit), campo('categoría', cat), dl),
-      h('div', { class: 'campo' }, h('span', null, 'foto principal (opcional)'), h('div', { class: 'wk-ed__fotobox' }, foto, h('div', null, fotoIn, sacar))),
-      h('div', { class: 'campo' }, h('span', null, 'contenido'), h('div', { class: 'wk-ed__tabs' }, escBtn, verBtn), barra, txt, vista),
-      h('div', { class: 'wk-ed__fin' }, enviar, h('a', { class: 'btn', href: nueva ? '/wiki' : urlEntrada(w.slug) }, 'Cancelar')),
+      h('div', { class: 'wk-ed__fila' }, campo(tr('título', 'title'), tit), campo(tr('categoría', 'category'), cat), dl),
+      h('div', { class: 'campo' }, h('span', null, tr('foto principal (opcional)', 'main photo (optional)')), h('div', { class: 'wk-ed__fotobox' }, foto, h('div', null, fotoIn, sacar))),
+      h('div', { class: 'campo' }, h('span', null, tr('contenido', 'content')), h('div', { class: 'wk-ed__tabs' }, escBtn, verBtn), barra, txt, vista),
+      h('div', { class: 'wk-ed__fin' }, enviar, h('a', { class: 'btn', href: nueva ? B + '/wiki' : urlEntrada(w.slug) }, tr('Cancelar', 'Cancel'))),
       estado);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       enviar.disabled = true; estado.textContent = '';
       api('proponer', { slug: w ? w.slug : undefined, titulo: tit.value, categoria: cat.value, contenido: txt.value, imagen: imagen }).then(function (r) {
         form.remove();
-        if (r.estado === 'publicada') cuerpo.appendChild(h('div', { class: 'aviso aviso--bien' }, 'Listo, ya está en la wiki. ', h('a', { href: urlEntrada(r.slug) }, 'Ver la entrada')));
-        else cuerpo.appendChild(h('div', { class: 'aviso aviso--bien' }, '¡Gracias por tu aporte! Un administrador lo va a revisar y, si lo aprueba, aparece en la wiki. Podés ver cómo va en ', h('a', { href: '/cuenta' }, 'tu cuenta'), '.'));
+        if (r.estado === 'publicada') cuerpo.appendChild(h('div', { class: 'aviso aviso--bien' }, tr('Listo, ya está en la wiki. ', 'Done, it’s in the wiki. '), h('a', { href: urlEntrada(r.slug) }, tr('Ver la entrada', 'View the article'))));
+        else cuerpo.appendChild(h('div', { class: 'aviso aviso--bien' }, tr('¡Gracias por tu aporte! Un administrador lo va a revisar y, si lo aprueba, aparece en la wiki. Podés ver cómo va en ', 'Thanks for your contribution! An administrator will review it and, if approved, it will appear in the wiki. You can check its status in '), h('a', { href: '/cuenta' }, tr('tu cuenta', 'your account')), '.'));
       }).catch(function (er) {
         enviar.disabled = false;
         estado.appendChild(aviso(er.message, 'mal'));
-        if (er.data && er.data.slug) estado.appendChild(h('a', { href: urlEntrada(er.data.slug) + '?editar=1' }, 'Editar esa entrada'));
+        if (er.data && er.data.slug) estado.appendChild(h('a', { href: urlEntrada(er.data.slug) + '?editar=1' }, tr('Editar esa entrada', 'Edit that article')));
       });
     });
     cuerpo.appendChild(form);
@@ -427,7 +432,8 @@
       else if (q.get('buscar')) buscar(q.get('buscar'));
       else portada();
     } else if ((m = ruta.match(/^\/wiki-categorias\/([^/]+)$/))) categoria(decodeURIComponent(m[1]));
-    else if ((m = ruta.match(/^\/wiki\/([^/]+)$/))) entrada(decodeURIComponent(m[1]));
+    else if ((m = ruta.match(/^\/wiki\/([^/]+)$/))) return entrada(decodeURIComponent(m[1])); // (la muestra cuando tiene el texto)
     else portada();
-  }).catch(function () { principal.textContent = ''; principal.appendChild(aviso('No se pudo cargar la wiki. Probá de nuevo en un momento.', 'mal')); });
+    mostrar();
+  }).catch(function () { if (servido && !armado.isConnected) return; principal.textContent = ''; principal.appendChild(aviso(tr('No se pudo cargar la wiki. Probá de nuevo en un momento.', 'The wiki could not be loaded. Try again in a moment.'), 'mal')); });
 })();

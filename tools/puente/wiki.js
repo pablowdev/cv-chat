@@ -6,7 +6,7 @@
 // Lo de los administradores se publica directo. Nada se borra: las entradas
 // borradas y las versiones viejas quedan, y se puede volver a una anterior.
 //
-//  GET  /puente/api/wiki/lista        entradas (?categoria=), categorias, quien soy
+//  GET  /puente/api/wiki/lista        entradas (?categoria=), categorias, quien soy (con ?en=1, esta y las demas, en ingles)
 //  GET  /puente/api/wiki/entrada      una entrada (?slug=), con las relacionadas y el historial
 //  GET  /puente/api/wiki/version      una version vieja o pendiente (?id=)
 //  POST /puente/api/wiki/proponer     articulo nuevo o edicion { slug?, titulo, categoria, contenido, imagen }
@@ -21,6 +21,10 @@
 //  GET  /puente/api/wiki/cambios      los ultimos cambios publicados
 //  POST /puente/api/wiki/vista        { contenido } -> como queda (la vista previa del editor)
 
+// En ingles (el dueño, 1/1/2027: "esto que hiciste quiero que funcione para todo el ecosistema de cv chat"): cada entrada tiene
+// su pagina en /en/wiki/<slug>, traducida sola (traducciones.js). Lo que se escribe y se edita es siempre el original.
+// Las paginas llegan ya escritas (paginaArmada): antes las dibujaba solo el navegador y Google no leia nada.
+
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -28,6 +32,8 @@ const path = require('path');
 const MAX_TITULO = 120, MAX_CATEGORIA = 40, MAX_CONTENIDO = 60000, MAX_FOTO = 8 * 1024 * 1024;
 const POR_HORA = 15;
 const FOTOS = path.join(path.dirname(process.env.PUENTE_ADJUNTOS_DIR || '/data/uploads/discord'), 'wiki');
+
+const tra = require('./traducciones.js');
 
 let db, log, warn, h, publicUrl, cuenta;
 
@@ -175,16 +181,35 @@ function corsWiki(req, res) {
 }
 const absoluta = p => (!p ? null : /^https?:\/\//.test(p) ? p : `${publicUrl}${p}`);
 
-function entradaPublica(w, conHtml) {
-  const r = { slug: w.slug, titulo: w.titulo, categoria: w.categoria, categoriaSlug: w.categoria ? slugify(w.categoria) : null,
-    imagen: absoluta(w.imagen), autor: nombreDe(w.autor_id) || 'el archivo', creada: w.creada, actualizada: w.actualizada };
-  if (conHtml) { const md = markdown(w.contenido); r.contenido = w.contenido; r.html = md.html; r.toc = md.toc; } else r.resumen = resumen(w.contenido);
+// ── En ingles ──
+const SOBRE = 'This is from the wiki of Círculo Vicioso, an internet club from Argentina with a podcast, a chat and a forum. It is written in informal Argentine Spanish, with slang and jokes.';
+const publicadas = d => d.prepare("SELECT id, titulo, contenido, categoria FROM puente_wiki WHERE estado = 'publicada' ORDER BY actualizada DESC").all();
+const fuentes = [
+  tra.fuente('w', d => publicadas(d).map(w => ({ id: w.id, title: w.titulo, content: w.contenido, fondo: `${SOBRE} It is an article${w.categoria ? ` of the category "${w.categoria}"` : ''}.` }))),
+  tra.fuente(tra.FRASE, d => tra.frases(publicadas(d).map(w => w.categoria), `${SOBRE} It is the name of a category.`)),
+];
+// Una entrada con el titulo y el texto en ingles. tr: 'si' (traducida), 'igual' (la escribieron en ingles) o 'falta' (el original)
+function enIngles(w) {
+  const [f] = tra.enIngles(db, 'w', [{ id: w.id, title: w.titulo, content: w.contenido }]);
+  return { ...w, titulo: f.title, contenido: f.content, tr: f.tr };
+}
+
+function entradaPublica(w, conHtml, en) {
+  const t = en ? enIngles(w) : w;
+  const r = { slug: w.slug, titulo: t.titulo, categoria: en ? tra.frase(db, w.categoria) : w.categoria, categoriaSlug: w.categoria ? slugify(w.categoria) : null,
+    imagen: absoluta(w.imagen), autor: nombreDe(w.autor_id) || (en ? 'the archive' : 'el archivo'), creada: w.creada, actualizada: w.actualizada };
+  if (conHtml) { const md = markdown(t.contenido); r.contenido = w.contenido; r.html = md.html; r.toc = md.toc; } else r.resumen = resumen(t.contenido);
+  if (en && conHtml) { r.tr = t.tr; r.original = { titulo: w.titulo, categoria: w.categoria }; } // (para editar: el original)
   return r;
 }
-function categorias() {
+function categorias(en) {
   const rows = db.prepare("SELECT categoria, COUNT(*) n FROM puente_wiki WHERE estado = 'publicada' AND categoria IS NOT NULL AND categoria != '' GROUP BY categoria ORDER BY categoria COLLATE NOCASE").all();
-  return rows.map(r => ({ nombre: r.categoria, slug: slugify(r.categoria), n: r.n }));
+  return rows.map(r => ({ nombre: en ? tra.frase(db, r.categoria) : r.categoria, slug: slugify(r.categoria), n: r.n }));
 }
+// Los que escribieron en una entrada, y las otras de su categoria
+const editoresDe = w => [...new Set(db.prepare("SELECT autor_id FROM puente_wiki_rev WHERE wiki_id = ? AND estado = 'aprobada'").all(w.id).map(r => nombreDe(r.autor_id)).filter(Boolean))];
+const relacionadas = (w, en) => (!w.categoria ? [] : db.prepare("SELECT id, slug, titulo, contenido FROM puente_wiki WHERE estado = 'publicada' AND categoria = ? AND id != ? ORDER BY titulo COLLATE NOCASE LIMIT 12").all(w.categoria, w.id)
+  .map(r => ({ slug: r.slug, titulo: en ? enIngles(r).titulo : r.titulo })));
 const pendientesN = () => db.prepare("SELECT COUNT(*) n FROM puente_wiki_rev WHERE estado = 'pendiente'").get().n;
 
 function slugLibre(titulo, exceptoId) {
@@ -221,6 +246,87 @@ async function leerCuerpo(req, max) {
 const tipoFoto = b => (b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'png'
   : b.slice(0, 4).toString() === 'GIF8' ? 'gif' : (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') ? 'webp' : null);
 
+// ── La pagina ya escrita ─────────────────────────────────────
+
+// Lo que se ve apenas se entra, antes de que web/wiki.js la cambie por la suya (igual, y con los botones), y lo que leen los
+// buscadores. Los textos son los mismos que alla. La pone en su lugar vistas.js (wikiPagina)
+const TXT = {
+  es: { buscar: 'Buscar…', buscarEn: 'Buscar en la wiki', azar: 'Una al azar', sesion: 'Iniciá sesión', paraAportar: ' para aportar a la wiki.', escribir: 'Aportar un artículo', verTodas: 'Ver todas', aportes: 'Aportes de', deCat: 'categoría: ',
+    portada: 'Portada', todas: 'Todas las entradas', cambios: 'Cambios recientes', aportar: '+ Aportar un artículo', categorias: 'categorías', leer: 'Leer', editar: 'Editar', historial: 'Historial', entrada: 'Entrada',
+    nombre: 'La wiki del Círculo', bajada: 'La enciclopedia del club: el lore, los efectos, los personajes y todo lo que hay que saber. La escribe la comunidad.',
+    cuantas: n => (n === 1 ? '1 artículo' : n + ' artículos'), cats: n => (n === 1 ? '1 categoría' : n + ' categorías'), categoria: 'Categoría', escrita: 'Escrita por', actualizada: 'Actualizada',
+    contenido: 'contenido', tambien: c => 'también en ' + c + ': ', deCategoria: (c, l) => `Las entradas de ${c} en la wiki de Círculo Vicioso: ${l}`, falta: '¿Falta algo o hay un error? ', sugeri: 'Sugerí una edición' },
+  en: { buscar: 'Search…', buscarEn: 'Search the wiki', azar: 'Random article', sesion: 'Sign in', paraAportar: ' to contribute to the wiki.', escribir: 'Contribute an article', verTodas: 'View all', aportes: 'With edits by', deCat: 'category: ',
+    portada: 'Home', todas: 'All articles', cambios: 'Recent changes', aportar: '+ Contribute an article', categorias: 'categories', leer: 'Read', editar: 'Edit', historial: 'History', entrada: 'Article',
+    nombre: 'The Círculo Wiki', bajada: 'The club encyclopedia: lore, sound effects, characters, and everything you need to know. Written by the community.',
+    cuantas: n => (n === 1 ? '1 article' : n + ' articles'), cats: n => (n === 1 ? '1 category' : n + ' categories'), categoria: 'Category', escrita: 'Written by', actualizada: 'Updated',
+    contenido: 'contents', tambien: c => 'also in ' + c + ': ', deCategoria: (c, l) => `The articles about ${c} in the Círculo Vicioso wiki: ${l}`, falta: 'Something missing or wrong? ', sugeri: 'Suggest an edit' },
+};
+const fechaDe = (t, en) => new Date(t).toLocaleDateString(en ? 'en-US' : 'es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' });
+const enlace = (href, texto, clase) => `<a${clase ? ` class="${clase}"` : ''} href="${esc(href)}">${esc(texto)}</a>`;
+const AVISO_TRADUCIDA = slug => `<p class="wk-traducida">Auto-translated from Spanish · <a href="/wiki/${encodeURIComponent(slug)}?original=1" hreflang="es" rel="nofollow">See original</a></p>`;
+const AVISO_FALTA = '<p class="wk-traducida">Not translated yet: this is the original, in Spanish</p>';
+
+function tarjetaHtml(e, b) {
+  return `<a class="wk-tarjeta" href="${b}/wiki/${encodeURIComponent(e.slug)}">${e.imagen ? `<img src="${esc(e.imagen)}" alt="" loading="lazy">` : `<span class="wk-tarjeta__sin" aria-hidden="true">${esc(e.titulo.charAt(0))}</span>`}`
+    + `<span class="wk-tarjeta__texto"><span class="wk-tarjeta__titulo">${esc(e.titulo)}</span>${e.categoria ? `<span class="rotulo">${esc(e.categoria)}</span>` : ''}${e.resumen ? `<span class="wk-tarjeta__resumen">${esc(e.resumen)}</span>` : ''}</span></a>`;
+}
+// ruta: /wiki, /wiki/<slug> o /wiki-categorias/<slug>, sin el /en; yo: quien la pide (yoDe), o null -> { titulo, desc, cuerpo,
+// imagen, datos, lista, falta }: lista: si la version en ingles ya se puede mostrar; falta: no hay nada con ese nombre.
+// null: no es de la wiki
+function paginaArmada(ruta, en, yo) {
+  const L = TXT[en ? 'en' : 'es'], b = en ? '/en' : '', sitio = webDe(), cats = categorias(en);
+  const armar = principal => `<div class="wk"><aside class="wk-lado" aria-label="Wiki"><form class="wk-buscar" role="search" action="${b}/wiki"><input class="input" type="search" name="buscar" placeholder="${L.buscar}" aria-label="${L.buscarEn}"><button class="btn btn--degrade" type="submit" aria-label="${L.buscarEn}">→</button></form>`
+    + `<nav class="wk-nav">${enlace(b + '/wiki', L.portada)}${enlace(b + '/wiki?todas=1', L.todas)}${enlace(b + '/wiki?cambios=1', L.cambios)}${enlace('#', L.azar)}${enlace(b + '/wiki?aportar=1', L.aportar, 'wk-nav__aportar')}</nav>`
+    + (cats.length ? `<div class="wk-cats"><p class="rotulo">${L.categorias}</p><ul class="lista-limpia">${cats.map(c => `<li>${enlace(`${b}/wiki-categorias/${c.slug}`, c.nombre)}<span class="chico"> ${c.n}</span></li>`).join('')}</ul></div>` : '')
+    + `${yo ? '' : `<p class="chico wk-lado__sesion"><a href="${esc(publicUrl)}/?volver=${esc(encodeURIComponent(sitio + b + ruta))}" rel="nofollow">${L.sesion}</a>${L.paraAportar}</p>`}</aside><div class="wk-principal">${principal}</div></div>`;
+  const cabecera = (rotulo, t, bajada) => `<header class="wk-cab"><p class="rotulo">${esc(rotulo)}</p><h1 class="titulo">${esc(t)}</h1>${bajada ? `<p class="wk-cab__bajada">${esc(bajada)}</p>` : ''}</header>`;
+  const grilla = l => `<div class="wk-grilla">${l.map(e => tarjetaHtml(e, b)).join('')}</div>`;
+  const migas = (...l) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: l.map(([name, dir], i) => ({ '@type': 'ListItem', position: i + 1, name, item: sitio + b + dir })) });
+  const todas = () => db.prepare("SELECT * FROM puente_wiki WHERE estado = 'publicada' ORDER BY titulo COLLATE NOCASE").all();
+  // (una lista esta en ingles si lo estan todas sus entradas: son pocas)
+  const listas = l => l.every(w => enIngles(w).tr !== 'falta');
+  let m;
+  if (/^\/wiki\/?$/.test(ruta)) {
+    const filas = todas(), entradas = filas.map(w => entradaPublica(w, false, en));
+    const bloques = cats.map(c => `<section class="wk-bloque"><h2 class="wk-bloque__t">${enlace(`${b}/wiki-categorias/${c.slug}`, c.nombre)}<span class="chico"> ${c.n}</span></h2>${grilla(entradas.filter(e => e.categoriaSlug === c.slug).slice(0, 6))}</section>`).join('');
+    return { titulo: '', desc: L.bajada, imagen: null, datos: [migas(['Wiki', '/wiki'])], lista: listas(filas), falta: false,
+      cuerpo: armar(`<section class="caja wk-portada"><div class="caja__cuerpo">${cabecera('wiki', L.nombre, L.bajada)}<p class="wk-portada__n">${L.cuantas(filas.length)}${cats.length ? ' · ' + L.cats(cats.length) : ''}</p><div class="wk-portada__acciones">${enlace(b + '/wiki?aportar=1', L.escribir, 'btn btn--degrade')}${enlace(b + '/wiki?todas=1', L.verTodas, 'btn')}</div></div></section>${bloques}`) };
+  }
+  if ((m = /^\/wiki-categorias\/([^/]+)\/?$/.exec(ruta))) {
+    const cs = decodeURIComponent(m[1]), c = cats.find(x => x.slug === cs);
+    if (!c) return { falta: true };
+    const filas = todas().filter(w => w.categoria && slugify(w.categoria) === cs), entradas = filas.map(w => entradaPublica(w, false, en));
+    return { titulo: c.nombre, desc: L.deCategoria(c.nombre, entradas.map(e => e.titulo).join(', ')), imagen: `/puente/vista/wiki.jpg?cat=${encodeURIComponent(cs)}&v=${filas.length}`,
+      datos: [migas(['Wiki', '/wiki'], [c.nombre, '/wiki-categorias/' + cs])], lista: listas(filas), falta: false, cuerpo: armar(cabecera(L.categoria.toLowerCase(), c.nombre, L.cuantas(filas.length)) + grilla(entradas)) };
+  }
+  if (!(m = /^\/wiki\/([^/]+)\/?$/.exec(ruta))) return null;
+  const w = db.prepare("SELECT * FROM puente_wiki WHERE slug = ? AND estado = 'publicada'").get(decodeURIComponent(m[1]));
+  if (!w) return { falta: true };
+  const e = entradaPublica(w, true, en), tr = enIngles(w).tr, dir = `${b}/wiki/${encodeURIComponent(w.slug)}`;
+  const pestana = (t, href, actual) => `<a class="wk-pest${actual ? ' is-actual' : ''}"${actual ? ' aria-current="page"' : ''} href="${esc(href)}">${t}</a>`;
+  const cat = e.categoria ? enlace(`${b}/wiki-categorias/${e.categoriaSlug}`, e.categoria) : '';
+  const rel = relacionadas(w, en), otros = editoresDe(w).filter(n => n !== e.autor);
+  const ficha = `<aside class="wk-ficha">${e.imagen ? `<img src="${esc(e.imagen)}" alt="${esc(e.titulo)}">` : ''}<p class="wk-ficha__t">${esc(e.titulo)}</p><dl>${cat ? `<dt>${L.categoria}</dt><dd>${cat}</dd>` : ''}<dt>${L.escrita}</dt><dd>${esc(e.autor)}</dd>${otros.length ? `<dt>${L.aportes}</dt><dd>${esc(otros.join(', '))}</dd>` : ''}<dt>${L.actualizada}</dt><dd>${fechaDe(w.actualizada, en)}</dd></dl></aside>`;
+  const indice = e.toc.length >= 2 ? `<nav class="wk-indice" aria-label="${L.contenido}"><p class="rotulo">${L.contenido}</p><ol>${e.toc.map(x => `<li class="wk-indice__h${x.nivel}"><a href="#${esc(x.id)}">${esc(x.texto)}</a></li>`).join('')}</ol></nav>` : '';
+  const cuerpo = `<article class="caja wk-art"><nav class="wk-pestanas" aria-label="${L.entrada}">${pestana(L.leer, dir, true)}${pestana(L.editar, dir + '?editar=1')}${pestana(L.historial, dir + '?historial=1')}</nav><div class="caja__cuerpo wk-art__cuerpo">`
+    + `<p class="rotulo wk-miga">${enlace(b + '/wiki', 'wiki')}${cat ? ' › ' + cat : ''}</p><h1 class="titulo wk-art__titulo">${esc(e.titulo)}</h1>${!en || tr === 'igual' ? '' : tr === 'si' ? AVISO_TRADUCIDA(w.slug) : AVISO_FALTA}`
+    + `<div class="wk-art__contenido">${ficha}${indice}<div class="wk-texto"${en && tr === 'falta' ? ' lang="es"' : ''}>${e.html}</div></div>`
+    + `<footer class="wk-art__pie">${cat ? `<p><span class="rotulo">${L.deCat}</span>${enlace(`${b}/wiki-categorias/${e.categoriaSlug}`, e.categoria, 'wk-chip')}</p>` : ''}${rel.length ? `<p><span class="rotulo">${esc(L.tambien(e.categoria))}</span>${rel.map(r => enlace(`${b}/wiki/${encodeURIComponent(r.slug)}`, r.titulo)).join(' · ')}</p>` : ''}<p class="chico">${L.falta}${enlace(dir + '?editar=1', L.sugeri)}.</p></footer></div></article>`;
+  const articulo = { '@context': 'https://schema.org', '@type': 'Article', headline: e.titulo.slice(0, 110), description: e.html ? resumen(en ? enIngles(w).contenido : w.contenido) : '', inLanguage: en && tr !== 'falta' ? 'en' : 'es',
+    datePublished: new Date(w.creada).toISOString(), dateModified: new Date(w.actualizada).toISOString(), mainEntityOfPage: sitio + dir, articleSection: e.categoria || undefined, image: e.imagen ? [e.imagen] : undefined,
+    author: { '@type': w.autor_id ? 'Person' : 'Organization', name: e.autor }, publisher: { '@type': 'Organization', name: 'Círculo Vicioso', url: sitio + '/' } };
+  return { titulo: e.titulo, desc: resumen(en ? enIngles(w).contenido : w.contenido), imagen: `/puente/vista/wiki.jpg?s=${encodeURIComponent(w.slug)}&v=${w.actualizada}`,
+    datos: [articulo, migas(['Wiki', '/wiki'], ...(e.categoria ? [[e.categoria, '/wiki-categorias/' + e.categoriaSlug]] : []), [e.titulo, '/wiki/' + encodeURIComponent(w.slug)])], lista: tr !== 'falta', falta: false, cuerpo: armar(cuerpo) };
+}
+// Las direcciones para el mapa del sitio: [{ ruta, cambio (ms), en: si la version en ingles ya esta }]
+function paraMapa() {
+  const filas = db.prepare("SELECT * FROM puente_wiki WHERE estado = 'publicada' ORDER BY id").all().map(w => ({ w, en: enIngles(w).tr !== 'falta' }));
+  const cats = [...new Set(filas.map(f => f.w.categoria).filter(Boolean))];
+  return [...filas.map(f => ({ ruta: '/wiki/' + encodeURIComponent(f.w.slug), cambio: f.w.actualizada, en: f.en })),
+    ...cats.map(c => { const de = filas.filter(f => f.w.categoria === c); return { ruta: '/wiki-categorias/' + encodeURIComponent(slugify(c)), cambio: Math.max(...de.map(f => f.w.actualizada)), en: de.every(f => f.en) }; })];
+}
+
 async function handle(req, res, p, u) {
   const { json, send, readJson } = h;
   if (!p.startsWith('/puente/api/wiki/')) return false;
@@ -230,7 +336,7 @@ async function handle(req, res, p, u) {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return send(res, 204, 'text/plain', '');
   }
-  const yo = yoDe(req);
+  const yo = yoDe(req), en = u.searchParams.get('en') === '1';
   // Los cambios: con sesion, y en JSON (o la foto) para que otra pagina no los pueda mandar
   if (req.method === 'POST') {
     if (!yo) return json(res, 401, { error: 'Iniciá sesión para aportar a la wiki.' });
@@ -242,20 +348,20 @@ async function handle(req, res, p, u) {
     const cat = u.searchParams.get('categoria');
     let rows = db.prepare("SELECT * FROM puente_wiki WHERE estado = 'publicada' ORDER BY titulo COLLATE NOCASE").all();
     let categoria = null;
-    if (cat) { rows = rows.filter(w => w.categoria && slugify(w.categoria) === cat); categoria = (categorias().find(c => c.slug === cat) || {}).nombre || null; }
-    return json(res, 200, { entradas: rows.map(w => entradaPublica(w, false)), categorias: categorias(), categoria,
+    if (cat) { rows = rows.filter(w => w.categoria && slugify(w.categoria) === cat); categoria = (categorias(en).find(c => c.slug === cat) || {}).nombre || null; }
+    return json(res, 200, { entradas: rows.map(w => entradaPublica(w, false, en)), categorias: categorias(en), categoria,
       yo, pendientes: yo && yo.admin ? pendientesN() : 0, chat: publicUrl });
   }
 
   if (p === '/puente/api/wiki/entrada' && req.method === 'GET') {
     const w = db.prepare('SELECT * FROM puente_wiki WHERE slug = ?').get(u.searchParams.get('slug') || '');
     if (!w || (w.estado !== 'publicada' && !(yo && yo.admin))) return json(res, 404, { error: 'No hay ninguna entrada con ese nombre.', yo, chat: publicUrl });
-    const rel = w.categoria ? db.prepare("SELECT slug, titulo FROM puente_wiki WHERE estado = 'publicada' AND categoria = ? AND id != ? ORDER BY titulo COLLATE NOCASE LIMIT 12").all(w.categoria, w.id) : [];
+    const rel = relacionadas(w, en);
     const hist = db.prepare("SELECT id, autor_id, creada, revisada, estado FROM puente_wiki_rev WHERE wiki_id = ? AND (estado = 'aprobada' OR (estado = 'pendiente' AND (autor_id = ? OR ?))) ORDER BY id DESC LIMIT 50")
       .all(w.id, yo ? yo.id : -1, yo && yo.admin ? 1 : 0)
-      .map(r => ({ id: r.id, autor: nombreDe(r.autor_id) || 'el archivo', fecha: r.revisada || r.creada, estado: r.estado, actual: r.id === w.rev_id }));
-    const editores = [...new Set(db.prepare("SELECT autor_id FROM puente_wiki_rev WHERE wiki_id = ? AND estado = 'aprobada'").all(w.id).map(r => nombreDe(r.autor_id)).filter(Boolean))];
-    return json(res, 200, { entrada: { ...entradaPublica(w, true), borrada: w.estado !== 'publicada', editores }, relacionadas: rel, historial: hist, categorias: categorias(),
+      .map(r => ({ id: r.id, autor: nombreDe(r.autor_id) || (en ? 'the archive' : 'el archivo'), fecha: r.revisada || r.creada, estado: r.estado, actual: r.id === w.rev_id }));
+    const editores = editoresDe(w);
+    return json(res, 200, { entrada: { ...entradaPublica(w, true, en), borrada: w.estado !== 'publicada', editores }, relacionadas: rel, historial: hist, categorias: categorias(en),
       yo, pendientes: yo && yo.admin ? pendientesN() : 0, chat: publicUrl });
   }
 
@@ -321,13 +427,14 @@ async function handle(req, res, p, u) {
     const nt = norm(t);
     const rows = db.prepare("SELECT * FROM puente_wiki WHERE estado = 'publicada'").all();
     const out = [];
-    for (const w of rows) {
-      const enTitulo = norm(w.titulo).includes(nt);
+    for (const original of rows) {
+      const w = en ? enIngles(original) : original;
+      const enTitulo = norm(w.titulo).includes(nt) || norm(original.titulo).includes(nt);
       const plano = w.contenido.normalize('NFC').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[#*_`>~]+/g, ' ').replace(/\s+/g, ' ');
       const i = norm(plano).indexOf(nt);
       if (!enTitulo && i < 0) continue;
       const desde = Math.max(0, i - 70);
-      out.push({ ...entradaPublica(w, false), puntaje: (enTitulo ? 2 : 0) + (i >= 0 ? 1 : 0),
+      out.push({ ...entradaPublica(original, false, en), puntaje: (enTitulo ? 2 : 0) + (i >= 0 ? 1 : 0),
         pedazo: i >= 0 ? (desde > 0 ? '…' : '') + plano.slice(desde, i + nt.length + 110) + (i + nt.length + 110 < plano.length ? '…' : '') : null });
     }
     out.sort((a, b) => b.puntaje - a.puntaje || a.titulo.localeCompare(b.titulo, 'es'));
@@ -336,8 +443,8 @@ async function handle(req, res, p, u) {
   }
 
   if (p === '/puente/api/wiki/cambios' && req.method === 'GET') {
-    const rows = db.prepare("SELECT r.id, r.autor_id, r.creada, r.revisada, r.base_rev_id, r.nota, w.slug, w.titulo, w.estado FROM puente_wiki_rev r JOIN puente_wiki w ON w.id = r.wiki_id WHERE r.estado = 'aprobada' ORDER BY COALESCE(r.revisada, r.creada) DESC LIMIT 40").all();
-    return json(res, 200, { cambios: rows.filter(r => r.estado === 'publicada').map(r => ({ id: r.id, slug: r.slug, titulo: r.titulo, autor: nombreDe(r.autor_id) || 'el archivo',
+    const rows = db.prepare("SELECT r.id, r.autor_id, r.creada, r.revisada, r.base_rev_id, r.nota, w.id AS wid, w.slug, w.titulo, w.contenido, w.estado FROM puente_wiki_rev r JOIN puente_wiki w ON w.id = r.wiki_id WHERE r.estado = 'aprobada' ORDER BY COALESCE(r.revisada, r.creada) DESC LIMIT 40").all();
+    return json(res, 200, { cambios: rows.filter(r => r.estado === 'publicada').map(r => ({ id: r.id, slug: r.slug, titulo: en ? enIngles({ id: r.wid, titulo: r.titulo, contenido: r.contenido }).titulo : r.titulo, autor: nombreDe(r.autor_id) || (en ? 'the archive' : 'el archivo'),
       fecha: r.revisada || r.creada, nueva: !r.base_rev_id, nota: r.nota })) });
   }
 
@@ -419,4 +526,4 @@ function importar(e) {
   return true;
 }
 
-module.exports = { setup, handle, importar, _test: { markdown, slugify, avisarRechazo, avisarAprobacion } };
+module.exports = { setup, handle, importar, fuentes, paginaArmada, paraMapa, yoDe, _test: { markdown, slugify, avisarRechazo, avisarAprobacion } };

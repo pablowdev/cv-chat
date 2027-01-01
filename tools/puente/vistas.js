@@ -25,6 +25,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const tra = require('./traducciones.js');
 
 let db, log, warn, publicUrl = '', sharp = null;
 const W = 1200, H = 630;
@@ -416,22 +417,30 @@ async function wikiJpg(slug, cat) {
   return tarjeta({ lugar: lugarWeb(), rotulo: 'wiki · categoría', titulo: c.nombre, linea: `${c.entradas.length} ${c.entradas.length === 1 ? 'entrada' : 'entradas'}`, lista: c.entradas.map(r => r.titulo) });
 }
 // wiki.html con el titulo, la descripcion y la imagen de esa entrada o categoria
-async function wikiPagina(ruta) {
-  let m, titulo, desc, img;
-  if ((m = /^\/wiki\/([^/]+)\/?$/.exec(ruta))) {
-    const w = wikiEntrada(decodeURIComponent(m[1]));
-    if (w) { titulo = `${w.titulo} - Wiki - Círculo Vicioso Club`; desc = corto(sinMarkdown(w.contenido), 200); img = `/puente/vista/wiki.jpg?s=${encodeURIComponent(w.slug)}&v=${w.actualizada}`; }
-  } else if ((m = /^\/wiki-categorias\/([^/]+)\/?$/.exec(ruta))) {
-    const c = wikiCategoria(decodeURIComponent(m[1]));
-    if (c) { titulo = `${c.nombre} - Wiki - Círculo Vicioso Club`; desc = `Las entradas de ${c.nombre} en la wiki de Círculo Vicioso: ` + corto(c.entradas.map(r => r.titulo).join(', '), 160); img = `/puente/vista/wiki.jpg?cat=${encodeURIComponent(m[1])}&v=${c.entradas.length}`; }
-  }
+async function wikiPagina(req, ruta, q) {
+  const en = /^\/en(?=\/)/.test(ruta), suya = en ? ruta.slice(3) : ruta;
+  // (escribir, el historial, buscar...: las dibuja el navegador, y no son para los buscadores)
+  const especial = ['aportar', 'revisar', 'pendientes', 'cambios', 'todas', 'buscar', 'editar', 'historial', 'version'].some(k => q.has(k));
+  const wiki = require('./wiki.js'), p = wiki.paginaArmada(suya, en, wiki.yoDe(req)) || { falta: true };
   let t = await html('/wiki.html');
-  if (!titulo) return t;
-  const meta = (k, attr, v) => { const re = new RegExp(`<meta ${attr}="${k}" content="[^"]*">`); const tag = `<meta ${attr}="${k}" content="${esc(v)}">`; t = re.test(t) ? t.replace(re, tag) : t.replace('</head>', tag + '\n</head>'); };
-  t = t.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(titulo)}</title>`);
-  meta('description', 'name', desc); meta('og:title', 'property', titulo); meta('og:description', 'property', desc); meta('og:image', 'property', publicUrl + img);
-  meta('og:image:width', 'property', '1200'); meta('og:image:height', 'property', '630');
-  return t;
+  if (en) { try { t = await html('/en/wiki.html'); } catch { t = t.replace('<html lang="es">', '<html lang="en">'); } }
+  const sitio = `https://${DOMINIO()}`, es = sitio + suya.replace(/\/$/, ''), ing = sitio + '/en' + suya.replace(/\/$/, '');
+  const meta = (k, attr, v) => { const re = new RegExp(`<meta ${attr}="${k}" content="[^"]*">`); const tag = `<meta ${attr}="${k}" content="${esc(v)}">`; t = re.test(t) ? t.replace(re, () => tag) : t.replace('</head>', () => tag + '\n</head>'); };
+  const aLaCabeza = x => { t = t.replace('</head>', () => x + '\n</head>'); };
+  const nombre = 'Wiki - Círculo Vicioso Club';
+  if (p.titulo) { t = t.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(p.titulo)} - ${nombre}</title>`); meta('og:title', 'property', `${p.titulo} - ${nombre}`); }
+  if (p.desc) { meta('description', 'name', p.desc); meta('og:description', 'property', p.desc); }
+  if (p.imagen) { meta('og:image', 'property', publicUrl + p.imagen); meta('og:image:width', 'property', '1200'); meta('og:image:height', 'property', '630'); }
+  const hayIngles = !p.falta && (p.lista || en);
+  t = t.replace(/<html lang="[a-z]+"/, x => `${x} data-otro="${esc((en ? es : ing) + (String(q) ? '?' + q : ''))}"`);
+  if (p.falta || especial || (en && !p.lista)) aLaCabeza('<meta name="robots" content="noindex">');
+  else {
+    aLaCabeza(`<link rel="canonical" href="${esc(en ? ing : es)}">`);
+    if (hayIngles) aLaCabeza(tra.enlacesDeIdioma(es, ing));
+    for (const d of p.datos) aLaCabeza(`<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`);
+  }
+  if (p.cuerpo && !especial) t = t.replace(/<div id="wiki">[\s\S]*?<\/div>\n(?:<noscript>[\s\S]*?<\/noscript>)?/, () => `<div id="wiki">${p.cuerpo}</div>`);
+  return { html: t, estado: p.falta && !especial ? 404 : 200, en, otra: p.falta ? null : en ? es : ing, lista: !!p.lista };
 }
 
 // ── Una foto grande a la derecha y, a la izquierda, lo que dice ──
@@ -690,9 +699,10 @@ async function handle(req, res, p, u, h) {
     return h.send(res, 200, 'application/xml', xml, { 'Cache-Control': 'public, max-age=3600' });
   }
   if (p.startsWith('/puente/vista/pagina/')) {
-    let t;
-    try { t = await wikiPagina(p.slice('/puente/vista/pagina'.length)); } catch (err) { warn('vistas: pagina:', err.message); return h.send(res, 502, 'text/plain', 'La web no contestó'); }
-    return h.send(res, 200, 'text/html', t, { 'Cache-Control': 'no-cache' });
+    let r;
+    try { r = await wikiPagina(req, p.slice('/puente/vista/pagina'.length), q); } catch (err) { warn('vistas: pagina:', err.message); return h.send(res, 502, 'text/plain', 'La web no contestó'); }
+    if (tra.alSuyo(req, res, { actual: r.en ? 'en' : 'es', otra: r.otra, lista: r.lista, q })) return;
+    return h.send(res, r.estado, 'text/html', r.html, { 'Cache-Control': 'no-cache', Vary: 'Accept-Language, Cookie', 'Content-Language': r.en ? 'en' : 'es' });
   }
   let clave, hacer;
   if (p === '/puente/vista/chat.jpg') {

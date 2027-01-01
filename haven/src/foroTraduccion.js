@@ -96,9 +96,10 @@ function marca(db) {
 }
 
 // Pone en ingles esos mensajes (id, title, content y, si esta, poll_data), en el lugar, y anota como quedo cada uno en
-// .tr: 'si' (traducido), 'igual' (ya estaba en ingles o no tiene palabras) o 'falta' (todavia no: queda el original)
-function enIngles(db, filas) {
-  const guardadas = leer(db, 'm', filas.map((f) => f.id));
+// .tr: 'si' (traducido), 'igual' (ya estaba en ingles o no tiene palabras) o 'falta' (todavia no: queda el original). tipo: los
+// del foro o, con la misma forma, lo de otra parte de CV Chat (tools/puente/traducciones.js)
+function enIngles(db, filas, tipo = 'm') {
+  const guardadas = leer(db, tipo, filas.map((f) => f.id));
   for (const f of filas) {
     const r = guardadas.get(f.id);
     if (!r || r.huella !== huellaDe(f)) { f.tr = idiomaDe(`${f.title || ''}\n${f.content || ''}`) === 'es' ? 'falta' : 'igual'; continue; }
@@ -228,4 +229,14 @@ function idiomaPara({ elegido, acepta, conCuenta, pais }) {
   return suyos.some((l) => LEEN_CASTELLANO.has(l)) ? 'es' : 'en';
 }
 
-module.exports = { guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe };
+// El idioma de un pedido a una pagina del club. Los buscadores y los que arman vistas previas (ROBOT) leen la que pidieron, tal
+// cual. conCuenta: si entro con su cuenta; pais(ip): dos letras, o null (las dos, del puente: cuenta.js y geo.js)
+const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|twitter|embedly|quora|pinterest|vkshare|skype|slack|headless|curl|wget|python|go-http|java\/|libwww|httpclient|axios|node-fetch|lighthouse|google(?:-|other)|feedfetcher|mediapartners|chatgpt|claude-|perplexity|meta-external/i;
+const elegido = (req) => { const m = /(?:^|;\s*)cv_lang=([a-z]{2})/i.exec(String(req.headers.cookie || '')); return m ? m[1].toLowerCase() : null; };
+const ipDe = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+function idiomaDelPedido(req, { conCuenta, pais }) {
+  if (ROBOT.test(String(req.headers['user-agent'] || ''))) return null;
+  return idiomaPara({ elegido: elegido(req), acepta: req.headers['accept-language'], conCuenta, pais: () => pais(ipDe(req)) });
+}
+
+module.exports = { ROBOT, elegido, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe };

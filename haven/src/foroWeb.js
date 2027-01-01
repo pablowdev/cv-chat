@@ -756,7 +756,7 @@ const listaEnIngles = (db, ids) => { const m = temasEnIngles(db); return ids.len
 
 // ── Cuantas veces se leyo cada tema ─────────────────────────
 // Una por persona (su direccion) cada seis horas; sin contar a los buscadores ni a los que arman vistas previas.
-const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|twitter|embedly|quora|pinterest|vkshare|skype|slack|headless|curl|wget|python|go-http|java\/|libwww|httpclient|axios|node-fetch|lighthouse|google(?:-|other)|feedfetcher|mediapartners|chatgpt|claude-|perplexity|meta-external/i;
+const { ROBOT } = traduccion;
 let tablaLecturas = false;
 function lecturasLista(db) {
   if (tablaLecturas) return true;
@@ -1798,15 +1798,8 @@ function router() {
   const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(`${idioma}:${clave}`, fn));
 
   // El idioma de quien pide (foroTraduccion.js idiomaPara): 'es', 'en' o null (la pagina que pidio, tal cual)
-  const ipDe = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
-  const elegido = (req) => { const m = /(?:^|;\s*)cv_lang=([a-z]{2})/i.exec(String(req.headers.cookie || '')); return m ? m[1].toLowerCase() : null; };
-  const idiomaDe = (req) => {
-    if (ROBOT.test(String(req.headers['user-agent'] || ''))) return null;
-    return traduccion.idiomaPara({
-      elegido: elegido(req), acepta: req.headers['accept-language'], conCuenta: () => !!quienEs(req),
-      pais: () => { try { return delPuente('geo.js').paisDe(ipDe(req)); } catch { return null; } },
-    });
-  };
+  const { elegido } = traduccion;
+  const idiomaDe = (req) => traduccion.idiomaDelPedido(req, { conCuenta: () => !!quienEs(req), pais: (ip) => { try { return delPuente('geo.js').paisDe(ip); } catch { return null; } } });
   // A cada persona, el foro en su idioma, como en Reddit: si la pagina que pidio esta en el otro, a la misma en el suyo (dir:
   // su direccion, que se arma en ese idioma). Nunca a los buscadores ni a los que arman vistas previas (ROBOT): leen las dos
   // versiones, cada una en su direccion. Tampoco a quien pidio ver el original, ni recien publicado. A la version en ingles,
