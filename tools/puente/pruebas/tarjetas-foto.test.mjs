@@ -53,6 +53,32 @@ for (const n of Object.keys(FORMAS)) {
   });
 }
 
+// La de un tema del foro: su portada propia va limpia (suele traer sus letras), solo con la marca arriba a la izquierda; una foto
+// del texto se oscurece y lleva el titulo encima; y si la portada ya no esta, el titulo sobre el fondo del chat
+test('un tema del foro: la portada propia sale limpia; una foto del texto, con el titulo', { skip }, async () => {
+  vistas.setup({ db: { prepare: () => ({ get: () => null, all: () => [] }) }, log() {}, warn() {}, publicUrl: 'https://chat.ejemplo.club', uploads: dir });
+  const tema = async (n, mas) => {
+    const buf = await vistas.foroTemaJpg({ id: 7, version: n + JSON.stringify(mas), titulo: 'Un título que no tiene que salir encima', foto: '/uploads/' + n + '.png', ...mas });
+    const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], [W, H]);
+    return (x, y) => parecido(data, (y * W + x) * 3, [VERDE.r, VERDE.g, VERDE.b]);
+  };
+  for (const n of Object.keys(FORMAS)) {
+    await foto(n);
+    const verde = await tema(n, { portada: true });
+    let marca = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+      if (x >= 28 && x < 460 && y >= 24 && y < 98) marca += verde(x, y) ? 0 : 1;
+      else assert.ok(verde(x, y), n + ': hay algo encima de la portada en ' + x + ',' + y);
+    }
+    assert.ok(marca > 2000, n + ': la marca esta: ' + marca);
+    const conTitulo = await tema(n, { portada: false });
+    assert.ok(!conTitulo(600, 620) && !conTitulo(60, 620), n + ': abajo esta oscurecida');
+  }
+  const sinArchivo = await tema('ya-no-esta', { portada: true });
+  assert.ok(!sinArchivo(600, 300), 'sin la portada: el fondo del chat, con el titulo');
+});
+
 test('el texto: la letra mas grande que entra, sin partir palabras; si no entra, se corta en una palabra', { skip }, async () => {
   const op = { color: '#ffffff', bold: true, width: 368 };
   const [corto, medio, largo] = [await vistas.queEntre('Mate', [48, 42, 36], 200, op), await vistas.queEntre('SE ALQUILAN DEPARTAMENTOS EN MIRAMAR', [48, 42, 36, 32, 28], 200, op), await vistas.queEntre(LARGO, [40, 26], 260, op)];

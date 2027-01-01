@@ -725,10 +725,12 @@ async function handle(req, res, p, u, h) {
 // del tema (la portada o la primera) ocupa toda la tarjeta, oscurecida abajo, con el titulo bien grande encima y la
 // marca chiquita arriba; sin foto, el titulo bien grande sobre el fondo del chat. El autor, la fecha, el principio del
 // texto y la direccion ya no van: WhatsApp, X y Telegram los muestran abajo de la imagen, y en la tarjeta no se leian.
-// d = { id, version, foro, titulo, autor, avatar, fecha, respuestas, resumen, foto }
+// Desde el 1/1/2027 (el dueño), la portada propia de un tema (d.portada) va limpia, solo con la marca: las portadas suelen
+// traer sus letras y el titulo quedaba escrito encima. Una foto sacada del texto sigue con el titulo.
+// d = { id, version, foro, titulo, autor, avatar, fecha, respuestas, resumen, foto, portada }
 // DISENO_TEMA entra en la direccion de la imagen (foroWeb.js, versionTarjeta): al cambiar el diseño, cambiarlo, asi
 // WhatsApp y X piden la tarjeta nueva en vez de la que tienen guardada.
-const DISENO_TEMA = 'a3';
+const DISENO_TEMA = 'a4';
 // Lo que queda libre abajo del titulo: X pone su propio titulo en una pastilla abajo a la izquierda de la imagen y tapaba
 // la ultima linea (el dueño, 11/12/2026). En un celular esa pastilla ocupa mas o menos desde y=510 de los 630
 const ABAJO_TEMA = 125;
@@ -777,6 +779,7 @@ function foroTemaJpg(d) {
     if (archivo) {
       try { foto = await sharp(archivo).rotate().resize(W, H, { fit: 'cover', position: 'centre' }).toBuffer(); } catch { /* foto rota: sin foto */ }
     }
+    if (foto && d.portada) return jpg(foto, await marcaForo(true));
     const barra = () => svg(84, 7, `<rect width="84" height="7" rx="3.5" fill="${ROSA}"/>`);
     if (foto) {
       // la foto entera, oscurecida arriba (la marca) y sobre todo abajo (el titulo). El oscuro sigue al titulo: ya esta

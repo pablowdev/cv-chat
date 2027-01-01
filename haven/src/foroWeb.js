@@ -1893,7 +1893,7 @@ function router() {
         const tapa = portadaDe(base, t.id), foto = tapa || foro.fotoDe(t.content), deVideo = foto ? null : tapaDeVideo(t.content);
         buf = await v.foroTemaJpg({
           id: t.id, version: versionTarjeta(t, total, tapa || (deVideo && deVideo.dir)), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
-          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto, deVideo: deVideo && deVideo.archivo,
+          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto, portada: !!tapa, deVideo: deVideo && deVideo.archivo,
         });
       }
       if (!buf) return porDefecto();
