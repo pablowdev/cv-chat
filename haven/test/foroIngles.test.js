@@ -184,6 +184,13 @@ test('cada persona en su idioma; Google y los que arman vistas previas, la pagin
   assert.equal((await pedir(`/en/topic/${compu}-mi-compu-nueva`)).headers.get('location'), dirEn);
 });
 
+test('lo ultimo del foro para la portada del club: cada uno con su titulo y su direccion', () => {
+  const ver = (cual) => foroWeb.recientes(db, 4, cual).map((x) => [x.tema, x.canal, x.url]);
+  assert.deepEqual(ver('es'), [['Mi compu nueva', 'do jueguito', `${FORO}/tema/${compu}-mi-compu-nueva`], ['Buenas', 'do jueguito', `${FORO}/tema/${corto}-buenas`]]);
+  assert.deepEqual(ver('en'), [['My new computer', 'gaming', `${FORO}/en/topic/${compu}-my-new-computer`], ['Hi there', 'gaming', `${FORO}/en/topic/${corto}-hi-there`]]);
+  assert.deepEqual(ver(), ver('es'), 'y despues, otra vez en castellano');
+});
+
 test('el mapa, las novedades y la busqueda, en los dos idiomas', async () => {
   const mapa = await (await pedir('/sitemap.xml')).text();
   for (const x of ['/en/', '/en/do-jueguito', `/en/topic/${compu}-my-new-computer`, `/tema/${compu}-mi-compu-nueva`]) assert.ok(mapa.includes(`<loc>${FORO}${x}</loc>`), x);

@@ -37,6 +37,8 @@ test.before(async () => {
 });
 test.after(() => { srv.closeAllConnections(); srv.close(); fs.rmSync(DATA, { recursive: true, force: true }); });
 test.beforeEach(() => { pedidos = []; cortados = 0; });
+// (el de mentira se entera un instante despues de que le cortaron)
+const queCorte = async () => { for (let i = 0; i < 100 && !cortados; i++) await new Promise((ok) => setTimeout(ok, 10)); assert.equal(cortados, 1); };
 
 // Un diccionario chico: lo que no esta, queda
 const DICC = { hola: 'hello', gente: 'people', 'qué': 'what', tal: 'up', mi: 'my', compu: 'computer', nueva: 'new', es: 'is', muy: 'very', linda: 'nice', la: 'the', el: 'the', final: 'ending', malo: 'bad',
@@ -187,8 +189,7 @@ test('si alguien entra a jugar, corta en el momento', async () => {
   const antes = Date.now();
   await assert.rejects(traductor.traducir({ ...TEMA, title: '' }, { corte: corte.signal }), /jugando/);
   assert.ok(Date.now() - antes < 300, 'no esperó la respuesta');
-  await new Promise((ok) => setTimeout(ok, 50));
-  assert.equal(cortados, 1, 'el modelo se entera (se corta la conexión)');
+  await queCorte(); // el modelo se entera (se corta la conexión)
 });
 
 test('si se corta a mitad de uno largo, despues sigue desde ahi', async () => {
@@ -209,6 +210,35 @@ test('el modelo apagado, una respuesta cortada o rota: avisa, no inventa', async
   await assert.rejects(traductor.preguntar('x'), /cortado/);
   responder = () => new Promise(() => {});
   await assert.rejects(traductor.preguntar('x', { tope: 60 }), /demasiado/);
+});
+
+test('las otras partes de CV Chat (wiki, Marketplace): van primero, con lo que el modelo tiene que saber de cada una', async () => {
+  const db = require('../src/database').initDatabase(), t = require('../src/foroTraduccion');
+  const ana = db.prepare("INSERT INTO users (username, password_hash) VALUES ('ana', 'x')").run().lastInsertRowid;
+  const canal = db.prepare("INSERT INTO channels (name, code, created_by, is_forum, topic) VALUES ('tech', 'abcd1234', ?, 1, 'hard, soft, IA, VR, etc.')").run(ana).lastInsertRowid;
+  const tema = db.prepare("INSERT INTO messages (channel_id, user_id, title, content) VALUES (?, ?, 'Mi compu nueva', 'Muy linda la compu')").run(canal, ana).lastInsertRowid;
+  const cosas = new Map([[5, { id: 5, title: 'Compu nueva', content: 'Muy linda la compu', fondo: 'This is a classified ad.' }]]);
+  const parte = { tipo: 'k', vigentes: () => [...cosas.keys()],
+    pendientes: (base) => { const ya = t.leer(base, 'k', [...cosas.keys()]); return [...cosas.values()].filter((x) => (ya.get(x.id) || {}).huella !== t.huellaDe(x)).map((x) => ({ tipo: 'k', id: x.id, tema: 0 })); },
+    preparar: (base, { id }) => { const x = cosas.get(id); return { tipo: 'k', id, tema: 0, huella: t.huellaDe(x), editado: null, palabras: 5, ...x, encuesta: null, del: null }; } };
+  const de = (tipo) => db.prepare('SELECT id, titulo, texto FROM cv_traducciones WHERE tipo = ?').all(tipo);
+  responder = traducido;
+  const log = console.log; console.log = () => {};
+  try {
+    const vuelta = () => traductor.trabajo(() => db, () => [{ id: canal, nombre: 'tech', descripcion: 'hard, soft, IA, VR, etc.' }], () => false, 20, () => [parte])();
+    await vuelta();
+    assert.deepEqual(de('k'), [{ id: 5, titulo: 'Computer new', texto: 'Very nice the computer' }]);
+    assert.deepEqual(de('m').map((x) => x.id), [tema]);
+    assert.match(pedidos[0].todo, /This is a classified ad\./);
+    assert.ok(!/classified ad/.test(pedidos[pedidos.length - 1].todo), 'lo del foro, con lo del foro');
+    // Lo que ya no esta se borra; y si una parte no contesta nada, no se toca
+    cosas.set(6, { id: 6, title: 'Compu', content: 'Hola gente' }); cosas.delete(5);
+    await vuelta();
+    assert.deepEqual(de('k').map((x) => x.id), [6]);
+    cosas.clear();
+    await vuelta();
+    assert.deepEqual(de('k').map((x) => x.id), [6]);
+  } finally { console.log = log; db.close(); for (const f of fs.readdirSync(DATA)) if (/\.db/.test(f)) fs.rmSync(path.join(DATA, f), { force: true }); }
 });
 
 test('el trabajo: categorias, temas y respuestas en orden; frena si hay gente jugando y lo que no sale queda anotado', async () => {
@@ -233,7 +263,7 @@ test('el trabajo: categorias, temas y respuestas en orden; frena si hay gente ju
     responder = (x) => new Promise((ok) => { jugando = true; setTimeout(() => ok(traducido(x)), 200); });
     await vuelta();
     assert.equal(Object.keys(guardados()).length, 1);
-    assert.equal(cortados, 1);
+    await queCorte();
     jugando = false; pedidos = [];
     responder = (x) => (x === 'Malo' ? 'Aquí está lo que dice el texto: que la compu es muy mala, dice que no le gusta' : traducido(x));
     await vuelta();

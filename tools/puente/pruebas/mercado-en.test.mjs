@@ -125,3 +125,13 @@ test('a quien entra con el navegador en ingles se lo lleva a la pagina en ingles
     assert.ok(mapa.includes(`<loc>${MK}/en</loc>`) && mapa.includes(`<loc>${MK}/en?id=${clases}</loc>`) && !mapa.includes(`<loc>${MK}/en?id=${bici}</loc>`));
   } finally { globalThis.fetch = antes; }
 });
+
+test('la portada en ingles (/puente/api/ahora?en=1): los titulos traducidos, y sin el parametro los de siempre', async () => {
+  const ahoraJs = require('../ahora.js');
+  const ver = async (ruta) => { let r = null; await ahoraJs.handle({ method: 'GET', headers: {} }, { setHeader() {} }, '/puente/api/ahora', new URL('https://x' + ruta), { db, io: { of: () => ({ sockets: new Map() }) }, warn() {}, publicUrl: process.env.PUBLIC_URL, json: (_, s, d) => { r = d; } }); return r.mercado; };
+  const es_ = await ver('/puente/api/ahora'), en_ = await ver('/puente/api/ahora?en=1');
+  const una = (l) => l.find((x) => x.url.includes('id=' + clases));
+  assert.equal(una(es_).titulo, 'Clases de batería'); assert.equal(una(es_).url, `${MK}/?id=${clases}`);
+  assert.equal(una(en_).titulo, 'Drum lessons'); assert.equal(una(en_).url, `${MK}/en?id=${clases}`);
+  assert.equal(en_.find((x) => x.url.includes('id=' + bici)).titulo, 'Bicicleta "todo terreno"', 'la que falta, como es');
+});

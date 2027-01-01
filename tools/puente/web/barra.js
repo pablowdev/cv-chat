@@ -67,7 +67,7 @@ window.__cvLang = window.__cvLang || (function () {
   const DOM = new URL(CHAT).hostname.replace(/^chat\./, '');
   const WEB = 'https://' + DOM, FORO = 'https://foro.' + DOM, MK = 'https://marketplace.' + DOM, JUEGOS = 'https://juegos.' + DOM, PODCAST = 'https://podcast.' + DOM;
   // En ingles, las paginas del club estan en /en (el foro, la web, la wiki, el Marketplace; el podcast, en la web)
-  const EN = _esEn() ? '/en' : '', WEBI = WEB + EN, FOROI = FORO + (EN || '/'), POD = EN ? WEBI + '/podcast' : PODCAST + '/';
+  const EN = _esEn ? '/en' : '', WEBI = WEB + EN, FOROI = FORO + (EN || '/'), POD = EN ? WEBI + '/podcast' : PODCAST + '/';
   const aca = location.href;
   // El foro adentro de CV Chat (el boton del foro), o la web en esa misma ventana (la wiki, Full Fat
   // Search): sin la barra (ya esta la de CV Chat)
