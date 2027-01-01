@@ -12,10 +12,13 @@
 (function () {
   'use strict';
   if (window.cvForoEditor) return;
+  // (en el idioma de la pagina que lo abre: foroWeb.js)
+  const EN = document.documentElement.lang === 'en';
+  const L = (es, en) => (EN ? en : es);
 
-  const COLORES = [['#f23f43', 'Rojo'], ['#f0883e', 'Naranja'], ['#f0b232', 'Amarillo'], ['#23a55a', 'Verde'], ['#1abc9c', 'Turquesa'],
-    ['#00a8fc', 'Celeste'], ['#5865f2', 'Azul'], ['#a78bfa', 'Violeta'], ['#eb459e', 'Rosa'], ['#949ba4', 'Gris']];
-  const TAMANOS = [['p', 'Normal'], ['h1', 'Título'], ['h2', 'Subtítulo'], ['h3', 'Encabezado'], ['h6', 'Chico']];
+  const COLORES = [['#f23f43', L('Rojo', 'Red')], ['#f0883e', L('Naranja', 'Orange')], ['#f0b232', L('Amarillo', 'Yellow')], ['#23a55a', L('Verde', 'Green')], ['#1abc9c', L('Turquesa', 'Teal')],
+    ['#00a8fc', L('Celeste', 'Light blue')], ['#5865f2', L('Azul', 'Blue')], ['#a78bfa', L('Violeta', 'Violet')], ['#eb459e', L('Rosa', 'Pink')], ['#949ba4', L('Gris', 'Gray')]];
+  const TAMANOS = [['p', L('Normal', 'Normal')], ['h1', L('Título', 'Title')], ['h2', L('Subtítulo', 'Subtitle')], ['h3', L('Encabezado', 'Heading')], ['h6', L('Chico', 'Small')]];
   const MAX_BORRADORES = 30;
   const FOTO_LINEA = /^\s*((?:spoiler-img:)?\/uploads\/[^\s?#]+\.(?:jpe?g|png|gif|webp|avif))\s*$/i;
   const VIDEO_LINEA = /^\s*(\[file:[^\]\n]+\.(?:mp4|webm|mov|m4v|ogv)\]\(\/uploads\/([^\s|)]+)\|[^)\n]*\))\s*$/i;
@@ -51,10 +54,10 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const haceRato = (t) => {
     const s = (Date.now() - t) / 1000;
-    if (s < 60) return 'recién';
-    if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
-    if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
-    return new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+    if (s < 60) return L('recién', 'just now');
+    if (s < 3600) return L('hace ', '') + Math.floor(s / 60) + L(' min', ' min ago');
+    if (s < 86400) return L('hace ', '') + Math.floor(s / 3600) + L(' h', ' h ago');
+    return new Date(t).toLocaleDateString(L('es-AR', 'en-US'), { day: 'numeric', month: 'short' });
   };
 
   // ── Del editor al texto del foro ──
@@ -171,9 +174,9 @@
       .replace(/(^|[^\w*])\*([^*\n]+)\*(?![\w*])/g, '$1<i>$2</i>');
     return s;
   }
-  const fotoHtml = (src) => `<figure class="ed-foto" contenteditable="false" data-src="${esc(src)}"><img src="${esc(src.replace(/^spoiler-img:/, ''))}" alt=""><button type="button" class="ed-foto-x" title="Sacar la foto" aria-label="Sacar la foto">×</button></figure>`;
+  const fotoHtml = (src) => `<figure class="ed-foto" contenteditable="false" data-src="${esc(src)}"><img src="${esc(src.replace(/^spoiler-img:/, ''))}" alt=""><button type="button" class="ed-foto-x" title="${L('Sacar la foto', 'Remove the photo')}" aria-label="${L('Sacar la foto', 'Remove the photo')}">×</button></figure>`;
   // Un video: su tapa (src/foroVideo.js), con el ▶ encima (foroWeb.css)
-  const videoHtml = (linea) => `<figure class="ed-foto ed-video" contenteditable="false" data-linea="${esc(linea)}"><img src="/video/${esc(VIDEO_LINEA.exec(linea)[2])}.jpg" alt=""><button type="button" class="ed-foto-x" title="Sacar el video" aria-label="Sacar el video">×</button></figure>`;
+  const videoHtml = (linea) => `<figure class="ed-foto ed-video" contenteditable="false" data-linea="${esc(linea)}"><img src="/video/${esc(VIDEO_LINEA.exec(linea)[2])}.jpg" alt=""><button type="button" class="ed-foto-x" title="${L('Sacar el video', 'Remove the video')}" aria-label="${L('Sacar el video', 'Remove the video')}">×</button></figure>`;
   function aHtml(texto) {
     const ls = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
     const out = [];
@@ -221,12 +224,13 @@
 
   let abierto = null; // (una sola ventana a la vez)
 
-  // op: { api: { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, ACEPTA, esVideo, sirve, cuantoVa }, cita, editar: { id, canal, titulo, tituloDerivado, etiquetas, texto, portada } }
+  // op: { api: { C, yo, pedir, aviso, queError, sinSesion, irAEntrar, abrirPuente, ACEPTA, esVideo, sirve, cuantoVa }, cita, editar: { id, canal, titulo, tituloDerivado, etiquetas, texto, portada } }
   function abrir(op) {
     if (abierto) { abierto.enfocar(); return; }
-    const { C, yo, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente } = op.api;
+    const { C, yo, pedir, aviso, sinSesion, irAEntrar, abrirPuente } = op.api;
+    const queError = op.api.queError || op.api.enCastellano; // (asi se llamaba en las paginas abiertas desde antes)
     const SOLO_FOTOS = 'image/jpeg,image/png,image/gif,image/webp';
-    const esFoto = (f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type) || (aviso('Solo fotos (JPG, PNG, GIF o WEBP).'), false);
+    const esFoto = (f) => /^image\/(jpeg|png|gif|webp)$/.test(f.type) || (aviso(L('Solo fotos (JPG, PNG, GIF o WEBP).', 'Only photos (JPG, PNG, GIF or WEBP).')), false);
     // (una pagina abierta desde antes de que hubiera videos no los conoce: ahi, solo fotos)
     const { ACEPTA = SOLO_FOTOS, esVideo = () => false, sirve = esFoto, cuantoVa = () => '' } = op.api;
     const editando = op.editar || null;
@@ -245,11 +249,11 @@
 
     // ── La ventana ──
     const fondo = el('div', { class: 'ed-fondo' });
-    const ventana = el('div', { class: 'ed-ventana', role: 'dialog', 'aria-modal': 'true', 'aria-label': resp ? 'Responder' : editando ? 'Editar el tema' : 'Crear publicación' });
-    const bCerrar = el('button', { class: 'ed-ico', type: 'button', title: 'Cerrar (queda el borrador)', 'aria-label': 'Cerrar', html: ICO.x });
-    const estado = el('span', { class: 'ed-estado' }, resp ? 'Tu respuesta' : editando ? 'Editando el tema' : 'Borrador');
-    const bBorradores = editando || resp ? null : el('button', { class: 'ed-boton', type: 'button', 'aria-haspopup': 'true' }, 'Borradores');
-    const bMax = el('button', { class: 'ed-ico', type: 'button', title: 'Agrandar', 'aria-label': 'Agrandar a toda la pantalla', html: ICO.max });
+    const ventana = el('div', { class: 'ed-ventana', role: 'dialog', 'aria-modal': 'true', 'aria-label': resp ? L('Responder', 'Reply') : editando ? L('Editar el tema', 'Edit the topic') : L('Crear publicación', 'Create post') });
+    const bCerrar = el('button', { class: 'ed-ico', type: 'button', title: L('Cerrar (queda el borrador)', 'Close (the draft is kept)'), 'aria-label': L('Cerrar', 'Close'), html: ICO.x });
+    const estado = el('span', { class: 'ed-estado' }, resp ? L('Tu respuesta', 'Your reply') : editando ? L('Editando el tema', 'Editing the topic') : L('Borrador', 'Draft'));
+    const bBorradores = editando || resp ? null : el('button', { class: 'ed-boton', type: 'button', 'aria-haspopup': 'true' }, L('Borradores', 'Drafts'));
+    const bMax = el('button', { class: 'ed-ico', type: 'button', title: L('Agrandar', 'Make bigger'), 'aria-label': L('Agrandar a toda la pantalla', 'Full screen'), html: ICO.max });
     const cab = el('header', { class: 'ed-cab' }, bCerrar, estado, el('span', { class: 'ed-esp' }), bBorradores, bMax);
 
     // Portada
@@ -258,13 +262,13 @@
     function pintarPortada() {
       cajaPortada.textContent = '';
       if (!portada) {
-        cajaPortada.append(el('button', { class: 'ed-sin-portada', type: 'button', onclick: () => inputPortada.click() }, el('span', { html: ICO.portada }), 'Añadir una portada'));
+        cajaPortada.append(el('button', { class: 'ed-sin-portada', type: 'button', onclick: () => inputPortada.click() }, el('span', { html: ICO.portada }), L('Añadir una portada', 'Add a cover')));
         return;
       }
       cajaPortada.append(el('figure', { class: 'ed-con-portada' }, el('img', { src: portada, alt: '' }),
         el('div', { class: 'ed-portada-botones' },
-          el('button', { type: 'button', class: 'ed-boton oscuro', onclick: () => inputPortada.click() }, 'Cambiar'),
-          el('button', { type: 'button', class: 'ed-boton oscuro', onclick: () => { portada = ''; pintarPortada(); tocar(); } }, 'Quitar'))));
+          el('button', { type: 'button', class: 'ed-boton oscuro', onclick: () => inputPortada.click() }, L('Cambiar', 'Change')),
+          el('button', { type: 'button', class: 'ed-boton oscuro', onclick: () => { portada = ''; pintarPortada(); tocar(); } }, L('Quitar', 'Remove')))));
     }
     inputPortada.addEventListener('change', async () => {
       const f = inputPortada.files && inputPortada.files[0];
@@ -275,58 +279,58 @@
     });
 
     // Titulo, quien y categoria
-    const titulo = el('textarea', { class: 'ed-titulo', rows: '1', maxlength: '120', placeholder: 'Añadir un título', 'aria-label': 'Título' });
+    const titulo = el('textarea', { class: 'ed-titulo', rows: '1', maxlength: '120', placeholder: L('Añadir un título', 'Add a title'), 'aria-label': L('Título', 'Title') });
     const crecerTitulo = () => { titulo.style.height = 'auto'; titulo.style.height = titulo.scrollHeight + 'px'; };
     titulo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); texto.focus(); } });
     titulo.addEventListener('input', () => { titulo.value = titulo.value.replace(/\n/g, ' '); crecerTitulo(); tocar(); });
-    const cat = el('select', { class: 'chip-sel', 'aria-label': 'Categoría', disabled: !!editando }, el('option', { value: '' }, 'Elegí la categoría'),
+    const cat = el('select', { class: 'chip-sel', 'aria-label': L('Categoría', 'Category'), disabled: !!editando }, el('option', { value: '' }, L('Elegí la categoría', 'Choose a category')),
       ...(C.foros || []).map((f) => el('option', { value: f.code }, f.nombre)));
     cat.addEventListener('change', tocar);
     const av = yo.avatar ? el('img', { class: 'av chico', src: yo.avatar, alt: '' }) : el('span', { class: 'av chico letra', style: 'background:#5865f2', 'aria-hidden': 'true' }, String(yo.nombre || '?').charAt(0).toUpperCase());
     const quien = el('div', { class: 'ed-quien' }, av, el('b', null, yo.nombre || yo.usuario || ''), resp ? null : cat);
     // (respondiendo: a que tema, y a quien si fue con "Responder" en una respuesta)
-    const aQue = resp ? el('div', { class: 'ed-resp-a' }, resp.autorA ? 'Respondiendo a ' : 'Respondiendo en ', el('b', null, resp.autorA || ('«' + (resp.titulo || 'este tema') + '»'))) : null;
+    const aQue = resp ? el('div', { class: 'ed-resp-a' }, resp.autorA ? L('Respondiendo a ', 'Replying to ') : L('Respondiendo en ', 'Replying in '), el('b', null, resp.autorA || ('«' + (resp.titulo || L('este tema', 'this topic')) + '»'))) : null;
 
     // Las herramientas
-    const tamano = el('select', { class: 'ed-tamano', 'aria-label': 'Tamaño de la letra', title: 'Tamaño de la letra' }, ...TAMANOS.map(([v, t]) => el('option', { value: v }, t)));
+    const tamano = el('select', { class: 'ed-tamano', 'aria-label': L('Tamaño de la letra', 'Text size'), title: L('Tamaño de la letra', 'Text size') }, ...TAMANOS.map(([v, t]) => el('option', { value: v }, t)));
     const herr = (titulo2, contenido, fn, extra = {}) => el('button', Object.assign({ class: 'ed-h', type: 'button', title: titulo2, 'aria-label': titulo2, onmousedown: (e) => e.preventDefault(), onclick: fn }, extra), ...(typeof contenido === 'string' && contenido.startsWith('<') ? [] : [contenido]));
     const conIcono = (b, svg) => { b.innerHTML = svg; return b; };
-    const bNeg = herr('Negrita (Ctrl+B)', el('b', null, 'B'), () => comando('bold'));
-    const bIta = herr('Itálica (Ctrl+I)', el('i', null, 'I'), () => comando('italic'));
-    const bSub = herr('Subrayado (Ctrl+U)', el('u', null, 'U'), () => comando('underline'));
-    const bTac = herr('Tachado', el('s', null, 'S'), () => comando('strikeThrough'));
-    const bColor = conIcono(herr('Color de la letra', '', () => abrirColores()), ICO.color);
+    const bNeg = herr(L('Negrita (Ctrl+B)', 'Bold (Ctrl+B)'), el('b', null, 'B'), () => comando('bold'));
+    const bIta = herr(L('Itálica (Ctrl+I)', 'Italic (Ctrl+I)'), el('i', null, 'I'), () => comando('italic'));
+    const bSub = herr(L('Subrayado (Ctrl+U)', 'Underline (Ctrl+U)'), el('u', null, 'U'), () => comando('underline'));
+    const bTac = herr(L('Tachado', 'Strikethrough'), el('s', null, 'S'), () => comando('strikeThrough'));
+    const bColor = conIcono(herr(L('Color de la letra', 'Text color'), '', () => abrirColores()), ICO.color);
     const muestraColor = el('span', { class: 'ed-color-muestra' });
     bColor.append(muestraColor);
-    const bLista = conIcono(herr('Lista', '', () => alternarLista('UL')), ICO.lista);
-    const bNum = conIcono(herr('Lista numerada', '', () => alternarLista('OL')), ICO.numeros);
-    const bCita = conIcono(herr('Cita', '', () => alternarCita()), ICO.cita);
-    const bEnlace = conIcono(herr('Enlace (Ctrl+K)', '', () => ponerEnlace()), ICO.enlace);
+    const bLista = conIcono(herr(L('Lista', 'List'), '', () => alternarLista('UL')), ICO.lista);
+    const bNum = conIcono(herr(L('Lista numerada', 'Numbered list'), '', () => alternarLista('OL')), ICO.numeros);
+    const bCita = conIcono(herr(L('Cita', 'Quote'), '', () => alternarCita()), ICO.cita);
+    const bEnlace = conIcono(herr(L('Enlace (Ctrl+K)', 'Link (Ctrl+K)'), '', () => ponerEnlace()), ICO.enlace);
     const inputFotos = el('input', { type: 'file', accept: ACEPTA, multiple: true, hidden: true, 'data-ed': 'fotos' });
-    const bFoto = conIcono(herr('Foto o video (va donde está el cursor)', '', () => { guardarSeleccion(); inputFotos.click(); }), ICO.foto);
-    const bRaya = conIcono(herr('Separador', '', () => comando('insertHorizontalRule')), ICO.raya);
-    const bEnc = conEncuesta ? conIcono(herr('Encuesta', '', () => alternarEncuesta(!encOn), { 'aria-pressed': 'false' }), ICO.encuesta) : null;
-    const bDesh = conIcono(herr('Deshacer (Ctrl+Z)', '', () => comando('undo')), ICO.deshacer);
-    const bReh = conIcono(herr('Rehacer (Ctrl+Y)', '', () => comando('redo')), ICO.rehacer);
+    const bFoto = conIcono(herr(L('Foto o video (va donde está el cursor)', 'Photo or video (goes where the cursor is)'), '', () => { guardarSeleccion(); inputFotos.click(); }), ICO.foto);
+    const bRaya = conIcono(herr(L('Separador', 'Divider'), '', () => comando('insertHorizontalRule')), ICO.raya);
+    const bEnc = conEncuesta ? conIcono(herr(L('Encuesta', 'Poll'), '', () => alternarEncuesta(!encOn), { 'aria-pressed': 'false' }), ICO.encuesta) : null;
+    const bDesh = conIcono(herr(L('Deshacer (Ctrl+Z)', 'Undo (Ctrl+Z)'), '', () => comando('undo')), ICO.deshacer);
+    const bReh = conIcono(herr(L('Rehacer (Ctrl+Y)', 'Redo (Ctrl+Y)'), '', () => comando('redo')), ICO.rehacer);
     const sep = () => el('span', { class: 'ed-sep', 'aria-hidden': 'true' });
-    const barra = el('div', { class: 'ed-barra', role: 'toolbar', 'aria-label': 'Herramientas' }, tamano, sep(), bNeg, bIta, bSub, bTac, bColor, sep(), bLista, bNum, bCita, sep(), bEnlace, bFoto, bRaya, bEnc, el('span', { class: 'ed-esp' }), bDesh, bReh, inputFotos, inputPortada);
+    const barra = el('div', { class: 'ed-barra', role: 'toolbar', 'aria-label': L('Herramientas', 'Tools') }, tamano, sep(), bNeg, bIta, bSub, bTac, bColor, sep(), bLista, bNum, bCita, sep(), bEnlace, bFoto, bRaya, bEnc, el('span', { class: 'ed-esp' }), bDesh, bReh, inputFotos, inputPortada);
 
     // La encuesta (12/12/2026): como la del cuadro del feed. Va abajo del texto, donde queda en el tema publicado:
     // la pregunta (si queda vacia, va el titulo), de 2 a 8 opciones y si se puede elegir mas de una
     let encOn = false;
-    const encPreg = el('input', { type: 'text', class: 'ed-enc-preg', maxlength: '200', placeholder: 'Pregunta de la encuesta (opcional: usa el título)', 'aria-label': 'Pregunta de la encuesta' });
+    const encPreg = el('input', { type: 'text', class: 'ed-enc-preg', maxlength: '200', placeholder: L('Pregunta de la encuesta (opcional: usa el título)', 'Poll question (optional: the title is used)'), 'aria-label': L('Pregunta de la encuesta', 'Poll question') });
     const encOps = el('div', { class: 'ed-enc-ops' });
     const encMulti = el('input', { type: 'checkbox' });
-    const bMasOp = el('button', { type: 'button', class: 'ed-enc-mas' }, '+ Agregar opción');
-    const cajaEnc = el('div', { class: 'ed-enc', role: 'group', 'aria-label': 'Encuesta', hidden: true },
-      el('div', { class: 'ed-enc-cab' }, el('span', { class: 'ed-enc-ico', html: ICO.encuesta }), el('b', null, 'Encuesta'), el('span', { class: 'ed-esp' }),
-        el('button', { type: 'button', class: 'ed-enc-x', title: 'Sacar la encuesta', 'aria-label': 'Sacar la encuesta', html: ICO.x, onclick: () => alternarEncuesta(false) })),
+    const bMasOp = el('button', { type: 'button', class: 'ed-enc-mas' }, L('+ Agregar opción', '+ Add option'));
+    const cajaEnc = el('div', { class: 'ed-enc', role: 'group', 'aria-label': L('Encuesta', 'Poll'), hidden: true },
+      el('div', { class: 'ed-enc-cab' }, el('span', { class: 'ed-enc-ico', html: ICO.encuesta }), el('b', null, L('Encuesta', 'Poll')), el('span', { class: 'ed-esp' }),
+        el('button', { type: 'button', class: 'ed-enc-x', title: L('Sacar la encuesta', 'Remove the poll'), 'aria-label': L('Sacar la encuesta', 'Remove the poll'), html: ICO.x, onclick: () => alternarEncuesta(false) })),
       encPreg, encOps,
-      el('div', { class: 'ed-enc-pie' }, el('label', null, encMulti, ' Permitir varias opciones'), bMasOp));
+      el('div', { class: 'ed-enc-pie' }, el('label', null, encMulti, L(' Permitir varias opciones', ' Allow multiple choices')), bMasOp));
     const inputsOpciones = () => [...encOps.querySelectorAll('input')];
     function numerarOpciones() {
       const filas = [...encOps.children];
-      filas.forEach((f, i) => { const inp = f.querySelector('input'); inp.placeholder = 'Opción ' + (i + 1); inp.setAttribute('aria-label', 'Opción ' + (i + 1)); });
+      filas.forEach((f, i) => { const inp = f.querySelector('input'); inp.placeholder = L('Opción ', 'Option ') + (i + 1); inp.setAttribute('aria-label', L('Opción ', 'Option ') + (i + 1)); });
       // (siempre quedan al menos 2)
       for (const f of filas) f.querySelector('.ed-enc-sacar').hidden = filas.length <= 2;
       bMasOp.hidden = filas.length >= MAX_OPCIONES;
@@ -336,7 +340,7 @@
       const inp = el('input', { type: 'text', maxlength: '100' });
       inp.value = valor || '';
       const fila = el('div', { class: 'ed-enc-op' }, inp,
-        el('button', { type: 'button', class: 'ed-enc-sacar', title: 'Sacar esta opción', 'aria-label': 'Sacar esta opción', html: ICO.x, onclick: () => { fila.remove(); numerarOpciones(); tocar(); } }));
+        el('button', { type: 'button', class: 'ed-enc-sacar', title: L('Sacar esta opción', 'Remove this option'), 'aria-label': L('Sacar esta opción', 'Remove this option'), html: ICO.x, onclick: () => { fila.remove(); numerarOpciones(); tocar(); } }));
       inp.addEventListener('input', tocar);
       // (Enter pasa a la opcion siguiente; en la ultima, agrega otra)
       inp.addEventListener('keydown', (e) => {
@@ -387,7 +391,7 @@
     if (conEncuesta) ponerEncuesta(null);
 
     // El texto
-    const texto = el('div', { class: 'ed-texto texto', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texto', 'data-placeholder': 'Empezá a escribir…' });
+    const texto = el('div', { class: 'ed-texto texto', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': L('Texto', 'Text'), 'data-placeholder': L('Empezá a escribir…', 'Start writing…') });
     // Los enlaces solos en su renglon, como van a quedar (la cita del chat o la tarjeta: foroWeb.cliente.js vistasEnlaces)
     const cajaVistas = el('div', { class: 'comp-vistas ed-vistas', hidden: true });
     const verEnlaces = typeof op.api.vistasEnlaces === 'function' ? op.api.vistasEnlaces(cajaVistas) : null;
@@ -396,7 +400,7 @@
     const cuerpo = resp ? el('div', { class: 'ed-cuerpo' }, aQue, quien, barra, texto, cajaVistas)
       : el('div', { class: 'ed-cuerpo' }, cajaPortada, titulo, quien, barra, texto, cajaVistas, conEncuesta ? cajaEnc : null);
     const msg = el('div', { class: 'ed-msg', role: 'status' });
-    const bPublicar = el('button', { class: 'btn-pub', type: 'button' }, resp ? 'Responder' : editando ? 'Guardar' : 'Publicar');
+    const bPublicar = el('button', { class: 'btn-pub', type: 'button' }, resp ? L('Responder', 'Reply') : editando ? L('Guardar', 'Save') : L('Publicar', 'Post'));
     const pie = el('footer', { class: 'ed-pie' }, msg, bPublicar);
     ventana.append(cab, cuerpo, pie);
     fondo.append(ventana);
@@ -549,9 +553,9 @@
       guardarSeleccion();
       const s = window.getSelection();
       const elegido = s && s.rangeCount && dentro(s.anchorNode) ? s.toString() : '';
-      const u = (window.prompt('Dirección del enlace (https://...)', /^https?:\/\//.test(elegido) ? elegido : 'https://') || '').trim();
+      const u = (window.prompt(L('Dirección del enlace (https://...)', 'Link address (https://...)'), /^https?:\/\//.test(elegido) ? elegido : 'https://') || '').trim();
       if (!u || u === 'https://') return;
-      if (!/^https?:\/\/[^\s]+$/i.test(u)) { aviso('Esa dirección no sirve: tiene que empezar con https://'); return; }
+      if (!/^https?:\/\/[^\s]+$/i.test(u)) { aviso(L('Esa dirección no sirve: tiene que empezar con https://', 'That address doesn\'t work: it has to start with https://')); return; }
       volverSeleccion();
       if (elegido) comando('createLink', u);
       else { try { document.execCommand('insertHTML', false, `<a href="${esc(u)}">${esc(u)}</a>&nbsp;`); } catch { /* sigue */ } tocar(); }
@@ -564,7 +568,7 @@
       guardarSeleccion();
       paleta = el('div', { class: 'ed-paleta', role: 'menu' },
         ...COLORES.map(([c, n]) => el('button', { type: 'button', class: 'ed-c', style: 'background:' + c, title: n, 'aria-label': n, onmousedown: (e) => e.preventDefault(), onclick: () => { cerrarColores(); comando('foreColor', c); } })),
-        el('button', { type: 'button', class: 'ed-c ed-c-sin', title: 'Sin color', 'aria-label': 'Sin color', onmousedown: (e) => e.preventDefault(), onclick: () => { cerrarColores(); comando('removeFormat'); } }, '⌀'));
+        el('button', { type: 'button', class: 'ed-c ed-c-sin', title: L('Sin color', 'No color'), 'aria-label': L('Sin color', 'No color'), onmousedown: (e) => e.preventDefault(), onclick: () => { cerrarColores(); comando('removeFormat'); } }, '⌀'));
       barra.append(paleta);
       const r = bColor.getBoundingClientRect(), rb = barra.getBoundingClientRect();
       paleta.style.left = Math.max(0, r.left - rb.left) + 'px';
@@ -591,13 +595,13 @@
     // ── Fotos y videos ──
     // Sube uno: una foto da su direccion; un video, su renglon (el del chat: [file:nombre](direccion|peso))
     async function subirArchivo(f) {
-      subiendo++; pintarMsg(esVideo(f) ? 'Subiendo el video…' : 'Subiendo la foto…');
+      subiendo++; pintarMsg(esVideo(f) ? L('Subiendo el video…', 'Uploading the video…') : L('Subiendo la foto…', 'Uploading the photo…'));
       try {
         const r = await pedir('subir', { fotos: [f] }, 120000, (parte) => pintarMsg(cuantoVa(parte)));
         return (r && (r.linea || r.url)) || null;
       } catch (err) {
         if (sinSesion(err)) { irAEntrar(); return null; }
-        aviso(enCastellano(err.message));
+        aviso(queError(err.message));
         return null;
       } finally { subiendo--; pintarMsg(''); }
     }
@@ -679,7 +683,7 @@
       mirarEnlaces();
       if (editando) return;
       if (resp) { clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 700); return; }
-      estado.textContent = 'Borrador · Guardando…';
+      estado.textContent = L('Borrador · Guardando…', 'Draft · Saving…');
       clearTimeout(tGuardar);
       tGuardar = setTimeout(guardar, 700);
     }
@@ -689,10 +693,10 @@
       if (editando || terminado) return;
       if (resp) { try { resp.guardar(aTexto(texto)); } catch { /* queda en la ventana */ } return; }
       const lista = leerBorradores(yo).filter((b) => !borrador || b.id !== borrador.id);
-      if (vacio()) { if (borrador) guardarBorradores(yo, lista); borrador = null; estado.textContent = 'Borrador'; return; }
+      if (vacio()) { if (borrador) guardarBorradores(yo, lista); borrador = null; estado.textContent = L('Borrador', 'Draft'); return; }
       borrador = { id: (borrador && borrador.id) || 'b' + Date.now().toString(36), titulo: titulo.value.trim(), texto: aTexto(texto), categoria: cat.value, portada, encuesta: encuestaBorrador(), en: Date.now() };
       const ok = guardarBorradores(yo, [borrador, ...lista]);
-      estado.textContent = ok ? 'Borrador · Guardado' : 'Borrador · No se pudo guardar en este navegador';
+      estado.textContent = ok ? L('Borrador · Guardado', 'Draft · Saved') : L('Borrador · No se pudo guardar en este navegador', 'Draft · It couldn\'t be saved in this browser');
       return ok;
     }
     function cargar(b) {
@@ -703,7 +707,7 @@
       if (b.categoria) cat.value = b.categoria;
       portada = b.portada || ''; pintarPortada();
       if (conEncuesta) ponerEncuesta(b.encuesta && typeof b.encuesta === 'object' ? b.encuesta : null);
-      estado.textContent = 'Borrador · Guardado';
+      estado.textContent = L('Borrador · Guardado', 'Draft · Saved');
       texto.focus();
     }
     // Borradores
@@ -714,18 +718,18 @@
       guardar();
       const lista = leerBorradores(yo);
       menuB = el('div', { class: 'ed-borradores', role: 'menu' },
-        el('div', { class: 'ed-b-tit' }, 'Borradores'),
+        el('div', { class: 'ed-b-tit' }, L('Borradores', 'Drafts')),
         ...(lista.length ? lista.map((b) => el('div', { class: 'ed-b-fila' + (borrador && b.id === borrador.id ? ' actual' : '') },
           el('button', { type: 'button', class: 'ed-b-abrir', onclick: () => { cerrarMenuB(); if (!borrador || b.id !== borrador.id) cargar(b); } },
-            el('b', null, b.titulo || 'Sin título'), el('span', null, haceRato(b.en))),
-          el('button', { type: 'button', class: 'ed-b-borrar', title: 'Borrar este borrador', 'aria-label': 'Borrar este borrador', onclick: (e) => {
+            el('b', null, b.titulo || L('Sin título', 'Untitled')), el('span', null, haceRato(b.en))),
+          el('button', { type: 'button', class: 'ed-b-borrar', title: L('Borrar este borrador', 'Delete this draft'), 'aria-label': L('Borrar este borrador', 'Delete this draft'), onclick: (e) => {
             e.stopPropagation();
-            if (!window.confirm('¿Borrar este borrador? No se puede recuperar.')) return;
+            if (!window.confirm(L('¿Borrar este borrador? No se puede recuperar.', 'Delete this draft? It can\'t be recovered.'))) return;
             guardarBorradores(yo, leerBorradores(yo).filter((x) => x.id !== b.id));
             if (borrador && b.id === borrador.id) borrador = null;
             cerrarMenuB(); bBorradores.click();
-          } }, '×'))) : [el('div', { class: 'ed-b-vacio' }, 'Todavía no hay borradores guardados.')]),
-        el('button', { type: 'button', class: 'ed-b-nuevo', onclick: () => { cerrarMenuB(); guardar(); borrador = null; titulo.value = ''; crecerTitulo(); texto.innerHTML = ''; portada = ''; pintarPortada(); if (conEncuesta) ponerEncuesta(null); estado.textContent = 'Borrador'; titulo.focus(); } }, '+ Empezar uno nuevo'));
+          } }, '×'))) : [el('div', { class: 'ed-b-vacio' }, L('Todavía no hay borradores guardados.', 'No saved drafts yet.'))]),
+        el('button', { type: 'button', class: 'ed-b-nuevo', onclick: () => { cerrarMenuB(); guardar(); borrador = null; titulo.value = ''; crecerTitulo(); texto.innerHTML = ''; portada = ''; pintarPortada(); if (conEncuesta) ponerEncuesta(null); estado.textContent = L('Borrador', 'Draft'); titulo.focus(); } }, L('+ Empezar uno nuevo', '+ Start a new one')));
       cab.append(menuB);
     });
 
@@ -733,52 +737,52 @@
     function pintarMsg(t, error) { msg.textContent = t || ''; msg.className = 'ed-msg' + (error ? ' error' : ''); }
     async function publicar() {
       if (publicando) return;
-      if (subiendo) { pintarMsg('Esperá que termine de subir el archivo.', true); return; }
+      if (subiendo) { pintarMsg(L('Esperá que termine de subir el archivo.', 'Wait for the file to finish uploading.'), true); return; }
       if (resp) {
         const cuerpoResp = aTexto(texto);
-        if (!cuerpoResp) { pintarMsg('Escribí algo.', true); texto.focus(); return; }
-        if (cuerpoResp.length > 50000) { pintarMsg('El texto es demasiado largo (hasta 50.000 letras).', true); return; }
+        if (!cuerpoResp) { pintarMsg(L('Escribí algo.', 'Write something.'), true); texto.focus(); return; }
+        if (cuerpoResp.length > 50000) { pintarMsg(L('El texto es demasiado largo (hasta 50.000 letras).', 'The text is too long (up to 50,000 characters).'), true); return; }
         publicando = true; bPublicar.disabled = true;
-        pintarMsg('Mandando…');
+        pintarMsg(L('Mandando…', 'Sending…'));
         try {
           guardar();
           await resp.publicar(cuerpoResp);
           cambiado = false; terminado = true;
-          pintarMsg('¡Listo!');
+          pintarMsg(L('¡Listo!', 'Done!'));
         } catch (err) {
           publicando = false; bPublicar.disabled = false;
-          if (sinSesion(err)) { pintarMsg('Se cerró tu sesión: entrá de nuevo.', true); irAEntrar(); return; }
-          pintarMsg(enCastellano(err.message), true);
+          if (sinSesion(err)) { pintarMsg(L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.'), true); irAEntrar(); return; }
+          pintarMsg(queError(err.message), true);
         }
         return;
       }
       const t = titulo.value.trim();
-      if (!t) { pintarMsg('Poné un título.', true); titulo.focus(); return; }
-      if (!editando && !cat.value) { pintarMsg('Elegí la categoría.', true); cat.focus(); return; }
+      if (!t) { pintarMsg(L('Poné un título.', 'Add a title.'), true); titulo.focus(); return; }
+      if (!editando && !cat.value) { pintarMsg(L('Elegí la categoría.', 'Choose a category.'), true); cat.focus(); return; }
       const cuerpoTexto = aTexto(texto);
       // La encuesta: al menos 2 opciones escritas (la pregunta vacia: la pagina puente pone el titulo)
       let encuesta = null;
       if (conEncuesta && encOn) {
         const opciones = inputsOpciones().map((i) => i.value.trim()).filter(Boolean);
         if (opciones.length < 2) {
-          pintarMsg('La encuesta necesita al menos 2 opciones.', true);
+          pintarMsg(L('La encuesta necesita al menos 2 opciones.', 'The poll needs at least 2 options.'), true);
           const vacia = inputsOpciones().find((i) => !i.value.trim());
           if (vacia) { vacia.focus(); cajaEnc.scrollIntoView({ block: 'nearest' }); }
           return;
         }
         encuesta = { pregunta: encPreg.value.trim(), opciones, multi: encMulti.checked };
       }
-      if (!cuerpoTexto && !portada && !editando && !encuesta) { pintarMsg('Escribí algo.', true); texto.focus(); return; }
-      if (cuerpoTexto.length > 50000) { pintarMsg('El texto es demasiado largo (hasta 50.000 letras).', true); return; }
+      if (!cuerpoTexto && !portada && !editando && !encuesta) { pintarMsg(L('Escribí algo.', 'Write something.'), true); texto.focus(); return; }
+      if (cuerpoTexto.length > 50000) { pintarMsg(L('El texto es demasiado largo (hasta 50.000 letras).', 'The text is too long (up to 50,000 characters).'), true); return; }
       publicando = true; bPublicar.disabled = true;
-      pintarMsg(editando ? 'Guardando…' : 'Publicando…');
+      pintarMsg(editando ? L('Guardando…', 'Saving…') : L('Publicando…', 'Posting…'));
       try {
         if (editando) {
           const datos = { mensaje: editando.id, canal: editando.canal, texto: cuerpoTexto, portada };
           if (editando.titulo || t !== editando.tituloDerivado) { datos.titulo = t; datos.etiquetas = editando.etiquetas || []; }
           await pedir('editar', datos);
           cambiado = false; terminado = true;
-          pintarMsg('¡Listo!');
+          pintarMsg(L('¡Listo!', 'Done!'));
           const u = new URL(location.href); u.searchParams.set('nuevo', String(Date.now())); u.hash = '';
           location.replace(u.toString());
           return;
@@ -787,12 +791,12 @@
         const r = await pedir('publicar', { canal: cat.value, titulo: t, texto: cuerpoTexto, portada, encuesta });
         if (borrador) guardarBorradores(yo, leerBorradores(yo).filter((b) => b.id !== borrador.id));
         borrador = null; cambiado = false; terminado = true;
-        pintarMsg('¡Listo! Abriendo tu publicación…');
-        location.href = C.foro + '/tema/' + r.tema + '?nuevo=' + Date.now();
+        pintarMsg(L('¡Listo! Abriendo tu publicación…', 'Done! Opening your post…'));
+        location.href = C.foro + L('/tema/', '/en/topic/') + r.tema + '?nuevo=' + Date.now();
       } catch (err) {
         publicando = false; bPublicar.disabled = false;
-        if (sinSesion(err)) { pintarMsg('Se cerró tu sesión: entrá de nuevo.', true); irAEntrar(); return; }
-        pintarMsg(enCastellano(err.message), true);
+        if (sinSesion(err)) { pintarMsg(L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.'), true); irAEntrar(); return; }
+        pintarMsg(queError(err.message), true);
       }
     }
     bPublicar.addEventListener('click', publicar);
@@ -802,8 +806,8 @@
     function agrandar(si) {
       ventana.classList.toggle('ed-max', si);
       bMax.innerHTML = si ? ICO.min : ICO.max;
-      bMax.title = si ? 'Achicar' : 'Agrandar';
-      bMax.setAttribute('aria-label', si ? 'Volver a la ventana' : 'Agrandar a toda la pantalla');
+      bMax.title = si ? L('Achicar', 'Make smaller') : L('Agrandar', 'Make bigger');
+      bMax.setAttribute('aria-label', si ? L('Volver a la ventana', 'Back to the window') : L('Agrandar a toda la pantalla', 'Full screen'));
       try { localStorage.setItem('cvforo_editor_grande', si ? '1' : '0'); } catch { /* sin guardar */ }
     }
     bMax.addEventListener('click', () => agrandar(!ventana.classList.contains('ed-max')));
@@ -811,7 +815,7 @@
     try { grande = localStorage.getItem('cvforo_editor_grande') === '1'; } catch { /* sin guardar */ }
     if (grande) agrandar(true);
     function cerrar() {
-      if (editando && cambiado && !window.confirm('¿Salir sin guardar los cambios?')) return;
+      if (editando && cambiado && !window.confirm(L('¿Salir sin guardar los cambios?', 'Leave without saving the changes?'))) return;
       guardar();
       // (respondiendo: lo escrito vuelve a la barra de abajo)
       if (resp && !terminado) { try { resp.cerrar(aTexto(texto)); } catch { /* queda guardado */ } }
@@ -861,9 +865,9 @@
     if (!editando && !op.cita && !op.texto && !resp && !dc) {
       const ult = leerBorradores(yo)[0];
       if (ult && Date.now() - ult.en < 7 * 86400e3) {
-        const ofrecer = el('div', { class: 'ed-seguir' }, el('span', null, `Tenés un borrador: "${ult.titulo || 'Sin título'}" (${haceRato(ult.en)}).`),
-          el('button', { type: 'button', class: 'ed-boton', onclick: () => { ofrecer.remove(); cargar(ult); } }, 'Seguirlo'),
-          el('button', { type: 'button', class: 'ed-boton gris', onclick: () => ofrecer.remove() }, 'Empezar uno nuevo'));
+        const ofrecer = el('div', { class: 'ed-seguir' }, el('span', null, L('Tenés un borrador', 'You have a draft') + `: "${ult.titulo || L('Sin título', 'Untitled')}" (${haceRato(ult.en)}).`),
+          el('button', { type: 'button', class: 'ed-boton', onclick: () => { ofrecer.remove(); cargar(ult); } }, L('Seguirlo', 'Continue it')),
+          el('button', { type: 'button', class: 'ed-boton gris', onclick: () => ofrecer.remove() }, L('Empezar uno nuevo', 'Start a new one')));
         cuerpo.prepend(ofrecer);
       }
     }

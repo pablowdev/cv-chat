@@ -1,0 +1,210 @@
+'use strict';
+
+// CV Chat: el que escribe el foro en ingles (src/foroTraductor.js), con un modelo de mentira que atiende por el mismo socket y
+// se equivoca a proposito: se queda con una foto, pierde una negrita, contesta en castellano, habla de mas... Nada de eso
+// puede llegar a una pagina.
+//
+//   node --test test/foroTraductor.test.js
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-foro-traductor-'));
+process.env.HAVEN_DATA_DIR = DATA;
+process.env.CV_TRADUCTOR_SOCKET = path.join(DATA, 'modelo.sock');
+const traductor = require('../src/foroTraductor');
+
+// El modelo: contesta lo que diga responder(texto, n) (texto: lo que hay despues de [Source Text]; n: que pedido es)
+let responder, pedidos = [], cortados = 0, srv;
+test.before(async () => {
+  srv = http.createServer((req, res) => {
+    let b = '';
+    req.on('data', (x) => { b += x; });
+    req.on('end', async () => {
+      const j = JSON.parse(b), todo = j.messages[0].content;
+      pedidos.push({ todo, semilla: j.seed, temperatura: j.temperature });
+      res.on('close', () => { if (!res.writableFinished) cortados++; });
+      const r = await responder(todo.split('[Source Text]\n').pop(), pedidos.length);
+      const op = typeof r === 'string' ? { message: { content: r }, finish_reason: 'stop' } : r;
+      if (!res.destroyed) res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ choices: [op] }));
+    });
+  });
+  await new Promise((ok) => srv.listen(process.env.CV_TRADUCTOR_SOCKET, ok));
+});
+test.after(() => { srv.closeAllConnections(); srv.close(); fs.rmSync(DATA, { recursive: true, force: true }); });
+test.beforeEach(() => { pedidos = []; cortados = 0; });
+
+// Un diccionario chico: lo que no esta, queda
+const DICC = { hola: 'hello', gente: 'people', 'qué': 'what', tal: 'up', mi: 'my', compu: 'computer', nueva: 'new', es: 'is', muy: 'very', linda: 'nice', la: 'the', el: 'the', final: 'ending', malo: 'bad',
+  miren: 'look at', esto: 'this', 'mirá': 'look at', 'acá': 'here', y: 'and', gracias: 'thanks', que: 'that', compré: 'bought', ayer: 'yesterday', una: 'a', uno: 'one', dos: 'two', tres: 'three', en: 'in', con: 'with' };
+const traducido = (x) => x.replace(/[\p{L}]+/gu, (p) => { const t = DICC[p.toLowerCase()]; return t ? (p[0] === p[0].toUpperCase() ? t[0].toUpperCase() + t.slice(1) : t) : p; });
+const TEMA = { tipo: 'm', id: 1, foro: 'tech', title: 'Mi compu nueva', content: 'Hola', encuesta: null, del: null };
+
+test('un texto entero: se traduce lo que es texto, y lo demas vuelve igual y en su lugar', async () => {
+  responder = (x) => traducido(x);
+  const texto = [
+    '## Mi compu nueva', '', '**Hola** gente, miren esto :rai: @Ana.b ||el final es malo||', '/uploads/foto.png', '',
+    '- uno', '- [la compu](https://ejemplo.com/una_compu?a=1)', '> Muy linda', '```js', 'const hola = "gente";', '```',
+    'https://ejemplo.com/hola', '[file:hola.pdf](/uploads/x.pdf|1 MB)', 'Gracias `hola` [color=#ff0000]gente[/color]',
+  ].join('\n');
+  const r = await traductor.traducir({ ...TEMA, content: texto });
+  assert.equal(r.titulo, 'My computer new');
+  assert.equal(r.texto, [
+    '## My computer new', '', '**Hello** people, look at this :rai: @Ana.b ||the ending is bad||', '/uploads/foto.png', '',
+    '- one', '- [the computer](https://ejemplo.com/una_compu?a=1)', '> Very nice', '```js', 'const hola = "gente";', '```',
+    'https://ejemplo.com/hola', '[file:hola.pdf](/uploads/x.pdf|1 MB)', 'Thanks `hola` [color=#ff0000]people[/color]',
+  ].join('\n'));
+  // Al modelo no le llega nada de lo que no se traduce
+  const todo = pedidos.map((p) => p.todo.split('[Source Text]\n').pop()).join('\n');
+  for (const x of ['/uploads/', 'https://', 'const hola', ':rai:', '@Ana', '[color', '||', '`']) assert.ok(!todo.includes(x), 'le llegó ' + x);
+  assert.match(pedidos[0].todo, /Círculo Vicioso/);
+});
+
+test('si se come una marca, da vuelta un enlace o junta renglones, prueba de nuevo', async () => {
+  const malas = [
+    (x) => traducido(x).replace(/⟦2⟧/, ''),                // pierde un emoji
+    (x) => traducido(x).replace('{{1}}', '{{2}}').replace(/\{\{2\}\}(?!.*\{\{2\}\})/, '{{1}}'), // da vuelta los dos
+    (x) => traducido(x),
+  ];
+  responder = (x, n) => malas[n - 1](x);
+  const c = { preguntar: traductor.preguntar, fondo: '' };
+  const r = await traductor.traducirTexto('Mirá [esto](https://a.com/b) gente :rai:', c);
+  assert.equal(r.texto, 'Look at [this](https://a.com/b) people :rai:');
+  assert.equal(pedidos.length, 3);
+  assert.deepEqual(pedidos.map((p) => p.semilla), [1, 2, 3]);
+
+  pedidos = [];
+  responder = (x, n) => (n === 1 ? traducido(x).replace(/\n/g, ' ') : traducido(x));
+  assert.equal((await traductor.traducirTexto('Hola gente\nMuy linda', c)).texto, 'Hello people\nVery nice');
+  assert.equal(pedidos.length, 2);
+});
+
+test('lo que no sale queda como lo escribieron, renglon por renglon; una negrita perdida no voltea todo el texto', async () => {
+  const c = { preguntar: traductor.preguntar, fondo: '' };
+  // (nunca devuelve bien la mencion del segundo renglon)
+  responder = (x) => traducido(x).replace(/⟦\d⟧|\{\{\d\}\}|\[#\d\]/g, '');
+  const r = await traductor.traducirTexto('Hola gente\nGracias @beto\nMuy linda', c);
+  assert.equal(r.texto, 'Hello people\nGracias @beto\nVery nice');
+  assert.equal(r.faltan, 1);
+
+  responder = (x) => traducido(x).replace(/\*\*/g, '');
+  assert.equal((await traductor.traducirTexto('**Hola** gente', c)).texto, 'Hello people');
+});
+
+test('un mensaje casi entero sin traducir no se guarda a medias', async () => {
+  responder = () => '';
+  assert.equal(await traductor.traducir({ ...TEMA, title: '', content: 'Hola gente\nMuy linda' }), null);
+  pedidos = [];
+  responder = (x, n) => (n <= 3 ? '' : traducido(x));
+  assert.equal(await traductor.traducir(TEMA), null, 'sin el titulo tampoco');
+});
+
+test('la revision: charla, castellano, largos raros y un modelo pegado', () => {
+  const { revisar } = traductor;
+  const o = 'Ayer me compré una compu nueva y todavía no sé bien qué hacer con ella, la verdad.';
+  assert.equal(revisar(o, 'Yesterday I bought a new computer and I still don\'t know what to do with it, to be honest.'), null);
+  assert.equal(revisar(o, ''), 'vacia');
+  assert.equal(revisar(o, 'Here is the translation: Yesterday I bought a new computer and I still don\'t know.'), 'charla');
+  assert.equal(revisar(o, o), 'idioma');
+  assert.equal(revisar(o, 'I bought it.'), 'largo');
+  assert.equal(revisar(o, 'This is the same thing. '.repeat(7)), 'pegada');
+  assert.equal(revisar('**Hola** gente', 'Hello people'), 'marcas');
+  assert.equal(revisar('2 * 3 * 4', '2 * 3 * 4'), null);
+});
+
+test('titulos y opciones: sin las comillas ni el punto que agrega el modelo; los que no tienen palabras, igual', async () => {
+  const c = { preguntar: traductor.preguntar, fondo: '' };
+  responder = (x) => `"${traducido(x)}."`;
+  assert.equal(await traductor.traducirCorto('Mi compu nueva', c), 'My computer new');
+  pedidos = [];
+  assert.equal(await traductor.traducirCorto('17/03/2023', c), '17/03/2023');
+  assert.equal(pedidos.length, 0);
+});
+
+test('una encuesta: la pregunta y cada opcion, o la original si falta alguna', async () => {
+  const e = { h: 'abc', pregunta: '¿Qué tal la compu?', opciones: ['Muy linda', 'Malo'] };
+  responder = (x) => traducido(x);
+  let r = await traductor.traducir({ ...TEMA, encuesta: e });
+  assert.deepEqual(r.encuesta, { h: 'abc', pregunta: '¿What up the computer?', opciones: ['Very nice', 'Bad'] });
+  responder = (x) => (x.includes('\n') ? traducido(x).split('\n').slice(0, 2).join('\n') : traducido(x));
+  r = await traductor.traducir({ ...TEMA, encuesta: e });
+  assert.deepEqual(r.encuesta, e);
+});
+
+test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca', async () => {
+  responder = (x) => traducido(x);
+  await traductor.traducir({ ...TEMA, title: '', content: 'Gracias, una banda de laburo', del: { title: 'Mi compu nueva', content: 'La compré ayer' } });
+  assert.match(pedidos[0].todo, /reply to the topic "Mi compu nueva": La compré ayer/);
+  assert.match(pedidos[0].todo, /laburo translates to job/);
+  assert.match(pedidos[0].todo, /una banda translates to a lot/);
+});
+
+test('las categorias conocidas no necesitan al modelo', async () => {
+  responder = () => { throw new Error('no habia que preguntar'); };
+  assert.deepEqual(await traductor.traducir({ tipo: 'c', id: 9, foro: 'do jueguito', title: 'do jueguito', content: 'videojuegos y juegos de todo tipo' }), { titulo: 'gaming', texto: 'video games and games of every kind' });
+  assert.equal(pedidos.length, 0);
+});
+
+test('si alguien entra a jugar, corta en el momento', async () => {
+  const corte = new AbortController();
+  responder = () => new Promise((ok) => { setTimeout(() => corte.abort(), 30); setTimeout(() => ok('tarde'), 400); });
+  const antes = Date.now();
+  await assert.rejects(traductor.traducir({ ...TEMA, title: '' }, { corte: corte.signal }), /jugando/);
+  assert.ok(Date.now() - antes < 300, 'no esperó la respuesta');
+  await new Promise((ok) => setTimeout(ok, 50));
+  assert.equal(cortados, 1, 'el modelo se entera (se corta la conexión)');
+});
+
+test('el modelo apagado, una respuesta cortada o rota: avisa, no inventa', async () => {
+  await assert.rejects(traductor.preguntar('x', { socket: path.join(DATA, 'no-esta.sock') }));
+  responder = () => ({ message: { content: 'Hel' }, finish_reason: 'length' });
+  await assert.rejects(traductor.preguntar('x'), /cortado/);
+  responder = () => new Promise(() => {});
+  await assert.rejects(traductor.preguntar('x', { tope: 60 }), /demasiado/);
+});
+
+test('el trabajo: categorias, temas y respuestas en orden; frena si hay gente jugando y lo que no sale queda anotado', async () => {
+  const db = require('../src/database').initDatabase(), t = require('../src/foroTraduccion');
+  const ana = db.prepare("INSERT INTO users (username, password_hash) VALUES ('ana', 'x')").run().lastInsertRowid;
+  const canal = db.prepare("INSERT INTO channels (name, code, created_by, is_forum, topic) VALUES ('tech', 'abcd1234', ?, 1, 'hard, soft, IA, VR, etc.')").run(ana).lastInsertRowid;
+  const mensaje = (titulo, texto, tema) => db.prepare('INSERT INTO messages (channel_id, user_id, title, content, thread_id) VALUES (?, ?, ?, ?, ?)').run(canal, ana, titulo, texto, tema || null).lastInsertRowid;
+  const a = mensaje('Mi compu nueva', 'Muy linda la compu'), b = mensaje(null, 'Gracias gente', a), c = mensaje(null, '/uploads/foto.png', a), d = mensaje(null, 'Malo', a);
+  const foros = () => [{ id: canal, nombre: 'tech', descripcion: 'hard, soft, IA, VR, etc.' }];
+  const guardados = () => Object.fromEntries(db.prepare("SELECT tipo || id AS k, de, titulo, texto FROM foro_traducciones").all().map((r) => [r.k, r.texto == null ? r.de : [r.titulo, r.texto].filter(Boolean).join(' | ')]));
+  let jugando = true;
+  const vuelta = traductor.trabajo(() => db, foros, () => jugando, 20);
+  const warn = console.warn, log = console.log; console.warn = console.log = () => {};
+  try {
+    // Con gente jugando: solo la categoria, que no necesita al modelo
+    responder = (x) => (x === 'Malo' ? 'Malo malo malo malo malo malo malo malo malo malo' : traducido(x));
+    await vuelta();
+    assert.equal(pedidos.length, 0);
+    assert.deepEqual(guardados(), { ['c' + canal]: 'tech | hardware, software, AI, VR, etc.' });
+    // Entran a jugar a mitad de uno: ese no se guarda, y despues se hace
+    jugando = false;
+    responder = (x) => new Promise((ok) => { jugando = true; setTimeout(() => ok(traducido(x)), 200); });
+    await vuelta();
+    assert.equal(Object.keys(guardados()).length, 1);
+    assert.equal(cortados, 1);
+    jugando = false; pedidos = [];
+    responder = (x) => (x === 'Malo' ? 'Aquí está lo que dice el texto: que la compu es muy mala, dice que no le gusta' : traducido(x));
+    await vuelta();
+    assert.deepEqual(guardados(), { ['c' + canal]: 'tech | hardware, software, AI, VR, etc.', ['m' + a]: 'My computer new | Very nice the computer', ['m' + b]: 'Thanks people', ['m' + c]: 'nada', ['m' + d]: 'es' });
+    assert.deepEqual(t.pendientes(db, foros()), [], 'no queda nada, ni insiste con el que no salió');
+    // Todo hecho: no le pregunta mas. Si alguien edita, solo ese
+    pedidos = []; await vuelta(); assert.equal(pedidos.length, 0);
+    db.prepare("UPDATE messages SET content = 'Gracias', edited_at = '2027-01-01 10:00:00' WHERE id = ?").run(b);
+    await vuelta();
+    assert.equal(guardados()['m' + b], 'Thanks');
+    // Con el modelo apagado no pasa nada
+    db.prepare("UPDATE messages SET content = 'Hola', edited_at = '2027-01-01 11:00:00' WHERE id = ?").run(b);
+    const antes = process.env.CV_TRADUCTOR_SOCKET; process.env.CV_TRADUCTOR_SOCKET = path.join(DATA, 'no-esta.sock');
+    await vuelta();
+    process.env.CV_TRADUCTOR_SOCKET = antes;
+    assert.equal(guardados()['m' + b], 'Thanks');
+  } finally { console.warn = warn; console.log = log; db.close(); }
+});

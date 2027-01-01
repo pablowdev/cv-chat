@@ -3,6 +3,7 @@
 // "Mis publicaciones". Para escribir abre escondida la pagina puente del chat (/foro-puente, foroPuente.cliente.js), que
 // publica por la misma conexion que la app. Sin sesion, "Entrar" lleva al chat y vuelve aca.
 // Tambien: el menu de compartir, los fijados (ocultarlos, ver los otros) y el cuadro de publicar en el celu (el +).
+// Los textos, en el idioma de la pagina (foroWeb.js: en castellano, y en ingles en /en/...).
 (function () {
   'use strict';
   // Mercado Libre (foroWeb.js tarjetaEnlace): si la foto de un meli.la no carga, se esconde y queda la bolsa de abajo
@@ -10,6 +11,11 @@
   const fotoRota = (i) => { if (i && i.tagName === 'IMG' && i.closest && i.closest('.ml-foto')) i.classList.add('rota'); };
   document.addEventListener('error', (e) => fotoRota(e.target), true);
   document.querySelectorAll('.ml-foto img').forEach((i) => { if (i.complete && !i.naturalWidth) fotoRota(i); });
+  const EN = document.documentElement.lang === 'en';
+  const L = (es, en) => (EN ? en : es);
+  // Una direccion del foro en el idioma de la pagina (como R en foroWeb.js)
+  const EN_INGLES = { tema: 'topic', buscar: 'search', siguiendo: 'following' };
+  const R = (dir) => (EN ? '/en' + dir.replace(/^\/(tema|buscar|siguiendo)(?=[/?#]|$)/, (_, x) => '/' + EN_INGLES[x]) : dir);
   let C = {};
   try { C = JSON.parse(document.body.getAttribute('data-foro') || '{}'); } catch { C = {}; }
   if (!C.chat) return;
@@ -50,7 +56,7 @@
     for (const h of hijos) if (h != null) e.append(h);
     return e;
   };
-  const num = (n) => Number(n || 0).toLocaleString('es-AR');
+  const num = (n) => Number(n || 0).toLocaleString(L('es-AR', 'en-US'));
   // Adentro de CV Chat (el boton Foro de la app): sin la barra de la pagina (la de arriba es la de la app)
   const enChat = window.name === 'cv-foro' && window.top !== window;
   if (enChat) document.documentElement.classList.add('en-chat');
@@ -67,7 +73,7 @@
     fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.6L17 8z"/></svg>',
   };
 
-  // ── Avisos cortos y errores en castellano ──
+  // ── Avisos cortos y errores (el servidor los manda en ingles), con nuestras palabras ──
   function aviso(txt, ms = 2600) {
     for (const otro of $$('.aviso-flota')) otro.remove();
     const a = el('div', { class: 'aviso-flota', role: 'status' }, txt);
@@ -75,26 +81,26 @@
     setTimeout(() => a.remove(), ms);
   }
   const ERRORES = [
-    [/slow down|too fast/i, 'Despacio: estás mandando muy rápido. Esperá unos segundos y probá de nuevo.'],
-    [/read-only/i, 'Esta categoría es de solo lectura.'],
-    [/not a member/i, 'No podés escribir en esta categoría.'],
-    [/topic is closed/i, 'Este tema está cerrado: no se puede responder.'],
-    [/too long|max \d+ characters/i, 'El texto es demasiado largo.'],
-    [/^file too large/i, 'Ese archivo pesa demasiado. Probá con uno más liviano.'],
-    [/too large/i, 'La foto es demasiado grande.'],
-    [/upload rate limit/i, 'Subiste muchos archivos seguidos. Esperá un minuto y probá de nuevo.'],
-    [/low on disk space|failed to store/i, 'Ahora no se pueden subir archivos. Probá de nuevo más tarde.'],
-    [/muted|timed? ?out|timeout/i, 'Ahora no podés escribir: estás silenciado por un rato.'],
-    [/permission/i, 'Tu cuenta no tiene permiso para eso.'],
-    [/role/i, 'Esta categoría es solo para algunos roles.'],
-    [/new accounts?|account is too new|wait/i, 'Las cuentas nuevas tienen que esperar un poco antes de publicar.'],
-    [/sin sesion/i, 'Se cerró tu sesión: entrá de nuevo.'],
-    [/only edit your own/i, 'Solo podés editar lo que escribiste vos.'],
-    [/protected/i, 'Este mensaje está protegido: no se puede cambiar.'],
-    [/text message into an image/i, 'Si queda una sola foto, agregale algo de texto.'],
-    [/not a forum topic/i, 'Ese tema ya no está.'],
+    [/slow down|too fast/i, L('Despacio: estás mandando muy rápido. Esperá unos segundos y probá de nuevo.', 'Slow down: you\'re sending too fast. Wait a few seconds and try again.')],
+    [/read-only/i, L('Esta categoría es de solo lectura.', 'This category is read-only.')],
+    [/not a member/i, L('No podés escribir en esta categoría.', 'You can\'t post in this category.')],
+    [/topic is closed/i, L('Este tema está cerrado: no se puede responder.', 'This topic is closed: no more replies.')],
+    [/too long|max \d+ characters/i, L('El texto es demasiado largo.', 'The text is too long.')],
+    [/^file too large/i, L('Ese archivo pesa demasiado. Probá con uno más liviano.', 'That file is too big. Try a smaller one.')],
+    [/too large/i, L('La foto es demasiado grande.', 'The photo is too big.')],
+    [/upload rate limit/i, L('Subiste muchos archivos seguidos. Esperá un minuto y probá de nuevo.', 'You uploaded many files in a row. Wait a minute and try again.')],
+    [/low on disk space|failed to store/i, L('Ahora no se pueden subir archivos. Probá de nuevo más tarde.', 'Files can\'t be uploaded right now. Try again later.')],
+    [/muted|timed? ?out|timeout/i, L('Ahora no podés escribir: estás silenciado por un rato.', 'You can\'t write right now: you are muted for a while.')],
+    [/permission/i, L('Tu cuenta no tiene permiso para eso.', 'Your account doesn\'t have permission for that.')],
+    [/role/i, L('Esta categoría es solo para algunos roles.', 'This category is only for some roles.')],
+    [/new accounts?|account is too new|wait/i, L('Las cuentas nuevas tienen que esperar un poco antes de publicar.', 'New accounts have to wait a bit before posting.')],
+    [/sin sesion/i, L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.')],
+    [/only edit your own/i, L('Solo podés editar lo que escribiste vos.', 'You can only edit what you wrote.')],
+    [/protected/i, L('Este mensaje está protegido: no se puede cambiar.', 'This message is protected: it can\'t be changed.')],
+    [/text message into an image/i, L('Si queda una sola foto, agregale algo de texto.', 'If only one photo is left, add some text.')],
+    [/not a forum topic/i, L('Ese tema ya no está.', 'That topic is no longer here.')],
   ];
-  const enCastellano = (m) => { const t = String(m || ''); for (const [re, es] of ERRORES) if (re.test(t)) return es; return t || 'No se pudo. Probá de nuevo.'; };
+  const queError = (m) => { const t = String(m || ''); for (const [re, txt] of ERRORES) if (re.test(t)) return txt; return t || L('No se pudo. Probá de nuevo.', 'That didn\'t work. Try again.'); };
 
   // ── Quien es (lo cuenta barra.js; si no llega, se pregunta) ──
   let yo = null;
@@ -143,19 +149,21 @@
   // puede (otra version del foro, un error), se va como siempre, recargando
   const PRECARGA_MS = 30e3, PRECARGA_PRIVADA_MS = 10e3, GUARDADAS = 8;
   // (lo que no es una pagina del foro, y /ir: redirige a una respuesta con su #, que pidiendo la pagina se pierde)
-  const SIN_ESTO = /^\/(?:(?:uploads|mini|me-gusta|mios|fuente|vista|previa-foto|tarjeta|fuentes|foro-puente)(?:[\/.]|$)|(?:ir|editor\.js|foro\.js|estilo\.css|robots\.txt|sitemap\.xml|favicon\.ico)$|google)/;
+  const SIN_ESTO = /^\/(?:en\/)?(?:(?:uploads|mini|me-gusta|mios|fuente|vista|previa-foto|tarjeta|fuentes|foro-puente)(?:[\/.]|$)|(?:ir|editor\.js|foro\.js|estilo\.css|robots\.txt|sitemap\.xml|favicon\.ico)$|google)/;
   const precargas = new Map(); // direccion -> { en, p: Promise<{ url, estado, html }> }
   function navegable(href) {
     let u; try { u = new URL(href, location.href); } catch { return null; }
     if (u.origin !== location.origin || !/^https?:$/.test(u.protocol) || SIN_ESTO.test(u.pathname)) return null;
     // (recien publicado o "Crear publicación" desde otra pagina: eso lo hace la pagina al cargar)
     if (u.searchParams.has('nuevo') || u.searchParams.has('crear')) return null;
+    // (la misma pagina en el otro idioma, o su original: entera, porque cambia todo, tambien la barra)
+    if (/^\/en(?:\/|$)/.test(u.pathname) !== EN || u.searchParams.has('original')) return null;
     return u;
   }
   function traer(href) {
     const k = href.split('#')[0];
     const g = precargas.get(k);
-    const vida = /^\/siguiendo\b/.test(new URL(k).pathname) ? PRECARGA_PRIVADA_MS : PRECARGA_MS;
+    const vida = /^\/(?:siguiendo|en\/following)\b/.test(new URL(k).pathname) ? PRECARGA_PRIVADA_MS : PRECARGA_MS;
     if (g && Date.now() - g.en < vida) return g.p;
     const p = fetch(k, { credentials: 'same-origin' })
       .then(async (r) => ({ url: r.url || k, estado: r.status, html: /text\/html/.test(r.headers.get('content-type') || '') ? await r.text() : null }));
@@ -224,6 +232,7 @@
     document.title = pag.titulo;
     document.body.className = pag.clase;
     try { document.body.setAttribute('data-foro', JSON.stringify(pag.C)); } catch { /* sigue */ }
+    if (C.otro) document.documentElement.setAttribute('data-otro', C.otro); // (la misma, en el otro idioma: barra.js)
     document.documentElement.classList.remove('dock-escribiendo');
   }
   // Lo corrido de costado de las categorias del celu (y lo de la columna de la izquierda): al cambiar de pagina queda
@@ -265,7 +274,7 @@
     clearTimeout(lento);
     if (mia !== navegando) return; // (mientras tanto se toco otra cosa)
     document.documentElement.classList.remove('cvf-cargando');
-    if (!r || !r.html || (r.estado !== 200 && r.estado !== 404)) { location.assign(href); return; }
+    if (!r || !r.html || (r.estado !== 200 && r.estado !== 404) || navegable(r.url) === null) { location.assign(href); return; }
     let doc = null, nodo = null, nuevoC = null;
     try {
       doc = new DOMParser().parseFromString(r.html, 'text/html');
@@ -343,12 +352,12 @@
   let puente = null;
   function abrirPuente() {
     if (puente) return puente.listo;
-    const frame = el('iframe', { title: 'CV Chat', 'aria-hidden': 'true', tabindex: '-1', src: C.chat + '/foro-puente' });
+    const frame = el('iframe', { title: 'CV Chat', 'aria-hidden': 'true', tabindex: '-1', src: C.chat + '/foro-puente' + L('', '?idioma=en') });
     frame.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
     puente = { frame, pend: new Map(), n: 0 };
     puente.listo = new Promise((ok, mal) => {
       puente.ok = ok; puente.mal = mal;
-      setTimeout(() => mal(new Error('El chat no contestó. Revisá la conexión y probá de nuevo.')), 30000);
+      setTimeout(() => mal(new Error(L('El chat no contestó. Revisá la conexión y probá de nuevo.', 'The chat didn\'t answer. Check your connection and try again.'))), 30000);
     });
     puente.listo.catch(() => { const p = puente; puente = null; setTimeout(() => p.frame.remove(), 0); });
     document.body.appendChild(frame);
@@ -362,7 +371,7 @@
       if (d.sesion) puente.ok(d); else { const err = new Error('sin sesion'); err.sinSesion = true; puente.mal(err); }
       return;
     }
-    if (d.tipo === 'caido') { for (const p of puente.pend.values()) p.mal(new Error(d.error || 'Se cortó la conexión con el chat.')); puente.pend.clear(); return; }
+    if (d.tipo === 'caido') { for (const p of puente.pend.values()) p.mal(new Error(d.error || L('Se cortó la conexión con el chat.', 'The connection to the chat was lost.'))); puente.pend.clear(); return; }
     const p = d.id && puente.pend.get(d.id);
     if (!p) return;
     if (d.tipo === 'avance') { p.esperar(); if (p.avance) p.avance(Number(d.parte) || 0); return; }
@@ -395,7 +404,7 @@
       const p = { ok, mal, avance, reloj: null };
       p.esperar = () => {
         clearTimeout(p.reloj);
-        p.reloj = setTimeout(() => { if (puente && puente.pend.has(id)) { puente.pend.delete(id); mal(new Error('Tardó demasiado. Fijate si se publicó antes de probar de nuevo.')); } }, ms);
+        p.reloj = setTimeout(() => { if (puente && puente.pend.has(id)) { puente.pend.delete(id); mal(new Error(L('Tardó demasiado. Fijate si se publicó antes de probar de nuevo.', 'This is taking longer than expected. Check whether it was posted before trying again.'))); } }, ms);
       };
       puente.pend.set(id, p);
       p.esperar();
@@ -403,7 +412,7 @@
     });
   }
   const sinSesion = (err) => err && (err.sinSesion || /sin sesion/i.test(err.message));
-  function irAEntrar() { if (enChat) { aviso('Volvé a entrar a CV Chat.'); return; } location.href = entrarUrl(); }
+  function irAEntrar() { if (enChat) { aviso(L('Volvé a entrar a CV Chat.', 'Sign in to CV Chat again.')); return; } location.href = entrarUrl(); }
 
   // ── Fotos y videos para publicar o responder (los videos, desde el 31/12/2026) ──
   // Un video pesa hasta lo mismo que cualquier archivo del chat (C.maxMb): si se pasa, se dice antes de subirlo
@@ -412,21 +421,22 @@
   const esVideo = (f) => /^video\/(?:mp4|webm|quicktime|x-m4v)$/.test(f.type) || (!f.type && /\.(?:mp4|m4v|mov|webm)$/i.test(f.name || ''));
   function sirve(f) {
     if (/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return true;
-    if (!esVideo(f)) { aviso('Solo fotos (JPG, PNG, GIF o WEBP) y videos (MP4, MOV o WEBM).', 4500); return false; }
+    if (!esVideo(f)) { aviso(L('Solo fotos (JPG, PNG, GIF o WEBP) y videos (MP4, MOV o WEBM).', 'Only photos (JPG, PNG, GIF or WEBP) and videos (MP4, MOV or WEBM).'), 4500); return false; }
     const max = Number(C.maxMb) || 25;
     if (f.size <= max * 1048576) return true;
-    aviso(`Ese video pesa ${Math.ceil(f.size / 1048576)} MB y el máximo es ${max} MB. Probá con uno más corto o de menor calidad.`, 7000);
+    const mb = Math.ceil(f.size / 1048576);
+    aviso(L(`Ese video pesa ${mb} MB y el máximo es ${max} MB. Probá con uno más corto o de menor calidad.`, `That video is ${mb} MB and the limit is ${max} MB. Try a shorter one, or one of lower quality.`), 7000);
     return false;
   }
   // Lo que se lee mientras se manda, y con un video, cuanto va subido
-  const alMandar = (lista, sinNada) => (lista.some(esVideo) ? 'Subiendo el video…' : lista.length ? 'Subiendo las fotos…' : sinNada);
-  const cuantoVa = (parte) => (parte < 1 ? `Subiendo el video… ${Math.floor(parte * 100)} %` : 'Preparando el video…');
+  const alMandar = (lista, sinNada) => (lista.some(esVideo) ? L('Subiendo el video…', 'Uploading the video…') : lista.length ? L('Subiendo las fotos…', 'Uploading the photos…') : sinNada);
+  const cuantoVa = (parte) => (parte < 1 ? L('Subiendo el video…', 'Uploading the video…') + ` ${Math.floor(parte * 100)} %` : L('Preparando el video…', 'Preparing the video…'));
   function selectorFotos(caja, lista) {
     const input = el('input', { type: 'file', accept: ACEPTA, multiple: true, hidden: true });
     let videos = []; // (las direcciones de los que se estan mostrando)
     input.addEventListener('change', () => {
       for (const f of Array.from(input.files || [])) {
-        if (lista.length >= MAX_FOTOS) { aviso(`Hasta ${MAX_FOTOS} fotos o videos por vez.`); break; }
+        if (lista.length >= MAX_FOTOS) { aviso(L(`Hasta ${MAX_FOTOS} fotos o videos por vez.`, `Up to ${MAX_FOTOS} photos or videos at a time.`)); break; }
         if (sirve(f)) lista.push(f);
       }
       input.value = '';
@@ -450,7 +460,7 @@
           img.onload = () => URL.revokeObjectURL(url);
           vista = [img];
         }
-        caja.append(el('div', { class: 'comp-foto' + (video ? ' cf-video' : '') }, ...vista, el('button', { type: 'button', title: 'Sacar', 'aria-label': video ? 'Sacar el video' : 'Sacar la foto', onclick: () => { lista.splice(i, 1); pintar(); } }, '×')));
+        caja.append(el('div', { class: 'comp-foto' + (video ? ' cf-video' : '') }, ...vista, el('button', { type: 'button', title: L('Sacar', 'Remove'), 'aria-label': video ? L('Sacar el video', 'Remove the video') : L('Sacar la foto', 'Remove the photo'), onclick: () => { lista.splice(i, 1); pintar(); } }, '×')));
       });
       caja.dispatchEvent(new Event('fotos'));
     }
@@ -533,7 +543,7 @@
     const L = mencLista;
     if (!L) return;
     L.caja.textContent = '';
-    L.caja.append(el('div', { class: 'menc-t' }, 'Mencionar a'));
+    L.caja.append(el('div', { class: 'menc-t' }, L('Mencionar a', 'Mention')));
     L.personas.forEach((p, i) => {
       const fila = el('div', { class: 'menc-i' + (i === L.i ? ' activo' : ''), role: 'option', 'aria-selected': i === L.i ? 'true' : 'false' });
       fila.innerHTML = p.av || '';
@@ -597,7 +607,7 @@
       if (!personas.length) { cerrarMenciones(); return; }
       if (!mencLista || mencLista.campo !== campo) {
         cerrarMenciones();
-        const caja = el('div', { class: 'menc', role: 'listbox', 'aria-label': 'Mencionar a' });
+        const caja = el('div', { class: 'menc', role: 'listbox', 'aria-label': L('Mencionar a', 'Mention') });
         document.body.append(caja);
         mencLista = { caja, campo, ancla, personas, i: 0, rect: null };
         campo.setAttribute('aria-expanded', 'true');
@@ -651,7 +661,7 @@
   function vistasEnlaces(caja) {
     const memo = new Map(); // url -> html ('' = no hay)
     let t = null, ultimo = null, vuelta = 0;
-    const traer = (u) => fetch('/vista?u=' + encodeURIComponent(u), { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ html: '' }));
+    const traer = (u) => fetch(R('/vista?u=') + encodeURIComponent(u), { cache: 'no-store' }).then((r) => r.json()).catch(() => ({ html: '' }));
     async function pintar(urls) {
       const mia = ++vuelta;
       const piezas = [];
@@ -689,34 +699,34 @@
     conYo((yo) => {
       caja.textContent = '';
       if (!yo.conectado) {
-        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, 'Entrá con tu cuenta de CV Chat para publicar y responder.'), el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')));
+        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, L('Entrá con tu cuenta de CV Chat para publicar y responder.', 'Sign in with your CV Chat account to post and reply.')), el('a', { class: 'btn-pub', href: entrarUrl() }, L('Entrar', 'Sign in'))));
         return;
       }
       const fotos = [];
-      const titulo = el('input', { class: 'campo', type: 'text', maxlength: '120', placeholder: '¿De qué querés hablar?', 'aria-label': 'Título' });
-      const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '50000', placeholder: 'Contá más (opcional)…', 'aria-label': 'Texto', hidden: true });
+      const titulo = el('input', { class: 'campo', type: 'text', maxlength: '120', placeholder: L('¿De qué querés hablar?', 'What do you want to talk about?'), 'aria-label': L('Título', 'Title') });
+      const texto = el('textarea', { class: 'comp-texto', rows: '3', maxlength: '50000', placeholder: L('Contá más (opcional)…', 'Tell us more (optional)…'), 'aria-label': L('Texto', 'Text'), hidden: true });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
       // Encuesta nativa opcional al crear un tema
       let encOn = false;
       const encBox = el('div', { class: 'comp-enc', hidden: true });
-      const encPreg = el('input', { type: 'text', maxlength: '200', placeholder: 'Pregunta de la encuesta (opcional: usa el título)' });
+      const encPreg = el('input', { type: 'text', maxlength: '200', placeholder: L('Pregunta de la encuesta (opcional: usa el título)', 'Poll question (optional: the title is used)') });
       const encOps = el('div', { class: 'comp-enc-ops' });
       const encMulti = el('input', { type: 'checkbox' });
-      const addOp = (n) => { const i = el('input', { type: 'text', maxlength: '100', placeholder: 'Opción ' + n }); i.addEventListener('input', () => listo()); encOps.append(i); };
+      const addOp = (n) => { const i = el('input', { type: 'text', maxlength: '100', placeholder: L('Opción ', 'Option ') + n }); i.addEventListener('input', () => listo()); encOps.append(i); };
       addOp(1); addOp(2);
-      const btnMasOp = el('button', { class: 'comp-enc-add', type: 'button', onclick: () => { const n = encOps.children.length + 1; if (n <= 8) addOp(n); if (n >= 8) btnMasOp.hidden = true; } }, '+ Agregar opción');
-      encBox.append(encPreg, encOps, el('div', { class: 'comp-enc-pie' }, el('label', null, encMulti, ' Permitir varias opciones'), btnMasOp));
+      const btnMasOp = el('button', { class: 'comp-enc-add', type: 'button', onclick: () => { const n = encOps.children.length + 1; if (n <= 8) addOp(n); if (n >= 8) btnMasOp.hidden = true; } }, L('+ Agregar opción', '+ Add option'));
+      encBox.append(encPreg, encOps, el('div', { class: 'comp-enc-pie' }, el('label', null, encMulti, L(' Permitir varias opciones', ' Allow multiple choices')), btnMasOp));
       const leerEncuesta = () => {
         if (!encOn) return null;
         const opciones = Array.from(encOps.querySelectorAll('input')).map((i) => i.value.trim()).filter(Boolean);
         return { pregunta: encPreg.value.trim() || titulo.value.trim(), opciones, multi: encMulti.checked };
       };
-      const cat = el('select', { class: 'chip-sel', 'aria-label': 'Categoría' }, el('option', { value: '' }, 'Elegí la categoría'),
+      const cat = el('select', { class: 'chip-sel', 'aria-label': L('Categoría', 'Category') }, el('option', { value: '' }, L('Elegí la categoría', 'Choose a category')),
         ...(C.foros || []).map((f) => el('option', { value: f.code }, f.nombre)));
       if (C.categoria) cat.value = C.categoria;
-      const publicar = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Publicar');
-      const cancelar = el('button', { class: 'btn-gris', type: 'button', hidden: true }, 'Cancelar');
+      const publicar = el('button', { class: 'btn-pub', type: 'button', disabled: true }, L('Publicar', 'Post'));
+      const cancelar = el('button', { class: 'btn-gris', type: 'button', hidden: true }, L('Cancelar', 'Cancel'));
       const msg = el('div', { class: 'comp-aviso', role: 'status' });
       const abrir = () => { texto.hidden = false; cancelar.hidden = !caja.classList.contains('es-hoja'); };
       const listo = () => { const e = leerEncuesta(); publicar.disabled = !titulo.value.trim() || !cat.value || publicando || (!!e && e.opciones.length < 2); };
@@ -735,23 +745,23 @@
       publicar.addEventListener('click', async () => {
         if (publicar.disabled) return;
         publicando = true; listo();
-        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, 'Publicando…');
+        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, L('Publicando…', 'Posting…'));
         // La pagina puente se abre recien ahora: lo primero que se escribe tarda un poco mas
         abrirPuente().catch(() => {});
         try {
           const r = await pedir('publicar', { canal: cat.value, titulo: titulo.value.trim(), texto: texto.value, fotos: fotos.slice(), encuesta: leerEncuesta() }, 90000, (parte) => { msg.textContent = cuantoVa(parte); });
           limpiarCacheForo();
-          msg.textContent = '¡Listo! Abriendo tu publicación…';
-          location.href = C.foro + '/tema/' + r.tema + '?nuevo=1';
+          msg.textContent = L('¡Listo! Abriendo tu publicación…', 'Done! Opening your post…');
+          location.href = C.foro + R('/tema/') + r.tema + '?nuevo=1';
         } catch (err) {
           publicando = false; listo();
-          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
-          msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.'); irAEntrar(); return; }
+          msg.className = 'comp-aviso error'; msg.textContent = queError(err.message);
         }
       });
       // (la foto lleva a su perfil del foro)
-      const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()), title: 'Tu perfil del foro', 'aria-label': 'Tu perfil del foro' }, avatar(yo)) : avatar(yo);
-      const btnEnc = el('button', { class: 'ico', type: 'button', title: 'Agregar encuesta', 'aria-label': 'Agregar encuesta', onclick: () => { encOn = !encOn; encBox.hidden = !encOn; btnEnc.classList.toggle('activo', encOn); if (encOn) { abrir(); encOps.querySelector('input').focus(); } listo(); } }, '📊');
+      const miFoto = yo.usuario ? el('a', { class: 'av-enlace', href: R('/u/') + encodeURIComponent(String(yo.usuario).toLowerCase()), title: L('Tu perfil del foro', 'Your forum profile'), 'aria-label': L('Tu perfil del foro', 'Your forum profile') }, avatar(yo)) : avatar(yo);
+      const btnEnc = el('button', { class: 'ico', type: 'button', title: L('Agregar encuesta', 'Add a poll'), 'aria-label': L('Agregar encuesta', 'Add a poll'), onclick: () => { encOn = !encOn; encBox.hidden = !encOn; btnEnc.classList.toggle('activo', encOn); if (encOn) { abrir(); encOps.querySelector('input').focus(); } listo(); } }, '📊');
       // "Editor completo" (el dueño, 12/12/2026: desde este cuadro nadie se enteraba de que hay un editor con mas formatos y
       // opciones): lo escrito aca (titulo, categoria, texto, fotos y encuesta) pasa al editor grande, queda como borrador
       // y el cuadro se vacia. Con el cuadro vacio es lo mismo que "Crear publicación" (ofrece seguir el ultimo borrador)
@@ -766,7 +776,7 @@
         cancelar.hidden = true;
         listo();
       };
-      const completo = el('button', { class: 'comp-completo', type: 'button', title: 'Portada, títulos, negritas, colores, listas, encuestas y más', html: ICO.agrandar + '<span>Editor completo</span>' });
+      const completo = el('button', { class: 'comp-completo', type: 'button', title: L('Portada, títulos, negritas, colores, listas, encuestas y más', 'Cover, headings, bold, colors, lists, polls and more'), html: ICO.agrandar + `<span>${L('Editor completo', 'Full editor')}</span>` });
       completo.addEventListener('click', () => {
         if (publicando) return;
         const opciones = Array.from(encOps.querySelectorAll('input')).map((i) => i.value);
@@ -779,7 +789,7 @@
         } });
       });
       caja.append(miFoto, el('div', { class: 'comp-der' }, el('div', { class: 'comp-tit' }, titulo, completo), texto, encBox, vistas, cajaFotos,
-        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
+        el('div', { class: 'fila' }, cat, el('button', { class: 'ico', type: 'button', title: L('Agregar fotos o videos', 'Add photos or videos'), 'aria-label': L('Agregar fotos o videos', 'Add photos or videos'), html: ICO.foto, onclick: sel.abrir }), btnEnc, sel.input, cancelar, publicar), msg));
       // Al tocar "Crear publicación" o el +: el cuadro (en el celu, arriba de todo)
       caja.__abrir = () => { abrir(); titulo.focus(); };
       // "Publicar en el foro" desde un mensaje del chat: el enlace al mensaje va en el texto (se ve como una cita)
@@ -794,8 +804,8 @@
     editorCargando = new Promise((ok, mal) => {
       const sc = document.createElement('script');
       sc.src = C.editor || '/editor.js';
-      sc.onload = () => (window.cvForoEditor ? ok(window.cvForoEditor) : mal(new Error('No se pudo abrir el editor.')));
-      sc.onerror = () => { editorCargando = null; mal(new Error('No se pudo abrir el editor. Revisá la conexión.')); };
+      sc.onload = () => (window.cvForoEditor ? ok(window.cvForoEditor) : mal(new Error(L('No se pudo abrir el editor.', 'The editor couldn\'t be opened.'))));
+      sc.onerror = () => { editorCargando = null; mal(new Error(L('No se pudo abrir el editor. Revisá la conexión.', 'The editor couldn\'t be opened. Check your connection.'))); };
       document.head.appendChild(sc);
     });
     return editorCargando;
@@ -805,7 +815,7 @@
       if (!y.conectado) { irAEntrar(); return; }
       cerrarHoja();
       cargarEditor()
-        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, enCastellano, sinSesion, irAEntrar, abrirPuente, vistasEnlaces, menciones: conMenciones, ACEPTA, esVideo, sirve, cuantoVa } }, extra || {})))
+        .then((ed) => ed.abrir(Object.assign({ api: { C, yo: y, pedir, aviso, queError, sinSesion, irAEntrar, abrirPuente, vistasEnlaces, menciones: conMenciones, ACEPTA, esVideo, sirve, cuantoVa } }, extra || {})))
         .catch((err) => aviso(err.message));
     });
   }
@@ -848,26 +858,26 @@
     conYo((yo) => {
       caja.textContent = '';
       if (!yo.conectado) {
-        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, 'Entrá con tu cuenta de CV Chat para responder.'), el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')));
+        caja.append(el('div', { class: 'comp-entrar' }, el('p', null, L('Entrá con tu cuenta de CV Chat para responder.', 'Sign in with your CV Chat account to reply.')), el('a', { class: 'btn-pub', href: entrarUrl() }, L('Entrar', 'Sign in'))));
         return;
       }
-      if (P.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, '🔒 Este tema está cerrado: no se puede responder.'))); return; }
+      if (P.cerrado && !yo.admin) { caja.append(el('div', { class: 'comp-entrar' }, el('p', null, L('🔒 Este tema está cerrado: no se puede responder.', '🔒 This topic is closed: no more replies.')))); return; }
       const fotos = [];
       let respondeA = null, autorA = '', mandando = false, enfocada = false, terminado = false;
       const clave = 'cvforo_respuesta:' + (yo.id || 'x') + ':' + P.tema;
       const cita = el('div', { class: 'cita-resp', hidden: true });
-      const texto = el('textarea', { class: 'dock-texto', rows: '1', maxlength: '50000', placeholder: 'Escribí tu respuesta…', 'aria-label': 'Tu respuesta' });
+      const texto = el('textarea', { class: 'dock-texto', rows: '1', maxlength: '50000', placeholder: L('Escribí tu respuesta…', 'Write your reply…'), 'aria-label': L('Tu respuesta', 'Your reply') });
       const cajaFotos = el('div', { class: 'comp-fotos' });
       const sel = selectorFotos(cajaFotos, fotos);
       const vistas = el('div', { class: 'comp-vistas', hidden: true });
       const ver = vistasEnlaces(vistas);
-      const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, 'Responder');
+      const boton = el('button', { class: 'btn-pub', type: 'button', disabled: true }, L('Responder', 'Reply'));
       const msg = el('div', { class: 'comp-aviso', role: 'status' });
       // (los botones no le sacan el foco al texto: si no, la barra se cerraba antes del toque)
       const sinFoco = (e) => e.preventDefault();
-      const bFoto = (clase) => el('button', { class: 'ico ' + clase, type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onmousedown: sinFoco, onclick: () => sel.abrir() });
-      const bGrande = el('button', { class: 'ico dock-grande', type: 'button', title: 'Abrir el editor grande (con formato)', 'aria-label': 'Abrir el editor grande', html: ICO.agrandar, onmousedown: sinFoco, onclick: () => agrandar() });
-      const dock = el('div', { class: 'dock', role: 'region', 'aria-label': 'Responder' },
+      const bFoto = (clase) => el('button', { class: 'ico ' + clase, type: 'button', title: L('Agregar fotos o videos', 'Add photos or videos'), 'aria-label': L('Agregar fotos o videos', 'Add photos or videos'), html: ICO.foto, onmousedown: sinFoco, onclick: () => sel.abrir() });
+      const bGrande = el('button', { class: 'ico dock-grande', type: 'button', title: L('Abrir el editor grande (con formato)', 'Open the big editor (with formatting)'), 'aria-label': L('Abrir el editor grande', 'Open the big editor'), html: ICO.agrandar, onmousedown: sinFoco, onclick: () => agrandar() });
+      const dock = el('div', { class: 'dock', role: 'region', 'aria-label': L('Responder', 'Reply') },
         el('div', { class: 'dock-fila' }, avatar(yo, 'av dock-av'), el('div', { class: 'dock-area' }, cita, texto, vistas, cajaFotos), bFoto('dock-foto-c'), bGrande),
         el('div', { class: 'dock-herr' }, bFoto('dock-foto'), sel.input, el('span', { class: 'dock-esp' }), boton), msg);
       boton.addEventListener('mousedown', sinFoco);
@@ -895,7 +905,7 @@
       function ponerCita(id, autor) {
         respondeA = id; autorA = autor || '';
         cita.hidden = false; cita.textContent = '';
-        cita.append(document.createTextNode('Respondiendo a '), el('b', null, autorA || 'esa respuesta'), el('button', { type: 'button', title: 'No responder a esa', 'aria-label': 'No responder a esa', onmousedown: sinFoco, onclick: () => { respondeA = null; autorA = ''; cita.hidden = true; tocar(); pintar(); } }, '✕'));
+        cita.append(document.createTextNode(L('Respondiendo a ', 'Replying to ')), el('b', null, autorA || L('esa respuesta', 'that reply')), el('button', { type: 'button', title: L('No responder a esa', 'Don\'t reply to that one'), 'aria-label': L('No responder a esa', 'Don\'t reply to that one'), onmousedown: sinFoco, onclick: () => { respondeA = null; autorA = ''; cita.hidden = true; tocar(); pintar(); } }, '✕'));
       }
       try {
         const b = JSON.parse(localStorage.getItem(clave) || 'null');
@@ -934,17 +944,17 @@
       boton.addEventListener('click', async () => {
         if (boton.disabled) return;
         mandando = true; pintar();
-        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, 'Mandando…');
+        msg.className = 'comp-aviso'; msg.textContent = alMandar(fotos, L('Mandando…', 'Sending…'));
         try { await mandar(texto.value, fotos.slice()); } catch (err) {
           mandando = false; pintar();
-          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
-          msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+          if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.'); irAEntrar(); return; }
+          msg.className = 'comp-aviso error'; msg.textContent = queError(err.message);
         }
       });
       // Agrandar: lo escrito (y las fotos elegidas) pasan al editor grande; al cerrarlo vuelve a la barra
       function agrandar() {
         abrirEditor({ respuesta: {
-          titulo: P.titulo || '', autorA: respondeA ? (autorA || 'esa respuesta') : '', texto: texto.value,
+          titulo: P.titulo || '', autorA: respondeA ? (autorA || L('esa respuesta', 'that reply')) : '', texto: texto.value,
           tomarFotos: () => { const p = fotos.splice(0); sel.pintar(); pintar(); return p; },
           guardar: (t) => { if (terminado) return; texto.value = t; tocar(); },
           cerrar: (t) => { if (terminado) return; texto.value = t; crecer(texto); guardar(); pintar(); ver(texto.value); },
@@ -973,7 +983,7 @@
     const temas = [...new Set(en('[data-megusta]').map((b) => b.dataset.megusta))];
     const resps = [...new Set(en('[data-reaccion]').map((b) => b.dataset.reaccion))];
     if (!temas.length && !resps.length) return;
-    fetch('/mios?temas=' + temas.join(',') + '&respuestas=' + resps.join(','), { credentials: 'same-origin', cache: 'no-store' })
+    fetch(R('/mios?temas=') + temas.join(',') + '&respuestas=' + resps.join(','), { credentials: 'same-origin', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
         if (!d) return;
         const poner = (k, sel, x) => {
@@ -1024,7 +1034,7 @@
     } catch (err) {
       pintarMg(sel, antes, eraMio); eraMio ? mios.add('t' + id) : mios.delete('t' + id);
       if (sinSesion(err)) return irAEntrar();
-      aviso(enCastellano(err.message));
+      aviso(queError(err.message));
     }
   }
   async function reaccion(b) {
@@ -1036,7 +1046,7 @@
     try { await pedir('reaccion', { mensaje: id, emoji: '👍', quitar: eraMio }, 30000); } catch (err) {
       pintarMg(`[data-reaccion="${id}"]`, antes, eraMio); eraMio ? mios.add('r' + id) : mios.delete('r' + id);
       if (sinSesion(err)) return irAEntrar();
-      aviso(enCastellano(err.message));
+      aviso(queError(err.message));
     }
   }
 
@@ -1045,7 +1055,7 @@
   function pintarSeguir(usuario, sigo) {
     for (const b of $$(`[data-seguir="${CSS.escape(usuario)}"]`)) {
       b.classList.toggle('sigo', !!sigo);
-      b.textContent = sigo ? 'Siguiendo' : 'Seguir';
+      b.textContent = sigo ? L('Siguiendo', 'Following') : L('Seguir', 'Follow');
       b.setAttribute('aria-pressed', String(!!sigo));
     }
   }
@@ -1060,8 +1070,8 @@
     }
     for (const bloque of $$('[data-para-seguir]')) if (!$$('[data-persona]', bloque).some((f) => !f.hidden)) bloque.hidden = true;
   }
-  document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b) b.textContent = 'Dejar de seguir'; });
-  document.addEventListener('mouseout', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b && !b.contains(e.relatedTarget)) b.textContent = 'Siguiendo'; });
+  document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b) b.textContent = L('Dejar de seguir', 'Unfollow'); });
+  document.addEventListener('mouseout', (e) => { const b = e.target.closest && e.target.closest('.btn-seguir.sigo'); if (b && !b.contains(e.relatedTarget)) b.textContent = L('Siguiendo', 'Following'); });
   async function seguir(b) {
     const usuario = b.dataset.seguir;
     const quiero = !seguidos.has(usuario);
@@ -1070,12 +1080,12 @@
       const r = await fetch(C.chat + '/puente/api/seguir', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usuario, seguir: quiero }) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { irAEntrar(); return; }
-      if (!r.ok) throw new Error(d.error || 'No se pudo.');
+      if (!r.ok) throw new Error(d.error || L('No se pudo.', 'That didn\'t work.'));
       d.sigo ? seguidos.add(usuario) : seguidos.delete(usuario);
       pintarSeguir(usuario, d.sigo);
       for (const n of $$(`[data-seguidores="${CSS.escape(usuario)}"]`)) n.textContent = num(d.seguidores);
-      aviso(d.sigo ? 'Te vamos a avisar cuando publique algo nuevo.' : 'Ya no lo seguís.');
-    } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
+      aviso(d.sigo ? L('Te vamos a avisar cuando publique algo nuevo.', 'We\'ll let you know when they post something new.') : L('Ya no lo seguís.', 'You no longer follow them.'));
+    } catch (err) { aviso(queError(err.message)); } finally { b.disabled = false; }
   }
 
   // ── Los avisos de las respuestas de un tema (el dueño, 5/12/2026: "X respondió tu tema", poder desuscribirse, y quien
@@ -1086,9 +1096,9 @@
       b.classList.toggle('activo', !!si);
       b.setAttribute('aria-pressed', String(!!si));
       const s = $('span', b);
-      if (s) s.textContent = si ? 'Suscripto' : 'Suscribirme';
-      b.title = si ? 'Te avisamos cuando alguien responde en este tema. Tocá para dejar de recibir esos avisos.' : 'Recibí un aviso cuando alguien responda en este tema';
-      b.setAttribute('aria-label', si ? 'Suscripto a las respuestas de este tema: tocá para dejar de recibir avisos' : 'Suscribirme a las respuestas de este tema');
+      if (s) s.textContent = si ? L('Suscripto', 'Subscribed') : L('Suscribirme', 'Subscribe');
+      b.title = si ? L('Te avisamos cuando alguien responde en este tema. Tocá para dejar de recibir esos avisos.', 'We let you know when someone replies to this topic. Tap to stop those notices.') : L('Recibí un aviso cuando alguien responda en este tema', 'Get a notice when someone replies to this topic');
+      b.setAttribute('aria-label', si ? L('Suscripto a las respuestas de este tema: tocá para dejar de recibir avisos', 'Subscribed to the replies to this topic: tap to stop the notices') : L('Suscribirme a las respuestas de este tema', 'Subscribe to the replies to this topic'));
     }
   }
   function pintarAvisos() {
@@ -1103,10 +1113,10 @@
       const r = await fetch(C.chat + '/puente/api/campana/tema', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tema: Number(C.tema), activa: si }) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { irAEntrar(); return; }
-      if (!r.ok) throw new Error(d.error || 'No se pudo.');
+      if (!r.ok) throw new Error(d.error || L('No se pudo.', 'That didn\'t work.'));
       marcarAvisos(d.suscripto);
-      aviso(d.suscripto ? 'Listo: te vamos a avisar cuando alguien responda en este tema.' : 'Listo: ya no te vamos a avisar de las respuestas de este tema.');
-    } catch (err) { aviso(enCastellano(err.message)); } finally { b.disabled = false; }
+      aviso(d.suscripto ? L('Listo: te vamos a avisar cuando alguien responda en este tema.', 'Done: we\'ll let you know when someone replies to this topic.') : L('Listo: ya no te vamos a avisar de las respuestas de este tema.', 'Done: we won\'t tell you about replies to this topic anymore.'));
+    } catch (err) { aviso(queError(err.message)); } finally { b.disabled = false; }
   }
 
   // ── Editar lo propio (el tema o una respuesta) ──
@@ -1129,28 +1139,28 @@
     try {
       const r = await fetch('/fuente/' + id, { cache: 'no-store' });
       d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || 'No se pudo abrir para editar.');
-    } catch (err) { aviso(enCastellano(err.message)); return; } finally { b.disabled = false; }
+      if (!r.ok) throw new Error(d.error || L('No se pudo abrir para editar.', 'It couldn\'t be opened for editing.'));
+    } catch (err) { aviso(queError(err.message)); return; } finally { b.disabled = false; }
     // Un tema se edita en el editor grande (con su portada y las herramientas); una respuesta, aca mismo
     if (esTema && d.tema) {
       abrirEditor({ editar: { id, canal: d.canal, titulo: d.titulo, tituloDerivado: d.tituloDerivado, etiquetas: d.etiquetas, texto: d.texto, portada: d.portada || '' } });
       return;
     }
     zona.__editando = true;
-    // Las fotos y los videos que ya tiene, como [foto N] o [video N]
+    // Las fotos y los videos que ya tiene, como [foto N] (en ingles, [photo N]) o [video N]
     const viejas = []; // { linea, nombre: 'foto 1', img }
     const lineas = String(d.texto || '').replace(/\r\n?/g, '\n').split('\n').map((l) => {
       const m = FOTO_LINEA.exec(l), v = m ? null : VIDEO_LINEA.exec(l);
       if (!m && !v) return l;
-      const nombre = (v ? 'video ' : 'foto ') + (viejas.length + 1);
+      const nombre = (v ? 'video ' : L('foto ', 'photo ')) + (viejas.length + 1);
       viejas.push({ linea: v ? v[1] : m[1], nombre, img: v ? `/video/${v[2]}.jpg` : m[1].replace(/^spoiler-img:/, '') });
       return `[${nombre}]`;
     });
     const quitadas = new Set();
     const nuevas = [];
-    const titulo = esTema ? el('input', { class: 'campo', type: 'text', maxlength: '120', 'aria-label': 'Título' }) : null;
+    const titulo = esTema ? el('input', { class: 'campo', type: 'text', maxlength: '120', 'aria-label': L('Título', 'Title') }) : null;
     if (titulo) titulo.value = d.titulo || d.tituloDerivado || '';
-    const texto = el('textarea', { class: 'comp-texto', rows: '6', maxlength: '50000', 'aria-label': 'Texto' });
+    const texto = el('textarea', { class: 'comp-texto', rows: '6', maxlength: '50000', 'aria-label': L('Texto', 'Text') });
     texto.value = lineas.join('\n');
     const cajaViejas = el('div', { class: 'comp-fotos' });
     const pintarViejas = () => {
@@ -1158,7 +1168,7 @@
       viejas.forEach(({ nombre, img }, i) => {
         if (quitadas.has(i + 1)) return;
         cajaViejas.append(el('div', { class: 'comp-foto' }, el('img', { src: img, alt: '' }), el('span', { class: 'ef-n' }, nombre),
-          el('button', { type: 'button', title: 'Sacar', 'aria-label': 'Sacar ' + nombre, onclick: () => {
+          el('button', { type: 'button', title: L('Sacar', 'Remove'), 'aria-label': L('Sacar ', 'Remove ') + nombre, onclick: () => {
             quitadas.add(i + 1);
             texto.value = texto.value.split('\n').filter((l) => l.trim() !== `[${nombre}]`).join('\n').split(`[${nombre}]`).join('');
             pintarViejas();
@@ -1172,13 +1182,13 @@
     texto.addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); sel.agregar(fs); } });
     conMenciones(texto);
     const msg = el('div', { class: 'comp-aviso', role: 'status' });
-    const guardar = el('button', { class: 'btn-pub', type: 'button' }, 'Guardar');
-    const cancelar = el('button', { class: 'btn-gris', type: 'button' }, 'Cancelar');
+    const guardar = el('button', { class: 'btn-pub', type: 'button' }, L('Guardar', 'Save'));
+    const cancelar = el('button', { class: 'btn-gris', type: 'button' }, L('Cancelar', 'Cancel'));
     const ayuda = viejas.length ? el('div', { class: 'ed-ayuda' }, viejas.some((x) => x.nombre.startsWith('video'))
-      ? `Las fotos y los videos van donde dice ${viejas.slice(0, 2).map((x) => `[${x.nombre}]`).join(', ')}${viejas.length > 2 ? '…' : ''}: podés moverlos en el texto. Para sacar uno, tocá su ×.`
-      : 'Las fotos van donde dice [foto 1], [foto 2]…: podés moverlas en el texto. Para sacar una, tocá su ×.') : null;
+      ? ((donde) => L(`Las fotos y los videos van donde dice ${donde}: podés moverlos en el texto. Para sacar uno, tocá su ×.`, `Photos and videos go where it says ${donde}: you can move them in the text. To remove one, tap its ×.`))(viejas.slice(0, 2).map((x) => `[${x.nombre}]`).join(', ') + (viejas.length > 2 ? '…' : ''))
+      : L('Las fotos van donde dice [foto 1], [foto 2]…: podés moverlas en el texto. Para sacar una, tocá su ×.', 'Photos go where it says [photo 1], [photo 2]…: you can move them in the text. To remove one, tap its ×.')) : null;
     const editor = el('div', { class: 'editor' + (esTema ? ' ed-tema' : '') }, titulo, texto, ayuda, cajaViejas, cajaNuevas,
-      el('div', { class: 'fila' }, el('button', { class: 'ico', type: 'button', title: 'Agregar fotos o videos', 'aria-label': 'Agregar fotos o videos', html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, guardar), msg);
+      el('div', { class: 'fila' }, el('button', { class: 'ico', type: 'button', title: L('Agregar fotos o videos', 'Add photos or videos'), 'aria-label': L('Agregar fotos o videos', 'Add photos or videos'), html: ICO.foto, onclick: sel.abrir }), sel.input, cancelar, guardar), msg);
     zona.hidden = true;
     zona.after(editor);
     const cerrar = () => { editor.remove(); zona.hidden = false; zona.__editando = false; };
@@ -1189,27 +1199,27 @@
       // Cada [foto N] o [video N] vuelve a ser lo que era (en su propio renglon); lo que se saco, fuera
       const salida = [];
       for (const l of texto.value.replace(/\r\n?/g, '\n').split('\n')) {
-        const sola = /^\s*\[(?:foto|video) (\d+)\]\s*$/.exec(l);
+        const sola = /^\s*\[(?:foto|photo|video) (\d+)\]\s*$/.exec(l);
         if (sola) { const n = Number(sola[1]); if (viejas[n - 1] && !quitadas.has(n)) salida.push(viejas[n - 1].linea); continue; }
         const sueltas = [];
-        const resto = l.replace(/\[(?:foto|video) (\d+)\]/g, (x, n) => { n = Number(n); if (viejas[n - 1] && !quitadas.has(n)) sueltas.push(viejas[n - 1].linea); return ''; });
+        const resto = l.replace(/\[(?:foto|photo|video) (\d+)\]/g, (x, n) => { n = Number(n); if (viejas[n - 1] && !quitadas.has(n)) sueltas.push(viejas[n - 1].linea); return ''; });
         if (resto.trim() || !sueltas.length) salida.push(resto);
         salida.push(...sueltas);
       }
       const cuerpo = salida.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-      if (!cuerpo && !nuevas.length) { msg.className = 'comp-aviso error'; msg.textContent = 'Escribí algo o dejá una foto o un video.'; return; }
+      if (!cuerpo && !nuevas.length) { msg.className = 'comp-aviso error'; msg.textContent = L('Escribí algo o dejá una foto o un video.', 'Write something, or leave a photo or a video.'); return; }
       const datos = { mensaje: id, canal: d.canal, texto: cuerpo, fotos: nuevas.slice() };
       if (esTema) {
         const t = titulo.value.trim();
-        if (!t) { msg.className = 'comp-aviso error'; msg.textContent = 'Poné un título.'; titulo.focus(); return; }
+        if (!t) { msg.className = 'comp-aviso error'; msg.textContent = L('Poné un título.', 'Add a title.'); titulo.focus(); return; }
         // (un tema sin titulo propio lo toma de su primer renglon: si no se cambio, queda asi)
         if (d.titulo || t !== d.tituloDerivado) { datos.titulo = t; datos.etiquetas = d.etiquetas || []; }
       }
       guardando = true; guardar.disabled = true;
-      msg.className = 'comp-aviso'; msg.textContent = alMandar(nuevas, 'Guardando…');
+      msg.className = 'comp-aviso'; msg.textContent = alMandar(nuevas, L('Guardando…', 'Saving…'));
       try {
         await pedir('editar', datos, 90000, (parte) => { msg.textContent = cuantoVa(parte); });
-        msg.textContent = '¡Listo!';
+        msg.textContent = L('¡Listo!', 'Done!');
         // La pagina de nuevo (sin la copia de un minuto), en el mismo lugar
         const u = new URL(location.href);
         u.searchParams.set('nuevo', String(Date.now()));
@@ -1217,8 +1227,8 @@
         location.replace(u.toString());
       } catch (err) {
         guardando = false; guardar.disabled = false;
-        if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = 'Se cerró tu sesión: entrá de nuevo.'; irAEntrar(); return; }
-        msg.className = 'comp-aviso error'; msg.textContent = enCastellano(err.message);
+        if (sinSesion(err)) { msg.className = 'comp-aviso error'; msg.textContent = L('Se cerró tu sesión: entrá de nuevo.', 'Your session ended: sign in again.'); irAEntrar(); return; }
+        msg.className = 'comp-aviso error'; msg.textContent = queError(err.message);
       }
     });
     (titulo || texto).focus();
@@ -1234,7 +1244,7 @@
     const v = e.target, caja = v && v.tagName === 'VIDEO' && v.closest('.video');
     if (!caja || !v.error || v.error.code === 2) return;
     caja.textContent = '';
-    caja.append(el('p', { class: 'video-no' }, 'Este video no se puede ver acá. ', el('a', { href: v.getAttribute('src'), download: v.dataset.nombre || '' }, 'Bajarlo')));
+    caja.append(el('p', { class: 'video-no' }, L('Este video no se puede ver acá. ', 'This video can\'t be played here. '), el('a', { href: v.getAttribute('src'), download: v.dataset.nombre || '' }, L('Bajarlo', 'Download it'))));
   }, true);
 
   // ── Compartir ──
@@ -1257,15 +1267,15 @@
   }
   function enlaceAMano(url) {
     const vieja = $('.enlace-mano'); if (vieja) vieja.remove();
-    const campo = el('input', { type: 'text', readonly: true, value: url, 'aria-label': 'Enlace' });
-    const caja = el('div', { class: 'enlace-mano', role: 'dialog', 'aria-label': 'Copiá el enlace' },
-      el('div', { class: 'em-tit' }, 'Copiá el enlace'), campo,
-      el('button', { class: 'btn-gris', type: 'button', onclick: () => caja.remove() }, 'Listo'));
+    const campo = el('input', { type: 'text', readonly: true, value: url, 'aria-label': L('Enlace', 'Link') });
+    const caja = el('div', { class: 'enlace-mano', role: 'dialog', 'aria-label': L('Copiá el enlace', 'Copy the link') },
+      el('div', { class: 'em-tit' }, L('Copiá el enlace', 'Copy the link')), campo,
+      el('button', { class: 'btn-gris', type: 'button', onclick: () => caja.remove() }, L('Listo', 'Done')));
     document.body.appendChild(caja);
     campo.focus(); campo.select();
   }
   async function copiarEnlace(url) {
-    if (await copiar(url)) aviso('Enlace copiado'); else enlaceAMano(url);
+    if (await copiar(url)) aviso(L('Enlace copiado', 'Link copied')); else enlaceAMano(url);
   }
   function compartirEnChat(url) {
     if (window.name === 'cv-foro' && window.parent !== window) { try { window.parent.postMessage({ cv: 'compartir', texto: url }, C.chat); return; } catch { /* abajo */ } }
@@ -1283,13 +1293,13 @@
     const t = encodeURIComponent(titulo), u = encodeURIComponent(url);
     const telefono = navigator.share && matchMedia('(pointer: coarse)').matches;
     menu = el('div', { class: 'menu-comp', role: 'menu' },
-      it('#5865f2', ICO.chat, 'Compartir en CV Chat', () => { cerrarMenu(); compartirEnChat(url); }),
-      it('#2f3136', ICO.link, 'Copiar enlace', () => { cerrarMenu(); copiarEnlace(url); }),
-      it('#000', ICO.x, 'Compartir en X', () => ir('https://x.com/intent/post?text=' + t + '&url=' + u)),
+      it('#5865f2', ICO.chat, L('Compartir en CV Chat', 'Share on CV Chat'), () => { cerrarMenu(); compartirEnChat(url); }),
+      it('#2f3136', ICO.link, L('Copiar enlace', 'Copy link'), () => { cerrarMenu(); copiarEnlace(url); }),
+      it('#000', ICO.x, L('Compartir en X', 'Share on X'), () => ir('https://x.com/intent/post?text=' + t + '&url=' + u)),
       it('#25d366', ICO.wa, 'WhatsApp', () => ir('https://wa.me/?text=' + encodeURIComponent(titulo + ' ' + url))),
       it('#229ed9', ICO.tg, 'Telegram', () => ir('https://t.me/share/url?url=' + u + '&text=' + t)),
       it('#1877f2', ICO.fb, 'Facebook', () => ir('https://www.facebook.com/sharer/sharer.php?u=' + u)),
-      telefono ? it('#3a3b41', ICO.link, 'Más opciones…', () => { cerrarMenu(); navigator.share({ title: titulo, url }).catch(() => {}); }) : null);
+      telefono ? it('#3a3b41', ICO.link, L('Más opciones…', 'More options…'), () => { cerrarMenu(); navigator.share({ title: titulo, url }).catch(() => {}); }) : null);
     menu.__de = b;
     document.body.appendChild(menu);
     const r = b.getBoundingClientRect();
@@ -1340,12 +1350,12 @@
   function pedirGustan(id) {
     const g = listasGustan.get(id);
     if (g && Date.now() - g.en < 60000) return g.promesa;
-    const e = { en: Date.now(), promesa: fetch('/me-gusta/' + id, { cache: 'no-store' }).then((r) => r.json()) };
+    const e = { en: Date.now(), promesa: fetch(R('/me-gusta/') + id, { cache: 'no-store' }).then((r) => r.json()) };
     e.promesa.catch(() => { if (listasGustan.get(id) === e) listasGustan.delete(id); });
     listasGustan.set(id, e);
     return e.promesa;
   }
-  const textoGustan = (n) => (n === 1 ? 'Le gusta a 1 persona' : `Les gusta a ${num(n)} personas`);
+  const textoGustan = (n) => (n === 1 ? L('Le gusta a 1 persona', 'Liked by 1 person') : L(`Les gusta a ${num(n)} personas`, `Liked by ${num(n)} people`));
   function abrirGustan(b, largo) {
     cerrarGustan(); cerrarMenu();
     const id = Number(b.dataset.megusta);
@@ -1353,9 +1363,9 @@
     const celu = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
     const lista = el('div', { class: 'gu-lista' });
     for (let i = 0; i < Math.min(Math.max(n, 1), 12); i++) lista.append(el('div', { class: 'gu-fila gu-gris', 'aria-hidden': 'true' }, el('span', { class: 'av' }), el('span', { class: 'gu-t' }, el('i'), el('i'))));
-    const g = el('div', { class: 'gustan' + (celu ? ' hoja' : ''), role: 'dialog', 'aria-label': 'Quienes dieron me gusta', 'aria-busy': 'true' },
+    const g = el('div', { class: 'gustan' + (celu ? ' hoja' : ''), role: 'dialog', 'aria-label': L('Quienes dieron me gusta', 'People who liked this'), 'aria-busy': 'true' },
       el('div', { class: 'gu-cab' }, el('b', null, textoGustan(n)),
-        el('button', { type: 'button', class: 'gu-x', title: 'Cerrar', 'aria-label': 'Cerrar', onclick: cerrarGustan }, '×')), lista);
+        el('button', { type: 'button', class: 'gu-x', title: L('Cerrar', 'Close'), 'aria-label': L('Cerrar', 'Close'), onclick: cerrarGustan }, '×')), lista);
     gustan = g;
     g.__b = b; // (de que boton es: tocar otra vez sus caras la cierra)
     if (celu) { fondoGustan = el('div', { class: 'gu-fondo', onclick: cerrarGustan }); document.body.appendChild(fondoGustan); }
@@ -1376,13 +1386,13 @@
     pedirGustan(id).then((d) => {
       if (gustan !== g) return;
       lista.innerHTML = (d && d.html) || '';
-      if (!d || !d.total) lista.append(el('div', { class: 'gu-cargando' }, 'Todavía nadie dio me gusta.'));
+      if (!d || !d.total) lista.append(el('div', { class: 'gu-cargando' }, L('Todavía nadie dio me gusta.', 'No likes yet.')));
       const cab = $('.gu-cab b', g);
       if (cab && d && typeof d.total === 'number' && d.total) cab.textContent = textoGustan(d.total);
       g.removeAttribute('aria-busy');
     }, () => {
       if (gustan !== g) return;
-      lista.textContent = ''; lista.append(el('div', { class: 'gu-cargando' }, 'No se pudo cargar. Probá de nuevo.'));
+      lista.textContent = ''; lista.append(el('div', { class: 'gu-cargando' }, L('No se pudo cargar. Probá de nuevo.', 'It couldn\'t be loaded. Try again.')));
       g.removeAttribute('aria-busy');
     });
   }
@@ -1414,12 +1424,12 @@
     // foro, con todas las categorias, en el lugar del tema (asi el atras siguiente sale del foro). El dueño, 17/12/2026:
     // "debería ir atrás hacia el timeline con todas las categorías completas". En el navegador, a la categoria como siempre
     if (v && enChat && !(posNav > 0)) {
-      const s = $('span', v); if (s) s.textContent = 'Inicio';
-      v.setAttribute('aria-label', 'Volver a Inicio');
+      const s = $('span', v); if (s) s.textContent = L('Inicio', 'Home');
+      v.setAttribute('aria-label', L('Volver a Inicio', 'Back to Home'));
       v.addEventListener('click', (e) => {
         if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        irA('/', { empujar: false });
+        irA(R('/'), { empujar: false });
       });
       return;
     }
@@ -1428,12 +1438,13 @@
     const antes = nav.entries()[nav.currentEntry.index - 1];
     let u; try { u = new URL(antes && antes.url); } catch { return; }
     if (u.origin !== location.origin) return;
-    const p = u.pathname.replace(/\/+$/, '') || '/';
+    if (/^\/en(?:\/|$)/.test(u.pathname) !== EN) return;
+    const p = u.pathname.replace(EN ? /^\/en/ : /^$/, '').replace(/\/+$/, '') || '/';
     const cat = (C.foros || []).find((f) => '/' + f.slug === p);
-    const nombre = p === '/' ? 'Inicio' : p === '/siguiendo' ? 'Siguiendo' : p === '/buscar' ? 'Búsqueda'
-      : /^\/u\//.test(p) ? '@' + decodeURIComponent(p.slice(3)) : cat ? cat.nombre : 'Volver';
+    const nombre = p === '/' ? L('Inicio', 'Home') : p === L('/siguiendo', '/following') ? L('Siguiendo', 'Following') : p === L('/buscar', '/search') ? L('Búsqueda', 'Search')
+      : /^\/u\//.test(p) ? '@' + decodeURIComponent(p.slice(3)) : cat ? cat.nombre : L('Volver', 'Back');
     const s = $('span', v); if (s) s.textContent = nombre;
-    v.setAttribute('aria-label', 'Volver a ' + nombre);
+    v.setAttribute('aria-label', L('Volver a ', 'Back to ') + nombre);
     v.addEventListener('click', (e) => {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -1478,7 +1489,7 @@
     // "Siguiendo" sin la sesion: entrar
     if (C.siguiendo && !yo.conectado) {
       const v = $('.vacio');
-      if (v) { v.textContent = 'Entrá con tu cuenta de CV Chat para ver lo que publican las personas que seguís. '; v.append(el('a', { class: 'btn-pub', href: entrarUrl() }, 'Entrar')); }
+      if (v) { v.textContent = L('Entrá con tu cuenta de CV Chat para ver lo que publican las personas que seguís. ', 'Sign in with your CV Chat account to see what the people you follow post. '); v.append(el('a', { class: 'btn-pub', href: entrarUrl() }, L('Entrar', 'Sign in'))); }
     }
     // "Editar" en lo propio
     mostrarEditar(yo);
@@ -1497,7 +1508,7 @@
     // "Mis publicaciones"
     const mias = $('[data-mias]');
     if (mias && yo.conectado && yo.usuario) {
-      mias.href = '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase());
+      mias.href = R('/u/') + encodeURIComponent(String(yo.usuario).toLowerCase());
       mias.hidden = false;
       if (C.autor && C.autor === String(yo.usuario).toLowerCase()) { mias.classList.add('activo'); const ini = $('.nav .item'); if (ini && ini !== mias) ini.classList.remove('activo'); }
     }
@@ -1532,8 +1543,8 @@
     let cargando = false, extra = 0;
     const alFinal = () => {
       estado.textContent = '';
-      estado.append(el('span', {}, busca ? 'No hay más resultados' : 'No hay más publicaciones'), ' · ',
-        el('button', { type: 'button', class: 'lnk', onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, 'Volver arriba'));
+      estado.append(el('span', {}, busca ? L('No hay más resultados', 'No more results') : L('No hay más publicaciones', 'No more posts')), ' · ',
+        el('button', { type: 'button', class: 'lnk', onclick: () => scrollTo({ top: 0, behavior: 'smooth' }) }, L('Volver arriba', 'Back to top')));
     };
     if (fin) { alFinal(); return; }
     const cerca = () => estado.getBoundingClientRect().top < innerHeight + 1500;
@@ -1541,7 +1552,7 @@
       if (cargando || !sig) return false;
       cargando = true;
       estado.textContent = '';
-      estado.append(el('span', { class: 'girando', 'aria-hidden': 'true' }), el('span', {}, 'Cargando más…'));
+      estado.append(el('span', { class: 'girando', 'aria-hidden': 'true' }), el('span', {}, L('Cargando más…', 'Loading more…')));
       try {
         const corte = new AbortController();
         const reloj = setTimeout(() => corte.abort(), 20000);
@@ -1560,7 +1571,7 @@
       } catch {
         cargando = false;
         estado.textContent = '';
-        estado.append(el('span', {}, busca ? 'No se pudieron cargar más resultados. ' : 'No se pudieron cargar más publicaciones. '), el('button', { type: 'button', class: 'lnk', onclick: () => cargar().then((ok) => { if (ok && cerca()) cargar(); }) }, 'Reintentar'));
+        estado.append(el('span', {}, busca ? L('No se pudieron cargar más resultados. ', 'More results couldn\'t be loaded. ') : L('No se pudieron cargar más publicaciones. ', 'More posts couldn\'t be loaded. ')), el('button', { type: 'button', class: 'lnk', onclick: () => cargar().then((ok) => { if (ok && cerca()) cargar(); }) }, L('Reintentar', 'Try again')));
         return false;
       }
     }
@@ -1672,26 +1683,26 @@
       caja.textContent = '';
       const grupo = (txt) => caja.append(el('div', { class: 'bus-g' }, txt));
       if (d.temas.length) {
-        grupo('Temas');
+        grupo(L('Temas', 'Topics'));
         for (const t of d.temas) caja.append(el('a', { class: 'bus-i', href: t.url }, el('span', { class: 'dot', style: '--c:' + t.color }), el('span', { class: 't' }, el('b', { html: t.html }), t.x ? el('small', { class: 'x', html: t.x }) : el('small', {}, t.cat))));
       }
       if (d.personas.length) {
-        grupo('Personas');
+        grupo(L('Personas', 'People'));
         for (const p of d.personas) caja.append(el('a', { class: 'bus-i', href: p.url, html: p.av + '<span class="t"><b>' + p.html + '</b><small>@' + escTxt(p.usuario) + '</small></span>' }));
       }
       if (d.categorias.length) {
-        grupo('Categorías');
+        grupo(L('Categorías', 'Categories'));
         for (const c of d.categorias) caja.append(el('a', { class: 'bus-i', href: c.url }, el('span', { class: 'dot', style: '--c:' + c.color }), el('span', { class: 't' }, el('b', {}, c.nombre))));
       }
-      if (!d.temas.length && !d.personas.length && !d.categorias.length) caja.append(el('div', { class: 'bus-nada' }, d.total ? 'Ningún título con eso: está en algunas respuestas.' : 'No hay nada con eso en el foro.'));
-      caja.append(el('a', { class: 'bus-i bus-todo', href: '/buscar?q=' + encodeURIComponent(q) }, el('span', { class: 'lupa', html: LUPA }), el('span', { class: 't' }, el('b', {}, 'Buscar «' + q + '»'), d.total ? el('small', {}, num(d.total) + (d.total === 1 ? ' resultado' : ' resultados') + ' en temas y respuestas') : null)));
+      if (!d.temas.length && !d.personas.length && !d.categorias.length) caja.append(el('div', { class: 'bus-nada' }, d.total ? L('Ningún título con eso: está en algunas respuestas.', 'No titles with that: it\'s in some replies.') : L('No hay nada con eso en el foro.', 'Nothing with that on the forum.')));
+      caja.append(el('a', { class: 'bus-i bus-todo', href: R('/buscar?q=') + encodeURIComponent(q) }, el('span', { class: 'lupa', html: LUPA }), el('span', { class: 't' }, el('b', {}, L('Buscar «' + q + '»', 'Search “' + q + '”')), d.total ? el('small', {}, num(d.total) + (d.total === 1 ? L(' resultado', ' result') : L(' resultados', ' results')) + L(' en temas y respuestas', ' in topics and replies')) : null)));
       activo = -1;
       caja.hidden = false;
     }
     async function pedir(q) {
       const n = ++pedido;
       try {
-        const r = await fetch('/buscar/sugerencias?q=' + encodeURIComponent(q), { credentials: 'same-origin' });
+        const r = await fetch(R('/buscar/sugerencias?q=') + encodeURIComponent(q), { credentials: 'same-origin' });
         const d = await r.json().catch(() => null);
         if (n !== pedido || input.value.trim() !== q) return;
         if (!r.ok || !d) { cerrar(); return; }
@@ -1718,10 +1729,11 @@
   let busCel = null;
   function abrirBusquedaCel() {
     if (!busCel) {
-      busCel = el('div', { class: 'bus-cel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Buscar en el foro' });
-      const volver = el('button', { type: 'button', class: 'bus-volver', 'aria-label': 'Volver', html: FLECHA });
-      const form = el('form', { class: 'buscador grande', action: '/buscar', method: 'get', role: 'search', 'data-buscador': '' });
-      form.innerHTML = '<label class="bus-campo">' + LUPA + '<input type="search" name="q" placeholder="Buscar en el foro" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="Buscar en el foro"></label><div class="bus-sug" hidden></div>';
+      busCel = el('div', { class: 'bus-cel', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('Buscar en el foro', 'Search the forum') });
+      const volver = el('button', { type: 'button', class: 'bus-volver', 'aria-label': L('Volver', 'Back'), html: FLECHA });
+      const form = el('form', { class: 'buscador grande', action: R('/buscar'), method: 'get', role: 'search', 'data-buscador': '' });
+      form.innerHTML = '<label class="bus-campo">' + LUPA + `<input type="search" name="q" placeholder="${L('Buscar en el foro', 'Search the forum')}" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="${L('Buscar en el foro', 'Search the forum')}"></label>`
+        + '<div class="bus-sug" hidden></div>';
       busCel.append(el('div', { class: 'bus-cel-cab' }, volver, form));
       document.body.append(busCel);
       engancharBuscador(form);
@@ -1772,10 +1784,10 @@
     const tira = el('div', { class: 'vs-tira' });
     const hojas = fotos.map((f) => { const im = el('img', { alt: '', decoding: 'async', draggable: 'false' }); const h = el('div', { class: 'vs-hoja' }, im); h.__f = f; h.__im = im; tira.append(h); return h; });
     const ir = (d) => tira.scrollTo({ left: (actual + d) * tira.clientWidth, behavior: 'smooth' });
-    const v = el('div', { class: 'visor' + (varias ? ' varias' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fotos' }, tira,
-      el('div', { class: 'vs-cab' }, el('button', { type: 'button', class: 'vs-x', title: 'Cerrar', 'aria-label': 'Cerrar', html: X_VISOR, onclick: cerrarVisor }), cuenta),
-      varias ? el('button', { type: 'button', class: 'vs-ant', 'aria-label': 'Foto anterior', onclick: () => ir(-1) }, '‹') : null,
-      varias ? el('button', { type: 'button', class: 'vs-sig', 'aria-label': 'Foto siguiente', onclick: () => ir(1) }, '›') : null);
+    const v = el('div', { class: 'visor' + (varias ? ' varias' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': L('Fotos', 'Photos') }, tira,
+      el('div', { class: 'vs-cab' }, el('button', { type: 'button', class: 'vs-x', title: L('Cerrar', 'Close'), 'aria-label': L('Cerrar', 'Close'), html: X_VISOR, onclick: cerrarVisor }), cuenta),
+      varias ? el('button', { type: 'button', class: 'vs-ant', 'aria-label': L('Foto anterior', 'Previous photo'), onclick: () => ir(-1) }, '‹') : null,
+      varias ? el('button', { type: 'button', class: 'vs-sig', 'aria-label': L('Foto siguiente', 'Next photo'), onclick: () => ir(1) }, '›') : null);
     visor = v;
     // (la achicada, que ya esta bajada, y cuando llega la original, esa; tambien las de al lado, para pasar sin esperar)
     const cargar = (i) => {
@@ -1907,7 +1919,7 @@
     const otros = $('[data-fijados] .fij-otros');
     if (otros && !otros.hidden) { otros.hidden = true; const m = $('[data-fijados-mas]'); if (m) m.setAttribute('aria-expanded', 'false'); return true; }
     // (un tema abierto desde el chat: como su flecha de arriba, al inicio del foro; desde ahi atras sale del foro)
-    if (enChat && !(posNav > 0) && C.vista === 'tema') { irA('/', { empujar: false }); return true; }
+    if (enChat && !(posNav > 0) && C.vista === 'tema') { irA(R('/'), { empujar: false }); return true; }
     return false;
   };
   // (la lupa del celu: una sola vez para todas las paginas)
@@ -1938,35 +1950,35 @@
     const d = ahora && ahora.d;
     if ((!caja && !renglon) || !d) return;
     {
-      const gente = d.conectados === 1 ? '1 persona' : num(d.conectados) + ' personas';
+      const gente = d.conectados === 1 ? L('1 persona', '1 person') : num(d.conectados) + L(' personas', ' people');
       // Los numeros que no son cero (recien pasada la medianoche, "0 mensajes hoy" no dice nada)
       const numeros = (dondeChat) => {
         const partes = [];
         if (d.conectados) partes.push([gente, dondeChat]);
-        if (d.mensajesHoy) partes.push([num(d.mensajesHoy), d.mensajesHoy === 1 ? ' mensaje hoy' : ' mensajes hoy']);
-        if (d.partidas) partes.push([num(d.partidas), d.partidas === 1 ? ' partida' : ' partidas']);
+        if (d.mensajesHoy) partes.push([num(d.mensajesHoy), d.mensajesHoy === 1 ? L(' mensaje hoy', ' message today') : L(' mensajes hoy', ' messages today')]);
+        if (d.partidas) partes.push([num(d.partidas), d.partidas === 1 ? L(' partida', ' game') : L(' partidas', ' games')]);
         const f = document.createDocumentFragment();
-        if (!partes.length) { f.append('El chat del club, en vivo'); return f; }
+        if (!partes.length) { f.append(L('El chat del club, en vivo', 'The club\'s live chat')); return f; }
         partes.forEach(([n, t], i) => { if (i) f.append(' · '); f.append(el('b', {}, n), t); });
         return f;
       };
       if (caja) {
         caja.textContent = '';
-        caja.append(el('h3', {}, el('span', { class: 'ac-punto' }), 'Ahora en CV Chat'));
-        caja.append(el('p', { class: 'ac-num' }, numeros(' en el chat')));
+        caja.append(el('h3', {}, el('span', { class: 'ac-punto' }), L('Ahora en CV Chat', 'Now on CV Chat')));
+        caja.append(el('p', { class: 'ac-num' }, numeros(L(' en el chat', ' in the chat'))));
         if (d.caras && d.caras.length) {
           const fila = el('div', { class: 'ac-caras' });
           for (const p of d.caras) fila.append(p.foto ? el('img', { src: p.foto, alt: '', title: p.nombre, loading: 'lazy' }) : el('span', { class: 'ac-letra', title: p.nombre }, String(p.nombre || '?').charAt(0).toUpperCase()));
           if (d.conectados > d.caras.length) fila.append(el('span', { class: 'ac-mas' }, '+' + num(d.conectados - d.caras.length)));
           caja.append(fila);
         }
-        for (const c of d.canales || []) caja.append(el('a', { class: 'ac-canal', href: c.url }, el('b', {}, '# ' + c.nombre), el('span', {}, num(c.n) + (c.n === 1 ? ' mensaje' : ' mensajes') + ' en la última hora')));
-        caja.append(el('a', { class: 'ac-entrar', href: C.chat + '/app' }, 'Entrar a CV Chat'));
+        for (const c of d.canales || []) caja.append(el('a', { class: 'ac-canal', href: c.url }, el('b', {}, '# ' + c.nombre), el('span', {}, num(c.n) + (c.n === 1 ? L(' mensaje', ' message') : L(' mensajes', ' messages')) + L(' en la última hora', ' in the last hour'))));
+        caja.append(el('a', { class: 'ac-entrar', href: C.chat + '/app' }, L('Entrar a CV Chat', 'Open CV Chat')));
         caja.hidden = false;
       }
       if (renglon) {
         renglon.textContent = '';
-        renglon.append(el('span', { class: 'ac-punto' }), el('span', { class: 'ac-txt' }, d.conectados || d.mensajesHoy || d.partidas ? 'CV Chat: ' : '', numeros(' ahora')), el('span', { class: 'ac-ir' }, 'Entrar ›'));
+        renglon.append(el('span', { class: 'ac-punto' }), el('span', { class: 'ac-txt' }, d.conectados || d.mensajesHoy || d.partidas ? 'CV Chat: ' : '', numeros(L(' ahora', ' now'))), el('span', { class: 'ac-ir' }, L('Entrar ›', 'Open ›')));
         renglon.href = C.chat + '/app';
         renglon.hidden = false;
       }
@@ -2001,11 +2013,11 @@
     let activo = false, vigia = null;
     try { activo = localStorage.getItem('cvforo_moderar') === '1'; } catch { /* sin guardar */ }
     const fila = (mensaje, canal, fijado, cerrado) => el('div', { class: 'mod-fila', 'data-mod-tema': mensaje, 'data-mod-canal': canal },
-      el('span', { class: 'mod-t' }, 'Moderar'),
-      el('button', { type: 'button', 'data-mod': fijado ? 'desfijar' : 'fijar' }, fijado ? '📌 Desfijar' : '📌 Fijar'),
-      el('button', { type: 'button', 'data-mod': cerrado ? 'abrir' : 'cerrar' }, cerrado ? '🔓 Abrir' : '🔒 Cerrar'),
-      el('button', { type: 'button', 'data-mod': 'mover' }, '📁 Mover'),
-      el('button', { type: 'button', class: 'peligro', 'data-mod': 'borrar' }, '🗑 Borrar'));
+      el('span', { class: 'mod-t' }, L('Moderar', 'Moderate')),
+      el('button', { type: 'button', 'data-mod': fijado ? 'desfijar' : 'fijar' }, fijado ? L('📌 Desfijar', '📌 Unpin') : L('📌 Fijar', '📌 Pin')),
+      el('button', { type: 'button', 'data-mod': cerrado ? 'abrir' : 'cerrar' }, cerrado ? L('🔓 Abrir', '🔓 Open') : L('🔒 Cerrar', '🔒 Close')),
+      el('button', { type: 'button', 'data-mod': 'mover' }, L('📁 Mover', '📁 Move')),
+      el('button', { type: 'button', class: 'peligro', 'data-mod': 'borrar' }, L('🗑 Borrar', '🗑 Delete')));
     function armar() {
       // El feed (tambien lo que llega bajando)
       for (const p of $$('article.post[data-tema]')) {
@@ -2022,14 +2034,14 @@
       for (const r of $$('article.resp[data-msg]')) {
         const mini = r.querySelector('.resp-mini');
         if (!mini || mini.querySelector('.mod-borrar')) continue;
-        mini.append(el('button', { type: 'button', class: 'acc chico mod-borrar', 'data-mod-resp': r.dataset.msg }, '🗑 Borrar'));
+        mini.append(el('button', { type: 'button', class: 'acc chico mod-borrar', 'data-mod-resp': r.dataset.msg }, L('🗑 Borrar', '🗑 Delete')));
       }
     }
     function poner(si) {
       activo = si;
       document.documentElement.classList.toggle('moderando', si);
       try { localStorage.setItem('cvforo_moderar', si ? '1' : '0'); } catch { /* sin guardar */ }
-      for (const b of $$('[data-moderar]')) { b.classList.toggle('activo', si); b.setAttribute('aria-pressed', String(si)); const s = b.querySelector('span'); if (s) s.textContent = si ? 'Moderando' : 'Moderar'; }
+      for (const b of $$('[data-moderar]')) { b.classList.toggle('activo', si); b.setAttribute('aria-pressed', String(si)); const s = b.querySelector('span'); if (s) s.textContent = si ? L('Moderando', 'Moderating') : L('Moderar', 'Moderate'); }
       if (si) {
         armar();
         // (lo que agrega el scroll infinito o una respuesta nueva, tambien)
@@ -2038,7 +2050,7 @@
     }
     function empezar(yo) {
       if (!yo || !yo.admin || $('[data-moderar]')) return;
-      const boton = (cls) => el('button', { type: 'button', class: cls, 'data-moderar': '', 'aria-pressed': 'false', title: 'Mostrar los botones para moderar el foro', html: ESCUDO + '<span>Moderar</span>' });
+      const boton = (cls) => el('button', { type: 'button', class: cls, 'data-moderar': '', 'aria-pressed': 'false', title: L('Mostrar los botones para moderar el foro', 'Show the buttons to moderate the forum'), html: ESCUDO + `<span>${L('Moderar', 'Moderate')}</span>` });
       const nav = $('.nav .item[data-mias]') || $('.nav .item[data-siguiendo]') || $('.nav .item');
       if (nav) nav.insertAdjacentElement('afterend', boton('item mod-boton'));
       const chips = $('.chips-m');
@@ -2058,7 +2070,7 @@
         const caja = el('div', { class: 'mod-caja', role: 'dialog', 'aria-label': titulo },
           el('b', {}, titulo), el('p', {}, texto), sel,
           el('div', { class: 'mod-botones' },
-            el('button', { type: 'button', class: 'btn-gris', onclick: () => cerrar(null) }, 'Cancelar'),
+            el('button', { type: 'button', class: 'btn-gris', onclick: () => cerrar(null) }, L('Cancelar', 'Cancel')),
             el('button', { type: 'button', class: 'btn-pub' + (select ? '' : ' peligro'), onclick: () => cerrar(sel ? sel.value : true) }, boton)));
         velo.addEventListener('click', (e) => { if (e.target === velo) cerrar(null); });
         document.addEventListener('keydown', tecla);
@@ -2068,7 +2080,7 @@
       });
     }
     const recargar = (ruta) => { const u = new URL(ruta || location.href, location.href); u.searchParams.set('nuevo', String(Date.now())); location.replace(u.pathname + u.search + u.hash); };
-    const HECHO = { fijar: 'Tema fijado.', desfijar: 'Tema desfijado.', cerrar: 'Tema cerrado: ya no se puede responder.', abrir: 'Tema abierto de nuevo.', mover: 'Tema movido.', borrar: 'Borrado.' };
+    const HECHO = { fijar: L('Tema fijado.', 'Topic pinned.'), desfijar: L('Tema desfijado.', 'Topic unpinned.'), cerrar: L('Tema cerrado: ya no se puede responder.', 'Topic closed: no more replies.'), abrir: L('Tema abierto de nuevo.', 'Topic open again.'), mover: L('Tema movido.', 'Topic moved.'), borrar: L('Borrado.', 'Deleted.') };
     document.addEventListener('click', async (e) => {
       const b = e.target.closest && e.target.closest('[data-mod], [data-mod-resp]');
       if (!b || !activo) return;
@@ -2080,31 +2092,31 @@
       const op = resp ? 'borrar' : b.dataset.mod;
       if (!mensaje || !canal || !op) return;
       const datos = { op, mensaje, canal };
-      if (op === 'borrar' && !(await preguntar(resp ? '¿Borrar esta respuesta?' : '¿Borrar este tema?', resp ? 'Se borra para todos, también en CV Chat.' : 'Se borra el tema para todos, también en CV Chat.', 'Borrar'))) return;
+      if (op === 'borrar' && !(await preguntar(resp ? L('¿Borrar esta respuesta?', 'Delete this reply?') : L('¿Borrar este tema?', 'Delete this topic?'), resp ? L('Se borra para todos, también en CV Chat.', 'It\'s deleted for everyone, on CV Chat too.') : L('Se borra el tema para todos, también en CV Chat.', 'The topic is deleted for everyone, on CV Chat too.'), L('Borrar', 'Delete')))) return;
       if (op === 'mover') {
         const otras = (C.foros || []).filter((f) => f.code !== canal);
-        if (!otras.length) { aviso('No hay otra categoría.'); return; }
-        const destino = await preguntar('Mover el tema', 'Se mueve con todas sus respuestas.', 'Mover', otras);
+        if (!otras.length) { aviso(L('No hay otra categoría.', 'There\'s no other category.')); return; }
+        const destino = await preguntar(L('Mover el tema', 'Move the topic'), L('Se mueve con todas sus respuestas.', 'It moves with all its replies.'), L('Mover', 'Move'), otras);
         if (!destino) return;
         datos.destino = destino;
       }
       if (op === 'cerrar' || op === 'abrir') {
         // (el titulo y las etiquetas, como estan: cerrar los vuelve a escribir)
         const f = await fetch('/fuente/' + mensaje, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        if (!f || !f.tema) { aviso('No se pudo leer el tema. Probá de nuevo.'); return; }
+        if (!f || !f.tema) { aviso(L('No se pudo leer el tema. Probá de nuevo.', 'The topic couldn\'t be read. Try again.')); return; }
         datos.titulo = f.titulo || ''; datos.etiquetas = Array.isArray(f.etiquetas) ? f.etiquetas : [];
       }
       b.disabled = true;
       try {
         await pedir('moderar', datos, 30000);
-        aviso(HECHO[op] || 'Listo.');
+        aviso(HECHO[op] || L('Listo.', 'Done.'));
         if (op === 'borrar' && resp) { const r = document.getElementById('r' + resp); if (r) r.remove(); return; }
-        if (op === 'borrar' && C.vista === 'tema' && Number(C.tema) === mensaje) { const v = $('.art .volver'); recargar(v ? v.getAttribute('href') : '/'); return; }
+        if (op === 'borrar' && C.vista === 'tema' && Number(C.tema) === mensaje) { const v = $('.art .volver'); recargar(v ? v.getAttribute('href') : R('/')); return; }
         if (op === 'borrar') { const p = b.closest('article.post'); if (p) p.remove(); return; }
         setTimeout(() => recargar(), 600);
       } catch (err) {
         if (sinSesion(err)) { irAEntrar(); return; }
-        aviso(err.message || 'No se pudo.');
+        aviso(err.message || L('No se pudo.', 'That didn\'t work.'));
       } finally { b.disabled = false; }
     }, true);
     document.addEventListener('cv-yo', (e) => empezar(e.detail));
@@ -2129,11 +2141,11 @@
         if (!extra) return;
         extra.textContent = '';
         const bits = [];
-        if (d.desde) { const f = new Date(String(d.desde).replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(d.desde) ? '' : 'Z')); if (!isNaN(f)) bits.push('En CV Chat desde ' + f.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })); }
-        if (d.racha) bits.push('🔥 ' + d.racha + ' días seguidos escribiendo');
+        if (d.desde) { const f = new Date(String(d.desde).replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(d.desde) ? '' : 'Z')); if (!isNaN(f)) bits.push(L('En CV Chat desde ', 'On CV Chat since ') + f.toLocaleDateString(L('es-AR', 'en-US'), { month: 'long', year: 'numeric' })); }
+        if (d.racha) bits.push('🔥 ' + L(d.racha + ' días seguidos escribiendo', 'writing ' + d.racha + ' days in a row'));
         if (bits.length) extra.append(el('div', { class: 'perfil-linea' }, bits.join(' · ')));
         if (d.medallas && d.medallas.length) extra.append(el('div', { class: 'perfil-medallas' }, ...d.medallas.map((m) => el('span', { class: 'perfil-medalla', title: m.detalle || '' }, (m.emoji || '🏅') + ' ' + m.nombre))));
-        if (d.juegos && d.juegos.juegos && d.juegos.juegos.length) extra.append(el('div', { class: 'perfil-juegos' }, ...d.juegos.juegos.slice(0, 6).map((j) => el('span', { class: 'perfil-juego' }, el('b', {}, j.nombre), ' · ' + j.partidas + (j.partidas === 1 ? ' partida' : ' partidas') + (j.ganadas ? ' · ' + j.ganadas + (j.ganadas === 1 ? ' ganada' : ' ganadas') : '')))));
+        if (d.juegos && d.juegos.juegos && d.juegos.juegos.length) extra.append(el('div', { class: 'perfil-juegos' }, ...d.juegos.juegos.slice(0, 6).map((j) => el('span', { class: 'perfil-juego' }, el('b', {}, j.nombre), ' · ' + j.partidas + (j.partidas === 1 ? L(' partida', ' game') : L(' partidas', ' games')) + (j.ganadas ? ' · ' + j.ganadas + (j.ganadas === 1 ? L(' ganada', ' win') : L(' ganadas', ' wins')) : '')))));
         extra.hidden = !extra.childNodes.length;
       }).catch(() => {});
   }
@@ -2153,7 +2165,7 @@
       x.classList.toggle('votada', Array.isArray(propios) && propios.includes(i));
     }
     const pie = $('.encuesta-total', box);
-    if (pie) pie.textContent = `${num(tot)} ${tot === 1 ? 'voto' : 'votos'}${multi ? ' · varias opciones' : ''}`;
+    if (pie) pie.textContent = `${num(tot)} ${tot === 1 ? L('voto', 'vote') : L('votos', 'votes')}${multi ? L(' · varias opciones', ' · multiple choice') : ''}`;
   }
   function encuestas() {
     for (const box of $$('.encuesta[data-encuesta]')) {
@@ -2173,7 +2185,7 @@
               const tot = r.total || Object.values(r.votos || {}).reduce((a, n) => a + Number(n || 0), 0);
               pintarEncuesta(box, r.votos, tot, r.mios);
             } catch (err) {
-              if (sinSesion(err)) irAEntrar(); else aviso(enCastellano(err.message));
+              if (sinSesion(err)) irAEntrar(); else aviso(queError(err.message));
             } finally { botones.forEach((x) => { x.disabled = false; }); }
           });
         });
@@ -2247,28 +2259,5 @@
       e.preventDefault();
       irA(u.href);
     });
-  })();
-
-  // Idioma del foro (Fase 2 i18n): lee la cookie compartida cv_lang sin romper el cache HTML de 60s
-  (function () {
-    try {
-      const m = String(document.cookie || '').match(/(?:^|;\s*)cv_lang=([^;]+)/);
-      if (!m || !decodeURIComponent(m[1]).toLowerCase().startsWith('en')) return;
-      document.documentElement.lang = 'en';
-      const MAP = {
-        'Todas': 'All', 'Activos': 'Active', 'Nuevos': 'New', 'Populares': 'Popular',
-        'Siguiendo': 'Following', 'Seguir': 'Follow', 'Responder': 'Reply',
-        'Nuevo tema': 'New thread', 'Todas las categorías': 'All categories',
-        'Temas': 'Threads', 'Respuestas': 'Replies', 'Personas': 'People'
-      };
-      document.querySelectorAll('.chips-m a.chip, nav.pestanas a, button[data-citar], .item span, option[value=""]').forEach((el) => {
-        const t = (el.textContent || '').trim();
-        if (MAP[t]) el.textContent = MAP[t];
-      });
-      document.querySelectorAll('input[placeholder="Buscar en el foro"]').forEach((el) => {
-        el.placeholder = 'Search the forum';
-        el.setAttribute('aria-label', 'Search the forum');
-      });
-    } catch { /* nada */ }
   })();
 })();

@@ -9,12 +9,17 @@
 // Es un indice en memoria solo del foro (unos miles de mensajes, no todo el chat): se arma la primera vez de a
 // pedazos (sin trabar el chat) y despues se pone al dia con lo nuevo, lo editado y lo borrado, sin leer todo de nuevo.
 // src/foroWeb.js arma las paginas (/buscar) y las sugerencias mientras se escribe (/buscar/sugerencias).
+// El foro en ingles tiene su propio indice, con los textos traducidos (foroTraduccion.js).
 
 const foro = require('./foro');
+const traduccion = require('./foroTraduccion');
 const { utcStamp } = require('./socketHandlers/helpers');
 
 const LETRA = /[\p{L}\p{N}]/u;
-const COMUNES = new Set(['de', 'la', 'el', 'los', 'las', 'del', 'al', 'lo', 'le', 'un', 'una', 'que', 'en', 'por', 'con', 'para', 'se', 'es', 'mi', 'tu', 'su', 'y', 'o', 'a']);
+const COMUNES = {
+  es: new Set(['de', 'la', 'el', 'los', 'las', 'del', 'al', 'lo', 'le', 'un', 'una', 'que', 'en', 'por', 'con', 'para', 'se', 'es', 'mi', 'tu', 'su', 'y', 'o', 'a']),
+  en: new Set(['the', 'of', 'and', 'to', 'in', 'is', 'it', 'for', 'on', 'with', 'an', 'or', 'at', 'by', 'from', 'my', 'your', 'be', 'are', 'that', 'this']),
+};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (v) => { if (!v) return 0; const d = new Date(String(v).endsWith('Z') ? v : utcStamp(v)); return isNaN(d) ? 0 : d.getTime(); };
 const pausa = () => new Promise((r) => setImmediate(r));
@@ -37,13 +42,13 @@ function normal(s) {
 
 // Las palabras de lo que se busca (hasta 8), normalizadas. Sin las de una letra (salvo numeros) ni las muy comunes, a
 // menos que sean lo unico que se busca
-function palabras(q) {
+function palabras(q, idioma = 'es') {
   const todas = [];
   for (const w of normal(String(q || '').slice(0, 120)).split(/[^\p{L}\p{N}]+/u)) {
     if (!w || (w.length < 2 && !/\d/.test(w)) || todas.includes(w)) continue;
     todas.push(w);
   }
-  const utiles = todas.filter((w) => !COMUNES.has(w));
+  const utiles = todas.filter((w) => !COMUNES[idioma].has(w));
   return (utiles.length ? utiles : todas).slice(0, 8);
 }
 
@@ -78,7 +83,8 @@ function planoDe(content) {
 
 // ── El indice ──
 // docs: id -> { id, tema, canal, esTema, creado, uid, ed, lt, nsfw, titulo, tituloN, plano, planoN }
-const idx = { docs: new Map(), foros: '', firma: '', revisado: 0, andando: null };
+const nuevoIndice = () => ({ docs: new Map(), foros: '', firma: '', revisado: 0, andando: null });
+const indices = { es: nuevoIndice(), en: nuevoIndice() };
 
 function doc(m) {
   const esTema = !m.thread_id;
@@ -92,17 +98,20 @@ function doc(m) {
 
 // Pone el indice al dia con los foros de ahora (lo nuevo, lo editado y lo borrado). Mira primero una firma barata
 // (cuantos hay, el ultimo y la ultima edicion) y cada dos minutos repasa todo igual (un titulo cambiado, un +18)
-async function repasar(db, foros) {
+async function repasar(db, foros, idioma) {
+  const idx = indices[idioma], enIngles = idioma === 'en';
   const ids = foros.map((f) => f.id);
   const clave = ids.join(',');
   if (clave !== idx.foros) { idx.docs.clear(); idx.foros = clave; idx.firma = ''; }
   if (!ids.length) return;
   const ph = ids.map(() => '?').join(',');
   const f = db.prepare(`SELECT COUNT(*) AS n, MAX(id) AS mx, MAX(COALESCE(edited_at, '')) AS ed FROM messages WHERE channel_id IN (${ph})`).get(...ids);
-  const firma = `${f.n}|${f.mx}|${f.ed}`;
+  const firma = `${f.n}|${f.mx}|${f.ed}${enIngles ? '|' + traduccion.marca(db) : ''}`;
   if (firma === idx.firma && Date.now() - idx.revisado < 120000) return;
-  const filas = db.prepare(`SELECT id, COALESCE(edited_at, '') AS ed, LENGTH(COALESCE(title, '')) AS lt, COALESCE(nsfw, 0) AS nsfw
-    FROM messages WHERE channel_id IN (${ph})`).all(...ids);
+  // (en ingles, tambien cambia cuando se traduce)
+  const ED = enIngles ? "COALESCE(m.edited_at, '') || '|' || COALESCE((SELECT t.en FROM foro_traducciones t WHERE t.tipo = 'm' AND t.id = m.id AND t.idioma = 'en'), '')" : "COALESCE(m.edited_at, '')";
+  const filas = db.prepare(`SELECT m.id, ${ED} AS ed, LENGTH(COALESCE(m.title, '')) AS lt, COALESCE(m.nsfw, 0) AS nsfw
+    FROM messages m WHERE m.channel_id IN (${ph})`).all(...ids);
   const vivos = new Set(), traer = [];
   for (const r of filas) {
     vivos.add(r.id);
@@ -113,16 +122,18 @@ async function repasar(db, foros) {
   for (let i = 0; i < traer.length; i += 250) {
     if (i) await pausa();
     const parte = traer.slice(i, i + 250);
-    const ms2 = db.prepare(`SELECT id, channel_id, thread_id, title, content, created_at, user_id, COALESCE(edited_at, '') AS ed,
-        LENGTH(COALESCE(title, '')) AS lt, COALESCE(nsfw, 0) AS nsfw FROM messages WHERE id IN (${parte.map(() => '?').join(',')})`).all(...parte);
+    const ms2 = db.prepare(`SELECT m.id, m.channel_id, m.thread_id, m.title, m.content, m.created_at, m.user_id, ${ED} AS ed,
+        LENGTH(COALESCE(m.title, '')) AS lt, COALESCE(m.nsfw, 0) AS nsfw FROM messages m WHERE m.id IN (${parte.map(() => '?').join(',')})`).all(...parte);
+    if (enIngles) traduccion.enIngles(db, ms2);
     for (const m of ms2) if (ids.includes(m.channel_id)) idx.docs.set(m.id, doc(m));
   }
   idx.firma = firma;
   idx.revisado = Date.now();
 }
 // (uno a la vez: los que piden mientras tanto esperan el mismo)
-function alDia(db, foros) {
-  if (!idx.andando) idx.andando = repasar(db, foros).finally(() => { idx.andando = null; });
+function alDia(db, foros, idioma = 'es') {
+  const idx = indices[idioma];
+  if (!idx.andando) idx.andando = repasar(db, foros, idioma).finally(() => { idx.andando = null; });
   return idx.andando;
 }
 
@@ -144,8 +155,8 @@ function puntaje(d, ws, frase) {
 
 // Lo encontrado entre los mensajes del indice: { temas: [{ d, p }], respuestas: [{ d, p }] }, ya ordenado.
 // canales: los ids de los foros donde buscar (una categoria o todos)
-function encontrar(q, canales, orden = 'relevancia') {
-  const ws = palabras(q);
+function encontrar(q, canales, orden = 'relevancia', idioma = 'es') {
+  const ws = palabras(q, idioma), idx = indices[idioma];
   if (!ws.length) return { ws, temas: [], respuestas: [] };
   const frase = ws.join(' ');
   const en = new Set(canales);
@@ -238,4 +249,4 @@ const tituloMarcado = (d, ws) => marcar(d.titulo, d.tituloN, ws);
 // Si todas las palabras estan en el titulo (de un tema)
 const enTitulo = (d, ws) => d.esTema && ws.every((w) => contar(d.tituloN, w, 1) > 0);
 
-module.exports = { alDia, encontrar, personas, palabras, normal, marcar, fragmento, fragmentoPlano, tituloMarcado, enTitulo, planoDe, _idx: idx };
+module.exports = { alDia, encontrar, personas, palabras, normal, marcar, fragmento, fragmentoPlano, tituloMarcado, enTitulo, planoDe, _idx: indices.es };

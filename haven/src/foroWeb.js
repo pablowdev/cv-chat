@@ -15,6 +15,12 @@
 // (vistas.js del puente), cuantas veces se leyo cada tema, y las direcciones del foro viejo (vBulletin: /node/123,
 // /forum/.../123-titulo, ?p=456) y de la compra-venta vieja (tejemanejes, ahora en el Marketplace) con un 301.
 //
+// Todo esta dos veces: en castellano, donde siempre, y en ingles, en /en/... (el dueño, 1/1/2027: "quisiera que también
+// estos posts aparezcan en inglés para la gente que entra desde lugares donde no se habla español, traducido
+// automáticamente, como Reddit"). Es la misma pagina con los textos de foroTraduccion.js (los escribe foroTraductor.js); lo que
+// todavia no se tradujo se ve como lo escribieron. A cada persona se la lleva a la suya (alSuyo, mas abajo); los buscadores
+// leen las dos, cada una en su direccion, y cada una dice cual es la otra.
+//
 // Solo los foros abiertos (ni privados ni con rol), sin los temas marcados NSFW. Caddy pasa todo foro.<dominio> a
 // /cvforo/... (deploy/Caddyfile); por otro dominio no se sirve nada de esto, salvo la pagina puente en el del chat.
 
@@ -30,10 +36,35 @@ const { utcStamp } = require('./socketHandlers/helpers');
 const buscador = require('./foroBuscar');
 const buscadores = require('./foroBuscadores');
 const mercadoLibre = require('./mercadoLibre');
+const traduccion = require('./foroTraduccion');
+const traductor = require('./foroTraductor');
 
 const TEMAS_POR_PAGINA = 20;
 const RESPUESTAS_POR_PAGINA = 40;
 const VERIFICACION = 'googleb5034ada7e99c577.html';
+
+// ── El idioma ────────────────────────────────────────────────
+// El de la pagina que se esta armando. Las paginas se arman de una, sin esperar nada en el medio: vale desde que empieza una
+// hasta que termina
+let idioma = 'es';
+function enIdioma(cual, armar) {
+  const antes = idioma;
+  idioma = cual;
+  try { return armar(); } finally { idioma = antes; }
+}
+const elOtro = () => (idioma === 'en' ? 'es' : 'en');
+const enElOtro = (armar) => enIdioma(elOtro(), armar);
+const L = (es, en) => (idioma === 'en' ? en : es);
+// Una direccion del foro en el idioma de la pagina: en ingles, /en/topic/..., /en/search, /en/following, /en/u/... (lo mismo
+// hace R en foroWeb.cliente.js)
+const EN_INGLES = { tema: 'topic', buscar: 'search', siguiendo: 'following' };
+const R = (dir) => (idioma === 'en' ? '/en' + dir.replace(/^\/(tema|buscar|siguiendo)(?=[/?#]|$)/, (_, x) => '/' + EN_INGLES[x]) : dir);
+const NOMBRE = () => L('Foro de Círculo Vicioso', 'Círculo Vicioso Forum');
+// Esos mensajes, en el idioma de la pagina (en el lugar; .tr dice como quedo cada uno: foroTraduccion.js enIngles)
+const enSuIdioma = (db, filas) => (idioma === 'en' ? traduccion.enIngles(db, filas) : filas);
+// Lo que todavia no esta traducido va marcado: el idioma de verdad (para el navegador y los buscadores) y un cartelito
+const sinTraducir = (x) => (x.tr === 'falta' ? ' lang="es"' : '');
+const CARTEL_FALTA = (x) => (x.tr === 'falta' ? '<span class="sin-tr">Not translated yet</span>' : '');
 
 // La tarjeta de un tema (la imagen que se ve al compartirlo) la dibuja vistas.js del puente, como todas las vistas
 // previas de CV Chat (el mismo modulo que ya cargo src/cvchat.js); la llave de la conexion, llave.js
@@ -42,10 +73,10 @@ function delPuente(nombre) { try { return require(path.join(DIR_PUENTE, nombre))
 const vistas = () => delPuente('vistas.js');
 // Cambia si cambia lo que muestra la tarjeta (asi X y WhatsApp piden la nueva), tambien su diseño (DISENO_TEMA de vistas.js)
 const versionTarjeta = (t, respuestas, portada) => crypto.createHash('md5')
-  .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || '', (vistas() || {}).DISENO_TEMA || '']
+  .update([foro.tituloDe(t), t.edited_at || '', respuestas, portada || foro.fotoDe(t.content) || '', t.avatar || '', (vistas() || {}).DISENO_TEMA || '', ...L([], ['en'])]
     .join('|')).digest('hex').slice(0, 10);
 const versionTarjetaResp = (t, r) => crypto.createHash('md5')
-  .update([foro.tituloDe(t), r.id, r.edited_at || '', r.content || '', r.avatar || '', (vistas() || {}).DISENO_RESP || '']
+  .update([foro.tituloDe(t), r.id, r.edited_at || '', r.content || '', r.avatar || '', (vistas() || {}).DISENO_RESP || '', ...L([], ['en'])]
     .join('|')).digest('hex').slice(0, 10);
 // La portada que eligio quien escribio el tema ("Añadir una portada" en el editor grande), o null
 const portadaDe = (db, id) => foro.portadas(db, [id]).get(id) || null;
@@ -68,8 +99,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 function slug(s) {
   const t = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/&/g, ' y ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
-  return t || 'tema';
+    .replace(/&/g, L(' y ', ' and ')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+  return t || L('tema', 'topic');
 }
 
 // Una foto o un archivo: los del chat (/uploads/...) los sirve el mismo foro.<dominio> (Caddy se los pasa al chat: asi
@@ -99,19 +130,29 @@ const FECHA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: 'numeric',
 const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const PARTES = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, day: 'numeric', month: 'numeric', year: 'numeric' });
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const fecha = (v) => { const d = fechaDe(v); return d ? FECHA.format(d) : ''; };
-const fechaHora = (v) => { const d = fechaDe(v); return d ? FECHA_HORA.format(d) : ''; };
+// En ingles las leen de todo el mundo: la hora universal, y lo dice ("Jan 1, 2027, 7:05 PM UTC")
+const EN = {
+  fecha: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }),
+  fechaHora: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }),
+  diaMes: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric', month: 'long' }),
+  corta: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric', month: 'short' }),
+  cortaConAnio: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }),
+};
+const esteAnio = (d) => d.getUTCFullYear() === new Date().getUTCFullYear();
+const fecha = (v) => { const d = fechaDe(v); return d ? L(FECHA, EN.fecha).format(d) : ''; };
+const fechaHora = (v) => { const d = fechaDe(v); return d ? (idioma === 'en' ? EN.fechaHora.format(d) + ' UTC' : FECHA_HORA.format(d)) : ''; };
 const iso = (v) => { const d = fechaDe(v); return d ? d.toISOString() : ''; };
-const num = (n) => Number(n || 0).toLocaleString('es-AR');
-// Hace cuanto, corto: "recién", "15 min", "3 h", "4 d", "26 oct", "12 ene 2023"
+const num = (n) => Number(n || 0).toLocaleString(L('es-AR', 'en-US'));
+// Hace cuanto, corto: "recién", "15 min", "3 h", "4 d", "26 oct", "12 ene 2023" (en ingles, "just now", "Oct 26", "Jan 12, 2023")
 function hace(v) {
   const d = fechaDe(v);
   if (!d) return '';
   const s = (Date.now() - d.getTime()) / 1000;
-  if (s < 60) return 'recién';
+  if (s < 60) return L('recién', 'just now');
   if (s < 3600) return `${Math.floor(s / 60)} min`;
   if (s < 86400) return `${Math.floor(s / 3600)} h`;
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d`;
+  if (idioma === 'en') return (esteAnio(d) ? EN.corta : EN.cortaConAnio).format(d);
   const p = Object.fromEntries(PARTES.formatToParts(d).map((x) => [x.type, x.value]));
   const hoy = Object.fromEntries(PARTES.formatToParts(new Date()).map((x) => [x.type, x.value]));
   return `${p.day} ${MESES[Number(p.month) - 1]}${p.year !== hoy.year ? ' ' + p.year : ''}`;
@@ -122,6 +163,7 @@ const HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit',
 function editado(v) {
   const d = fechaDe(v);
   if (!d) return '';
+  if (idioma === 'en') return `edited ${(esteAnio(d) ? EN.diaMes : EN.fecha).format(d)}`;
   const p = Object.fromEntries(PARTES.formatToParts(d).map((x) => [x.type, x.value]));
   const hoy = Object.fromEntries(PARTES.formatToParts(new Date()).map((x) => [x.type, x.value]));
   return `editado el ${p.year !== hoy.year ? FECHA.format(d) : DIA_MES.format(d)} a las ${HORA.format(d)}`;
@@ -275,12 +317,12 @@ function citaHtml(e, s) {
   let d = null;
   try { d = citaDatos(e); } catch (err) { console.warn('[foro web] cita:', err.message); }
   const dir = d ? `${s.chat}/app?channel=${d.m.code}&message=${d.m.id}` : e.url;
-  const pie = `<span class="cita-pie">${I.link}<span>Ir al mensaje en CV Chat</span></span>`;
-  if (!d || !d.publico) return `<a class="cita cita-cerrada" href="${esc(dir)}" target="_blank" rel="noopener"><span class="cita-texto">Un mensaje de CV Chat</span>${pie}</a>`;
+  const pie = `<span class="cita-pie">${I.link}<span>${L('Ir al mensaje en CV Chat', 'Go to the message on CV Chat')}</span></span>`;
+  if (!d || !d.publico) return `<a class="cita cita-cerrada" href="${esc(dir)}" target="_blank" rel="noopener"><span class="cita-texto">${L('Un mensaje de CV Chat', 'A message on CV Chat')}</span>${pie}</a>`;
   const foto = fotosDe(d.m.content)[0] || null;
-  const texto = resumen(d.m.content, 300) || (foto ? '📷 Foto' : '');
+  const texto = resumen(d.m.content, 300) || (foto ? L('📷 Foto', '📷 Photo') : '');
   return `<a class="cita" href="${esc(dir)}" target="_blank" rel="noopener">
-    <span class="cita-cab">${avatarHtml(d.m.avatar, d.m.autor, s, 'cita-av')}<b>${esc(d.m.autor)}</b><span>en #${esc(d.m.name)} · ${esc(hace(d.m.created_at))}</span></span>
+    <span class="cita-cab">${avatarHtml(d.m.avatar, d.m.autor, s, 'cita-av')}<b>${esc(d.m.autor)}</b><span>${L('en', 'in')} #${esc(d.m.name)} · ${esc(hace(d.m.created_at))}</span></span>
     ${texto ? `<span class="cita-texto">${esc(texto)}</span>` : ''}
     ${foto ? `<img class="cita-foto" src="${esc(miniDe(foto, 960) || foto)}" alt="" loading="lazy">` : ''}
     ${pie}
@@ -325,7 +367,7 @@ function tarjetaEnlace(url) {
     const foto = typeof ml.image === 'string' && /^https:\/\/([a-z0-9-]+\.)*mlstatic\.com\//i.test(ml.image) ? fotoAfuera(ml.image) : null;
     const precio = typeof ml.price === 'string' ? ml.price.trim().slice(0, 24) : '';
     return `<a class="enlace-card ml-card${foto ? ' con-foto' : ''}" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc"><span class="ml-logo">${BOLSA_ML}</span>`
-      + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span>${precio ? `<span class="ml-precio">${esc(precio)}</span>` : ''}<span class="ml-ver">Ver el producto en Mercado Libre ›</span></span>`
+      + `<span class="ml-tx"><span class="ec-sitio">Mercado Libre</span><span class="ml-titulo">${esc(ml.title)}</span>${precio ? `<span class="ml-precio">${esc(precio)}</span>` : ''}<span class="ml-ver">${L('Ver el producto en Mercado Libre ›', 'See the product on Mercado Libre ›')}</span></span>`
       + (foto ? `<span class="ml-foto">${BOLSA_ML}<img src="${esc(foto)}" alt="" loading="lazy" decoding="async"></span>` : '') + '</a>';
   }
   if (!d) return null;
@@ -481,26 +523,35 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
-let forosCache = null;
+const forosCache = {}; // (uno por idioma)
 const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir',
-  'menciones', 'rss-xml', 'en'];
+  'menciones', 'rss-xml', 'en', 'topic', 'search', 'following'];
 function forosPublicos(db) {
-  if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
+  const g = forosCache[idioma];
+  if (g && Date.now() - g.en < 60000) return g.lista;
+  // (en ingles, los mismos, con el nombre y la descripcion traducidos: la direccion y el color no cambian)
+  const lista = idioma === 'en' ? enIngles(db, enIdioma('es', () => forosPublicos(db))) : leerForos(db);
+  forosCache[idioma] = { en: Date.now(), lista };
+  return lista;
+}
+function enIngles(db, foros) {
+  const nombres = traduccion.categoriasEnIngles(db, foros);
+  return foros.map((f) => ({ ...f, ...nombres.get(f.id) }));
+}
+function leerForos(db) {
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
     WHERE is_forum = 1 AND is_dm = 0 AND COALESCE(is_private, 0) = 0 ORDER BY position, id`).all()
     .filter((c) => { try { const g = c.role_gate ? JSON.parse(c.role_gate) : null; return !(g && Array.isArray(g.roles) && g.roles.length); } catch { return false; } });
   let viejas = new Map();
   try { viejas = new Map(db.prepare('SELECT channel_id, urlident FROM foro_viejo_foros WHERE channel_id IS NOT NULL').all().map((r) => [r.channel_id, r.urlident])); } catch { /* sin el foro viejo */ }
   const usados = new Set(RESERVADAS);
-  const lista = filas.map((c, i) => {
+  return filas.map((c, i) => {
     const base = slug(viejas.get(c.id) || c.name);
     let k = 2, sl = base;
     while (usados.has(sl)) sl = `${base}-${k++}`;
     usados.add(sl);
     return { id: c.id, code: c.code, nombre: c.name, descripcion: c.topic || '', slug: sl, color: PALETA[i % PALETA.length] };
   });
-  forosCache = { en: Date.now(), lista };
-  return lista;
 }
 
 const AUTOR = "COALESCE(m.persona_username, m.webhook_username, u.display_name, u.username, 'Alguien')";
@@ -541,16 +592,16 @@ function temasFeed(db, foros, { orden = 'nuevos', pagina = 1, autores = null } =
       FROM messages m LEFT JOIN users u ON u.id = m.user_id
       WHERE m.channel_id IN (${ph}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0${deQuien})${ventana}
     ORDER BY ${ORDENES[orden] || ORDENES.nuevos} LIMIT ? OFFSET ?`).all(...args, TEMAS_POR_PAGINA, (pagina - 1) * TEMAS_POR_PAGINA);
-  return { total, filas };
+  return { total, filas: enSuIdioma(db, filas) };
 }
 
 // Los mas comentados de esos foros (el bloque de la derecha)
 function masComentados(db, foros, cuantos = 5) {
   const ids = foros.map((f) => f.id);
   if (!ids.length) return [];
-  return db.prepare(`SELECT * FROM (SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM messages m
+  return enSuIdioma(db, db.prepare(`SELECT * FROM (SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM messages m
       WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0)
-    ORDER BY respuestas DESC, id DESC LIMIT ?`).all(...ids, cuantos);
+    ORDER BY respuestas DESC, id DESC LIMIT ?`).all(...ids, cuantos));
 }
 
 // Para seguir: quienes mas temas escribieron en el ultimo año (con cuenta), para el bloque de la derecha
@@ -598,7 +649,7 @@ function ventasDe(db, uid) {
     return db.prepare(`SELECT id, titulo, precio, moneda, fotos FROM puente_mercado WHERE user_id = ? AND estado = 'activa' AND renovado >= ? AND COALESCE(oculta, 0) = 0
       ORDER BY renovado DESC LIMIT 4`).all(uid, Date.now() - DURA).map((r) => {
       let f = null; try { f = (JSON.parse(r.fotos || '[]') || [])[0] || null; } catch { /* sin fotos */ }
-      const precio = r.precio == null ? 'A convenir' : (String(r.moneda || 'ARS').toUpperCase() === 'USD' ? 'US$ ' : '$ ') + Number(r.precio).toLocaleString('es-AR');
+      const precio = r.precio == null ? L('A convenir', 'Price on request') : (String(r.moneda || 'ARS').toUpperCase() === 'USD' ? 'US$ ' : L('$ ', 'AR$ ')) + num(r.precio);
       return { id: r.id, titulo: r.titulo, precio, foto: f ? '/uploads/puente-mercado/' + f : null };
     });
   } catch { return []; }
@@ -612,17 +663,18 @@ function fijados(db, foros) {
   const ids = foros.map((f) => f.id);
   if (!ids.length) return [];
   try {
-    return db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM pinned_messages p
+    return enSuIdioma(db, db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, ${RESPUESTAS} AS respuestas FROM pinned_messages p
       JOIN messages m ON m.id = p.message_id
       WHERE m.channel_id IN (${ids.map(() => '?').join(',')}) AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0
-      ORDER BY p.pinned_at DESC, p.id DESC LIMIT 10`).all(...ids);
+      ORDER BY p.pinned_at DESC, p.id DESC LIMIT 10`).all(...ids));
   } catch { return []; }
 }
 
 function temaDe(db, id) {
-  return db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, m.created_at, m.edited_at, m.tags, m.closed, m.nsfw, m.poll_data, m.user_id,
+  const t = db.prepare(`SELECT m.id, m.channel_id, m.title, m.content, m.created_at, m.edited_at, m.tags, m.closed, m.nsfw, m.poll_data, m.user_id,
       ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario, ${foro.ACTIVIDAD} AS actividad
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.thread_id IS NULL`).get(id);
+  return t ? enSuIdioma(db, [t])[0] : t;
 }
 
 function respuestasDe(db, temaId, pagina) {
@@ -630,7 +682,7 @@ function respuestasDe(db, temaId, pagina) {
   const filas = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, m.reply_to, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
     FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at, m.id LIMIT ? OFFSET ?`)
     .all(temaId, RESPUESTAS_POR_PAGINA, (pagina - 1) * RESPUESTAS_POR_PAGINA);
-  return { total, filas };
+  return { total, filas: enSuIdioma(db, filas) };
 }
 
 // A quien le responde cada respuesta de una pagina ("Responder" en una respuesta: reply_to), para la cita de arriba de
@@ -642,9 +694,9 @@ function citasDe(db, temaId, filas) {
   const ids = [...new Set(filas.map((r) => r.reply_to).filter((x) => Number.isInteger(x) && x > 0 && x !== temaId))];
   if (!ids.length) return out;
   const enPagina = new Set(filas.map((r) => r.id));
-  const citadas = new Map(db.prepare(`SELECT m.id, m.thread_id, m.content, m.created_at, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario,
+  const citadas = new Map(enSuIdioma(db, db.prepare(`SELECT m.id, m.thread_id, m.title, m.content, m.created_at, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario,
       (COALESCE(m.nsfw, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND COALESCE(m.is_archived, 0) = 0) AS visible
-    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((q) => [q.id, q]));
+    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids)).map((q) => [q.id, q]));
   const antes = db.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ? AND (created_at < ? OR (created_at = ? AND id < ?))');
   for (const id of ids) {
     const q = citadas.get(id);
@@ -652,17 +704,18 @@ function citasDe(db, temaId, filas) {
     if (!q || !q.visible) { out.set(id, { cerrada: true }); continue; }
     // (la pagina: 0 si esta en esta misma)
     const pagina = enPagina.has(id) ? 0 : Math.floor(antes.get(temaId, q.created_at, q.created_at, id).n / RESPUESTAS_POR_PAGINA) + 1;
-    out.set(id, { id, autor: q.autor, avatar: q.avatar, pagina, texto: resumen(q.content, 220) || (fotosDe(q.content).length ? '📷 Foto' : '') });
+    out.set(id, { id, autor: q.autor, avatar: q.avatar, pagina, texto: resumen(q.content, 220) || (fotosDe(q.content).length ? L('📷 Foto', '📷 Photo') : '') });
   }
   return out;
 }
 
 function respuestaDe(db, temaId, respId) {
   if (!respId) return null;
-  return db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
+  const r = db.prepare(`SELECT m.id, m.content, m.created_at, m.edited_at, m.user_id, ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario
     FROM messages m LEFT JOIN users u ON u.id = m.user_id
     WHERE m.id = ? AND m.thread_id = ? AND COALESCE(m.nsfw, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND COALESCE(m.is_archived, 0) = 0`)
-    .get(respId, temaId) || null;
+    .get(respId, temaId);
+  return r ? enSuIdioma(db, [r])[0] : null;
 }
 
 // Las reacciones de cada mensaje (con los me gusta del foro viejo de quien no tiene cuenta), por emoji
@@ -686,15 +739,24 @@ function encuestaDe(db, tema) {
   const votos = p.options.map(() => 0);
   for (const v of db.prepare('SELECT option_index, COUNT(*) AS n FROM poll_votes WHERE message_id = ? GROUP BY option_index').all(tema.id)) if (votos[v.option_index] != null) votos[v.option_index] += v.n;
   try { for (const v of foro.votosViejos(db, [tema.id]).get(tema.id) || []) if (votos[v.option_index] != null) votos[v.option_index]++; } catch { /* sin el foro viejo */ }
-  return { pregunta: p.question || '', multi: !!p.multiVote, opciones: p.options.map((o, i) => ({ texto: typeof o === 'string' ? o : (o && o.text) || '', votos: votos[i] })), total: votos.reduce((a, b) => a + b, 0) };
+  const e = idioma === 'en' ? traduccion.encuestaEnIngles(db, tema.id, p) : traduccion.encuestaDe(p);
+  return { pregunta: e.pregunta, multi: !!p.multiVote, opciones: e.opciones.map((texto, i) => ({ texto, votos: votos[i] })), total: votos.reduce((a, b) => a + b, 0) };
 }
 
-const tituloDe = (t) => foro.tituloDe(t) || 'Tema';
-const dirTema = (t) => `/tema/${t.id}-${slug(tituloDe(t))}`;
+const tituloDe = (t) => foro.tituloDe(t) || L('Tema', 'Topic');
+const dirTema = (t) => R(`/tema/${t.id}-${slug(tituloDe(t))}`);
+// Los temas que ya estan en ingles (foroTraduccion.js listos), un minuto guardados: Map(tema -> { en, leer }). Una lista (el
+// inicio, una categoria, lo de una persona) esta en ingles cuando lo estan casi todos sus temas
+let listosLeidos = { en: 0, mapa: new Map() };
+function temasEnIngles(db) {
+  if (Date.now() - listosLeidos.en >= 60e3) listosLeidos = { en: Date.now(), mapa: traduccion.listos(db) };
+  return listosLeidos.mapa;
+}
+const listaEnIngles = (db, ids) => { const m = temasEnIngles(db); return ids.length > 0 && ids.filter((id) => m.has(id)).length >= ids.length * 0.7; };
 
 // ── Cuantas veces se leyo cada tema ─────────────────────────
 // Una por persona (su direccion) cada seis horas; sin contar a los buscadores ni a los que arman vistas previas.
-const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|twitter|embedly|quora|pinterest|vkshare|skype|slack|headless|curl|wget|python|go-http|java\/|libwww|httpclient|axios|node-fetch|lighthouse/i;
+const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|twitter|embedly|quora|pinterest|vkshare|skype|slack|headless|curl|wget|python|go-http|java\/|libwww|httpclient|axios|node-fetch|lighthouse|google(?:-|other)|feedfetcher|mediapartners|chatgpt|claude-|perplexity|meta-external/i;
 let tablaLecturas = false;
 function lecturasLista(db) {
   if (tablaLecturas) return true;
@@ -740,6 +802,7 @@ const I = {
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>',
   lupa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  globo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
   lapiz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   // (los avisos de un tema: suscripto y sin suscribir)
   campana: '<svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.2v-5a6 6 0 0 0-12 0v5l-1.7 2.2h15.4zM10 20.6a2.1 2.1 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -795,18 +858,18 @@ function carasHtml(lista, s) {
 // El cartelito al pasar el mouse: "Les gusta a Ana, Beto y 3 más"
 function tituloMg(lista, n) {
   const nombres = (lista || []).slice(0, 3).map((x) => x.nombre);
-  if (!n || !nombres.length) return 'Me gusta';
-  const resto = Math.max(0, n - nombres.length);
-  const quienes = resto > 0 ? `${nombres.join(', ')} y ${num(resto)} más`
-    : nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
-  return `${n === 1 ? 'Le gusta' : 'Les gusta'} a ${quienes}`;
+  if (!n || !nombres.length) return L('Me gusta', 'Like');
+  const resto = Math.max(0, n - nombres.length), y = L(' y ', ' and ');
+  const quienes = resto > 0 ? `${nombres.join(', ')}${y}${num(resto)} ${L('más', 'more')}`
+    : nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')}${y}${nombres[nombres.length - 1]}` : nombres[0];
+  return L(`${n === 1 ? 'Le gusta' : 'Les gusta'} a ${quienes}`, `Liked by ${quienes}`);
 }
 // El boton de me gusta de un tema (en el feed y en el tema)
 const botonMg = (id, n, lista, s) => `<button class="acc mg" type="button" data-megusta="${id}" data-n="${n}" title="${esc(tituloMg(lista, n))}">${I.mg}<span class="n">${num(n)}</span>${carasHtml(lista, s)}</button>`;
-const dirUsuario = (usuario) => `/u/${encodeURIComponent(String(usuario).toLowerCase())}`;
+const dirUsuario = (usuario) => R(`/u/${encodeURIComponent(String(usuario).toLowerCase())}`);
 // El nombre (y su foto) llevan a sus publicaciones, si es una cuenta
 const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">${html}</a>` : html);
-const categoria = (f, etiqueta = 'a') => (f ? `<${etiqueta} class="cat" style="--c:${f.color}"${etiqueta === 'a' ? ` href="/${esc(f.slug)}"` : ''}>${esc(f.nombre)}</${etiqueta}>` : '');
+const categoria = (f, etiqueta = 'a') => (f ? `<${etiqueta} class="cat" style="--c:${f.color}"${etiqueta === 'a' ? ` href="${esc(R('/' + f.slug))}"` : ''}>${esc(f.nombre)}</${etiqueta}>` : '');
 
 // Las fotos de una publicacion en el feed: una grande, o de a dos, tres o cuatro, con "+N" si hay mas
 function fotosHtml(fotos, dir, tit) {
@@ -815,7 +878,7 @@ function fotosHtml(fotos, dir, tit) {
   const muestra = fotos.slice(0, 4);
   const resto = n - muestra.length;
   // (data-fotos: todas, tambien las del "+N", para verlas en grande deslizando de costado: foroWeb.cliente.js, 6/12/2026)
-  return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos" data-fotos="${esc(JSON.stringify(fotos))}">${muestra.map((f, i) =>
+  return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="${L('Ver las fotos', 'See the photos')}" data-fotos="${esc(JSON.stringify(fotos))}">${muestra.map((f, i) =>
     `<span class="pf"><img ${fotoAchicada(f, n > 1 ? 640 : 960)} alt="${esc(tit)}" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
@@ -833,15 +896,15 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   const url = s.foro + dir;
   return `<article class="post" data-tema="${t.id}"${f ? ` data-canal="${esc(f.code)}"` : ''}${fijos && fijos.has(t.id) ? ' data-fijado="1"' : ''}${t.closed ? ' data-cerrado="1"' : ''}>
   <header class="post-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s))}<div class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${t.usuario ? `<span class="h">@${esc(String(t.usuario).toLowerCase())}</span>` : ''}<span class="h">·</span><a class="h" href="${esc(dir)}"><time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></a></div>${categoria(f)}</header>
-  <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
+  <a class="post-link" href="${esc(dir)}"${sinTraducir(t)}><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="${L('Tema cerrado', 'Closed topic')}">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>${CARTEL_FALTA(t)}
   ${cita ? citaHtml(cita, s) : ''}
   ${video ? `<div class="post-video">${videoHtml(video.dir, video.nombre)}</div>` : ''}
-  ${portada ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portada)} alt="${esc(tit)}" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir, tit)}
+  ${portada ? `<a class="post-portada" href="${esc(dir)}" aria-label="${L('Leer', 'Read')}"><img ${fotoAchicada(portada)} alt="${esc(tit)}" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir, tit)}
   <footer class="acciones">
-    <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
+    <a class="acc" href="${esc(dir)}#respuestas" title="${L('Respuestas', 'Replies')}">${I.com}<span>${num(t.respuestas)}</span></a>
     ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
-    ${lec ? `<span class="acc lect" title="Lecturas">${I.ojo}<span>${num(lec)}</span></span>` : ''}
-    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
+    ${lec ? `<span class="acc lect" title="${L('Lecturas', 'Views')}">${I.ojo}<span>${num(lec)}</span></span>` : ''}
+    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="${L('Compartir', 'Share')}">${I.comp}<span>${L('Compartir', 'Share')}</span></button>
   </footer>
 </article>`;
 }
@@ -850,13 +913,13 @@ function paginas(actual, total, dir, extra = '') {
   if (total <= 1) return '';
   const enlace = (n, txt, rel) => `<a href="${esc(dir)}${n > 1 || extra ? `?${[extra, n > 1 ? `pagina=${n}` : ''].filter(Boolean).join('&')}` : ''}"${rel ? ` rel="${rel}"` : ''}>${txt}</a>`;
   const partes = [];
-  if (actual > 1) partes.push(enlace(actual - 1, '‹ Anterior', 'prev'));
+  if (actual > 1) partes.push(enlace(actual - 1, L('‹ Anterior', '‹ Previous'), 'prev'));
   const desde = Math.max(1, actual - 2), hasta = Math.min(total, actual + 2);
   if (desde > 1) partes.push(enlace(1, '1'), desde > 2 ? '<span>…</span>' : '');
   for (let n = desde; n <= hasta; n++) partes.push(n === actual ? `<span class="actual">${n}</span>` : enlace(n, String(n)));
   if (hasta < total) partes.push(hasta < total - 1 ? '<span>…</span>' : '', enlace(total, String(total)));
-  if (actual < total) partes.push(enlace(actual + 1, 'Siguiente ›', 'next'));
-  return `<nav class="paginas" aria-label="Páginas">${partes.join('')}</nav>`;
+  if (actual < total) partes.push(enlace(actual + 1, L('Siguiente ›', 'Next ›'), 'next'));
+  return `<nav class="paginas" aria-label="${L('Páginas', 'Pages')}">${partes.join('')}</nav>`;
 }
 
 // ── Las paginas ───────────────────────────────────────────
@@ -898,6 +961,8 @@ function topeMb() {
 // otra (el enlace a una respuesta es la misma pagina del tema, pero al compartirlo se ve la respuesta)
 // articulo (un tema): { publicado, modificado, autor, seccion }, para que al compartirlo se vea como un articulo;
 // tarjeta: la imagen es la tarjeta del tema (1200x630). datos: lo que necesita foroWeb.cliente.js
+// otra: la direccion de esta misma pagina en el otro idioma (adonde lleva el ES · EN de la barra); conOtra: si ademas ya esta
+// en los dos idiomas de verdad, y entonces cada una les dice a los buscadores cual es la otra (hreflang)
 // La tarjeta del foro (la imagen al compartir el inicio, una categoria o la pagina de alguien; el dueño, 4/12/2026: "la
 // card del foro dice cv chat. deberia ser algo mas del foro"): tools/puente/web/tapas/foro.jpg, propia del servidor como
 // las de los juegos y la del chat. Lleva su version (tamaño y fecha) para que WhatsApp y X pidan la nueva si cambia.
@@ -908,11 +973,13 @@ function tarjetaDelForo(s) {
     return `${s.chat}/puente/tapas/foro.jpg?v=${st.size.toString(36)}${Math.round(st.mtimeMs).toString(36)}`;
   } catch { return null; }
 }
-function pagina(s, { titulo, descripcion, canonica, compartida, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase }) {
-  const tituloCompleto = titulo ? `${titulo} · Foro de Círculo Vicioso` : 'Foro de Círculo Vicioso';
+function pagina(s, { titulo, descripcion, canonica, compartida, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase, otra, conOtra }) {
+  const tituloCompleto = titulo ? `${titulo} · ${NOMBRE()}` : NOMBRE();
+  const otraEntera = otra || enElOtro(() => R('/'));
+  const deIdioma = { [idioma]: canonica, [elOtro()]: s.foro + otraEntera };
   if (!tarjeta && !imagen) tarjeta = tarjetaDelForo(s);
   const img = tarjeta || imagen || `${s.chat}/puente/tapas/chat.jpg`;
-  const tituloCorto = titulo || 'Foro de Círculo Vicioso';
+  const tituloCorto = titulo || NOMBRE();
   const metasArticulo = articulo ? [
     articulo.publicado ? `<meta property="article:published_time" content="${esc(articulo.publicado)}">` : '',
     articulo.modificado ? `<meta property="article:modified_time" content="${esc(articulo.modificado)}">` : '',
@@ -920,19 +987,20 @@ function pagina(s, { titulo, descripcion, canonica, compartida, imagen, tarjeta,
     articulo.seccion ? `<meta property="article:section" content="${esc(articulo.seccion)}">` : '',
   ].filter(Boolean).join('\n') : '';
   // (el editor grande se baja recien cuando se abre: foroEditor.cliente.js)
-  const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, maxMb: topeMb(), ...datos };
+  const config = { chat: s.chat, foro: s.foro, editor: `/editor.js?v=${leer('editor').v}`, maxMb: topeMb(), otro: otraEntera, ...datos };
   return `<!doctype html>
-<html lang="es">
+<html lang="${idioma}" data-otro="${esc(otraEntera)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>${esc(tituloCompleto)}</title>
 ${descripcion ? `<meta name="description" content="${esc(descripcion)}">` : ''}
 ${canonica ? `<link rel="canonical" href="${esc(canonica)}">` : ''}
+${conOtra && canonica && !sinIndice ? [['es', deIdioma.es], ['en', deIdioma.en], ['x-default', deIdioma.en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${esc(d)}">`).join('\n') : ''}
 <meta name="robots" content="${sinIndice ? 'noindex' : 'max-image-preview:large'}">
-<link rel="alternate" type="application/rss+xml" title="Foro de Círculo Vicioso" href="/rss.xml">
-<meta property="og:site_name" content="Foro de Círculo Vicioso">
-<meta property="og:locale" content="es_AR">
+<link rel="alternate" type="application/rss+xml" title="${NOMBRE()}" href="${R('/rss.xml')}">
+<meta property="og:site_name" content="${NOMBRE()}">
+<meta property="og:locale" content="${L('es_AR', 'en_US')}">
 <meta property="og:type" content="${articulo ? 'article' : 'website'}">
 <meta property="og:title" content="${esc(tituloCorto)}">
 ${descripcion ? `<meta property="og:description" content="${esc(descripcion)}">` : ''}
@@ -964,8 +1032,8 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 // columna de la derecha, como en X; en pantallas medianas (sin esa columna), arriba de la de la izquierda; en el celu,
 // la lupa de la fila de categorias (o de arriba de un tema) lo abre en toda la pantalla
 function buscadorHtml(q = '', clase = '') {
-  return `<form class="buscador${clase ? ' ' + clase : ''}" action="/buscar" method="get" role="search" data-buscador>
-    <label class="bus-campo">${I.lupa}<input type="search" name="q" value="${esc(q)}" placeholder="Buscar en el foro" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="Buscar en el foro"></label>
+  return `<form class="buscador${clase ? ' ' + clase : ''}" action="${R('/buscar')}" method="get" role="search" data-buscador>
+    <label class="bus-campo">${I.lupa}<input type="search" name="q" value="${esc(q)}" placeholder="${L('Buscar en el foro', 'Search the forum')}" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="${L('Buscar en el foro', 'Search the forum')}"></label>
     <div class="bus-sug" hidden></div>
   </form>`;
 }
@@ -975,24 +1043,24 @@ const fotoDePerfil = (avatar, s) => { const f = delChat(avatar, s); return f && 
 
 // La columna de la izquierda: Inicio, Mis publicaciones (con la sesion) y las categorias
 function navHtml(foros, actual, { inicio = false, siguiendo = false, buscando = false } = {}) {
-  return `<aside class="nav" aria-label="Secciones">
+  return `<aside class="nav" aria-label="${L('Secciones', 'Sections')}">
     ${buscando ? '' : buscadorHtml('', 'en-nav')}
-    <a class="item${inicio ? ' activo' : ''}" href="/">${I.casa}<span>Inicio</span></a>
-    <a class="item solo-sesion${siguiendo ? ' activo' : ''}" href="/siguiendo" data-siguiendo${siguiendo ? '' : ' hidden'}>${I.gente}<span>Siguiendo</span></a>
-    <a class="item solo-sesion" href="/" data-mias hidden>${I.yo}<span>Mis publicaciones</span></a>
-    <h3>Categorías</h3>
-    ${foros.map((f) => `<a class="cat-item${actual && actual.id === f.id ? ' activo' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><span class="dot"></span><span>${esc(f.nombre)}</span></a>`).join('')}
-    <button class="crear" type="button" data-crear>Crear publicación</button>
+    <a class="item${inicio ? ' activo' : ''}" href="${R('/')}">${I.casa}<span>${L('Inicio', 'Home')}</span></a>
+    <a class="item solo-sesion${siguiendo ? ' activo' : ''}" href="${R('/siguiendo')}" data-siguiendo${siguiendo ? '' : ' hidden'}>${I.gente}<span>${L('Siguiendo', 'Following')}</span></a>
+    <a class="item solo-sesion" href="${R('/')}" data-mias hidden>${I.yo}<span>${L('Mis publicaciones', 'My posts')}</span></a>
+    <h3>${L('Categorías', 'Categories')}</h3>
+    ${foros.map((f) => `<a class="cat-item${actual && actual.id === f.id ? ' activo' : ''}" style="--c:${f.color}" href="${esc(R('/' + f.slug))}"><span class="dot"></span><span>${esc(f.nombre)}</span></a>`).join('')}
+    <button class="crear" type="button" data-crear>${L('Crear publicación', 'Create post')}</button>
   </aside>`;
 }
 // En el celu, las categorias son una fila de chips arriba del feed
 // ("Todas" se ve elegida solo en el inicio: en Siguiendo o en la pagina de una persona es la forma de volver al inicio)
 function chipsHtml(foros, actual, inicio = !actual) {
-  return `<nav class="chips-m" aria-label="Categorías"><a class="chip chip-bus" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a><a class="chip${inicio ? ' activa' : ''}" href="/">Todas</a>${foros.map((f) =>
-    `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="/${esc(f.slug)}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
+  return `<nav class="chips-m" aria-label="${L('Categorías', 'Categories')}"><a class="chip chip-bus" href="${R('/buscar')}" data-buscar-cel aria-label="${L('Buscar en el foro', 'Search the forum')}">${I.lupa}</a><a class="chip${inicio ? ' activa' : ''}" href="${R('/')}">${L('Todas', 'All')}</a>${foros.map((f) =>
+    `<a class="chip${actual && actual.id === f.id ? ' activa' : ''}" style="--c:${f.color}" href="${esc(R('/' + f.slug))}"><i></i>${esc(f.nombre)}</a>`).join('')}</nav>`;
 }
 // El boton Seguir (de una persona con cuenta): foroWeb.cliente.js lo esconde si es uno mismo y pone "Siguiendo"
-const botonSeguir = (usuario, clase = '') => (usuario ? `<button class="btn-seguir${clase ? ' ' + clase : ''}" type="button" data-seguir="${esc(String(usuario).toLowerCase())}">Seguir</button>` : '');
+const botonSeguir = (usuario, clase = '') => (usuario ? `<button class="btn-seguir${clase ? ' ' + clase : ''}" type="button" data-seguir="${esc(String(usuario).toLowerCase())}">${L('Seguir', 'Follow')}</button>` : '');
 function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
   const top = masComentados(db, foros);
   const gente = paraSeguir(db, foros);
@@ -1000,18 +1068,19 @@ function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
   return `<aside class="der">
     ${buscando ? '' : buscadorHtml('', 'en-der')}
     <div class="bloque ahora-chat" data-ahora-chat hidden></div>
-    ${top.length ? `<div class="bloque"><h3>Los más comentados</h3>${top.map((t) => {
+    ${top.length ? `<div class="bloque"><h3>${L('Los más comentados', 'Most discussed')}</h3>${top.map((t) => {
       const f = porId.get(t.channel_id);
-      return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t">${esc(tituloDe(t))}</div><div class="trend-n">${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
+      return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t"${sinTraducir(t)}>${esc(tituloDe(t))}</div><div class="trend-n">${cuantosDe(t.respuestas, 'respuestas')}</div></a>`;
     }).join('')}</div>` : ''}
-    ${gente.length ? `<div class="bloque" data-para-seguir><h3>Para seguir</h3>${gente.map((g) => `<div class="persona" data-persona="${esc(String(g.username).toLowerCase())}">
+    ${gente.length ? `<div class="bloque" data-para-seguir><h3>${L('Para seguir', 'Who to follow')}</h3>${gente.map((g) => `<div class="persona" data-persona="${esc(String(g.username).toLowerCase())}">
       <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s)}</a>
-      <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${esc(g.nombre)}</b><span>${num(g.temas)} ${g.temas === 1 ? 'tema' : 'temas'}</span></a>
+      <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${esc(g.nombre)}</b><span>${cuantosDe(g.temas, 'temas')}</span></a>
       ${botonSeguir(g.username)}
     </div>`).join('')}</div>` : ''}
-    <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
+    ${pieDer(s)}
   </aside>`;
 }
+const pieDer = (s) => `<div class="pie-der"><a href="${R('/')}">${L('Foro', 'Forum')}</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">${L('Privacidad', 'Privacy')}</a></div>`;
 // La cabecera del perfil unico (la pagina de cada persona): la portada, la foto, el nombre, sus numeros, Seguir y (con la
 // sesion, foroWeb.cliente.js) "Mandar mensaje", sus medallas y sus partidas; y lo que vende en CV Marketplace
 function perfilHtml(db, s, autor, nombre, total, seguidores) {
@@ -1024,25 +1093,28 @@ function perfilHtml(db, s, autor, nombre, total, seguidores) {
     <div class="perfil-cuerpo">
       ${avatarHtml(autor.avatar, nombre, s, 'av perfil-av')}
       <div class="perfil-fila">
-        <div class="persona-datos"><h1>${esc(nombre)}</h1><p>@${esc(usuario)} · ${num(total)} ${total === 1 ? 'publicación' : 'publicaciones'} · <span data-seguidores="${esc(usuario)}">${num(seguidores)}</span> ${seguidores === 1 ? 'seguidor' : 'seguidores'}</p></div>
-        <div class="perfil-botones"><a class="btn-gris perfil-dm" href="${esc(s.chat)}/app?dm=${autor.id}" data-perfil-dm hidden>Mandar mensaje</a>${botonSeguir(autor.username)}</div>
+        <div class="persona-datos"><h1>${esc(nombre)}</h1><p>@${esc(usuario)} · ${num(total)} ${total === 1 ? L('publicación', 'post') : L('publicaciones', 'posts')} · <span data-seguidores="${esc(usuario)}">${num(seguidores)}</span> ${seguidores === 1 ? L('seguidor', 'follower') : L('seguidores', 'followers')}</p></div>
+        <div class="perfil-botones"><a class="btn-gris perfil-dm" href="${esc(s.chat)}/app?dm=${autor.id}" data-perfil-dm hidden>${L('Mandar mensaje', 'Send message')}</a>${botonSeguir(autor.username)}</div>
       </div>
       <div class="perfil-extra" data-perfil-extra hidden></div>
-      ${ventas.length ? `<div class="perfil-mk"><h2>En CV Marketplace</h2><div class="perfil-mk-grilla">${ventas.map((v) => `<a class="perfil-mk-it" href="${esc(s.marketplace)}/?id=${v.id}">${v.foto ? `<img src="${esc(miniDe(v.foto, 320) || v.foto)}" alt="" loading="lazy">` : '<span class="perfil-mk-sin"></span>'}<b>${esc(v.precio)}</b><span>${esc(v.titulo)}</span></a>`).join('')}</div></div>` : ''}
+      ${ventas.length ? `<div class="perfil-mk"><h2>${L('En', 'On')} CV Marketplace</h2><div class="perfil-mk-grilla">${ventas.map((v) => `<a class="perfil-mk-it" href="${esc(s.marketplace)}/?id=${v.id}">${v.foto ? `<img src="${esc(miniDe(v.foto, 320) || v.foto)}" alt="" loading="lazy">` : '<span class="perfil-mk-sin"></span>'}<b>${esc(v.precio)}</b><span>${esc(v.titulo)}</span></a>`).join('')}</div></div>` : ''}
     </div>
   </header>`;
 }
 function fijadoHtml(lista, porId) {
   if (!lista.length) return '';
   const [p, ...otros] = lista;
-  const linea = (t) => `<a class="fij-txt" href="${esc(dirTema(t))}"><b>${esc(tituloDe(t))}</b><span class="n">· ${num(t.respuestas)} ${t.respuestas === 1 ? 'respuesta' : 'respuestas'}</span></a>`;
+  const linea = (t) => `<a class="fij-txt" href="${esc(dirTema(t))}"><b${sinTraducir(t)}>${esc(tituloDe(t))}</b><span class="n">· ${cuantosDe(t.respuestas, 'respuestas')}</span></a>`;
   return `<div class="fijado" data-fijados="${lista.map((t) => t.id).join(',')}">
     <span class="pin" aria-hidden="true">📌</span>${linea(p)}
-    ${otros.length ? `<button class="mas1" type="button" data-fijados-mas aria-expanded="false" title="Ver los otros fijados">+${otros.length}</button>` : ''}
-    <button class="x" type="button" data-fijados-cerrar title="Ocultar" aria-label="Ocultar los fijados">✕</button>
+    ${otros.length ? `<button class="mas1" type="button" data-fijados-mas aria-expanded="false" title="${L('Ver los otros fijados', 'See the other pinned topics')}">+${otros.length}</button>` : ''}
+    <button class="x" type="button" data-fijados-cerrar title="${L('Ocultar', 'Hide')}" aria-label="${L('Ocultar los fijados', 'Hide the pinned topics')}">✕</button>
     ${otros.length ? `<div class="fij-otros" hidden>${otros.map((t) => `<div class="fij-otro"><span class="pin" aria-hidden="true">📌</span>${linea(t)}</div>`).join('')}</div>` : ''}
   </div>`;
 }
+
+const ORDEN = { activos: () => L('Activos', 'Active'), nuevos: () => L('Nuevos', 'New'), populares: () => L('Populares', 'Popular') };
+const botonMas = () => `<button class="fab" type="button" data-crear aria-label="${L('Crear publicación', 'Create post')}">${I.mas}</button>`;
 
 // El feed: todos los foros, uno (una categoria), lo de una persona o lo de las personas que sigue alguien
 // (siguiendo: { autores }, la pagina "Siguiendo", que no se guarda: es de cada uno)
@@ -1061,7 +1133,8 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
   const portadas = foro.portadas(db, ids);
   const fijos = fijadosDe(db, ids);
   const posts = filas.map((t) => postHtml(t, porId.get(t.channel_id), s, { votos, lecturas, caras, portadas, fijos })).join('\n');
-  const dir = foroActual ? `/${foroActual.slug}` : autor ? dirUsuario(autor.username) : siguiendo ? '/siguiendo' : '/';
+  const dirDe = () => (foroActual ? R('/' + foroActual.slug) : autor ? dirUsuario(autor.username) : R(siguiendo ? '/siguiendo' : '/'));
+  const dir = dirDe();
   // (el orden sin ?orden= en la direccion: los activos en el feed y en las categorias, los nuevos en la pagina de una persona
   // y en Siguiendo; el mismo de ordenDe)
   const porDefecto = autor || siguiendo ? 'nuevos' : 'activos';
@@ -1072,24 +1145,29 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
     ? `<header class="feed-cab"><h1><span class="dot" style="--c:${foroActual.color}"></span>${esc(foroActual.nombre)}</h1>${foroActual.descripcion ? `<p>${esc(foroActual.descripcion)}</p>` : ''}</header>`
     : autor ? perfilHtml(db, s, autor, nombreAutor, total, seguidores)
       // (sin titulo ni explicacion a la vista, como el inicio: las pestañas quedan en el mismo lugar; el dueño, 12/12/2026)
-      : siguiendo ? '<h1 class="oculto">Siguiendo</h1>'
-        : '<h1 class="oculto">Foro de Círculo Vicioso</h1>';
-  const vacio = autor ? 'Todavía no publicó nada en el foro.'
-    : siguiendo ? (siguiendo.autores.length ? 'Las personas que seguís todavía no publicaron nada.' : 'Todavía no seguís a nadie. Tocá "Seguir" en un tema o en la página de una persona.')
-      : 'Todavía no hay temas acá. ¡Escribí el primero!';
-  const titulo = foroActual ? foroActual.nombre : autor ? `Publicaciones de ${nombreAutor}` : siguiendo ? 'Siguiendo' : null;
+      : siguiendo ? `<h1 class="oculto">${L('Siguiendo', 'Following')}</h1>`
+        : `<h1 class="oculto">${NOMBRE()}</h1>`;
+  const vacio = autor ? L('Todavía no publicó nada en el foro.', 'No posts in the forum yet.')
+    : siguiendo ? (siguiendo.autores.length ? L('Las personas que seguís todavía no publicaron nada.', 'The people you follow haven\'t posted anything yet.')
+      : L('Todavía no seguís a nadie. Tocá "Seguir" en un tema o en la página de una persona.', 'You don\'t follow anyone yet. Tap "Follow" on a topic or on someone\'s page.'))
+      : L('Todavía no hay temas acá. ¡Escribí el primero!', 'No topics here yet. Write the first one!');
+  const titulo = foroActual ? foroActual.nombre : autor ? L(`Publicaciones de ${nombreAutor}`, `Posts by ${nombreAutor}`) : siguiendo ? L('Siguiendo', 'Following') : null;
   const extra = orden !== porDefecto ? `orden=${orden}` : '';
+  const trasDir = extra || pag > 1 ? `?${[extra, pag > 1 ? `pagina=${pag}` : ''].filter(Boolean).join('&')}` : '';
+  const conOtra = !siguiendo && listaEnIngles(db, ids);
   return pagina(s, {
-    titulo: titulo ? titulo + (pag > 1 ? ` (página ${pag})` : '') : (pag > 1 ? `Página ${pag}` : null),
-    descripcion: foroActual ? (foroActual.descripcion || `Los temas de ${foroActual.nombre} en el foro de Círculo Vicioso.`)
-      : autor ? `Lo que publicó ${nombreAutor} en el foro de Círculo Vicioso.`
-        : 'El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
-    canonica: s.foro + dir + (extra || pag > 1 ? `?${[extra, pag > 1 ? `pagina=${pag}` : ''].filter(Boolean).join('&')}` : ''),
-    ld: foroActual ? buscadores.migas([['Foro de Círculo Vicioso', s.foro + '/'], [foroActual.nombre]])
-      : autor ? buscadores.datosPerfil({ nombre: nombreAutor, usuario: String(autor.username).toLowerCase(), url: s.foro + dir, foto: fotoDePerfil(autor.avatar, s), temas: total, seguidores })
-        : siguiendo ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', alternateName: 'CV Foro', url: s.foro + '/', inLanguage: 'es' },
-    // (los otros ordenes son los mismos temas, y la pagina de quien no publico nada no tiene que leer: fuera del buscador)
-    sinIndice: !!siguiendo || !!extra || (!!autor && !total),
+    titulo: titulo ? titulo + (pag > 1 ? ` (${L('página', 'page')} ${pag})` : '') : (pag > 1 ? `${L('Página', 'Page')} ${pag}` : null),
+    descripcion: foroActual ? (foroActual.descripcion || L(`Los temas de ${foroActual.nombre} en el foro de Círculo Vicioso.`, `Topics about ${foroActual.nombre} on the Círculo Vicioso forum.`))
+      : autor ? L(`Lo que publicó ${nombreAutor} en el foro de Círculo Vicioso.`, `What ${nombreAutor} posted on the Círculo Vicioso forum.`)
+        : L('El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
+          'The forum of Círculo Vicioso, a club from Argentina: long reads, recommendations, tech, politics, music, games and more, in English.'),
+    canonica: s.foro + dir + trasDir, otra: enElOtro(dirDe) + trasDir, conOtra,
+    ld: foroActual ? buscadores.migas([[NOMBRE(), s.foro + R('/')], [foroActual.nombre]])
+      : autor ? buscadores.datosPerfil({ nombre: nombreAutor, usuario: String(autor.username).toLowerCase(), url: s.foro + dir, foto: fotoDePerfil(autor.avatar, s), temas: total, seguidores }, idioma)
+        : siguiendo ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: NOMBRE(), alternateName: 'CV Foro', url: s.foro + R('/'), inLanguage: idioma },
+    // (los otros ordenes son los mismos temas, y la pagina de quien no publico nada no tiene que leer: fuera del buscador; en
+    // ingles, tampoco una lista que todavia esta casi toda en castellano)
+    sinIndice: !!siguiendo || !!extra || (!!autor && !total) || (idioma === 'en' && !conOtra),
     datos: {
       vista: 'feed', categoria: foroActual ? foroActual.code : null, autor: autor ? String(autor.username).toLowerCase() : null, siguiendo: !!siguiendo,
       foros: foros.map((f) => ({ code: f.code, nombre: f.nombre, slug: f.slug, color: f.color })),
@@ -1104,16 +1182,16 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
     ${autor ? '' : '<div class="compositor" id="compositor" data-compositor></div>'}
     ${siguiendo
       // (en Siguiendo, las mismas pestañas del inicio: las otras vuelven al foro de todos, en ese orden)
-      ? `<nav class="pestanas" aria-label="Orden"><a href="/">Activos</a><a href="/?orden=nuevos">Nuevos</a><a href="/?orden=populares">Populares</a><a class="activa" href="/siguiendo" aria-current="page">Siguiendo</a></nav>`
+      ? `<nav class="pestanas" aria-label="${L('Orden', 'Sort')}"><a href="${R('/')}">${ORDEN.activos()}</a><a href="${R('/')}?orden=nuevos">${ORDEN.nuevos()}</a><a href="${R('/')}?orden=populares">${ORDEN.populares()}</a><a class="activa" href="${R('/siguiendo')}" aria-current="page">${L('Siguiendo', 'Following')}</a></nav>`
       // (en el feed y en las categorias, primero los activos: arriba lo que tuvo la ultima respuesta; el dueño, 12/12/2026)
-      : `<nav class="pestanas" aria-label="Orden">${autor ? `${pestana('nuevos', 'Nuevos')}${pestana('activos', 'Activos')}` : `${pestana('activos', 'Activos')}${pestana('nuevos', 'Nuevos')}`}${pestana('populares', 'Populares')}${!autor ? '<a class="solo-sesion" href="/siguiendo" data-siguiendo hidden>Siguiendo</a>' : ''}</nav>`}
+      : `<nav class="pestanas" aria-label="${L('Orden', 'Sort')}">${(autor ? ['nuevos', 'activos', 'populares'] : ['activos', 'nuevos', 'populares']).map((o) => pestana(o, ORDEN[o]())).join('')}${!autor ? `<a class="solo-sesion" href="${R('/siguiendo')}" data-siguiendo hidden>${L('Siguiendo', 'Following')}</a>` : ''}</nav>`}
     ${!autor && !siguiendo && pag === 1 ? fijadoHtml(fijados(db, de), porId) : ''}
     ${posts || `<p class="vacio">${vacio}</p>`}
     ${paginas(pag, paginasN, dir, extra)}
   </main>
   ${derechaHtml(db, foros, porId, s)}
 </div>
-${autor ? '' : `<button class="fab" type="button" data-crear aria-label="Crear publicación">${I.mas}</button>`}`,
+${autor ? '' : botonMas()}`,
   });
 }
 
@@ -1123,9 +1201,9 @@ const TIPOS_BUSCA = ['temas', 'respuestas', 'personas'];
 // Los temas o las respuestas de esos ids, con quien los escribio (como en el feed)
 function filasPorIds(db, ids) {
   if (!ids.length) return new Map();
-  return new Map(db.prepare(`SELECT m.id, m.thread_id, m.channel_id, m.title, m.content, m.created_at, m.closed, m.user_id,
+  return new Map(enSuIdioma(db, db.prepare(`SELECT m.id, m.thread_id, m.channel_id, m.title, m.content, m.created_at, m.closed, m.user_id,
       ${AUTOR} AS autor, ${FOTO} AS avatar, ${USUARIO} AS usuario, ${RESPUESTAS} AS respuestas
-    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((r) => [r.id, r]));
+    FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id IN (${ids.map(() => '?').join(',')})`).all(...ids)).map((r) => [r.id, r]));
 }
 // La direccion de una respuesta: la pagina del tema donde esta y su marca (#r<id>)
 function dirRespuesta(db, t, id) {
@@ -1133,7 +1211,12 @@ function dirRespuesta(db, t, id) {
   const pag = Math.floor(antes / RESPUESTAS_POR_PAGINA) + 1;
   return `${dirTema(t)}${pag > 1 ? `?pagina=${pag}` : ''}#r${id}`;
 }
-const cuantosDe = (n, tipo) => `${num(n)} ${({ temas: ['tema', 'temas'], respuestas: ['respuesta', 'respuestas'], personas: ['persona', 'personas'] })[tipo][n === 1 ? 0 : 1]}`;
+const CUANTOS = {
+  es: { temas: ['tema', 'temas'], respuestas: ['respuesta', 'respuestas'], personas: ['persona', 'personas'], mensajes: ['mensaje', 'mensajes'], lecturas: ['lectura', 'lecturas'], votos: ['voto', 'votos'], seguidores: ['seguidor', 'seguidores'] },
+  en: { temas: ['topic', 'topics'], respuestas: ['reply', 'replies'], personas: ['person', 'people'], mensajes: ['message', 'messages'], lecturas: ['view', 'views'], votos: ['vote', 'votes'], seguidores: ['follower', 'followers'] },
+};
+const deTipo = (n, tipo) => CUANTOS[idioma][tipo][n === 1 ? 0 : 1];
+const cuantosDe = (n, tipo) => `${num(n)} ${deTipo(n, tipo)}`;
 
 // La pagina de lo encontrado: la caja grande, las pestañas Temas, Respuestas y Personas (con cuantos hay), la
 // categoria y el orden; de a RESULTADOS_POR_PAGINA (foroWeb.cliente.js trae las siguientes al bajar, como en el feed)
@@ -1142,7 +1225,7 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
   const porId = new Map(foros.map((f) => [f.id, f]));
   const f = cat ? foros.find((x) => x.slug === cat) || null : null;
   const canales = (f ? [f] : foros).map((x) => x.id);
-  const enc = q ? buscador.encontrar(q, canales, orden) : { ws: [], temas: [], respuestas: [] };
+  const enc = q ? buscador.encontrar(q, canales, orden, idioma) : { ws: [], temas: [], respuestas: [] };
   const ws = enc.ws;
   const gente = ws.length ? buscador.personas(db, canales, ws) : [];
   const totales = { temas: enc.temas.length, respuestas: enc.respuestas.length, personas: gente.length };
@@ -1159,7 +1242,7 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
     if (or !== 'relevancia') p.set('orden', or);
     return p.toString();
   };
-  const dirCon = (o) => '/buscar' + (params(o) ? '?' + params(o) : '');
+  const dirCon = (o) => R('/buscar') + (params(o) ? '?' + params(o) : '');
 
   let items = '';
   if (tipo === 'temas' && parte.length) {
@@ -1174,7 +1257,7 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
   <div class="res-cab">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'av'))}<span class="quien">${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}<span class="h">· <time datetime="${esc(iso(t.created_at))}" title="${esc(fechaHora(t.created_at))}">${esc(hace(t.created_at))}</time></span></span>${categoria(fo)}</div>
   <a class="res-t" href="${esc(dirTema(t))}">${buscador.tituloMarcado(d, ws) || esc(tituloDe(t))}</a>
   ${frag ? `<a class="res-x" href="${esc(dirTema(t))}">${conEmojis(frag, s)}</a>` : ''}
-  <div class="res-pie"><span title="Respuestas">${I.com}${num(t.respuestas)}</span><span title="Me gusta">${I.mg}${num((votos.get(d.id) || {}).likes || 0)}</span></div>
+  <div class="res-pie"><span title="${L('Respuestas', 'Replies')}">${I.com}${num(t.respuestas)}</span><span title="${L('Me gusta', 'Likes')}">${I.mg}${num((votos.get(d.id) || {}).likes || 0)}</span></div>
 </article>`;
     }).join('\n');
   } else if (tipo === 'respuestas' && parte.length) {
@@ -1185,8 +1268,8 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
       if (!r || !t) return '';
       const fo = porId.get(d.canal);
       return `<article class="res res-resp" data-res="r${d.id}">
-  <div class="res-cab">${quienEnlace(r, avatarHtml(r.avatar, r.autor, s, 'av'))}<span class="quien">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}<span class="h">respondió · <time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></span></span>${categoria(fo)}</div>
-  <div class="res-en">en <a class="res-tema" href="${esc(dirTema(t))}">${esc(tituloDe(t))}</a></div>
+  <div class="res-cab">${quienEnlace(r, avatarHtml(r.avatar, r.autor, s, 'av'))}<span class="quien">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}<span class="h">${L('respondió', 'replied')} · <time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></span></span>${categoria(fo)}</div>
+  <div class="res-en">${L('en', 'in')} <a class="res-tema" href="${esc(dirTema(t))}">${esc(tituloDe(t))}</a></div>
   <a class="res-x" href="${esc(dirRespuesta(db, t, d.id))}">${conEmojis(buscador.fragmento(d, ws), s)}</a>
 </article>`;
     }).join('\n');
@@ -1195,64 +1278,64 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
       const u = String(g.username).toLowerCase();
       return `<article class="res res-persona" data-res="u${g.id}"><div class="persona" data-persona="${esc(u)}">
   <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s, 'av grande')}</a>
-  <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${buscador.marcar(g.nombre, buscador.normal(g.nombre), ws)}</b><span>@${esc(u)} · ${cuantosDe(g.temas, 'temas')} · ${num(g.mensajes)} ${g.mensajes === 1 ? 'mensaje' : 'mensajes'}</span></a>
+  <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${buscador.marcar(g.nombre, buscador.normal(g.nombre), ws)}</b><span>@${esc(u)} · ${cuantosDe(g.temas, 'temas')} · ${cuantosDe(g.mensajes, 'mensajes')}</span></a>
   ${botonSeguir(g.username)}
 </div></article>`;
     }).join('\n');
   }
 
   const pestana = (t, txt) => `<a class="${tipo === t ? 'activa' : ''}" href="${esc(dirCon({ tipo: t }))}"${tipo === t ? ' aria-current="page"' : ''}>${txt}<span class="cuenta">${num(totales[t])}</span></a>`;
-  const filtros = q && ws.length && tipo !== 'personas' ? `<form class="busca-filtros" action="/buscar" method="get" data-filtros>
+  const filtros = q && ws.length && tipo !== 'personas' ? `<form class="busca-filtros" action="${R('/buscar')}" method="get" data-filtros>
     <input type="hidden" name="q" value="${esc(q)}">${tipo !== 'temas' ? `<input type="hidden" name="tipo" value="${esc(tipo)}">` : ''}${orden !== 'relevancia' ? `<input type="hidden" name="orden" value="${esc(orden)}">` : ''}
-    <select class="chip-sel" name="cat" aria-label="Categoría"><option value="">Todas las categorías</option>${foros.map((x) => `<option value="${esc(x.slug)}"${f && x.id === f.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
-    <noscript><button class="btn-pub" type="submit">Filtrar</button></noscript>
-    <span class="orden-b" role="group" aria-label="Orden"><a class="${orden === 'relevancia' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'relevancia' }))}">Más relevantes</a><a class="${orden === 'nuevos' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'nuevos' }))}">Más nuevos</a></span>
+    <select class="chip-sel" name="cat" aria-label="${L('Categoría', 'Category')}"><option value="">${L('Todas las categorías', 'All categories')}</option>${foros.map((x) => `<option value="${esc(x.slug)}"${f && x.id === f.id ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>
+    <noscript><button class="btn-pub" type="submit">${L('Filtrar', 'Filter')}</button></noscript>
+    <span class="orden-b" role="group" aria-label="${L('Orden', 'Sort')}"><a class="${orden === 'relevancia' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'relevancia' }))}">${L('Más relevantes', 'Most relevant')}</a><a class="${orden === 'nuevos' ? 'activa' : ''}" href="${esc(dirCon({ orden: 'nuevos' }))}">${L('Más nuevos', 'Newest')}</a></span>
   </form>` : '';
-  const en = f ? ` en ${esc(f.nombre)}` : '';
+  const en = f ? ` ${L('en', 'in')} ${esc(f.nombre)}` : '', con = L(`con «${esc(q)}»`, `with “${esc(q)}”`);
   let vacio = '';
-  if (!q) vacio = '<p class="vacio">Escribí qué querés buscar: busca en los títulos y los textos de los temas, en las respuestas y en las personas del foro.</p>';
-  else if (!ws.length) vacio = '<p class="vacio">Escribí al menos una palabra de dos letras.</p>';
+  if (!q) vacio = `<p class="vacio">${L('Escribí qué querés buscar: busca en los títulos y los textos de los temas, en las respuestas y en las personas del foro.', 'Type what you are looking for: it searches the titles and texts of the topics, the replies and the people on the forum.')}</p>`;
+  else if (!ws.length) vacio = `<p class="vacio">${L('Escribí al menos una palabra de dos letras.', 'Type at least one word of two letters.')}</p>`;
   else if (!items) {
     const otro = TIPOS_BUSCA.find((x) => x !== tipo && totales[x]);
-    vacio = `<p class="vacio">No hay ${({ temas: 'temas', respuestas: 'respuestas', personas: 'personas' })[tipo]} con «${esc(q)}»${en}.${otro ? ` Hay ${cuantosDe(totales[otro], otro)}: <a class="lnk" href="${esc(dirCon({ tipo: otro }))}">ver</a>.` : ''}${f ? ` <a class="lnk" href="${esc(dirCon({ cat: '' }))}">Buscar en todas las categorías</a>.` : ''}</p>`;
+    vacio = `<p class="vacio">${L('No hay', 'There are no')} ${deTipo(0, tipo)} ${con}${en}.${otro ? ` ${L('Hay', 'But there are')} ${cuantosDe(totales[otro], otro)}: <a class="lnk" href="${esc(dirCon({ tipo: otro }))}">${L('ver', 'see them')}</a>.` : ''}${f ? ` <a class="lnk" href="${esc(dirCon({ cat: '' }))}">${L('Buscar en todas las categorías', 'Search all categories')}</a>.` : ''}</p>`;
   }
   return pagina(s, {
-    titulo: q ? `Buscar: ${q}` + (pag > 1 ? ` (página ${pag})` : '') : 'Buscar',
-    descripcion: 'Buscar en el foro de Círculo Vicioso.',
-    sinIndice: true,
+    titulo: q ? `${L('Buscar', 'Search')}: ${q}` + (pag > 1 ? ` (${L('página', 'page')} ${pag})` : '') : L('Buscar', 'Search'),
+    descripcion: L('Buscar en el foro de Círculo Vicioso.', 'Search the Círculo Vicioso forum.'),
+    sinIndice: true, otra: enElOtro(() => dirCon({})) + (pag > 1 ? `${params() ? '&' : '?'}pagina=${pag}` : ''),
     datos: { vista: 'buscar', q, foros: foros.map((x) => ({ code: x.code, nombre: x.nombre, slug: x.slug, color: x.color })) },
     clase: 'es-buscar',
     cuerpo: `<div class="lay">
   ${navHtml(foros, f, { buscando: true })}
   <main class="centro">
-    <header class="busca-cab"><h1 class="oculto">Buscar en el foro</h1>${buscadorHtml(q, 'grande')}</header>
-    ${q && ws.length ? `<nav class="pestanas" aria-label="Qué buscar">${pestana('temas', 'Temas')}${pestana('respuestas', 'Respuestas')}${pestana('personas', 'Personas')}</nav>` : ''}
+    <header class="busca-cab"><h1 class="oculto">${L('Buscar en el foro', 'Search the forum')}</h1>${buscadorHtml(q, 'grande')}</header>
+    ${q && ws.length ? `<nav class="pestanas" aria-label="${L('Qué buscar', 'What to search')}">${pestana('temas', L('Temas', 'Topics'))}${pestana('respuestas', L('Respuestas', 'Replies'))}${pestana('personas', L('Personas', 'People'))}</nav>` : ''}
     ${filtros}
-    ${items ? `<p class="busca-n">${cuantosDe(lista.length, tipo)} con «${esc(q)}»${en}</p>` : ''}
+    ${items ? `<p class="busca-n">${cuantosDe(lista.length, tipo)} ${con}${en}</p>` : ''}
     ${items || vacio}
-    ${paginas(pag, paginasN, '/buscar', params())}
+    ${paginas(pag, paginasN, R('/buscar'), params())}
   </main>
   ${derechaHtml(db, foros, porId, s, { buscando: true })}
 </div>
-<button class="fab" type="button" data-crear aria-label="Crear publicación">${I.mas}</button>`,
+${botonMas()}`,
   });
 }
 
 // Lo que se sugiere mientras se escribe: los temas (con lo buscado en el titulo primero), las personas y las
 // categorias; el HTML ya armado y escapado (los titulos con lo encontrado marcado)
 function sugerenciasDe(db, s, foros, q) {
-  const ws = buscador.palabras(q);
+  const ws = buscador.palabras(q, idioma);
   if (!ws.length) return { q, temas: [], personas: [], categorias: [], total: 0 };
   const porId = new Map(foros.map((f) => [f.id, f]));
   const canales = foros.map((f) => f.id);
-  const enc = buscador.encontrar(q, canales);
+  const enc = buscador.encontrar(q, canales, 'relevancia', idioma);
   // (primero los que lo tienen en el titulo; si son pocos, hasta 3 con lo buscado en el texto, con un pedacito de ahi)
   const conTitulo = enc.temas.filter(({ d }) => buscador.enTitulo(d, ws));
   const enTexto = conTitulo.length >= 6 ? [] : enc.temas.filter(({ d }) => !buscador.enTitulo(d, ws)).slice(0, Math.min(3, 6 - conTitulo.length));
   const temas = [...conTitulo.slice(0, 6), ...enTexto].map(({ d }) => {
     const f = porId.get(d.canal);
     return {
-      html: buscador.tituloMarcado(d, ws) || esc(d.titulo || 'Tema'), url: `/tema/${d.id}-${slug(d.titulo || 'Tema')}`, cat: f ? f.nombre : '', color: f ? f.color : '',
+      html: buscador.tituloMarcado(d, ws) || esc(d.titulo || L('Tema', 'Topic')), url: R(`/tema/${d.id}-${slug(d.titulo)}`), cat: f ? f.nombre : '', color: f ? f.color : '',
       x: buscador.enTitulo(d, ws) ? '' : buscador.fragmento(d, ws, 90),
     };
   });
@@ -1260,7 +1343,7 @@ function sugerenciasDe(db, s, foros, q) {
     html: buscador.marcar(g.nombre, buscador.normal(g.nombre), ws), usuario: String(g.username).toLowerCase(), url: dirUsuario(g.username), av: avatarHtml(g.avatar, g.nombre, s, 'av'),
   }));
   const categorias = foros.filter((f) => { const n = buscador.normal(f.nombre); return ws.every((w) => n.includes(w)); })
-    .slice(0, 3).map((f) => ({ nombre: f.nombre, url: '/' + f.slug, color: f.color }));
+    .slice(0, 3).map((f) => ({ nombre: f.nombre, url: R('/' + f.slug), color: f.color }));
   return { q, temas, personas, categorias, total: enc.temas.length + enc.respuestas.length };
 }
 
@@ -1326,14 +1409,14 @@ function conIndice(html) {
   return { html: out, indice };
 }
 // Un tema en una lista de la columna de la derecha: el titulo y cuantas respuestas tiene
-const temaCorto = (x) => `<a class="trend" href="${esc(dirTema(x))}"><div class="trend-t">${esc(tituloDe(x))}</div><div class="trend-n">${num(x.respuestas)} ${x.respuestas === 1 ? 'respuesta' : 'respuestas'}</div></a>`;
+const temaCorto = (x) => `<a class="trend" href="${esc(dirTema(x))}"><div class="trend-t"${sinTraducir(x)}>${esc(tituloDe(x))}</div><div class="trend-n">${cuantosDe(x.respuestas, 'respuestas')}</div></a>`;
 // La columna de la derecha de un tema (el dueño, 4/12/2026: "se siente muy desaprovechado ese espacio"): el indice del
 // articulo (si tiene dos titulos o mas, y marca por donde se va leyendo), quien lo escribio (con Seguir y otros temas
 // suyos) y mas de la categoria
 function derechaTemaHtml(db, s, t, f, foros, indice) {
   const bloques = [];
   if (indice.length >= 2) {
-    bloques.push(`<nav class="bloque indice" aria-label="En este artículo"><h3>En este artículo</h3>${indice.map((x) =>
+    bloques.push(`<nav class="bloque indice" aria-label="${L('En este artículo', 'In this article')}"><h3>${L('En este artículo', 'In this article')}</h3>${indice.map((x) =>
       `<a class="ind-${x.nivel}" href="#${x.id}" data-indice="${x.id}">${x.texto}</a>`).join('')}</nav>`);
   }
   if (t.user_id && t.usuario) {
@@ -1346,17 +1429,17 @@ function derechaTemaHtml(db, s, t, f, foros, indice) {
         <a href="${esc(dirUsuario(t.usuario))}">${avatarHtml(t.avatar, t.autor, s, 'av grande')}</a>
         <a class="persona-t" href="${esc(dirUsuario(t.usuario))}"><b>${esc(t.autor)}</b><span>@${esc(usuario)}</span></a>
       </div>
-      <div class="autor-n">${num(suyos.total)} ${suyos.total === 1 ? 'tema' : 'temas'} · <span data-seguidores="${esc(usuario)}">${num(seg)}</span> ${seg === 1 ? 'seguidor' : 'seguidores'}</div>
+      <div class="autor-n">${cuantosDe(suyos.total, 'temas')} · <span data-seguidores="${esc(usuario)}">${num(seg)}</span> ${deTipo(seg, 'seguidores')}</div>
       ${botonSeguir(t.usuario, 'ancho')}
-      ${otros.length ? `<div class="autor-mas">Más de ${esc(t.autor)}</div>${otros.map(temaCorto).join('')}` : ''}
+      ${otros.length ? `<div class="autor-mas">${L('Más de', 'More from')} ${esc(t.autor)}</div>${otros.map(temaCorto).join('')}` : ''}
     </div>`);
   }
   const mas = temasFeed(db, [f], { orden: 'activos' }).filas.filter((x) => x.id !== t.id).slice(0, 5);
-  if (mas.length) bloques.push(`<div class="bloque"><h3>Más en ${esc(f.nombre)}</h3>${mas.map(temaCorto).join('')}</div>`);
+  if (mas.length) bloques.push(`<div class="bloque"><h3>${L('Más en', 'More in')} ${esc(f.nombre)}</h3>${mas.map(temaCorto).join('')}</div>`);
   return `<aside class="der der-tema">
     ${buscadorHtml('', 'en-der')}
     ${bloques.join('\n    ')}
-    <div class="pie-der"><a href="/">Foro</a> · <a href="${esc(s.web)}/">Círculo Vicioso</a> · <a href="${esc(s.chat)}/app">CV Chat</a> · <a href="${esc(s.web)}/legal">Privacidad</a></div>
+    ${pieDer(s)}
   </aside>`;
 }
 
@@ -1386,15 +1469,15 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     const mg = m ? m.get('👍') || 0 : 0;
     const otras = m ? [...m.entries()].filter(([e]) => e !== '👍') : [];
     return `<div class="resp-mini">
-      <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="Me gusta">${I.mg}<span class="n">${num(mg)}</span></button>
+      <button class="acc mg chico" type="button" data-reaccion="${id}" data-n="${mg}" title="${L('Me gusta', 'Like')}">${I.mg}<span class="n">${num(mg)}</span></button>
       ${otras.map(([e, n]) => `<span class="reaccion">${esc(e)} <b>${num(n)}</b></span>`).join('')}
-      <button class="acc chico" type="button" data-citar="${id}" data-autor="${esc(rAutor(id))}">Responder</button>
-      <button class="acc chico" type="button" data-compartir="${esc(url + (pag > 1 ? `?pagina=${pag}&r=${id}` : `?r=${id}`) + `#r${id}`)}" data-titulo="${esc(`${r.autor} en ${tit}`)}" title="Compartir" aria-label="Compartir">${I.comp}</button>
-      ${r.user_id ? `<button class="acc chico editar" type="button" data-editar="${id}" data-uid="${r.user_id}" hidden>Editar</button>` : ''}
+      <button class="acc chico" type="button" data-citar="${id}" data-autor="${esc(rAutor(id))}">${L('Responder', 'Reply')}</button>
+      <button class="acc chico" type="button" data-compartir="${esc(url + (pag > 1 ? `?pagina=${pag}&r=${id}` : `?r=${id}`) + `#r${id}`)}" data-titulo="${esc(`${r.autor} ${L('en', 'in')} ${tit}`)}" title="${L('Compartir', 'Share')}" aria-label="${L('Compartir', 'Share')}">${I.comp}</button>
+      ${r.user_id ? `<button class="acc chico editar" type="button" data-editar="${id}" data-uid="${r.user_id}" hidden>${L('Editar', 'Edit')}</button>` : ''}
     </div>`;
   };
   // "editado el 4 de diciembre a las 01:23" (la ultima vez)
-  const editadoHtml = (v, antes = '') => (v ? `<span class="editado" title="Última edición: ${esc(fechaHora(v))}">${antes}${esc(editado(v))}</span>` : '');
+  const editadoHtml = (v, antes = '') => (v ? `<span class="editado" title="${L('Última edición', 'Last edited')}: ${esc(fechaHora(v))}">${antes}${esc(editado(v))}</span>` : '');
   const autores = new Map(filas.map((r) => [r.id, r.autor]));
   function rAutor(id) { return autores.get(id) || ''; }
   // La cita del mensaje al que responde (si responde a otra respuesta): tocandola se va a ese mensaje, marcado
@@ -1402,10 +1485,10 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   const citaHtml = (r) => {
     const c = r.reply_to ? citas.get(r.reply_to) : null;
     if (!c) return '';
-    if (c.cerrada) return '<div class="cita cita-r cita-cerrada"><span class="cita-texto">Respondía a un mensaje que ya no se ve</span></div>';
+    if (c.cerrada) return `<div class="cita cita-r cita-cerrada"><span class="cita-texto">${L('Respondía a un mensaje que ya no se ve', 'Replied to a message that is no longer visible')}</span></div>`;
     const href = c.pagina ? `${dir}${c.pagina > 1 ? `?pagina=${c.pagina}` : ''}#r${c.id}` : `#r${c.id}`;
     return `<a class="cita cita-r" href="${esc(href)}">
-        <span class="cita-cab"><span>Respondiendo a</span>${avatarHtml(c.avatar, c.autor, s, 'cita-av')}<b>${esc(c.autor)}</b></span>
+        <span class="cita-cab"><span>${L('Respondiendo a', 'Replying to')}</span>${avatarHtml(c.avatar, c.autor, s, 'cita-av')}<b>${esc(c.autor)}</b></span>
         ${c.texto ? `<span class="cita-texto">${esc(c.texto)}</span>` : ''}
       </a>`;
   };
@@ -1413,49 +1496,53 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     ${quienEnlace(r, avatarHtml(r.avatar, r.autor, s))}
     <div class="resp-c">
       <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? `<span class="h">· ${editadoHtml(r.edited_at)}</span>` : ''}</div>
-      ${citaHtml(r)}<div class="resp-t texto">${conTextoDeFoto(`Foto de ${r.autor} en «${tit}»`, () => textoHtml(r.content, s))}</div>
+      ${citaHtml(r)}${CARTEL_FALTA(r)}<div class="resp-t texto"${sinTraducir(r)}>${conTextoDeFoto(L(`Foto de ${r.autor} en «${tit}»`, `Photo by ${r.autor} in “${tit}”`), () => textoHtml(r.content, s))}</div>
       ${reaccionesHtml(r)}
     </div>
   </article>`;
   const encuestaHtml = encuesta ? `<div class="encuesta" data-encuesta="${t.id}" data-canal="${esc(f.code)}" data-multi="${encuesta.multi ? '1' : '0'}"><div class="encuesta-pregunta">📊 ${esc(encuesta.pregunta)}</div>${encuesta.opciones.map((o, idx) => {
     const pct = encuesta.total ? Math.round((o.votos / encuesta.total) * 100) : 0;
     return `<button type="button" class="opcion" data-op="${idx}"><span class="barra-opcion" style="width:${pct}%"></span><span class="opcion-texto">${esc(o.texto)}</span><span class="opcion-votos">${num(o.votos)} (${pct}%)</span></button>`;
-  }).join('')}<div class="encuesta-total">${num(encuesta.total)} ${encuesta.total === 1 ? 'voto' : 'votos'}${encuesta.multi ? ' · varias opciones' : ''}</div></div>` : '';
+  }).join('')}<div class="encuesta-total">${cuantosDe(encuesta.total, 'votos')}${encuesta.multi ? L(' · varias opciones', ' · multiple choice') : ''}</div></div>` : '';
   const desc = resumen(t.content, 160) || tit;
   // Lo que leen los buscadores: el tema y las respuestas de esta pagina, enteros, y el camino hasta aca (foroBuscadores.js)
   const escrito = (x) => ({ autor: x.autor, perfil: x.usuario ? s.foro + dirUsuario(x.usuario) : null, creado: iso(x.created_at), editado: x.edited_at ? iso(x.edited_at) : null,
     texto: sinVideos(x.content), fotos: fotosDe(x.content), videos: videosDe(x.content) });
-  const dirForo = `${s.foro}/${f.slug}`, estaPagina = url + (pag > 1 ? `?pagina=${pag}` : '');
+  const dirForo = s.foro + R('/' + f.slug), masPag = pag > 1 ? `?pagina=${pag}` : '', estaPagina = url + masPag;
+  // Esta misma pagina en el otro idioma. En ingles sale en los buscadores cuando ya esta traducida y tiene algo para leer
+  const otra = enElOtro(() => dirTema(temaDe(db, t.id))), conOtra = !!(temasEnIngles(db).get(t.id) || {}).leer;
+  const traducido = [t, ...filas].some((x) => x.tr === 'si');
+  const aviso = traducido ? `<p class="traducido">${I.globo}<span>Auto-translated from Spanish · <a href="${esc(otra)}${masPag ? masPag + '&' : '?'}original=1" hreflang="es" rel="nofollow">See original</a></span></p>` : '';
   const delTema = escrito(t);
   const ld = [
     buscadores.datosTema(s, {
       tema: { ...delTema, fotos: [...new Set([tapa, ...delTema.fotos].filter(Boolean))], titulo: tit, tituloPropio: !!String(t.title || '').trim(), url, megusta: mgTema, lecturas, total },
       respuestas: filas.map((r) => ({ ...escrito(r), url: `${estaPagina}#r${r.id}`, megusta: (reacciones.get(r.id) || new Map()).get('👍') || 0 })),
-      foro: { nombre: f.nombre, url: dirForo }, primera: pag === 1,
+      foro: { nombre: f.nombre, url: dirForo }, primera: pag === 1, idioma, original: t.tr === 'si' ? s.foro + otra : null,
     }),
-    buscadores.migas([['Foro de Círculo Vicioso', s.foro + '/'], [f.nombre, dirForo], [tit]]),
+    buscadores.migas([[NOMBRE(), s.foro + R('/')], [f.nombre, dirForo], [tit]]),
   ];
   // Los avisos de las respuestas (campana.js): escondido hasta saber si quien mira esta suscripto (foroWeb.cliente.js)
-  const botonAvisos = `<button class="acc avisos" type="button" data-avisos="${t.id}" aria-pressed="false" hidden>${I.campana}${I.campanaNo}<span>Suscribirme</span></button>`;
+  const botonAvisos = `<button class="acc avisos" type="button" data-avisos="${t.id}" aria-pressed="false" hidden>${I.campana}${I.campanaNo}<span>${L('Suscribirme', 'Subscribe')}</span></button>`;
   const acciones = (clase) => `<div class="${clase}">
-    <a class="acc" href="#respuestas" title="Respuestas">${I.com}<span>${num(total)}</span></a>
+    <a class="acc" href="#respuestas" title="${L('Respuestas', 'Replies')}">${I.com}<span>${num(total)}</span></a>
     ${botonMg(t.id, mgTema, carasTema, s)}
-    ${clase === 'barra-acc' && t.user_id ? `<button class="acc editar" type="button" data-editar="${t.id}" data-uid="${t.user_id}" data-tema="1" hidden>${I.lapiz}<span>Editar</span></button>` : ''}
-    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="Compartir">${I.comp}<span>Compartir</span></button>
+    ${clase === 'barra-acc' && t.user_id ? `<button class="acc editar" type="button" data-editar="${t.id}" data-uid="${t.user_id}" data-tema="1" hidden>${I.lapiz}<span>${L('Editar', 'Edit')}</span></button>` : ''}
+    <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}" title="${L('Compartir', 'Share')}">${I.comp}<span>${L('Compartir', 'Share')}</span></button>
     ${clase === 'barra-acc' ? botonAvisos : ''}
   </div>`;
   const nombreUsuario = t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">@${esc(String(t.usuario).toLowerCase())}</a> · ` : '';
   const respDest = respId ? respuestaDe(db, t.id, respId) : null;
-  const ogTit = respDest ? `${respDest.autor} en «${tit}»` : tit + (pag > 1 ? ` (página ${pag})` : '');
+  const ogTit = respDest ? L(`${respDest.autor} en «${tit}»`, `${respDest.autor} in “${tit}”`) : tit + (pag > 1 ? ` (${L('página', 'page')} ${pag})` : '');
   const ogDesc = respDest ? (resumen(respDest.content, 200) || tit) : desc;
   const ogUrl = respDest ? `${estaPagina}${pag > 1 ? '&' : '?'}r=${respDest.id}` : estaPagina;
   const ogTarjeta = respDest
-    ? `${s.foro}/tarjeta/${t.id}-r${respDest.id}.jpg?v=${versionTarjetaResp(t, respDest)}`
-    : `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa || (deVideo && deVideo.dir))}`;
+    ? `${s.foro}${R('/tarjeta/')}${t.id}-r${respDest.id}.jpg?v=${versionTarjetaResp(t, respDest)}`
+    : `${s.foro}${R('/tarjeta/')}${t.id}.jpg?v=${versionTarjeta(t, total, tapa || (deVideo && deVideo.dir))}`;
   return pagina(s, {
     titulo: ogTit,
     descripcion: ogDesc,
-    canonica: estaPagina, compartida: ogUrl,
+    canonica: estaPagina, compartida: ogUrl, otra: otra + masPag, conOtra, sinIndice: idioma === 'en' && !conOtra,
     imagen: respDest ? null : (portada ? s.foro + portada : null),
     tarjeta: ogTarjeta,
     articulo: { publicado: iso(respDest ? respDest.created_at : t.created_at), modificado: iso(respDest ? (respDest.edited_at || respDest.created_at) : (t.edited_at || t.actividad)), autor: respDest ? respDest.autor : t.autor, seccion: f.nombre },
@@ -1466,20 +1553,20 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     cuerpo: `<div class="lay-tema">
 ${navHtml(foros, f)}
 <main class="art">
-  <div class="art-barra"><a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a></div>
+  <div class="art-barra"><a class="volver" href="${esc(R('/' + f.slug))}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="${R('/buscar')}" data-buscar-cel aria-label="${L('Buscar en el foro', 'Search the forum')}">${I.lupa}</a></div>
   ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img ${fotoAchicada(tapa)} alt="${esc(tit)}" fetchpriority="high"></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
-  <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
+  <h1 class="art-titulo"${sinTraducir(t)}>${t.closed ? `<span class="cerrado" title="${L('Tema cerrado', 'Closed topic')}">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
     <div class="by1">${quienEnlace(t, avatarHtml(t.avatar, t.autor, s, 'by-av'))}${quienEnlace(t, `<b>${esc(t.autor)}</b>`)}${botonSeguir(t.usuario, 'chico')}</div>
-    <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} min de lectura${lecturas ? ` · ${num(lecturas)} ${lecturas === 1 ? 'lectura' : 'lecturas'}` : ''}${t.edited_at ? ` · ${editadoHtml(t.edited_at)}` : ''}</div>
+    <div class="by2">${nombreUsuario}<time datetime="${esc(iso(t.created_at))}">${esc(fecha(t.created_at))}</time> · ${minutosDeLectura(contenido)} ${L('min de lectura', 'min read')}${lecturas ? ` · ${cuantosDe(lecturas, 'lecturas')}` : ''}${t.edited_at ? ` · ${editadoHtml(t.edited_at)}` : ''}</div>
   </div>
-  ${acciones('barra-acc')}
-  <div class="art-texto texto">${textoArt}</div>
+  ${aviso}${acciones('barra-acc')}
+  ${CARTEL_FALTA(t)}<div class="art-texto texto"${sinTraducir(t)}>${textoArt}</div>
   ${encuestaHtml}
-  ${acciones('fin-art')}` : `<h1 class="art-titulo chico"><a href="${esc(dir)}">${esc(tit)}</a></h1>`}
+  ${acciones('fin-art')}` : `<h1 class="art-titulo chico"><a href="${esc(dir)}"${sinTraducir(t)}>${esc(tit)}</a></h1>${aviso}`}
   <section class="respuestas" id="respuestas">
-    <h2>${num(total)} ${total === 1 ? 'respuesta' : 'respuestas'}</h2>
+    <h2>${cuantosDe(total, 'respuestas')}</h2>
     <div class="responder" id="responder" data-responder></div>
     ${paginas(pag, paginasN, dir)}
     ${filas.map(respuesta).join('\n')}
@@ -1489,10 +1576,10 @@ ${navHtml(foros, f)}
 </main>
 ${derechaTemaHtml(db, s, t, f, foros, indice)}
 </div>
-<nav class="barra-celu" aria-label="Acciones">
+<nav class="barra-celu" aria-label="${L('Acciones', 'Actions')}">
   <a class="acc" href="#respuestas">${I.com}<span>${num(total)}</span></a>
   ${botonMg(t.id, mgTema, carasTema, s)}
-  <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}">${I.comp}<span>Compartir</span></button>
+  <button class="acc comp" type="button" data-compartir="${esc(url)}" data-titulo="${esc(tit)}">${I.comp}<span>${L('Compartir', 'Share')}</span></button>
   ${botonAvisos}
 </nav>`,
   });
@@ -1500,25 +1587,35 @@ ${derechaTemaHtml(db, s, t, f, foros, indice)}
 
 function noEsta(s) {
   return pagina(s, {
-    titulo: 'No está',
+    titulo: L('No está', 'Not found'),
     sinIndice: true,
     datos: { vista: 'nada' },
-    cuerpo: `<main class="art nada"><h1 class="art-titulo">Eso no está</h1><p class="bajada">Puede que se haya borrado o que la dirección esté mal.</p><p><a class="btn-pub" href="/">Ir al foro</a></p></main>`,
+    cuerpo: `<main class="art nada"><h1 class="art-titulo">${L('Eso no está', 'That isn\'t here')}</h1><p class="bajada">${L('Puede que se haya borrado o que la dirección esté mal.', 'It may have been deleted, or the address may be wrong.')}</p><p><a class="btn-pub" href="${R('/')}">${L('Ir al foro', 'Go to the forum')}</a></p></main>`,
   });
 }
 
 function mapaDelSitio(db, s) {
   const foros = forosPublicos(db);
   const ultima = foros.length ? db.prepare(`SELECT MAX(created_at) AS m FROM messages WHERE channel_id IN (${foros.map(() => '?').join(',')})`).get(...foros.map((f) => f.id)).m : null;
-  const urls = [`<url><loc>${esc(s.foro)}/</loc>${ultima ? `<lastmod>${esc(iso(ultima))}</lastmod>` : ''}</url>`];
+  const una = (dir, cuando) => `<url><loc>${esc(s.foro + dir)}</loc>${cuando ? `<lastmod>${esc(iso(cuando))}</lastmod>` : ''}</url>`;
+  const urls = [una('/', ultima)], enIngles = [], listos = temasEnIngles(db);
   for (const f of foros) {
     const ult = db.prepare('SELECT MAX(created_at) AS m FROM messages WHERE channel_id = ?').get(f.id).m;
-    urls.push(`<url><loc>${esc(`${s.foro}/${f.slug}`)}</loc>${ult ? `<lastmod>${esc(iso(ult))}</lastmod>` : ''}</url>`);
-    for (const t of db.prepare(`SELECT m.id, m.title, m.content, ${foro.ACTIVIDAD} AS actividad FROM messages m
-        WHERE m.channel_id = ? AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0`).all(f.id)) {
-      urls.push(`<url><loc>${esc(s.foro + dirTema(t))}</loc><lastmod>${esc(iso(t.actividad))}</lastmod></url>`);
-    }
+    urls.push(una('/' + f.slug, ult));
+    const temas = db.prepare(`SELECT m.id, m.title, m.content, ${foro.ACTIVIDAD} AS actividad FROM messages m
+        WHERE m.channel_id = ? AND m.thread_id IS NULL AND COALESCE(m.nsfw, 0) = 0`).all(f.id);
+    for (const t of temas) urls.push(una(dirTema(t), t.actividad));
+    // En ingles, lo que ya esta traducido y tiene algo para leer. Cambia cuando cambia el tema y tambien cuando se traduce
+    enIdioma('en', () => {
+      if (listaEnIngles(db, temasFeed(db, [f], { orden: 'activos' }).filas.map((t) => t.id))) enIngles.push(una(R('/' + f.slug), ult));
+      for (const t of enSuIdioma(db, temas.filter((x) => (listos.get(x.id) || {}).leer))) {
+        const a = fechaDe(t.actividad), en = new Date(listos.get(t.id).en);
+        enIngles.push(una(dirTema(t), (a && a > en ? a : en).toISOString()));
+      }
+    });
   }
+  if (listaEnIngles(db, temasFeed(db, foros, { orden: 'activos' }).filas.map((t) => t.id))) urls.push(una('/en/', ultima));
+  urls.push(...enIngles);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
@@ -1526,14 +1623,14 @@ function mapaDelSitio(db, s) {
 function novedades(db, s) {
   const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f]));
   return buscadores.rss({
-    titulo: 'Foro de Círculo Vicioso', descripcion: 'Los temas nuevos del foro del club Círculo Vicioso.', url: s.foro + '/', propia: s.foro + '/rss.xml', idioma: 'es-ar',
+    titulo: NOMBRE(), descripcion: L('Los temas nuevos del foro del club Círculo Vicioso.', 'The newest topics on the forum of the Círculo Vicioso club.'), url: s.foro + R('/'), propia: s.foro + R('/rss.xml'), idioma: L('es-ar', 'en'),
     temas: temasFeed(db, foros, { orden: 'nuevos' }).filas.map((t) => ({
       titulo: tituloDe(t), url: s.foro + dirTema(t), autor: t.autor, foro: porId.get(t.channel_id).nombre, creado: fechaDe(t.created_at), resumen: resumen(t.content, 300),
     })),
   });
 }
 // Las paginas que cambiaron en los foros abiertos despues de esa marca (todas, si es null), para avisarles a los buscadores
-// (foroBuscadores.js), y la marca nueva: un tema cambia si lo escriben, lo editan o le responden
+// (foroBuscadores.js), y la marca nueva: un tema cambia si lo escriben, lo editan o le responden; en ingles, cuando se traduce
 const CUANDO = "MAX(datetime(m.created_at), COALESCE(datetime(m.edited_at), ''))";
 function cambiosDesde(db, s, desde) {
   const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f]));
@@ -1542,8 +1639,20 @@ function cambiosDesde(db, s, desde) {
   const hasta = db.prepare(`SELECT MAX(${CUANDO}) AS u FROM messages m WHERE ${en}`).get(...ids).u || desde || '';
   const temas = db.prepare(`SELECT DISTINCT COALESCE(m.thread_id, m.id) AS id FROM messages m WHERE ${en} AND ${CUANDO} > ?`).all(...ids, desde || '')
     .map((x) => temaDe(db, x.id)).filter((t) => t && !t.nsfw && porId.has(t.channel_id));
-  const listas = temas.length ? ['/', ...new Set(temas.map((t) => '/' + porId.get(t.channel_id).slug))] : [];
-  return { urls: [...listas, ...temas.map(dirTema)].map((d) => s.foro + d), hasta };
+  const listas = (ts) => (ts.length ? ['/', ...new Set(ts.map((t) => '/' + porId.get(t.channel_id).slug))].map(R) : []);
+  const urls = [...listas(temas), ...temas.map(dirTema)];
+  const listos = traduccion.listos(db), marca = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+  let ultima = '';
+  enIdioma('en', () => {
+    const traducidos = [];
+    for (const [id, x] of listos) {
+      if (marca(x.en) > ultima) ultima = marca(x.en);
+      const t = x.leer && marca(x.en) > (desde || '') ? temaDe(db, id) : null;
+      if (t && !t.nsfw && porId.has(t.channel_id)) traducidos.push(t);
+    }
+    urls.push(...listas(traducidos), ...traducidos.map(dirTema));
+  });
+  return { urls: urls.map((d) => s.foro + d), hasta: ultima > hasta ? ultima : hasta };
 }
 
 // ── Las direcciones viejas ──────────────────────────────────
@@ -1594,10 +1703,10 @@ function dirDeDonde(db, d) {
         return `${dirTema(t)}${pag > 1 ? `?pagina=${pag}` : ''}${d.respuesta ? `#r${d.respuesta}` : ''}`;
       }
     }
-    if (f) return `/${f.slug}`;
+    if (f) return R('/' + f.slug);
   }
   // Lo que no se paso (blogs, grupos, perfiles, mensajes privados) o ya no esta: el foro
-  return '/';
+  return R('/');
 }
 
 // ── El router ────────────────────────────────────────────
@@ -1608,7 +1717,7 @@ function guardada(clave, fn) {
   const g = guardadas.get(clave);
   if (g && Date.now() - g.en < 60000) return g.html;
   const html = fn();
-  if (guardadas.size > 400) guardadas.delete(guardadas.keys().next().value);
+  if (guardadas.size > 800) guardadas.delete(guardadas.keys().next().value);
   guardadas.set(clave, { en: Date.now(), html });
   return html;
 }
@@ -1651,18 +1760,6 @@ function router() {
       res.type(hit.type || 'application/octet-stream').sendFile(hit.path, (err) => { if (err && !res.headersSent) res.status(404).end(); });
     } catch { if (!res.headersSent) res.status(404).end(); }
   });
-  // Lo que se va a ver de un renglon que es solo un enlace (el editor lo muestra mientras se escribe): la cita de un
-  // mensaje del chat o la tarjeta del enlace; vacio si todavia no hay vista previa guardada (el editor la pide y vuelve)
-  r.get('/vista', (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    const u = typeof req.query.u === 'string' ? req.query.u.trim().slice(0, 2000) : '';
-    if (!ENLACE_SOLO.test(u)) return res.json({ html: '' });
-    try {
-      const s = req.cvforo;
-      const html = pieza(u, s) || '';
-      res.json({ html, cita: !!(s && enlaceAMensaje(u, s)) });
-    } catch (err) { console.warn('[foro web] vista:', err.message); res.json({ html: '' }); }
-  });
   r.get('/fuentes/:archivo', (req, res, next) => {
     if (!/^inter-latin(?:-ext)?-wght-normal\.woff2$/.test(req.params.archivo)) return next();
     res.set('Cache-Control', 'public, max-age=31536000, immutable').sendFile(path.join(fuentes, req.params.archivo), (err) => { if (err && !res.headersSent) res.status(404).end(); });
@@ -1689,14 +1786,42 @@ function router() {
   // Las paginas: la politica propia (la de Haven no deja la barra ni la ventanita) y, recien publicado, sin guardar
   const enviar = (req, res, html, estado = 200) => {
     res.removeHeader('X-Frame-Options');
-    res.set('Content-Security-Policy', politica(req.cvforo));
+    res.set({ 'Content-Security-Policy': politica(req.cvforo), 'Content-Language': idioma });
+    res.vary('Accept-Language, Cookie'); // (a otra persona, con otro idioma, le puede tocar la otra version)
     res.status(estado).type('html').set('Cache-Control', estado === 200 && !req.query.nuevo ? 'public, max-age=60' : 'no-store').send(html);
   };
   const numeroPagina = (req) => { const n = parseInt(String(req.query.pagina || '1'), 10); return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : 1; };
   // (el feed de todos y el de cada categoria: por defecto los activos, el dueño 12/12/2026; la pagina de una persona y
   // Siguiendo: por defecto los nuevos)
   const ordenDe = (req, porDefecto = 'nuevos') => (['nuevos', 'activos', 'populares'].includes(req.query.orden) ? req.query.orden : porDefecto);
-  const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(clave, fn));
+  const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(`${idioma}:${clave}`, fn));
+
+  // El idioma de quien pide (foroTraduccion.js idiomaPara): 'es', 'en' o null (la pagina que pidio, tal cual)
+  const ipDe = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  const elegido = (req) => { const m = /(?:^|;\s*)cv_lang=([a-z]{2})/i.exec(String(req.headers.cookie || '')); return m ? m[1].toLowerCase() : null; };
+  const idiomaDe = (req) => {
+    if (ROBOT.test(String(req.headers['user-agent'] || ''))) return null;
+    return traduccion.idiomaPara({
+      elegido: elegido(req), acepta: req.headers['accept-language'], conCuenta: () => !!quienEs(req),
+      pais: () => { try { return delPuente('geo.js').paisDe(ipDe(req)); } catch { return null; } },
+    });
+  };
+  // A cada persona, el foro en su idioma, como en Reddit: si la pagina que pidio esta en el otro, a la misma en el suyo (dir:
+  // su direccion, que se arma en ese idioma). Nunca a los buscadores ni a los que arman vistas previas (ROBOT): leen las dos
+  // versiones, cada una en su direccion. Tampoco a quien pidio ver el original, ni recien publicado. A la version en ingles,
+  // solo si ya esta traducida (lista): mientras tanto, la de siempre, salvo que haya elegido el ingles. -> si la mando
+  const alSuyo = (req, res, dir, lista) => {
+    if (req.query.nuevo || req.query.original) return false;
+    const suyo = idiomaDe(req);
+    if (!suyo || suyo === idioma || (suyo === 'en' && elegido(req) !== 'en' && !lista())) return false;
+    const i = req.originalUrl.indexOf('?');
+    res.set('Cache-Control', 'private, no-store').vary('Accept-Language, Cookie');
+    res.redirect(302, enElOtro(dir) + (i < 0 ? '' : req.originalUrl.slice(i)));
+    return true;
+  };
+  // (una lista ya esta si lo estan los primeros temas de esas categorias)
+  const enIngles = (base, foros) => guardada('en ingles:' + foros.map((f) => f.id), () => listaEnIngles(base, temasFeed(base, foros, { orden: 'activos' }).filas.map((t) => t.id)));
+  const portadaLista = () => enIngles(db(), forosPublicos(db()));
 
   // (/core/xmlsitemap.php es el mapa del foro viejo, el que tiene anotado Google Search Console: el mismo de ahora)
   r.get(['/sitemap.xml', '/core/xmlsitemap.php'], (req, res) => {
@@ -1705,27 +1830,15 @@ function router() {
       res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(xml);
     } catch (err) { console.warn('[foro web] mapa:', err.message); res.status(500).end(); }
   });
-  r.get('/rss.xml', (req, res) => {
-    try {
-      const xml = guardada('novedades', () => novedades(db(), req.cvforo));
-      res.type('application/rss+xml').set('Cache-Control', 'public, max-age=600').send(xml);
-    } catch (err) { console.warn('[foro web] novedades:', err.message); res.status(500).end(); }
-  });
   // El aviso de lo nuevo a los buscadores (foroBuscadores.js) y el archivo con la clave que lo prueba
-  if (process.env.CVFORO_CUALQUIER_DOMINIO !== '1') buscadores.arrancar(db, sitios, (desde) => cambiosDesde(db(), sitios(), desde));
+  if (process.env.CVFORO_CUALQUIER_DOMINIO !== '1') {
+    buscadores.arrancar(db, sitios, (desde) => cambiosDesde(db(), sitios(), desde));
+    // (y el que escribe el foro en ingles, que trabaja cuando no hay nadie jugando)
+    traductor.arrancar(db, () => forosPublicos(db()), () => { const c = delPuente('club.js'); return !!c && typeof c.hayJugando === 'function' && c.hayJugando(db()); });
+  }
   r.get(/^\/([a-f0-9]{32})\.txt$/, (req, res, next) => {
     if (req.params[0] !== buscadores.clave(db())) return next();
     res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(req.params[0]);
-  });
-
-  r.get('/', (req, res) => {
-    if (req.query.p) { const d = destinoViejo(db(), req.cvforo, req); if (d) return res.redirect(301, d); }
-    try {
-      const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
-      const html = fresco(req, `feed:${orden}:${pag}`, () => feedHtml(db(), req.cvforo, { orden, pagina: pag }));
-      if (!html) return enviar(req, res, noEsta(req.cvforo), 404);
-      enviar(req, res, html);
-    } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
   });
 
   // La busqueda (foroBuscar.js): la pagina de lo encontrado y las sugerencias mientras se escribe. Con un limite por
@@ -1753,107 +1866,8 @@ function router() {
       res.json({ personas: mencionables(db(), req.cvforo, Number(yo.id), q, Number(req.query.tema) || 0) });
     } catch (err) { console.warn('[foro web] menciones:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
   });
-  const textoBuscado = (req) => (typeof req.query.q === 'string' ? req.query.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
-  r.get('/buscar/sugerencias', async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    if (demasiadas(req, 120)) return res.status(429).json({ error: 'Muchas búsquedas seguidas. Esperá un momento.' });
-    try {
-      const base = db();
-      const foros = forosPublicos(base);
-      await buscador.alDia(base, foros);
-      res.json(sugerenciasDe(base, req.cvforo, foros, textoBuscado(req)));
-    } catch (err) { console.warn('[foro web] sugerencias:', err.message); res.status(500).json({ error: 'No se pudo buscar.' }); }
-  });
-  r.get('/buscar', async (req, res) => {
-    const s = req.cvforo;
-    if (demasiadas(req, 60)) {
-      res.set('Retry-After', '30');
-      return enviar(req, res, pagina(s, { titulo: 'Buscar', sinIndice: true, cuerpo: '<p class="vacio">Muchas búsquedas seguidas. Esperá un momento y probá de nuevo.</p>' }), 429);
-    }
-    const tipo = TIPOS_BUSCA.includes(req.query.tipo) ? req.query.tipo : 'temas';
-    const orden = req.query.orden === 'nuevos' ? 'nuevos' : 'relevancia';
-    const cat = typeof req.query.cat === 'string' ? req.query.cat.slice(0, 80) : '';
-    try {
-      const base = db();
-      await buscador.alDia(base, forosPublicos(base));
-      const html = buscarHtml(base, s, { q: textoBuscado(req), tipo, cat, orden, pagina: numeroPagina(req) });
-      if (!html) return enviar(req, res, noEsta(s), 404);
-      enviar(req, res, html);
-    } catch (err) { console.warn('[foro web] buscar:', err.message); res.status(500).end(); }
-  });
-
   // El texto tal cual de un tema o una respuesta (para editarlo desde la web: foroWeb.cliente.js). Solo de lo que se ve
   // en la web (las categorias publicas), y es lo mismo que ya muestra la pagina; quien puede cambiarlo lo decide el chat
-  // Quienes dieron me gusta a un tema (la ventanita del 👍): las filas ya armadas, con su foto y su perfil
-  r.get('/me-gusta/:id', (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;
-    try {
-      const base = db();
-      const t = id && temaDe(base, id);
-      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
-      if (!t || !f || t.nsfw) return res.status(404).json({ error: 'No está.' });
-      const s = req.cvforo;
-      const lista = quienesGustan(base, id);
-      const filas = lista.map((x) => {
-        const cara = avatarHtml(x.avatar, x.nombre, s, 'av');
-        const quien = `<span class="gu-t"><b>${esc(x.nombre)}</b>${x.usuario ? `<span>@${esc(String(x.usuario).toLowerCase())}</span>` : '<span>del foro viejo</span>'}</span>`;
-        return x.usuario ? `<a class="gu-fila" href="${esc(dirUsuario(x.usuario))}">${cara}${quien}</a>` : `<div class="gu-fila">${cara}${quien}</div>`;
-      });
-      res.json({ total: lista.length, html: filas.join('') });
-    } catch (err) { console.warn('[foro web] me gusta:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
-  });
-
-  // Lo de quien mira, de lo que se ve en una pagina (foroWeb.cliente.js, con la sesion; 4/12): sus me gusta apretados, y
-  // los numeros, las caritas y el cartelito al dia (las paginas se guardan un minuto: asi no queda apretado con el
-  // numero de antes). Solo de los temas y las respuestas que se ven en la web (las categorias publicas)
-  r.get('/mios', (req, res) => {
-    res.set('Cache-Control', 'private, no-store');
-    const lista = (q) => [...new Set(String(q || '').split(',').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 200);
-    const ph = (l) => l.map(() => '?').join(',');
-    try {
-      const base = db();
-      const s = req.cvforo;
-      const yo = quienEs(req);
-      const publicos = new Set(forosPublicos(base).map((f) => f.id));
-      const visible = (m) => publicos.has(m.channel_id) && !m.nsfw;
-      let temas = lista(req.query.temas), resps = lista(req.query.respuestas);
-      if (temas.length) temas = base.prepare(`SELECT id, channel_id, COALESCE(nsfw, 0) AS nsfw FROM messages
-        WHERE thread_id IS NULL AND id IN (${ph(temas)})`).all(...temas).filter(visible).map((m) => m.id);
-      if (resps.length) resps = base.prepare(`SELECT r.id, t.channel_id, COALESCE(t.nsfw, 0) AS nsfw FROM messages r
-        JOIN messages t ON t.id = r.thread_id AND t.thread_id IS NULL AND t.channel_id = r.channel_id
-        WHERE r.id IN (${ph(resps)})`).all(...resps).filter(visible).map((m) => m.id);
-      const out = { sesion: !!yo, temas: {}, respuestas: {} };
-      if (temas.length) {
-        const votos = votesFor(base, yo ? yo.id : 0, temas);
-        const caras = carasMg(base, temas);
-        for (const id of temas) {
-          const v = votos.get(id) || { likes: 0, mine: 0 };
-          const n = v.likes || 0, l = caras.get(id) || [];
-          out.temas[id] = { n, mio: v.mine === 1, caras: carasHtml(l, s), titulo: tituloMg(l, n) };
-        }
-      }
-      if (resps.length) {
-        const reacciones = reaccionesDe(base, resps);
-        const mias = new Set(yo ? base.prepare(`SELECT message_id FROM reactions WHERE user_id = ? AND emoji = '👍'
-          AND message_id IN (${ph(resps)})`).all(yo.id, ...resps).map((x) => x.message_id) : []);
-        for (const id of resps) { const m = reacciones.get(id); out.respuestas[id] = { n: (m && m.get('👍')) || 0, mio: mias.has(id) }; }
-      }
-      // Las encuestas de esos temas: los votos al dia (la pagina se guarda un minuto) y los propios, marcados (la pagina es
-      // igual para todos: sin esto, al volver no se veia que opcion se habia votado)
-      out.encuestas = {};
-      if (temas.length) {
-        for (const t of base.prepare(`SELECT id, poll_data FROM messages WHERE id IN (${ph(temas)}) AND poll_data IS NOT NULL`).all(...temas)) {
-          const e = encuestaDe(base, t);
-          if (!e) continue;
-          const propios = yo ? base.prepare('SELECT option_index FROM poll_votes WHERE message_id = ? AND user_id = ?').all(t.id, yo.id).map((x) => x.option_index) : [];
-          out.encuestas[t.id] = { votos: e.opciones.map((o) => o.votos), total: e.total, mios: propios };
-        }
-      }
-      res.json(out);
-    } catch (err) { console.warn('[foro web] mios:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
-  });
-
   r.get('/fuente/:id', (req, res) => {
     res.set('Cache-Control', 'no-store');
     const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;
@@ -1871,98 +1885,6 @@ function router() {
     } catch (err) { console.warn('[foro web] fuente:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
   });
 
-  r.get('/tema/:cual', (req, res) => {
-    const m = /^(\d+)(?:-(.*))?$/.exec(req.params.cual);
-    const s = req.cvforo;
-    if (!m) return enviar(req, res, noEsta(s), 404);
-    try {
-      const base = db();
-      const t = temaDe(base, Number(m[1]));
-      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
-      if (!t || !f || t.nsfw) return enviar(req, res, noEsta(s), 404);
-      const sl = slug(tituloDe(t));
-      const pag = numeroPagina(req);
-      const respId = /^\d{1,12}$/.test(String(req.query.r || '')) ? Number(req.query.r) : 0;
-      if (m[2] !== sl) {
-        // (recien publicado o editado: el mismo ?nuevo, sin guardar la redireccion; si se cambia el titulo, el nombre de
-        // la direccion cambia, y una redireccion guardada para siempre podia dar vueltas si despues se volvia al titulo de antes)
-        const nuevo = req.query.nuevo ? String(req.query.nuevo).replace(/[^0-9a-z]/gi, '').slice(0, 20) || '1' : '';
-        const q = [pag > 1 ? `pagina=${pag}` : '', respId ? `r=${respId}` : '', nuevo ? `nuevo=${nuevo}` : ''].filter(Boolean).join('&');
-        if (nuevo) { res.set('Cache-Control', 'no-store'); return res.redirect(302, `/tema/${t.id}-${sl}?${q}`); }
-        res.set('Cache-Control', 'public, max-age=3600');
-        return res.redirect(301, `/tema/${t.id}-${sl}${q ? '?' + q : ''}`);
-      }
-      contarLectura(base, req, t.id);
-      const html = fresco(req, `tema:${t.id}:${pag}${respId ? ':r' + respId : ''}`, () => temaHtml(base, s, t, f, pag, respId));
-      if (!html) return enviar(req, res, noEsta(s), 404);
-      enviar(req, res, html);
-    } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
-  });
-
-  // Lo que publican las personas que sigue quien entro (por la cookie de la cuenta): es de cada uno, no se guarda
-  r.get('/siguiendo', (req, res) => {
-    const s = req.cvforo;
-    try {
-      const base = db();
-      const yo = quienEs(req);
-      const orden = ordenDe(req), pag = numeroPagina(req);
-      const html = feedHtml(base, s, { siguiendo: { autores: yo ? seguidosDe(base, yo.id) : [] }, orden, pagina: pag });
-      if (!html) return enviar(req, res, noEsta(s), 404);
-      res.removeHeader('X-Frame-Options');
-      res.set('Content-Security-Policy', politica(s));
-      res.status(200).type('html').set('Cache-Control', 'private, no-store').send(html);
-    } catch (err) { console.warn('[foro web] siguiendo:', err.message); res.status(500).end(); }
-  });
-
-  // Lo que publico una persona (por su usuario)
-  r.get('/u/:usuario', (req, res) => {
-    const s = req.cvforo;
-    try {
-      const base = db();
-      const u = /^[\w.-]{1,40}$/.test(req.params.usuario)
-        ? base.prepare('SELECT id, username, display_name, avatar FROM users WHERE LOWER(username) = LOWER(?)').get(req.params.usuario) : null;
-      if (!u) return enviar(req, res, noEsta(s), 404);
-      const orden = ordenDe(req), pag = numeroPagina(req);
-      const html = fresco(req, `u:${u.id}:${orden}:${pag}`, () => feedHtml(base, s, { autor: u, orden, pagina: pag }));
-      if (!html) return enviar(req, res, noEsta(s), 404);
-      enviar(req, res, html);
-    } catch (err) { console.warn('[foro web] persona:', err.message); res.status(500).end(); }
-  });
-
-  // La tarjeta de un tema o de una respuesta (og:image): la dibuja vistas.js; si algo falla, la del chat
-  r.get('/tarjeta/:cual', async (req, res) => {
-    const s = req.cvforo;
-    const porDefecto = () => res.redirect(302, `${s.chat}/puente/tapas/chat.jpg`);
-    const m = /^(\d+)(?:-r(\d+))?\.jpg$/.exec(req.params.cual);
-    if (!m) return porDefecto();
-    try {
-      const base = db();
-      const t = temaDe(base, Number(m[1]));
-      const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
-      const v = vistas();
-      if (!t || !f || t.nsfw || !v) return porDefecto();
-      let buf = null;
-      if (m[2]) {
-        const resp = respuestaDe(base, t.id, Number(m[2]));
-        if (!resp || typeof v.foroRespuestaJpg !== 'function') return porDefecto();
-        buf = await v.foroRespuestaJpg({
-          id: resp.id, temaId: t.id, version: versionTarjetaResp(t, resp), foro: f.nombre, titulo: tituloDe(t),
-          autor: resp.autor, usuario: resp.usuario, avatar: resp.avatar, fecha: fecha(resp.created_at), texto: resp.content,
-        });
-      } else {
-        if (typeof v.foroTemaJpg !== 'function') return porDefecto();
-        const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
-        const tapa = portadaDe(base, t.id), foto = tapa || foro.fotoDe(t.content), deVideo = foto ? null : tapaDeVideo(t.content);
-        buf = await v.foroTemaJpg({
-          id: t.id, version: versionTarjeta(t, total, tapa || (deVideo && deVideo.dir)), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
-          fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto, portada: !!tapa, deVideo: deVideo && deVideo.archivo,
-        });
-      }
-      if (!buf) return porDefecto();
-      res.type('image/jpeg').set('Cache-Control', 'public, max-age=86400').send(buf);
-    } catch (err) { console.warn('[foro web] tarjeta:', err.message); porDefecto(); }
-  });
-
   // El foro viejo: /node/123, /forum/..., ?p=456; y lo que no se paso (perfiles, blogs, grupos, privados)
   r.get(/^\/(?:node|forum|member|blog|blogs|social-groups|privatemessage|album|search|core|activity)(?:\/.*)?$/, (req, res) => {
     try {
@@ -1975,34 +1897,275 @@ function router() {
 
   // Un mensaje (?mensaje=<numero>: el tema, o la respuesta en su pagina) o un foro (?canal=<codigo>) por lo que sabe el
   // chat: el chat abre asi los foros (cv-foro.js _foroWebIr; desde el 5/12/2026 el foro de la app no se ve)
-  r.get('/ir', (req, res) => {
-    let dir = '/';
+  // (a la direccion en castellano: la pagina misma manda a cada uno a la suya)
+  r.get('/ir', (req, res) => enIdioma(elegido(req) === 'en' ? 'en' : 'es', () => {
+    let dir = R('/');
     try {
       const base = db();
       const id = /^\d{1,15}$/.test(String(req.query.mensaje || '')) ? Number(req.query.mensaje) : 0;
       const code = /^[a-f0-9]{8}$/i.test(String(req.query.canal || '')) ? String(req.query.canal) : '';
       if (id) dir = dirDeDonde(base, foro.donde(base, { mensaje: id }));
-      else if (code) { const f = forosPublicos(base).find((x) => x.code === code); if (f) dir = `/${f.slug}`; }
+      else if (code) { const f = forosPublicos(base).find((x) => x.code === code); if (f) dir = R('/' + f.slug); }
     } catch (err) { console.warn('[foro web] ir:', err.message); }
     res.set('Cache-Control', 'no-store');
     res.redirect(302, dir);
-  });
+  }));
 
-  // Una categoria (un foro): el feed solo con lo suyo
-  r.get('/:foro', (req, res) => {
-    const s = req.cvforo;
-    try {
-      const base = db();
-      const f = forosPublicos(base).find((x) => x.slug === req.params.foro);
-      if (!f) return enviar(req, res, noEsta(s), 404);
-      const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
-      const html = fresco(req, `foro:${f.id}:${orden}:${pag}`, () => feedHtml(base, s, { foroActual: f, orden, pagina: pag }));
-      if (!html) return enviar(req, res, noEsta(s), 404);
-      enviar(req, res, html);
-    } catch (err) { console.warn('[foro web] foro:', err.message); res.status(500).end(); }
-  });
+  // ── Las paginas, una vez por idioma: en castellano, donde siempre, y en ingles, en /en/ ──
+  const armar = (cual) => {
+    const q = express.Router();
+    // (cada una se arma entera en su idioma; despues de un await hay que volver a decirlo)
+    const get = (dir, fn) => q.get(dir, (req, res, next) => enIdioma(cual, () => fn(req, res, next)));
+    const ruta = (dir) => enIdioma(cual, () => R(dir)).replace(/^\/en(?=\/)/, '');
 
-  r.use((req, res) => enviar(req, res, noEsta(req.cvforo), 404));
+    // Lo que se va a ver de un renglon que es solo un enlace (el editor lo muestra mientras se escribe): la cita de un
+    // mensaje del chat o la tarjeta del enlace; vacio si todavia no hay vista previa guardada (el editor la pide y vuelve)
+    get('/vista', (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const u = typeof req.query.u === 'string' ? req.query.u.trim().slice(0, 2000) : '';
+      if (!ENLACE_SOLO.test(u)) return res.json({ html: '' });
+      try {
+        const s = req.cvforo;
+        const html = pieza(u, s) || '';
+        res.json({ html, cita: !!(s && enlaceAMensaje(u, s)) });
+      } catch (err) { console.warn('[foro web] vista:', err.message); res.json({ html: '' }); }
+    });
+    get('/rss.xml', (req, res) => {
+      try {
+        const xml = guardada(`${idioma}:novedades`, () => novedades(db(), req.cvforo));
+        res.type('application/rss+xml').set('Cache-Control', 'public, max-age=600').send(xml);
+      } catch (err) { console.warn('[foro web] novedades:', err.message); res.status(500).end(); }
+    });
+    get('/', (req, res) => {
+      if (cual === 'es' && req.query.p) { const d = destinoViejo(db(), req.cvforo, req); if (d) return res.redirect(301, d); }
+      if (alSuyo(req, res, () => R('/'), portadaLista)) return;
+      try {
+        const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
+        const html = fresco(req, `feed:${orden}:${pag}`, () => feedHtml(db(), req.cvforo, { orden, pagina: pag }));
+        if (!html) return enviar(req, res, noEsta(req.cvforo), 404);
+        enviar(req, res, html);
+      } catch (err) { console.warn('[foro web] portada:', err.message); res.status(500).end(); }
+    });
+
+    const textoBuscado = (req) => (typeof req.query.q === 'string' ? req.query.q.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
+    get(ruta('/buscar') + '/sugerencias', async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      if (demasiadas(req, 120)) return res.status(429).json({ error: L('Muchas búsquedas seguidas. Esperá un momento.', 'Too many searches in a row. Wait a moment.') });
+      try {
+        const base = db();
+        const foros = forosPublicos(base);
+        await buscador.alDia(base, foros, cual);
+        enIdioma(cual, () => res.json(sugerenciasDe(base, req.cvforo, foros, textoBuscado(req))));
+      } catch (err) { console.warn('[foro web] sugerencias:', err.message); res.status(500).json({ error: 'No se pudo buscar.' }); }
+    });
+    get(ruta('/buscar'), async (req, res) => {
+      const s = req.cvforo;
+      if (demasiadas(req, 60)) {
+        res.set('Retry-After', '30');
+        return enviar(req, res, pagina(s, { titulo: L('Buscar', 'Search'), sinIndice: true, cuerpo: `<p class="vacio">${L('Muchas búsquedas seguidas. Esperá un momento y probá de nuevo.', 'Too many searches in a row. Wait a moment and try again.')}</p>` }), 429);
+      }
+      if (alSuyo(req, res, () => R('/buscar'), portadaLista)) return;
+      const tipo = TIPOS_BUSCA.includes(req.query.tipo) ? req.query.tipo : 'temas';
+      const orden = req.query.orden === 'nuevos' ? 'nuevos' : 'relevancia';
+      const cat = typeof req.query.cat === 'string' ? req.query.cat.slice(0, 80) : '';
+      try {
+        const base = db();
+        await buscador.alDia(base, forosPublicos(base), cual);
+        enIdioma(cual, () => {
+          const html = buscarHtml(base, s, { q: textoBuscado(req), tipo, cat, orden, pagina: numeroPagina(req) });
+          enviar(req, res, html || noEsta(s), html ? 200 : 404);
+        });
+      } catch (err) { console.warn('[foro web] buscar:', err.message); res.status(500).end(); }
+    });
+
+    // Quienes dieron me gusta a un tema (la ventanita del 👍): las filas ya armadas, con su foto y su perfil
+    get('/me-gusta/:id', (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const id = /^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : 0;
+      try {
+        const base = db();
+        const t = id && temaDe(base, id);
+        const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+        if (!t || !f || t.nsfw) return res.status(404).json({ error: 'No está.' });
+        const s = req.cvforo;
+        const lista = quienesGustan(base, id);
+        const filas = lista.map((x) => {
+          const cara = avatarHtml(x.avatar, x.nombre, s, 'av');
+          const quien = `<span class="gu-t"><b>${esc(x.nombre)}</b>${x.usuario ? `<span>@${esc(String(x.usuario).toLowerCase())}</span>` : `<span>${L('del foro viejo', 'from the old forum')}</span>`}</span>`;
+          return x.usuario ? `<a class="gu-fila" href="${esc(dirUsuario(x.usuario))}">${cara}${quien}</a>` : `<div class="gu-fila">${cara}${quien}</div>`;
+        });
+        res.json({ total: lista.length, html: filas.join('') });
+      } catch (err) { console.warn('[foro web] me gusta:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+    });
+
+    // Lo de quien mira, de lo que se ve en una pagina (foroWeb.cliente.js, con la sesion; 4/12): sus me gusta apretados, y
+    // los numeros, las caritas y el cartelito al dia (las paginas se guardan un minuto: asi no queda apretado con el
+    // numero de antes). Solo de los temas y las respuestas que se ven en la web (las categorias publicas)
+    get('/mios', (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      const lista = (q) => [...new Set(String(q || '').split(',').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 200);
+      const ph = (l) => l.map(() => '?').join(',');
+      try {
+        const base = db();
+        const s = req.cvforo;
+        const yo = quienEs(req);
+        const publicos = new Set(forosPublicos(base).map((f) => f.id));
+        const visible = (m) => publicos.has(m.channel_id) && !m.nsfw;
+        let temas = lista(req.query.temas), resps = lista(req.query.respuestas);
+        if (temas.length) temas = base.prepare(`SELECT id, channel_id, COALESCE(nsfw, 0) AS nsfw FROM messages
+          WHERE thread_id IS NULL AND id IN (${ph(temas)})`).all(...temas).filter(visible).map((m) => m.id);
+        if (resps.length) resps = base.prepare(`SELECT r.id, t.channel_id, COALESCE(t.nsfw, 0) AS nsfw FROM messages r
+          JOIN messages t ON t.id = r.thread_id AND t.thread_id IS NULL AND t.channel_id = r.channel_id
+          WHERE r.id IN (${ph(resps)})`).all(...resps).filter(visible).map((m) => m.id);
+        const out = { sesion: !!yo, temas: {}, respuestas: {} };
+        if (temas.length) {
+          const votos = votesFor(base, yo ? yo.id : 0, temas);
+          const caras = carasMg(base, temas);
+          for (const id of temas) {
+            const v = votos.get(id) || { likes: 0, mine: 0 };
+            const n = v.likes || 0, l = caras.get(id) || [];
+            out.temas[id] = { n, mio: v.mine === 1, caras: carasHtml(l, s), titulo: tituloMg(l, n) };
+          }
+        }
+        if (resps.length) {
+          const reacciones = reaccionesDe(base, resps);
+          const mias = new Set(yo ? base.prepare(`SELECT message_id FROM reactions WHERE user_id = ? AND emoji = '👍'
+            AND message_id IN (${ph(resps)})`).all(yo.id, ...resps).map((x) => x.message_id) : []);
+          for (const id of resps) { const m = reacciones.get(id); out.respuestas[id] = { n: (m && m.get('👍')) || 0, mio: mias.has(id) }; }
+        }
+        // Las encuestas de esos temas: los votos al dia (la pagina se guarda un minuto) y los propios, marcados (la pagina es
+        // igual para todos: sin esto, al volver no se veia que opcion se habia votado)
+        out.encuestas = {};
+        if (temas.length) {
+          for (const t of base.prepare(`SELECT id, poll_data FROM messages WHERE id IN (${ph(temas)}) AND poll_data IS NOT NULL`).all(...temas)) {
+            const e = encuestaDe(base, t);
+            if (!e) continue;
+            const propios = yo ? base.prepare('SELECT option_index FROM poll_votes WHERE message_id = ? AND user_id = ?').all(t.id, yo.id).map((x) => x.option_index) : [];
+            out.encuestas[t.id] = { votos: e.opciones.map((o) => o.votos), total: e.total, mios: propios };
+          }
+        }
+        res.json(out);
+      } catch (err) { console.warn('[foro web] mios:', err.message); res.status(500).json({ error: 'No se pudo.' }); }
+    });
+
+    get(ruta('/tema') + '/:cual', (req, res) => {
+      const m = /^(\d+)(?:-(.*))?$/.exec(req.params.cual);
+      const s = req.cvforo;
+      if (!m) return enviar(req, res, noEsta(s), 404);
+      try {
+        const base = db();
+        const t = temaDe(base, Number(m[1]));
+        const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+        if (!t || !f || t.nsfw) return enviar(req, res, noEsta(s), 404);
+        if (alSuyo(req, res, () => dirTema(temaDe(base, t.id)), () => temasEnIngles(base).has(t.id))) return;
+        const sl = slug(tituloDe(t));
+        const pag = numeroPagina(req);
+        const respId = /^\d{1,12}$/.test(String(req.query.r || '')) ? Number(req.query.r) : 0;
+        if (m[2] !== sl) {
+          // (recien publicado o editado: el mismo ?nuevo, sin guardar la redireccion; si se cambia el titulo, el nombre de
+          // la direccion cambia, y una redireccion guardada para siempre podia dar vueltas si despues se volvia al titulo de antes)
+          const nuevo = req.query.nuevo ? String(req.query.nuevo).replace(/[^0-9a-z]/gi, '').slice(0, 20) || '1' : '';
+          const q = [pag > 1 ? `pagina=${pag}` : '', respId ? `r=${respId}` : '', nuevo ? `nuevo=${nuevo}` : ''].filter(Boolean).join('&');
+          if (nuevo) { res.set('Cache-Control', 'no-store'); return res.redirect(302, `${dirTema(t)}?${q}`); }
+          res.set('Cache-Control', 'public, max-age=3600');
+          return res.redirect(301, `${dirTema(t)}${q ? '?' + q : ''}`);
+        }
+        contarLectura(base, req, t.id);
+        const html = fresco(req, `tema:${t.id}:${pag}${respId ? ':r' + respId : ''}`, () => temaHtml(base, s, t, f, pag, respId));
+        if (!html) return enviar(req, res, noEsta(s), 404);
+        enviar(req, res, html);
+      } catch (err) { console.warn('[foro web] tema:', err.message); res.status(500).end(); }
+    });
+
+    // Lo que publican las personas que sigue quien entro (por la cookie de la cuenta): es de cada uno, no se guarda
+    get(ruta('/siguiendo'), (req, res) => {
+      const s = req.cvforo;
+      if (alSuyo(req, res, () => R('/siguiendo'), portadaLista)) return;
+      try {
+        const base = db();
+        const yo = quienEs(req);
+        const orden = ordenDe(req), pag = numeroPagina(req);
+        const html = feedHtml(base, s, { siguiendo: { autores: yo ? seguidosDe(base, yo.id) : [] }, orden, pagina: pag });
+        if (!html) return enviar(req, res, noEsta(s), 404);
+        res.removeHeader('X-Frame-Options');
+        res.set('Content-Security-Policy', politica(s));
+        res.status(200).type('html').set('Cache-Control', 'private, no-store').send(html);
+      } catch (err) { console.warn('[foro web] siguiendo:', err.message); res.status(500).end(); }
+    });
+
+    // Lo que publico una persona (por su usuario)
+    get('/u/:usuario', (req, res) => {
+      const s = req.cvforo;
+      try {
+        const base = db();
+        const u = /^[\w.-]{1,40}$/.test(req.params.usuario)
+          ? base.prepare('SELECT id, username, display_name, avatar FROM users WHERE LOWER(username) = LOWER(?)').get(req.params.usuario) : null;
+        if (!u) return enviar(req, res, noEsta(s), 404);
+        if (alSuyo(req, res, () => dirUsuario(u.username), portadaLista)) return;
+        const orden = ordenDe(req), pag = numeroPagina(req);
+        const html = fresco(req, `u:${u.id}:${orden}:${pag}`, () => feedHtml(base, s, { autor: u, orden, pagina: pag }));
+        if (!html) return enviar(req, res, noEsta(s), 404);
+        enviar(req, res, html);
+      } catch (err) { console.warn('[foro web] persona:', err.message); res.status(500).end(); }
+    });
+
+    // La tarjeta de un tema o de una respuesta (og:image): la dibuja vistas.js; si algo falla, la del chat
+    get('/tarjeta/:cual', async (req, res) => {
+      const s = req.cvforo;
+      const porDefecto = () => res.redirect(302, `${s.chat}/puente/tapas/chat.jpg`);
+      const m = /^(\d+)(?:-r(\d+))?\.jpg$/.exec(req.params.cual);
+      if (!m) return porDefecto();
+      try {
+        const base = db();
+        const t = temaDe(base, Number(m[1]));
+        const f = t && forosPublicos(base).find((x) => x.id === t.channel_id);
+        const v = vistas();
+        if (!t || !f || t.nsfw || !v) return porDefecto();
+        let buf = null;
+        if (m[2]) {
+          const resp = respuestaDe(base, t.id, Number(m[2]));
+          if (!resp || typeof v.foroRespuestaJpg !== 'function') return porDefecto();
+          buf = await v.foroRespuestaJpg({
+            id: resp.id, temaId: t.id, version: versionTarjetaResp(t, resp), foro: f.nombre, titulo: tituloDe(t),
+            autor: resp.autor, usuario: resp.usuario, avatar: resp.avatar, fecha: fecha(resp.created_at), texto: resp.content, en: idioma === 'en',
+          });
+        } else {
+          if (typeof v.foroTemaJpg !== 'function') return porDefecto();
+          const total = base.prepare('SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?').get(t.id).n;
+          const tapa = portadaDe(base, t.id), foto = tapa || foro.fotoDe(t.content), deVideo = foto ? null : tapaDeVideo(t.content);
+          buf = await v.foroTemaJpg({
+            id: t.id, version: versionTarjeta(t, total, tapa || (deVideo && deVideo.dir)), foro: f.nombre, titulo: tituloDe(t), autor: t.autor, avatar: t.avatar,
+            fecha: fecha(t.created_at), respuestas: total, resumen: resumen(t.content, 240), foto, portada: !!tapa, deVideo: deVideo && deVideo.archivo, en: idioma === 'en',
+          });
+        }
+        if (!buf) return porDefecto();
+        res.type('image/jpeg').set('Cache-Control', 'public, max-age=86400').send(buf);
+      } catch (err) { console.warn('[foro web] tarjeta:', err.message); porDefecto(); }
+    });
+
+    // Una categoria (un foro): el feed solo con lo suyo
+    get('/:foro', (req, res) => {
+      const s = req.cvforo;
+      try {
+        const base = db();
+        const f = forosPublicos(base).find((x) => x.slug === req.params.foro);
+        if (!f) return enviar(req, res, noEsta(s), 404);
+        if (alSuyo(req, res, () => R('/' + f.slug), () => enIngles(base, [f]))) return;
+        const orden = ordenDe(req, 'activos'), pag = numeroPagina(req);
+        const html = fresco(req, `foro:${f.id}:${orden}:${pag}`, () => feedHtml(base, s, { foroActual: f, orden, pagina: pag }));
+        if (!html) return enviar(req, res, noEsta(s), 404);
+        enviar(req, res, html);
+      } catch (err) { console.warn('[foro web] foro:', err.message); res.status(500).end(); }
+    });
+
+    q.use((req, res) => enIdioma(cual, () => enviar(req, res, noEsta(req.cvforo), 404)));
+    return q;
+  };
+  // (/en, sin la barra del final, y quien le puso /en a una direccion en castellano: a la buena)
+  r.get('/en', (req, res, next) => (/\/en$/.test(req.originalUrl.split('?')[0]) ? res.redirect(301, '/en/') : next()));
+  r.get(/^\/en\/(tema|buscar|siguiendo)(?=\/|$)/, (req, res) => res.redirect(301, enIdioma('en', () => R(req.originalUrl.replace(/^.*?\/en(?=\/)/, '')))));
+  r.use('/en', armar('en'));
+  r.use(armar('es'));
   return r;
 }
 
@@ -2026,7 +2189,7 @@ function puenteRouter() {
       'Content-Security-Policy': `default-src 'none'; script-src 'self'; connect-src 'self' wss: ws:; frame-ancestors ${s.foro} ${s.chat}; base-uri 'none'; form-action 'none'`,
       'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',
     });
-    res.type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Foro · CV Chat</title>
+    res.type('html').send(`<!doctype html><html lang="${req.query.idioma === 'en' ? 'en' : 'es'}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Foro · CV Chat</title>
 <script src="/foro-puente.js?v=${leer('puente').v}"></script>
 <script src="/socket.io/socket.io.js"></script>
 </head><body></body></html>`);
@@ -2106,4 +2269,5 @@ function recientes(db, cuantos = 5) {
   });
 }
 
-module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes, buscarParaChat, cambiosDesde };
+module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes, buscarParaChat, cambiosDesde,
+  _olvidar: () => { guardadas.clear(); listosLeidos = { en: 0, mapa: new Map() }; for (const k of Object.keys(forosCache)) delete forosCache[k]; } }; // (para las pruebas)

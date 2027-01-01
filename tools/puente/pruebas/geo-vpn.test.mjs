@@ -70,3 +70,14 @@ test('una lista casi vacia, o que marcaria medio internet, no pisa la que habia'
   assert.equal(fs.readFileSync(path.join(DIR, 'vpn.json'), 'utf8'), antes);
   assert.equal(geo.redDe('45.10.20.30'), 'vpn');
 });
+
+test('el pais de una conexion, de memoria: para el idioma del foro (sin guardar nada de quien entra)', async () => {
+  const armarPaises = require('../geo-paises.js').armar;
+  assert.equal(geo.paisDe('181.4.5.6'), null, 'sin la tabla no se sabe');
+  assert.equal(armarPaises(DIR), 7);
+  geo._olvidarPaises();
+  assert.equal(geo.paisDe('181.4.5.6'), 'AR');
+  assert.equal(geo.paisDe('::ffff:45.10.20.30'), 'NL');
+  assert.equal(geo.paisDe('99.255.255.255'), 'ES');
+  for (const ip of ['1.2.3.4', '200.1.1.1', '2800:810::1', '', null, 'cualquiera']) assert.equal(geo.paisDe(ip), null, String(ip));
+});

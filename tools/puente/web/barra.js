@@ -18,10 +18,13 @@ window.__cvLang = window.__cvLang || (function () {
     } catch (_) {}
     return null;
   }
-  // El que se esta viendo. Sin elegir, la web, Juegos y la pantalla de entrar salen en el idioma del navegador; el foro,
-  // el Marketplace, el podcast y el chat, en castellano (con el navegador en ingles, ahi quedaba marcado EN con la pagina
-  // en castellano, y tocarlo no hacia nada; 22/12/2026)
+  // El que se esta viendo. Sin elegir, la web, Juegos y la pantalla de entrar salen en el idioma del navegador; el
+  // Marketplace, el podcast y el chat, en castellano (con el navegador en ingles, ahi quedaba marcado EN con la pagina en
+  // castellano, y tocarlo no hacia nada; 22/12/2026). El foro esta dos veces, cada una en sus direcciones: el de la pagina
+  // (haven/src/foroWeb.js, que pone en data-otro adonde esta la misma en el otro idioma)
   function actual() {
+    var h = document.documentElement;
+    if (h.hasAttribute('data-otro')) return h.lang === 'en' ? 'en' : 'es';
     var c = elegido();
     if (c) return c;
     try {
@@ -41,6 +44,7 @@ window.__cvLang = window.__cvLang || (function () {
   window.__cvBarra = true;
   const _esEn = (() => {
     try {
+      if (document.documentElement.hasAttribute('data-otro')) return window.__cvLang.actual() === 'en';
       if (window.i18n && window.i18n.locale === 'en') return true;
       const c = window.__cvLang.elegido();
       if (c) return c === 'en';
@@ -1031,6 +1035,12 @@ window.__cvLang = window.__cvLang || (function () {
     } catch (_) {}
   }
   function elegirLang(c) {
+    var otro = document.documentElement.getAttribute('data-otro');
+    if (otro) { // (el foro: la misma pagina, en ese idioma)
+      if (langElegido() !== c) guardarLang(c);
+      if (leerLang() !== c) location.href = otro;
+      return;
+    }
     if (langElegido() === c) return;
     guardarLang(c);
     location.reload();

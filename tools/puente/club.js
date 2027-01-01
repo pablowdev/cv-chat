@@ -139,6 +139,19 @@ function enLaCiudad(db) {
   }
   return ciudad.pidiendo;
 }
+// Si hay alguien en algun juego ahora. Lo pregunta el que traduce el foro (haven/src/foroTraductor.js): trabaja solo cuando no
+// hay nadie, para que a quien juega no le falte procesador. Un juego que no esta o no contesta no cuenta
+async function hayJugando(db) {
+  const si = (fn) => { try { return !!fn(); } catch { return false; } };
+  // (los juegos cerrados le cuentan solo a quien puede entrar: se pregunta como administrador)
+  const admin = (db.prepare('SELECT id FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1').get() || {}).id || 0;
+  if (si(() => require('./portada.js').mesas(db).jugando)) return true;
+  for (const m of ['./worms.js', './elasto.js', './hotel.js']) if (si(() => require(m).ahora(admin).gente > 0)) return true;
+  if (si(() => [...require('./curveball.js')._estado().online._salas().values()].some((g) => g && g.estado === 'jugando'))) return true;
+  const [cs, ciudad] = await Promise.all([enCs16(db), enLaCiudad(db)].map((p) => Promise.resolve(p).catch(() => null)));
+  return !!(cs || ciudad);
+}
+
 // El nombre que se ve, de la ficha instalada del juego (asi un cambio de nombre no queda duplicado aca)
 function nombreDeJuego(id, siNo) {
   try { const j = require('./juegos-registro.js').lista().find((x) => x.id === id); if (j && j.nombre) return String(j.nombre); } catch { /* sin registro */ }
@@ -295,4 +308,4 @@ async function handle(req, res, p, u, { sessionUser, json, db, io, warn }) {
   return json(res, 200, { ...(m ? { ...hecho.datos, abiertas: ajenas(m.abiertas), enJuego: ajenas(m.enJuego), mias: [...propias(m.enJuego), ...propias(m.abiertas)].slice(0, 4) } : hecho.datos), bacity, hotel, cs16: cs16Ahora, worms: wormsAhora, elasto: elastoAhora, curveball: curveballAhora, hanzi: hanziAhora });
 }
 
-module.exports = { handle, enDiscord, cuentas, enLaCiudad, veCiudad, _filaCs16: filaCs16 };
+module.exports = { handle, hayJugando, enDiscord, cuentas, enLaCiudad, veCiudad, _filaCs16: filaCs16 };

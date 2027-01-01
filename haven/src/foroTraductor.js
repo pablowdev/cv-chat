@@ -1,0 +1,296 @@
+'use strict';
+
+// CV Chat: escribe el foro en ingles (el dueño, 1/1/2027: "que esté traducido automáticamente, de la misma manera que
+// funciona en Reddit"). foroTraduccion.js guarda lo traducido y sabe que falta; foroWeb.js arma las paginas (/en/...).
+//
+// El texto lo traduce un programa que corre en el mismo servidor: no cuesta nada y nada de lo que se escribe sale de ahi (un
+// modelo abierto de traduccion, Hy-MT3 de Tencent, con llama.cpp: deploy/servidor/traductor/). Atiende por un archivo de la
+// carpeta de datos (un socket); si no esta, no se traduce y el foro anda igual. Va de a un mensaje y solo cuando no hay nadie
+// jugando: si alguien entra a jugar, corta en el momento y sigue despues.
+//
+// Un texto nunca se guarda sin revisar: lo que no se traduce (fotos, archivos, enlaces, menciones, emojis, codigo) no se le
+// da al modelo, o va tapado con un numero que tiene que volver; y la traduccion tiene que traer los mismos renglones y las
+// mismas marcas (negrita, tachado...), un largo parecido y estar en ingles. Si no, se prueba de nuevo, despues renglon por
+// renglon, y lo que aun asi no sale queda como lo escribieron.
+
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { DATA_DIR } = require('./paths');
+const t = require('./foroTraduccion');
+
+const SOCKET = () => process.env.CV_TRADUCTOR_SOCKET || path.join(DATA_DIR, 'traductor', 'modelo.sock');
+const MOTOR = 'hy-mt3';
+const LARGO_PARTE = 1500; // letras por pedido: un texto largo va de a varios parrafos
+const PARAR = new Error('hay gente jugando');
+
+// ── Las categorias, a mano: son chistes del club, y una traduccion literal no dice nada. Si se cambia una, la hace el modelo ──
+const A_MANO = {
+  'Circulo Vicioso': 'Círculo Vicioso', 'anuncios, foro, asuntos del club y episodios de yt': 'announcements, the forum, club business and YouTube episodes',
+  'bla, bla, blah': 'blah, blah, blah', 'cualquier tema random que no entre en otra categoría': 'any random topic that doesn\'t fit anywhere else',
+  'auto-cultivo': 'home growing', 'tips para sacar el mejor tomate': 'tips for growing the best tomato',
+  'crypto & stock': 'crypto & stocks', 'bitcoin, moneditas y bolsa': 'bitcoin, little coins and the stock market',
+  tech: 'tech', 'hard, soft, IA, VR, etc.': 'hardware, software, AI, VR, etc.',
+  'programación': 'programming', 'gordos código': 'code nerds',
+  'metal y música inferior': 'metal & lesser music', musiquita: 'little tunes',
+  gordoteca: 'gordoteca', 'libros, películas y series': 'books, movies and series',
+  'do jueguito': 'gaming', 'videojuegos y juegos de todo tipo': 'video games and games of every kind',
+  'política y economía': 'politics & economics', 'civilización austral y el mundo': 'the far south and the world',
+  'deportes y rocas pesadas': 'sports & heavy rocks', 'supervivencia física': 'physical survival',
+};
+const aMano = (s) => { const k = String(s || '').trim(); return !k ? '' : Object.hasOwn(A_MANO, k) ? A_MANO[k] : null; };
+
+// ── Palabras de aca, con lo que quieren decir: se le mandan las que estan en el texto ──
+const GLOSARIO = [
+  'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
+  'birras?=beer|s', 'morfi=food', 'morfar=to eat', 'bondis?=bus|es', 'truch[oa]s?=fake', 'afano=rip-off', 'chamuyo=sweet talk', 'fiaca=laziness', 'yuta=cops',
+  'ni en pedo=no way', 'al pedo=for nothing', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'che=hey',
+  'zurd[oa]s?=leftie|s', 'kukas?=Kirchnerist|s', 'planeros?=welfare recipient|s', 'fasos?=weed', 'porros?=joint|s', 'esquejes?=cutting|s', 'tejemanejes=Tejemanejes', 'mate=mate', 'asados?=asado|s', 'fernet=fernet',
+].map((x) => { const [es, en] = x.split('='); const [uno, s] = en.split('|'); return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${es})(?![\\p{L}\\p{N}])`, 'iu'), uno, s }; });
+function glosario(texto) {
+  const out = [];
+  for (const g of GLOSARIO) {
+    const m = g.re.exec(texto);
+    if (m) out.push(`${m[0].toLowerCase()} translates to ${g.s && /s$/i.test(m[0]) ? g.uno + g.s : g.uno}`);
+    if (out.length === 8) break;
+  }
+  return out;
+}
+
+// ── Lo que no se toca adentro de un renglon: va tapado con un numero ──
+// (de [un enlace](https://...) se traduce lo de adentro de los corchetes)
+const NO_SE_TOCA = /`[^`\n]*`|\[(?=[^\]\n]*\]\((?:https?:\/\/|\/)[^)\s]*\))|\]\((?:https?:\/\/|\/)[^)\s]*\)|https?:\/\/[^\s)\]]+|\[\/?color(?:=#[0-9a-f]{3,6})?\]|\|\||(?<![\w@])@[\w.-]*\w|:[a-zA-Z0-9_-]{2,30}:/gi;
+const CON_PAR = /^(?:\[|\]\(|\[\/?color|\|\|)/i; // (los que abren y cierran: tienen que volver en el mismo orden)
+const TAPAS = [['⟦', '⟧'], ['{{', '}}'], ['[#', ']']]; // (si con una no vuelve bien, se prueba con otra)
+function tapar(texto, [a, b]) {
+  const piezas = [];
+  return { texto: texto.replace(NO_SE_TOCA, (x) => { piezas.push(x); return a + piezas.length + b; }), piezas };
+}
+const paraRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// -> el texto con cada cosa en su lugar, o null si falta, sobra o se dio vuelta alguna
+function destapar(texto, piezas, [a, b]) {
+  const vistas = [];
+  const out = texto.replace(new RegExp(paraRegex(a) + '\\s*(\\d{1,4})\\s*' + paraRegex(b), 'g'), (x, n) => { vistas.push(Number(n)); return piezas[n - 1] === undefined ? x : piezas[n - 1]; });
+  if (vistas.length !== piezas.length || new Set(vistas).size !== piezas.length || vistas.some((n) => n < 1 || n > piezas.length)) return null;
+  const pares = vistas.filter((n) => CON_PAR.test(piezas[n - 1]));
+  return pares.every((n, i) => !i || pares[i - 1] < n) ? out : null;
+}
+
+// ── La revision ──
+const MARCAS = ['**', '__', '~~'];
+const cuenta = (s, x) => s.split(x).length - 1;
+const sinMarcas = (s) => s.replace(/\*\*|__|~~/g, '');
+// Un pedazo que se repite sin parar (a veces un modelo se queda pegado)
+const pegado = (s) => /(.{12,}?)\1{4,}/s.test(s);
+const CHARLA = /^\s*(?:here(?:'s| is) (?:the|your)|(?:the )?translat(?:ion|ed text)\b.{0,20}:|sure[,!.]|\[?source text|\[?background)/i;
+// -> por que no sirve ('renglones', 'marcas'...), o null si sirve
+function revisar(original, salida) {
+  const o = original.trim(), s = salida.trim();
+  if (!s) return 'vacia';
+  if (CHARLA.test(s) && !CHARLA.test(o)) return 'charla';
+  if (pegado(s) && !pegado(o)) return 'pegada';
+  if (o.length >= 40 && (s.length < o.length * 0.35 || s.length > o.length * 2.4)) return 'largo';
+  if (t.cuantasPalabras(s) >= 8 && t.idiomaDe(s) !== 'en') return 'idioma';
+  if (MARCAS.some((m) => cuenta(o, m) !== cuenta(s, m)) || cuenta(sinMarcas(o), '*') !== cuenta(sinMarcas(s), '*')) return 'marcas';
+  return null;
+}
+
+// ── El pedido ──
+// Las plantillas son las del modelo (las que trae su pagina): con lo que se sabe del tema, las palabras de aca y, si hay algo
+// tapado, el aviso de no tocarlo
+function pedido(texto, { fondo, conTapas, renglones }) {
+  const de = glosario(texto);
+  return [
+    `[Background Information]\n${fondo}\n`,
+    de.length ? `Reference the following translations:\n${de.join('\n')}\n` : '',
+    `Please translate the following text into English, taking the provided background information into consideration. Use natural, informal English. You should only output the translated result without any additional explanation.${
+      renglones > 1 ? ` Keep exactly the same ${renglones} lines, in the same order.` : ''}${
+      conTapas ? ` You must retain the exact same number of delimiters such as ${conTapas} in the translation. Strictly do not omit, escape, or translate these symbols, and pay close attention to their placement.` : ''}\n`,
+    `[Source Text]\n${texto}`,
+  ].filter(Boolean).join('\n');
+}
+// Le pregunta al modelo por el socket. corte: una señal para dejarlo (cerrar la conexion frena al modelo)
+function preguntar(contenido, { semilla = 1, corte, tope = 10 * 60e3, socket = SOCKET() } = {}) {
+  return new Promise((ok, mal) => {
+    if (corte && corte.aborted) { mal(PARAR); return; }
+    const cuerpo = JSON.stringify({
+      messages: [{ role: 'user', content: contenido }], stream: false, seed: semilla,
+      temperature: semilla === 1 ? 0.3 : 0.7, top_p: 0.6, top_k: 20, repeat_penalty: 1.05, max_tokens: 3000,
+    });
+    const req = http.request({ socketPath: socket, path: '/v1/chat/completions', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(cuerpo) } }, (res) => {
+      const partes = [];
+      res.on('data', (x) => partes.push(x));
+      res.on('error', listo);
+      res.on('end', () => {
+        try {
+          const j = JSON.parse(Buffer.concat(partes).toString('utf8')), op = j.choices && j.choices[0];
+          if (res.statusCode !== 200 || !op) throw new Error('el modelo contestó ' + res.statusCode);
+          if (op.finish_reason === 'length') throw new Error('quedó cortado');
+          listo(null, String((op.message && op.message.content) || '').replace(/\r\n?/g, '\n').trim());
+        } catch (err) { listo(err); }
+      });
+    });
+    let fin = false;
+    const reloj = setTimeout(() => { req.destroy(); listo(new Error('tardó demasiado')); }, tope);
+    const cortar = () => { req.destroy(); listo(PARAR); };
+    function listo(err, r) { if (fin) return; fin = true; clearTimeout(reloj); if (corte) corte.removeEventListener('abort', cortar); if (err) mal(err); else ok(r); }
+    if (corte) corte.addEventListener('abort', cortar, { once: true });
+    req.on('error', listo);
+    req.end(cuerpo);
+  });
+}
+
+// ── Un texto entero ──
+// Lo de adelante de un renglon (titulo, lista, cita) no se le da al modelo: se vuelve a poner como estaba
+const ADELANTE = /^\s*(?:>\s?)*(?:#{1,6}\s+|-#\s+|[-*•+]\s+|\d{1,3}[.)]\s+)?/;
+// Los renglones, con lo que se traduce de cada uno (null: queda como esta)
+function renglonesDe(texto) {
+  let enCodigo = false;
+  return String(texto).replace(/\r\n?/g, '\n').split('\n').map((l) => {
+    const cerco = /^\s*```/.test(l);
+    if (cerco || enCodigo) { if (cerco && !/```.*```/.test(l)) enCodigo = !enCodigo; return { l, x: null }; }
+    const antes = ADELANTE.exec(l)[0], x = l.slice(antes.length);
+    return /\p{L}{2}/u.test(t.soloPalabras(x)) ? { l, antes, x: x.trim() } : { l, x: null };
+  });
+}
+// De a partes: renglones seguidos (con los vacios en el medio) hasta LARGO_PARTE; una foto o un enlace solo la cortan
+function partesDe(renglones) {
+  const out = [];
+  let actual = [], largo = 0;
+  const cerrar = () => { if (actual.length) out.push(actual); actual = []; largo = 0; };
+  for (const r of renglones) {
+    if (r.x === null) { if (r.l.trim()) cerrar(); continue; }
+    if (largo + r.x.length > LARGO_PARTE) cerrar();
+    actual.push(r); largo += r.x.length;
+  }
+  cerrar();
+  return out;
+}
+// Traduce unos renglones ([texto]) -> [texto en ingles], o null si no hubo forma
+async function traducirJuntos(lineas, ctx, intentos = 3) {
+  const original = lineas.join('\n');
+  let casi = null; // (bien en todo menos en las marcas: sirve sin ellas)
+  for (let i = 0; i < intentos; i++) {
+    const tapa = TAPAS[i % TAPAS.length], { texto, piezas } = tapar(original, tapa);
+    const r = await ctx.preguntar(pedido(texto, { fondo: ctx.fondo, conTapas: piezas.length ? tapa[0] + '1' + tapa[1] : '', renglones: lineas.length }), { semilla: i + 1, corte: ctx.corte });
+    const entera = destapar(r, piezas, tapa);
+    if (entera === null) continue;
+    let salen = entera.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lineas.length === 1) salen = [salen.join(' ')];
+    if (salen.length !== lineas.length) continue;
+    // (si le puso adelante un "- " o un "# " que no estaba, afuera)
+    salen = salen.map((l, k) => (ADELANTE.exec(lineas[k])[0].trim() ? l : l.slice(ADELANTE.exec(l)[0].length)));
+    const mal = revisar(original, salen.join('\n'));
+    if (!mal) return salen;
+    if (mal === 'marcas' && !casi && !revisar(sinMarcas(original), sinMarcas(salen.join('\n')))) casi = salen.map(sinMarcas);
+  }
+  return casi;
+}
+// -> { texto, faltan } (faltan: cuantos renglones quedaron en castellano)
+async function traducirTexto(texto, ctx) {
+  const renglones = renglonesDe(texto);
+  let faltan = 0, antes = '';
+  for (const parte of partesDe(renglones)) {
+    const c = { ...ctx, fondo: antes ? `${ctx.fondo}\nJust before this: ${antes}` : ctx.fondo };
+    let r = await traducirJuntos(parte.map((x) => x.x), c);
+    if (!r) { // (de a uno: se salva todo lo que se pueda)
+      r = [];
+      for (const x of parte) { const uno = parte.length > 1 ? await traducirJuntos([x.x], c, 2) : null; r.push(uno ? uno[0] : null); }
+    }
+    parte.forEach((x, i) => { if (r[i] == null) faltan++; else x.en = r[i]; });
+    antes = parte[parte.length - 1].x.slice(-250);
+  }
+  return { texto: renglones.map((r) => (r.en === undefined ? r.l : r.antes + r.en)).join('\n'), total: renglones.filter((r) => r.x !== null).length, faltan };
+}
+// Algo de un solo renglon (un titulo, una opcion): sin comillas ni punto que no estaban
+async function traducirCorto(texto, ctx) {
+  const o = String(texto || '').trim();
+  if (!/\p{L}{2}/u.test(t.soloPalabras(o))) return o;
+  const r = await traducirJuntos([o.replace(/\s*\n\s*/g, ' ')], ctx);
+  if (!r) return null;
+  let s = r[0];
+  if (!/^["“«'‘]/.test(o)) s = s.replace(/^["“'‘](.*)["”'’]$/, '$1');
+  if (!/[.。]$/.test(o)) s = s.replace(/(?<!\.)\.$/, '');
+  return s.trim() || null;
+}
+
+const resumido = (s, n) => t.soloPalabras(s).replace(/[*_~|#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+// Uno de la lista (foroTraduccion.js preparar) -> lo que se guarda, o null si no se pudo
+async function traducir(x, { preguntar: pregunta = preguntar, corte } = {}) {
+  const fondo = (mas) => `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes. Section: ${x.foro}.${mas}`;
+  const ctx = (mas) => ({ preguntar: pregunta, corte, fondo: fondo(mas) });
+  if (x.tipo === 'c') {
+    const nombre = aMano(x.title) ?? await traducirCorto(x.title, ctx('')), desc = aMano(x.content) ?? await traducirCorto(x.content, ctx(''));
+    return nombre === null || desc === null ? null : { titulo: nombre, texto: desc };
+  }
+  const del = x.del ? ` It is a reply to the topic "${resumido(x.del.title || x.del.content, 120)}": ${resumido(x.del.content, 300)}` : '';
+  const titulo = x.title ? await traducirCorto(x.title, ctx(` It is the title of this topic: ${resumido(x.content, 400)}`)) : null;
+  if (x.title && titulo === null) return null;
+  const c = ctx(del || (x.title ? ` Topic: "${resumido(x.title, 120)}".` : ''));
+  const cuerpo = await traducirTexto(x.content, c);
+  if (cuerpo.faltan > cuerpo.total * 0.25) return null; // (casi todo en castellano: mejor el original entero)
+  let encuesta = null;
+  if (x.encuesta) {
+    const r = await traducirJuntos([x.encuesta.pregunta || 'Encuesta', ...x.encuesta.opciones].map((o) => o.trim() || '-'), ctx(` It is a poll: the question and its options. Topic: "${resumido(x.title || x.content, 120)}".`), 4);
+    encuesta = r ? { h: x.encuesta.h, pregunta: x.encuesta.pregunta ? r[0] : '', opciones: r.slice(1) } : x.encuesta;
+  }
+  return { titulo, texto: cuerpo.texto, encuesta };
+}
+
+// ── El trabajo ──
+// foros: las categorias que se ven en la web; hayJugando: si hay alguien en algun juego (tools/puente/club.js)
+// -> la vuelta: una tanda, si no hay otra andando
+const CADA = 30e3, MIRA = 4e3, FALLAS = 3;
+function trabajo(db, foros, hayJugando, mira = MIRA) {
+  const fallas = new Map(); // (cuantas veces no salio cada uno)
+  let hechos = 0, limpio = 0;
+  const jugando = async () => { try { return !!(await hayJugando()); } catch { return false; } };
+  async function tanda() {
+    const base = db(), hayModelo = fs.existsSync(SOCKET());
+    let lista = t.pendientes(base, foros());
+    // (las categorias de la lista de arriba no necesitan al modelo)
+    for (const uno of lista.filter((x) => x.tipo === 'c')) {
+      const x = t.preparar(base, foros(), uno), titulo = aMano(x.title), texto = aMano(x.content);
+      if (titulo === null || texto === null) continue;
+      t.guardar(base, { tipo: 'c', id: x.id, huella: x.huella, titulo, texto, motor: 'a mano' });
+      lista = lista.filter((y) => y !== uno);
+    }
+    if (!hayModelo) return;
+    if (Date.now() - limpio > 24 * 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
+    for (const uno of lista) {
+      if (await jugando()) return;
+      const x = t.preparar(base, foros(), uno);
+      if (!x) continue;
+      // (mientras traduce, mira si alguien entro a jugar)
+      const corte = new AbortController();
+      const ojo = setInterval(async () => { if (await jugando()) corte.abort(); }, mira);
+      const clave = uno.tipo + uno.id;
+      let r = null;
+      try { r = await traducir(x, { corte: corte.signal }); } catch (err) {
+        if (err === PARAR) return;
+        // (el programa no contesta o se esta prendiendo: se sigue en la proxima vuelta. Si es siempre con el mismo, cuenta)
+        fallas.set(clave, (fallas.get(clave) || 0) + 1);
+        if (fallas.get(clave) < FALLAS) { console.warn('[foro ingles]', err.message); return; }
+      } finally { clearInterval(ojo); }
+      const datos = { tipo: x.tipo, id: x.id, huella: x.huella, editado: x.editado, palabras: x.palabras, motor: MOTOR };
+      if (r) { t.guardar(base, { ...datos, ...r }); hechos++; fallas.delete(clave); }
+      else { t.guardar(base, { ...datos, texto: null }); console.log('[foro ingles] no salió:', clave); }
+      if (r && hechos % 50 === 0) console.log('[foro ingles]', hechos, 'traducidos');
+      // (lo nuevo primero: cada tanto se mira si entro algo)
+      if (hechos % 10 === 0 || x.tipo === 'c') return;
+    }
+  }
+  let trabajando = false;
+  return async () => {
+    if (trabajando) return;
+    trabajando = true;
+    try { await tanda(); } catch (err) { console.warn('[foro ingles]', err.message); } finally { trabajando = false; }
+  };
+}
+function arrancar(db, foros, hayJugando) {
+  if (process.env.CV_TRADUCTOR === '0') return;
+  const vuelta = trabajo(db, foros, hayJugando);
+  setTimeout(() => { vuelta(); setInterval(vuelta, CADA).unref(); }, 2 * 60e3).unref();
+}
+
+module.exports = { arrancar, trabajo, traducir, traducirTexto, traducirCorto, preguntar, revisar, tapar, destapar, renglonesDe, glosario, aMano, TAPAS };

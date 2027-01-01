@@ -993,3 +993,12 @@ html.moderando .mod-borrar { display: inline-flex !important; color: #ff8a8d !im
 .menc-i .t { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .menc-i b { overflow: hidden; color: #dcdde1; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .menc-i small { overflow: hidden; color: var(--apagado); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* El foro en ingles (foroWeb.js, /en/...): arriba de un tema, que esta traducido y como ver el original; y en lo que todavia
+   no se tradujo, un cartelito */
+.traducido { margin: 18px 0 0; color: var(--apagado); font-size: 14px; line-height: 1.5; text-align: center; }
+.traducido svg { width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; }
+.traducido a { color: var(--texto-2); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.art-titulo.chico + .traducido { margin: -8px 0 18px; text-align: left; }
+.sin-tr { display: inline-block; margin: 2px 0 6px; padding: 1px 8px; border: 1px solid var(--borde); border-radius: 999px; color: var(--apagado); font-size: 12px; line-height: 1.6; }
+.art .barra-acc + .sin-tr { margin: -12px 0 18px; }

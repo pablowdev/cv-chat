@@ -57,7 +57,7 @@ zstd -q -T0 -10 --rm "$TMPDB" -o "$OUT/haven-db_$STAMP.db.zst"
 
 tar --zstd -cf "$OUT/haven-config_$STAMP.tar.zst" \
   --exclude='haven-data/haven.db*' --exclude='haven-data/backups' --exclude='haven-data/backup-en-curso.db*' \
-  --exclude='haven-data/media-cache' --exclude='haven-data/tmp-restore' --exclude='haven-data/uploads/discord' \
+  --exclude='haven-data/media-cache' --exclude='haven-data/tmp-restore' --exclude='haven-data/uploads/discord' --exclude='haven-data/traductor' \
   docker-compose.yml Caddyfile .env tools haven-data caddy-data \
   $( [ -d patches ] && echo patches ) \
   $( [ -d tema ] && echo tema ) \

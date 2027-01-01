@@ -21,8 +21,8 @@ const CASTELLANO = /[áéíóúñ¿¡]/i;
 test('va en ingles si la persona lo eligio, o sin elegir con el navegador en ingles: la misma regla que la barra de CV', () => {
   const barra = leer('web/barra.js');
   const regla = barra.slice(barra.indexOf('window.__cvLang = '), barra.indexOf('})();') + 5);
-  const enLaBarra = (galleta, idiomas, pagina = 'auth') => {
-    const ctx = { document: { cookie: galleta ? 'x=1; cv_lang=' + galleta : 'x=1', body: { getAttribute: (a) => (a === 'data-haven-page' ? pagina : null) } },
+  const enLaBarra = (galleta, idiomas, pagina = 'auth', foro = null) => {
+    const ctx = { document: { documentElement: { lang: foro || 'es', hasAttribute: (a) => a === 'data-otro' && !!foro }, cookie: galleta ? 'x=1; cv_lang=' + galleta : 'x=1', body: { getAttribute: (a) => (a === 'data-haven-page' ? pagina : null) } },
       navigator: { languages: idiomas, language: idiomas[0] || '' }, location: { hostname: 'chat.circulovicioso.club' }, decodeURIComponent };
     ctx.window = ctx;
     vm.runInNewContext(regla, ctx);
@@ -38,6 +38,9 @@ test('va en ingles si la persona lo eligio, o sin elegir con el navegador en ing
     assert.equal(enLaBarra(galleta, idiomas), ingles, 'la barra: ' + caso);
   }
   assert.equal(enLaBarra(null, ['en-US'], 'app'), false, 'adentro del chat, sin elegir, sigue el castellano');
+  // El foro esta en los dos idiomas, cada uno en su direccion: marca el de la pagina que se esta viendo
+  assert.equal(enLaBarra('es', ['es-AR'], null, 'en'), true, 'el foro en ingles');
+  assert.equal(enLaBarra('en', ['en-US'], null, 'es'), false, 'el original, en castellano');
 });
 
 test('la pantalla de entrar sale en ingles entera, con el mismo formulario', { skip: fs.existsSync(path.join(PUBLIC, 'index.html')) ? false : 'sin haven/public' }, () => {

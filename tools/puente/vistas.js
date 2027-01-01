@@ -737,7 +737,7 @@ const ABAJO_TEMA = 125;
 // El titulo mas grande (de los tamaños dados, de mayor a menor) que entra entero en esos renglones; si ninguno, el mas
 // chico acortado con "…"
 async function tituloGrande(str, tamanos, width, renglones) {
-  str = sinEmojis(str).replace(/\s+/g, ' ').trim() || 'Tema';
+  str = sinEmojis(str).replace(/\s+/g, ' ').trim() || '…';
   for (const size of tamanos) {
     const { data, info } = await sharp({ text: { text: `<span foreground="#ffffff">${esc(str)}</span>`, font: `DejaVu Sans Bold ${size}`,
       width, rgba: true, dpi: 72, wrap: 'word', spacing: Math.round(size * 0.12) } }).png().toBuffer({ resolveWithObject: true });
@@ -754,10 +754,11 @@ async function sombraDe(t, radio = 10) {
   return { buf, pad };
 }
 // La marca, chica arriba a la izquierda: la insignia del club y "Foro · Círculo Vicioso" (sobre una foto, en una
-// pastilla oscura)
-async function marcaForo(sobreFoto) {
+// pastilla oscura). Con d.en, las tarjetas del foro en ingles (/en/...): "Forum · Círculo Vicioso"
+const nombreForo = (en) => (en ? 'Forum' : 'Foro') + ' · Círculo Vicioso';
+async function marcaForo(sobreFoto, en) {
   const capas = [];
-  const t = await texto('Foro · Círculo Vicioso', { size: 24, color: '#ffffff', bold: true, width: 600, renglones: 1 });
+  const t = await texto(nombreForo(en), { size: 24, color: '#ffffff', bold: true, width: 600, renglones: 1 });
   let logo = null;
   try { if (fs.existsSync(INSIGNIA)) logo = await sharp(INSIGNIA).resize(46, 46).png().toBuffer(); } catch { /* sin la insignia: solo el texto */ }
   const x = sobreFoto ? 42 : 40;
@@ -770,6 +771,7 @@ async function marcaForo(sobreFoto) {
   if (t) capas.push({ input: t.buf, left: tx, top: 38 + Math.round((46 - t.h) / 2) });
   return capas;
 }
+const sinTitulo = (d) => (d.en ? 'Topic' : 'Tema');
 function foroTemaJpg(d) {
   if (!sharp || !d || !d.id) return Promise.resolve(null);
   return guardada(`forotema:${DISENO_TEMA}:${d.id}:${d.version || ''}`, async () => {
@@ -779,20 +781,20 @@ function foroTemaJpg(d) {
     if (archivo) {
       try { foto = await sharp(archivo).rotate().resize(W, H, { fit: 'cover', position: 'centre' }).toBuffer(); } catch { /* foto rota: sin foto */ }
     }
-    if (foto && d.portada) return jpg(foto, await marcaForo(true));
+    if (foto && d.portada) return jpg(foto, await marcaForo(true, d.en));
     const barra = () => svg(84, 7, `<rect width="84" height="7" rx="3.5" fill="${ROSA}"/>`);
     if (foto) {
       // la foto entera, oscurecida arriba (la marca) y sobre todo abajo (el titulo). El oscuro sigue al titulo: ya esta
       // bien oscuro donde empieza el primer renglon (con una foto toda blanca, gris oscuro) y, con un titulo corto, deja
       // ver mas foto
-      const t = await tituloGrande(d.titulo || 'Tema', [66, 60, 54], W - 110, 3);
+      const t = await tituloGrande(d.titulo || sinTitulo(d), [66, 60, 54], W - 110, 3);
       const y = H - ABAJO_TEMA - (t ? t.h : 0);
       const empieza = Math.max(0.2, (y - 170) / H), arriba = Math.max(empieza + 0.05, (y - 12) / H);
       const capas = [{ input: svg(W, H, `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="${Math.min(0.2, empieza).toFixed(3)}" stop-color="#000" stop-opacity="0"/>
         <stop offset="${empieza.toFixed(3)}" stop-color="#000" stop-opacity="0"/><stop offset="${arriba.toFixed(3)}" stop-color="#000" stop-opacity="0.64"/>
         <stop offset="1" stop-color="#000" stop-opacity="0.92"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`), left: 0, top: 0 },
-        ...(await marcaForo(true))];
+        ...(await marcaForo(true, d.en))];
       if (t) {
         const s = await sombraDe(t);
         capas.push({ input: barra(), left: 52, top: y - 26 }, { input: s.buf, left: 52 - s.pad, top: y - s.pad }, { input: t.buf, left: 52, top: y });
@@ -800,8 +802,8 @@ function foroTemaJpg(d) {
       return jpg(foto, capas);
     }
     // sin foto: el titulo bien grande sobre el fondo del chat, con un resplandor rosa arriba a la derecha
-    const t = await tituloGrande(d.titulo || 'Tema', [76, 70, 62], W - 110, 4);
-    const capas = [...(await marcaForo(false))];
+    const t = await tituloGrande(d.titulo || sinTitulo(d), [76, 70, 62], W - 110, 4);
+    const capas = [...(await marcaForo(false, d.en))];
     if (t) {
       const y = Math.max(130, H - ABAJO_TEMA - t.h);
       capas.push({ input: barra(), left: 52, top: y - 26 }, { input: t.buf, left: 52, top: y });
@@ -816,7 +818,7 @@ function foroTemaJpg(d) {
 // La tarjeta de una respuesta del foro (og:image, 1200x630): el mismo lenguaje visual que foroTemaJpg
 // (#121214, resplandor rosa #ee2d6f, insignia oficial del club), con cabecera y autor compactos arriba
 // para dejar casi toda la tarjeta al cuerpo del mensaje hasta donde entre con "…".
-// d = { id, temaId, version, foro, titulo, autor, usuario, avatar, fecha, texto }
+// d = { id, temaId, version, foro, titulo, autor, usuario, avatar, fecha, texto, en }
 const DISENO_RESP = 'r1';
 async function cuerpoRespuesta(str, width, altoMax) {
   const limpio = sinEmojis(str).replace(/\s+/g, ' ').trim();
@@ -837,15 +839,15 @@ function foroRespuestaJpg(d) {
     // Cabecera compacta: logo oficial + "Foro · Círculo Vicioso" a la izquierda, pastilla del hilo a la derecha
     let logo = null;
     try { if (fs.existsSync(INSIGNIA)) logo = await sharp(INSIGNIA).resize(44, 44).png().toBuffer(); } catch { /* sin insignia */ }
-    const marca = await texto('Foro · Círculo Vicioso', { size: 23, color: '#ffffff', bold: true, width: 420, renglones: 1 });
+    const marca = await texto(nombreForo(d.en), { size: 23, color: '#ffffff', bold: true, width: 420, renglones: 1 });
     const xMarca = 44;
     if (logo) capas.push({ input: logo, left: xMarca, top: 26 });
     if (marca) capas.push({ input: marca.buf, left: logo ? xMarca + 56 : xMarca, top: 26 + Math.round((44 - marca.h) / 2) });
 
     // Pastilla del hilo arriba a la derecha
-    const hiloTxt = corto(sinEmojis(d.titulo || 'Tema').replace(/\s+/g, ' ').trim(), 46);
+    const hiloTxt = corto(sinEmojis(d.titulo || sinTitulo(d)).replace(/\s+/g, ' ').trim(), 46);
     if (hiloTxt) {
-      const th = await texto('Hilo · ' + hiloTxt, { size: 17, color: '#c7bdc2', width: 610, renglones: 1 });
+      const th = await texto((d.en ? 'Topic · ' : 'Hilo · ') + hiloTxt, { size: 17, color: '#c7bdc2', width: 610, renglones: 1 });
       if (th) {
         const pw = Math.min(640, th.w + 30);
         const px = W - 44 - pw;
@@ -871,7 +873,7 @@ function foroRespuestaJpg(d) {
 
     // Cuerpo del mensaje ocupando casi toda la tarjeta (top 162 .. H - 26 = 442 px utiles)
     const l = leer(d.texto || '');
-    const cuerpoStr = l.texto || (l.foto ? '[imagen]' : l.video ? '[video]' : d.titulo || '');
+    const cuerpoStr = l.texto || (l.foto ? (d.en ? '[image]' : '[imagen]') : l.video ? '[video]' : d.titulo || '');
     const msg = await cuerpoRespuesta(cuerpoStr, W - 88, H - 162 - 24);
     if (msg) capas.push({ input: msg.buf, left: 44, top: 162 });
 

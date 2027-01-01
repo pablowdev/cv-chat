@@ -5,6 +5,7 @@
 // marcar otra ciudad (o hasta otro pais). En Miembros, el que entra por una VPN va con un aviso (las redes de las VPN
 // las arma vpn-armar.js en la misma carpeta; sin esa tabla no se marca a nadie).
 //   GET /puente/api/estadisticas/paises   (solo administradores)
+// Tambien dice en el momento de que pais es una visita (paisDe), para mostrarle el foro en su idioma (haven/src/foroWeb.js)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,8 +29,19 @@ function revisar() {
   ultimoIntento = Date.now(); armando = true;
   aparte('geo-armar.js', (r) => {
     armando = false; lugares = null;
-    if (r.ok) log('geo: base de ubicaciones ' + r.mes + ' (' + r.tramos + ' tramos)');
-    else warn('geo: no se pudo armar la base:', r.error);
+    if (r.ok) { log('geo: base de ubicaciones ' + r.mes + ' (' + r.tramos + ' tramos)'); revisarPaises(); } else warn('geo: no se pudo armar la base:', r.error);
+  });
+}
+// Los paises solos (paises.bin, geo-paises.js), despues de cada base nueva o si todavia no estan
+let armandoPaises = false;
+function revisarPaises() {
+  const b = base();
+  if (!b || armandoPaises || process.env.PUENTE_GEO === '0') return;
+  try { if (fs.statSync(path.join(DIR, 'paises.bin')).mtimeMs >= b.armado) return; } catch { /* todavia no esta */ }
+  armandoPaises = true;
+  aparte('geo-paises.js', (r) => {
+    armandoPaises = false; paises = null;
+    if (r.ok) log('geo: paises al dia (' + r.tramos + ' tramos)'); else warn('geo: no se pudieron armar los paises:', r.error);
   });
 }
 // Corre uno de los que arman las tablas en otro proceso, para no frenar el chat
@@ -56,7 +68,8 @@ function revisarVpn() {
 
 function setup(ctx) {
   ({ db, log, warn } = ctx);
-  const mirar = () => { revisar(); revisarVpn(); };
+  const mirar = () => { revisar(); revisarVpn(); revisarPaises(); };
+  setTimeout(revisarPaises, 20 * 1000).unref();
   setTimeout(mirar, 3 * 60 * 1000).unref();
   setInterval(mirar, 12 * 60 * 60 * 1000).unref();
 }
@@ -96,6 +109,21 @@ function buscar(ips) {
     }
   } finally { fs.closeSync(fd); }
   return out;
+}
+
+// El pais de una IP ('AR'), o null si no se sabe. En memoria (unos 2 MB): se pregunta en cada visita al foro
+let paises = null;
+function paisDe(ip) {
+  const x = num(ip);
+  if (x < 0 || privada(x)) return null;
+  if (!paises) {
+    try { const b = fs.readFileSync(path.join(DIR, 'paises.bin')); paises = { b, n: Math.floor(b.length / 6) }; } catch { paises = { n: 0 }; } // (hasta que este: revisarPaises)
+  }
+  const { b, n } = paises;
+  let lo = 0, hi = n - 1, i = -1; // el ultimo tramo que empieza antes o en x
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (b.readUInt32BE(mid * 4) <= x) { i = mid; lo = mid + 1; } else hi = mid - 1; }
+  const pais = i < 0 ? '' : b.toString('latin1', n * 4 + i * 2, n * 4 + i * 2 + 2);
+  return /^[A-Z]{2}$/.test(pais) ? pais : null;
 }
 
 // La red de una IP: 'vpn' (la de una VPN conocida), 'servidor' (un centro de datos: casi siempre, una VPN) o ''
@@ -201,4 +229,4 @@ async function handle(req, res, p, u, h) {
   return h.json(res, 200, datos);
 }
 
-module.exports = { setup, handle, calcular, buscar, redDe, lugarDeCada };
+module.exports = { setup, handle, calcular, buscar, paisDe, redDe, lugarDeCada, _olvidarPaises: () => { paises = null; } };

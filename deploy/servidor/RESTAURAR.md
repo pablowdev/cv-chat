@@ -43,6 +43,7 @@ El resultado de cada noche queda en `/var/log/haven/backup.log` y en `haven-data
 | Código de Capa 2 (`/opt/haven/bacity`) | Su repo, con su `herramientas/desplegar.mjs`. |
 | CS 1.6 (`/opt/cv-chat-cs16`) | Su repo (`cv-chat-cs16`), según su README. Sus estadísticas (`metricas/`, `estado/`) no se respaldan. |
 | Scripts de root y timers | Este repo: `deploy/servidor` y `deploy/systemd`, con `instalar.sh`. |
+| El traductor del foro (`/opt/traductor`) | Se instala de nuevo con `deploy/servidor/traductor/instalar.sh` (baja 5,2 GB). Lo ya traducido está en la base. |
 | Acceso de rclone a Drive (`/etc/haven/rclone.conf`) | Se vuelve a conectar con `rclone config`, con la cuenta de Google del dueño. |
 | Configuración del servidor | Docker, swap, la rotación de registros de Docker (`/etc/logrotate.d/docker-contenedores`), los puertos 80 y 443 abiertos y las claves SSH. |
 | DNS de los dominios | En el proveedor del dominio. |

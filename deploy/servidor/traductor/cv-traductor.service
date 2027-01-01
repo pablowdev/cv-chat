@@ -1,0 +1,63 @@
+# El traductor del foro (haven/src/foroTraductor.js le pide las traducciones). Lo instala instalar.sh, al lado.
+# Encerrado: sin red (atiende por un archivo de la carpeta de datos del chat), sin ver nada del servidor y usando solo el
+# procesador que no usa nadie. Si no le piden nada en 15 minutos, suelta la memoria.
+[Unit]
+Description=Traductor del foro de CV Chat (modelo local, sin red)
+RequiresMountsFor=/opt/haven/haven-data /opt/traductor
+StartLimitIntervalSec=1h
+StartLimitBurst=5
+
+[Service]
+User=traductor
+Group=traductor
+UMask=0007
+# (la carpeta del socket, para el y para el chat, que corre con el grupo 1000)
+ExecStartPre=+/usr/bin/install -d -m 2770 -o traductor -g 1000 /opt/haven/haven-data/traductor
+ExecStartPre=+/usr/bin/rm -f /opt/haven/haven-data/traductor/modelo.sock
+ExecStart=/opt/traductor/programa/llama-server --model /opt/traductor/modelo.gguf --host /opt/haven/haven-data/traductor/modelo.sock \
+  --parallel 1 --ctx-size 8192 --threads 3 --poll 0 --sleep-idle-seconds 900 --offline --no-webui --no-slots
+ExecStopPost=+/usr/bin/rm -f /opt/haven/haven-data/traductor/modelo.sock
+Restart=on-failure
+RestartSec=60
+
+# Lo que sobra, y nada mas
+CPUSchedulingPolicy=idle
+CPUWeight=idle
+IOSchedulingClass=idle
+Nice=19
+MemoryMax=12G
+MemorySwapMax=0
+TasksMax=64
+OOMScoreAdjust=900
+
+# Encerrado
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+TemporaryFileSystem=/opt/haven:ro
+BindPaths=/opt/haven/haven-data/traductor
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target
