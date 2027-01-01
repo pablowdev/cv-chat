@@ -159,6 +159,18 @@ test('si alguien entra a jugar, corta en el momento', async () => {
   assert.equal(cortados, 1, 'el modelo se entera (se corta la conexión)');
 });
 
+test('si se corta a mitad de uno largo, despues sigue desde ahi', async () => {
+  const x = { ...TEMA, title: '', content: ['Hola gente', '/uploads/a.png', 'Muy linda la compu', '/uploads/b.png', 'Gracias'].join('\n') };
+  const corte = new AbortController(), hechas = new Map();
+  responder = (y) => { if (y !== 'Gracias') return traducido(y); corte.abort(); return new Promise(() => {}); };
+  await assert.rejects(traductor.traducir(x, { corte: corte.signal, hechas }), /jugando/);
+  pedidos = [];
+  responder = (y) => traducido(y);
+  const r = await traductor.traducir(x, { hechas });
+  assert.equal(r.texto, ['Hello people', '/uploads/a.png', 'Very nice the computer', '/uploads/b.png', 'Thanks'].join('\n'));
+  assert.equal(pedidos.length, 1, 'pidió solo lo que faltaba');
+});
+
 test('el modelo apagado, una respuesta cortada o rota: avisa, no inventa', async () => {
   await assert.rejects(traductor.preguntar('x', { socket: path.join(DATA, 'no-esta.sock') }));
   responder = () => ({ message: { content: 'Hel' }, finish_reason: 'length' });

@@ -168,9 +168,16 @@ function partesDe(renglones) {
   cerrar();
   return out;
 }
-// Traduce unos renglones ([texto]) -> [texto en ingles], o null si no hubo forma
+// Traduce unos renglones ([texto]) -> [texto en ingles], o null si no hubo forma. ctx.hechas: las partes ya traducidas de ese
+// texto (de uno largo que se corto porque alguien entro a jugar: se sigue desde ahi)
 async function traducirJuntos(lineas, ctx, intentos = 3) {
-  const original = lineas.join('\n');
+  const original = lineas.join('\n'), hecha = ctx.hechas && ctx.hechas.get(original);
+  if (hecha !== undefined) return hecha;
+  const r = await pedirJuntos(lineas, original, ctx, intentos);
+  if (ctx.hechas) ctx.hechas.set(original, r);
+  return r;
+}
+async function pedirJuntos(lineas, original, ctx, intentos) {
   let casi = null; // (bien en todo menos en las marcas: sirve sin ellas)
   for (let i = 0; i < intentos; i++) {
     const tapa = TAPAS[i % TAPAS.length], { texto, piezas } = tapar(original, tapa);
@@ -218,9 +225,9 @@ async function traducirCorto(texto, ctx) {
 
 const resumido = (s, n) => t.soloPalabras(s).replace(/[*_~|#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 // Uno de la lista (foroTraduccion.js preparar) -> lo que se guarda, o null si no se pudo
-async function traducir(x, { preguntar: pregunta = preguntar, corte } = {}) {
+async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = {}) {
   const fondo = (mas) => `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes. Section: ${x.foro}.${mas}`;
-  const ctx = (mas) => ({ preguntar: pregunta, corte, fondo: fondo(mas) });
+  const ctx = (mas) => ({ preguntar: pregunta, corte, hechas, fondo: fondo(mas) });
   if (x.tipo === 'c') {
     const nombre = aMano(x.title) ?? await traducirCorto(x.title, ctx('')), desc = aMano(x.content) ?? await traducirCorto(x.content, ctx(''));
     return nombre === null || desc === null ? null : { titulo: nombre, texto: desc };
@@ -245,7 +252,7 @@ async function traducir(x, { preguntar: pregunta = preguntar, corte } = {}) {
 const CADA = 30e3, MIRA = 4e3, FALLAS = 3;
 function trabajo(db, foros, hayJugando, mira = MIRA) {
   const fallas = new Map(); // (cuantas veces no salio cada uno)
-  let hechos = 0, limpio = 0;
+  let hechos = 0, limpio = 0, aMedias = { de: '', hechas: null }; // (las partes ya traducidas del que se corto)
   const jugando = async () => { try { return !!(await hayJugando()); } catch { return false; } };
   async function tanda() {
     const base = db(), hayModelo = fs.existsSync(SOCKET());
@@ -267,8 +274,9 @@ function trabajo(db, foros, hayJugando, mira = MIRA) {
       const corte = new AbortController();
       const ojo = setInterval(async () => { if (await jugando()) corte.abort(); }, mira);
       const clave = uno.tipo + uno.id;
+      if (aMedias.de !== clave + x.huella) aMedias = { de: clave + x.huella, hechas: new Map() };
       let r = null;
-      try { r = await traducir(x, { corte: corte.signal }); } catch (err) {
+      try { r = await traducir(x, { corte: corte.signal, hechas: aMedias.hechas }); } catch (err) {
         if (err === PARAR) return;
         // (el programa no contesta o se esta prendiendo: se sigue en la proxima vuelta. Si es siempre con el mismo, cuenta)
         fallas.set(clave, (fallas.get(clave) || 0) + 1);
