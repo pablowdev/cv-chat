@@ -1,6 +1,7 @@
 # El traductor del foro (haven/src/foroTraductor.js le pide las traducciones). Lo instala instalar.sh, al lado.
 # Encerrado: sin red (atiende por un archivo de la carpeta de datos del chat), sin ver nada del servidor y usando solo el
 # procesador que no usa nadie. Si no le piden nada en 15 minutos, suelta la memoria.
+# (--cache-ram 0: de fabrica guarda en memoria los pedidos viejos, hasta 8 GB, y aca no sirven: con el ultimo alcanza)
 [Unit]
 Description=Traductor del foro de CV Chat (modelo local, sin red)
 RequiresMountsFor=/opt/haven/haven-data /opt/traductor
@@ -11,11 +12,12 @@ StartLimitBurst=5
 User=traductor
 Group=traductor
 UMask=0007
-# (la carpeta del socket, para el y para el chat, que corre con el grupo 1000)
+# (la carpeta del socket, para el y para el chat, que corre con el grupo 1000. La crea instalar.sh; aca se acomodan sus
+# permisos, porque el chat se queda con todo lo de su carpeta cada vez que arranca)
 ExecStartPre=+/usr/bin/install -d -m 2770 -o traductor -g 1000 /opt/haven/haven-data/traductor
 ExecStartPre=+/usr/bin/rm -f /opt/haven/haven-data/traductor/modelo.sock
 ExecStart=/opt/traductor/programa/llama-server --model /opt/traductor/modelo.gguf --host /opt/haven/haven-data/traductor/modelo.sock \
-  --parallel 1 --ctx-size 8192 --threads 3 --poll 0 --sleep-idle-seconds 900 --offline --no-webui --no-slots
+  --parallel 1 --ctx-size 8192 --threads 3 --poll 0 --sleep-idle-seconds 900 --cache-ram 0 --offline --no-webui --no-slots
 ExecStopPost=+/usr/bin/rm -f /opt/haven/haven-data/traductor/modelo.sock
 Restart=on-failure
 RestartSec=60

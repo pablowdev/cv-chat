@@ -51,6 +51,8 @@ fi
 ln -sfn "$(dirname "$(find "$CASA/$VERSION" -name llama-server -type f)")" "$CASA/programa"
 ln -sfn "$CASA/bajadas/$MODELO" "$CASA/modelo.gguf"
 
+# (la carpeta donde atiende tiene que estar antes: el servicio arranca encerrado y solo ve esa)
+install -d -m 2770 -o traductor -g 1000 "$(dirname "$SOCKET")"
 install -m 644 -o root -g root "$D/cv-traductor.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable cv-traductor.service >/dev/null 2>&1

@@ -174,7 +174,7 @@ test('el trabajo: categorias, temas y respuestas en orden; frena si hay gente ju
   const mensaje = (titulo, texto, tema) => db.prepare('INSERT INTO messages (channel_id, user_id, title, content, thread_id) VALUES (?, ?, ?, ?, ?)').run(canal, ana, titulo, texto, tema || null).lastInsertRowid;
   const a = mensaje('Mi compu nueva', 'Muy linda la compu'), b = mensaje(null, 'Gracias gente', a), c = mensaje(null, '/uploads/foto.png', a), d = mensaje(null, 'Malo', a);
   const foros = () => [{ id: canal, nombre: 'tech', descripcion: 'hard, soft, IA, VR, etc.' }];
-  const guardados = () => Object.fromEntries(db.prepare("SELECT tipo || id AS k, de, titulo, texto FROM foro_traducciones").all().map((r) => [r.k, r.texto == null ? r.de : [r.titulo, r.texto].filter(Boolean).join(' | ')]));
+  const guardados = () => Object.fromEntries(db.prepare("SELECT tipo || id AS k, de, titulo, texto FROM cv_traducciones").all().map((r) => [r.k, r.texto == null ? r.de : [r.titulo, r.texto].filter(Boolean).join(' | ')]));
   let jugando = true;
   const vuelta = traductor.trabajo(() => db, foros, () => jugando, 20);
   const warn = console.warn, log = console.log; console.warn = console.log = () => {};

@@ -12,8 +12,9 @@ const crypto = require('crypto');
 
 const IDIOMA = 'en';
 
+// (una sola tabla para todo lo que se traduce en CV Chat: cada cosa con su tipo)
 function tabla(db) {
-  db.exec(`CREATE TABLE IF NOT EXISTS foro_traducciones (
+  db.exec(`CREATE TABLE IF NOT EXISTS cv_traducciones (
     tipo TEXT NOT NULL,      -- 'm': un mensaje (un tema o una respuesta); 'c': una categoria (un canal)
     id INTEGER NOT NULL,
     idioma TEXT NOT NULL,    -- a que idioma
@@ -72,7 +73,7 @@ function idiomaDe(texto) {
 
 function guardar(db, { tipo = 'm', id, de = 'es', huella, editado = null, palabras = 0, titulo = null, texto = null, encuesta = null, motor = null }) {
   if (!conTabla(db)) return;
-  db.prepare(`INSERT INTO foro_traducciones (tipo, id, idioma, de, huella, editado, palabras, titulo, texto, encuesta, motor, en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  db.prepare(`INSERT INTO cv_traducciones (tipo, id, idioma, de, huella, editado, palabras, titulo, texto, encuesta, motor, en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(tipo, id, idioma) DO UPDATE SET de = excluded.de, huella = excluded.huella, editado = excluded.editado, palabras = excluded.palabras,
       titulo = excluded.titulo, texto = excluded.texto, encuesta = excluded.encuesta, motor = excluded.motor, en = excluded.en`)
     .run(tipo, id, IDIOMA, de, huella, editado, palabras, titulo, texto, encuesta ? JSON.stringify(encuesta) : null, motor, Date.now());
@@ -82,7 +83,7 @@ function leer(db, tipo, ids) {
   if (!ids.length || !conTabla(db)) return out;
   for (let i = 0; i < ids.length; i += 500) {
     const parte = ids.slice(i, i + 500);
-    for (const r of db.prepare(`SELECT * FROM foro_traducciones WHERE tipo = ? AND idioma = ? AND id IN (${parte.map(() => '?').join(',')})`).all(tipo, IDIOMA, ...parte)) out.set(r.id, r);
+    for (const r of db.prepare(`SELECT * FROM cv_traducciones WHERE tipo = ? AND idioma = ? AND id IN (${parte.map(() => '?').join(',')})`).all(tipo, IDIOMA, ...parte)) out.set(r.id, r);
   }
   return out;
 }
@@ -90,7 +91,7 @@ function leer(db, tipo, ids) {
 // Cambia cada vez que se guarda o se borra una traduccion (para saber si hay algo nuevo sin leer todo)
 function marca(db) {
   if (!conTabla(db)) return '';
-  const r = db.prepare(`SELECT COUNT(*) AS n, MAX(en) AS u FROM foro_traducciones WHERE tipo = 'm' AND idioma = '${IDIOMA}'`).get();
+  const r = db.prepare(`SELECT COUNT(*) AS n, MAX(en) AS u FROM cv_traducciones WHERE tipo = 'm' AND idioma = '${IDIOMA}'`).get();
   return `${r.n}|${r.u || 0}`;
 }
 
@@ -137,7 +138,7 @@ function pendientes(db, foros, { todo = false } = {}) {
   const out = foros.filter((f) => (canales.get(f.id) || {}).huella !== huellaCanal(f)).map((f) => ({ tipo: 'c', id: f.id, tema: 0 }));
   const ids = foros.map((f) => f.id), en = ids.map(() => '?').join(',');
   const filas = db.prepare(`SELECT m.id, COALESCE(m.thread_id, m.id) AS tema, m.created_at >= datetime('now', '-3 days') AS nuevo
-    FROM messages m LEFT JOIN foro_traducciones t ON t.tipo = 'm' AND t.id = m.id AND t.idioma = '${IDIOMA}'
+    FROM messages m LEFT JOIN cv_traducciones t ON t.tipo = 'm' AND t.id = m.id AND t.idioma = '${IDIOMA}'
     WHERE m.channel_id IN (${en})${todo ? '' : " AND (t.id IS NULL OR COALESCE(t.editado, '') <> COALESCE(m.edited_at, ''))"}`).all(...ids);
   if (!filas.length) return out;
   // (los temas +18 no se ven en la web: no se traducen)
@@ -171,7 +172,7 @@ function preparar(db, foros, x) {
   const e = encuestaDe(m.poll_data), huella = huellaDe(m), editado = m.edited_at || null, hecha = leer(db, 'm', [m.id]).get(m.id);
   let h2 = null; try { h2 = hecha && hecha.encuesta ? JSON.parse(hecha.encuesta).h : null; } catch { /* se hace de nuevo */ }
   if (hecha && hecha.huella === huella && (!e || h2 === e.h)) { // (se edito y quedo igual)
-    if ((hecha.editado || null) !== editado) db.prepare(`UPDATE foro_traducciones SET editado = ? WHERE tipo = 'm' AND id = ? AND idioma = '${IDIOMA}'`).run(editado, m.id);
+    if ((hecha.editado || null) !== editado) db.prepare(`UPDATE cv_traducciones SET editado = ? WHERE tipo = 'm' AND id = ? AND idioma = '${IDIOMA}'`).run(editado, m.id);
     return null;
   }
   const junto = [m.title, m.content, e ? [e.pregunta, ...e.opciones].join('\n') : ''].filter(Boolean).join('\n');
@@ -189,7 +190,7 @@ function listos(db) {
   if (!conTabla(db)) return new Map();
   return new Map(db.prepare(`SELECT COALESCE(m.thread_id, m.id) AS tema, SUM(t.palabras) AS palabras, MAX(t.en) AS en,
       MAX(CASE WHEN m.thread_id IS NULL AND (t.de <> 'es' OR t.texto IS NOT NULL) THEN 1 ELSE 0 END) AS esta
-    FROM foro_traducciones t CROSS JOIN messages m ON m.id = t.id
+    FROM cv_traducciones t CROSS JOIN messages m ON m.id = t.id
     WHERE t.tipo = 'm' AND t.idioma = '${IDIOMA}' GROUP BY 1`).all().filter((r) => r.esta).map((r) => [r.tema, { en: r.en, leer: r.palabras >= PARA_LEER }]));
 }
 
@@ -197,7 +198,7 @@ function listos(db) {
 function limpiar(db, foros) {
   if (!conTabla(db)) return 0;
   const ids = foros.map((f) => f.id), en = ids.map(() => '?').join(',') || 'NULL';
-  return db.prepare(`DELETE FROM foro_traducciones WHERE (tipo = 'c' AND id NOT IN (${en}))
+  return db.prepare(`DELETE FROM cv_traducciones WHERE (tipo = 'c' AND id NOT IN (${en}))
     OR (tipo = 'm' AND id NOT IN (SELECT m.id FROM messages m WHERE m.channel_id IN (${en})))`).run(...ids, ...ids).changes;
 }
 

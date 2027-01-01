@@ -97,15 +97,17 @@ function revisar(original, salida) {
 
 // ── El pedido ──
 // Las plantillas son las del modelo (las que trae su pagina): con lo que se sabe del tema, las palabras de aca y, si hay algo
-// tapado, el aviso de no tocarlo
+// tapado, el aviso de no tocarlo. Lo que es siempre igual va primero y lo que cambia en cada mensaje, al final: el modelo se
+// acuerda del comienzo del pedido anterior y no lo lee de nuevo (con un mensaje corto, leer el pedido es casi todo el tiempo)
+const SIEMPRE = 'Please translate the source text at the end into English, taking the provided background information into consideration. Use natural, informal English. You should only output the translated result without any additional explanation.';
 function pedido(texto, { fondo, conTapas, renglones }) {
   const de = glosario(texto);
   return [
+    SIEMPRE + '\n',
     `[Background Information]\n${fondo}\n`,
     de.length ? `Reference the following translations:\n${de.join('\n')}\n` : '',
-    `Please translate the following text into English, taking the provided background information into consideration. Use natural, informal English. You should only output the translated result without any additional explanation.${
-      renglones > 1 ? ` Keep exactly the same ${renglones} lines, in the same order.` : ''}${
-      conTapas ? ` You must retain the exact same number of delimiters such as ${conTapas} in the translation. Strictly do not omit, escape, or translate these symbols, and pay close attention to their placement.` : ''}\n`,
+    renglones > 1 ? `Keep exactly the same ${renglones} lines, in the same order.\n` : '',
+    conTapas ? `You must retain the exact same number of delimiters such as ${conTapas} in the translation. Strictly do not omit, escape, or translate these symbols, and pay close attention to their placement.\n` : '',
     `[Source Text]\n${texto}`,
   ].filter(Boolean).join('\n');
 }

@@ -109,7 +109,7 @@ async function repasar(db, foros, idioma) {
   const firma = `${f.n}|${f.mx}|${f.ed}${enIngles ? '|' + traduccion.marca(db) : ''}`;
   if (firma === idx.firma && Date.now() - idx.revisado < 120000) return;
   // (en ingles, tambien cambia cuando se traduce)
-  const ED = enIngles ? "COALESCE(m.edited_at, '') || '|' || COALESCE((SELECT t.en FROM foro_traducciones t WHERE t.tipo = 'm' AND t.id = m.id AND t.idioma = 'en'), '')" : "COALESCE(m.edited_at, '')";
+  const ED = enIngles ? "COALESCE(m.edited_at, '') || '|' || COALESCE((SELECT t.en FROM cv_traducciones t WHERE t.tipo = 'm' AND t.id = m.id AND t.idioma = 'en'), '')" : "COALESCE(m.edited_at, '')";
   const filas = db.prepare(`SELECT m.id, ${ED} AS ed, LENGTH(COALESCE(m.title, '')) AS lt, COALESCE(m.nsfw, 0) AS nsfw
     FROM messages m WHERE m.channel_id IN (${ph})`).all(...ids);
   const vivos = new Set(), traer = [];
