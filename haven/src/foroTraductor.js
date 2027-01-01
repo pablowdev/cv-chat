@@ -41,21 +41,35 @@ const A_MANO = {
 const aMano = (s) => { const k = String(s || '').trim(); return !k ? '' : Object.hasOwn(A_MANO, k) ? A_MANO[k] : null; };
 
 // ── Palabras de aca, con lo que quieren decir: se le mandan las que estan en el texto ──
+// (probadas con el modelo el 1/1/2027: sin esto, "es una masa" y "un groso" los daba vuelta)
 const GLOSARIO = [
-  'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
+  'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'los pibes=the guys', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
   'birras?=beer|s', 'morfi=food', 'morfar=to eat', 'bondis?=bus|es', 'truch[oa]s?=fake', 'afano=rip-off', 'chamuyo=sweet talk', 'fiaca=laziness', 'yuta=cops',
   'ni en pedo=no way', 'al pedo=for nothing', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'che=hey',
   'zurd[oa]s?=leftie|s', 'kukas?=Kirchnerist|s', 'planeros?=welfare recipient|s', 'fasos?=weed', 'porros?=joint|s', 'esquejes?=cutting|s', 'tejemanejes=Tejemanejes', 'mate=mate', 'asados?=asado|s', 'fernet=fernet',
-].map((x) => { const [es, en] = x.split('='); const [uno, s] = en.split('|'); return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${es})(?![\\p{L}\\p{N}])`, 'iu'), uno, s }; });
+  'aguante=long live', 'una masa=awesome', 'gros[oa]s?=legend|s', 'un capo=a legend', 'capos=legends', 'de una(?= *(?:[,.!\n]|$))=hell yeah', 'me prendo=I\'m in', 'hace una banda=for ages',
+  'el blue=the blue dollar', 'garpa=it\'s worth it', 'garpar=to pay', 'bancar=to support', 'bancame=hang on',
+  'flashear=to imagine things', 'flasheando=imagining things', 'flasheaste(?: cualquiera)?=you imagined that', 'ortivas?=killjoy|s', 'gil=idiot', 'giles=idiots', 'vende ?humos?=snake-oil salesman',
+  'ni a palos=no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qué paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
+  'changas?=odd job|s', 'puchos?=cigarette|s', 'escabio=booze', 'fach[oa]s?=fascist|s', 'el peluca=Milei', 'torneo de truco=Truco tournament', 'al truco=Truco (the card game)', 'lpm=damn it', 'hdp=son of a bitch',
+].map((x) => { const i = x.lastIndexOf('='), es = x.slice(0, i), [uno, s] = x.slice(i + 1).split('|'); return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${es})(?![\\p{L}\\p{N}])`, 'iu'), uno, s }; });
 function glosario(texto) {
-  const out = [];
+  const hay = [];
   for (const g of GLOSARIO) {
     const m = g.re.exec(texto);
-    if (m) out.push(`${m[0].toLowerCase()} translates to ${g.s && /s$/i.test(m[0]) ? g.uno + g.s : g.uno}`);
-    if (out.length === 8) break;
+    if (m) hay.push([m[0].toLowerCase(), g.s && /s$/i.test(m[0]) ? g.uno + g.s : g.uno]);
   }
-  return out;
+  // (si esta "hace una banda", sobra "una banda")
+  return hay.filter(([a]) => !hay.some(([b]) => b !== a && b.includes(a))).slice(0, 8).map(([a, en]) => `${a} translates to ${en}`);
 }
+
+// La plata, como se dice en cualquier lado: con "50 lucas", al modelo se le escapaba el numero ("5 thousand pesos")
+const L = '(?![\\p{L}\\p{N}])', CUANTAS = '(\\d|(?<![\\p{L}\\p{N}])(?:un par de|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cincuenta|cien|doscient[oa]s|quinient[oa]s))';
+const PLATA = [
+  [`${CUANTAS}\\s?lucas verdes${L}`, '$1 mil dólares'], [`${CUANTAS}\\s?lucas${L}`, '$1 mil pesos'], [`(?<![\\p{L}\\p{N}])una luca${L}`, 'mil pesos'],
+  [`${CUANTAS}\\s?palos verdes${L}`, '$1 millones de dólares'], [`${CUANTAS}\\s?mangos${L}`, '$1 pesos'],
+].map(([re, x]) => [new RegExp(re, 'giu'), x]);
+const plata = (texto) => PLATA.reduce((s, [re, x]) => s.replace(re, x), texto);
 
 // ── Lo que no se toca adentro de un renglon: va tapado con un numero ──
 // (de [un enlace](https://...) se traduce lo de adentro de los corchetes)
@@ -90,9 +104,25 @@ function revisar(original, salida) {
   if (CHARLA.test(s) && !CHARLA.test(o)) return 'charla';
   if (pegado(s) && !pegado(o)) return 'pegada';
   if (o.length >= 40 && (s.length < o.length * 0.35 || s.length > o.length * 2.4)) return 'largo';
-  if (t.cuantasPalabras(s) >= 8 && t.idiomaDe(s) !== 'en') return 'idioma';
+  // (que no haya quedado en castellano; con nombres de libros o de lugares alcanza con que gane el ingles)
+  const c = t.comunes(s);
+  if ((c.es >= 3 && c.es > c.en) || (c.es >= 2 && !c.en)) return 'idioma';
   if (MARCAS.some((m) => cuenta(o, m) !== cuenta(s, m)) || cuenta(sinMarcas(o), '*') !== cuenta(sinMarcas(s), '*')) return 'marcas';
   return null;
+}
+
+// Un numero cambiado es peor que un renglon sin traducir. Se miran los de dos cifras o mas, sin los puntos ni las comas (1.500 y
+// 1,500); valen escritos con letras (10, ten), la hora de 12 (20:30, 8:30 PM) y el mes con su nombre (24/12, December 24)
+const EN_LETRAS = { 10: 'ten', 11: 'eleven', 12: 'twelve', 13: 'thirteen', 14: 'fourteen', 15: 'fifteen', 16: 'sixteen', 17: 'seventeen', 18: 'eighteen', 19: 'nineteen', 20: 'twent', 30: 'thirt', 40: 'fort', 50: 'fift', 60: 'sixt', 70: 'sevent', 80: 'eight', 90: 'ninet', 100: 'hundred', 1000: 'thousand' };
+const MESES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function numerosMal(original, salida) {
+  const junto = (x) => x.replace(/(\d)[.,](?=\d)/g, '$1'), s = junto(salida), bajo = s.toLowerCase();
+  return [...junto(original).matchAll(/(\/?)(\d{2,})/g)].some(([, barra, n]) => {
+    const v = Number(n);
+    if (s.includes(n) || (EN_LETRAS[v] && bajo.includes(EN_LETRAS[v]))) return false;
+    if (v > 12 && v < 24 && /\bp\.?m\b/.test(bajo) && new RegExp('(?<!\\d)' + (v - 12) + '(?!\\d)').test(s)) return false;
+    return !(barra && v <= 12 && bajo.includes(MESES[v - 1]));
+  });
 }
 
 // ── El pedido ──
@@ -108,7 +138,7 @@ function pedido(texto, { fondo, conTapas, renglones }) {
     de.length ? `Reference the following translations:\n${de.join('\n')}\n` : '',
     renglones > 1 ? `Keep exactly the same ${renglones} lines, in the same order.\n` : '',
     conTapas ? `You must retain the exact same number of delimiters such as ${conTapas} in the translation. Strictly do not omit, escape, or translate these symbols, and pay close attention to their placement.\n` : '',
-    `[Source Text]\n${texto}`,
+    `[Source Text]\n${plata(texto)}`,
   ].filter(Boolean).join('\n');
 }
 // Le pregunta al modelo por el socket. corte: una señal para dejarlo (cerrar la conexion frena al modelo)
@@ -168,7 +198,7 @@ function partesDe(renglones) {
   cerrar();
   return out;
 }
-// Traduce unos renglones ([texto]) -> [texto en ingles], o null si no hubo forma. ctx.hechas: las partes ya traducidas de ese
+// Traduce unos renglones ([texto]) -> [texto en ingles] (null en los que no salieron), o null si no hubo forma. ctx.hechas: las partes ya traducidas de ese
 // texto (de uno largo que se corto porque alguien entro a jugar: se sigue desde ahi)
 async function traducirJuntos(lineas, ctx, intentos = 3) {
   const original = lineas.join('\n'), hecha = ctx.hechas && ctx.hechas.get(original);
@@ -190,8 +220,15 @@ async function pedirJuntos(lineas, original, ctx, intentos) {
     // (si le puso adelante un "- " o un "# " que no estaba, afuera)
     salen = salen.map((l, k) => (ADELANTE.exec(lineas[k])[0].trim() ? l : l.slice(ADELANTE.exec(l)[0].length)));
     const mal = revisar(original, salen.join('\n'));
-    if (!mal) return salen;
-    if (mal === 'marcas' && !casi && !revisar(sinMarcas(original), sinMarcas(salen.join('\n')))) casi = salen.map(sinMarcas);
+    if (!mal) {
+      const conMal = salen.map((l, k) => numerosMal(lineas[k], l));
+      if (!conMal.includes(true)) return salen;
+      if (lineas.length === 1) continue;
+      // (los renglones con un numero cambiado, de nuevo y de a uno; los demas sirven)
+      for (let k = 0; k < lineas.length; k++) if (conMal[k]) { const uno = await pedirJuntos([lineas[k]], lineas[k], ctx, 2); salen[k] = uno ? uno[0] : null; }
+      return salen;
+    }
+    if (mal === 'marcas' && !casi && !revisar(sinMarcas(original), sinMarcas(salen.join('\n'))) && !salen.some((l, k) => numerosMal(lineas[k], l))) casi = salen.map(sinMarcas);
   }
   return casi;
 }
@@ -216,7 +253,7 @@ async function traducirCorto(texto, ctx) {
   const o = String(texto || '').trim();
   if (!/\p{L}{2}/u.test(t.soloPalabras(o))) return o;
   const r = await traducirJuntos([o.replace(/\s*\n\s*/g, ' ')], ctx);
-  if (!r) return null;
+  if (!r || r[0] === null) return null;
   let s = r[0];
   if (!/^["“«'‘]/.test(o)) s = s.replace(/^["“'‘](.*)["”'’]$/, '$1');
   if (!/[.。]$/.test(o)) s = s.replace(/(?<!\.)\.$/, '');
@@ -226,7 +263,7 @@ async function traducirCorto(texto, ctx) {
 const resumido = (s, n) => t.soloPalabras(s).replace(/[*_~|#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 // Uno de la lista (foroTraduccion.js preparar) -> lo que se guarda, o null si no se pudo
 async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = {}) {
-  const fondo = (mas) => `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes. Section: ${x.foro}.${mas}`;
+  const fondo = (mas) => `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes; members call each other "gordo" or "gordos" (dude, guys). Section: ${x.foro}.${mas}`;
   const ctx = (mas) => ({ preguntar: pregunta, corte, hechas, fondo: fondo(mas) });
   if (x.tipo === 'c') {
     const nombre = aMano(x.title) ?? await traducirCorto(x.title, ctx('')), desc = aMano(x.content) ?? await traducirCorto(x.content, ctx(''));
@@ -241,7 +278,7 @@ async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = 
   let encuesta = null;
   if (x.encuesta) {
     const r = await traducirJuntos([x.encuesta.pregunta || 'Encuesta', ...x.encuesta.opciones].map((o) => o.trim() || '-'), ctx(` It is a poll: the question and its options. Topic: "${resumido(x.title || x.content, 120)}".`), 4);
-    encuesta = r ? { h: x.encuesta.h, pregunta: x.encuesta.pregunta ? r[0] : '', opciones: r.slice(1) } : x.encuesta;
+    encuesta = r && !r.includes(null) ? { h: x.encuesta.h, pregunta: x.encuesta.pregunta ? r[0] : '', opciones: r.slice(1) } : x.encuesta;
   }
   return { titulo, texto: cuerpo.texto, encuesta };
 }
@@ -303,4 +340,4 @@ function arrancar(db, foros, hayJugando) {
   setTimeout(() => { vuelta(); setInterval(vuelta, CADA).unref(); }, 2 * 60e3).unref();
 }
 
-module.exports = { arrancar, trabajo, traducir, traducirTexto, traducirCorto, preguntar, revisar, tapar, destapar, renglonesDe, glosario, aMano, TAPAS };
+module.exports = { numerosMal, plata, arrancar, trabajo, traducir, traducirTexto, traducirCorto, preguntar, revisar, tapar, destapar, renglonesDe, glosario, aMano, TAPAS };
