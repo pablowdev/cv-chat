@@ -149,6 +149,9 @@ test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   assert.deepEqual(g('Hace una banda que no juego'), ['hace una banda translates to for ages'], 'la mas larga, sola');
   assert.deepEqual(g('Lucas subió la foto de una persona con una capa'), [], 'un nombre, "de una" en el medio y una capa no son lunfardo');
   assert.deepEqual(g('De una, me prendo'), ['de una translates to hell yeah', 'me prendo translates to I\'m in']);
+  assert.deepEqual(g('Hace una banda que no juego: tengo una banda de laburo'), ['laburo translates to job', 'una banda translates to a lot', 'hace una banda translates to for ages'], 'suelta tambien, las dos');
+  assert.deepEqual(g('Terrible post'), ['terrible post translates to awesome post'], 'un elogio');
+  assert.deepEqual(g('Es terrible ver eso, separando la paja del trigo'), [], 'tal cual');
   assert.ok(g('laburo guita quilombo birra morfi bondi trucho afano chamuyo fiaca').length <= 8);
 });
 
