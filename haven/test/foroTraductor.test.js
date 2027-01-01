@@ -195,8 +195,6 @@ test('las categorias conocidas no necesitan al modelo', async () => {
   assert.equal(pedidos.length, 0);
 });
 
-// (el de mentira se entera un instante despues de que le cortaron)
-const queCorte = async () => { for (let i = 0; i < 100 && !cortados; i++) await new Promise((ok) => setTimeout(ok, 10)); assert.equal(cortados, 1); };
 test('si alguien entra a jugar, corta en el momento', async () => {
   const corte = new AbortController();
   responder = () => new Promise((ok) => { setTimeout(() => corte.abort(), 30); setTimeout(() => ok('tarde'), 400); });
