@@ -11,6 +11,7 @@ const reacciones = require('./reacciones.js');
 const embeds = require('./embeds.js');
 const previas = require('./previas.js');
 const medicion = require('./medicion.js');
+const chatEn = require('./chat-en.js');
 
 let warn = (...a) => console.warn('[puente]', ...a);
 let listo = false;
@@ -95,7 +96,8 @@ function resultadosBusqueda(socket, payload) {
 //     igual);
 //  2. los embeds de Discord ya guardados, y los mensajes con enlaces que no van a tener (embeds.js);
 //  3. (con PUENTE_MEDIR=1, cuanto tardo y cuanto ocupa el de un canal: medicion.js);
-//  4. las vistas previas ya guardadas de sus enlaces (previas.js).
+//  4. las vistas previas ya guardadas de sus enlaces (previas.js) y, con el chat en ingles, los mensajes que ya estan
+//     traducidos (chat-en.js).
 // web/aviso.js dibuja los embeds y las vistas previas junto con cada mensaje. extra (solo el de un canal): el pedido
 // de Haven (get-messages) y cuando empezo a atenderlo (process.hrtime.bigint()).
 function historial(evento, payload, extra) {
@@ -112,6 +114,9 @@ function historial(evento, payload, extra) {
   }
   if (!payload.puentePrevias) {
     try { const p = previas.previasDe(payload.messages); if (p) payload = { ...payload, puentePrevias: p }; } catch (err) { warn('previas:', err.message); }
+  }
+  if (extra && extra.socket && !payload.cvEn) {
+    try { const e = chatEn.paraHistorial(extra.socket, payload); if (e) payload = { ...payload, cvEn: e }; } catch (err) { warn('chat en ingles:', err.message); }
   }
   // 5. Al final, para las apps que las entienden (app.js manda auth.cvReacciones; extra.socket): las reacciones compactas
   // (reacciones.compactarReacciones), en cvr en vez de reactions. cv-cambio-rapido.js las vuelve a armar igual antes de

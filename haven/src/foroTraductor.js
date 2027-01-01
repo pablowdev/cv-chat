@@ -343,7 +343,7 @@ function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
       } finally { clearInterval(ojo); }
       aMedias.delete(clave + x.huella);
       const datos = { tipo: x.tipo, id: x.id, huella: x.huella, editado: x.editado, palabras: x.palabras, motor: MOTOR };
-      if (r) { t.guardar(base, { ...datos, ...r }); hechos++; fallas.delete(clave); }
+      if (r) { t.guardar(base, { ...datos, ...r }); hechos++; fallas.delete(clave); const f = partes.get(uno.tipo); if (f && f.hecho) f.hecho(x, r); }
       else { t.guardar(base, { ...datos, texto: null }); console.log('[foro ingles] no salió:', clave); }
       if (r && hechos % 50 === 0) console.log('[foro ingles]', hechos, 'traducidos');
       // (lo nuevo primero: cada tanto se mira si entro algo)

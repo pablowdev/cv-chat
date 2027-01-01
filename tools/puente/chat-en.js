@@ -1,32 +1,76 @@
 'use strict';
 
 // El chat en ingles (el dueño, 1/1/2027: "quiero que funcione para todo el ecosistema de cv chat entero, todas las partes"): los
-// mensajes de los canales, traducidos para quien usa CV Chat en ingles. Los pide y los muestra haven/public/js/modules/
-// cv-en-ingles.js; los escribe el mismo traductor que el foro (haven/src/foroTraductor.js), en el servidor.
+// mensajes de los canales, traducidos para quien usa CV Chat en ingles y no lee castellano. Los muestra
+// haven/public/js/modules/cv-en-ingles.js; los escribe el mismo traductor que el foro (haven/src/foroTraductor.js), en el
+// servidor.
 //
-//   GET /puente/api/chat-en?ids=1,2,3   (con la sesion del chat; hasta 60, primero los que mas importan)
-//     -> { t: { id: texto en ingles }, faltan: [los que todavia no estan] }. Los que no estan en ninguno de los dos no hace falta
-//        traducirlos (ya estan en ingles, son una foto...) o no son para esa persona
+//  - Con el historial de un canal o de un hilo van los que ya estan traducidos (paraHistorial, desde sockets.js): el mensaje sale
+//    en ingles de entrada. payload.cvEn = { t: { id: texto en ingles }, faltan: [los que todavia no estan] }
+//  - Los que faltan y estan a la vista se piden, y pasan adelante de todo lo demas:
+//      GET /puente/api/chat-en?ids=1,2,3   (con la sesion del chat; hasta 60, primero los que mas importan)
+//        -> { t, faltan }. Los que no estan en ninguno de los dos no hace falta traducirlos (ya estan en ingles, son una foto...)
+//    Apenas uno esta listo, a quien lo espera le llega por el socket: 'cv-en' { t: { id: texto } }
+//  - El traductor va dejando listo lo ultimo de los canales abiertos, asi quien entra ya lo encuentra en ingles.
 //
-// Lo que alguien tiene a la vista se traduce en el momento, antes que nada. Ademas, el traductor va dejando listo lo ultimo de
-// los canales abiertos, asi quien entra ya lo encuentra en ingles.
+// A quien: al que tiene el chat en ingles, si en su pais no se habla castellano y su navegador tampoco lo tiene entre sus idiomas
+// (hay gente de la Argentina que usa el chat en ingles: a esa no se le traduce a su propia gente). Se cambia en Configuracion.
 //
 // Nunca: los mensajes privados (van cifrados: el servidor no los puede leer) ni los que se borran solos.
 
 const tra = require('./traducciones.js');
 
-let db, warn = console.warn;
+let db, io = null, warn = console.warn;
 const TIPO = 'h';          // (en cv_traducciones; 'm' son los del foro)
 const MAX = 60;            // cuantos por pedido
 const VALE = 90e3;         // un pedido deja de apurar si nadie lo repite (el chat lo repite mientras esta a la vista)
-const ULTIMOS = 40, DIAS = 7; // lo que se deja listo de cada canal abierto
+const ULTIMOS = 20, DIAS = 7; // lo que se deja listo de cada canal abierto
 
-function setup(ctx) { ({ db, warn } = ctx); }
+function setup(ctx) { ({ db, io, warn } = ctx); }
+
+// ── Lo que ya esta ───────────────────────────────────────────
+
+const SIRVE = "c.is_dm = 0 AND COALESCE(c.is_group, 0) = 0 AND COALESCE(c.is_forum, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL";
+
+// Esos mensajes ({ id, content }) -> { t, faltan }. Uno que el traductor no pudo queda como esta, y no se lo pide de nuevo
+function estado(filas) {
+  const out = { t: {}, faltan: [] };
+  if (!filas.length || !tra.hay(db)) return out;
+  const hechas = tra.leer(db, TIPO, filas.map((m) => m.id));
+  for (const m of filas) {
+    const h = hechas.get(m.id), vale = h && h.huella === tra.huellaDe({ title: '', content: m.content });
+    if (vale) { if (h.de === 'es' && h.texto != null) out.t[m.id] = h.texto; } else if (tra.esCastellano(m.content)) out.faltan.push(m.id);
+  }
+  return out;
+}
+
+// ── Con el historial ─────────────────────────────────────────
+
+// auth.cvEn: 'si' (lo prendio en Configuracion), 'auto' (segun su pais y su navegador) o nada (el chat en castellano, o lo apago)
+function leToca(socket) {
+  if (socket.__cvEn === undefined) {
+    const h = socket.handshake || {}, quiere = (h.auth || {}).cvEn;
+    socket.__cvEn = quiere === 'si' || (quiere === 'auto' && !tra.leeCastellano({ headers: h.headers || {}, socket: { remoteAddress: h.address } }));
+  }
+  return socket.__cvEn;
+}
+// El historial de un canal o las respuestas de un hilo, ya armados para esa persona (puede leerlos) -> lo que va al lado, o null
+function paraHistorial(socket, payload) {
+  if (!leToca(socket)) return null;
+  const mio = socket.user && socket.user.id, ms = payload.messages.filter((m) => m && Number.isInteger(m.id) && m.content && !m.burn_seconds && !m.destruct_at && m.user_id !== mio);
+  const canal = ms.length ? db.prepare('SELECT c.is_dm, c.is_group, c.is_forum FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ?').get(ms[0].id) : null;
+  if (!canal || canal.is_dm || canal.is_group || canal.is_forum) return { t: {}, faltan: [] };
+  const out = estado(ms);
+  // (y a que contesta cada uno, si ya esta: la cita viene cortada, por eso va por su numero)
+  const citas = [...new Set(ms.map((m) => m.replyContext && m.replyContext.id).filter((id) => Number.isInteger(id) && !out.t[id]))];
+  if (citas.length && tra.hay(db)) for (const [id, h] of tra.leer(db, TIPO, citas)) if (h.de === 'es' && h.texto != null) out.t[id] = h.texto;
+  return out;
+}
 
 // ── Lo que se pide ───────────────────────────────────────────
 
 const pedidos = new Map(); // id -> cuando se pidio (el orden es el de llegada: lo ultimo que se pidio va primero)
-const SIRVE = "c.is_dm = 0 AND COALESCE(c.is_group, 0) = 0 AND COALESCE(c.is_forum, 0) = 0 AND COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL";
+const esperan = new Map(); // id -> quienes, para avisarles apenas este
 
 // Los de esa lista que la persona puede leer (en un canal suyo; un administrador, en cualquiera), con su texto
 function deEllos(user, ids) {
@@ -35,22 +79,19 @@ function deEllos(user, ids) {
     .filter((m) => { if (!puede.has(m.channel_id)) puede.set(m.channel_id, admin || !!esta.get(m.channel_id, user.id)); return puede.get(m.channel_id); });
 }
 function mirar(user, ids) {
-  const out = { t: {}, faltan: [] };
-  if (!ids.length || !tra.hay(db)) return out;
-  const filas = new Map(tra.enIngles(db, TIPO, deEllos(user, ids).map((m) => ({ id: m.id, title: '', content: m.content || '' }))).map((f) => [f.id, f]));
-  for (const id of ids) {
-    const f = filas.get(id);
-    if (f && f.tr === 'si') out.t[id] = f.content;
-    else if (f && f.tr === 'falta' && !noSalio(id)) out.faltan.push(id);
-  }
+  if (!ids.length) return { t: {}, faltan: [] };
+  const orden = new Map(ids.map((id, i) => [id, i])), out = estado(deEllos(user, ids));
+  out.faltan.sort((a, b) => orden.get(a) - orden.get(b));
   // (el ultimo que se anota es el primero que se traduce)
   const ahora = Date.now();
-  for (const id of [...out.faltan].reverse()) { pedidos.delete(id); pedidos.set(id, ahora); }
+  for (const id of [...out.faltan].reverse()) {
+    pedidos.delete(id); pedidos.set(id, ahora);
+    if (!esperan.has(id)) { if (esperan.size > 2000) esperan.delete(esperan.keys().next().value); esperan.set(id, new Set()); }
+    esperan.get(id).add(user.id);
+  }
   if (out.faltan.length) tra.apurar();
   return out;
 }
-// (uno que el traductor no pudo: queda como esta, y no se lo vuelve a pedir)
-const noSalio = (id) => { const r = db.prepare(`SELECT texto, de FROM cv_traducciones WHERE tipo = '${TIPO}' AND id = ? AND idioma = 'en'`).get(id); return !!r && r.de === 'es' && r.texto == null; };
 
 async function handle(req, res, p, u, h) {
   if (p !== '/puente/api/chat-en' || req.method !== 'GET') return false;
@@ -85,13 +126,20 @@ const fuentes = [{
   },
   preparar(d, { id }) {
     pedidos.delete(id); // (si no sale, no insiste)
-    const m = d.prepare(`SELECT m.id, m.content, m.edited_at, m.reply_to, c.name FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND ${SIRVE}`).get(id);
+    const m = d.prepare(`SELECT m.id, m.content, m.edited_at, m.reply_to FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND ${SIRVE}`).get(id);
     if (!m) return null;
     const a = m.reply_to ? d.prepare('SELECT content FROM messages WHERE id = ?').get(m.reply_to) : null;
     return tra.paraTraducir(d, TIPO, { id, title: '', content: m.content || '', editado: m.edited_at || null, fondo: SOBRE + (a && a.content ? ` It is a reply to: "${tra.resumido(a.content, 100)}"` : '') });
+  },
+  // Apenas esta: a quienes lo tienen a la vista
+  hecho({ id }, r) {
+    const quienes = esperan.get(id);
+    esperan.delete(id);
+    if (!quienes || !io || !r || r.texto == null) return;
+    for (const s of io.of('/').sockets.values()) if (s.user && quienes.has(s.user.id)) s.emit('cv-en', { t: { [id]: r.texto } });
   },
   // (lo que ya no esta, o ahora se borra solo, se va tambien de las traducciones)
   vigentes: (d) => d.prepare(`SELECT t.id FROM cv_traducciones t JOIN messages m ON m.id = t.id JOIN channels c ON c.id = m.channel_id WHERE t.tipo = '${TIPO}' AND ${SIRVE}`).all().map((r) => r.id),
 }];
 
-module.exports = { setup, handle, fuentes, TIPO, _test: { mirar, pedidos, ultimos } };
+module.exports = { setup, handle, paraHistorial, leToca, fuentes, TIPO, _test: { mirar, pedidos, esperan, ultimos } };

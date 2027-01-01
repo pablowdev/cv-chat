@@ -981,7 +981,7 @@ _createMessageEl(msg, prevMsg) {
     el.innerHTML = `
       <span class="compact-time">${this._fmtTime(msg.created_at)}</span>
       <div class="message-body">
-        <div class="message-content">${pinnedTag}${archivedTag}${ephemeralTag}${this._formatContent(this._roleMenuText(msg.id, msg.content), { e2e: !!msg._e2e })}${editedHtml}${statusSlotHtml}</div>
+        <div class="message-content">${pinnedTag}${archivedTag}${ephemeralTag}${this._cvTexto(msg.id, msg.content, { e2e: !!msg._e2e })}${editedHtml}${statusSlotHtml}</div>
         ${pollHtml}${roleMenuHtml}${botPartsHtml}${destructHtml}
         ${reactionsHtml}
         ${tagsHtml}
@@ -1112,7 +1112,7 @@ _createMessageEl(msg, prevMsg) {
           ${statusSlotHtml}
           <span class="message-header-spacer"></span>
         </div>
-        <div class="message-content">${this._formatContent(this._roleMenuText(msg.id, msg.content), { e2e: !!msg._e2e })}${editedHtml}</div>
+        <div class="message-content">${this._cvTexto(msg.id, msg.content, { e2e: !!msg._e2e })}${editedHtml}</div>
         ${pollHtml}${roleMenuHtml}${botPartsHtml}${destructHtml}
         ${reactionsHtml}
         ${tagsHtml}

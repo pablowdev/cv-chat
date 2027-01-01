@@ -1665,6 +1665,10 @@ async function handle(req, res) {
     const r = await require('./agregar.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;
   }
+  if (p === '/puente/api/chat-en') {
+    const r = await require('./chat-en.js').handle(req, res, p, u, { sessionUser, json });
+    if (r !== false) return;
+  }
   if (p === '/puente/api/guardados' || p === '/puente/api/guardados/ids') {
     const r = await require('./guardados.js').handle(req, res, p, u, { sessionUser, json, readJson });
     if (r !== false) return;

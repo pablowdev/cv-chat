@@ -276,7 +276,7 @@ _openThread(parentId) {
   const author = msgEl?.querySelector('.message-author')?.textContent || t('thread_runtime.starter');
   document.getElementById('thread-panel-title').textContent = t('msg_toolbar.thread');
   // CV Chat: el nombre del hilo y el mensaje que lo empezo, con su formato (_setThreadStarter)
-  this._setThreadStarter(msgEl?.dataset?.rawContent ?? msgEl?.querySelector('.message-content')?.textContent ?? '');
+  this._setThreadStarter(this._cvCita(parentId, msgEl?.dataset?.rawContent ?? msgEl?.querySelector('.message-content')?.textContent ?? ''));
 
   const avatarImg = msgEl?.querySelector('.message-avatar-img');
   let avatar = null;
@@ -496,7 +496,7 @@ _appendThreadMessage(msg, opts = {}) {
             <div class="msg-toolbar-group">${threadCoreToolbarBtns}</div>
             ${threadOverflowHtml}
           </div>
-          <div class="thread-msg-content">${this._formatContent(msg.content)}${silentHtml}</div>${this._botPartsHtml(msg)}
+          <div class="thread-msg-content">${this._cvTexto(msg.id, msg.content)}${silentHtml}</div>${this._botPartsHtml(msg)}
           ${reactionsHtml}${threadTagsHtml}
         </div>
       </div>
@@ -516,7 +516,7 @@ _appendThreadMessage(msg, opts = {}) {
             </div>
           </div>
           ${replyHtml}
-          <div class="thread-msg-content">${this._formatContent(msg.content)}${silentHtml}</div>${this._botPartsHtml(msg)}
+          <div class="thread-msg-content">${this._cvTexto(msg.id, msg.content)}${silentHtml}</div>${this._botPartsHtml(msg)}
           ${reactionsHtml}${threadTagsHtml}
         </div>
       </div>

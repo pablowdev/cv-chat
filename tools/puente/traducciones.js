@@ -57,6 +57,8 @@ function fuentes() {
 // Esas cosas ({ id, title, content }) en ingles, con .tr: 'si' (traducida), 'igual' (ya estaba en ingles) o 'falta' (el original)
 const enIngles = (db, tipo, filas) => base().enIngles(db, filas.map((f) => ({ ...f })), tipo);
 
+// (lo guardado de esos numeros, tal cual; la huella de un texto; y si esta en castellano)
+const leer = (db, tipo, ids) => base().leer(db, tipo, ids), huellaDe = (x) => base().huellaDe(x), esCastellano = (s) => base().idiomaDe(String(s || '')) === 'es';
 // (la tabla la crea el foro al arrancar)
 const hay = (db) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cv_traducciones'").get();
 
@@ -70,7 +72,7 @@ const frase = (db, s) => (s ? enIngles(db, FRASE, [{ id: idFrase(s), title: s, c
 
 const idiomaDe = (req) => base().idiomaDelPedido(req, {
   conCuenta: () => { try { return !!require('./cuenta.js').userFromCookie(req); } catch { return false; } },
-  pais: (ip) => { try { return require('./geo.js').paisDe(ip); } catch { return null; } },
+  pais: (ip) => paisDe(ip),
 });
 // Si la pagina que pidio esta en el otro idioma, a la misma en el suyo -> si la mando. actual: el de la que pidio; otra: la
 // direccion entera de la misma en el otro; lista: si la version en ingles ya esta. Como en el foro: nunca a los buscadores ni
@@ -86,8 +88,11 @@ function alSuyo(req, res, { actual, otra, lista, q, navegador }) {
   res.end();
   return true;
 }
+// Si esa persona lee castellano, por su pais o por su navegador (los mensajes del chat: chat-en.js)
+const paisDe = (ip) => { try { return require('./geo.js').paisDe(ip); } catch { return null; } };
+const leeCastellano = (req) => base().leeCastellano(req, paisDe);
 // Las direcciones de la misma pagina en los dos idiomas, para los buscadores. Van solo si las dos estan de verdad
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const enlacesDeIdioma = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${escHtml(d)}">`).join('\n');
 
-module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };
+module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, leer, huellaDe, esCastellano, leeCastellano, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };

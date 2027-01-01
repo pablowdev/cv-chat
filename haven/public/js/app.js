@@ -6,7 +6,7 @@
 
 import SocketMethods   from './modules/app-socket.js?v=4.29.77.172832548.240618227.59054034.109039429.267899236.192295458.200625042.111368226';
 import SocketChannelMethods from './modules/app-socket-channels.js?v=4.29.101-cvfc0cec';
-import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cv426589';
+import SocketEventMethods from './modules/app-socket-events.js?v=4.31.718-cve666c3';
 import UIBindMethods   from './modules/app-ui.js?v=4.29.83.148126782.152206179.136872329.161790703.200565252.187595070.206314839.55932098.52266339.86340901.236127912';
 import ComposerMethods from './modules/app-composer.js?v=4.29.72.159281022.203312303.69856315.29896784';
 import ScheduleFileMethods from './modules/app-schedule-files.js?v=4.27.24';
@@ -43,7 +43,7 @@ import ChannelOrganizeMethods from './modules/app-channel-organize.js?v=4.29.65.
 import ChannelUnreadMethods from './modules/app-channel-unread.js?v=cvf1d121';
 import DmPinMethods from './modules/app-dm-pins.js?v=4.29.30.126467399';
 import DmSortMethods from './modules/app-dm-sort.js?v=4.29.65';
-import MessageMethods  from './modules/app-messages.js?v=4.29.95-cvf875ea';
+import MessageMethods  from './modules/app-messages.js?v=4.29.95-cv1d528c';
 import LinkPreviewMethods from './modules/app-link-previews.js?v=cvb4ff22';
 import MessageToolMethods from './modules/app-message-tools.js?v=4.29.61.203963172.242806277.172416017.198582005.137021100';
 import MoveToThreadMethods from './modules/app-move-to-thread.js?v=4.29.40.209139659';
@@ -57,10 +57,10 @@ import MusicMethods from './modules/app-music.js?v=4.27.17';
 import MusicFileMethods from './modules/app-music-file.js?v=4.27.49';
 import MusicKeyMethods from './modules/app-music-keys.js?v=4.24.19';
 import UtilityMethods  from './modules/app-utilities.js?v=4.29.91.1.219051240.98903578.6602777.144390979.151572371.71645266.266952165.250810028.158155340';
-import MessageContentMethods from './modules/app-message-content.js?v=4.31.7441-cv062d37';
+import MessageContentMethods from './modules/app-message-content.js?v=4.31.7441-cvb02b44';
 import EmojiPickerMethods from './modules/app-emoji-picker.js?v=4.29.94.169097615.268153118';
 import GifPickerMethods from './modules/app-gif-picker.js?v=4.29.20.4247714.264630850.198139863.218391742.151741933';
-import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cvc2c289';
+import ThreadMethods from './modules/app-threads.js?v=4.31.7441-cv3454b1';
 import AdminMethods    from './modules/app-admin.js?v=4.31.7441.108249828.107832545.229417281.101850620.181574639.134598244.229481350.186268454.21218332.148846747.94118760.129076569.66283665';
 import BrandingMethods from './modules/app-branding.js?v=4.29.19.28116592.98581069';
 import MembersAdminMethods from './modules/app-members-admin.js?v=4.27.52.194093030.121941604';
@@ -139,6 +139,8 @@ import CvVentanaMethods from './modules/cv-ventana.js?v=cv550953';
 import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: los avisos del servidor, en castellano (cv-del-servidor.js)
 import CvDelServidorMethods from './modules/cv-del-servidor.js?v=cv97e985';
+// CV Chat: los mensajes de los canales, en ingles, para quien usa el chat en ingles (cv-en-ingles.js)
+import CvEnInglesMethods from './modules/cv-en-ingles.js?v=cvb605e5';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv6e2483';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20.92864661.189233462';
@@ -430,7 +432,7 @@ class HavenApp {
     const cvLiviano = typeof this._cvHistorialesLivianos === 'function';
     // presenceDeltas: this client merges member-list changes
     // (online-users-delta) instead of needing every list in full.
-    const auth = { token: this.token, presenceDeltas: 1, tabId, ...(cvLiviano ? { cvReacciones: 1, cvMismo: 1 } : {}) };
+    const auth = { token: this.token, presenceDeltas: 1, tabId, ...(cvLiviano ? { cvReacciones: 1, cvMismo: 1 } : {}), ...(this._cvEnAuth?.() || {}) };
     // CV Chat: la conexion que ya empezo al cargar la pagina (js/cv-conexion.js), si esta: es la misma de siempre, con las
     // mismas opciones de abajo; aca solo se une el chat (10/12/2026). Si no, como siempre
     const temprana = window.__cvConexion;
@@ -448,6 +450,7 @@ class HavenApp {
     });
     // (esta version de la pagina ya abrio: la proxima vez la conexion puede empezar antes, cv-conexion.js)
     try { if (window.__cvVersionPagina) localStorage.setItem('cv_conexion_version', window.__cvVersionPagina); } catch { /* sin almacenamiento */ }
+    this._cvEnEscuchar?.(); // (con el chat en ingles, los mensajes traducidos: cv-en-ingles.js)
     if (cvLiviano) this._cvHistorialesLivianos();
     // CV Chat: lo primero que sale al conectar: los mensajes del canal con que se va a entrar (cv-cambio-rapido.js)
     this._cvPedirPrimero?.();
@@ -703,6 +706,7 @@ Object.assign(HavenApp.prototype,
   CvVentanaMethods,
   CvSinUbicacionMethods,
   CvDelServidorMethods,
+  CvEnInglesMethods,
   ThreadUnreadMethods,
   ThreadDockMethods,
   NavHistoryMethods,

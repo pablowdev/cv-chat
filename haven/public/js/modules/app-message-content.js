@@ -948,7 +948,7 @@ _replyPreviewText(content) {
 },
 
 _renderReplyBanner(replyCtx) {
-  const text = this._replyPreviewText(replyCtx.content);
+  const text = this._replyPreviewText(this._cvCita(replyCtx.id, replyCtx.content)); // (CV Chat: en ingles, si ya esta: cv-en-ingles.js)
   const previewText = text.length > 80 ? text.substring(0, 80) + '…' : text;
   // The same color the name has on the message itself: the role's color,
   // otherwise the color made from the username. (CV Chat: los nombres van siempre en el color de su rol, el diseño fijo: etapa 3l)

@@ -245,4 +245,8 @@ function idiomaDelPedido(req, { conCuenta, pais }) {
   return idiomaPara({ elegido: elegido(req), acepta: req.headers['accept-language'], conCuenta, pais: () => pais(ipDe(req)) });
 }
 
-module.exports = { ROBOT, elegido, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe, comunes };
+// Si esa persona lee castellano, por su pais o por cualquiera de los idiomas de su navegador (los mensajes del chat: a quien usa el
+// chat en ingles desde la Argentina no se le traduce a su propia gente; tools/puente/chat-en.js)
+const leeCastellano = (req, pais) => idiomasDe(req.headers['accept-language']).some((l) => LEEN_CASTELLANO.has(l)) || HISPANOS.has(pais(ipDe(req)));
+
+module.exports = { ROBOT, elegido, leeCastellano, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe, comunes };
