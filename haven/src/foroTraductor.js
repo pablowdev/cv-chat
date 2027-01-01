@@ -300,10 +300,13 @@ async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = 
 const CADA = 30e3, MIRA = 4e3, FALLAS = 3;
 function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
   const fallas = new Map(); // (cuantas veces no salio cada uno)
-  let hechos = 0, limpio = 0, aMedias = { de: '', hechas: null }; // (las partes ya traducidas del que se corto)
+  const aMedias = new Map(); // (las partes ya traducidas de los que se cortaron)
+  let hechos = 0, limpio = 0;
   const jugando = async () => { try { return !!(await hayJugando()); } catch { return false; } };
+  // -> true: hay algo que alguien tiene a la vista esperando (otra tanda, ya)
   async function tanda() {
     const base = db(), hayModelo = fs.existsSync(SOCKET()), partes = new Map(otras().map((f) => [f.tipo, f]));
+    const urge = () => [...partes.values()].some((f) => f.urge && f.urge());
     let lista = t.pendientes(base, foros());
     // (las categorias de la lista de arriba no necesitan al modelo)
     for (const uno of lista.filter((x) => x.tipo === 'c')) {
@@ -314,42 +317,50 @@ function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
     }
     if (!hayModelo) return;
     if (Date.now() - limpio > 24 * 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros(), partes.values()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
-    for (const f of [...partes.values()].reverse()) lista.unshift(...f.pendientes(base));
+    // (primero lo que alguien tiene a la vista; las demas partes; lo de estos dias en el foro; lo que se deja listo por las dudas; y el resto del foro)
+    const de = [...partes.values()].flatMap((f) => f.pendientes(base));
+    lista = [...de.filter((x) => x.urge), ...de.filter((x) => !x.urge && !x.despues), ...lista.filter((x) => x.nuevo), ...de.filter((x) => x.despues && !x.urge), ...lista.filter((x) => !x.nuevo)];
     for (const uno of lista) {
       if (await jugando()) return;
+      if (!uno.urge && urge()) return true;
       const x = partes.has(uno.tipo) ? partes.get(uno.tipo).preparar(base, uno) : t.preparar(base, foros(), uno);
       if (!x) continue;
-      // (mientras traduce, mira si alguien entro a jugar)
+      // (mientras traduce, mira si alguien entro a jugar o espera algo)
       const corte = new AbortController();
-      const ojo = setInterval(async () => { if (await jugando()) corte.abort(); }, mira);
+      const ojo = setInterval(async () => { if ((!uno.urge && urge()) || await jugando()) corte.abort(); }, mira);
       const clave = uno.tipo + uno.id;
-      if (aMedias.de !== clave + x.huella) aMedias = { de: clave + x.huella, hechas: new Map() };
+      if (!aMedias.has(clave + x.huella)) { aMedias.set(clave + x.huella, new Map()); if (aMedias.size > 20) aMedias.delete(aMedias.keys().next().value); }
       let r = null;
-      try { r = await traducir(x, { corte: corte.signal, hechas: aMedias.hechas }); } catch (err) {
-        if (err === PARAR) return;
+      try { r = await traducir(x, { corte: corte.signal, hechas: aMedias.get(clave + x.huella) }); } catch (err) {
+        if (err === PARAR) return !uno.urge && urge();
         // (el programa no contesta o se esta prendiendo: se sigue en la proxima vuelta. Si es siempre con el mismo, cuenta)
         fallas.set(clave, (fallas.get(clave) || 0) + 1);
         if (fallas.get(clave) < FALLAS) { console.warn('[foro ingles]', err.message); return; }
       } finally { clearInterval(ojo); }
+      aMedias.delete(clave + x.huella);
       const datos = { tipo: x.tipo, id: x.id, huella: x.huella, editado: x.editado, palabras: x.palabras, motor: MOTOR };
       if (r) { t.guardar(base, { ...datos, ...r }); hechos++; fallas.delete(clave); }
       else { t.guardar(base, { ...datos, texto: null }); console.log('[foro ingles] no salió:', clave); }
       if (r && hechos % 50 === 0) console.log('[foro ingles]', hechos, 'traducidos');
       // (lo nuevo primero: cada tanto se mira si entro algo)
-      if (hechos % 10 === 0 || x.tipo === 'c') return;
+      if (hechos % 10 === 0 || x.tipo === 'c') return urge();
     }
   }
   let trabajando = false;
   return async () => {
     if (trabajando) return;
     trabajando = true;
-    try { await tanda(); } catch (err) { console.warn('[foro ingles]', err.message); } finally { trabajando = false; }
+    try { while (await tanda()); } catch (err) { console.warn('[foro ingles]', err.message); } finally { trabajando = false; }
   };
 }
+// Alguien pidio algo que tiene a la vista: sin esperar a la proxima vuelta (si ya esta trabajando, se entera solo)
+let yaMismo = null;
+const apurar = () => { if (yaMismo) yaMismo(); };
 function arrancar(db, foros, hayJugando, otras) {
   if (process.env.CV_TRADUCTOR === '0') return;
   const vuelta = trabajo(db, foros, hayJugando, MIRA, otras);
+  yaMismo = vuelta;
   setTimeout(() => { vuelta(); setInterval(vuelta, CADA).unref(); }, 2 * 60e3).unref();
 }
 
-module.exports = { numerosMal, plata, arrancar, trabajo, traducir, traducirTexto, traducirCorto, preguntar, revisar, tapar, destapar, renglonesDe, glosario, aMano, TAPAS };
+module.exports = { numerosMal, plata, arrancar, apurar, resumido, trabajo, traducir, traducirTexto, traducirCorto, preguntar, revisar, tapar, destapar, renglonesDe, glosario, aMano, TAPAS };

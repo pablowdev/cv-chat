@@ -11,15 +11,27 @@
 const path = require('path');
 
 // (en el servidor, el del programa que esta andando; en las pruebas, el del repositorio)
-let t = null;
-function base() {
-  if (t) return t;
-  for (const d of ['/app/src', path.join(__dirname, '..', '..', 'haven', 'src')]) { try { t = require(path.join(d, 'foroTraduccion.js')); return t; } catch (err) { if (err.code !== 'MODULE_NOT_FOUND') throw err; } }
-  throw new Error('no está foroTraduccion.js');
+const ya = new Map();
+function del(archivo) {
+  if (ya.has(archivo)) return ya.get(archivo);
+  for (const d of ['/app/src', path.join(__dirname, '..', '..', 'haven', 'src')]) { try { const m = require(path.join(d, archivo)); ya.set(archivo, m); return m; } catch (err) { if (err.code !== 'MODULE_NOT_FOUND') throw err; } }
+  throw new Error('no está ' + archivo);
 }
+const base = () => del('foroTraduccion.js');
+// (alguien tiene algo a la vista que falta: el traductor, sin esperar; y un texto en una linea corta, para dar contexto)
+const apurar = () => del('foroTraductor.js').apurar(), resumido = (s, n) => del('foroTraductor.js').resumido(s, n);
 
 // ── Para el traductor ────────────────────────────────────────
 
+// Uno ({ id, title, content, fondo, editado }), como lo pide el traductor; o null si no hace falta (ya esta en ingles, no tiene
+// palabras o ya se hizo: queda anotado)
+function paraTraducir(db, tipo, x) {
+  const t = base(), junto = [x.title, x.content].filter(Boolean).join('\n'), huella = t.huellaDe(x), editado = x.editado || null, hecha = t.leer(db, tipo, [x.id]).get(x.id);
+  const de = t.idiomaDe(junto), palabras = t.cuantasPalabras(junto), datos = { tipo, id: x.id, huella, editado, palabras };
+  if (hecha && hecha.huella === huella) { if ((hecha.editado || null) !== editado) t.guardar(db, { ...datos, de: hecha.de, titulo: hecha.titulo, texto: hecha.texto, motor: hecha.motor }); return null; }
+  if (de !== 'es') { t.guardar(db, { ...datos, de }); return null; }
+  return { ...datos, tema: 0, title: x.title || '', content: x.content || '', encuesta: null, del: null, fondo: x.fondo };
+}
 // Una parte con textos para traducir. filas(db): todo lo que se ve hoy, [{ id, title, content, fondo }] (fondo: lo que el
 // modelo tiene que saber, en ingles). Falta lo que no esta o cambio desde que se tradujo (su huella)
 function fuente(tipo, filas) {
@@ -29,20 +41,14 @@ function fuente(tipo, filas) {
       const todas = filas(db), ya = base().leer(db, tipo, todas.map((x) => x.id));
       return todas.filter((x) => (ya.get(x.id) || {}).huella !== base().huellaDe(x)).map((x) => ({ tipo, id: x.id, tema: 0 }));
     },
-    preparar(db, { id }) {
-      const x = filas(db).find((y) => y.id === id);
-      if (!x) return null;
-      const junto = [x.title, x.content].filter(Boolean).join('\n'), huella = base().huellaDe(x), de = base().idiomaDe(junto), palabras = base().cuantasPalabras(junto);
-      if (de !== 'es') { base().guardar(db, { tipo, id, de, huella, palabras }); return null; }
-      return { tipo, id, tema: 0, huella, editado: null, palabras, title: x.title || '', content: x.content || '', encuesta: null, del: null, fondo: x.fondo };
-    },
+    preparar(db, { id }) { const x = filas(db).find((y) => y.id === id); return x ? paraTraducir(db, tipo, x) : null; },
     vigentes: (db) => filas(db).map((x) => x.id),
   };
 }
 // Las de todo CV Chat (el traductor las pide en cada vuelta). Si una falla, las demas siguen
 function fuentes() {
   const out = [];
-  for (const f of ['wiki.js', 'mercado.js']) { try { out.push(...require('./' + f).fuentes); } catch (err) { console.warn('[en ingles]', f, err.message); } }
+  for (const f of ['wiki.js', 'mercado.js', 'chat-en.js']) { try { out.push(...require('./' + f).fuentes); } catch (err) { console.warn('[en ingles]', f, err.message); } }
   return out;
 }
 
@@ -84,4 +90,4 @@ function alSuyo(req, res, { actual, otra, lista, q, navegador }) {
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const enlacesDeIdioma = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${escHtml(d)}">`).join('\n');
 
-module.exports = { fuente, fuentes, hay, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };
+module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };

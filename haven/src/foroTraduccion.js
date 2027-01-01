@@ -158,7 +158,7 @@ function pendientes(db, foros, { todo = false } = {}) {
     t.falta.push(m.id);
   }
   const orden = [...temas.values()].sort((a, b) => b.nuevo - a.nuevo || (lecturas.get(b.id) || 0) - (lecturas.get(a.id) || 0) || b.id - a.id);
-  for (const t of orden) for (const id of t.falta.sort((a, b) => Number(b === t.id) - Number(a === t.id) || a - b)) out.push({ tipo: 'm', id, tema: t.id });
+  for (const t of orden) for (const id of t.falta.sort((a, b) => Number(b === t.id) - Number(a === t.id) || a - b)) out.push({ tipo: 'm', id, tema: t.id, ...(t.nuevo ? { nuevo: 1 } : {}) });
   return out;
 }
 // Uno de la lista, con su texto: { tipo, id, tema, huella, editado, palabras, title, content, encuesta, foro, del }; o null si
