@@ -66,6 +66,8 @@ window.__cvLang = window.__cvLang || (function () {
   const enChatHost = location.origin === CHAT;
   const DOM = new URL(CHAT).hostname.replace(/^chat\./, '');
   const WEB = 'https://' + DOM, FORO = 'https://foro.' + DOM, MK = 'https://marketplace.' + DOM, JUEGOS = 'https://juegos.' + DOM, PODCAST = 'https://podcast.' + DOM;
+  // En ingles, las paginas del club estan en /en (el foro, la web, la wiki, el Marketplace; el podcast, en la web)
+  const EN = _esEn() ? '/en' : '', WEBI = WEB + EN, FOROI = FORO + (EN || '/'), POD = EN ? WEBI + '/podcast' : PODCAST + '/';
   const aca = location.href;
   // El foro adentro de CV Chat (el boton del foro), o la web en esa misma ventana (la wiki, Full Fat
   // Search): sin la barra (ya esta la de CV Chat)
@@ -83,8 +85,8 @@ window.__cvLang = window.__cvLang || (function () {
     poner(); for (const ev of ['pointerdown', 'click']) a.addEventListener(ev, poner, true);
     return a;
   };
-  const salir = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(enForo ? FORO + '/' : enChatHost ? CHAT + '/' : aca);
-  const ruta = location.pathname.replace(/\/+$/, '') || '/';
+  const salir = CHAT + '/puente/cuenta/salir?volver=' + encodeURIComponent(enForo ? FOROI : enChatHost ? CHAT + '/' : aca);
+  const ruta = location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '') || '/';
   // La seccion en la que se esta
   const actualDe = () => (enApp || enEntrar ? appActual() : enForo ? 'foro' : enMk ? 'market' : enJuegos ? 'juegos'
     : enPodcast || /^\/podcast/.test(ruta) || ruta.startsWith('/full-fat-search') ? 'podcast' : /^\/wiki/.test(ruta) ? 'wiki' : ruta === '/' ? 'inicio' : null);
@@ -117,11 +119,11 @@ window.__cvLang = window.__cvLang || (function () {
   // celular (con su nombre corto); las otras, en "Más"
   const SECCIONES = [
     { id: 'chat', nombre: 'Chat', cv: true, href: CHAT + '/app', abajo: 'Chat' },
-    { id: 'foro', nombre: _L('Foro', 'Forum'), cv: true, href: FORO + '/', abajo: _L('Foro', 'Forum') },
+    { id: 'foro', nombre: _L('Foro', 'Forum'), cv: true, href: FOROI, abajo: _L('Foro', 'Forum') },
     { id: 'juegos', nombre: _L('Juegos', 'Games'), cv: true, href: JUEGOS + '/', abajo: _L('Juegos', 'Games') },
-    { id: 'market', nombre: 'Marketplace', cv: true, href: MK + '/', abajo: 'Market' },
-    { id: 'podcast', nombre: 'Podcast', cv: true, href: PODCAST + '/' },
-    { id: 'wiki', nombre: 'Wiki', cv: true, href: WEB + '/wiki' },
+    { id: 'market', nombre: 'Marketplace', cv: true, href: MK + (EN || '/'), abajo: 'Market' },
+    { id: 'podcast', nombre: 'Podcast', cv: true, href: POD },
+    { id: 'wiki', nombre: 'Wiki', cv: true, href: WEBI + '/wiki' },
   ];
   const nombreDe = (id) => { const s = SECCIONES.find((x) => x.id === id); return s ? (s.cv ? 'CV ' : '') + s.nombre : 'Círculo Vicioso'; };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -174,7 +176,7 @@ window.__cvLang = window.__cvLang || (function () {
       if (window.puenteForo) {
         // Si ya estabas en el foro y volves a tocar "Foro", vuelve al inicio del feed;
         // si venis del chat u otra seccion, retoma el tema donde estabas
-        if (appActual() === 'foro') window.puenteForo.abrir(FORO + '/');
+        if (appActual() === 'foro') window.puenteForo.abrir(FOROI);
         else window.puenteForo.abrir();
       }
     }
@@ -183,7 +185,7 @@ window.__cvLang = window.__cvLang || (function () {
     else if (id === 'wiki' || id === 'ffs' || id === 'inicio' || id === 'podcast') {
       ultimaWeb = id;
       // (el podcast, adentro del chat, desde la web misma: /podcast es la misma pagina que podcast.<dominio>)
-      if (window.puenteForo) window.puenteForo.abrir(id === 'wiki' ? WEB + '/wiki' : id === 'ffs' ? WEB + '/full-fat-search' : id === 'podcast' ? WEB + '/podcast' : WEB + '/');
+      if (window.puenteForo) window.puenteForo.abrir(WEBI + (id === 'wiki' ? '/wiki' : id === 'ffs' ? '/full-fat-search' : id === 'podcast' ? '/podcast' : '/'));
     }
     setTimeout(marcar, 60);
   }
@@ -331,9 +333,9 @@ window.__cvLang = window.__cvLang || (function () {
     const q = el('div', 'cvb-menu-quien'); q.append(el('b', null, yo.nombre)); if (yo.usuario) q.append(el('span', null, '@' + String(yo.usuario).toLowerCase()));
     cab.append(q); menu.append(cab);
     const item = (ico, t, href, alTocar) => { const a = conIco('a', 'cvb-menu-it', ico, t); a.href = href; a.setAttribute('role', 'menuitem'); if (alTocar) a.addEventListener('click', alTocar); menu.appendChild(a); return a; };
-    if (yo.usuario) item(ICO.foro, _L('Mis publicaciones en CV Foro', 'My posts in CV Forum'), FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()),
-      enApp ? (e) => { e.preventDefault(); cerrarMenus(); if (window.puenteForo) window.puenteForo.abrir(FORO + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase())); } : null);
-    item(ICO.yo, _L('Mi cuenta', 'My account'), WEB + '/cuenta');
+    if (yo.usuario) item(ICO.foro, _L('Mis publicaciones en CV Foro', 'My posts in CV Forum'), FORO + EN + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase()),
+      enApp ? (e) => { e.preventDefault(); cerrarMenus(); if (window.puenteForo) window.puenteForo.abrir(FORO + EN + '/u/' + encodeURIComponent(String(yo.usuario).toLowerCase())); } : null);
+    item(ICO.yo, _L('Mi cuenta', 'My account'), WEBI + '/cuenta');
     if (enApp) item(ICO.ajustes, _L('Ajustes del chat', 'Chat settings'), '#', (e) => { e.preventDefault(); cerrarMenus(); const g = document.getElementById('open-settings-btn') || document.querySelector('[data-haven-region="user-panel"] .settings-btn, .user-bar .settings-btn, #settings-btn'); if (g) g.click(); });
     menu.appendChild(el('hr'));
     item(ICO.salir, _L('Salir', 'Sign out'), salir);
@@ -515,7 +517,7 @@ window.__cvLang = window.__cvLang || (function () {
   const enIngles = (g, it, q) => (g.id === 'ffs' ? { t: `Search "${q}" in the episodes`, s: 'Full Fat Search: what was said on the show, with the moment in the video' }
     : { t: it.t, s: it.s && it.s.replace(/^Canal de CV Chat$/, 'CV Chat channel').replace(/^Wiki del club$/, 'Club wiki').replace(/(\d) respuestas$/, '$1 replies').replace(/(\d) respuesta$/, '$1 reply') });
   function buscador(grande) {
-    const f = el('form', 'cvb-buscar' + (grande ? ' cvb-buscar--grande' : '')); f.setAttribute('role', 'search'); f.action = FORO + '/buscar'; f.method = 'get';
+    const f = el('form', 'cvb-buscar' + (grande ? ' cvb-buscar--grande' : '')); f.setAttribute('role', 'search'); f.action = FORO + _L('/buscar', '/en/search'); f.method = 'get';
     const campo = el('label', 'cvb-buscar-campo'); campo.innerHTML = ICO.lupa;
     const i = el('input'); i.type = 'search'; i.name = 'q'; i.placeholder = _L('Buscar en CV', 'Search CV'); i.autocomplete = 'off'; i.setAttribute('enterkeyhint', 'search'); i.maxLength = 120;
     i.setAttribute('aria-label', _L('Buscar en todo CV', 'Search all of CV'));
@@ -557,7 +559,7 @@ window.__cvLang = window.__cvLang || (function () {
     f.addEventListener('submit', (e) => {
       // (Enter: lo del foro, en su pagina de resultados; adentro del chat, en el foro de ahi)
       const q = i.value.trim(); if (!q) { e.preventDefault(); return; }
-      if (enApp) { e.preventDefault(); cerrarBusqueda(); abrirEnApp(FORO + '/buscar?q=' + encodeURIComponent(q)); }
+      if (enApp) { e.preventDefault(); cerrarBusqueda(); abrirEnApp(FORO + _L('/buscar', '/en/search') + '?q=' + encodeURIComponent(q)); }
     });
     f.addEventListener('click', (e) => e.stopPropagation());
     cerrables.add(() => { if (!grande) res.hidden = true; });
@@ -601,7 +603,7 @@ window.__cvLang = window.__cvLang || (function () {
     document.documentElement.classList.toggle('cvb-admin', !!(yo && yo.admin));
     const inner = el('div', 'cvb-in');
     // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)
-    const marca = el('a', 'cvb-marca'); marca.href = WEB + '/'; marca.title = _L('Círculo Vicioso · Inicio', 'Círculo Vicioso · Home'); marca.setAttribute('aria-label', _L('Círculo Vicioso, inicio', 'Círculo Vicioso, home'));
+    const marca = el('a', 'cvb-marca'); marca.href = WEBI + '/'; marca.title = _L('Círculo Vicioso · Inicio', 'Círculo Vicioso · Home'); marca.setAttribute('aria-label', _L('Círculo Vicioso, inicio', 'Círculo Vicioso, home'));
     const esc = el('img', 'cvb-escudo'); esc.src = CHAT + '/puente/icono-96.png'; esc.alt = ''; esc.width = 34; esc.height = 34;
     marca.append(esc, el('span', 'cvb-titulo'));
     seccionClic(marca, 'inicio');
@@ -611,7 +613,7 @@ window.__cvLang = window.__cvLang || (function () {
       const a = el('a', 'cvb-sec'); a.href = s.href; a.setAttribute('data-cvb-sec', s.id);
       a.appendChild(rotulo(s));
       // Los administradores ven cuantas propuestas de la wiki hay por revisar
-      if (s.id === 'wiki' && yo && yo.wikiPendientes) { a.appendChild(contador(yo.wikiPendientes)); a.href = WEB + '/wiki?revisar=1'; }
+      if (s.id === 'wiki' && yo && yo.wikiPendientes) { a.appendChild(contador(yo.wikiPendientes)); a.href = WEBI + '/wiki?revisar=1'; }
       seccionClic(a, s.id);
       nav.appendChild(a);
     }
@@ -668,13 +670,13 @@ window.__cvLang = window.__cvLang || (function () {
       if (yo.monedas != null) { const m = el('span', 'cvb-monedas cvb-monedas--quieta'); m.innerHTML = moneda(18); m.appendChild(el('span', null, num(yo.monedas))); quien.append(m); }
       caja.appendChild(quien);
     }
-    fila(ICO.inicio, _L('Inicio', 'Home'), _L('Todo el club en una mirada', 'The whole club at a glance'), WEB + '/', 'inicio');
-    fila(ICO.wiki, 'CV Wiki', _L('El lore, los efectos y los personajes del club', 'Club lore, inside jokes, and characters'), WEB + '/wiki', 'wiki');
-    fila(ICO.podcast, 'CV Podcast', _L('El programa del club: los episodios y Full Fat Search', 'The club show: episodes and Full Fat Search'), PODCAST + '/', 'podcast');
-    fila(ICO.bajar, _L('Descargá la app', 'Get the app'), _L('Android, iPhone, Windows y más', 'Android, iPhone, Windows and more'), WEB + '/descargar');
+    fila(ICO.inicio, _L('Inicio', 'Home'), _L('Todo el club en una mirada', 'The whole club at a glance'), WEBI + '/', 'inicio');
+    fila(ICO.wiki, 'CV Wiki', _L('El lore, los efectos y los personajes del club', 'Club lore, inside jokes, and characters'), WEBI + '/wiki', 'wiki');
+    fila(ICO.podcast, 'CV Podcast', _L('El programa del club: los episodios y Full Fat Search', 'The club show: episodes and Full Fat Search'), POD, 'podcast');
+    fila(ICO.bajar, _L('Descargá la app', 'Get the app'), _L('Android, iPhone, Windows y más', 'Android, iPhone, Windows and more'), WEBI + '/descargar');
     caja.appendChild(el('hr'));
     if (yo && yo.conectado) {
-      fila(ICO.yo, _L('Mi cuenta', 'My account'), null, WEB + '/cuenta');
+      fila(ICO.yo, _L('Mi cuenta', 'My account'), null, WEBI + '/cuenta');
       filaIdioma(caja);
       fila(ICO.salir, _L('Salir', 'Sign out'), null, salir);
     } else {
@@ -868,7 +870,7 @@ window.__cvLang = window.__cvLang || (function () {
     // lleva al chat lo abre CV Chat sin recargarse (un canal o un mensaje; si no, #circulo-vicioso)
     if (enChat) {
       const donde = () => {
-        const p = location.pathname;
+        const p = location.pathname.replace(/^\/en(?=\/|$)/, '');
         const t = enForo ? 'CV Foro' : /^\/wiki/.test(p) ? 'CV Wiki' : enPodcast || /^\/podcast/.test(p) ? 'CV Podcast' : p.startsWith('/full-fat-search') ? 'Full Fat Search' : 'Círculo Vicioso';
         try { window.parent.postMessage({ cv: 'donde', titulo: t, url: location.href }, CHAT); } catch { /* nada */ }
       };
@@ -886,7 +888,7 @@ window.__cvLang = window.__cvLang || (function () {
         // (solo la historia de este marco: con history.back() sin nada atras en el marco se iba el chat entero. Y el
         // inicio del foro o de la web es la pantalla principal: desde ahi se sale, aunque detras haya paginas de antes,
         // de cuando se volvio a tocar "Foro")
-        if (!hecho && !(location.pathname === '/' && !location.search)) {
+        if (!hecho && !(/^\/(?:en\/?)?$/.test(location.pathname) && !location.search)) {
           try {
             if (window.navigation && window.navigation.canGoBack) {
               const r = window.navigation.back();
@@ -922,9 +924,9 @@ window.__cvLang = window.__cvLang || (function () {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
         let u; try { u = new URL(a.href, location.href); } catch { return; }
-        if (u.origin === PODCAST) { e.preventDefault(); e.stopImmediatePropagation(); location.href = WEB + '/podcast' + u.search; return; }
+        if (u.origin === PODCAST) { e.preventDefault(); e.stopImmediatePropagation(); location.href = WEBI + '/podcast' + u.search; return; }
         if (u.origin === WEB || u.origin === 'https://www.' + DOM || u.origin === FORO || u.origin === MK) {
-          if (u.origin === MK || (u.origin !== FORO && /^\/marketplace\/?$/.test(u.pathname))) { e.preventDefault(); e.stopImmediatePropagation(); window.parent.postMessage({ cv: 'marketplace' }, CHAT); return; }
+          if (u.origin === MK || (u.origin !== FORO && /^(?:\/en)?\/marketplace\/?$/.test(u.pathname))) { e.preventDefault(); e.stopImmediatePropagation(); window.parent.postMessage({ cv: 'marketplace' }, CHAT); return; }
           // (en una pestaña nueva no: aca mismo)
           if (a.target && a.target !== '_self') { e.preventDefault(); e.stopImmediatePropagation(); location.href = u.href; }
           return;

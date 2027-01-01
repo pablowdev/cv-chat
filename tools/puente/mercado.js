@@ -24,6 +24,8 @@
 // La pagina del Marketplace en la web (marketplace.circulovicioso.club) usa /web/lista y /web/item: la ve cualquiera, sin
 // cuenta tambien (con la del sitio, cuenta.js, ademas "Mis publicaciones"); publicar o escribirle, en la app.
 // Para Google, la pagina ya escrita (paginaWeb) y las publicaciones en el mapa del sitio (paraMapa).
+// En ingles, la misma pagina en /en, con las publicaciones traducidas solas (traducciones.js; 1/1/2027). Lo que se publica y se
+// edita es siempre el original.
 //
 //  GET  /puente/api/mercado/lista?q&tipo&estado&moneda&min&max&zona&orden&ver=mias|guardados|vencidas&desde
 //  GET  /puente/api/mercado/item?id
@@ -349,6 +351,23 @@ function newsNotice(r, user) {
 const PRECIO = { ARS: '$', USD: 'US$', USDT: 'USDT ' };
 const precioTexto = r => (r.precio == null ? 'A convenir' : PRECIO[r.moneda || 'ARS'] + Number(r.precio).toLocaleString('es-AR'));
 const vencio = r => r.estado === 'activa' && vence(r) < now();
+
+// ── En ingles ──
+const tra = require('./traducciones.js');
+const FONDO_EN = 'This is a classified ad (something for sale, or a service) from the Marketplace of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish. Keep brand names, model names and sizes as they are.';
+// Las que se ven hoy, de la mas nueva a la mas vieja (las vencidas y las vendidas quedan en castellano)
+const fuentes = [tra.fuente('k', db => db.prepare("SELECT id, titulo AS title, descripcion AS content FROM puente_mercado WHERE estado = 'activa' AND oculta = 0 AND renovado >= ? ORDER BY renovado DESC").all(now() - DURA).map(r => ({ ...r, content: r.content || '', fondo: FONDO_EN })))];
+// Esas publicaciones (filas o tarjetas) con el titulo y la descripcion en ingles; tr: 'si', 'igual' (las escribieron en ingles) o
+// 'falta' (el original)
+function enIngles(rs) {
+  const textos = new Map(tra.enIngles(db, 'k', rs.map(r => ({ id: r.id, title: r.titulo, content: r.descripcion === undefined ? (db.prepare('SELECT descripcion FROM puente_mercado WHERE id = ?').get(r.id) || {}).descripcion || '' : r.descripcion || '' }))).map(x => [x.id, x]));
+  return rs.map(r => { const x = textos.get(r.id); return { ...r, titulo: x.title, ...(r.descripcion === undefined ? {} : { descripcion: x.content }), tr: x.tr }; });
+}
+const listaEn = id => { const r = db.prepare('SELECT * FROM puente_mercado WHERE id = ?').get(Number(id) || 0); return !!r && enIngles([r])[0].tr !== 'falta'; };
+const DICHO_EN = { Vendido: 'Sold', 'A convenir': 'Price on request', vencida: 'expired', servicio: 'service', nuevo: 'new', usado: 'used' };
+const alEn = s => DICHO_EN[s] || s;
+const precioEn = r => (r.estado === 'vendida' ? 'Sold' : r.precio == null ? alEn('A convenir') : ({ ARS: 'AR$', USD: 'US$', USDT: 'USDT ' })[r.moneda || 'ARS'] + Number(r.precio).toLocaleString('en-US'));
+
 // Lo que se dice de una publicacion en su enlace: el precio (o que ya se vendio) y, aparte, si vencio, la zona y el estado
 const precioVista = r => (r.estado === 'vendida' ? 'Vendido' : precioTexto(r));
 const lineaVista = r => [vencio(r) ? 'vencida' : '', r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ');
@@ -369,11 +388,12 @@ function vistaPrevia(id) {
 // Las vencidas, vendidas, ocultas o borradas no se indexan
 const escHtml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ISO = { ARS: 'ARS', USD: 'USD' }; // USDT no es una moneda para Google: va sin precio
-function paginaWeb(t, q) {
+function paginaWeb(t, q, en = false) {
   const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-  const sitio = MK();
+  const sitio = MK() + (en ? '/en' : ''), L = (es, ing) => (en ? ing : es);
   const corto =(s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
   const meta = (k, attr, v) => { const re = new RegExp(`<meta ${attr}="${k}" content="[^"]*">`); const tag = `<meta ${attr}="${k}" content="${escHtml(v)}">`; t = re.test(t) ? t.replace(re, tag) : t.replace('</head>', tag + '\n</head>'); };
+  let enLosDos = true;
   const cabeza = (titulo, desc, img, url, extra) => {
     t = t.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(titulo)}</title>`);
     meta('description', 'name', desc); meta('og:title', 'property', titulo); meta('og:description', 'property', desc);
@@ -382,23 +402,29 @@ function paginaWeb(t, q) {
     // que tenia guardada)
     const mas = ['de', 'v'].filter(k => /^[\w.-]{1,40}$/.test(q.get(k) || '')).map(k => `${k}=${q.get(k)}`).join('&');
     meta('og:url', 'property', url + (mas ? (url.includes('?') ? '&' : '?') + mas : ''));
-    const can = `<link rel="canonical" href="${escHtml(url)}">`;
-    t = /<link rel="canonical" href="[^"]*">/.test(t) ? t.replace(/<link rel="canonical" href="[^"]*">/, can) : t.replace('</head>', can + '\n</head>');
+    // La direccion de esta pagina y la de la misma en el otro idioma (data-otro: el boton ES / EN, barra.js)
+    const resto = url.slice(sitio.length).replace(/^\//, ''), es = MK() + '/' + resto, ing = MK() + '/en' + resto;
+    const can = `<link rel="canonical" href="${escHtml(url)}">${enLosDos ? '\n' + tra.enlacesDeIdioma(es, ing) : ''}`; // (enlaces solo si estan las dos)
+    t = t.replace(/<link rel="(?:canonical|alternate)" [^>]*>\n/g, '').replace('</head>', () => can + '\n</head>');
+    t = t.replace(/<html lang="([a-z]+)"(?: data-otro="[^"]*")?/, (x, l) => `<html lang="${l}" data-otro="${escHtml(en ? es : ing)}"`);
     if (extra) t = t.replace('</head>', extra + '\n</head>');
   };
   const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-  const precio = precioVista;
+  const precio = en ? precioEn : precioVista;
   const id = /^\d+$/.test(q.get('id') || '') ? Number(q.get('id')) : 0;
   if (id) {
-    const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(id);
+    let r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada' AND oculta = 0").get(id);
     if (!r) { t = t.replace('</head>', '<meta name="robots" content="noindex">\n</head>'); return t; }
-    const url = `${sitio}/?id=${r.id}`;
+    const ingles = enIngles([r])[0];
+    enLosDos = ingles.tr !== 'falta';
+    if (en) r = ingles;
+    const url = `${sitio}${en ? '' : '/'}?id=${r.id}`;
     const fotos = fotosOf(r).map(f => base + URL_DIR + f);
     // (la imagen al compartirla: su foto con el precio al lado; si no tiene foto, las ultimas publicaciones)
     const vista = articuloVista(r.id);
     const imagen = vista ? vista.imagen : vistaPortada().image;
     const vencida = vencio(r);
-    const desc = corto([precio(r), r.zona, r.tipo === 'servicio' ? 'servicio' : r.condicion].filter(Boolean).join(' · ') + '. ' + (r.descripcion || ''), 200);
+    const desc = corto([precio(r), r.zona, L(r.tipo === 'servicio' ? 'servicio' : r.condicion, alEn(r.tipo === 'servicio' ? 'servicio' : r.condicion))].filter(Boolean).join(' · ') + '. ' + (r.descripcion || ''), 200);
     const prod = { '@context': 'https://schema.org', '@type': r.tipo === 'servicio' ? 'Service' : 'Product', name: r.titulo, description: corto(r.descripcion || r.titulo, 600), url };
     if (fotos.length) prod.image = fotos;
     if (r.tipo !== 'servicio' && r.precio != null && ISO[r.moneda || 'ARS']) {
@@ -406,35 +432,36 @@ function paginaWeb(t, q) {
         availability: r.estado === 'vendida' ? 'https://schema.org/SoldOut' : vencida ? 'https://schema.org/Discontinued' : 'https://schema.org/InStock',
         itemCondition: r.condicion === 'nuevo' ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition' };
     }
-    const noIndex = r.estado !== 'activa' || vencida ? '<meta name="robots" content="noindex">\n' : '';
+    const noIndex = r.estado !== 'activa' || vencida || r.tr === 'falta' ? '<meta name="robots" content="noindex">\n' : '';
     cabeza(`${r.titulo} · ${precio(r)} - Marketplace - Círculo Vicioso Club`, desc, imagen, url, noIndex + ld(prod));
     // La publicacion, ya puesta (con el "Cargando…" escondido: el script lo usa)
     t = t.replace('<section class="caja mk-item" id="mk-item" hidden>', '<section class="caja mk-item" id="mk-item">')
-      .replace('<p class="chico" id="cargando">Cargando…</p>', '<p class="chico" id="cargando" hidden>Cargando…</p>')
-      .replace('<h1 class="titulo-2" id="mk-i-titulo"></h1>', `<h1 class="titulo-2" id="mk-i-titulo">${escHtml(r.titulo)}</h1>`)
-      .replace('<p class="mk-item__precio" id="mk-i-precio"></p>', `<p class="mk-item__precio" id="mk-i-precio">${escHtml(precio(r))}</p>`)
+      .replace(/<p class="chico" id="cargando">/, '<p class="chico" id="cargando" hidden>')
+      .replace('<h1 class="titulo-2" id="mk-i-titulo"></h1>', () => `<h1 class="titulo-2" id="mk-i-titulo">${escHtml(r.titulo)}</h1>`)
+      .replace('<p class="mk-item__precio" id="mk-i-precio"></p>', () => `<p class="mk-item__precio" id="mk-i-precio">${escHtml(precio(r))}</p>`)
       .replace('<p class="chico" id="mk-i-linea"></p>', `<p class="chico" id="mk-i-linea">${escHtml(r.zona || '')}</p>`)
-      .replace('<div class="mk-item__texto" id="mk-i-texto"></div>', `<div class="mk-item__texto" id="mk-i-texto">${String(r.descripcion || '').split(/\n{2,}/).filter(p => p.trim()).map(p => `<p>${escHtml(p)}</p>`).join('')}</div>`);
+      .replace('<div class="mk-item__texto" id="mk-i-texto"></div>', () => `<div class="mk-item__texto" id="mk-i-texto">${String(r.descripcion || '').split(/\n{2,}/).filter(p => p.trim()).map(p => `<p>${escHtml(p)}</p>`).join('')}</div>`);
     if (fotos[0]) t = t.replace('<img id="mk-i-foto" alt="">', `<img id="mk-i-foto" alt="${escHtml(r.titulo)}" src="${escHtml(fotos[0])}">`);
     return t;
   }
   // El Marketplace entero: las activas mas nuevas, con su enlace (asi Google llega a cada una)
   const l = lista(new URLSearchParams(), 0);
-  const url = `${sitio}/`;
+  if (en) l.items = enIngles(l.items);
+  const url = en ? sitio : `${sitio}/`;
   const v = vistaPortada();
   // (la imagen al compartir marketplace.<dominio>: las ultimas publicaciones, con su foto y su precio, igual que el enlace del
   // chat, /app?mercado. El dueño la prefiere a una tarjeta fija, que no atrae a nadie: 22/12/2026)
-  cabeza('Marketplace - Círculo Vicioso Club', corto(v.description, 200), v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Marketplace de Círculo Vicioso',
-    itemListElement: l.items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${sitio}/?id=${c.id}`, name: c.titulo })) }));
+  cabeza('Marketplace - Círculo Vicioso Club', en ? corto(l.items.slice(0, 5).map(c => `${c.titulo} (${precioEn(c)})`).join(' · ') || 'Buying, selling and services between members of the club.', 200) : corto(v.description, 200), v.image, url, ld({ '@context': 'https://schema.org', '@type': 'ItemList', name: L('Marketplace de Círculo Vicioso', 'Círculo Vicioso Marketplace'),
+    itemListElement: l.items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${sitio}${en ? '' : '/'}?id=${c.id}`, name: c.titulo })) }));
   // (la foto achicada, miniaturas.js: 320 y 640, el navegador elige; igual que en marketplace.js de la pagina)
   const fotoTarjeta = (f) => { const m = /^\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i.exec(f); if (!m) return `src="${escHtml(base + f)}"`;
     const a = `${base}/puente/mini/320/${m[1]}`, b = `${base}/puente/mini/640/${m[1]}`;
     return `src="${escHtml(b)}" srcset="${escHtml(a)} 320w, ${escHtml(b)} 640w" sizes="(max-width: 480px) 92vw, 260px"`; };
-  const tarjetas = l.items.map(c => `<li class="mk-card"><a href="/?id=${c.id}"><div class="mk-card__foto">${c.foto ? `<img ${fotoTarjeta(c.foto)} alt="" loading="lazy">` : `<span>${c.tipo === 'servicio' ? 'servicio' : 'sin foto'}</span>`}</div>`
-    + `<div class="mk-card__datos"><p class="mk-card__precio">${escHtml(c.precio == null ? 'A convenir' : precioTexto(c))}</p><p class="mk-card__titulo">${escHtml(c.titulo)}</p><p class="chico">${escHtml(c.zona || '')}</p></div></a></li>`).join('');
+  const tarjetas = l.items.map(c => `<li class="mk-card"><a href="${L('/', '/en')}?id=${c.id}"><div class="mk-card__foto">${c.foto ? `<img ${fotoTarjeta(c.foto)} alt="" loading="lazy">` : `<span>${c.tipo === 'servicio' ? L('servicio', 'service') : L('sin foto', 'no photo')}</span>`}</div>`
+    + `<div class="mk-card__datos"><p class="mk-card__precio">${escHtml(en ? precioEn(c) : precioTexto(c))}</p><p class="mk-card__titulo">${escHtml(c.titulo)}</p><p class="chico">${escHtml(c.zona || '')}</p></div></a></li>`).join('');
   t = t.replace('<div class="mk" id="mk" hidden>', '<div class="mk" id="mk">')
-    .replace('<p class="chico" id="cargando">Cargando…</p>', '<p class="chico" id="cargando" hidden>Cargando…</p>')
-    .replace('<ul class="lista-limpia mk__grilla" id="mk-grilla"></ul>', `<ul class="lista-limpia mk__grilla" id="mk-grilla">${tarjetas}</ul>`);
+    .replace(/<p class="chico" id="cargando">/, '<p class="chico" id="cargando" hidden>')
+    .replace('<ul class="lista-limpia mk__grilla" id="mk-grilla"></ul>', () => `<ul class="lista-limpia mk__grilla" id="mk-grilla">${tarjetas}</ul>`);
   return t;
 }
 // La imagen del enlace de una publicacion que ve cualquiera (la dibuja vistas.js, articuloJpg): el archivo de su primera foto,
@@ -450,7 +477,8 @@ function articuloVista(id) {
   return d;
 }
 // Las publicaciones para el mapa del sitio del Marketplace (vistas.js, marketplace.<dominio>/sitemap.xml): las activas
-function paraMapa() {
+function paraMapa(en = false) {
+  if (en) { const rs = enIngles(db.prepare("SELECT id, titulo, descripcion, renovado FROM puente_mercado WHERE estado = 'activa' AND oculta = 0 AND renovado >= ? ORDER BY renovado DESC LIMIT 5000").all(now() - DURA)); return rs.filter(r => r.tr !== 'falta').map(r => ({ loc: `${MK()}/en?id=${r.id}`, lastmod: new Date(r.renovado).toISOString().slice(0, 10) })); }
   const sitio = MK();
   return db.prepare("SELECT id, renovado FROM puente_mercado WHERE estado = 'activa' AND oculta = 0 AND renovado >= ? ORDER BY renovado DESC LIMIT 5000").all(now() - DURA)
     .map(r => ({ loc: `${sitio}/?id=${r.id}`, lastmod: new Date(r.renovado).toISOString().slice(0, 10) }));
@@ -544,7 +572,9 @@ function lista(q, me) {
   const text = clean(q.get('q'), 80);
   if (text) for (const w of text.split(/\s+/).slice(0, 6)) {
     const like = '%' + w.replace(/[\\%_]/g, c => '\\' + c) + '%';
-    cond.push("(m.titulo LIKE ? ESCAPE '\\' OR m.descripcion LIKE ? ESCAPE '\\' OR m.zona LIKE ? ESCAPE '\\')"); params.push(like, like, like);
+    const en = q.get('en') === '1' && tra.hay(db); // (en ingles: tambien en lo traducido)
+    cond.push(`(m.titulo LIKE ? ESCAPE '\\' OR m.descripcion LIKE ? ESCAPE '\\' OR m.zona LIKE ? ESCAPE '\\'${en ? " OR EXISTS (SELECT 1 FROM cv_traducciones t WHERE t.tipo = 'k' AND t.id = m.id AND t.idioma = 'en' AND (t.titulo LIKE ? ESCAPE '\\' OR t.texto LIKE ? ESCAPE '\\'))" : ''})`);
+    params.push(like, like, like, ...(en ? [like, like] : []));
   }
   if (['producto', 'servicio'].includes(q.get('tipo'))) { cond.push('m.tipo = ?'); params.push(q.get('tipo')); }
   if (['nuevo', 'usado'].includes(q.get('condicion'))) { cond.push('m.condicion = ?'); params.push(q.get('condicion')); }
@@ -584,12 +614,14 @@ async function handleWeb(req, res, p, u, h) {
     const q = new URLSearchParams(u.searchParams);
     if (!['mias', 'vencidas'].includes(q.get('ver')) || (!user && q.get('ver') === 'mias')) q.delete('ver'); // los guardados, en la app
     const l = lista(q, me);
+    if (u.searchParams.get('en') === '1') l.items = enIngles(l.items);
     return h.json(res, 200, { items: l.items.map(fix), mas: l.mas, chat: base, sesion: !!user });
   }
   if (p === '/puente/api/mercado/web/item') {
     const r = db.prepare("SELECT * FROM puente_mercado WHERE id = ? AND estado != 'borrada'").get(Number(u.searchParams.get('id')) || 0);
     if (!r || (r.oculta && r.user_id !== me && !isAdmin(me))) return h.json(res, 404, { error: 'Esa publicación ya no está.' });
-    const c = fix(full(r, me));
+    let c = fix(full(r, me));
+    if (u.searchParams.get('en') === '1') c = enIngles([c])[0];
     delete c.denuncias; delete c.denunciada; delete c.guardada;
     if (!user) delete c.venta;
     return h.json(res, 200, { item: c, chat: base, sesion: !!user });
@@ -919,10 +951,10 @@ function summary(userId) {
 }
 
 // Las ultimas publicaciones activas con foto (portada.js, la pantalla de entrar), para la web
-function ultimas(n = 6) {
+function ultimas(n = 6, en = false) {
   const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-  return lista(new URLSearchParams(), 0).items.filter(c => c.foto).slice(0, n)
-    .map(c => ({ titulo: c.titulo, precio: precioTexto(c), foto: base + c.foto, zona: c.zona || '', url: MK() + '/?id=' + c.id }));
+  const l = lista(new URLSearchParams(), 0).items.filter(c => c.foto).slice(0, n);
+  return (en ? enIngles(l) : l).map(c => ({ titulo: c.titulo, precio: en ? precioEn(c) : precioTexto(c), foto: base + c.foto, zona: c.zona || '', url: MK() + (en ? '/en' : '/') + '?id=' + c.id }));
 }
 
-module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, articuloVista, paraMapa, ultimas };
+module.exports = { MK, guardarFoto, URL_DIR, setup, handle, summary, borrarAviso, vistaPrevia, idDeEnlace, esPortada, vistaPortada, paginaWeb, articuloVista, paraMapa, ultimas, fuentes, enIngles, listaEn };

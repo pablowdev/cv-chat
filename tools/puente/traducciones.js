@@ -42,7 +42,7 @@ function fuente(tipo, filas) {
 // Las de todo CV Chat (el traductor las pide en cada vuelta). Si una falla, las demas siguen
 function fuentes() {
   const out = [];
-  for (const f of ['wiki.js']) { try { out.push(...require('./' + f).fuentes); } catch (err) { console.warn('[en ingles]', f, err.message); } }
+  for (const f of ['wiki.js', 'mercado.js']) { try { out.push(...require('./' + f).fuentes); } catch (err) { console.warn('[en ingles]', f, err.message); } }
   return out;
 }
 
@@ -50,6 +50,9 @@ function fuentes() {
 
 // Esas cosas ({ id, title, content }) en ingles, con .tr: 'si' (traducida), 'igual' (ya estaba en ingles) o 'falta' (el original)
 const enIngles = (db, tipo, filas) => base().enIngles(db, filas.map((f) => ({ ...f })), tipo);
+
+// (la tabla la crea el foro al arrancar)
+const hay = (db) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cv_traducciones'").get();
 
 // Una palabra o una frase suelta (el nombre de una categoria), que no tiene numero propio: es su huella
 const idFrase = (s) => parseInt(base().huellaDe({ title: s, content: '' }).slice(0, 12), 16);
@@ -79,4 +82,4 @@ function alSuyo(req, res, { actual, otra, lista, q }) {
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const enlacesDeIdioma = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${escHtml(d)}">`).join('\n');
 
-module.exports = { fuente, fuentes, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };
+module.exports = { fuente, fuentes, hay, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };

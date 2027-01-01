@@ -202,6 +202,9 @@ function entradaPublica(w, conHtml, en) {
   if (en && conHtml) { r.tr = t.tr; r.original = { titulo: w.titulo, categoria: w.categoria }; } // (para editar: el original)
   return r;
 }
+// Lo ultimo de la wiki, para la portada de la web (ahora.js)
+const ultimas = (n = 4, en = false) => db.prepare("SELECT * FROM puente_wiki WHERE estado = 'publicada' ORDER BY actualizada DESC LIMIT ?").all(n)
+  .map(w => entradaPublica(w, false, en)).map(e => ({ slug: e.slug, titulo: e.titulo, categoria: e.categoria }));
 function categorias(en) {
   const rows = db.prepare("SELECT categoria, COUNT(*) n FROM puente_wiki WHERE estado = 'publicada' AND categoria IS NOT NULL AND categoria != '' GROUP BY categoria ORDER BY categoria COLLATE NOCASE").all();
   return rows.map(r => ({ nombre: en ? tra.frase(db, r.categoria) : r.categoria, slug: slugify(r.categoria), n: r.n }));
@@ -526,4 +529,4 @@ function importar(e) {
   return true;
 }
 
-module.exports = { setup, handle, importar, fuentes, paginaArmada, paraMapa, yoDe, _test: { markdown, slugify, avisarRechazo, avisarAprobacion } };
+module.exports = { setup, handle, importar, fuentes, ultimas, paginaArmada, paraMapa, yoDe, _test: { markdown, slugify, avisarRechazo, avisarAprobacion } };

@@ -53,3 +53,18 @@
     </div>
   </section>
 </div>
+<script>
+// La del dispositivo de quien entra va primero y resaltada
+(function () {
+  var ua = navigator.userAgent, id = null;
+  if (/Android/i.test(ua)) id = 'android';
+  else if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) id = 'ios';
+  else if (/Windows/.test(ua)) id = 'windows';
+  else if (/Mac|Linux|CrOS/.test(ua)) id = 'otros';
+  var el = id && document.getElementById(id);
+  if (!el) return;
+  el.classList.add('es-el-tuyo');
+  var intro = document.querySelector('.descargar__intro');
+  if (intro && intro.nextElementSibling !== el) intro.parentNode.insertBefore(el, intro.nextElementSibling);
+})();
+</script>

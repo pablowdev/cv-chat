@@ -4,8 +4,11 @@
 (function () {
   'use strict';
   var CHAT = 'https://chat.circulovicioso.club';
+  // (la pagina esta dos veces: / en castellano y /en en ingles, con las publicaciones traducidas: mercado.js, traducciones.js)
+  var EN = document.documentElement.lang === 'en', L = function (es, en) { return EN ? en : es; }, B = EN ? '/en' : '/';
+  var DICHO = { servicio: 'service', producto: 'item', nuevo: 'new', usado: 'used' }, dicho = function (s) { return EN ? DICHO[s] || s : s; };
   var $ = function (id) { return document.getElementById(id); };
-  var PRECIO = { ARS: '$', USD: 'US$', USDT: 'USDT ' };
+  var PRECIO = { ARS: L('$', 'AR$'), USD: 'US$', USDT: 'USDT ' };
   // La foto achicada (la velocidad: tools/puente/miniaturas.js, en el chat): las del Marketplace por /puente/mini/<ancho>/...;
   // si no carga, la original
   var FOTO_MK = /^(?:https:\/\/chat\.circulovicioso\.club)?\/uploads\/(puente-mercado\/[\w.-]+\.(?:png|jpe?g|webp))$/i;
@@ -36,13 +39,14 @@
 
   function api(p) {
     return fetch(CHAT + p, { credentials: 'include', cache: 'no-store' }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || 'No se pudo.'); e.status = r.status; throw e; } return d; });
+      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || L('No se pudo.', "That didn't work.")); e.status = r.status; throw e; } return d; });
     });
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function precio(it) { return it.estado === 'vendida' ? 'Vendido' : it.precio == null ? 'A convenir' : PRECIO[it.moneda || 'ARS'] + Number(it.precio).toLocaleString('es-AR'); }
+  function precio(it) { return it.estado === 'vendida' ? L('Vendido', 'Sold') : it.precio == null ? L('A convenir', 'Price on request') : PRECIO[it.moneda || 'ARS'] + Number(it.precio).toLocaleString(L('es-AR', 'en-US')); }
   function hace(ms) {
     var d = Math.floor((Date.now() - ms) / 864e5);
+    if (EN) { var v = function (n, x) { return n + ' ' + x + (n === 1 ? '' : 's') + ' ago'; }; return d >= 365 ? v(Math.floor(d / 365), 'year') : d >= 60 ? v(Math.floor(d / 30), 'month') : d < 1 ? 'today' : d === 1 ? 'yesterday' : v(d, 'day'); }
     if (d >= 365) { var a = Math.floor(d / 365); return 'hace ' + a + (a === 1 ? ' año' : ' años'); }
     if (d >= 60) return 'hace ' + Math.floor(d / 30) + ' meses';
     return d < 1 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
@@ -69,18 +73,18 @@
     if (e.status === 401) return sinSesion();
     $('cargando').hidden = true;
     $('mk').hidden = false;
-    $('mk-estado').textContent = e.message === 'Failed to fetch' ? 'No hay conexión con el chat. Probá de nuevo en un rato.' : e.message;
+    $('mk-estado').textContent = e.message === 'Failed to fetch' ? L('No hay conexión con el chat. Probá de nuevo en un rato.', "Can't reach the chat right now. Try again in a while.") : e.message;
   }
 
   // ── La lista ──
   function tarjeta(it) {
     var li = el('li', 'mk-card' + (it.estado === 'vendida' ? ' is-vendida' : it.vencida ? ' is-vencida' : ''));
-    var a = el('a'); a.href = '/?id=' + it.id;
+    var a = el('a'); a.href = B + '?id=' + it.id;
     a.addEventListener('click', function (ev) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); history.pushState(null, '', a.href); ver(); });
     var f = el('div', 'mk-card__foto');
     if (it.foto) { var i = el('img'); i.alt = ''; i.loading = 'lazy'; fotoTarjeta(i, it.foto); f.appendChild(i); }
-    else f.appendChild(el('span', '', it.tipo === 'servicio' ? 'servicio' : 'sin foto'));
-    if (it.vencida && it.estado === 'activa') f.appendChild(el('span', 'mk-card__sello', 'vencida'));
+    else f.appendChild(el('span', '', it.tipo === 'servicio' ? L('servicio', 'service') : L('sin foto', 'no photo')));
+    if (it.vencida && it.estado === 'activa') f.appendChild(el('span', 'mk-card__sello', L('vencida', 'expired')));
     a.appendChild(f);
     var b = el('div', 'mk-card__datos');
     b.appendChild(el('p', 'mk-card__precio', precio(it)));
@@ -97,6 +101,7 @@
     if (!mas) { desde = 0; fase = 'activas'; }
     if (fase === 'vencidas') p.set('ver', 'vencidas');
     p.set('desde', String(desde));
+    if (EN) p.set('en', '1');
     return api('/puente/api/mercado/web/lista?' + p).then(function (d) {
       cuenta(d.sesion);
       $('cargando').hidden = true; $('mk').hidden = false; $('mk-item').hidden = true;
@@ -108,34 +113,36 @@
       // Terminadas las activas, siguen las vencidas (no en "Mis publicaciones", que ya las muestra)
       if (!d.mas && fase === 'activas' && !mias) { fase = 'vencidas'; desde = 0; return pedirLista(true); }
       $('mk-mas').hidden = !d.mas;
-      $('mk-mias').textContent = mias ? 'Ver todo' : 'Mis publicaciones';
-      $('mk-mias').href = mias ? '/' : '?ver=mias';
+      $('mk-mias').textContent = mias ? L('Ver todo', 'See all') : L('Mis publicaciones', 'My listings');
+      $('mk-mias').href = mias ? B : '?ver=mias';
       var activas = g.children.length;
-      $('mk-estado').textContent = activas ? '' : mias ? 'Todavía no publicaste nada. Se publica desde CV Chat.'
-        : q.get('q') || q.get('tipo') ? 'No hay publicaciones activas con eso.' : vg.children.length ? 'No hay publicaciones activas ahora.' : 'Todavía no hay publicaciones.';
-      document.title = (mias ? 'Mis publicaciones · ' : '') + 'Marketplace - Círculo Vicioso Club';
+      $('mk-estado').textContent = activas ? '' : mias ? L('Todavía no publicaste nada. Se publica desde CV Chat.', "You haven't listed anything yet. You can do it from CV Chat.")
+        : q.get('q') || q.get('tipo') ? L('No hay publicaciones activas con eso.', 'No active listings match that.') : vg.children.length ? L('No hay publicaciones activas ahora.', 'There are no active listings right now.') : L('Todavía no hay publicaciones.', 'There are no listings yet.');
+      document.title = (mias ? L('Mis publicaciones · ', 'My listings · ') : '') + 'Marketplace - Círculo Vicioso Club';
     });
   }
 
   // ── Una publicacion ──
   function verItem(id) {
-    return api('/puente/api/mercado/web/item?id=' + encodeURIComponent(id)).then(function (d) {
+    return api('/puente/api/mercado/web/item?id=' + encodeURIComponent(id) + (EN ? '&en=1' : '')).then(function (d) {
       var it = d.item;
       cuenta(d.sesion);
       $('cargando').hidden = true; $('mk').hidden = true; $('mk-item').hidden = false;
       document.title = it.titulo + ' · Marketplace - Círculo Vicioso Club';
-      $('mk-i-tipo').textContent = it.tipo === 'servicio' ? 'servicio' : it.condicion || 'producto';
+      $('mk-i-tipo').textContent = dicho(it.tipo === 'servicio' ? 'servicio' : it.condicion || 'producto');
       $('mk-i-titulo').textContent = it.titulo;
       $('mk-i-precio').textContent = precio(it);
-      $('mk-i-linea').textContent = [it.zona, 'publicado ' + hace(it.renovado)].filter(Boolean).join(' · ');
+      $('mk-i-linea').textContent = [it.zona, L('publicado ', 'listed ') + hace(it.renovado)].filter(Boolean).join(' · ');
       // Vencida: sigue a la vista, con su aviso. La de alguien del foro sin cuenta ya no se puede consultar
       var vencida = it.vencida && it.estado === 'activa', sinCuenta = !!(it.foro && it.foro.sinCuenta);
       $('mk-i-aviso').hidden = !vencida;
-      $('mk-i-aviso').textContent = !vencida ? '' : it.mia ? 'Venció: ya no aparece entre las activas. Republicala con un toque desde CV Chat y vuelve arriba de todo.'
-        : sinCuenta ? 'Publicado en el foro en ' + new Date(it.creado).getFullYear() + ': ya no está disponible.'
-          : 'Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.';
+      $('mk-i-aviso').textContent = !vencida ? '' : it.mia ? L('Venció: ya no aparece entre las activas. Republicala con un toque desde CV Chat y vuelve arriba de todo.', 'It expired: it no longer shows among the active ones. Relist it with one tap from CV Chat and it goes back to the top.')
+        : sinCuenta ? L('Publicado en el foro en ', 'Posted on the forum in ') + new Date(it.creado).getFullYear() + L(': ya no está disponible.', ': no longer available.')
+          : L('Vencida: no se renovó en 90 días, así que puede que ya no esté disponible. Preguntale a quien la publicó.', 'Expired: it was not renewed in 90 days, so it may no longer be available. Ask whoever listed it.');
       document.querySelector('.mk-item').classList.toggle('is-vencida', vencida);
       var t = $('mk-i-texto'); t.textContent = '';
+      // En ingles: que la traduccion es automatica, con el original a mano (o que todavia falta)
+      if (EN && it.tr !== 'igual') { var av0 = el('p', 'chico mk-item__tr', it.tr === 'si' ? 'Auto-translated from Spanish · ' : 'Not translated yet: this is the original, in Spanish'); if (it.tr === 'si') { var o0 = el('a', '', 'See original'); o0.href = '/?id=' + it.id + '&original=1'; o0.hreflang = 'es'; av0.appendChild(o0); } t.appendChild(av0); }
       (it.descripcion || '').split(/\n{2,}/).forEach(function (par) { if (par.trim()) t.appendChild(el('p', '', par)); });
       var foto = $('mk-i-foto'), minis = $('mk-i-minis'), pista = $('mk-i-pista'); minis.textContent = '';
       var fotos = it.fotos || [];
@@ -147,7 +154,7 @@
       if (fotos.length) foto.src = fotos[0];
       fotos.slice(1).forEach(function (src) { var i = el('img'); i.src = src; i.alt = ''; i.draggable = false; pista.appendChild(i); });
       if (fotos.length > 1) fotos.forEach(function (src, n) {
-        var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Foto ' + (n + 1));
+        var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', L('Foto ', 'Photo ') + (n + 1));
         var i = el('img'); i.alt = ''; i.loading = 'lazy'; fotoCon(i, src, 160); b.appendChild(i);
         b.addEventListener('click', function () { verFoto(n); });
         minis.appendChild(b);
@@ -164,28 +171,29 @@
         var nom = el('p', 'mk-item__nombre');
         if (it.vendedor.usuario) {
           var lk = el('a', null, it.vendedor.nombre + ' (@' + it.vendedor.usuario + ')');
-          lk.href = CHAT.replace('://chat.', '://foro.') + '/u/' + encodeURIComponent(String(it.vendedor.usuario).toLowerCase());
-          lk.title = 'Ver su perfil';
+          lk.href = CHAT.replace('://chat.', '://foro.') + L('', '/en') + '/u/' + encodeURIComponent(String(it.vendedor.usuario).toLowerCase());
+          lk.title = L('Ver su perfil', 'See their profile');
           nom.appendChild(lk);
         } else nom.textContent = it.vendedor.nombre;
         info.appendChild(nom);
         var r = it.vendedor.reputacion;
-        info.appendChild(el('p', 'chico', !r ? '' : r.porcentaje == null ? 'Sin opiniones todavía' : r.porcentaje + '% positivas · ' + r.positivas + ' 👍 · ' + r.negativas + ' 👎' + (r.ventas ? ' · ' + r.ventas + (r.ventas === 1 ? ' venta' : ' ventas') : '')));
+        info.appendChild(el('p', 'chico', !r ? '' : r.porcentaje == null ? L('Sin opiniones todavía', 'No reviews yet') : r.porcentaje + L('% positivas · ', '% positive · ') + r.positivas + ' 👍 · ' + r.negativas + ' 👎' + (r.ventas ? ' · ' + r.ventas + (r.ventas === 1 ? L(' venta', ' sale') : L(' ventas', ' sales')) : '')));
         v.appendChild(info);
       }
       $('mk-i-escribir').hidden = it.mia || it.estado !== 'activa' || sinCuenta;
       $('mk-i-escribir').href = conCuenta(app(it.id));
-      $('mk-i-escribir').textContent = sesion ? 'Escribirle en CV Chat' : 'Escribirle (creá tu cuenta)';
+      $('mk-i-escribir').textContent = sesion ? L('Escribirle en CV Chat', 'Message on CV Chat') : L('Escribirle (creá tu cuenta)', 'Message them (create your account)');
       $('mk-i-abrir').hidden = !sesion;
       $('mk-i-abrir').href = app(it.id);
-      $('mk-i-abrir').textContent = it.mia ? (vencida ? 'Republicar en CV Chat' : 'Editar en CV Chat') : 'Ver en CV Chat';
+      $('mk-i-abrir').textContent = it.mia ? (vencida ? L('Republicar en CV Chat', 'Relist on CV Chat') : L('Editar en CV Chat', 'Edit on CV Chat')) : L('Ver en CV Chat', 'View on CV Chat');
       $('mk-i-abrir').className = 'btn' + (it.mia && vencida ? ' btn--degrade' : '');
       window.scrollTo(0, 0);
     });
   }
 
   function ver() {
-    var q = new URLSearchParams(location.search);
+    var q = new URLSearchParams(location.search), otra = new URLSearchParams(location.search); otra.delete('original');
+    document.documentElement.setAttribute('data-otro', location.origin + (EN ? '/' : '/en') + (String(otra) ? '?' + otra : ''));
     $('mk-q').value = q.get('q') || ''; $('mk-tipo').value = q.get('tipo') || ''; $('mk-orden').value = q.get('orden') || '';
     return (/^\d+$/.test(q.get('id') || '') ? verItem(q.get('id')) : pedirLista(false)).catch(fallo);
   }
@@ -196,7 +204,7 @@
     if ($('mk-q').value.trim()) p.set('q', $('mk-q').value.trim());
     if ($('mk-tipo').value) p.set('tipo', $('mk-tipo').value);
     if ($('mk-orden').value) p.set('orden', $('mk-orden').value);
-    history.pushState(null, '', '/' + (p.toString() ? '?' + p : ''));
+    history.pushState(null, '', B + (p.toString() ? '?' + p : ''));
     ver();
   });
   ['mk-tipo', 'mk-orden'].forEach(function (id) { $(id).addEventListener('change', function () { $('mk-filtros').requestSubmit(); }); });
@@ -204,7 +212,7 @@
   $('mk-mias').addEventListener('click', function (ev) { ev.preventDefault(); history.pushState(null, '', $('mk-mias').getAttribute('href')); ver(); });
   $('mk-volver').addEventListener('click', function (ev) {
     ev.preventDefault();
-    history.pushState(null, '', '/'); ver();
+    history.pushState(null, '', B); ver();
   });
   window.addEventListener('popstate', ver);
   // Las fotos de la publicacion: deslizando la tira con el dedo, con las flechas o con las flechas del teclado

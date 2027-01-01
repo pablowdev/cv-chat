@@ -19,6 +19,7 @@
 //  GET /puente/vista/hola.jpg?u=<usuario de X>  (la invitacion para responderle a alguien en X: /app?hola=<usuario>)
 //  GET /puente/vista/articulo.jpg?id=<publicacion>  (una publicacion del Marketplace, con su foto y su precio: mercado.js, articuloVista)
 //  GET /puente/vista/pagina/wiki/<entrada>, /puente/vista/pagina/wiki-categorias/<categoria>, /puente/vista/pagina/marketplace
+//    (y las mismas con /en adelante, en ingles: /puente/vista/pagina/en/wiki, /puente/vista/pagina/en/marketplace)
 //
 // Sin sesion: lo que muestran ya es publico (o, en el chat, lo eligio quien comparte el enlace). Si algo
 // falla, la imagen es el logo.
@@ -373,11 +374,17 @@ async function html(ruta) {
   paginaCache.set(ruta, { at: Date.now(), t });
   return t;
 }
+// La de la web en ingles (/en/..., armar.js); si no esta, la de castellano con el idioma puesto
+async function plantilla(ruta, en) {
+  if (!en) return html(ruta);
+  try { return await html('/en' + ruta); } catch { return (await html(ruta)).replace('<html lang="es"', '<html lang="en"'); }
+}
 const deHtml = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const lugarWeb = () => ({ titulo: 'Círculo Vicioso', sitio: DOMINIO() || 'circulovicioso.club' });
-async function webJpg(p) {
+async function webJpg(pagina) {
+  const en = pagina.startsWith('en/'), p = en ? pagina.slice(3) : pagina, L = (es, ing) => (en ? ing : es);
   if (!Object.prototype.hasOwnProperty.call(PAGINAS, p) || !DOMINIO()) return null;
-  const t = await html(PAGINAS[p]);
+  const t = await html((en ? '/en' : '') + PAGINAS[p]);
   const meta = (deHtml((/<meta name="description" content="([^"]*)"/.exec(t) || [])[1]));
   const h1 = deHtml((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(t) || [])[1]);
   const titulo = deHtml((/<title>([\s\S]*?)<\/title>/.exec(t) || [])[1]).replace(/ - Círculo Vicioso Club$/, '');
@@ -388,7 +395,7 @@ async function webJpg(p) {
   if (p === 'inicio') {
     let foto = null;
     try { const r = await fetch(`https://${DOMINIO()}/images/rabbit.png`, { signal: AbortSignal.timeout(5000) }); if (r.ok) foto = Buffer.from(await r.arrayBuffer()); } catch { /* sin el conejo */ }
-    return tarjeta({ lugar: lugarWeb(), rotulo: 'el club', titulo: h1 || titulo, cuerpo: meta, foto, lista: ['El chat, el foro y los juegos: CV Chat', 'Full Fat Search: lo que se dijo en el programa', 'La wiki y el Marketplace del club'] });
+    return tarjeta({ lugar: lugarWeb(), rotulo: L('el club', 'the club'), titulo: h1 || titulo, cuerpo: meta, foto, lista: en ? ['Chat, forum and games: CV Chat', 'Full Fat Search: everything said on the show', "The club's wiki and Marketplace"] : ['El chat, el foro y los juegos: CV Chat', 'Full Fat Search: lo que se dijo en el programa', 'La wiki y el Marketplace del club'] });
   }
   return tarjeta({ lugar: lugarWeb(), rotulo: titulo, titulo: h1 || titulo, cuerpo: meta });
 }
@@ -422,8 +429,7 @@ async function wikiPagina(req, ruta, q) {
   // (escribir, el historial, buscar...: las dibuja el navegador, y no son para los buscadores)
   const especial = ['aportar', 'revisar', 'pendientes', 'cambios', 'todas', 'buscar', 'editar', 'historial', 'version'].some(k => q.has(k));
   const wiki = require('./wiki.js'), p = wiki.paginaArmada(suya, en, wiki.yoDe(req)) || { falta: true };
-  let t = await html('/wiki.html');
-  if (en) { try { t = await html('/en/wiki.html'); } catch { t = t.replace('<html lang="es">', '<html lang="en">'); } }
+  let t = (await plantilla('/wiki.html', en)).replace(/<link rel="(?:canonical|alternate)" [^>]*>\n/g, '');
   const sitio = `https://${DOMINIO()}`, es = sitio + suya.replace(/\/$/, ''), ing = sitio + '/en' + suya.replace(/\/$/, '');
   const meta = (k, attr, v) => { const re = new RegExp(`<meta ${attr}="${k}" content="[^"]*">`); const tag = `<meta ${attr}="${k}" content="${esc(v)}">`; t = re.test(t) ? t.replace(re, () => tag) : t.replace('</head>', () => tag + '\n</head>'); };
   const aLaCabeza = x => { t = t.replace('</head>', () => x + '\n</head>'); };
@@ -432,7 +438,7 @@ async function wikiPagina(req, ruta, q) {
   if (p.desc) { meta('description', 'name', p.desc); meta('og:description', 'property', p.desc); }
   if (p.imagen) { meta('og:image', 'property', publicUrl + p.imagen); meta('og:image:width', 'property', '1200'); meta('og:image:height', 'property', '630'); }
   const hayIngles = !p.falta && (p.lista || en);
-  t = t.replace(/<html lang="[a-z]+"/, x => `${x} data-otro="${esc((en ? es : ing) + (String(q) ? '?' + q : ''))}"`);
+  t = t.replace(/(<html lang="[a-z]+")(?: data-otro="[^"]*")?/, (_, x) => `${x} data-otro="${esc((en ? es : ing) + (String(q) ? '?' + q : ''))}"`);
   if (p.falta || especial || (en && !p.lista)) aLaCabeza('<meta name="robots" content="noindex">');
   else {
     aLaCabeza(`<link rel="canonical" href="${esc(en ? ing : es)}">`);
@@ -669,31 +675,36 @@ async function handle(req, res, p, u, h) {
   if (!p.startsWith('/puente/vista/') || (req.method !== 'GET' && req.method !== 'HEAD')) return false;
   const q = u.searchParams;
   // El Marketplace de la web, ya escrito (mercado.js, paginaWeb): una publicacion (?id=) o la lista
-  if (p === '/puente/vista/pagina/marketplace') {
+  if (p === '/puente/vista/pagina/marketplace' || p === '/puente/vista/pagina/en/marketplace') {
     if (q.has('plantilla')) return h.send(res, 502, 'text/plain', 'La pagina tal cual, sin armar'); // (html, mas arriba)
+    const mk = require('./mercado.js'), en = p.includes('/en/'), id = /^\d+$/.test(q.get('id') || '') ? q.get('id') : null;
+    if (tra.alSuyo(req, res, { actual: en ? 'en' : 'es', otra: mk.MK() + (en ? '/' : '/en'), lista: !id || mk.listaEn(id), q })) return;
     let t;
-    try { t = require('./mercado.js').paginaWeb(await html('/marketplace.html'), q); } catch (err) { warn('vistas: marketplace:', err.message); return h.send(res, 502, 'text/plain', 'La web no contestó'); }
-    return h.send(res, 200, 'text/html', t, { 'Cache-Control': 'no-cache' });
+    try { t = mk.paginaWeb(await plantilla('/marketplace.html', en), q, en); } catch (err) { warn('vistas: marketplace:', err.message); return h.send(res, 502, 'text/plain', 'La web no contestó'); }
+    return h.send(res, 200, 'text/html', t, { 'Cache-Control': 'no-cache', Vary: 'Accept-Language, Cookie', 'Content-Language': en ? 'en' : 'es' });
   }
   // El mapa del sitio de la web (robots.txt lo nombra; el Caddy principal manda /sitemap.xml aca): las
   // paginas y la wiki (entradas y categorias). El del Marketplace (su propio dominio, marketplace.<dominio>,
   // que lo manda a /puente/vista/sitemap-marketplace.xml): la pagina y las publicaciones activas
   if (p === '/puente/vista/sitemap-marketplace.xml') {
     const mk = require('./mercado.js');
-    const urls = [{ loc: mk.MK() + '/' }];
-    try { urls.push(...mk.paraMapa()); } catch { /* sin el Marketplace */ }
+    const urls = [{ loc: mk.MK() + '/' }, { loc: mk.MK() + '/en' }];
+    try { urls.push(...mk.paraMapa(), ...mk.paraMapa(true)); } catch { /* sin el Marketplace */ }
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + urls.map(r => `  <url><loc>${esc(r.loc)}</loc>${r.lastmod ? `<lastmod>${r.lastmod}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
     return h.send(res, 200, 'application/xml', xml, { 'Cache-Control': 'public, max-age=3600' });
   }
   if (p === '/puente/vista/sitemap.xml') {
     const sitio = 'https://' + (DOMINIO() || 'circulovicioso.club');
-    const urls = Object.values(PAGINAS).map(r => ({ loc: sitio + r }));
+    // (cada una con su direccion en los dos idiomas; las de la wiki, en ingles cuando ya estan traducidas. El podcast en
+    // castellano tiene su propio dominio)
+    const urls = [...Object.values(PAGINAS), '/economia'].flatMap(r => [{ loc: sitio + r }, { loc: sitio + '/en' + r }]).concat({ loc: sitio + '/en/podcast' });
     try {
-      const filas = db.prepare("SELECT slug, categoria, actualizada FROM puente_wiki WHERE estado = 'publicada'").all();
-      for (const w of filas) urls.push({ loc: `${sitio}/wiki/${encodeURIComponent(w.slug)}`, lastmod: w.actualizada ? new Date(w.actualizada).toISOString().slice(0, 10) : '' });
-      for (const c of new Set(filas.map(w => w.categoria).filter(Boolean))) urls.push({ loc: `${sitio}/wiki-categorias/${encodeURIComponent(slugify(c))}` });
-    } catch { /* sin la wiki */ }
+      for (const w of require('./wiki.js').paraMapa()) {
+        const lastmod = w.cambio ? new Date(w.cambio).toISOString().slice(0, 10) : '';
+        urls.push({ loc: sitio + w.ruta, lastmod }, ...(w.en ? [{ loc: sitio + '/en' + w.ruta, lastmod }] : []));
+      }
+    } catch (err) { warn('vistas: mapa: la wiki:', err.message); }
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + urls.map(r => `  <url><loc>${esc(r.loc)}</loc>${r.lastmod ? `<lastmod>${r.lastmod}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
     return h.send(res, 200, 'application/xml', xml, { 'Cache-Control': 'public, max-age=3600' });

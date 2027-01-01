@@ -9,7 +9,7 @@
   // Los textos que pone este archivo, en el idioma en que se ve la pagina (barra.js, __cvLang; lo que ya viene escrito lo
   // traduce la barra). Los nombres de los juegos son los mismos, menos el ajedrez
   var en = !!window.__cvLang && window.__cvLang.actual() === 'en';
-  var L = function (es, ingles) { return en ? ingles : es; };
+  var L = function (es, ingles) { return en ? ingles : es; }, B = en ? '/en' : ''; // (la misma pagina esta en / y en /en/)
   var juego = function (n) { return en && n === 'Ajedrez' ? 'Chess' : n; };
   var num = function (n) { return Number(n || 0).toLocaleString(L('es-AR', 'en-US')); };
   var plural = function (n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); };
@@ -108,7 +108,7 @@
       d.mercado.slice(0, 4).forEach(function (x) {
         var a = el('a', 'pt-mk-it'); a.href = x.url;
         var im = el('img'); im.alt = ''; im.loading = 'lazy'; fotoCon(im, x.foto, 320); a.appendChild(im);
-        a.appendChild(el('b', null, x.precio === 'A convenir' ? L(x.precio, 'Negotiable') : x.precio)); a.appendChild(el('span', null, x.titulo));
+        a.appendChild(el('b', null, x.precio === 'A convenir' ? L(x.precio, 'Price on request') : x.precio)); a.appendChild(el('span', null, x.titulo));
         gm.appendChild(a);
       });
       mk.appendChild(gm);
@@ -118,7 +118,7 @@
     if (d.wiki && d.wiki.length) {
       var wk = $('pt-wiki'); wk.textContent = '';
       d.wiki.slice(0, 4).forEach(function (w) {
-        var a = el('a', 'pt-tema'); a.href = '/wiki/' + encodeURIComponent(w.slug);
+        var a = el('a', 'pt-tema'); a.href = B + '/wiki/' + encodeURIComponent(w.slug);
         a.appendChild(el('b', null, w.titulo)); a.appendChild(el('span', null, w.categoria || L('Wiki del club', 'Club wiki')));
         wk.appendChild(a);
       });
@@ -140,11 +140,11 @@
     box.hidden = false;
     var acc = $('pt-acciones'); acc.textContent = '';
     var a1 = el('a', 'btn btn--azul', L('Abrir CV Chat', 'Open CV Chat')); a1.href = CHAT + '/app'; acc.appendChild(a1);
-    var a2 = el('a', 'btn', L('Ir a CV Foro', 'Go to CV Forum')); a2.href = 'https://foro.circulovicioso.club/'; acc.appendChild(a2);
+    var a2 = el('a', 'btn', L('Ir a CV Foro', 'Go to CV Forum')); a2.href = 'https://foro.circulovicioso.club/' + L('', 'en'); acc.appendChild(a2);
   }
   document.addEventListener('cv-yo', function (e) { conSesion(e.detail); });
   if (window.__cvYo) conSesion(window.__cvYo);
-  var pedir = function () { fetch(CHAT + '/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(pintar).catch(function () {}); };
+  var pedir = function () { fetch(CHAT + '/puente/api/ahora' + L('', '?en=1'), { credentials: 'include', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(pintar).catch(function () {}); };
   pedir();
   setInterval(function () { if (document.visibilityState === 'visible') pedir(); }, 60e3);
   void JUEGOS;

@@ -2235,7 +2235,8 @@ async function buscarParaChat(db, q, cuantos = 12) {
 // Los temas con movimiento mas reciente de los foros abiertos (como la pestaña Activos, sin los +18), para lo que se
 // muestra afuera del foro: la pantalla de entrar del chat (portada.js) y el mail del domingo (resumen-semanal.js).
 // Misma forma que tenian los del foro viejo: { tema, canal, autor, respuestas, url, ultimo (ms) }
-function recientes(db, cuantos = 5) {
+function recientes(db, cuantos = 5, cual = 'es') {
+  if (cual !== idioma) return enIdioma(cual, () => recientes(db, cuantos, cual));
   const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f])), s = sitios();
   const ultResp = db.prepare(`SELECT m.id, ${AUTOR} AS autor FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.thread_id = ? ORDER BY m.created_at DESC, m.id DESC LIMIT 1`);
   return temasFeed(db, foros, { orden: 'activos' }).filas.slice(0, Math.min(10, Math.max(1, cuantos))).map((t) => {

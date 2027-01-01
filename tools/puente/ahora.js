@@ -8,10 +8,11 @@
 //    mesas que esperan rival y los juegos, lo ultimo del Marketplace y de la wiki
 //
 //   GET /puente/api/ahora   (con o sin sesion; CORS para las paginas del club; lo comun se arma como mucho cada 20 s)
+//   GET /puente/api/ahora?en=1   lo mismo con los titulos en ingles, los que ya estan traducidos (la portada en ingles)
 'use strict';
 
 const OCULTOS = new Set(['invisible', 'offline']);
-let comun = { at: 0, d: null };
+let comun = { at: 0, d: null }, comunEn = { de: null, d: null };
 
 function conectados(db, io) {
   const ids = new Set();
@@ -51,7 +52,7 @@ function armarComun(db, io, warn) {
   } catch (err) { warn('ahora: juegos:', err.message); }
   try { d.mercado = require('./mercado.js').ultimas(4); } catch (err) { warn('ahora: mercado:', err.message); }
   try {
-    d.wiki = db.prepare("SELECT slug, titulo, categoria FROM puente_wiki WHERE estado = 'publicada' ORDER BY actualizada DESC LIMIT 4").all();
+    d.wiki = require('./wiki.js').ultimas(4);
   } catch (err) { warn('ahora: wiki:', err.message); }
   // El pedacito del chat: el canal de la portada, si se puede mostrar afuera (la misma regla que la pantalla de entrar)
   try {
@@ -68,6 +69,16 @@ function armarComun(db, io, warn) {
   return d;
 }
 
+// Lo comun con los titulos en ingles: lo que todavia no esta traducido queda como es (uno por vuelta de lo comun)
+function armarEn(d, db, warn) {
+  const out = { ...d };
+  const probar = (que, f) => { try { f(); } catch (err) { warn(`ahora: en ingles: ${que}:`, err.message); } };
+  probar('foro', () => { out.foro = require('/app/src/foroWeb.js').recientes(db, 4, 'en'); });
+  probar('mercado', () => { out.mercado = require('./mercado.js').ultimas(4, true); });
+  probar('wiki', () => { out.wiki = require('./wiki.js').ultimas(4, true); });
+  return out;
+}
+
 async function handle(req, res, p, u, h) {
   if (p !== '/puente/api/ahora') return false;
   const o = req.headers.origin;
@@ -76,7 +87,11 @@ async function handle(req, res, p, u, h) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return h.json(res, 405, { error: 'solo GET' });
   if (!comun.d || Date.now() - comun.at > 20e3) comun = { at: Date.now(), d: armarComun(h.db, h.io, h.warn) };
-  const c = comun.d;
+  let c = comun.d;
+  if (u.searchParams.get('en') === '1') {
+    if (comunEn.de !== c) comunEn = { de: c, d: armarEn(c, h.db, h.warn) };
+    c = comunEn.d;
+  }
   const CHAT = String(h.publicUrl || '').replace(/\/+$/, '');
   const abs = (s) => (s && String(s).startsWith('/') ? CHAT + s : s || null);
   const out = { conectados: c.conectados, mensajesHoy: c.mensajesHoy, partidas: c.partidas, miembros: c.miembros, foro: c.foro, chat: CHAT, sesion: false,
