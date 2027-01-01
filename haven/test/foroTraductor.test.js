@@ -144,6 +144,7 @@ test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca'
 });
 
 test('las palabras de aca: solo las que estan, y sin confundirse', () => {
+  assert.deepEqual(traductor.glosario('Tu novia no te mira más. Ah no, cierto'), ['ah no, cierto translates to oh wait, that\'s right']);
   const g = (x) => traductor.glosario(x);
   assert.deepEqual(g('El disco es una masa y el tipo un groso'), ['una masa translates to awesome', 'groso translates to legend']);
   assert.deepEqual(g('Hace una banda que no juego'), ['hace una banda translates to for ages'], 'la mas larga, sola');
@@ -153,6 +154,17 @@ test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   assert.deepEqual(g('Terrible post'), ['terrible post translates to awesome post'], 'un elogio');
   assert.deepEqual(g('Es terrible ver eso, separando la paja del trigo'), [], 'tal cual');
   assert.ok(g('laburo guita quilombo birra morfi bondi trucho afano chamuyo fiaca').length <= 8);
+});
+
+test('las letras chinas, japonesas y coreanas vuelven como estaban; si se las come, prueba de nuevo', async () => {
+  let n = 0;
+  responder = (x) => { n++; return n === 1 ? 'zhǎo = look for' : traducido(x).replace('buscar', 'look for'); };
+  const ctx = { preguntar: traductor.preguntar, fondo: '' };
+  assert.deepEqual(await traductor.traducirTexto('找 zhǎo, buscar', ctx), { texto: '找 zhǎo, look for', total: 1, faltan: 0 });
+  assert.equal(n, 2);
+  assert.ok(!/找/.test(pedidos[0].todo), 'va tapada');
+  responder = () => 'zhǎo = look for';
+  assert.equal((await traductor.traducirTexto('找 zhǎo, buscar', ctx)).texto, '找 zhǎo, buscar', 'antes que perderla, como lo escribieron');
 });
 
 test('la plata y los numeros: un numero cambiado no pasa', async () => {
@@ -181,14 +193,15 @@ test('las categorias conocidas no necesitan al modelo', async () => {
   assert.equal(pedidos.length, 0);
 });
 
+// (el de mentira se entera un instante despues de que le cortaron)
+const queCorte = async () => { for (let i = 0; i < 100 && !cortados; i++) await new Promise((ok) => setTimeout(ok, 10)); assert.equal(cortados, 1); };
 test('si alguien entra a jugar, corta en el momento', async () => {
   const corte = new AbortController();
   responder = () => new Promise((ok) => { setTimeout(() => corte.abort(), 30); setTimeout(() => ok('tarde'), 400); });
   const antes = Date.now();
   await assert.rejects(traductor.traducir({ ...TEMA, title: '' }, { corte: corte.signal }), /jugando/);
   assert.ok(Date.now() - antes < 300, 'no esperó la respuesta');
-  await new Promise((ok) => setTimeout(ok, 50));
-  assert.equal(cortados, 1, 'el modelo se entera (se corta la conexión)');
+  await queCorte(); // el modelo se entera (se corta la conexión)
 });
 
 test('si se corta a mitad de uno largo, despues sigue desde ahi', async () => {
@@ -233,7 +246,7 @@ test('el trabajo: categorias, temas y respuestas en orden; frena si hay gente ju
     responder = (x) => new Promise((ok) => { jugando = true; setTimeout(() => ok(traducido(x)), 200); });
     await vuelta();
     assert.equal(Object.keys(guardados()).length, 1);
-    assert.equal(cortados, 1);
+    await queCorte();
     jugando = false; pedidos = [];
     responder = (x) => (x === 'Malo' ? 'Aquí está lo que dice el texto: que la compu es muy mala, dice que no le gusta' : traducido(x));
     await vuelta();
