@@ -143,6 +143,35 @@ test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca'
   assert.match(pedidos[0].todo, /una banda translates to a lot/);
 });
 
+test('las palabras de aca: solo las que estan, y sin confundirse', () => {
+  const g = (x) => traductor.glosario(x);
+  assert.deepEqual(g('El disco es una masa y el tipo un groso'), ['una masa translates to awesome', 'groso translates to legend']);
+  assert.deepEqual(g('Hace una banda que no juego'), ['hace una banda translates to for ages'], 'la mas larga, sola');
+  assert.deepEqual(g('Lucas subió la foto de una persona con una capa'), [], 'un nombre, "de una" en el medio y una capa no son lunfardo');
+  assert.deepEqual(g('De una, me prendo'), ['de una translates to hell yeah', 'me prendo translates to I\'m in']);
+  assert.ok(g('laburo guita quilombo birra morfi bondi trucho afano chamuyo fiaca').length <= 8);
+});
+
+test('la plata y los numeros: un numero cambiado no pasa', async () => {
+  for (const [a, b] of [['50 lucas', '50 mil pesos'], ['Diez lucas', 'Diez mil pesos'], ['una luca', 'mil pesos'], ['3 palos verdes', '3 millones de dólares'], ['100 mangos', '100 pesos'], ['Lucas comió mangos', 'Lucas comió mangos'], ['dos palos de golf', 'dos palos de golf']]) assert.equal(traductor.plata(a), b);
+  for (const [a, b, mal] of [['50 lucas', '5 thousand pesos', true], ['50 lucas', '50 thousand pesos', false], ['1.500 pesos', '1,500 pesos', false], ['a las 20:30', 'at 8:30 PM', false], ['a las 20:30', 'at 9:30 PM', true],
+    ['el 24/12', 'on December 24', false], ['hace 10 años', 'ten years ago', false], ['los 90', 'the nineties', false], ['en 2023', 'in 2024', true], ['5 amigos', 'five friends', false]]) assert.equal(traductor.numerosMal(a, b), mal, a + ' -> ' + b);
+  // Con uno mal entre varios, se pide de nuevo solo ese. Si sigue mal, queda el original
+  responder = (x) => traducido(x).replace('50', x.includes('\n') ? '5' : '50');
+  let r = await traductor.traducir({ ...TEMA, title: '', content: 'Hola gente\nLa compu 50 mil\nGracias' });
+  assert.equal(r.texto, 'Hello people\nThe computer 50 mil\nThanks');
+  assert.deepEqual(pedidos.map((p) => p.todo.split('[Source Text]\n').pop()), ['Hola gente\nLa compu 50 mil\nGracias', 'La compu 50 mil']);
+  responder = (x) => traducido(x).replace('50', '5');
+  r = await traductor.traducir({ ...TEMA, title: '', content: 'Hola gente\nMiren esto\nGracias\nLa compu 50 mil\nMuy linda' });
+  assert.equal(r.texto, 'Hello people\nLook at this\nThanks\nLa compu 50 mil\nVery nice');
+});
+
+test('una frase corta bien traducida sirve, y una que volvio en castellano no', () => {
+  assert.equal(traductor.revisar('El tipo es un groso, un capo total.', 'That guy is a legend, a total legend.'), null);
+  assert.equal(traductor.revisar('Mis favoritos deben ser Nadie Nada Nunca, El limonero real y Glosa.', 'My favorites have to be Nadie Nada Nunca, El limonero real, and Glosa.'), null);
+  assert.equal(traductor.revisar('El tipo es un groso, un capo total.', 'El tipo es un groso, un capo total.'), 'idioma');
+});
+
 test('las categorias conocidas no necesitan al modelo', async () => {
   responder = () => { throw new Error('no habia que preguntar'); };
   assert.deepEqual(await traductor.traducir({ tipo: 'c', id: 9, foro: 'do jueguito', title: 'do jueguito', content: 'videojuegos y juegos de todo tipo' }), { titulo: 'gaming', texto: 'video games and games of every kind' });
@@ -157,6 +186,18 @@ test('si alguien entra a jugar, corta en el momento', async () => {
   assert.ok(Date.now() - antes < 300, 'no esperó la respuesta');
   await new Promise((ok) => setTimeout(ok, 50));
   assert.equal(cortados, 1, 'el modelo se entera (se corta la conexión)');
+});
+
+test('si se corta a mitad de uno largo, despues sigue desde ahi', async () => {
+  const x = { ...TEMA, title: '', content: ['Hola gente', '/uploads/a.png', 'Muy linda la compu', '/uploads/b.png', 'Gracias'].join('\n') };
+  const corte = new AbortController(), hechas = new Map();
+  responder = (y) => { if (y !== 'Gracias') return traducido(y); corte.abort(); return new Promise(() => {}); };
+  await assert.rejects(traductor.traducir(x, { corte: corte.signal, hechas }), /jugando/);
+  pedidos = [];
+  responder = (y) => traducido(y);
+  const r = await traductor.traducir(x, { hechas });
+  assert.equal(r.texto, ['Hello people', '/uploads/a.png', 'Very nice the computer', '/uploads/b.png', 'Thanks'].join('\n'));
+  assert.equal(pedidos.length, 1, 'pidió solo lo que faltaba');
 });
 
 test('el modelo apagado, una respuesta cortada o rota: avisa, no inventa', async () => {

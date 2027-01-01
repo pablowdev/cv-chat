@@ -60,13 +60,16 @@ const COMUNES = {
   es: new Set('de la que el en los se del las un por con una su para es al lo como más pero sus le ya este sí porque esta entre cuando muy sin sobre también hasta hay donde quien desde todo nos todos uno les ni otros ese eso ellos esto mí antes qué yo otro otra él tanto esa mucho nada algo nosotros mi te ti tu vos sos che está están era fue son ser tiene tengo hola gracias buenas bueno buen gente saludos y o a'.split(' ')),
   en: new Set('the of and to in is you that it was for on are with they at be this have from or had by but not what all were we when your can there an which do how their if will about out then them these so some would like has more see could my than been who its now did get it\'s i\'m don\'t i'.split(' ')),
 };
-// 'es' (o cualquier otro: se traduce), 'en', o 'nada' (sin palabras)
-function idiomaDe(texto) {
+function comunes(texto) {
   const palabras = soloPalabras(texto).toLowerCase().match(/[\p{L}][\p{L}'’]*/gu) || [];
-  if (!palabras.length) return 'nada';
   let es = 0, en = 0;
   for (const p of palabras) { const w = p.replace(/’/g, "'"); if (COMUNES.es.has(w)) es++; else if (COMUNES.en.has(w)) en++; }
-  return en >= 2 && en > es * 3 ? 'en' : 'es';
+  return { es, en, total: palabras.length };
+}
+// 'es' (o cualquier otro: se traduce), 'en', o 'nada' (sin palabras)
+function idiomaDe(texto) {
+  const { es, en, total } = comunes(texto);
+  return !total ? 'nada' : en >= 2 && en > es * 3 ? 'en' : 'es';
 }
 
 // ── Lo guardado ──────────────────────────────────────────────
@@ -239,4 +242,4 @@ function idiomaDelPedido(req, { conCuenta, pais }) {
   return idiomaPara({ elegido: elegido(req), acepta: req.headers['accept-language'], conCuenta, pais: () => pais(ipDe(req)) });
 }
 
-module.exports = { ROBOT, elegido, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe };
+module.exports = { ROBOT, elegido, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe, comunes };
