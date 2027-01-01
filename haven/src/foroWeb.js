@@ -10,7 +10,8 @@
 // escribir usa una pagina del chat escondida (/foro-puente, foroPuente.cliente.js) que habla con el servidor por la
 // misma conexion que la app: pasa por todos los controles de siempre (permisos, demora de las cuentas nuevas, filtros).
 //
-// Tambien: el mapa del sitio, robots.txt, el archivo de Google Search Console, la tarjeta de cada tema al compartirlo
+// Tambien: lo que leen los buscadores (foroBuscadores.js: los datos de cada pagina, las novedades y el aviso de lo nuevo), el
+// mapa del sitio, robots.txt, el archivo de Google Search Console, la tarjeta de cada tema al compartirlo
 // (vistas.js del puente), cuantas veces se leyo cada tema, y las direcciones del foro viejo (vBulletin: /node/123,
 // /forum/.../123-titulo, ?p=456) y de la compra-venta vieja (tejemanejes, ahora en el Marketplace) con un 301.
 //
@@ -27,6 +28,7 @@ const foroVideo = require('./foroVideo');
 const { votesFor } = require('./forumVotes');
 const { utcStamp } = require('./socketHandlers/helpers');
 const buscador = require('./foroBuscar');
+const buscadores = require('./foroBuscadores');
 const mercadoLibre = require('./mercadoLibre');
 
 const TEMAS_POR_PAGINA = 20;
@@ -82,6 +84,13 @@ const miniDe = (src, ancho) => { const m = SUBIDA.exec(String(src || '')); retur
 // dos o mas en el feed). Una sola medida y no varias (srcset): asi una foto que ya es chica se ve igual que siempre
 function fotoAchicada(src, ancho = 960) {
   return `src="${esc(miniDe(src, ancho) || src)}"`;
+}
+// Lo que dice cada foto de un texto para quien no la ve y para los buscadores de imagenes: de que tema es. Vale mientras se
+// arma ese texto (se arma de una, sin esperar nada en el medio)
+let textoDeFoto = '';
+function conTextoDeFoto(texto, armar) {
+  textoDeFoto = texto;
+  try { return armar(); } finally { textoDeFoto = ''; }
 }
 
 const fechaDe = (v) => { if (!v) return null; const d = new Date(String(v).endsWith('Z') ? v : utcStamp(v)); return isNaN(d) ? null : d; };
@@ -356,7 +365,7 @@ function pieza(l, s) {
   if (IMAGEN.test(t)) {
     const spoiler = t.startsWith('spoiler-img:');
     const src = t.replace(/^spoiler-img:/, '');
-    return `<figure class="foto${spoiler ? ' con-spoiler' : ''}"><a href="${esc(src)}" target="_blank" rel="noopener"><img ${fotoAchicada(src)} alt="" loading="lazy" decoding="async"></a></figure>`;
+    return `<figure class="foto${spoiler ? ' con-spoiler' : ''}"><a href="${esc(src)}" target="_blank" rel="noopener"><img ${fotoAchicada(src)} alt="${esc(textoDeFoto)}" loading="lazy" decoding="async"></a></figure>`;
   }
   const m = ARCHIVO.exec(t);
   if (!m) return null;
@@ -473,7 +482,8 @@ const PALETA = ['#ee2d6f', '#a78bfa', '#3ba55d', '#f0b232', '#00a8fc', '#7983f5'
 // Los foros abiertos (las categorias), en el orden de la lista, con su direccion (la del foro viejo si vino de ahi) y
 // su color. Un minuto guardados.
 let forosCache = null;
-const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir'];
+const RESERVADAS = ['tema', 'node', 'forum', 'member', 'u', 'siguiendo','sitemap-xml', 'robots-txt', 'estilo-css', 'foro-js', 'fuentes', 'buscar', 'cvforo', 'tarjeta', 'fuente', 'vista', 'previa-foto', 'editor-js', 'me-gusta', 'mios', 'ir',
+  'menciones', 'rss-xml', 'en'];
 function forosPublicos(db) {
   if (forosCache && Date.now() - forosCache.en < 60000) return forosCache.lista;
   const filas = db.prepare(`SELECT id, code, name, topic, position, role_gate FROM channels
@@ -799,14 +809,14 @@ const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuar
 const categoria = (f, etiqueta = 'a') => (f ? `<${etiqueta} class="cat" style="--c:${f.color}"${etiqueta === 'a' ? ` href="/${esc(f.slug)}"` : ''}>${esc(f.nombre)}</${etiqueta}>` : '');
 
 // Las fotos de una publicacion en el feed: una grande, o de a dos, tres o cuatro, con "+N" si hay mas
-function fotosHtml(fotos, dir) {
+function fotosHtml(fotos, dir, tit) {
   if (!fotos.length) return '';
   const n = fotos.length;
   const muestra = fotos.slice(0, 4);
   const resto = n - muestra.length;
   // (data-fotos: todas, tambien las del "+N", para verlas en grande deslizando de costado: foroWeb.cliente.js, 6/12/2026)
   return `<a class="post-fotos n${Math.min(n, 4)}" href="${esc(dir)}" aria-label="Ver las fotos" data-fotos="${esc(JSON.stringify(fotos))}">${muestra.map((f, i) =>
-    `<span class="pf"><img ${fotoAchicada(f, n > 1 ? 640 : 960)} alt="" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
+    `<span class="pf"><img ${fotoAchicada(f, n > 1 ? 640 : 960)} alt="${esc(tit)}" loading="lazy" decoding="async">${i === muestra.length - 1 && resto > 0 ? `<span class="mas">+${resto}</span>` : ''}</span>`).join('')}</a>`;
 }
 
 function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
@@ -826,7 +836,7 @@ function postHtml(t, f, s, { votos, lecturas, caras, portadas, fijos }) {
   <a class="post-link" href="${esc(dir)}"><h2 class="post-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h2>${texto && texto !== tit ? `<p class="post-texto">${conEmojis(esc(texto), s)}</p>` : ''}</a>
   ${cita ? citaHtml(cita, s) : ''}
   ${video ? `<div class="post-video">${videoHtml(video.dir, video.nombre)}</div>` : ''}
-  ${portada ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portada)} alt="" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir)}
+  ${portada ? `<a class="post-portada" href="${esc(dir)}" aria-label="Leer"><img ${fotoAchicada(portada)} alt="${esc(tit)}" loading="lazy" decoding="async"></a>` : fotosHtml(fotos, dir, tit)}
   <footer class="acciones">
     <a class="acc" href="${esc(dir)}#respuestas" title="Respuestas">${I.com}<span>${num(t.respuestas)}</span></a>
     ${botonMg(t.id, mg, caras && caras.get(t.id), s)}
@@ -884,6 +894,8 @@ function topeMb() {
   try { return parseInt(getDb().prepare("SELECT value FROM server_settings WHERE key = 'max_upload_mb'").get()?.value, 10) || 25; } catch { return 25; }
 }
 
+// canonica: la direccion de la pagina para los buscadores (una sola por contenido); compartida: la de la vista previa, si es
+// otra (el enlace a una respuesta es la misma pagina del tema, pero al compartirlo se ve la respuesta)
 // articulo (un tema): { publicado, modificado, autor, seccion }, para que al compartirlo se vea como un articulo;
 // tarjeta: la imagen es la tarjeta del tema (1200x630). datos: lo que necesita foroWeb.cliente.js
 // La tarjeta del foro (la imagen al compartir el inicio, una categoria o la pagina de alguien; el dueño, 4/12/2026: "la
@@ -896,7 +908,7 @@ function tarjetaDelForo(s) {
     return `${s.chat}/puente/tapas/foro.jpg?v=${st.size.toString(36)}${Math.round(st.mtimeMs).toString(36)}`;
   } catch { return null; }
 }
-function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase }) {
+function pagina(s, { titulo, descripcion, canonica, compartida, imagen, tarjeta, cuerpo, ld, sinIndice, articulo, datos, clase }) {
   const tituloCompleto = titulo ? `${titulo} · Foro de Círculo Vicioso` : 'Foro de Círculo Vicioso';
   if (!tarjeta && !imagen) tarjeta = tarjetaDelForo(s);
   const img = tarjeta || imagen || `${s.chat}/puente/tapas/chat.jpg`;
@@ -917,13 +929,14 @@ function pagina(s, { titulo, descripcion, canonica, imagen, tarjeta, cuerpo, ld,
 <title>${esc(tituloCompleto)}</title>
 ${descripcion ? `<meta name="description" content="${esc(descripcion)}">` : ''}
 ${canonica ? `<link rel="canonical" href="${esc(canonica)}">` : ''}
-${sinIndice ? '<meta name="robots" content="noindex">' : ''}
+<meta name="robots" content="${sinIndice ? 'noindex' : 'max-image-preview:large'}">
+<link rel="alternate" type="application/rss+xml" title="Foro de Círculo Vicioso" href="/rss.xml">
 <meta property="og:site_name" content="Foro de Círculo Vicioso">
 <meta property="og:locale" content="es_AR">
 <meta property="og:type" content="${articulo ? 'article' : 'website'}">
 <meta property="og:title" content="${esc(tituloCorto)}">
 ${descripcion ? `<meta property="og:description" content="${esc(descripcion)}">` : ''}
-${canonica ? `<meta property="og:url" content="${esc(canonica)}">` : ''}
+${compartida || canonica ? `<meta property="og:url" content="${esc(compartida || canonica)}">` : ''}
 <meta property="og:image" content="${esc(img)}">
 ${tarjeta ? '<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
 <meta property="og:image:alt" content="${esc(tituloCorto)}">
@@ -956,6 +969,9 @@ function buscadorHtml(q = '', clase = '') {
     <div class="bus-sug" hidden></div>
   </form>`;
 }
+
+// La foto de una persona para los buscadores, con su direccion entera
+const fotoDePerfil = (avatar, s) => { const f = delChat(avatar, s); return f && f.startsWith('/') ? s.foro + f : f; };
 
 // La columna de la izquierda: Inicio, Mis publicaciones (con la sesion) y las categorias
 function navHtml(foros, actual, { inicio = false, siguiendo = false, buscando = false } = {}) {
@@ -1069,8 +1085,11 @@ function feedHtml(db, s, { foroActual = null, autor = null, siguiendo = null, or
       : autor ? `Lo que publicó ${nombreAutor} en el foro de Círculo Vicioso.`
         : 'El foro del club Círculo Vicioso: temas largos, recomendaciones, tecnología, política, música, juegos y más.',
     canonica: s.foro + dir + (extra || pag > 1 ? `?${[extra, pag > 1 ? `pagina=${pag}` : ''].filter(Boolean).join('&')}` : ''),
-    ld: !foroActual && !autor && !siguiendo ? { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', url: s.foro + '/' } : null,
-    sinIndice: !!siguiendo,
+    ld: foroActual ? buscadores.migas([['Foro de Círculo Vicioso', s.foro + '/'], [foroActual.nombre]])
+      : autor ? buscadores.datosPerfil({ nombre: nombreAutor, usuario: String(autor.username).toLowerCase(), url: s.foro + dir, foto: fotoDePerfil(autor.avatar, s), temas: total, seguidores })
+        : siguiendo ? null : { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Foro de Círculo Vicioso', alternateName: 'CV Foro', url: s.foro + '/', inLanguage: 'es' },
+    // (los otros ordenes son los mismos temas, y la pagina de quien no publico nada no tiene que leer: fuera del buscador)
+    sinIndice: !!siguiendo || !!extra || (!!autor && !total),
     datos: {
       vista: 'feed', categoria: foroActual ? foroActual.code : null, autor: autor ? String(autor.username).toLowerCase() : null, siguiendo: !!siguiendo,
       foros: foros.map((f) => ({ code: f.code, nombre: f.nombre, slug: f.slug, color: f.color })),
@@ -1359,7 +1378,7 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   const deVideo = tapa || foro.fotoDe(t.content) ? null : tapaDeVideo(t.content);
   const portada = tapa || fotosDe(t.content)[0] || (deVideo && deVideo.dir) || null;
   const contenido = t.content;
-  const { html: textoArt, indice } = pag === 1 ? conIndice(textoHtml(contenido, s, 0, true)) : { html: '', indice: [] };
+  const { html: textoArt, indice } = pag === 1 ? conIndice(conTextoDeFoto(tit, () => textoHtml(contenido, s, 0, true))) : { html: '', indice: [] };
   const foros = forosPublicos(db);
   const reaccionesHtml = (r) => {
     const id = r.id;
@@ -1394,7 +1413,7 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     ${quienEnlace(r, avatarHtml(r.avatar, r.autor, s))}
     <div class="resp-c">
       <div class="resp-cab">${quienEnlace(r, `<b>${esc(r.autor)}</b>`)}${r.usuario ? `<span class="h">@${esc(String(r.usuario).toLowerCase())}</span>` : ''}<a class="h" href="#r${r.id}"><time datetime="${esc(iso(r.created_at))}" title="${esc(fechaHora(r.created_at))}">${esc(hace(r.created_at))}</time></a>${r.edited_at ? `<span class="h">· ${editadoHtml(r.edited_at)}</span>` : ''}</div>
-      ${citaHtml(r)}<div class="resp-t texto">${textoHtml(r.content, s)}</div>
+      ${citaHtml(r)}<div class="resp-t texto">${conTextoDeFoto(`Foto de ${r.autor} en «${tit}»`, () => textoHtml(r.content, s))}</div>
       ${reaccionesHtml(r)}
     </div>
   </article>`;
@@ -1403,14 +1422,19 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
     return `<button type="button" class="opcion" data-op="${idx}"><span class="barra-opcion" style="width:${pct}%"></span><span class="opcion-texto">${esc(o.texto)}</span><span class="opcion-votos">${num(o.votos)} (${pct}%)</span></button>`;
   }).join('')}<div class="encuesta-total">${num(encuesta.total)} ${encuesta.total === 1 ? 'voto' : 'votos'}${encuesta.multi ? ' · varias opciones' : ''}</div></div>` : '';
   const desc = resumen(t.content, 160) || tit;
-  const ld = {
-    '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: tit, url,
-    datePublished: iso(t.created_at), dateModified: iso(t.actividad), author: { '@type': 'Person', name: t.autor },
-    text: resumen(t.content, 500), commentCount: total, isPartOf: { '@type': 'WebPage', name: f.nombre, url: `${s.foro}/${f.slug}` },
-    interactionStatistic: [{ '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: mgTema },
-      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: total }],
-  };
-  if (portada) ld.image = s.foro + portada;
+  // Lo que leen los buscadores: el tema y las respuestas de esta pagina, enteros, y el camino hasta aca (foroBuscadores.js)
+  const escrito = (x) => ({ autor: x.autor, perfil: x.usuario ? s.foro + dirUsuario(x.usuario) : null, creado: iso(x.created_at), editado: x.edited_at ? iso(x.edited_at) : null,
+    texto: sinVideos(x.content), fotos: fotosDe(x.content), videos: videosDe(x.content) });
+  const dirForo = `${s.foro}/${f.slug}`, estaPagina = url + (pag > 1 ? `?pagina=${pag}` : '');
+  const delTema = escrito(t);
+  const ld = [
+    buscadores.datosTema(s, {
+      tema: { ...delTema, fotos: [...new Set([tapa, ...delTema.fotos].filter(Boolean))], titulo: tit, tituloPropio: !!String(t.title || '').trim(), url, megusta: mgTema, lecturas, total },
+      respuestas: filas.map((r) => ({ ...escrito(r), url: `${estaPagina}#r${r.id}`, megusta: (reacciones.get(r.id) || new Map()).get('👍') || 0 })),
+      foro: { nombre: f.nombre, url: dirForo }, primera: pag === 1,
+    }),
+    buscadores.migas([['Foro de Círculo Vicioso', s.foro + '/'], [f.nombre, dirForo], [tit]]),
+  ];
   // Los avisos de las respuestas (campana.js): escondido hasta saber si quien mira esta suscripto (foroWeb.cliente.js)
   const botonAvisos = `<button class="acc avisos" type="button" data-avisos="${t.id}" aria-pressed="false" hidden>${I.campana}${I.campanaNo}<span>Suscribirme</span></button>`;
   const acciones = (clase) => `<div class="${clase}">
@@ -1424,14 +1448,14 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
   const respDest = respId ? respuestaDe(db, t.id, respId) : null;
   const ogTit = respDest ? `${respDest.autor} en «${tit}»` : tit + (pag > 1 ? ` (página ${pag})` : '');
   const ogDesc = respDest ? (resumen(respDest.content, 200) || tit) : desc;
-  const ogUrl = respDest ? url + (pag > 1 ? `?pagina=${pag}&r=${respDest.id}` : `?r=${respDest.id}`) : url + (pag > 1 ? `?pagina=${pag}` : '');
+  const ogUrl = respDest ? `${estaPagina}${pag > 1 ? '&' : '?'}r=${respDest.id}` : estaPagina;
   const ogTarjeta = respDest
     ? `${s.foro}/tarjeta/${t.id}-r${respDest.id}.jpg?v=${versionTarjetaResp(t, respDest)}`
     : `${s.foro}/tarjeta/${t.id}.jpg?v=${versionTarjeta(t, total, tapa || (deVideo && deVideo.dir))}`;
   return pagina(s, {
     titulo: ogTit,
     descripcion: ogDesc,
-    canonica: ogUrl,
+    canonica: estaPagina, compartida: ogUrl,
     imagen: respDest ? null : (portada ? s.foro + portada : null),
     tarjeta: ogTarjeta,
     articulo: { publicado: iso(respDest ? respDest.created_at : t.created_at), modificado: iso(respDest ? (respDest.edited_at || respDest.created_at) : (t.edited_at || t.actividad)), autor: respDest ? respDest.autor : t.autor, seccion: f.nombre },
@@ -1443,7 +1467,7 @@ function temaHtml(db, s, t, f, pag, respId = 0) {
 ${navHtml(foros, f)}
 <main class="art">
   <div class="art-barra"><a class="volver" href="/${esc(f.slug)}">${I.flecha}<span>${esc(f.nombre)}</span></a><a class="bus-art" href="/buscar" data-buscar-cel aria-label="Buscar en el foro">${I.lupa}</a></div>
-  ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img ${fotoAchicada(tapa)} alt="" fetchpriority="high"></a></figure>` : ''}
+  ${pag === 1 ? `${tapa ? `<figure class="portada"><a href="${esc(tapa)}" target="_blank" rel="noopener"><img ${fotoAchicada(tapa)} alt="${esc(tit)}" fetchpriority="high"></a></figure>` : ''}
   <div class="art-cat">${categoria(f)}</div>
   <h1 class="art-titulo">${t.closed ? `<span class="cerrado" title="Tema cerrado">${I.candado}</span>` : ''}${esc(tit)}</h1>
   <div class="byline">
@@ -1485,7 +1509,8 @@ function noEsta(s) {
 
 function mapaDelSitio(db, s) {
   const foros = forosPublicos(db);
-  const urls = [`<url><loc>${esc(s.foro)}/</loc></url>`];
+  const ultima = foros.length ? db.prepare(`SELECT MAX(created_at) AS m FROM messages WHERE channel_id IN (${foros.map(() => '?').join(',')})`).get(...foros.map((f) => f.id)).m : null;
+  const urls = [`<url><loc>${esc(s.foro)}/</loc>${ultima ? `<lastmod>${esc(iso(ultima))}</lastmod>` : ''}</url>`];
   for (const f of foros) {
     const ult = db.prepare('SELECT MAX(created_at) AS m FROM messages WHERE channel_id = ?').get(f.id).m;
     urls.push(`<url><loc>${esc(`${s.foro}/${f.slug}`)}</loc>${ult ? `<lastmod>${esc(iso(ult))}</lastmod>` : ''}</url>`);
@@ -1495,6 +1520,30 @@ function mapaDelSitio(db, s) {
     }
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+}
+
+// Las novedades (/rss.xml): los ultimos temas
+function novedades(db, s) {
+  const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f]));
+  return buscadores.rss({
+    titulo: 'Foro de Círculo Vicioso', descripcion: 'Los temas nuevos del foro del club Círculo Vicioso.', url: s.foro + '/', propia: s.foro + '/rss.xml', idioma: 'es-ar',
+    temas: temasFeed(db, foros, { orden: 'nuevos' }).filas.map((t) => ({
+      titulo: tituloDe(t), url: s.foro + dirTema(t), autor: t.autor, foro: porId.get(t.channel_id).nombre, creado: fechaDe(t.created_at), resumen: resumen(t.content, 300),
+    })),
+  });
+}
+// Las paginas que cambiaron en los foros abiertos despues de esa marca (todas, si es null), para avisarles a los buscadores
+// (foroBuscadores.js), y la marca nueva: un tema cambia si lo escriben, lo editan o le responden
+const CUANDO = "MAX(datetime(m.created_at), COALESCE(datetime(m.edited_at), ''))";
+function cambiosDesde(db, s, desde) {
+  const foros = forosPublicos(db), porId = new Map(foros.map((f) => [f.id, f]));
+  if (!foros.length) return { urls: [], hasta: desde || '' };
+  const ids = foros.map((f) => f.id), en = `m.channel_id IN (${ids.map(() => '?').join(',')})`;
+  const hasta = db.prepare(`SELECT MAX(${CUANDO}) AS u FROM messages m WHERE ${en}`).get(...ids).u || desde || '';
+  const temas = db.prepare(`SELECT DISTINCT COALESCE(m.thread_id, m.id) AS id FROM messages m WHERE ${en} AND ${CUANDO} > ?`).all(...ids, desde || '')
+    .map((x) => temaDe(db, x.id)).filter((t) => t && !t.nsfw && porId.has(t.channel_id));
+  const listas = temas.length ? ['/', ...new Set(temas.map((t) => '/' + porId.get(t.channel_id).slug))] : [];
+  return { urls: [...listas, ...temas.map(dirTema)].map((d) => s.foro + d), hasta };
 }
 
 // ── Las direcciones viejas ──────────────────────────────────
@@ -1649,11 +1698,24 @@ function router() {
   const ordenDe = (req, porDefecto = 'nuevos') => (['nuevos', 'activos', 'populares'].includes(req.query.orden) ? req.query.orden : porDefecto);
   const fresco = (req, clave, fn) => (req.query.nuevo ? fn() : guardada(clave, fn));
 
-  r.get('/sitemap.xml', (req, res) => {
+  // (/core/xmlsitemap.php es el mapa del foro viejo, el que tiene anotado Google Search Console: el mismo de ahora)
+  r.get(['/sitemap.xml', '/core/xmlsitemap.php'], (req, res) => {
     try {
       const xml = guardada('mapa', () => mapaDelSitio(db(), req.cvforo));
       res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(xml);
     } catch (err) { console.warn('[foro web] mapa:', err.message); res.status(500).end(); }
+  });
+  r.get('/rss.xml', (req, res) => {
+    try {
+      const xml = guardada('novedades', () => novedades(db(), req.cvforo));
+      res.type('application/rss+xml').set('Cache-Control', 'public, max-age=600').send(xml);
+    } catch (err) { console.warn('[foro web] novedades:', err.message); res.status(500).end(); }
+  });
+  // El aviso de lo nuevo a los buscadores (foroBuscadores.js) y el archivo con la clave que lo prueba
+  if (process.env.CVFORO_CUALQUIER_DOMINIO !== '1') buscadores.arrancar(db, sitios, (desde) => cambiosDesde(db(), sitios(), desde));
+  r.get(/^\/([a-f0-9]{32})\.txt$/, (req, res, next) => {
+    if (req.params[0] !== buscadores.clave(db())) return next();
+    res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(req.params[0]);
   });
 
   r.get('/', (req, res) => {
@@ -2044,4 +2106,4 @@ function recientes(db, cuantos = 5) {
   });
 }
 
-module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes, buscarParaChat };
+module.exports = { router, puenteRouter, textoHtml, slug, destinoViejo, sitios, recientes, buscarParaChat, cambiosDesde };
