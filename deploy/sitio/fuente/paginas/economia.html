@@ -25,14 +25,15 @@
 // Los numeros grandes, sin cuenta (economia-publica.js: /puente/api/economia/resumen, guardado 5 minutos para todos).
 // Se actualiza solo cada 2 minutos mientras se mira.
 (function () {
+  var EN = document.documentElement.lang === 'en', L = function (es, en) { return EN ? en : es; };
   var ICONOS = {
     verde: '<svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="10.5" fill="#23a55a"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     amarillo: '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 2.2 23 21H1Z" fill="#f0b232" stroke="#f0b232" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5" stroke="#1a1a1e" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="#1a1a1e"/></svg>',
     rojo: '<svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="10.5" fill="#f23f43"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'
   };
-  var PALABRA = { verde: 'Sana', amarillo: 'Para mirar', rojo: 'Desbalanceada' };
-  var REG = { mirando: 'mirando', ajustando: 'ajustando lo que se gana', apagado: 'apagado' };
-  var num = function (n) { return Math.round(Number(n) || 0).toLocaleString('es-AR'); };
+  var PALABRA = { verde: L('Sana', 'Healthy'), amarillo: L('Para mirar', 'Worth watching'), rojo: L('Desbalanceada', 'Out of balance') };
+  var REG = { mirando: L('mirando', 'watching'), ajustando: L('ajustando lo que se gana', 'adjusting how much is earned'), apagado: L('apagado', 'off') };
+  var num = function (n) { return Math.round(Number(n) || 0).toLocaleString(L('es-AR', 'en-US')); };
   function cifra(numero, texto) {
     var c = document.createElement('div'); c.className = 'eco-cifra';
     var b = document.createElement('b'); b.textContent = numero;
@@ -42,24 +43,24 @@
   function pintar(d) {
     var caja = document.getElementById('eco-cifras');
     caja.textContent = '';
-    caja.appendChild(cifra(num(d.total), 'CV Coins hay ahora entre todas las cuentas'));
-    caja.appendChild(cifra(num(d.cuentas), 'cuentas tienen CV Coins'));
-    caja.appendChild(cifra(num(d.semana.creadas), 'se crearon en los últimos 7 días'));
-    caja.appendChild(cifra(num(d.semana.gastadas), 'se gastaron en los últimos 7 días'));
+    caja.appendChild(cifra(num(d.total), L('CV Coins hay ahora entre todas las cuentas', 'CV Coins right now across all accounts')));
+    caja.appendChild(cifra(num(d.cuentas), L('cuentas tienen CV Coins', 'accounts have CV Coins')));
+    caja.appendChild(cifra(num(d.semana.creadas), L('se crearon en los últimos 7 días', 'created in the last 7 days')));
+    caja.appendChild(cifra(num(d.semana.gastadas), L('se gastaron en los últimos 7 días', 'spent in the last 7 days')));
     var sem = document.getElementById('eco-sem');
     if (d.salud && ICONOS[d.salud.color]) {
       document.getElementById('eco-icono').innerHTML = ICONOS[d.salud.color];
       document.getElementById('eco-palabra').textContent = PALABRA[d.salud.color];
       sem.className = 'eco-sem eco-sem--' + d.salud.color; sem.hidden = false;
     }
-    var hora = new Date(d.actualizado).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
-    document.getElementById('eco-cuando').textContent = 'Números de las ' + hora + (d.regulador && REG[d.regulador] ? ' · el regulador está ' + REG[d.regulador] : '') + ' · se actualiza solo.';
+    var hora = new Date(d.actualizado).toLocaleTimeString(L('es-AR', 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
+    document.getElementById('eco-cuando').textContent = L('Números de las ', 'Numbers as of ') + hora + L('', ' (Argentina time)') + (d.regulador && REG[d.regulador] ? L(' · el regulador está ', ' · the regulator is ') + REG[d.regulador] : '') + L(' · se actualiza solo.', ' · updates by itself.');
   }
   function traer() {
     fetch('https://chat.circulovicioso.club/puente/api/economia/resumen', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(pintar)
-      .catch(function () { var c = document.getElementById('eco-cuando'); if (c && !c.textContent) c.textContent = 'No se pudieron traer los números. Probá de nuevo en un rato.'; });
+      .catch(function () { var c = document.getElementById('eco-cuando'); if (c && !c.textContent) c.textContent = L('No se pudieron traer los números. Probá de nuevo en un rato.', "Couldn't load the numbers. Try again in a while."); });
   }
   traer();
   setInterval(function () { if (document.visibilityState === 'visible') traer(); }, 120000);

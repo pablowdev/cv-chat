@@ -57,6 +57,9 @@
 .wk-miga { margin-bottom: 10px; }
 .wk-miga a { text-decoration: none; color: var(--enlace); }
 .wk-art__titulo { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+/* En ingles (/en/wiki): que esta traducida sola, o que todavia falta, y como ver el original */
+.wk-traducida { margin: -8px 0 18px; font-size: 13.5px; color: var(--fg-3); }
+.wk-traducida a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .wk-art__contenido { display: flow-root; }
 .wk-ficha { float: right; width: 280px; margin: 0 0 18px 24px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #1e1f23; }
 .wk-ficha img { width: 100%; border-bottom: 1px solid var(--line); }

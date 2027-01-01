@@ -263,16 +263,18 @@ async function traducirCorto(texto, ctx) {
 const resumido = (s, n) => t.soloPalabras(s).replace(/[*_~|#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 // Uno de la lista (foroTraduccion.js preparar) -> lo que se guarda, o null si no se pudo
 async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = {}) {
-  const fondo = (mas) => `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes; members call each other "gordo" or "gordos" (dude, guys). Section: ${x.foro}.${mas}`;
+  // (x.fondo: el de otra parte de CV Chat, que ya dice que es: tools/puente/traducciones.js)
+  const fondo = (mas) => (x.fondo || `This is from Círculo Vicioso, an internet forum from Argentina. It is written in informal Argentine Spanish, with slang and jokes; members call each other "gordo" or "gordos" (dude, guys). Section: ${x.foro}.`) + mas;
+  const tema = x.fondo ? 'text' : 'topic';
   const ctx = (mas) => ({ preguntar: pregunta, corte, hechas, fondo: fondo(mas) });
   if (x.tipo === 'c') {
     const nombre = aMano(x.title) ?? await traducirCorto(x.title, ctx('')), desc = aMano(x.content) ?? await traducirCorto(x.content, ctx(''));
     return nombre === null || desc === null ? null : { titulo: nombre, texto: desc };
   }
   const del = x.del ? ` It is a reply to the topic "${resumido(x.del.title || x.del.content, 120)}": ${resumido(x.del.content, 300)}` : '';
-  const titulo = x.title ? await traducirCorto(x.title, ctx(` It is the title of this topic: ${resumido(x.content, 400)}`)) : null;
+  const titulo = x.title ? await traducirCorto(x.title, ctx(x.content ? ` It is the title of this ${tema}: ${resumido(x.content, 400)}` : '')) : null;
   if (x.title && titulo === null) return null;
-  const c = ctx(del || (x.title ? ` Topic: "${resumido(x.title, 120)}".` : ''));
+  const c = ctx(del || (x.title ? (x.fondo ? ` Its title: "${resumido(x.title, 120)}".` : ` Topic: "${resumido(x.title, 120)}".`) : ''));
   const cuerpo = await traducirTexto(x.content, c);
   if (cuerpo.faltan > cuerpo.total * 0.25) return null; // (casi todo en castellano: mejor el original entero)
   let encuesta = null;
@@ -284,15 +286,17 @@ async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = 
 }
 
 // ── El trabajo ──
-// foros: las categorias que se ven en la web; hayJugando: si hay alguien en algun juego (tools/puente/club.js)
+// foros: las categorias que se ven en la web; hayJugando: si hay alguien en algun juego (tools/puente/club.js); otras: las
+// demas partes de CV Chat (tools/puente/traducciones.js: { tipo, pendientes, preparar, vigentes }). Son mucho mas chicas que el
+// foro entero: van primero
 // -> la vuelta: una tanda, si no hay otra andando
 const CADA = 30e3, MIRA = 4e3, FALLAS = 3;
-function trabajo(db, foros, hayJugando, mira = MIRA) {
+function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
   const fallas = new Map(); // (cuantas veces no salio cada uno)
   let hechos = 0, limpio = 0, aMedias = { de: '', hechas: null }; // (las partes ya traducidas del que se corto)
   const jugando = async () => { try { return !!(await hayJugando()); } catch { return false; } };
   async function tanda() {
-    const base = db(), hayModelo = fs.existsSync(SOCKET());
+    const base = db(), hayModelo = fs.existsSync(SOCKET()), partes = new Map(otras().map((f) => [f.tipo, f]));
     let lista = t.pendientes(base, foros());
     // (las categorias de la lista de arriba no necesitan al modelo)
     for (const uno of lista.filter((x) => x.tipo === 'c')) {
@@ -302,10 +306,11 @@ function trabajo(db, foros, hayJugando, mira = MIRA) {
       lista = lista.filter((y) => y !== uno);
     }
     if (!hayModelo) return;
-    if (Date.now() - limpio > 24 * 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
+    if (Date.now() - limpio > 24 * 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros(), partes.values()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
+    for (const f of [...partes.values()].reverse()) lista.unshift(...f.pendientes(base));
     for (const uno of lista) {
       if (await jugando()) return;
-      const x = t.preparar(base, foros(), uno);
+      const x = partes.has(uno.tipo) ? partes.get(uno.tipo).preparar(base, uno) : t.preparar(base, foros(), uno);
       if (!x) continue;
       // (mientras traduce, mira si alguien entro a jugar)
       const corte = new AbortController();
@@ -334,9 +339,9 @@ function trabajo(db, foros, hayJugando, mira = MIRA) {
     try { await tanda(); } catch (err) { console.warn('[foro ingles]', err.message); } finally { trabajando = false; }
   };
 }
-function arrancar(db, foros, hayJugando) {
+function arrancar(db, foros, hayJugando, otras) {
   if (process.env.CV_TRADUCTOR === '0') return;
-  const vuelta = trabajo(db, foros, hayJugando);
+  const vuelta = trabajo(db, foros, hayJugando, MIRA, otras);
   setTimeout(() => { vuelta(); setInterval(vuelta, CADA).unref(); }, 2 * 60e3).unref();
 }
 

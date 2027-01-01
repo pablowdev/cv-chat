@@ -199,10 +199,13 @@ function listos(db) {
 }
 
 // Las traducciones de lo que ya no esta (un mensaje borrado, una categoria que se cerro), fuera -> cuantas
-function limpiar(db, foros) {
+// (otras: las demas partes de CV Chat, con lo que tienen a la vista. Nada si no dicen nada: pudo fallar)
+function limpiar(db, foros, otras = []) {
   if (!conTabla(db)) return 0;
+  let n = 0;
+  for (const f of otras) { const hay = new Set(f.vigentes(db)); if (hay.size) for (const r of db.prepare('SELECT id FROM cv_traducciones WHERE tipo = ?').all(f.tipo)) if (!hay.has(r.id)) n += db.prepare('DELETE FROM cv_traducciones WHERE tipo = ? AND id = ?').run(f.tipo, r.id).changes; }
   const ids = foros.map((f) => f.id), en = ids.map(() => '?').join(',') || 'NULL';
-  return db.prepare(`DELETE FROM cv_traducciones WHERE (tipo = 'c' AND id NOT IN (${en}))
+  return n + db.prepare(`DELETE FROM cv_traducciones WHERE (tipo = 'c' AND id NOT IN (${en}))
     OR (tipo = 'm' AND id NOT IN (SELECT m.id FROM messages m WHERE m.channel_id IN (${en})))`).run(...ids, ...ids).changes;
 }
 

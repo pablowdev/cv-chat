@@ -1828,7 +1828,8 @@ function router() {
   if (process.env.CVFORO_CUALQUIER_DOMINIO !== '1') {
     buscadores.arrancar(db, sitios, (desde) => cambiosDesde(db(), sitios(), desde));
     // (y el que escribe el foro en ingles, que trabaja cuando no hay nadie jugando)
-    traductor.arrancar(db, () => forosPublicos(db()), () => { const c = delPuente('club.js'); return !!c && typeof c.hayJugando === 'function' && c.hayJugando(db()); });
+    traductor.arrancar(db, () => forosPublicos(db()), () => { const c = delPuente('club.js'); return !!c && typeof c.hayJugando === 'function' && c.hayJugando(db()); },
+      () => { const p = delPuente('traducciones.js'); return p ? p.fuentes() : []; }); // (la wiki y las demas partes)
   }
   r.get(/^\/([a-f0-9]{32})\.txt$/, (req, res, next) => {
     if (req.params[0] !== buscadores.clave(db())) return next();
