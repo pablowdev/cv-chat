@@ -45,12 +45,12 @@ const aMano = (s) => { const k = String(s || '').trim(); return !k ? '' : Object
 const GLOSARIO = [
   'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'los pibes=the guys', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
   'birras?=beer|s', 'morfi=food', 'morfar=to eat', 'bondis?=bus|es', 'truch[oa]s?=fake', 'afano=rip-off', 'chamuyo=sweet talk', 'fiaca=laziness', 'yuta=cops',
-  'ni en pedo=no way', 'al pedo=pointless', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'la posta=the real deal', 'tira la posta=tells it like it is', 'tienen? la posta=has the real info', 'che=hey',
+  'ni en pedo(?!\\s+\\p{L})=no way', 'ni en pedo(?=\\s+\\p{L})=there\'s no way', 'al pedo=pointless', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'la posta=the real deal', 'tira la posta=tells it like it is', 'tienen? la posta=has the real info', 'che=hey',
   'zurd[oa]s?=leftie|s', 'kukas?=Kirchnerist|s', 'planeros?=welfare recipient|s', 'fasos?=weed', 'porros?=joint|s', 'esquejes?=cutting|s', 'tejemanejes=Tejemanejes', 'mate=mate', 'asados?=asado|s', 'fernet=fernet',
   'aguante=long live', 'una masa=awesome', 'gros[oa]s?=legend|s', 'un capo=a legend', 'capos=legends', 'de una(?= *(?:[,.!\n]|$))=hell yeah', 'me prendo=I\'m in', 'hace una banda=for ages',
   'el blue=the blue dollar', 'garpa=it\'s worth it', 'garpar=to pay', 'bancar=to support', 'bancame=hang on',
   'flashear=to imagine things', 'flasheando=imagining things', 'flasheaste(?: cualquiera)?=you imagined that', 'ortivas?=killjoy|s', 'gil=idiot', 'giles=idiots', 'vende ?humos?=snake-oil salesman',
-  'ni a palos=no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qu[eé] paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
+  'ni a palos(?!\\s+\\p{L})=no way', 'ni a palos(?=\\s+\\p{L})=there\'s no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qu[eé] paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
   'changas?=odd job|s', 'puchos?=cigarette|s', 'escabio=booze', 'fach[oa]s?=fascist|s', '(?:de )?trolos?=gay', 'ah,? no,? cierto=oh wait, that\'s right', '(?<=, )m[áa]quina(?=\\s*(?:[.!]|$))=champ', 'chinard[oa]s?=Chinese', 'el peluca=Milei', 'torneo de truco=Truco tournament', 'al truco=Truco (the card game)', 'lpm=damn it', 'hdp=son of a bitch',
   // ("terrible post" es un elogio; "es terrible ver que...", no)
   'terrible post=awesome post', 'terrible tema=awesome topic', 'terrible hilo=awesome thread', 'terrible aporte=awesome contribution', 'terrible dat[oa]=awesome info', 'terrible laburo=awesome work', 'terrible nivel=awesome level',
@@ -101,6 +101,10 @@ function destapar(texto, piezas, [a, b]) {
 const MARCAS = ['**', '__', '~~'];
 const cuenta = (s, x) => s.split(x).length - 1;
 const sinMarcas = (s) => s.replace(/\*\*|__|~~/g, '');
+// El enfasis que agrego el modelo, si en el original no hay nada: "I'd *never* do it" -> "I'd never do it"
+// (solo si abre y cierra en el borde de una palabra: en "f**k this s**t" no hay enfasis)
+const ENFASIS = [['*', /(?<![\p{L}\p{N}*])(\*{1,3})(?=\S)([^*\n]+?)(?<=\S)\1(?![\p{L}\p{N}*])/gu], ['_', /(?<![\p{L}\p{N}_/])(_{1,3})(?=\S)([^_\n]+?)(?<=\S)\1(?![\p{L}\p{N}_])/gu]];
+const sinAgregados = (original, s) => ENFASIS.reduce((x, [marca, re]) => (original.includes(marca) ? x : x.replace(re, '$2')), s);
 // Un pedazo que se repite sin parar (a veces un modelo se queda pegado)
 const pegado = (s) => /(.{12,}?)\1{4,}/s.test(s);
 const CHARLA = /^\s*(?:here(?:'s| is) (?:the|your)|(?:the )?translat(?:ion|ed text)\b.{0,20}:|sure[,!.]|\[?source text|\[?background)/i;
@@ -221,7 +225,7 @@ async function pedirJuntos(lineas, original, ctx, intentos) {
     const r = await ctx.preguntar(pedido(texto, { fondo: ctx.fondo, conTapas: piezas.length ? tapa[0] + '1' + tapa[1] : '', renglones: lineas.length }), { semilla: i + 1, corte: ctx.corte });
     const entera = destapar(r, piezas, tapa);
     if (entera === null) continue;
-    let salen = entera.split('\n').map((l) => l.trim()).filter(Boolean);
+    let salen = sinAgregados(original, entera).split('\n').map((l) => l.trim()).filter(Boolean);
     if (lineas.length === 1) salen = [salen.join(' ')];
     if (salen.length !== lineas.length) continue;
     // (si le puso adelante un "- " o un "# " que no estaba, afuera)
