@@ -21,18 +21,20 @@ const escXml = (s) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u
 
 // El texto entero de un mensaje, sin formato. Lo que va tapado (||asi||) sigue tapado: no tiene que salir en un buscador
 const textoEntero = (content) => buscador.planoDe(String(content || '').replace(/\|\|[^|\n]+\|\|/g, '…')) || undefined;
+const corto = (t, n) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '…');
 const contador = (accion, n) => ({ '@type': 'InteractionCounter', interactionType: `${ESQUEMA}/${accion}`, userInteractionCount: Number(n) || 0 });
 const lista = (l) => (l.length > 1 ? l : l[0]); // (uno solo va sin corchetes; ninguno, no va)
 
 // m: { autor, perfil (su pagina, o null), creado, editado (o null), texto, fotos, videos ([{ dir, nombre }]) }
 function partes(s, m, nombreVideo) {
+  const texto = textoEntero(m.texto);
   const videos = (m.videos || []).filter((v) => foroVideo.tapaLista(v.dir)).map((v) => ({
-    '@type': 'VideoObject', name: nombreVideo, thumbnailUrl: s.foro + foroVideo.datos(v.dir).tapa, uploadDate: m.creado, contentUrl: s.foro + v.dir,
+    '@type': 'VideoObject', name: nombreVideo, description: texto ? corto(texto, 300) : nombreVideo, thumbnailUrl: s.foro + foroVideo.datos(v.dir).tapa, uploadDate: m.creado, contentUrl: s.foro + v.dir,
   }));
   return {
     author: { '@type': 'Person', name: m.autor, url: m.perfil || undefined },
     datePublished: m.creado, dateModified: m.editado || undefined,
-    text: textoEntero(m.texto), image: lista((m.fotos || []).map((x) => s.foro + x)), video: lista(videos),
+    text: texto, image: lista((m.fotos || []).map((x) => s.foro + x)), video: lista(videos),
   };
 }
 

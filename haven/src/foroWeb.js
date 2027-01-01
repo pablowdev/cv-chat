@@ -868,7 +868,8 @@ function tituloMg(lista, n) {
 const botonMg = (id, n, lista, s) => `<button class="acc mg" type="button" data-megusta="${id}" data-n="${n}" title="${esc(tituloMg(lista, n))}">${I.mg}<span class="n">${num(n)}</span>${carasHtml(lista, s)}</button>`;
 const dirUsuario = (usuario) => R(`/u/${encodeURIComponent(String(usuario).toLowerCase())}`);
 // El nombre (y su foto) llevan a sus publicaciones, si es una cuenta
-const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}">${html}</a>` : html);
+// (la foto sola no dice de quien es: el enlace lleva su nombre, para los buscadores y los lectores de pantalla)
+const quienEnlace = (t, html) => (t.usuario ? `<a href="${esc(dirUsuario(t.usuario))}"${/<b>/.test(html) ? '' : ` aria-label="${esc(t.autor)}"`}>${html}</a>` : html);
 const categoria = (f, etiqueta = 'a') => (f ? `<${etiqueta} class="cat" style="--c:${f.color}"${etiqueta === 'a' ? ` href="${esc(R('/' + f.slug))}"` : ''}>${esc(f.nombre)}</${etiqueta}>` : '');
 
 // Las fotos de una publicacion en el feed: una grande, o de a dos, tres o cuatro, con "+N" si hay mas
@@ -1073,7 +1074,7 @@ function derechaHtml(db, foros, porId, s, { buscando = false } = {}) {
       return `<a class="trend" href="${esc(dirTema(t))}">${f ? `<div class="trend-c" style="--c:${f.color}">${esc(f.nombre)}</div>` : ''}<div class="trend-t"${sinTraducir(t)}>${esc(tituloDe(t))}</div><div class="trend-n">${cuantosDe(t.respuestas, 'respuestas')}</div></a>`;
     }).join('')}</div>` : ''}
     ${gente.length ? `<div class="bloque" data-para-seguir><h3>${L('Para seguir', 'Who to follow')}</h3>${gente.map((g) => `<div class="persona" data-persona="${esc(String(g.username).toLowerCase())}">
-      <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s)}</a>
+      <a href="${esc(dirUsuario(g.username))}" aria-label="${esc(g.nombre)}">${avatarHtml(g.avatar, g.nombre, s)}</a>
       <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${esc(g.nombre)}</b><span>${cuantosDe(g.temas, 'temas')}</span></a>
       ${botonSeguir(g.username)}
     </div>`).join('')}</div>` : ''}
@@ -1277,7 +1278,7 @@ function buscarHtml(db, s, { q = '', tipo = 'temas', cat = '', orden = 'relevanc
     items = parte.map((g) => {
       const u = String(g.username).toLowerCase();
       return `<article class="res res-persona" data-res="u${g.id}"><div class="persona" data-persona="${esc(u)}">
-  <a href="${esc(dirUsuario(g.username))}">${avatarHtml(g.avatar, g.nombre, s, 'av grande')}</a>
+  <a href="${esc(dirUsuario(g.username))}" aria-label="${esc(g.nombre)}">${avatarHtml(g.avatar, g.nombre, s, 'av grande')}</a>
   <a class="persona-t" href="${esc(dirUsuario(g.username))}"><b>${buscador.marcar(g.nombre, buscador.normal(g.nombre), ws)}</b><span>@${esc(u)} · ${cuantosDe(g.temas, 'temas')} · ${cuantosDe(g.mensajes, 'mensajes')}</span></a>
   ${botonSeguir(g.username)}
 </div></article>`;
@@ -1426,7 +1427,7 @@ function derechaTemaHtml(db, s, t, f, foros, indice) {
     const seg = seguidoresDe(db, t.user_id);
     bloques.push(`<div class="bloque autor-b">
       <div class="persona autor-p">
-        <a href="${esc(dirUsuario(t.usuario))}">${avatarHtml(t.avatar, t.autor, s, 'av grande')}</a>
+        <a href="${esc(dirUsuario(t.usuario))}" aria-label="${esc(t.autor)}">${avatarHtml(t.avatar, t.autor, s, 'av grande')}</a>
         <a class="persona-t" href="${esc(dirUsuario(t.usuario))}"><b>${esc(t.autor)}</b><span>@${esc(usuario)}</span></a>
       </div>
       <div class="autor-n">${cuantosDe(suyos.total, 'temas')} · <span data-seguidores="${esc(usuario)}">${num(seg)}</span> ${deTipo(seg, 'seguidores')}</div>

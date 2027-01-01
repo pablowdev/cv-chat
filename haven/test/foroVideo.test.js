@@ -59,6 +59,16 @@ test('un video sin tapa se muestra igual, y cuando la tiene se sabe su forma', (
   assert.equal(fv.tapaLista('/uploads/v1.mp4'), tapa);
 });
 
+test('a los buscadores, el video les va con su tapa y lo que dice el mensaje', () => {
+  const { datosTema } = require('../src/foroBuscadores');
+  guardar(path.join(fv.CARPETA, 'v2.mp4.jpg'), jpg(1280, 720));
+  const de = (texto) => datosTema({ foro: 'https://foro.prueba' }, { tema: { titulo: 'Un paseo', tituloPropio: true, url: 'https://foro.prueba/tema/1', total: 0, megusta: 0, lecturas: 0,
+    autor: 'Ana', creado: '2027-01-01T12:00:00Z', texto, videos: [{ dir: '/uploads/v2.mp4', nombre: 'v2.mp4' }] }, foro: { nombre: 'tech', url: 'https://foro.prueba/tech' }, respuestas: [] }).video;
+  assert.deepEqual(de('Miren **esto**'), { '@type': 'VideoObject', name: 'Un paseo', description: 'Miren esto', thumbnailUrl: 'https://foro.prueba/video/v2.mp4.jpg', uploadDate: '2027-01-01T12:00:00Z', contentUrl: 'https://foro.prueba/uploads/v2.mp4' });
+  assert.equal(de('').description, 'Un paseo', 'sin texto, el título');
+  assert.ok(de('palabra '.repeat(200)).description.length <= 301);
+});
+
 test('en un resumen, un video dice que es un video y otro archivo su nombre', () => {
   assert.equal(foro.resumenDe('[file:VID_1234.mp4](/uploads/1-ab.mp4|12.3 MB)'), '🎬 Video');
   assert.equal(foro.resumenDe('[file:apuntes.pdf](/uploads/1-ab.pdf|1.0 MB)'), '📎 apuntes.pdf');
