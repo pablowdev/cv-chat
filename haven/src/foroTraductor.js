@@ -45,22 +45,28 @@ const aMano = (s) => { const k = String(s || '').trim(); return !k ? '' : Object
 const GLOSARIO = [
   'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'los pibes=the guys', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
   'birras?=beer|s', 'morfi=food', 'morfar=to eat', 'bondis?=bus|es', 'truch[oa]s?=fake', 'afano=rip-off', 'chamuyo=sweet talk', 'fiaca=laziness', 'yuta=cops',
-  'ni en pedo=no way', 'al pedo=for nothing', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'che=hey',
+  'ni en pedo=no way', 'al pedo=pointless', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'la posta=the real deal', 'tira la posta=tells it like it is', 'tienen? la posta=has the real info', 'che=hey',
   'zurd[oa]s?=leftie|s', 'kukas?=Kirchnerist|s', 'planeros?=welfare recipient|s', 'fasos?=weed', 'porros?=joint|s', 'esquejes?=cutting|s', 'tejemanejes=Tejemanejes', 'mate=mate', 'asados?=asado|s', 'fernet=fernet',
   'aguante=long live', 'una masa=awesome', 'gros[oa]s?=legend|s', 'un capo=a legend', 'capos=legends', 'de una(?= *(?:[,.!\n]|$))=hell yeah', 'me prendo=I\'m in', 'hace una banda=for ages',
   'el blue=the blue dollar', 'garpa=it\'s worth it', 'garpar=to pay', 'bancar=to support', 'bancame=hang on',
   'flashear=to imagine things', 'flasheando=imagining things', 'flasheaste(?: cualquiera)?=you imagined that', 'ortivas?=killjoy|s', 'gil=idiot', 'giles=idiots', 'vende ?humos?=snake-oil salesman',
-  'ni a palos=no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qué paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
+  'ni a palos=no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qu[eé] paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
   'changas?=odd job|s', 'puchos?=cigarette|s', 'escabio=booze', 'fach[oa]s?=fascist|s', 'el peluca=Milei', 'torneo de truco=Truco tournament', 'al truco=Truco (the card game)', 'lpm=damn it', 'hdp=son of a bitch',
+  // ("terrible post" es un elogio; "es terrible ver que...", no)
+  'terrible post=awesome post', 'terrible tema=awesome topic', 'terrible hilo=awesome thread', 'terrible aporte=awesome contribution', 'terrible dat[oa]=awesome info', 'terrible laburo=awesome work', 'terrible nivel=awesome level',
+  'terrible [áa]lbum=awesome album', 'terrible disco=awesome record', 'terrible banda=awesome band', 'terrible pinta=awesome look', 'terrible juego=awesome game', 'terrible peli=awesome movie', 'terrible serie=awesome show', 'terrible video=awesome video', 'terrible foto=awesome photo', 'terrible gol=awesome goal', 'es terrible,? muy buen[oa]=is awesome, really good',
+  'me di[óo] paja=I couldn\'t be bothered', 'te da (?:mucha )?paja=you can\'t be bothered', 'nos da paja=we can\'t be bothered', 'una paja=a pain', 'medio paja=kind of a pain', 'la paja(?! del trigo)=the annoying part', 'hac\\p{L}+ (?:una|la) paja=jerk off',
+  'es al pedo=is pointless', 'estoy al pedo=I have nothing to do', 'cuando est[ée] al pedo=when I have nothing to do', 'estar al pedo=to have nothing to do', 'estaba al pedo=had nothing to do',
 ].map((x) => { const i = x.lastIndexOf('='), es = x.slice(0, i), [uno, s] = x.slice(i + 1).split('|'); return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${es})(?![\\p{L}\\p{N}])`, 'iu'), uno, s }; });
 function glosario(texto) {
-  const hay = [];
-  for (const g of GLOSARIO) {
-    const m = g.re.exec(texto);
-    if (m) hay.push([m[0].toLowerCase(), g.s && /s$/i.test(m[0]) ? g.uno + g.s : g.uno]);
+  const bajo = texto.toLowerCase(), hay = [], out = [];
+  for (const g of GLOSARIO) { const m = g.re.exec(bajo); if (m) hay.push([m[0], g]); }
+  for (const [a, g] of hay) {
+    // (si esta "hace una banda", sobra "una banda", salvo que tambien este suelta)
+    const m = g.re.exec(hay.filter(([b]) => b !== a && b.includes(a)).reduce((resto, [b]) => resto.split(b).join(' · '), bajo));
+    if (m) out.push(`${m[0]} translates to ${g.s && /s$/.test(m[0]) ? g.uno + g.s : g.uno}`);
   }
-  // (si esta "hace una banda", sobra "una banda")
-  return hay.filter(([a]) => !hay.some(([b]) => b !== a && b.includes(a))).slice(0, 8).map(([a, en]) => `${a} translates to ${en}`);
+  return out.slice(0, 8);
 }
 
 // La plata, como se dice en cualquier lado: con "50 lucas", al modelo se le escapaba el numero ("5 thousand pesos")
