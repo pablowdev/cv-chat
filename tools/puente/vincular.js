@@ -707,8 +707,8 @@ async function handle(req, res) {
     return json(res, 200, { ok: true });
   }
 
-  if (req.method === 'GET' && (p === '/puente/vincular' || p === '/puente/vincular.js' || p === '/puente/aviso.js' || p === '/puente/login.js' || p === '/puente/instalar.js' || p === '/puente/vincular.css' || p === '/puente/login.css' || p === '/puente/email.js' || p === '/puente/olvide.js' || p === '/puente/olvide' || p === '/puente/entrar' || p === '/puente/entrar.js' || p === '/puente/historia' || p === '/puente/historia.js' || p === '/puente/historia.css' || p === '/puente/descargar' || p === '/puente/descargar.js' || p === '/puente/descargar.css' || p === '/puente/barra.js' || p === '/puente/cv-i18n.js' || p === '/puente/barra.css' || p === '/puente/wiki.js' || p === '/puente/wiki.css' || p === '/puente/codigo.js' || p === '/puente/origen.js' || p === '/puente/afuera.js' || p === '/puente/juegos' || p === '/puente/juegos.js' || p === '/puente/juegos.css' || p === '/puente/capa2-admin' || p === '/puente/capa2-admin.js' || p === '/puente/capa2-admin.css' || p === '/puente/economia-admin' || p === '/puente/economia-admin.js' || p === '/puente/economia-admin.css' || p === '/puente/economia' || p === '/puente/economia.js' || p === '/puente/economia.css')) {
-    const file = p === '/puente/juegos' ? 'juegos.html' : p === '/puente/capa2-admin' ? 'capa2-admin.html' : p === '/puente/economia-admin' ? 'economia-admin.html' : p === '/puente/economia' ? 'economia.html' : p === '/puente/descargar' ? 'descargar.html' : p === '/puente/vincular' ? 'vincular.html' : p === '/puente/olvide' ? 'olvide.html' : p === '/puente/entrar' ? 'entrar.html' : p === '/puente/historia' ? 'historia.html' : p.slice('/puente/'.length);
+  if (req.method === 'GET' && (p === '/puente/vincular' || p === '/puente/vincular.js' || p === '/puente/aviso.js' || p === '/puente/login.js' || p === '/puente/instalar.js' || p === '/puente/vincular.css' || p === '/puente/login.css' || p === '/puente/email.js' || p === '/puente/olvide.js' || p === '/puente/olvide' || p === '/puente/entrar' || p === '/puente/entrar.js' || p === '/puente/historia' || p === '/puente/historia.js' || p === '/puente/historia.css' || p === '/puente/descargar' || p === '/puente/descargar.js' || p === '/puente/descargar.css' || p === '/puente/barra.js' || p === '/puente/cv-i18n.js' || p === '/puente/barra.css' || p === '/puente/wiki.js' || p === '/puente/wiki.css' || p === '/puente/codigo.js' || p === '/puente/origen.js' || p === '/puente/afuera.js' || p === '/puente/juegos' || p === '/puente/juegos-en' || p === '/puente/juegos.js' || p === '/puente/juegos.css' || p === '/puente/capa2-admin' || p === '/puente/capa2-admin.js' || p === '/puente/capa2-admin.css' || p === '/puente/economia-admin' || p === '/puente/economia-admin.js' || p === '/puente/economia-admin.css' || p === '/puente/economia' || p === '/puente/economia.js' || p === '/puente/economia.css')) {
+    const file = p === '/puente/juegos' || p === '/puente/juegos-en' ? 'juegos.html' : p === '/puente/capa2-admin' ? 'capa2-admin.html' : p === '/puente/economia-admin' ? 'economia-admin.html' : p === '/puente/economia' ? 'economia.html' : p === '/puente/descargar' ? 'descargar.html' : p === '/puente/vincular' ? 'vincular.html' : p === '/puente/olvide' ? 'olvide.html' : p === '/puente/entrar' ? 'entrar.html' : p === '/puente/historia' ? 'historia.html' : p.slice('/puente/'.length);
     const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'application/javascript';
     // Los .js y .css se guardan ya armados (aviso.js pesa 1 MB) y van con una huella (ETag): el
     // navegador pregunta siempre (no-cache, asi nunca usa uno viejo) y si no cambio recibe un 304
@@ -763,9 +763,12 @@ async function handle(req, res) {
         .replace('__ANDROID_TEXTO__', pub ? 'La app de Android está en <b>Google Play</b>: instalala con la cuenta de Google de tu celular. Se actualiza sola y te avisa cuando te escriben.'
           : 'La app de Android está en prueba en <b>Google Play</b>: se baja sumándote como tester, en 3 pasos y con la cuenta de Google de tu celular.');
     }
-    // La pagina de los juegos (juegos.html) se ve en juegos.<dominio> y lleva al chat (PUBLIC_URL)
+    // La pagina de los juegos (juegos.html) se ve en juegos.<dominio> y lleva al chat (PUBLIC_URL). En ingles, en
+    // juegos.<dominio>/en (juegos-en.js), y a cada persona se la lleva a la de su idioma
     if (file === 'juegos.html') {
       const chat = String(publicUrl || '').replace(/\/+$/, '').replace(/["<>&]/g, '');
+      const en = p === '/puente/juegos-en', enIng = require('./juegos-en.js'), origen = chat.replace(/^(https?:\/\/)chat\./, '$1juegos.');
+      if (require('./traducciones.js').alSuyo(req, res, { actual: en ? 'en' : 'es', otra: origen + (en ? '/' : '/en'), lista: true, q: u.searchParams })) return;
       // todos los juegos (los que tienen su tapa apaisada y estan abiertos a todos): primero los de "pagina", en ese
       // orden, y despues los demas por "orden". Los que no se juegan como invitado llevan el cartel "Solo usuarios": al
       // elegirlo, login.js lo dice e invita a crear la cuenta
@@ -783,15 +786,16 @@ async function handle(req, res) {
       // CV Hotel se prueba sin cuenta en su propio dominio: para quien llega sin sesion (y para los buscadores), su tarjeta
       // va ahi; con la sesion, juegos.js la deja como las demas (data-chat: el enlace al chat)
       const prueba = (j) => (j.id === 'hotel' && /^https?:\/\/chat\./.test(chat) ? chat.replace(/^(https?:\/\/)chat\./, '$1hotel.') + '/' : '');
-      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : prueba(j) ? ' prueba' : ' solo'}" data-juego="${e(j.id)}" ${prueba(j) ? `href="${prueba(j)}" data-chat="__CHAT__/app?juegos=${e(j.enlace.param)}"` : `href="__CHAT__/app?juegos=${e(j.enlace.param)}"`}><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(j.nombre)}</b><small>${e(j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${j.invitados ? 'Jugar' : prueba(j) ? 'Probar sin cuenta' : 'Solo usuarios'}</span></a>`).join('\n');
+      const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : prueba(j) ? ' prueba' : ' solo'}" data-juego="${e(j.id)}" ${prueba(j) ? `href="${prueba(j)}" data-chat="__CHAT__/app?juegos=${e(j.enlace.param)}"` : `href="__CHAT__/app?juegos=${e(j.enlace.param)}"`}><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(en ? enIng.nombre(j) : j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(en ? enIng.nombre(j) : j.nombre)}</b><small>${e(en ? enIng.sub(j) : j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${en ? enIng.boton(j.invitados ? 'jugar' : prueba(j) ? 'prueba' : 'solo') : j.invitados ? 'Jugar' : prueba(j) ? 'Probar sin cuenta' : 'Solo usuarios'}</span></a>`).join('\n');
       // (la descripcion dice "sin registrarte": ahi van solo los que se juegan como invitado)
-      const nombres = e(yNombres(pj.filter((j) => j.invitados).map((j) => j.nombre)));
+      const nombres = e((en ? enIng.y : yNombres)(pj.filter((j) => j.invitados).map((j) => (en ? enIng.nombre(j) : j.nombre))));
       // La vista previa de la pagina al compartirla: la tarjeta de CV Juegos (tapas/juegos-tarjeta.jpg, propia de cada
       // servidor), si esta; si no, la de siempre (tapas/juegos.jpg, que sigue siendo la de los enlaces a Juegos del chat)
       const tarjeta = fs.existsSync(path.join(STATIC, 'tapas', 'juegos-tarjeta.jpg')) ? '/puente/tapas/juegos-tarjeta.jpg?v=' + versionTapa('juegos-tarjeta') : null;
-      body = body.toString('utf8');
+      body = enIng.pagina(body.toString('utf8'), en, e(appName())).replace('</head>', () => enIng.datos(pj, en, (j) => prueba(j) || `__CHAT__/app?juegos=${encodeURIComponent(j.enlace.param)}`) + '\n</head>');
       if (tarjeta) body = body.replace(/__ORIGEN__\/puente\/tapas\/juegos\.jpg(?=")/g, () => '__ORIGEN__' + tarjeta);
-      body = body.replace('__JUEGOS_LISTA__', () => lista).replace(/__JUEGOS_NOMBRES__/g, () => nombres).replace(/__CHAT__/g, chat).replace(/__ORIGEN__/g, chat.replace(/^(https?:\/\/)chat\./, '$1juegos.'));
+      body = body.replace('__JUEGOS_LISTA__', () => lista).replace(/__JUEGOS_NOMBRES__/g, () => nombres).replace(/__CHAT__/g, chat).replace(/__ORIGEN__/g, origen);
+      res.setHeader('Vary', 'Accept-Language, Cookie'); res.setHeader('Content-Language', en ? 'en' : 'es');
     }
     if (clave) {
       const etag = '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"';

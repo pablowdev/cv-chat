@@ -89,7 +89,7 @@ test('lo que dice la imagen: el precio, o que ya se vendio; y si cambia algo, ca
 
 async function pedir(ruta) {
   const u = new URL('http://x' + ruta); let salida = null;
-  await vistas.handle({ method: 'GET' }, { writeHead() {}, end() {} }, u.pathname, u, { send: (res, code, tipo, cuerpo) => { salida = { code, tipo, cuerpo }; return true; } });
+  await vistas.handle({ method: 'GET', headers: {} }, { writeHead() {}, end() {} }, u.pathname, u, { send: (res, code, tipo, cuerpo) => { salida = { code, tipo, cuerpo }; return true; } });
   return salida;
 }
 test('el chat le pide la pagina sin armar al dominio del Marketplace, y no da vueltas', async () => {
