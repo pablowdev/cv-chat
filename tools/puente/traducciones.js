@@ -68,10 +68,12 @@ const idiomaDe = (req) => base().idiomaDelPedido(req, {
 });
 // Si la pagina que pidio esta en el otro idioma, a la misma en el suyo -> si la mando. actual: el de la que pidio; otra: la
 // direccion entera de la misma en el otro; lista: si la version en ingles ya esta. Como en el foro: nunca a los buscadores ni
-// a quien pidio ver el original, y a la version en ingles solo si esta lista o si eligio el ingles
-function alSuyo(req, res, { actual, otra, lista, q }) {
+// a quien pidio ver el original, y a la version en ingles solo si esta lista o si eligio el ingles. navegador: como en la
+// portada del club, el navegador en ingles alcanza, tambien desde la Argentina y con la sesion abierta (CV Juegos; 22/12/2026)
+function alSuyo(req, res, { actual, otra, lista, q, navegador }) {
   if (!otra || (q && q.has('original'))) return false;
-  const suyo = idiomaDe(req);
+  let suyo = idiomaDe(req);
+  if (suyo && navegador && !base().elegido(req) && /^\s*en\b/i.test(String(req.headers['accept-language'] || ''))) suyo = 'en';
   if (!suyo || suyo === actual || (suyo === 'en' && base().elegido(req) !== 'en' && !lista)) return false;
   const mas = q && String(q) ? (otra.includes('?') ? '&' : '?') + q : '';
   res.writeHead(302, { Location: otra + mas, 'Cache-Control': 'private, no-store', Vary: 'Accept-Language, Cookie' });

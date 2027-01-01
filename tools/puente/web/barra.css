@@ -265,6 +265,8 @@ html.cvb-app #puente-rail .puente-fo-btn, html.cvb-app #puente-rail .puente-jg-b
   .cvb-monedas-caja { display: none; }
   .cvb--adentro .cvb-der > .cvb-lang-pill { display: none; }
 }
+/* ("Sign in" es un poco mas ancho que "Entrar": sin esto, "CV Marketplace" quedaba cortado) */
+@media (max-width: 400px) { .cvb--en .cvb-entrar { padding: 0 9px; } }
 @media (max-width: 374px) { .cvb-der > .cvb-lang-pill { display: none; } }
 @media (max-width: 350px) {
   .cvb-escudo { width: 28px; height: 28px; }

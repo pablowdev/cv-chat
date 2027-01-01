@@ -29,3 +29,20 @@ test('los juegos: sus nombres, su descripcion y los datos para los buscadores', 
   const o = JSON.parse(d.slice(d.indexOf('{'), d.lastIndexOf('</script>')));
   assert.deepEqual([o.inLanguage, o.itemListElement[0].item.name, o.itemListElement[1].item.url], ['en', 'Chess', 'https://x/pool']);
 });
+
+test('a cada persona, la suya: manda lo que eligio y despues su navegador, como en la portada', () => {
+  const T = createRequire(import.meta.url)('../traducciones.js');
+  const a = (actual, lengua, { galleta, navegador = true, ua = 'Mozilla/5.0 Chrome/140' } = {}) => {
+    let va = null;
+    T.alSuyo({ headers: { 'user-agent': ua, 'accept-language': lengua, 'x-forwarded-for': '181.1.1.1', ...(galleta ? { cookie: galleta } : {}) }, socket: {} }, { writeHead: (_, h) => { va = h.Location; }, end() {} },
+      { actual, otra: actual === 'en' ? '/' : '/en', lista: true, navegador, q: new URLSearchParams() });
+    return va;
+  };
+  assert.equal(a('es', 'en-US,en;q=0.9'), '/en');
+  assert.equal(a('en', 'es-AR,es;q=0.9'), '/');
+  assert.equal(a('es', 'es-AR,es;q=0.9'), null);
+  assert.equal(a('en', 'en-US,en;q=0.9'), null, 'ya esta en la suya: no da vueltas');
+  assert.equal(a('es', 'en-US', { galleta: 'cv_lang=es' }), null);
+  assert.equal(a('en', 'en-US', { galleta: 'cv_lang=es' }), '/');
+  assert.equal(a('es', 'en-US', { ua: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }), null);
+});

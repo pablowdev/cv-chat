@@ -768,7 +768,7 @@ async function handle(req, res) {
     if (file === 'juegos.html') {
       const chat = String(publicUrl || '').replace(/\/+$/, '').replace(/["<>&]/g, '');
       const en = p === '/puente/juegos-en', enIng = require('./juegos-en.js'), origen = chat.replace(/^(https?:\/\/)chat\./, '$1juegos.');
-      if (require('./traducciones.js').alSuyo(req, res, { actual: en ? 'en' : 'es', otra: origen + (en ? '/' : '/en'), lista: true, q: u.searchParams })) return;
+      if (require('./traducciones.js').alSuyo(req, res, { actual: en ? 'en' : 'es', otra: origen + (en ? '/' : '/en'), lista: true, navegador: true, q: u.searchParams })) return;
       // todos los juegos (los que tienen su tapa apaisada y estan abiertos a todos): primero los de "pagina", en ese
       // orden, y despues los demas por "orden". Los que no se juegan como invitado llevan el cartel "Solo usuarios": al
       // elegirlo, login.js lo dice e invita a crear la cuenta

@@ -27,9 +27,10 @@ const PROPIOS = /Círculo Vicioso|Neuquén/g;
 
 test('cada pagina esta en los dos idiomas, con su direccion y la de la otra', o, () => {
   for (const [f, p] of Object.entries(PAGINAS)) {
+    // (el 404 sale en cualquier direccion: uno solo, con los dos idiomas)
+    if (f === '404.html') { const t = leer(f); assert.match(t, /^<!DOCTYPE html>\n<html lang="es">\n/); assert.equal((t.match(/<section [^>]*class="caja no-esta"/g) || []).length, 2); assert.match(t, /<section hidden class="caja no-esta">[\s\S]*Go to the home page/); assert.ok(!fs.existsSync(path.join(dir, 'en', f))); continue; }
     const es = leer(f), en = leer('en/' + f);
     assert.match(es, /^<!DOCTYPE html>\n<html lang="es"/, f); assert.match(en, /^<!DOCTYPE html>\n<html lang="en"/, f);
-    if (f === '404.html') { assert.ok(!en.includes('data-otro')); continue; }
     const aEn = uno(es, /^<html lang="es" data-otro="([^"]+)"/m), aEs = uno(en, /^<html lang="en" data-otro="([^"]+)"/m);
     assert.match(aEn, /^https:\/\/[a-z.]+\/en(\/|$)/, f); assert.ok(!/\/en(\/|$)/.test(aEs), f);
     for (const t of [es, en]) {
@@ -43,7 +44,7 @@ test('cada pagina esta en los dos idiomas, con su direccion y la de la otra', o,
 
 test('en ingles no queda nada en castellano', o, () => {
   for (const f of Object.keys(PAGINAS)) {
-    const en = leer('en/' + f);
+    const en = f === '404.html' ? /<section hidden [\s\S]*?<\/section>/.exec(leer(f))[0] : leer('en/' + f);
     const mal = [uno(en, /<title>([^<]*)/), uno(en, /<meta name="description" content="([^"]*)"/), ...textos(en)].filter((x) => x && (/[áéíóúñ¿¡]/i.test(x.replace(PROPIOS, '')) || /(?<![\w/])(el|los|las|para|con|una|que|tu|del)(?![\w])/i.test(x)));
     assert.deepEqual(mal, [], f);
     // (los enlaces de la web van a las paginas en ingles)

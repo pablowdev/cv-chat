@@ -600,6 +600,7 @@ window.__cvLang = window.__cvLang || (function () {
     if (!bar) { bar = el('header', 'cv-barra cvb'); bar.id = 'cv-barra'; document.body.insertBefore(bar, document.body.firstChild); }
     bar.textContent = '';
     bar.classList.toggle('cvb--adentro', !!(yo && yo.conectado));
+    bar.classList.toggle('cvb--en', _esEn);
     document.documentElement.classList.toggle('cvb-admin', !!(yo && yo.admin));
     const inner = el('div', 'cvb-in');
     // El escudo del club: el inicio de la web (en el celular, con el nombre de la seccion)

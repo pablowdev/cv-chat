@@ -23,11 +23,14 @@ void MK; void FORO;
 // galleta cv_lang de todo el club) o, si no eligio, el de su navegador; con el navegador en otro idioma (portugues, frances...),
 // castellano si esta en un pais donde se habla (lo dice su huso horario) y, si no, ingles. Los buscadores leen la que pidieron.
 // (las del foro, la wiki y el Marketplace las arma el chat, que hace lo mismo: haven/src/foroTraduccion.js)
-const SALTO = '<script>' + `(function(){var d=document,h=d.documentElement,o=h.getAttribute('data-otro'),n=navigator,m=/(?:^|;\\s*)cv_lang=(es|en)/.exec(d.cookie),l=m?m[1]:((n.languages&&n.languages[0])||n.language||'').toLowerCase().split('-')[0],z='';
-if(!o||/[?&]original=1/.test(location.search)||/bot|crawl|spider|slurp|preview|headless|lighthouse|google|facebookexternalhit|whatsapp/i.test(n.userAgent))return;
+const GUION = (antes, despues) => '<script>' + `(function(){var d=document,h=d.documentElement,n=navigator,m=/(?:^|;\\s*)cv_lang=(es|en)/.exec(d.cookie),l=m?m[1]:((n.languages&&n.languages[0])||n.language||'').toLowerCase().split('-')[0],z='';
+${antes}
 if(!m&&l!=='es'&&l!=='en'){try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(_){}
 l=/^(ca|gl|eu)$/.test(l)||/^(America\\/(Argentina\\/|Buenos_Aires|Montevideo|Santiago|Punta_Arenas|Coyhaique|Asuncion|La_Paz|Lima|Bogota|Caracas|Guayaquil|Panama|Costa_Rica|Managua|Tegucigalpa|El_Salvador|Guatemala|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Hermosillo|Mazatlan|Bahia_Banderas|Tijuana|Havana|Santo_Domingo|Puerto_Rico)|Europe\\/Madrid|Africa\\/(Ceuta|Malabo)|Atlantic\\/Canary|Pacific\\/(Easter|Galapagos))/.test(z)?'es':'en'}
-if(l!==h.lang)location.replace(o+location.search+location.hash)})()`.replace(/\n/g, '') + '</script>\n';
+${despues}})()`.replace(/\n/g, '') + '</script>\n';
+const SALTO = GUION(`var o=h.getAttribute('data-otro');if(!o||/[?&]original=1/.test(location.search)||/bot|crawl|spider|slurp|preview|headless|lighthouse|google|facebookexternalhit|whatsapp/i.test(n.userAgent))return;`, 'if(l!==h.lang)location.replace(o+location.search+location.hash)');
+// (lo que no existe muestra el 404 en la direccion que se pidio: no tiene otra. Lleva los dos idiomas y se ve el de cada persona)
+const DOS = (titulo) => GUION('', `if(l==='en'){h.lang='en';d.title=${JSON.stringify(titulo)};var c=d.querySelectorAll('.no-esta');c[0].hidden=true;c[1].hidden=false}`);
 // Las direcciones de la misma pagina en los dos idiomas, para los buscadores
 const ENLACES = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${d}">\n`).join('');
 
@@ -104,9 +107,10 @@ for (const [archivo, p] of Object.entries(PAGINAS)) {
   // Las direcciones: la canonica o, sin ella, la del archivo. El 404 sale en cualquier direccion: no tiene otra
   const ruta = p.canonica || '/' + archivo.replace(/\.html$/, '');
   const es = /^https:/.test(ruta) ? ruta : WEB + ruta, en = archivo === '404.html' ? null : p.en.direccion || (/^https:/.test(ruta) ? ruta + 'en' : WEB + '/en' + ruta);
-  fs.writeFileSync(path.join(out, archivo), pagina({ salto: true, ...p, cuerpo, es, en }));
   // En ingles: su pagina entera, si la tiene, o la misma con los textos cambiados; y los enlaces a las otras, a las que estan en ingles
   const ingles = (fs.existsSync(suya) ? fs.readFileSync(suya, 'utf8') : alIngles(cuerpo, faltan)).replace(/href="\/(full-fat-search|wiki|descargar|legal|economia)?(\?[^"]*)?"/g, (x, r, q) => `href="/en/${r || ''}${q || ''}"`).replace('action="/full-fat-search"', 'action="/en/full-fat-search"').replace('circulovicioso.club/full-fat-search"', 'circulovicioso.club/en/full-fat-search"');
+  if (archivo === '404.html') { fs.writeFileSync(path.join(out, archivo), pagina({ ...p, cuerpo: cuerpo + ingles.replace('<section ', '<section hidden ') + DOS(p.en.titulo), es, en })); continue; }
+  fs.writeFileSync(path.join(out, archivo), pagina({ salto: true, ...p, cuerpo, es, en }));
   fs.writeFileSync(path.join(out, 'en', archivo), pagina({ salto: true, ...p, ...p.en, cuerpo: ingles, lengua: 'en', es, en }));
 }
 if (faltan.length) { console.error('falta el ingles de estos textos (ingles.js):\n' + [...new Set(faltan)].map((x) => '  ' + x).join('\n')); process.exit(1); }

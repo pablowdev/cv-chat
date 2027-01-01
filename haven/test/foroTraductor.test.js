@@ -157,6 +157,17 @@ test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   assert.ok(g('laburo guita quilombo birra morfi bondi trucho afano chamuyo fiaca').length <= 8);
 });
 
+test('las letras chinas, japonesas y coreanas vuelven como estaban; si se las come, prueba de nuevo', async () => {
+  let n = 0;
+  responder = (x) => { n++; return n === 1 ? 'zhǎo = look for' : traducido(x).replace('buscar', 'look for'); };
+  const ctx = { preguntar: traductor.preguntar, fondo: '' };
+  assert.deepEqual(await traductor.traducirTexto('找 zhǎo, buscar', ctx), { texto: '找 zhǎo, look for', total: 1, faltan: 0 });
+  assert.equal(n, 2);
+  assert.ok(!/找/.test(pedidos[0].todo), 'va tapada');
+  responder = () => 'zhǎo = look for';
+  assert.equal((await traductor.traducirTexto('找 zhǎo, buscar', ctx)).texto, '找 zhǎo, buscar', 'antes que perderla, como lo escribieron');
+});
+
 test('la plata y los numeros: un numero cambiado no pasa', async () => {
   for (const [a, b] of [['50 lucas', '50 mil pesos'], ['Diez lucas', 'Diez mil pesos'], ['una luca', 'mil pesos'], ['3 palos verdes', '3 millones de dólares'], ['100 mangos', '100 pesos'], ['Lucas comió mangos', 'Lucas comió mangos'], ['dos palos de golf', 'dos palos de golf']]) assert.equal(traductor.plata(a), b);
   for (const [a, b, mal] of [['50 lucas', '5 thousand pesos', true], ['50 lucas', '50 thousand pesos', false], ['1.500 pesos', '1,500 pesos', false], ['a las 20:30', 'at 8:30 PM', false], ['a las 20:30', 'at 9:30 PM', true],

@@ -51,7 +51,7 @@ const GLOSARIO = [
   'el blue=the blue dollar', 'garpa=it\'s worth it', 'garpar=to pay', 'bancar=to support', 'bancame=hang on',
   'flashear=to imagine things', 'flasheando=imagining things', 'flasheaste(?: cualquiera)?=you imagined that', 'ortivas?=killjoy|s', 'gil=idiot', 'giles=idiots', 'vende ?humos?=snake-oil salesman',
   'ni a palos=no way', 'ni ahí=not even close', 'capaz que=maybe', 'quia=that guy', 'la rompi[óo]=killed it', 'la rompieron=killed it', 'la rompiste=you killed it', 'la rompe=kills it', 'qué garrón=what a bummer', 'qu[eé] paja=what a drag', 'me da paja=I can\'t be bothered to', 'una gauchada=a favor',
-  'changas?=odd job|s', 'puchos?=cigarette|s', 'escabio=booze', 'fach[oa]s?=fascist|s', 'el peluca=Milei', 'torneo de truco=Truco tournament', 'al truco=Truco (the card game)', 'lpm=damn it', 'hdp=son of a bitch',
+  'changas?=odd job|s', 'puchos?=cigarette|s', 'escabio=booze', 'fach[oa]s?=fascist|s', '(?:de )?trolos?=gay', 'ah,? no,? cierto=oh wait, that\'s right', 'el peluca=Milei', 'torneo de truco=Truco tournament', 'al truco=Truco (the card game)', 'lpm=damn it', 'hdp=son of a bitch',
   // ("terrible post" es un elogio; "es terrible ver que...", no)
   'terrible post=awesome post', 'terrible tema=awesome topic', 'terrible hilo=awesome thread', 'terrible aporte=awesome contribution', 'terrible dat[oa]=awesome info', 'terrible laburo=awesome work', 'terrible nivel=awesome level',
   'terrible [áa]lbum=awesome album', 'terrible disco=awesome record', 'terrible banda=awesome band', 'terrible pinta=awesome look', 'terrible juego=awesome game', 'terrible peli=awesome movie', 'terrible serie=awesome show', 'terrible video=awesome video', 'terrible foto=awesome photo', 'terrible gol=awesome goal', 'es terrible,? muy buen[oa]=is awesome, really good',
@@ -78,8 +78,9 @@ const PLATA = [
 const plata = (texto) => PLATA.reduce((s, [re, x]) => s.replace(re, x), texto);
 
 // ── Lo que no se toca adentro de un renglon: va tapado con un numero ──
-// (de [un enlace](https://...) se traduce lo de adentro de los corchetes)
-const NO_SE_TOCA = /`[^`\n]*`|\[(?=[^\]\n]*\]\((?:https?:\/\/|\/)[^)\s]*\))|\]\((?:https?:\/\/|\/)[^)\s]*\)|https?:\/\/[^\s)\]]+|\[\/?color(?:=#[0-9a-f]{3,6})?\]|\|\||(?<![\w@])@[\w.-]*\w|:[a-zA-Z0-9_-]{2,30}:/gi;
+// (de [un enlace](https://...) se traduce lo de adentro de los corchetes; las letras chinas, japonesas y coreanas quedan: en un
+// tema para aprender chino, el modelo se las comia)
+const NO_SE_TOCA = /`[^`\n]*`|\[(?=[^\]\n]*\]\((?:https?:\/\/|\/)[^)\s]*\))|\]\((?:https?:\/\/|\/)[^)\s]*\)|https?:\/\/[^\s)\]]+|\[\/?color(?:=#[0-9a-f]{3,6})?\]|\|\||(?<![\w@])@[\w.-]*\w|:[a-zA-Z0-9_-]{2,30}:|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/giu;
 const CON_PAR = /^(?:\[|\]\(|\[\/?color|\|\|)/i; // (los que abren y cierran: tienen que volver en el mismo orden)
 const TAPAS = [['⟦', '⟧'], ['{{', '}}'], ['[#', ']']]; // (si con una no vuelve bien, se prueba con otra)
 function tapar(texto, [a, b]) {
