@@ -146,6 +146,7 @@ test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca'
 });
 
 test('las palabras de aca: solo las que estan, y sin confundirse', () => {
+  assert.deepEqual(traductor.glosario('Tu novia no te mira más. Ah no, cierto'), ['ah no, cierto translates to oh wait, that\'s right']);
   const g = (x) => traductor.glosario(x);
   assert.deepEqual(g('El disco es una masa y el tipo un groso'), ['una masa translates to awesome', 'groso translates to legend']);
   assert.deepEqual(g('Hace una banda que no juego'), ['hace una banda translates to for ages'], 'la mas larga, sola');
@@ -194,6 +195,8 @@ test('las categorias conocidas no necesitan al modelo', async () => {
   assert.equal(pedidos.length, 0);
 });
 
+// (el de mentira se entera un instante despues de que le cortaron)
+const queCorte = async () => { for (let i = 0; i < 100 && !cortados; i++) await new Promise((ok) => setTimeout(ok, 10)); assert.equal(cortados, 1); };
 test('si alguien entra a jugar, corta en el momento', async () => {
   const corte = new AbortController();
   responder = () => new Promise((ok) => { setTimeout(() => corte.abort(), 30); setTimeout(() => ok('tarde'), 400); });
