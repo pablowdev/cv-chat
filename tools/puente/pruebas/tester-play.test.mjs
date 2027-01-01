@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { baseDePrueba, cuenta } from './base-de-prueba.mjs';
 
 const require = createRequire(import.meta.url);
+// (la medalla de tester se ganaba hasta el 1/1/2027: aca, sin fecha, para que la prueba no dependa del dia en que se corre)
+process.env.PUENTE_TESTER_HASTA = '2100-01-01T00:00:00Z';
 const tp = require('../tester-play.js');
 const PLAY = 'https://play.google.com/store/apps/details?id=club.circulovicioso.chat';
 const TESTER = 'https://circulovicioso.club/tester';
