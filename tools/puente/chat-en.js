@@ -132,7 +132,7 @@ async function handle(req, res, p, u, h) {
 
 // ── Para el traductor ────────────────────────────────────────
 
-const SOBRE = 'This is from the chat of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish, with slang, typos and jokes; members call each other "gordo" or "gordos" (dude, guys).';
+const SOBRE = 'This is from the chat of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish, with slang, typos and jokes. ' + tra.CLUB;
 const urgentes = () => { const corte = Date.now() - VALE; for (const [id, p] of pedidos) if (p.at < corte) pedidos.delete(id); return [...pedidos].reverse(); };
 // Lo ultimo de los canales abiertos a todos que todavia no esta (o se edito), del mas nuevo al mas viejo. Canal por canal, con el
 // indice de siempre (channel_id, created_at): un par de milisegundos en total

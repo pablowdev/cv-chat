@@ -23,6 +23,9 @@ const apurar = () => del('foroTraductor.js').apurar(), resumido = (s, n) => del(
 
 // ── Para el traductor ────────────────────────────────────────
 
+// Lo que el modelo tiene que saber del club, en cada parte ("gordo" salia "fat person", y "CV Chat", "Círculo Vicioso Chat")
+const CLUB = 'Members of the club call each other "gordo" or "gordos" (dude, guys): it is not about weight. These are names, keep them as they are: CV Chat, CV Coins, CV Club, CV Hotel, CV Strike, Capa 2.';
+
 // Uno ({ id, title, content, fondo, editado }), como lo pide el traductor; o null si no hace falta (ya esta en ingles, no tiene
 // palabras o ya se hizo: queda anotado)
 function paraTraducir(db, tipo, x) {
@@ -98,4 +101,4 @@ const leeCastellano = (req) => base().leeCastellano(req, paisDe);
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const enlacesDeIdioma = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${escHtml(d)}">`).join('\n');
 
-module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, leer, huellaDe, esCastellano, leeCastellano, enIngles, frases, frase, FRASE, idiomaDe, segunElPais, alSuyo, enlacesDeIdioma };
+module.exports = { CLUB, fuente, fuentes, paraTraducir, apurar, resumido, hay, leer, huellaDe, esCastellano, leeCastellano, enIngles, frases, frase, FRASE, idiomaDe, segunElPais, alSuyo, enlacesDeIdioma };

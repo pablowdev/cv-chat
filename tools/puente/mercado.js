@@ -354,7 +354,7 @@ const vencio = r => r.estado === 'activa' && vence(r) < now();
 
 // ── En ingles ──
 const tra = require('./traducciones.js');
-const FONDO_EN = 'This is a classified ad (something for sale, or a service) from the Marketplace of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish. Keep brand names, model names and sizes as they are. Members of the club call each other "gordo" or "gordos" (dude, guys): it is not about weight.';
+const FONDO_EN = 'This is a classified ad (something for sale, or a service) from the Marketplace of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish. Keep brand names, model names and sizes as they are. ' + tra.CLUB;
 // Las que se ven hoy, de la mas nueva a la mas vieja, y al final las vencidas (se ven abajo, aparte) y las vendidas (se ven desde su enlace)
 const fuentes = [tra.fuente('k', db => db.prepare("SELECT id, titulo AS title, descripcion AS content FROM puente_mercado WHERE estado IN ('activa', 'vendida') AND oculta = 0 ORDER BY (estado = 'activa' AND renovado >= ?) DESC, renovado DESC").all(now() - DURA).map(r => ({ ...r, content: r.content || '', fondo: FONDO_EN })))];
 // Esas publicaciones (filas o tarjetas) con el titulo y la descripcion en ingles; tr: 'si', 'igual' (las escribieron en ingles) o
