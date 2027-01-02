@@ -1110,6 +1110,8 @@ app.get('/api/public-config', async (req, res) => {
       default_locale: localeRow?.value || '',
       server_title: titleRow?.value || '',
       custom_tos: tosRow?.value || '',
+      // (en ingles, si esos son los que se tradujeron: los pide la pantalla de crear la cuenta y la entrada de cada juego)
+      custom_tos_en: require('./src/terminosEn')(tosRow?.value || ''),
       // Expose name + icon so the login page can brand its tab title and
       // favicon (issue #5284). These are already public via /api/health.
       server_name: nameRow?.value || process.env.SERVER_NAME || '',

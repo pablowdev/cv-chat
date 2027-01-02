@@ -104,12 +104,13 @@
       link.removeAttribute('type');
       link.href = d.server_icon;
     }
-    if (d.custom_tos) {
+    const terminos = (window.i18n.locale === 'en' && d.custom_tos_en) || d.custom_tos;
+    if (terminos) {
       const section = document.getElementById('custom-tos-section');
       const content = document.getElementById('custom-tos-content');
       if (section && content) {
         // Render as plain text with paragraph breaks
-        content.innerHTML = d.custom_tos.split(/\n\n+/).map(p =>
+        content.innerHTML = terminos.split(/\n\n+/).map(p =>
           '<p>' + p.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>') + '</p>'
         ).join('');
         section.style.display = 'block';
