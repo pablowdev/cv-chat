@@ -10,6 +10,9 @@
 'use strict';
 
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Estos se ofrecen a los buscadores como siempre, solo en castellano y sin sus datos (lo decidio el dueño, 2/1/2027). La gente ve la
+// entrada en su idioma igual: /?lang=en anda, con noindex
+const SOLO_CASTELLANO = new Set(['cs', 'worms', 'elastomania']);
 // Lo que se reemplaza de la cabecera de la pagina
 const VIEJAS = /[ \t]*<(?:title>[^<]*<\/title>|meta\s+(?:name="(?:description|twitter:[^"]*)"|property="og:[^"]*")[^>]*>|link\s+rel="canonical"[^>]*>)[ \t]*\r?\n?/gi;
 
@@ -18,7 +21,7 @@ function portada(req, html, t) {
   if (!host.startsWith(t.sub + '.') || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) return html;
   let q; try { q = new URL(req.url, 'http://x').searchParams; } catch { q = new URLSearchParams(); }
   const pide = q.get('lang'), lang = pide === 'es' || (pide === 'en' && t.en) ? pide : cab['accept-language'] ? '' : 'es';
-  const x = t[lang || 'es'], base = 'https://' + host, dir = { es: base + '/', en: base + '/?lang=en' }, url = dir[lang === 'en' ? 'en' : 'es'];
+  const callado = SOLO_CASTELLANO.has(t.sub), x = t[lang || 'es'], base = 'https://' + host, dir = { es: base + '/', en: base + '/?lang=en' }, url = dir[lang === 'en' ? 'en' : 'es'];
   // (og:url lleva la etiqueta del enlace, ?de=x4: si no, X muestra la tarjeta que ya tenia guardada. La canonica va sin ella)
   const de = q.get('de') || '', compartida = /^[\w.-]{1,40}$/.test(de) ? url + (url.includes('?') ? '&' : '?') + 'de=' + de : url;
   const imagen = /^https?:/.test(t.imagen) ? t.imagen : base + t.imagen;
@@ -26,12 +29,12 @@ function portada(req, html, t) {
     gamePlatform: 'Web browser', applicationCategory: 'GameApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
     publisher: { '@type': 'Organization', name: 'Círculo Vicioso', url: 'https://' + host.slice(t.sub.length + 1) + '/' } };
   const nueva = [
-    `<title>${esc(x.titulo)}</title>`, `<meta name="description" content="${esc(x.texto)}">`, `<link rel="canonical" href="${esc(url)}">`,
-    ...(t.en ? [['es', dir.es], ['en', dir.en], ['x-default', dir.en]] : []).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${esc(u)}">`),
+    `<title>${esc(x.titulo)}</title>`, `<meta name="description" content="${esc(x.texto)}">`, callado && lang === 'en' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`,
+    ...(t.en && !callado ? [['es', dir.es], ['en', dir.en], ['x-default', dir.en]] : []).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${esc(u)}">`),
     '<meta property="og:type" content="website">', `<meta property="og:site_name" content="${esc(t.nombre)}">`, `<meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'es_AR'}">`,
     `<meta property="og:title" content="${esc(x.titulo)}">`, `<meta property="og:description" content="${esc(x.texto)}">`, `<meta property="og:url" content="${esc(compartida)}">`,
     `<meta property="og:image" content="${esc(imagen)}">`, '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">', '<meta name="twitter:card" content="summary_large_image">',
-    `<script type="application/ld+json">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`,
+    ...(callado ? [] : [`<script type="application/ld+json">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>`]),
   ].join('\n');
   return html.replace(VIEJAS, '').replace(/<html\b[^>]*>/i, `<html lang="${lang || 'es'}"${lang ? ` data-idioma-base="${lang}"` : ''}>`).replace(/<\/head>/i, () => nueva + '\n</head>');
 }

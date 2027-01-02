@@ -28,6 +28,9 @@ test('los juegos: sus nombres, su descripcion y los datos para los buscadores', 
   assert.equal(d.split('</script>').length, 2, 'un texto no puede cerrar el guion');
   const o = JSON.parse(d.slice(d.indexOf('{'), d.lastIndexOf('</script>')));
   assert.deepEqual([o.inLanguage, o.itemListElement[0].item.name, o.itemListElement[1].item.url], ['en', 'Chess', 'https://x/pool']);
+  // (los que se ofrecen solo como siempre no van en los datos, y los demas quedan numerados seguido)
+  const s = J.datos([{ id: 'cs16', nombre: 'A', sub: 'a' }, l[0], { id: 'worms', nombre: 'B', sub: 'b' }, { id: 'elasto', nombre: 'C', sub: 'c' }, l[1]], false, (j) => 'https://x/' + j.id);
+  assert.deepEqual(JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('</script>'))).itemListElement.map((i) => [i.position, i.item.name]), [[1, 'Ajedrez'], [2, 'Pool']]);
 });
 
 test('a cada persona, la suya: manda lo que eligio y despues su navegador, como en la portada', () => {

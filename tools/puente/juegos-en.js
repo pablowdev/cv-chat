@@ -40,10 +40,11 @@ function pagina(html, en, app) {
   return t.replace('<link rel="canonical" href="__ORIGEN__/">', `<link rel="canonical" href="${aca}">\n` + [['es', ''], ['en', 'en'], ['x-default', 'en']].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="__ORIGEN__/${d}">`).join('\n'))
     .replace('<meta property="og:url" content="__ORIGEN__/">', `<meta property="og:url" content="${aca}">`);
 }
-// Los datos para los buscadores: la lista de los juegos
+// Los datos para los buscadores: la lista de los juegos (sin los que se ofrecen solo como siempre: entrada-juego.js)
+const SIN_DATOS = new Set(['cs16', 'worms', 'elasto']);
 function datos(juegos, en, enlace) {
   return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', name: en ? 'CV Games' : 'CV Juegos', inLanguage: en ? 'en' : 'es',
-    itemListElement: juegos.map((j, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'VideoGame', name: en ? nombre(j) : j.nombre, description: en ? sub(j) : j.sub, url: enlace(j), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any' } })) }).replace(/</g, '\\u003c') + '</script>';
+    itemListElement: juegos.filter((j) => !SIN_DATOS.has(j.id)).map((j, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'VideoGame', name: en ? nombre(j) : j.nombre, description: en ? sub(j) : j.sub, url: enlace(j), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any' } })) }).replace(/</g, '\\u003c') + '</script>';
 }
 
 module.exports = { pagina, datos, nombre, sub, y, boton, NOMBRES, SUBS, TEXTOS };

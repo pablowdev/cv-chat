@@ -60,6 +60,19 @@ test('un juego que no esta en ingles: una sola direccion, en castellano', () => 
   assert.deepEqual(JSON.parse(/ld\+json">(.*?)<\/script>/.exec(h)[1]).inLanguage, ['es']);
 });
 
+test('los que van solo en castellano: la gente ve la entrada en su idioma, y a los buscadores no se les ofrece la otra ni los datos', () => {
+  for (const sub of ['cs', 'worms', 'elastomania']) {
+    const t = { ...T, sub }, host = sub + '.ejemplo.club', buscador = (url) => portada({ url, headers: { host } }, PAGINA, t);
+    const es = buscador('/');
+    assert.match(es, /<html lang="es" data-idioma-base="es">/); assert.match(es, /<title>Dados: jugá gratis<\/title>/);
+    assert.ok(es.includes(`rel="canonical" href="https://${host}/"`) && !/hreflang|ld\+json|noindex/.test(es), sub);
+    const en = buscador('/?lang=en');
+    assert.match(en, /<html lang="en" data-idioma-base="en">/); assert.match(en, /<title>Dice: play free<\/title>/);
+    assert.ok(en.includes('<meta name="robots" content="noindex">') && !/hreflang|ld\+json|canonical/.test(en), sub);
+    assert.match(portada(pide('/', { host, 'accept-language': 'en-US' }), PAGINA, t), /<html lang="es">/, 'a la gente, el idioma lo decide la pagina');
+  }
+});
+
 test('la etiqueta del enlace va en og:url, nunca en la canonica', () => {
   const h = portada(pide('/puente/dados/index.html?lang=en&de=x4'), PAGINA, T);
   assert.match(h, /og:url" content="https:\/\/dados\.ejemplo\.club\/\?lang=en&amp;de=x4"/);
