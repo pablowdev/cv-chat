@@ -21,7 +21,8 @@ const ahora = Date.now(), DIA = 864e5, MK = mercado.MK();
 const publicar = (titulo, descripcion, precio, mas = {}) => Number(db.prepare(`INSERT INTO puente_mercado (user_id, tipo, condicion, titulo, descripcion, precio, moneda, zona, fotos, creado, renovado, estado, oculta)
   VALUES (1, ?, ?, ?, ?, ?, 'ARS', 'CABA', ?, ?, ?, ?, ?)`).run(mas.tipo || 'producto', mas.tipo ? null : 'usado', titulo, descripcion, precio, JSON.stringify(mas.fotos || ['1-aaaabbbbccccdddd.webp']), ahora - (mas.hace || 0), ahora - (mas.hace || 0), mas.estado || 'activa', mas.oculta || 0).lastInsertRowid);
 const bici = publicar('Bicicleta "todo terreno"', 'Casi sin uso, la vendo porque me mudo', 95000, { hace: DIA }), clases = publicar('Clases de batería', 'Doy clases a domicilio', null, { tipo: 'servicio', hace: 2 * DIA });
-publicar('Escondida', 'no se ve', 10, { oculta: 1 }); publicar('Vieja', 'hace mucho que está acá', 10, { hace: 100 * DIA }); publicar('Ya vendida', 'se vendió el lunes', 10, { estado: 'vendida' });
+publicar('Escondida', 'no se ve', 10, { oculta: 1 });
+const vieja = publicar('Vieja', 'hace mucho que está acá', 10, { hace: 100 * DIA }), vendida = publicar('Ya vendida', 'se vendió el lunes', 10, { estado: 'vendida' });
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-sitio-'));
 execFileSync(process.execPath, [new URL('../../../deploy/sitio/fuente/armar.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), dir], { stdio: 'ignore' });
@@ -38,7 +39,7 @@ const pedir = async (ruta) => {
 };
 
 test('para traducir van las que se ven, con lo que el modelo tiene que saber', () => {
-  assert.deepEqual(fuente.pendientes(db).map((x) => x.id), [bici, clases]);
+  assert.deepEqual(fuente.pendientes(db).map((x) => x.id), [bici, clases, vendida, vieja], 'primero las de hoy; la escondida, no');
   const x = fuente.preparar(db, { id: bici });
   assert.equal(x.title, 'Bicicleta "todo terreno"');
   assert.match(x.fondo, /classified ad.*Marketplace of Círculo Vicioso/);
@@ -69,7 +70,7 @@ test('traducida: el titulo, el texto, el precio y las direcciones de las dos', (
   }
   assert.ok(c.includes('Bicicleta &quot;todo terreno&quot;') && c.includes('$95.000'), 'la de castellano, como siempre');
   assert.deepEqual(mercado.paraMapa(true).map((x) => x.loc), [`${MK}/en?id=${bici}`]);
-  assert.deepEqual(fuente.pendientes(db).map((x) => x.id), [clases]);
+  assert.deepEqual(fuente.pendientes(db).map((x) => x.id), [clases, vendida, vieja]);
 });
 
 test('la lista en ingles', () => {
@@ -94,6 +95,14 @@ test('lo que pide la pagina: en ingles con ?en=1, y se busca tambien en lo tradu
   assert.equal((await pedir(`/puente/api/mercado/web/item?id=${bici}`)).d.item.tr, undefined);
   assert.equal(mercado.ultimas(1, true)[0].url, `${MK}/en?id=${bici}`);
   assert.equal(mercado.ultimas(1)[0].titulo, 'Bicicleta "todo terreno"');
+});
+
+test('las vencidas, abajo y aparte, tambien en ingles; a los buscadores siguen sin ofrecerse', async () => {
+  traducir(vieja, 'Old thing', 'It has been here for ages');
+  assert.deepEqual((await pedir('/puente/api/mercado/web/lista?en=1&ver=vencidas')).d.items.map((x) => [x.id, x.titulo, x.tr]), [[vieja, 'Old thing', 'si']]);
+  assert.deepEqual((await pedir('/puente/api/mercado/web/lista?ver=vencidas')).d.items.map((x) => x.titulo), ['Vieja']);
+  assert.match(armada('id=' + vieja, true), /noindex/);
+  assert.ok(!mercado.paraMapa(true).some((x) => x.loc.endsWith('=' + vieja)));
 });
 
 test('si la editan, vuelve a faltar', () => {
