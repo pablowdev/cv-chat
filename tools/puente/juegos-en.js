@@ -42,9 +42,11 @@ function pagina(html, en, app) {
 }
 // Los datos para los buscadores: la lista de los juegos (sin los que se ofrecen solo como siempre: entrada-juego.js)
 const SIN_DATOS = new Set(['cs16', 'worms', 'elasto']);
+// (y los de la descripcion de la pagina en ingles: los que se juegan como invitado, sin esos)
+const nombres = (juegos) => y(juegos.filter((j) => j.invitados && !SIN_DATOS.has(j.id)).map(nombre));
 function datos(juegos, en, enlace) {
   return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'ItemList', name: en ? 'CV Games' : 'CV Juegos', inLanguage: en ? 'en' : 'es',
     itemListElement: juegos.filter((j) => !SIN_DATOS.has(j.id)).map((j, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'VideoGame', name: en ? nombre(j) : j.nombre, description: en ? sub(j) : j.sub, url: enlace(j), gamePlatform: 'Web browser', applicationCategory: 'Game', operatingSystem: 'Any' } })) }).replace(/</g, '\\u003c') + '</script>';
 }
 
-module.exports = { pagina, datos, nombre, sub, y, boton, NOMBRES, SUBS, TEXTOS };
+module.exports = { pagina, datos, nombres, nombre, sub, y, boton, NOMBRES, SUBS, TEXTOS };

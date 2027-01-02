@@ -788,7 +788,7 @@ async function handle(req, res) {
       const prueba = (j) => (j.id === 'hotel' && /^https?:\/\/chat\./.test(chat) ? chat.replace(/^(https?:\/\/)chat\./, '$1hotel.') + '/' : '');
       const lista = pj.map((j) => `      <a class="puente-sala-juego${j.invitados ? '' : prueba(j) ? ' prueba' : ' solo'}" data-juego="${e(j.id)}" ${prueba(j) ? `href="${prueba(j)}" data-chat="__CHAT__/app?juegos=${e(j.enlace.param)}"` : `href="__CHAT__/app?juegos=${e(j.enlace.param)}"`}><span class="puente-sala-tapa"><img ${tapaImg(String(j.enlace.imagen || ''))} alt="${e(en ? enIng.nombre(j) : j.nombre)}" width="1200" height="630"></span><span class="puente-sala-txt"><b>${e(en ? enIng.nombre(j) : j.nombre)}</b><small>${e(en ? enIng.sub(j) : j.sub)}</small><small class="puente-sala-vivo" hidden></small></span><span class="puente-sala-jugar">${en ? enIng.boton(j.invitados ? 'jugar' : prueba(j) ? 'prueba' : 'solo') : j.invitados ? 'Jugar' : prueba(j) ? 'Probar sin cuenta' : 'Solo usuarios'}</span></a>`).join('\n');
       // (la descripcion dice "sin registrarte": ahi van solo los que se juegan como invitado)
-      const nombres = e((en ? enIng.y : yNombres)(pj.filter((j) => j.invitados).map((j) => (en ? enIng.nombre(j) : j.nombre))));
+      const nombres = e(en ? enIng.nombres(pj) : yNombres(pj.filter((j) => j.invitados).map((j) => j.nombre)));
       // La vista previa de la pagina al compartirla: la tarjeta de CV Juegos (tapas/juegos-tarjeta.jpg, propia de cada
       // servidor), si esta; si no, la de siempre (tapas/juegos.jpg, que sigue siendo la de los enlaces a Juegos del chat)
       const tarjeta = fs.existsSync(path.join(STATIC, 'tapas', 'juegos-tarjeta.jpg')) ? '/puente/tapas/juegos-tarjeta.jpg?v=' + versionTapa('juegos-tarjeta') : null;

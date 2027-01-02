@@ -24,6 +24,7 @@ test('los juegos: sus nombres, su descripcion y los datos para los buscadores', 
   assert.deepEqual(l.map(J.nombre), ['Chess', 'Pool', 'Otro']);
   assert.deepEqual(l.map(J.sub), ['1v1, with or without clock', '8-ball, 1v1', 'Uno nuevo </script>']);
   assert.equal(J.y(['Truco', 'Pool', 'Chess']), 'Truco, Pool and Chess');
+  assert.equal(J.nombres([{ id: 'truco', nombre: 'Truco', invitados: true }, { id: 'hotel', nombre: 'CV Hotel' }, { id: 'elasto', nombre: 'Elastomania', invitados: true }, { id: 'ajedrez', nombre: 'Ajedrez', invitados: true }]), 'Truco and Chess');
   const d = J.datos(l, true, (j) => 'https://x/' + j.id);
   assert.equal(d.split('</script>').length, 2, 'un texto no puede cerrar el guion');
   const o = JSON.parse(d.slice(d.indexOf('{'), d.lastIndexOf('</script>')));
