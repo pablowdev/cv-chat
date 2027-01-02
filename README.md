@@ -21,7 +21,8 @@ El chat de [Círculo Vicioso Club](https://circulovicioso.club): la casa propia 
 - Vistas previas propias: los enlaces al foro, a los juegos, a los artículos del Marketplace (con su foto y su precio) y a los canales y mensajes del chat tienen su tarjeta, también al compartirlos afuera; los productos de Mercado Libre se ven con su nombre (y con foto y precio, en los enlaces meli.la); y las cotizaciones como `$BTC` o `$DÓLAR` (también las cripto chicas que no están en Yahoo Finanzas, con los precios de CoinGecko), con el precio del momento del mensaje.
 - Guardados, búsqueda, la lista de miembros, "Ahora en el club" (quién está y a qué juega) y la Guía del club.
 - Avisos al celular y a la PC, y una sola campanita para el chat, el foro y la wiki.
-- En castellano, con opción de inglés. La web, CV Juegos y las pantallas de entrar y de crear la cuenta salen en inglés si el navegador está en inglés.
+- En castellano y en inglés. La web, la wiki, el Marketplace, CV Juegos, la entrada de cada juego y las pantallas de entrar y de crear la cuenta tienen su versión en inglés, con su propia dirección para los buscadores.
+- Quien usa el chat en inglés ve traducidos también los mensajes de los canales, con el original a un toque. Los traduce el mismo modelo del foro, en el servidor; los mensajes directos no, porque están cifrados.
 
 ### Una sola cuenta
 - La misma para el chat, la web, el foro, la wiki, el Marketplace y los juegos. CV Hotel y Capa 2 tienen su botón "Entrar con CV Chat".
@@ -95,6 +96,7 @@ Node.js 22, Express, Socket.IO y SQLite (better-sqlite3), en Docker y detrás de
 | CV Coins y CV Club | `tools/puente/monedas.js`, `tools/puente/monedas-fuentes.js`, `tools/puente/economia-publica.js`, `tools/puente/cvclub.js` |
 | Emojis y pegatinas del club | `tools/puente/agregar.js` |
 | Wiki | `tools/puente/wiki.js`, `tools/puente/web/wiki.js` |
+| Lo demás en inglés | `tools/puente/traducciones.js` (wiki y Marketplace), `tools/puente/chat-en.js` (los mensajes de los canales), `tools/puente/juegos-en.js`, `tools/puente/entrada-juego.js` (la entrada de cada juego), `deploy/sitio/fuente/ingles.js` (la web) |
 | Vistas previas | `tools/puente/vistas.js`, `tools/puente/previas.js`, `tools/puente/cotiza.js`, `haven/src/mercadoLibre.js` |
 | Avisos (Web Push y Firebase) y campanita | `tools/puente/avisos.js`, `tools/puente/avisos-app.js`, `haven/src/fcm.js`, `tools/puente/campana.js` |
 | Estadísticas, alertas e informes | `tools/puente/uso.js`, `tools/puente/panel-estadisticas.js`, `tools/puente/geo.js`, `tools/puente/alertas.js`, `tools/puente/informe.js` |
@@ -138,6 +140,6 @@ El código es [AGPL-3.0](LICENSE), igual que el original. Como CV Chat es una ve
 
 ## English summary
 
-CV Chat is the chat of Círculo Vicioso Club, an Argentine community that moved from Discord to its own platform in November 2026. One account covers the chat, the forum, the website, the Marketplace and the games, with apps on Google Play and the Microsoft Store. It has end-to-end encrypted direct messages for everyone, a public forum, a community currency (CV Coins) and a membership (CV Club).
+CV Chat is the chat of Círculo Vicioso Club, an Argentine community that moved from Discord to its own platform in November 2026. One account covers the chat, the forum, the website, the Marketplace and the games, with apps on Google Play and the Microsoft Store. It has end-to-end encrypted direct messages for everyone, a public forum, a community currency (CV Coins) and a membership (CV Club). The website, the forum, the wiki, the Marketplace and the chat's channels can also be read in English: an open model running on the club's own server translates them.
 
 It is a Node.js 22, Express, Socket.IO and SQLite app, running in Docker behind Caddy. It started from [Haven](https://github.com/ancsemi/Haven) (AGPL-3.0). Since December 2026 that code lives in `haven/` and has been turned into CV Chat's own code; `haven/ORIGEN.md` has the details. CV Chat's modules live in `tools/puente/` and start inside the same server process (`haven/src/cvchat.js`). Each game lives in its own repository. Licensed under the AGPL-3.0.
