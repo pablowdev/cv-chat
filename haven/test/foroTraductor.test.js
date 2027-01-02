@@ -124,8 +124,11 @@ test('el enfasis que agrega el modelo, afuera; el que ya estaba, queda', async (
   assert.deepEqual(await va('es lo mejor que hay, posta', 'it\'s **the best** there is, _for real_'), ['it\'s the best there is, for real', 0, 1]);
   assert.deepEqual(await va('es *muy* lindo', 'it is *very* nice'), ['it is *very* nice', 0, 1]);
   assert.deepEqual(await va('mirá mi_archivo_nuevo.txt', 'look at mi_archivo_nuevo.txt'), ['look at mi_archivo_nuevo.txt', 0, 1]);
-  // (una mala palabra con asteriscos no es enfasis: no sirve, y queda el original)
-  assert.deepEqual(await va('a la mierda con esta porqueria', 'f**k this s**t'), ['a la mierda con esta porqueria', 1, 3]);
+  // (una mala palabra tapada con asteriscos no es enfasis: va entera; si no es una de las que conoce, queda el original, nunca sin sus letras)
+  assert.deepEqual(await va('a la mierda con esta porqueria', 'f**k this s**t, you a**hole, F***ing thing'), ['fuck this shit, you asshole, Fucking thing', 0, 1]);
+  assert.deepEqual(await va('sos un zarpado, che', 'you are a z**bo, man'), ['sos un zarpado, che', 1, 3]);
+  assert.deepEqual(await va('el **plan b** es una mierda', 'the **plan b** is s**t'), ['el **plan b** es una mierda', 1, 3]);
+  assert.deepEqual(await va('el **plan b** es lindo', 'the **plan b** is nice'), ['the **plan b** is nice', 0, 1]);
 });
 
 test('titulos y opciones: sin las comillas ni el punto que agrega el modelo; los que no tienen palabras, igual', async () => {

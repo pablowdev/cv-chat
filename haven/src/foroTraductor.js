@@ -100,11 +100,17 @@ function destapar(texto, piezas, [a, b]) {
 // ── La revision ──
 const MARCAS = ['**', '__', '~~'];
 const cuenta = (s, x) => s.split(x).length - 1;
-const sinMarcas = (s) => s.replace(/\*\*|__|~~/g, '');
+const sinMarcas = (s) => s.replace(/(?<![\p{L}\p{N}])(?:\*\*|__|~~)|(?:\*\*|__|~~)(?![\p{L}\p{N}])/gu, ''); // (las de adentro de una palabra, no: f**k)
 // El enfasis que agrego el modelo, si en el original no hay nada: "I'd *never* do it" -> "I'd never do it"
 // (solo si abre y cierra en el borde de una palabra: en "f**k this s**t" no hay enfasis)
 const ENFASIS = [['*', /(?<![\p{L}\p{N}*])(\*{1,3})(?=\S)([^*\n]+?)(?<=\S)\1(?![\p{L}\p{N}*])/gu], ['_', /(?<![\p{L}\p{N}_/])(_{1,3})(?=\S)([^_\n]+?)(?<=\S)\1(?![\p{L}\p{N}_])/gu]];
-const sinAgregados = (original, s) => ENFASIS.reduce((x, [marca, re]) => (original.includes(marca) ? x : x.replace(re, '$2')), s);
+// Una mala palabra que el modelo tapo con asteriscos (f**k): entera, como el original. Si no es una de estas, no se toca
+const MALAS = ['fuck', 'fucking', 'fucked', 'fucker', 'fuckers', 'shit', 'shitty', 'bullshit', 'bitch', 'bitches', 'asshole', 'assholes', 'dick', 'cock', 'cunt', 'pussy', 'whore', 'bastard'];
+const sinTapar = (s) => s.replace(/(?<![\p{L}\p{N}*])(\p{L}+)\*+(\p{L}+)(?![\p{L}\p{N}*])/gu, (t, a, b) => {
+  const van = MALAS.filter((m) => m.length > a.length + b.length && m.startsWith(a.toLowerCase()) && m.endsWith(b.toLowerCase())), m = van.find((x) => x.length === t.length) || van[0];
+  return m ? a + m.slice(a.length) : t;
+});
+const sinAgregados = (original, s) => ENFASIS.reduce((x, [marca, re]) => (original.includes(marca) ? x : x.replace(re, '$2')), original.includes('*') ? s : sinTapar(s));
 // Un pedazo que se repite sin parar (a veces un modelo se queda pegado)
 const pegado = (s) => /(.{12,}?)\1{4,}/s.test(s);
 const CHARLA = /^\s*(?:here(?:'s| is) (?:the|your)|(?:the )?translat(?:ion|ed text)\b.{0,20}:|sure[,!.]|\[?source text|\[?background)/i;
