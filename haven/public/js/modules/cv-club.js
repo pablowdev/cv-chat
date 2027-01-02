@@ -116,10 +116,11 @@ cvTemprano('club', function () {
     pedirForo();
     setInterval(() => { if (document.visibilityState === 'visible') pedirForo(); }, 120e3);
     document.addEventListener('cv-foro-visto', pintarForo);
+    document.addEventListener('cv-en-ingles', pedirForo); // (le tocan los mensajes en ingles: el titulo del tema, tambien)
   }
   let foroFila = null, foroTemas = null;
   function pedirForo() {
-    fetch('/puente/api/ahora', { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    fetch('/puente/api/ahora' + (window.app && window.app._cvEnPide ? window.app._cvEnPide('?') : ''), { credentials: 'include', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!foroFila || !d || !Array.isArray(d.foro) || !d.foro.length) return;
       foroTemas = d.foro;
       pintarForo();

@@ -7,7 +7,7 @@
 //  - Las mesas de juegos abiertas esperando rival (las publicas), para entrar a jugar
 //  - Las ultimas publicaciones del Marketplace (con foto) y los temas del foro con movimiento mas reciente
 //
-//  GET /puente/api/portada   (sin sesion; guardada 30 segundos para que muchas visitas no lleguen a la base)
+//  GET /puente/api/portada[?en=1]   (sin sesion; guardada 30 segundos para que muchas visitas no lleguen a la base)
 
 const CANAL = () => String(process.env.PORTADA_CANAL || 'circulo-vicioso');
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -16,7 +16,7 @@ const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').
 const JUEGOS = () => require('./juegos-registro.js').conChat().filter(x => x.chat.mesas && typeof x.chat.detalle === 'function')
   .map(({ ficha, chat }) => ({ tabla: chat.mesas, juego: ficha.id, nombre: ficha.nombre, param: ficha.id, detalle: chat.detalle, leToca: chat.leToca }));
 
-let hecha = { at: 0, datos: null, pidiendo: null };
+let hecha = { at: 0, datos: null, pidiendo: null }, hechaEn = { de: null, datos: null };
 
 function nombre(db, id) {
   const u = id > 0 ? db.prepare('SELECT COALESCE(display_name, username) n, is_guest FROM users WHERE id = ?').get(id) : null;
@@ -115,17 +115,34 @@ async function armar(db, io, warn) {
     const pub = ch && vistas.canalPublico(ch.code);
     if (pub) {
       const filas = vistas.ultimosDatos(pub, 6).filter(r => r.texto || r.imagen);
-      if (filas.length) datos.chat = { canal: pub.name, mensajes: filas.map(r => ({ autor: r.autor, foto: r.foto, texto: sinTodos(r.texto), emojis: r.emojis, imagen: r.imagen, hora: r.hora })) };
+      if (filas.length) {
+        datos.chat = { canal: pub.name, mensajes: filas.map(r => ({ autor: r.autor, foto: r.foto, texto: sinTodos(r.texto), emojis: r.emojis, imagen: r.imagen, hora: r.hora })) };
+        Object.defineProperty(datos, 'chatIds', { value: filas.map(r => r.id) }); // (para armarEn; no sale en la respuesta)
+      }
     }
   } catch (err) { warn('portada: chat:', err.message); }
   // El Marketplace y el foro
   try { datos.mercado = require('./mercado.js').ultimas(6); } catch (err) { warn('portada: mercado:', err.message); }
   try {
-    // (los del foro nuevo: haven/src/foroWeb.js; antes, del foro viejo)
-    datos.foro = require('/app/src/foroWeb.js').recientes(db, 5).map(t => ({ tema: t.tema, canal: t.canal, autor: t.autor, respuestas: t.respuestas, url: t.url, ultimo: t.ultimo }));
+    datos.foro = delForo(db, 'es');
   } catch (err) { warn('portada: foro:', err.message); }
   return datos;
 }
+
+// Lo mismo con ?en=1: los textos que ya estan traducidos, en ingles; los demas, como son
+function armarEn(d, db, warn) {
+  const out = { ...d }, probar = (que, f) => { try { f(); } catch (err) { warn(`portada: en ingles: ${que}:`, err.message); } };
+  probar('chat', () => {
+    if (!d.chat || !d.chatIds) return;
+    const en = require('./chat-en.js').enIngles(d.chatIds), { leer } = require('./vistas.js');
+    out.chat = { ...d.chat, mensajes: d.chat.mensajes.map((m, i) => ({ ...m, texto: sinTodos(leer(en.get(d.chatIds[i]) || '').texto) || m.texto })) };
+  });
+  probar('mercado', () => { out.mercado = require('./mercado.js').ultimas(6, true); });
+  probar('foro', () => { out.foro = delForo(db, 'en'); });
+  return out;
+}
+// (los del foro nuevo: haven/src/foroWeb.js; antes, del foro viejo)
+const delForo = (db, cual) => require('/app/src/foroWeb.js').recientes(db, 5, cual).map(t => ({ tema: t.tema, canal: t.canal, autor: t.autor, respuestas: t.respuestas, url: t.url, ultimo: t.ultimo }));
 
 async function handle(req, res, p, u, { json, db, io, warn }) {
   if (p !== '/puente/api/portada') return false;
@@ -136,7 +153,11 @@ async function handle(req, res, p, u, { json, db, io, warn }) {
       .catch(err => { hecha.pidiendo = null; throw err; });
     try { await hecha.pidiendo; } catch (err) { warn('portada:', err.message); if (!hecha.datos) return json(res, 503, { error: 'no' }); }
   }
+  if (u && u.searchParams.get('en') === '1') {
+    if (hechaEn.de !== hecha.datos) hechaEn = { de: hecha.datos, datos: armarEn(hecha.datos, db, warn) };
+    return json(res, 200, hechaEn.datos);
+  }
   return json(res, 200, hecha.datos);
 }
 
-module.exports = { handle, mesas }; // (mesas: tambien lo usa club.js)
+module.exports = { handle, mesas, armarEn }; // (mesas: tambien lo usa club.js)

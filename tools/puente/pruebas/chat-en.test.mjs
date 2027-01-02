@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const chat = require('../chat-en.js'), tra = require('../traducciones.js');
 const guardar = require('../../../haven/src/foroTraduccion.js');
 const db = baseDePrueba();
-db.exec(`CREATE TABLE channels (id INTEGER PRIMARY KEY, name TEXT, code TEXT, is_dm INTEGER DEFAULT 0, is_group INTEGER DEFAULT 0, is_forum INTEGER DEFAULT 0, is_private INTEGER DEFAULT 0, discord_channel_id TEXT);
+db.exec(`CREATE TABLE channels (id INTEGER PRIMARY KEY, name TEXT, code TEXT, is_dm INTEGER DEFAULT 0, is_group INTEGER DEFAULT 0, is_forum INTEGER DEFAULT 0, is_private INTEGER DEFAULT 0, discord_channel_id TEXT, topic TEXT);
   CREATE TABLE channel_members (channel_id INTEGER, user_id INTEGER);
   CREATE TABLE messages (id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, content TEXT, created_at TEXT, edited_at TEXT, reply_to INTEGER, burn_seconds INTEGER, destruct_at TEXT);
   CREATE INDEX idx_messages_channel ON messages (channel_id, created_at);
@@ -131,6 +131,39 @@ test('lo que se borro, o ahora se borra solo, se va de las traducciones', () => 
   assert.ok(!fuente.vigentes(db).includes(12));
   db.prepare('DELETE FROM messages WHERE id = 10').run();
   assert.ok(!fuente.vigentes(db).includes(10));
+});
+
+test('las descripciones de los canales: con el primer historial, y solo de los abiertos', () => {
+  db.prepare("UPDATE channels SET topic = 'hablen de lo que quieran, con respeto' WHERE id IN (1, 2)").run();
+  const temas = chat.fuentes.find((f) => f.tipo === 't'), s = () => conexion(1, { cvEn: 'si' });
+  assert.deepEqual(temas.pendientes(db).map((x) => x.id), [1]);
+  const x = temas.preparar(db, { id: 1 });
+  assert.match(x.fondo, /short description of the channel "cosas"/);
+  assert.equal(chat.paraHistorial(s(), { messages: [] }).temas, undefined, 'todavia no esta');
+  guardar.guardar(db, { ...x, de: 'es', titulo: '', texto: 'talk about whatever you like, respectfully' });
+  const uno = s();
+  assert.deepEqual(chat.paraHistorial(uno, { messages: [] }), { t: {}, faltan: [], temas: { 'hablen de lo que quieran, con respeto': 'talk about whatever you like, respectfully' } });
+  assert.equal(chat.paraHistorial(uno, { messages: [] }).temas, undefined, 'una sola vez');
+  db.prepare("UPDATE channels SET topic = 'otra cosa, recién cambiada por alguien' WHERE id = 1").run();
+  assert.equal(chat.paraHistorial(s(), { messages: [] }).temas, undefined, 'si cambio, la original hasta que este');
+});
+
+test('para la portada: los mensajes que ya estan', () => {
+  mensaje(50, 1, 'un mensaje para la portada del club'); mensaje(51, 1, 'otro que todavía no está traducido');
+  traducir(50, 'a message for the club home page');
+  assert.deepEqual([...chat.enIngles([50, 51, 30])], [[50, 'a message for the club home page']]);
+  assert.equal(chat.enIngles([]).size, 0);
+});
+
+test('la pantalla de entrar: lo que ya esta, en ingles; lo demas, como es', () => {
+  const { armarEn } = require('../portada.js');
+  const d = { conectados: 3, foro: [], mercado: [], chat: { canal: 'cosas', mensajes: [{ autor: 'Ana', texto: 'un mensaje para la portada del club', hora: 'hoy' }, { autor: 'Beto', texto: 'otro que todavía no está traducido', hora: 'hoy' }] } };
+  Object.defineProperty(d, 'chatIds', { value: [50, 51] });
+  const en = armarEn(d, db, () => {});
+  assert.deepEqual(en.chat.mensajes.map((m) => m.texto), ['a message for the club home page', 'otro que todavía no está traducido']);
+  assert.equal(d.chat.mensajes[0].texto, 'un mensaje para la portada del club', 'la de castellano no cambia');
+  assert.ok(!JSON.stringify(en).includes('chatIds') && !JSON.stringify(d).includes('chatIds'), 'los numeros de los mensajes no salen');
+  assert.equal(en.conectados, 3);
 });
 
 test('la direccion: con sesion, numeros y hasta 60', async () => {

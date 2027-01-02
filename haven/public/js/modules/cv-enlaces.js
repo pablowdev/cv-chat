@@ -175,6 +175,8 @@ cvTemprano('enlaces-a-mensajes', function () {
   // Debajo del mensaje, un pedacito del canal (o de alrededor del mensaje), como la vista previa de
   // cualquier enlace: uno por mensaje, solo en el chat y en los hilos. Tocarlo lleva ahi
   const vistas = new Map();
+  // (el dia viene del servidor en castellano: "hoy 14:32", "27/11/2026")
+  const diaEn = (s) => String(s || '').replace(/^hoy /, 'today ').replace(/^ayer /, 'yesterday ').replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/, (x, d, m, a) => new Date(+a, m - 1, +d).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }));
   function vista(a, p, r) {
     const cont = a.closest('.message-content, .thread-msg-content');
     if (!cont || !cont.closest('#messages, #thread-panel, #puente-guia') || cont.dataset.puenteVista) return;
@@ -182,7 +184,7 @@ cvTemprano('enlaces-a-mensajes', function () {
     const tk = token();
     if (!tk) return;
     if (!vistas.has(p.key)) {
-      vistas.set(p.key, fetch('/puente/api/mensaje?' + p.q + '&vista=1', { headers: { Authorization: 'Bearer ' + tk } })
+      vistas.set(p.key, fetch('/puente/api/mensaje?' + p.q + '&vista=1' + (window.app && window.app._cvEnPide ? window.app._cvEnPide('&') : ''), { headers: { Authorization: 'Bearer ' + tk } })
         .then(x => (x.ok ? x.json() : null)).catch(() => null)
         .then(d => { if (!d) vistas.delete(p.key); return d; }));
     }
@@ -225,7 +227,7 @@ cvTemprano('enlaces-a-mensajes', function () {
         else fila.append(el('span', 'puente-vista-foto', (m.autor || '?').trim().charAt(0).toUpperCase()));
         const der = el('div', 'puente-vista-der');
         const cab = el('div', 'puente-vista-quien');
-        cab.append(el('b', '', m.autor), el('span', '', ' ' + (m.hora || '')));
+        cab.append(el('b', '', m.autor), el('span', '', ' ' + L(m.hora || '', diaEn(m.hora))));
         der.append(cab);
         if (solo && m.renglones) der.append(conFormato(m.renglones));
         else if (m.texto) der.append(conEmojis(m.texto));

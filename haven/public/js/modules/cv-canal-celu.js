@@ -33,7 +33,7 @@ cvTemprano('descripcion-celu', function () {
       });
     }
     const ch = current(app);
-    const topic = ch && !ch.is_dm ? String(ch.topic || '').replace(/\s+/g, ' ').trim() : '';
+    const topic = ch && !ch.is_dm ? String((app._cvTema ? app._cvTema(ch.topic) : ch.topic) || '').replace(/\s+/g, ' ').trim() : ''; // (con el chat en ingles, traducida: cv-en-ingles.js)
     line.textContent = topic;
     line.hidden = !topic;
     info.classList.toggle('puente-con-tema', !!topic);
@@ -114,7 +114,7 @@ cvTemprano('descripcion-celu', function () {
     const label = document.createElement('div'); label.className = 'puente-tema-etiqueta';
     label.textContent = L('Descripción del canal', 'Channel description');
     const body = document.createElement('div'); body.className = 'puente-tema-texto';
-    if (ch.topic) fill(body, String(ch.topic)); else { body.textContent = L('Este canal todavía no tiene descripción.', 'This channel has no description yet.'); body.classList.add('vacio'); }
+    if (ch.topic) fill(body, String(window.app._cvTema ? window.app._cvTema(ch.topic) : ch.topic)); else { body.textContent = L('Este canal todavía no tiene descripción.', 'This channel has no description yet.'); body.classList.add('vacio'); }
     sheet.append(handle, title, label, body);
     const hit = picos.get(ch.code);
     if (hit && hit.listo && hit.listo.pico) {

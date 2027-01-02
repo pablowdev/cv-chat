@@ -239,14 +239,16 @@ function pedacito(ch, msgId, n = 8) {
   return { filas: [...q(`${hilo} AND m.id < ?`, 'DESC', n - 3, t.id).reverse(), t, ...q(`${hilo} AND m.id > ?`, 'ASC', 2, t.id)], marcado: t.id };
 }
 // El pedacito para mostrar adentro de la app (aviso.js): sin dibujo, los datos
-function pedacitoDatos(ch, msgId) {
+// (con enIngles, los que ya estan traducidos: chat-en.js)
+function pedacitoDatos(ch, msgId, enIngles = false) {
   const { filas, marcado } = pedacito(ch, msgId, msgId ? 5 : 4);
-  return filas.map(r => { const l = leer(r.content); const larga = r.id === marcado ? leer(r.content, true).texto : null; return { id: r.id, ...(larga && larga.includes('\n') ? { renglones: larga } : {}), autor: autorDe(r), foto: fotoUrl(r), texto: l.video ? l.texto.replace('[video]', '').replace(/\s+/g, ' ').trim() : l.texto, imagen: l.foto ? publicUrl + l.foto : null, video: l.video ? publicUrl + l.video : null, hora: hora(r.created_at), marcado: r.id === marcado }; });
+  const en = enIngles ? require('./chat-en.js').enIngles(filas.map(r => r.id)) : new Map();
+  return filas.map(r => { const texto = en.get(r.id) || r.content, l = leer(texto); const larga = r.id === marcado ? leer(texto, true).texto : null; return { id: r.id, ...(larga && larga.includes('\n') ? { renglones: larga } : {}), autor: autorDe(r), foto: fotoUrl(r), texto: l.video ? l.texto.replace('[video]', '').replace(/\s+/g, ' ').trim() : l.texto, imagen: l.foto ? publicUrl + l.foto : null, video: l.video ? publicUrl + l.video : null, hora: hora(r.created_at), marcado: r.id === marcado }; });
 }
 // Los ultimos n mensajes de un canal publico (canalPublico), sin dibujo: la pantalla de entrar (portada.js)
 // (con los emojis del club que aparecen en el texto, :cv1: -> su imagen, para dibujarlos como en el chat)
 function ultimosDatos(ch, n = 6) {
-  return pedacito(ch, null, n).filas.map(r => { const l = leer(r.content); return { autor: autorDe(r), foto: fotoUrl(r), texto: l.texto, emojis: emojisDe(l.texto), imagen: l.foto ? publicUrl + l.foto : null, hora: hora(r.created_at) }; });
+  return pedacito(ch, null, n).filas.map(r => { const l = leer(r.content); return { id: r.id, autor: autorDe(r), foto: fotoUrl(r), texto: l.texto, emojis: emojisDe(l.texto), imagen: l.foto ? publicUrl + l.foto : null, hora: hora(r.created_at) }; });
 }
 // Los emojis propios del servidor (custom_emojis) que aparecen en un texto: { nombre: url }
 function emojisDe(texto) {

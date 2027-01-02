@@ -1190,7 +1190,7 @@ async function handle(req, res) {
     if (!ch || !(member || (admin && !ch.is_dm))) return json(res, 404, { error: 'no esta' });
     const out = { codigo: ch.code, canal: ch.is_dm ? null : ch.name, mensaje: m ? m.id : null, hilo: m && m.thread_id ? m.thread_id : null };
     // Con &vista=1, un pedacito del canal (o de alrededor del mensaje) para mostrar debajo del enlace (aviso.js)
-    if (sp.get('vista') === '1' && !ch.is_dm) { try { out.vista = require('./vistas.js').pedacitoDatos(ch, m ? m.id : null); } catch (err) { warn('vistas: pedacito:', err.message); } }
+    if (sp.get('vista') === '1' && !ch.is_dm) { try { out.vista = require('./vistas.js').pedacitoDatos(ch, m ? m.id : null, sp.get('en') === '1'); } catch (err) { warn('vistas: pedacito:', err.message); } }
     return json(res, 200, out);
   }
 

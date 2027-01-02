@@ -511,7 +511,7 @@ window.__cvEntrar = (function () {
     try { crear.focus({ preventScroll: true }); } catch { /* sin foco */ }
   }
   let portada = null;
-  const datos = () => portada || (portada = fetch('/puente/api/portada').then(r => (r.ok ? r.json() : null)).catch(() => null));
+  const datos = () => portada || (portada = fetch('/puente/api/portada' + (en ? '?en=1' : '')).then(r => (r.ok ? r.json() : null)).catch(() => null));
   // El juego al que va (la sala de un juego o una mesa, solo en el chat), o nada
   function juegoDe(url) {
     let u; try { u = new URL(url, location.origin); } catch { return null; }

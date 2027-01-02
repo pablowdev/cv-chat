@@ -13,6 +13,7 @@ const ABRE = 'cv-tx', CIERRA = '/cv-tx';
 const MAX = 60, REPITE = 60e3, GUARDA = 5000;
 
 const textos = new Map();   // id -> el mensaje en ingles
+const temas = new Map();    // la descripcion de un canal -> en ingles
 const nada = new Set();     // los que no hace falta traducir (o no se pudo): no se piden
 const original = new Set(); // los que la persona quiere ver como se escribieron
 const pedidos = new Map();  // id -> cuando se pidio
@@ -108,7 +109,7 @@ async function pedir(app) {
 }
 const enUnRato = (app) => { if (!turno) turno = setTimeout(() => { turno = null; pedir(app); }, 500); };
 function empezar(app) {
-  activo = true;
+  if (!activo) { activo = true; document.dispatchEvent(new CustomEvent('cv-en-ingles')); }
   if (mirador || typeof IntersectionObserver !== 'function') return;
   mirador = new IntersectionObserver((es) => {
     for (const e of es) { if (e.isIntersecting) aLaVista.add(e.target); else aLaVista.delete(e.target); }
@@ -159,6 +160,11 @@ export default {
         const d = packet && packet.data, p = d && d[1];
         if (p && (d[0] === 'message-history' || d[0] === 'thread-messages') && p.cvEn) {
           const faltan = new Set((p.cvEn.faltan || []).map(String));
+          if (p.cvEn.temas) {
+            for (const [es, en] of Object.entries(p.cvEn.temas)) temas.set(es, String(en));
+            const c = (app.channels || []).find((x) => x.code === app.currentChannel);
+            if (c && temas.has(c.topic) && typeof app._updateTopicBar === 'function') setTimeout(() => app._updateTopicBar(c.topic), 0);
+          }
           guardar(p.cvEn.t);
           for (const m of p.messages || []) { const id = String(m && m.id); if (!textos.has(id)) { if (faltan.has(id)) nada.delete(id); else nada.add(id); } }
           empezar(app);
@@ -189,6 +195,10 @@ export default {
     partes[partes.length - 1].insertAdjacentHTML('beforeend', marca(id));
     return molde.innerHTML;
   },
+  // La descripcion de un canal, para mostrarla (al editarla, siempre la original)
+  _cvTema(texto) { return temas.get(texto) || texto; },
+  // Para pedirle algo al servidor con los textos en ingles, si a esta persona le tocan: '?en=1' o '&en=1'
+  _cvEnPide(con) { return activo ? con + 'en=1' : ''; },
   // Un mensaje citado (arriba de una respuesta o de un hilo): en ingles si ya esta
   _cvCita(id, texto) { const k = String(id); return EN && textos.has(k) && !original.has(k) ? textos.get(k) : texto; },
 };

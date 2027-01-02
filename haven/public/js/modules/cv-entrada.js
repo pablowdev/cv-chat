@@ -280,7 +280,7 @@ cvTemprano('invitados', function () {
     try {
       if (!fichas) { const r = await json('/puente/api/juegos/registro'); fichas = r && Array.isArray(r.juegos) ? r.juegos.filter((j) => j.enlace) : null; }
       const js = fichas || [];
-      const [portada, desafio, salas] = await Promise.all([json('/puente/api/portada'), json('/puente/api/juegos/desafio', true),
+      const [portada, desafio, salas] = await Promise.all([json('/puente/api/portada' + L('', '?en=1')), json('/puente/api/juegos/desafio', true),
         Promise.all(js.map((j) => (j.eventos && j.eventos.inicio ? sala(j.eventos.inicio) : Promise.resolve(null))))]);
       ultimo = Date.now();
       pintarLado(js, salas, portada);

@@ -401,7 +401,7 @@ _updateTopicBarHaven(topic) {
   const canEdit = this.user.isAdmin || this._hasPerm('set_channel_topic');
   const editable = !!topic ? canEdit : canEdit;
   if (topic || canEdit) {
-    text.textContent = topic || t('channels.topic_placeholder');
+    text.textContent = this._cvTema(topic) || t('channels.topic_placeholder');
     bar.style.display = '';
     bar.title = topic ? (canEdit ? t('channels.topic_edit_hint') : topic) : '';
     bar.style.cursor = editable ? 'pointer' : 'default';

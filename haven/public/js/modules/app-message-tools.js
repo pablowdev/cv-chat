@@ -28,7 +28,7 @@ _renderPinnedPanel(pins) {
           <span class="pinned-item-author" style="color:${this._getUserColor(p.username)}">${this._escapeHtml(this._getNickname(p.user_id, p.username))}</span>
           <span class="pinned-item-time">${this._formatTime(p.created_at)}</span>
         </div>
-        <div class="pinned-item-content">${this._formatContent(p.content)}</div>
+        <div class="pinned-item-content">${this._formatContent(this._cvCita(p.id, p.content))}</div>
         <div class="pinned-item-footer" style="display:flex;align-items:center;justify-content:space-between">
           <span>${t('pinned_panel.pinned_by', { user: this._escapeHtml(p.pinned_by) })}</span>
           ${canUnpin ? `<button class="pinned-unpin-btn btn-xs" data-msg-id="${p.id}" title="${this._escapeHtml(t('msg_toolbar.unpin'))}">${this._escapeHtml(t('msg_toolbar.unpin'))}</button>` : ''}
@@ -130,7 +130,7 @@ _renderPinsPiPList(pins) {
         <span class="pinned-item-author" style="color:${this._getUserColor(p.username)}">${this._escapeHtml(this._getNickname(p.user_id, p.username))}</span>
         <span class="pinned-item-time">${this._formatTime(p.created_at)}</span>
       </div>
-      <div class="pinned-item-content">${this._formatContent(p.content)}</div>
+      <div class="pinned-item-content">${this._formatContent(this._cvCita(p.id, p.content))}</div>
       <div class="pinned-item-footer" style="display:flex;align-items:center;justify-content:space-between">
         <span>${t('pinned_panel.pinned_by', { user: this._escapeHtml(p.pinned_by) })}</span>
         ${canUnpin ? `<button class="pinned-unpin-btn btn-xs" data-msg-id="${p.id}" title="${this._escapeHtml(t('msg_toolbar.unpin'))}">${this._escapeHtml(t('msg_toolbar.unpin'))}</button>` : ''}

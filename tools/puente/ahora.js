@@ -63,11 +63,13 @@ function armarComun(db, io, warn) {
     const pub = ch && vistas.canalPublico(ch.code);
     if (pub) {
       const filas = vistas.ultimosDatos(pub, 4).filter((r) => r.texto || r.imagen);
-      if (filas.length) d.chatPublico = { canal: pub.name, mensajes: filas.map((r) => ({ autor: r.autor, foto: r.foto, texto: String(r.texto || '').replace(/(^|\s)@(everyone|here)\b[ \t]*/gi, '$1').trim() || '📷 Foto', hora: r.hora })) };
+      if (filas.length) { d.chatPublico = { canal: pub.name, mensajes: filas.map((r) => ({ autor: r.autor, foto: r.foto, texto: sinTodos(r.texto) || '📷 Foto', hora: r.hora })) }; d.chatIds = filas.map((r) => r.id); }
     }
   } catch (err) { warn('ahora: chat:', err.message); }
   return d;
 }
+
+const sinTodos = (s) => String(s || '').replace(/(^|\s)@(everyone|here)\b[ \t]*/gi, '$1').trim();
 
 // Lo comun con los titulos en ingles: lo que todavia no esta traducido queda como es (uno por vuelta de lo comun)
 function armarEn(d, db, warn) {
@@ -76,6 +78,12 @@ function armarEn(d, db, warn) {
   probar('foro', () => { out.foro = require('/app/src/foroWeb.js').recientes(db, 4, 'en'); });
   probar('mercado', () => { out.mercado = require('./mercado.js').ultimas(4, true); });
   probar('wiki', () => { out.wiki = require('./wiki.js').ultimas(4, true); });
+  // (el pedacito del chat: los mensajes que ya estan)
+  probar('chat', () => {
+    if (!d.chatPublico) return;
+    const en = require('./chat-en.js').enIngles(d.chatIds), { leer } = require('./vistas.js');
+    out.chatPublico = { ...d.chatPublico, mensajes: d.chatPublico.mensajes.map((m, i) => ({ ...m, texto: m.texto === '📷 Foto' ? '📷 Photo' : sinTodos(leer(en.get(d.chatIds[i]) || '').texto) || m.texto })) };
+  });
   return out;
 }
 

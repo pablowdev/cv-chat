@@ -12,6 +12,8 @@
 //        -> { t, faltan }. Los que no estan en ninguno de los dos no hace falta traducirlos (ya estan en ingles, son una foto...)
 //    Apenas uno esta listo, a quien lo espera le llega por el socket: 'cv-en' { t: { id: texto } }
 //  - El traductor va dejando listo lo ultimo de los canales abiertos, asi quien entra ya lo encuentra en ingles.
+//  - Las descripciones de los canales van con el primer historial: cvEn.temas = { la descripcion: en ingles }
+//  - La portada en ingles (ahora.js) muestra los mensajes que ya estan (enIngles).
 //
 // A quien: al que tiene el chat en ingles, si en su pais no se habla castellano y su navegador tampoco lo tiene entre sus idiomas
 // (hay gente de la Argentina que usa el chat en ingles: a esa no se le traduce a su propia gente). Se cambia en Configuracion.
@@ -21,7 +23,7 @@
 const tra = require('./traducciones.js');
 
 let db, io = null, warn = console.warn, cerrados = () => require('./accesos.js').canalesCerrados();
-const TIPO = 'h';          // (en cv_traducciones; 'm' son los del foro)
+const TIPO = 'h', TEMA = 't'; // (en cv_traducciones: un mensaje, la descripcion de un canal; 'm' son los mensajes del foro)
 const MAX = 60;            // cuantos por pedido
 const VALE = 90e3;         // un pedido deja de apurar si nadie lo repite (el chat lo repite mientras esta a la vista)
 const ULTIMOS = 20, DIAS = 7; // lo que se deja listo de cada canal abierto
@@ -44,6 +46,26 @@ function estado(filas) {
   return out;
 }
 
+// Esos mensajes en ingles, los que ya estan: Map id -> texto
+function enIngles(ids) {
+  const t = ids.length ? estado(db.prepare(`SELECT m.id, m.content FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id IN (${ids.map(() => '?').join(',')}) AND ${SIRVE}`).all(...ids)).t : {};
+  return new Map(Object.entries(t).map(([id, x]) => [Number(id), x]));
+}
+
+// Los canales abiertos a todos. Los que vienen de Discord figuran todos como privados: los cerrados de verdad los sabe
+// accesos.js, los del candadito. Si todavia no lo sabe, solo los que no son privados
+function abiertos(d) {
+  let con = null;
+  try { con = cerrados(); } catch { /* todavia no */ }
+  return d.prepare('SELECT id, name, topic, COALESCE(is_private, 0) AS priv FROM channels WHERE is_dm = 0 AND COALESCE(is_group, 0) = 0 AND COALESCE(is_forum, 0) = 0').all().filter((c) => (con ? !con.has(c.id) : !c.priv));
+}
+const descripciones = (d) => abiertos(d).filter((c) => c.topic && c.topic.trim()).map((c) => ({ id: c.id, title: '', content: c.topic, fondo: `${SOBRE} It is the short description of the channel "${c.name}".` }));
+function temasEn() {
+  const out = {}, todas = descripciones(db), hechas = tra.hay(db) ? tra.leer(db, TEMA, todas.map((c) => c.id)) : new Map();
+  for (const c of todas) { const h = hechas.get(c.id); if (h && h.de === 'es' && h.texto != null && h.huella === tra.huellaDe(c)) out[c.content] = h.texto; }
+  return out;
+}
+
 // ── Con el historial ─────────────────────────────────────────
 
 // auth.cvEn: 'si' (lo prendio en Configuracion), 'auto' (segun su pais y su navegador) o nada (el chat en castellano, o lo apago)
@@ -57,6 +79,12 @@ function leToca(socket) {
 // El historial de un canal o las respuestas de un hilo, ya armados para esa persona (puede leerlos) -> lo que va al lado, o null
 function paraHistorial(socket, payload) {
   if (!leToca(socket)) return null;
+  const out = delHistorial(socket, payload);
+  // (con el primero, las descripciones de los canales)
+  if (!socket.__cvTemas) { socket.__cvTemas = true; const temas = temasEn(); if (Object.keys(temas).length) out.temas = temas; }
+  return out;
+}
+function delHistorial(socket, payload) {
   const mio = socket.user && socket.user.id, ms = payload.messages.filter((m) => m && Number.isInteger(m.id) && m.content && !m.burn_seconds && !m.destruct_at && m.user_id !== mio);
   const canal = ms.length ? db.prepare('SELECT c.is_dm, c.is_group, c.is_forum FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ?').get(ms[0].id) : null;
   if (!canal || canal.is_dm || canal.is_group || canal.is_forum) return { t: {}, faltan: [] };
@@ -109,16 +137,11 @@ const urgentes = () => { const corte = Date.now() - VALE; for (const [id, p] of 
 // Lo ultimo de los canales abiertos a todos que todavia no esta (o se edito), del mas nuevo al mas viejo. Canal por canal, con el
 // indice de siempre (channel_id, created_at): un par de milisegundos en total
 function ultimos(d) {
-  // (los que vienen de Discord figuran todos como privados: los cerrados de verdad los sabe accesos.js, los del candadito. Si
-  // todavia no lo sabe, solo los que no son privados)
-  let con = null;
-  try { con = cerrados(); } catch { /* todavia no */ }
-  const canales = d.prepare('SELECT id, COALESCE(is_private, 0) AS priv FROM channels WHERE is_dm = 0 AND COALESCE(is_group, 0) = 0 AND COALESCE(is_forum, 0) = 0').all().filter((c) => (con ? !con.has(c.id) : !c.priv));
   const desde = new Date(Date.now() - DIAS * 86400e3).toISOString().replace('T', ' ').slice(0, 19);
   const q = d.prepare(`SELECT m.id FROM (SELECT id, edited_at, burn_seconds, destruct_at FROM messages WHERE channel_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT ${ULTIMOS}) m
     LEFT JOIN cv_traducciones t ON t.tipo = '${TIPO}' AND t.id = m.id AND t.idioma = 'en'
     WHERE COALESCE(m.burn_seconds, 0) = 0 AND m.destruct_at IS NULL AND (t.id IS NULL OR COALESCE(t.editado, '') <> COALESCE(m.edited_at, ''))`);
-  return canales.flatMap((c) => q.all(c.id, desde).map((r) => r.id)).sort((a, b) => b - a);
+  return abiertos(d).flatMap((c) => q.all(c.id, desde).map((r) => r.id)).sort((a, b) => b - a);
 }
 const fuentes = [{
   tipo: TIPO,
@@ -144,6 +167,6 @@ const fuentes = [{
   },
   // (lo que ya no esta, o ahora se borra solo, se va tambien de las traducciones)
   vigentes: (d) => d.prepare(`SELECT t.id FROM cv_traducciones t JOIN messages m ON m.id = t.id JOIN channels c ON c.id = m.channel_id WHERE t.tipo = '${TIPO}' AND ${SIRVE}`).all().map((r) => r.id),
-}];
+}, tra.fuente(TEMA, descripciones)];
 
-module.exports = { setup, handle, paraHistorial, leToca, fuentes, TIPO, _test: { mirar, pedidos, esperan, ultimos } };
+module.exports = { setup, handle, paraHistorial, leToca, enIngles, fuentes, TIPO, _test: { mirar, pedidos, esperan, ultimos } };
