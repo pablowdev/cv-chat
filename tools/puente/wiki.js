@@ -182,7 +182,7 @@ function corsWiki(req, res) {
 const absoluta = p => (!p ? null : /^https?:\/\//.test(p) ? p : `${publicUrl}${p}`);
 
 // ── En ingles ──
-const SOBRE = 'This is from the wiki of Círculo Vicioso, an internet club from Argentina with a podcast, a chat and a forum. It is written in informal Argentine Spanish, with slang and jokes.';
+const SOBRE = 'This is from the wiki of Círculo Vicioso, an internet club from Argentina with a podcast, a chat and a forum. It is written in informal Argentine Spanish, with slang and jokes. Members of the club call each other "gordo" or "gordos" (dude, guys): it is not about weight.';
 const publicadas = d => d.prepare("SELECT id, titulo, contenido, categoria FROM puente_wiki WHERE estado = 'publicada' ORDER BY actualizada DESC").all();
 const fuentes = [
   tra.fuente('w', d => publicadas(d).map(w => ({ id: w.id, title: w.titulo, content: w.contenido, fondo: `${SOBRE} It is an article${w.categoria ? ` of the category "${w.categoria}"` : ''}.` }))),
