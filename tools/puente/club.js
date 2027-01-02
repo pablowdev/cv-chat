@@ -140,12 +140,14 @@ function enLaCiudad(db) {
   return ciudad.pidiendo;
 }
 // Si hay alguien en algun juego ahora. Lo pregunta el que traduce el foro (haven/src/foroTraductor.js): trabaja solo cuando no
-// hay nadie, para que a quien juega no le falte procesador. Un juego que no esta o no contesta no cuenta
+// hay nadie, para que a quien juega no le falte procesador. Un juego que no esta o no contesta no cuenta. Las partidas de
+// mesa (Truco, Pool, Ajedrez...) cuentan hasta 6 minutos despues de la ultima jugada: una que quedo abierta y sin nadie no
+// frena la traduccion media hora
 async function hayJugando(db) {
   const si = (fn) => { try { return !!fn(); } catch { return false; } };
   // (los juegos cerrados le cuentan solo a quien puede entrar: se pregunta como administrador)
   const admin = (db.prepare('SELECT id FROM users WHERE is_admin = 1 ORDER BY id LIMIT 1').get() || {}).id || 0;
-  if (si(() => require('./portada.js').mesas(db).jugando)) return true;
+  if (si(() => require('./portada.js').mesas(db, false, 6 * 60e3).jugando)) return true;
   for (const m of ['./worms.js', './elasto.js', './hotel.js']) if (si(() => require(m).ahora(admin).gente > 0)) return true;
   if (si(() => [...require('./curveball.js')._estado().online._salas().values()].some((g) => g && g.estado === 'jugando'))) return true;
   const [cs, ciudad] = await Promise.all([enCs16(db), enLaCiudad(db)].map((p) => Promise.resolve(p).catch(() => null)));

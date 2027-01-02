@@ -26,3 +26,17 @@ test('un juego caido no cuenta, y el otro se sigue mirando', async () => {
   pasaUnRato(); ciudad = { jugadores: 2, nombres: [] };
   assert.equal(await club.hayJugando(db), true);
 });
+test('una partida de mesa cuenta hasta 6 minutos despues de la ultima jugada', async () => {
+  pasaUnRato(); cstrike = { webPlayers: 0, conectados: [] }; ciudad = { jugadores: 0 };
+  // (un juego de mentira: los de verdad viven en sus repos)
+  require('../juegos-registro.js').conChat = () => [{ ficha: { id: 'dados', nombre: 'Dados' }, chat: { mesas: 'puente_dados_mesas', detalle: () => '' } }];
+  db.exec('CREATE TABLE puente_dados_mesas (id TEXT PRIMARY KEY, estado TEXT, actualizado INTEGER)');
+  const ahora = Date.now(), jugando = () => require('../portada.js').mesas(db).porJuego.dados.jugando;
+  db.prepare('INSERT INTO puente_dados_mesas VALUES (?, ?, ?)').run('m1', JSON.stringify({ id: 'm1', estado: 'jugando', jugadores: [1, 2], inicio: ahora, log: [{ t: ahora }] }), ahora);
+  assert.equal(await club.hayJugando(db), true);
+  mock.timers.tick(7 * 60e3);
+  assert.equal(await club.hayJugando(db), false);
+  assert.equal(jugando(), 1); // (en la portada y en "Ahora en el club" sigue figurando la media hora de siempre)
+  mock.timers.tick(24 * 60e3);
+  assert.equal(jugando(), 0);
+});

@@ -40,7 +40,8 @@ function quienJuega(db, id) {
 function leToca(j, g) { try { return typeof j.leToca === 'function' ? j.leToca(g) : null; } catch { return null; } }
 // porJuego: cada juego, cuantas partidas se jugaron en los ultimos 30 minutos y cuantas mesas publicas esperan rival
 // (para la pagina de los juegos, juegos.js)
-function mesas(db, conIds) {
+// (reciente: hasta cuanto despues de la ultima jugada cuenta una partida como que se esta jugando)
+function mesas(db, conIds, reciente = 30 * 60e3) {
   let jugando = 0;
   const abiertas = [], enJuego = [], porJuego = {};
   let juegos = [];
@@ -55,7 +56,7 @@ function mesas(db, conIds) {
       // (la ultima jugada de verdad: el chat, los zumbidos y el barrido no cuentan; chat-partida.js)
       const ultima = g.estado === 'jugando' ? require('./chat-partida.js').ultimaJugada(g) : 0;
       // (las que quedaron sin terminar, como una contra la compu de hace un mes, no se estan jugando)
-      if (g.estado === 'jugando' && Date.now() - ultima < 30 * 60e3) {
+      if (g.estado === 'jugando' && Date.now() - ultima < reciente) {
         jugando++; pj.jugando++;
         // (todas: con invitados y con la compu tambien; en GlobalSiege, los ejercitos de la compu cuentan una vez)
         const todos = g.jugadores || (g.asientos || []).map(a => (a && a.uid) || -1);
