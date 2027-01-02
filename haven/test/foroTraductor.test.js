@@ -161,6 +161,8 @@ test('una respuesta se traduce sabiendo de que tema es, con las palabras de aca'
 test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   assert.deepEqual(traductor.glosario('Tu novia no te mira más. Ah no, cierto'), ['ah no, cierto translates to oh wait, that\'s right']);
   const g = (x) => traductor.glosario(x);
+  assert.deepEqual(g('Gordo Numerone'), ['gordo numerone translates to Gordo Numerone'], 'un nombre, no un gordo');
+  assert.deepEqual(g('me robó los liyos'), ['liyos translates to rolling papers']);
   assert.deepEqual(g('Creo que ni en pedo me pondría a programar'), ['ni en pedo translates to there\'s no way'], 'en el medio de la frase');
   assert.deepEqual(g('¿Pagarías eso? Ni en pedo.'), ['ni en pedo translates to no way'], 'suelto');
   assert.deepEqual(g('Ni a palos, gordo'), ['ni a palos translates to no way']);
@@ -266,6 +268,40 @@ test('las otras partes de CV Chat (wiki, Marketplace): van primero, con lo que e
     cosas.clear();
     await vuelta();
     assert.deepEqual(de('k').map((x) => x.id), [6]);
+  } finally { console.log = log; db.close(); for (const f of fs.readdirSync(DATA)) if (/\.db/.test(f)) fs.rmSync(path.join(DATA, f), { force: true }); }
+});
+
+test('lo que alguien tiene a la vista pasa adelante; y si ya esta mirando otra cosa, eso', async () => {
+  const db = require('../src/database').initDatabase(), t = require('../src/foroTraduccion');
+  const ana = db.prepare("INSERT INTO users (username, password_hash) VALUES ('ana', 'x')").run().lastInsertRowid;
+  const canal = db.prepare("INSERT INTO channels (name, code, created_by, is_forum, topic) VALUES ('tech', 'abcd1234', ?, 1, 'hard, soft, IA, VR, etc.')").run(ana).lastInsertRowid;
+  const tema = db.prepare("INSERT INTO messages (channel_id, user_id, title, content) VALUES (?, ?, 'Mi compu nueva', 'Hola')").run(canal, ana).lastInsertRowid;
+  const textos = { 1: 'Hola gente', 2: 'Gracias gente', 3: 'Muy linda la compu', 4: 'Malo' }, ids = [1, 2, 3, 4], quieren = new Map();
+  let avisos = [], n = 0;
+  const pedir = (...l) => { n++; for (const id of l) { quieren.delete(id); quieren.set(id, n); } };
+  const parte = { tipo: 'h', vigentes: () => ids, hecho: (x) => avisos.push(x.id), urge: (que = 0) => [...quieren.values()].some((x) => x > que),
+    pendientes: (base) => { const ya = t.leer(base, 'h', ids); return [...[...quieren].reverse().map(([id, x]) => ({ tipo: 'h', id, tema: 0, urge: x })), ...ids.filter((id) => !ya.has(id) && !quieren.has(id)).map((id) => ({ tipo: 'h', id, tema: 0, despues: true }))]; },
+    preparar: (base, { id }) => { quieren.delete(id); const x = { title: '', content: textos[id] }; return { tipo: 'h', id, tema: 0, huella: t.huellaDe(x), editado: null, palabras: 2, ...x, encuesta: null, del: null, fondo: 'This is from a chat.' }; } };
+  const vuelta = (paciencia) => traductor.trabajo(() => db, () => [{ id: canal, nombre: 'tech', descripcion: 'hard, soft, IA, VR, etc.' }], () => false, 20, () => [parte], paciencia)();
+  // (una vez, mientras traduce eso, alguien se pone a mirar otra cosa)
+  const mientras = (texto, ...l) => { let ya = false; responder = (x) => { if (x !== texto || ya) return traducido(x); ya = true; pedir(...l); return new Promise((ok) => setTimeout(() => ok(traducido(x)), 300)); }; };
+  const log = console.log; console.log = () => {};
+  try {
+    // Un tema del foro a medio hacer: se corta, va lo que se mira, y despues sigue
+    mientras('Mi compu nueva', 2, 1);
+    await vuelta();
+    await queCorte();
+    assert.deepEqual(avisos, [1, 2, 3, 4], 'primero los dos que se miran (el ultimo pedido, antes)');
+    assert.equal(t.leer(db, 'm', [tema]).get(tema).titulo, 'My computer new');
+    assert.ok(pedidos.findIndex((p) => p.todo.endsWith('Gracias gente')) < pedidos.findLastIndex((p) => p.todo.endsWith('Mi compu nueva')));
+    // Algo que alguien miraba, y ya mira otra cosa: se termina si falta poco; si va para largo, se corta
+    for (const [paciencia, va] of [[10e3, [3, 4]], [0, [4, 3]]]) {
+      db.prepare("DELETE FROM cv_traducciones WHERE tipo = 'h' AND id IN (3, 4)").run();
+      avisos = []; pedir(3); mientras('Muy linda la compu', 4);
+      await vuelta(paciencia);
+      assert.deepEqual(avisos, va);
+    }
+    assert.equal(quieren.size, 0);
   } finally { console.log = log; db.close(); for (const f of fs.readdirSync(DATA)) if (/\.db/.test(f)) fs.rmSync(path.join(DATA, f), { force: true }); }
 });
 

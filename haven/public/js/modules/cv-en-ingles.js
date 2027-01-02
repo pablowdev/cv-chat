@@ -20,9 +20,10 @@ const aLaVista = new Set(); // los mensajes sin traducir que se ven en la pantal
 let activo = false, mirador = null, turno = null;
 
 const GLOBO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-const marca = (id) => (original.has(id)
+// (con un espacio que no se corta: el globito nunca queda solo en otro renglon)
+const marca = (id) => '<span class="cv-en-pega">&nbsp;' + (original.has(id)
   ? `<button type="button" class="cv-en-marca cv-en-original" data-cv-en="${id}" title="Original message · see the translation" aria-label="See the translation">${GLOBO}</button>`
-  : `<button type="button" class="cv-en-marca" data-cv-en="${id}" title="Auto-translated from Spanish · see the original" aria-label="See the original">${GLOBO}</button>`);
+  : `<button type="button" class="cv-en-marca" data-cv-en="${id}" title="Auto-translated from Spanish · see the original" aria-label="See the original">${GLOBO}</button>`) + '</span>';
 
 // 'si' o 'no', lo que eligio en Configuracion; nada: lo decide el servidor, segun su pais y su navegador
 const elegida = () => { try { return localStorage.getItem('cv_traducir'); } catch { return null; } };

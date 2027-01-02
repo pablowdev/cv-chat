@@ -45,7 +45,7 @@ const aMano = (s) => { const k = String(s || '').trim(); return !k ? '' : Object
 const GLOSARIO = [
   'foristas?=forum member|s', 'laburos?=job|s', 'laburar=to work', 'guita=money', 'quilombos?=mess|es', 'bardear=to insult', 'los pibes=the guys', 'pib[eo]s?=kid|s', 'piba=girl', 'pibas=girls', 'minas=girls',
   'birras?=beer|s', 'morfi=food', 'morfar=to eat', 'bondis?=bus|es', 'truch[oa]s?=fake', 'afano=rip-off', 'chamuyo=sweet talk', 'fiaca=laziness', 'yuta=cops',
-  'ni en pedo(?!\\s+\\p{L})=no way', 'ni en pedo(?=\\s+\\p{L})=there\'s no way', 'al pedo=pointless', 'de pedo=by sheer luck', 'en pedo=drunk', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'la posta=the real deal', 'tira la posta=tells it like it is', 'tienen? la posta=has the real info', 'che=hey',
+  'ni en pedo(?!\\s+\\p{L})=no way', 'ni en pedo(?=\\s+\\p{L})=there\'s no way', 'al pedo=pointless', 'de pedo=by sheer luck', 'en pedo=drunk', 'gordo\\s?numerone=Gordo Numerone', 'liyos?|lillos=rolling papers', 'al toque=right away', 'un toque=a bit', 'una banda=a lot', 'ponele=let\'s say', 'posta=for real', 'la posta=the real deal', 'tira la posta=tells it like it is', 'tienen? la posta=has the real info', 'che=hey',
   'zurd[oa]s?=leftie|s', 'kukas?=Kirchnerist|s', 'planeros?=welfare recipient|s', 'fasos?=weed', 'porros?=joint|s', 'esquejes?=cutting|s', 'tejemanejes=Tejemanejes', 'mate=mate', 'asados?=asado|s', 'fernet=fernet',
   'aguante=long live', 'una masa=awesome', 'gros[oa]s?=legend|s', 'un capo=a legend', 'capos=legends', 'de una(?= *(?:[,.!\n]|$))=hell yeah', 'me prendo=I\'m in', 'hace una banda=for ages',
   'el blue=the blue dollar', 'garpa=it\'s worth it', 'garpar=to pay', 'bancar=to support', 'bancame=hang on',
@@ -308,7 +308,8 @@ async function traducir(x, { preguntar: pregunta = preguntar, corte, hechas } = 
 // foro entero: van primero
 // -> la vuelta: una tanda, si no hay otra andando
 const CADA = 30e3, MIRA = 4e3, FALLAS = 3;
-function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
+const PACIENCIA = 20e3; // (lo que se sigue con algo que alguien miraba, si ya esta mirando otra cosa)
+function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => [], paciencia = PACIENCIA) {
   const fallas = new Map(); // (cuantas veces no salio cada uno)
   const aMedias = new Map(); // (las partes ya traducidas de los que se cortaron)
   let hechos = 0, limpio = 0;
@@ -316,7 +317,8 @@ function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
   // -> true: hay algo que alguien tiene a la vista esperando (otra tanda, ya)
   async function tanda() {
     const base = db(), hayModelo = fs.existsSync(SOCKET()), partes = new Map(otras().map((f) => [f.tipo, f]));
-    const urge = () => [...partes.values()].some((f) => f.urge && f.urge());
+    // (si alguien espera algo; o, con el numero de un pedido, si hay otro mas nuevo: lo ultimo que se mira va primero)
+    const urge = (que) => [...partes.values()].some((f) => f.urge && f.urge(que));
     let lista = t.pendientes(base, foros());
     // (las categorias de la lista de arriba no necesitan al modelo)
     for (const uno of lista.filter((x) => x.tipo === 'c')) {
@@ -326,23 +328,24 @@ function trabajo(db, foros, hayJugando, mira = MIRA, otras = () => []) {
       lista = lista.filter((y) => y !== uno);
     }
     if (!hayModelo) return;
-    if (Date.now() - limpio > 24 * 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros(), partes.values()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
+    // (un mensaje borrado no deja su traduccion guardada: cada hora)
+    if (Date.now() - limpio > 3600e3) { limpio = Date.now(); const n = t.limpiar(base, foros(), partes.values()); if (n) console.log('[foro ingles]', n, 'traducciones de lo que ya no está, borradas'); }
     // (primero lo que alguien tiene a la vista; las demas partes; lo de estos dias en el foro; lo que se deja listo por las dudas; y el resto del foro)
     const de = [...partes.values()].flatMap((f) => f.pendientes(base));
     lista = [...de.filter((x) => x.urge), ...de.filter((x) => !x.urge && !x.despues), ...lista.filter((x) => x.nuevo), ...de.filter((x) => x.despues && !x.urge), ...lista.filter((x) => !x.nuevo)];
     for (const uno of lista) {
       if (await jugando()) return;
-      if (!uno.urge && urge()) return true;
+      if (urge(uno.urge)) return true;
       const x = partes.has(uno.tipo) ? partes.get(uno.tipo).preparar(base, uno) : t.preparar(base, foros(), uno);
       if (!x) continue;
       // (mientras traduce, mira si alguien entro a jugar o espera algo)
-      const corte = new AbortController();
-      const ojo = setInterval(async () => { if ((!uno.urge && urge()) || await jugando()) corte.abort(); }, mira);
+      const corte = new AbortController(), desde = Date.now();
+      const ojo = setInterval(async () => { if (((!uno.urge || Date.now() - desde >= paciencia) && urge(uno.urge)) || await jugando()) corte.abort(); }, mira);
       const clave = uno.tipo + uno.id;
       if (!aMedias.has(clave + x.huella)) { aMedias.set(clave + x.huella, new Map()); if (aMedias.size > 20) aMedias.delete(aMedias.keys().next().value); }
       let r = null;
       try { r = await traducir(x, { corte: corte.signal, hechas: aMedias.get(clave + x.huella) }); } catch (err) {
-        if (err === PARAR) return !uno.urge && urge();
+        if (err === PARAR) return urge();
         // (el programa no contesta o se esta prendiendo: se sigue en la proxima vuelta. Si es siempre con el mismo, cuenta)
         fallas.set(clave, (fallas.get(clave) || 0) + 1);
         if (fallas.get(clave) < FALLAS) { console.warn('[foro ingles]', err.message); return; }

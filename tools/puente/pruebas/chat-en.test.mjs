@@ -26,7 +26,8 @@ mensaje(20, 2, 'esto es de un canal privado, no lo cuenten'); mensaje(30, 3, 'es
 const llegaron = [];
 const conexion = (id, auth, headers = {}, address = '') => ({ user: { id }, handshake: { auth, headers, address }, emit: (e, d) => llegaron.push([id, e, d]) });
 const sockets = new Map(); const io = { of: () => ({ sockets }) };
-chat.setup({ db, io, warn() {} });
+let cerrados = null;
+chat.setup({ db, io, warn() {}, canalesCerrados: () => cerrados });
 guardar.leer(db, 'h', [0]); // (crea la tabla, como el foro al arrancar)
 const fuente = chat.fuentes[0], { mirar, pedidos, esperan } = chat._test;
 const traducir = (id, texto) => { const x = fuente.preparar(db, { id }); guardar.guardar(db, { ...x, de: 'es', titulo: '', texto }); fuente.hecho(x, { texto }); return x; };
@@ -52,8 +53,14 @@ test('lo que se pide: los de sus canales que estan en castellano, y nunca uno pr
   limpio();
   assert.deepEqual(mirar({ id: 1 }, [15, 14, 13, 12, 11, 10, 20, 30, 40, 999]), { t: {}, faltan: [12, 10] });
   assert.deepEqual([...pedidos.keys()], [10, 12], 'el que se pidio primero queda ultimo: es el primero que se traduce');
-  assert.deepEqual(fuente.pendientes(db).filter((x) => x.urge).map((x) => x.id), [12, 10]);
+  const van = fuente.pendientes(db).filter((x) => x.urge);
+  assert.deepEqual(van.map((x) => x.id), [12, 10]);
+  assert.ok(fuente.urge() && !fuente.urge(van[0].urge), 'son del mismo pedido: ninguno es mas nuevo');
+  mirar({ id: 3 }, [20]);
+  assert.deepEqual(fuente.pendientes(db).filter((x) => x.urge).map((x) => x.id), [20, 12, 10], 'lo ultimo que se mira, primero');
+  assert.ok(fuente.urge(van[0].urge));
   limpio();
+  assert.ok(!fuente.urge());
   assert.deepEqual(mirar({ id: 2 }, [20]), { t: {}, faltan: [] }, 'no esta en ese canal');
   assert.deepEqual(mirar({ id: 3 }, [20]), { t: {}, faltan: [20] }, 'un administrador lo ve');
   limpio();
@@ -64,6 +71,10 @@ test('lo que se deja listo: lo ultimo de los canales abiertos, del mas nuevo al 
   const ids = fuente.pendientes(db).map((x) => x.id);
   assert.deepEqual(ids, [13, 12, 11, 10], 'ni el privado, ni el directo, ni el foro, ni los que se borran');
   assert.ok(fuente.pendientes(db).every((x) => x.despues && !x.urge));
+  // (los canales que vienen de Discord figuran privados, pero los ve todo el mundo: manda la lista de los que tienen candadito)
+  cerrados = new Set([1]);
+  assert.deepEqual(fuente.pendientes(db).map((x) => x.id), [20]);
+  cerrados = null;
 });
 
 test('para el modelo: el texto, de donde es y a que contesta', () => {

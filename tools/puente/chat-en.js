@@ -20,13 +20,13 @@
 
 const tra = require('./traducciones.js');
 
-let db, io = null, warn = console.warn;
+let db, io = null, warn = console.warn, cerrados = () => require('./accesos.js').canalesCerrados();
 const TIPO = 'h';          // (en cv_traducciones; 'm' son los del foro)
 const MAX = 60;            // cuantos por pedido
 const VALE = 90e3;         // un pedido deja de apurar si nadie lo repite (el chat lo repite mientras esta a la vista)
 const ULTIMOS = 20, DIAS = 7; // lo que se deja listo de cada canal abierto
 
-function setup(ctx) { ({ db, io, warn } = ctx); }
+function setup(ctx) { ({ db, io, warn } = ctx); if (ctx.canalesCerrados) cerrados = ctx.canalesCerrados; }
 
 // ── Lo que ya esta ───────────────────────────────────────────
 
@@ -69,7 +69,8 @@ function paraHistorial(socket, payload) {
 
 // ── Lo que se pide ───────────────────────────────────────────
 
-const pedidos = new Map(); // id -> cuando se pidio (el orden es el de llegada: lo ultimo que se pidio va primero)
+const pedidos = new Map(); // id -> { at, n } (cuando se pidio, y en que pedido: lo del ultimo va primero)
+let cuantos = 0;
 const esperan = new Map(); // id -> quienes, para avisarles apenas este
 
 // Los de esa lista que la persona puede leer (en un canal suyo; un administrador, en cualquiera), con su texto
@@ -83,9 +84,9 @@ function mirar(user, ids) {
   const orden = new Map(ids.map((id, i) => [id, i])), out = estado(deEllos(user, ids));
   out.faltan.sort((a, b) => orden.get(a) - orden.get(b));
   // (el ultimo que se anota es el primero que se traduce)
-  const ahora = Date.now();
+  const este = { at: Date.now(), n: ++cuantos };
   for (const id of [...out.faltan].reverse()) {
-    pedidos.delete(id); pedidos.set(id, ahora);
+    pedidos.delete(id); pedidos.set(id, este);
     if (!esperan.has(id)) { if (esperan.size > 2000) esperan.delete(esperan.keys().next().value); esperan.set(id, new Set()); }
     esperan.get(id).add(user.id);
   }
@@ -104,13 +105,15 @@ async function handle(req, res, p, u, h) {
 // ── Para el traductor ────────────────────────────────────────
 
 const SOBRE = 'This is from the chat of Círculo Vicioso, an internet club from Argentina. It is written in informal Argentine Spanish, with slang, typos and jokes; members call each other "gordo" or "gordos" (dude, guys).';
-const urgentes = () => { const corte = Date.now() - VALE; for (const [id, at] of pedidos) if (at < corte) pedidos.delete(id); return [...pedidos.keys()].reverse(); };
+const urgentes = () => { const corte = Date.now() - VALE; for (const [id, p] of pedidos) if (p.at < corte) pedidos.delete(id); return [...pedidos].reverse(); };
 // Lo ultimo de los canales abiertos a todos que todavia no esta (o se edito), del mas nuevo al mas viejo. Canal por canal, con el
 // indice de siempre (channel_id, created_at): un par de milisegundos en total
 function ultimos(d) {
-  let cerrados = new Set();
-  try { cerrados = require('./accesos.js').lockedChannelIds(); } catch { /* sin eso, los abiertos segun el chat */ }
-  const canales = d.prepare('SELECT id FROM channels WHERE is_dm = 0 AND COALESCE(is_group, 0) = 0 AND COALESCE(is_forum, 0) = 0 AND COALESCE(is_private, 0) = 0').all().filter((c) => !cerrados.has(c.id));
+  // (los que vienen de Discord figuran todos como privados: los cerrados de verdad los sabe accesos.js, los del candadito. Si
+  // todavia no lo sabe, solo los que no son privados)
+  let con = null;
+  try { con = cerrados(); } catch { /* todavia no */ }
+  const canales = d.prepare('SELECT id, COALESCE(is_private, 0) AS priv FROM channels WHERE is_dm = 0 AND COALESCE(is_group, 0) = 0 AND COALESCE(is_forum, 0) = 0').all().filter((c) => (con ? !con.has(c.id) : !c.priv));
   const desde = new Date(Date.now() - DIAS * 86400e3).toISOString().replace('T', ' ').slice(0, 19);
   const q = d.prepare(`SELECT m.id FROM (SELECT id, edited_at, burn_seconds, destruct_at FROM messages WHERE channel_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT ${ULTIMOS}) m
     LEFT JOIN cv_traducciones t ON t.tipo = '${TIPO}' AND t.id = m.id AND t.idioma = 'en'
@@ -119,10 +122,11 @@ function ultimos(d) {
 }
 const fuentes = [{
   tipo: TIPO,
-  urge: () => urgentes().length > 0,
+  // (si se espera algo; con el numero de un pedido, si hay uno mas nuevo)
+  urge: (n = 0) => urgentes().some(([, p]) => p.n > n),
   pendientes(d) {
     const ya = urgentes(), otros = ultimos(d).filter((id) => !pedidos.has(id));
-    return [...ya.map((id) => ({ tipo: TIPO, id, tema: 0, urge: true })), ...otros.map((id) => ({ tipo: TIPO, id, tema: 0, despues: true }))];
+    return [...ya.map(([id, p]) => ({ tipo: TIPO, id, tema: 0, urge: p.n })), ...otros.map((id) => ({ tipo: TIPO, id, tema: 0, despues: true }))];
   },
   preparar(d, { id }) {
     pedidos.delete(id); // (si no sale, no insiste)

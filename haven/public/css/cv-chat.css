@@ -5114,8 +5114,9 @@ html body .auth-error.cv-ok::before { content: '✓'; background: var(--cv-fondo
 .puente-jg .jg-chat-rapidos::-webkit-scrollbar, .pm-celular .pm-filtros::-webkit-scrollbar, .pm-celular .pm-pestanas::-webkit-scrollbar { display: none; }
 /* Un mensaje traducido (js/modules/cv-en-ingles.js): el globito del final, para ver el original. En el celular se toca comodo:
    la parte que responde al dedo es mas grande que el dibujo */
+.cv-en-pega { white-space: nowrap; }
 .cv-en-marca {
-  position: relative; display: inline-block; width: 0.9375rem; height: 0.9375rem; margin: 0 0 0 0.3125rem; padding: 0; vertical-align: -0.125rem;
+  position: relative; display: inline-block; width: 0.9375rem; height: 0.9375rem; margin: 0 0 0 0.0625rem; padding: 0; vertical-align: -0.125rem;
   border: 0; background: none; color: var(--text-muted); opacity: 0.6; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .cv-en-marca svg { display: block; width: 100%; height: 100%; }

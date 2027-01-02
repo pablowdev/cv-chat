@@ -140,7 +140,7 @@ import CvSinUbicacionMethods from './modules/cv-sin-ubicacion.js?v=cv1';
 // CV Chat: los avisos del servidor, en castellano (cv-del-servidor.js)
 import CvDelServidorMethods from './modules/cv-del-servidor.js?v=cv97e985';
 // CV Chat: los mensajes de los canales, en ingles, para quien usa el chat en ingles (cv-en-ingles.js)
-import CvEnInglesMethods from './modules/cv-en-ingles.js?v=cvb605e5';
+import CvEnInglesMethods from './modules/cv-en-ingles.js?v=cv2c8963';
 // CV Chat: cambiar de canal sin el momento en blanco (cv-cambio-rapido.js)
 import CambioRapidoMethods from './modules/cv-cambio-rapido.js?v=cv6e2483';
 import ThreadUnreadMethods from './modules/app-thread-unread.js?v=4.27.20.92864661.189233462';
