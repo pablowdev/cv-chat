@@ -11,7 +11,7 @@ const guardar = require('../../../haven/src/foroTraduccion.js');
 const db = baseDePrueba();
 db.exec(`CREATE TABLE channels (id INTEGER PRIMARY KEY, name TEXT, code TEXT, is_dm INTEGER DEFAULT 0, is_group INTEGER DEFAULT 0, is_forum INTEGER DEFAULT 0, is_private INTEGER DEFAULT 0, discord_channel_id TEXT, topic TEXT);
   CREATE TABLE channel_members (channel_id INTEGER, user_id INTEGER);
-  CREATE TABLE messages (id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, content TEXT, created_at TEXT, edited_at TEXT, reply_to INTEGER, burn_seconds INTEGER, destruct_at TEXT);
+  CREATE TABLE messages (id INTEGER PRIMARY KEY, channel_id INTEGER, user_id INTEGER, content TEXT, created_at TEXT, edited_at TEXT, reply_to INTEGER, thread_id INTEGER, burn_seconds INTEGER, destruct_at TEXT);
   CREATE INDEX idx_messages_channel ON messages (channel_id, created_at);
   INSERT INTO channels (id, name, code, is_dm, is_forum, is_private) VALUES (1, 'cosas', 'aa', 0, 0, 0), (2, 'privado', 'bb', 0, 0, 1), (3, 'dm', 'cc', 1, 0, 0), (4, 'foro', 'dd', 0, 1, 0);
   INSERT INTO channel_members VALUES (1, 1), (1, 2), (3, 1), (3, 2), (4, 1);`);
@@ -87,6 +87,17 @@ test('para el modelo: el texto, de donde es y a que contesta', () => {
   assert.equal(fuente.preparar(db, { id: 30 }), null, 'uno directo, nunca');
   assert.equal(fuente.preparar(db, { id: 14 }), null);
   assert.deepEqual(fuente.pendientes(db).map((y) => y.id), [12, 10], 'los que no hacia falta no vuelven');
+});
+
+test('uno suelto: con el de antes en ese canal, si es de recien y no es de los que se borran', () => {
+  const fondo = (id) => fuente.preparar(db, { id }).fondo;
+  mensaje(16, 1, '¿ya empezó el año nuevo por allá?', { hace: 500 }); mensaje(17, 1, 'feliz año loco, qué alegría verlos', { hace: 498 });
+  assert.match(fondo(17), /The message before it: "¿ya empezó el año nuevo por allá\?"/);
+  mensaje(18, 1, 'esto se borra solo también, che', { hace: 497, quema: 30 }); mensaje(19, 1, 'y a vos también te deseo lo mejor', { hace: 496 });
+  assert.match(fondo(19), /before it: "feliz año loco, qué alegría verlos"/); assert.ok(!fondo(19).includes('se borra solo'));
+  mensaje(21, 1, 'buen día gente, ¿cómo están todos hoy?', { hace: 100 });
+  assert.ok(!/before it/.test(fondo(21)), 'el de antes es de hace mucho');
+  db.prepare('DELETE FROM messages WHERE id IN (16, 17, 18, 19, 21)').run(); limpio();
 });
 
 test('apenas esta, le llega a quien lo espera (y a nadie mas), y queda para los demas', () => {

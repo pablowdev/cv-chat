@@ -153,10 +153,14 @@ const fuentes = [{
   },
   preparar(d, { id }) {
     pedidos.delete(id); // (si no sale, no insiste)
-    const m = d.prepare(`SELECT m.id, m.content, m.edited_at, m.reply_to FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND ${SIRVE}`).get(id);
+    const m = d.prepare(`SELECT m.id, m.content, m.edited_at, m.reply_to, m.channel_id, m.thread_id, m.created_at FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND ${SIRVE}`).get(id);
     if (!m) return null;
+    // Con que se entiende: el mensaje al que responde o, si no responde a ninguno, el de antes en el canal (hasta 15 minutos antes).
+    // "Feliz año loco" solo salia "Happy year, dude"; con el de antes, "Happy New Year, dude"
     const a = m.reply_to ? d.prepare('SELECT content FROM messages WHERE id = ?').get(m.reply_to) : null;
-    return tra.paraTraducir(d, TIPO, { id, title: '', content: m.content || '', editado: m.edited_at || null, fondo: SOBRE + (a && a.content ? ` It is a reply to: "${tra.resumido(a.content, 100)}"` : '') });
+    const b = a ? null : d.prepare(`SELECT m.content FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.channel_id = ? AND m.id < ? AND m.thread_id IS ? AND m.created_at >= datetime(?, '-15 minutes') AND ${SIRVE} ORDER BY m.id DESC LIMIT 1`).get(m.channel_id, id, m.thread_id, m.created_at);
+    const con = a && a.content ? ` It is a reply to: "${tra.resumido(a.content, 100)}"` : b && tra.resumido(b.content || '', 100) ? ` The message before it: "${tra.resumido(b.content, 100)}"` : '';
+    return tra.paraTraducir(d, TIPO, { id, title: '', content: m.content || '', editado: m.edited_at || null, fondo: SOBRE + con });
   },
   // Apenas esta: a quienes lo tienen a la vista
   hecho({ id }, r) {
