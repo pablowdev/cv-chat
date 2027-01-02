@@ -163,6 +163,9 @@ test('las palabras de aca: solo las que estan, y sin confundirse', () => {
   const g = (x) => traductor.glosario(x);
   assert.deepEqual(g('Gordo Numerone'), ['gordo numerone translates to Gordo Numerone'], 'un nombre, no un gordo');
   assert.deepEqual(g('me robó los liyos'), ['liyos translates to rolling papers']);
+  assert.deepEqual(g('no podés ser tan olfa con los jefes'), ['olfa translates to suck-up']);
+  assert.deepEqual(g('nunca le voy a chupar las medias'), ['chupar las medias translates to suck up to them']);
+  assert.deepEqual(g('ahora te defiende el gordo infartado'), ['gordo infartado translates to heart-attack fatso']);
   assert.deepEqual(g('Creo que ni en pedo me pondría a programar'), ['ni en pedo translates to there\'s no way'], 'en el medio de la frase');
   assert.deepEqual(g('¿Pagarías eso? Ni en pedo.'), ['ni en pedo translates to no way'], 'suelto');
   assert.deepEqual(g('Ni a palos, gordo'), ['ni a palos translates to no way']);
