@@ -88,6 +88,9 @@ function alSuyo(req, res, { actual, otra, lista, q, navegador }) {
   res.end();
   return true;
 }
+// 'es' o 'en' por el idioma del navegador y el pais, sin mirar que eligio ni si tiene cuenta (la pantalla de entrar: entrar-en.js).
+// null si el navegador no dice su idioma (los buscadores)
+const segunElPais = (req) => base().idiomaPara({ acepta: req.headers['accept-language'], conCuenta: () => false, pais: () => paisDe(base().ipDe(req)) });
 // Si esa persona lee castellano, por su pais o por su navegador (los mensajes del chat: chat-en.js)
 const paisDe = (ip) => { try { return require('./geo.js').paisDe(ip); } catch { return null; } };
 const leeCastellano = (req) => base().leeCastellano(req, paisDe);
@@ -95,4 +98,4 @@ const leeCastellano = (req) => base().leeCastellano(req, paisDe);
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const enlacesDeIdioma = (es, en) => [['es', es], ['en', en], ['x-default', en]].map(([l, d]) => `<link rel="alternate" hreflang="${l}" href="${escHtml(d)}">`).join('\n');
 
-module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, leer, huellaDe, esCastellano, leeCastellano, enIngles, frases, frase, FRASE, idiomaDe, alSuyo, enlacesDeIdioma };
+module.exports = { fuente, fuentes, paraTraducir, apurar, resumido, hay, leer, huellaDe, esCastellano, leeCastellano, enIngles, frases, frase, FRASE, idiomaDe, segunElPais, alSuyo, enlacesDeIdioma };

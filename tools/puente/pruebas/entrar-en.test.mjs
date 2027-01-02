@@ -18,24 +18,27 @@ const etiquetas = (html) => (html.replace(/<!--[\s\S]*?-->/g, '').match(/<[^>]+>
 const seLee = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<head>[\s\S]*?<\/head>/i, (h) => (h.match(/<title\b[^>]*>[^<]*<\/title>/i) || [''])[0]);
 const CASTELLANO = /[áéíóúñ¿¡]/i;
 
-test('va en ingles si la persona lo eligio, o sin elegir con el navegador en ingles: la misma regla que la barra de CV', () => {
+test('va en ingles si la persona lo eligio o, sin elegir, si no lee castellano: y la barra de CV sigue a la pagina', (t) => {
   const barra = leer('web/barra.js');
   const regla = barra.slice(barra.indexOf('window.__cvLang = '), barra.indexOf('})();') + 5);
-  const enLaBarra = (galleta, idiomas, pagina = 'auth', foro = null) => {
-    const ctx = { document: { documentElement: { lang: foro || 'es', hasAttribute: (a) => a === 'data-otro' && !!foro }, cookie: galleta ? 'x=1; cv_lang=' + galleta : 'x=1', body: { getAttribute: (a) => (a === 'data-haven-page' ? pagina : null) } },
+  const enLaBarra = (galleta, idiomas, pagina = 'auth', foro = null, lang = 'es') => {
+    const ctx = { document: { documentElement: { lang: foro || lang, hasAttribute: (a) => a === 'data-otro' && !!foro }, cookie: galleta ? 'x=1; cv_lang=' + galleta : 'x=1', body: { getAttribute: (a) => (a === 'data-haven-page' ? pagina : null) } },
       navigator: { languages: idiomas, language: idiomas[0] || '' }, location: { hostname: 'chat.circulovicioso.club' }, decodeURIComponent };
     ctx.window = ctx;
     vm.runInNewContext(regla, ctx);
     return ctx.__cvLang.actual() === 'en';
   };
-  for (const [galleta, idiomas, ingles] of [
-    [null, ['en-US', 'en'], true], [null, ['en-GB', 'es-AR'], true], [null, ['es-AR', 'es', 'en'], false], [null, ['pt-BR', 'en'], false], [null, [], false],
-    ['es', ['en-US'], false], ['en', ['es-AR'], true], ['xx', ['en-US'], true],
+  const geo = createRequire(import.meta.url)(path.join(PUENTE, 'geo.js')), deVerdad = geo.paisDe; let pais = null; geo.paisDe = () => pais; t.after(() => { geo.paisDe = deVerdad; });
+  for (const [galleta, idiomas, ingles, desde] of [
+    [null, ['en-US', 'en'], true], [null, ['en-GB', 'es-AR'], true, 'AR'], [null, ['es-AR', 'es', 'en'], false], [null, ['es'], false, 'US'], [null, ['ca'], false], [null, [], false], [null, [], false, 'US'],
+    // (con el navegador en otro idioma, segun el pais; sin saberlo, segun si tiene el castellano entre los suyos)
+    [null, ['de-DE', 'de', 'en'], true, 'DE'], [null, ['pt-BR', 'en'], true, 'BR'], [null, ['pt-BR', 'en'], false, 'AR'], [null, ['fr-FR'], true], [null, ['fr-FR', 'es'], false],
+    ['es', ['en-US'], false], ['es', ['de-DE'], false, 'DE'], ['en', ['es-AR'], true, 'AR'], ['xx', ['en-US'], true],
   ]) {
-    const caso = `${galleta} ${idiomas}`;
+    const caso = `${galleta} ${idiomas} ${desde}`; pais = desde || null;
     const headers = { ...(galleta ? { cookie: 'x=1; cv_lang=' + galleta } : {}), ...(idiomas.length ? { 'accept-language': idiomas.map((l, i) => l + (i ? `;q=0.${9 - i}` : '')).join(',') } : {}) };
-    assert.equal(entrarEn.quiere({ headers }), ingles, 'el servidor: ' + caso);
-    assert.equal(enLaBarra(galleta, idiomas), ingles, 'la barra: ' + caso);
+    assert.equal(entrarEn.quiere({ headers, socket: {} }), ingles, 'el servidor: ' + caso);
+    assert.equal(enLaBarra(galleta, idiomas, 'auth', null, ingles ? 'en' : 'es'), ingles, 'la barra: ' + caso);
   }
   assert.equal(enLaBarra(null, ['en-US'], 'app'), false, 'adentro del chat, sin elegir, sigue el castellano');
   // El foro esta en los dos idiomas, cada uno en su direccion: marca el de la pagina que se esta viendo

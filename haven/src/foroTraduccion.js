@@ -249,4 +249,4 @@ function idiomaDelPedido(req, { conCuenta, pais }) {
 // chat en ingles desde la Argentina no se le traduce a su propia gente; tools/puente/chat-en.js)
 const leeCastellano = (req, pais) => idiomasDe(req.headers['accept-language']).some((l) => LEEN_CASTELLANO.has(l)) || HISPANOS.has(pais(ipDe(req)));
 
-module.exports = { ROBOT, elegido, leeCastellano, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe, comunes };
+module.exports = { ROBOT, elegido, ipDe, leeCastellano, idiomaDelPedido, leer, guardar, marca, enIngles, encuestaEnIngles, categoriasEnIngles, pendientes, preparar, listos, limpiar, idiomaDe, soloPalabras, cuantasPalabras, idiomaPara, huellaDe, huellaCanal, encuestaDe, comunes };

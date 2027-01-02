@@ -1,10 +1,11 @@
-// El camino para entrar a CV Chat, en ingles para quien tiene el navegador en ingles (pedido del dueño, 22/12/2026):
+// El camino para entrar a CV Chat, en ingles para quien no lee castellano (pedidos del dueño, 22/12/2026 y 1/1/2027):
 // la pantalla de entrar y crear la cuenta (haven/public/index.html), la vuelta de Discord (/puente/entrar), "¿Olvidaste
 // tu contraseña?" (/puente/olvide) y los errores que el servidor le muestra a la persona en esos pasos.
 //
 // - Quien eligio un idioma (la galleta cv_lang de todo el club) ve ese. Sin elegir: ingles si el primer idioma del
-//   navegador es ingles; si no, castellano. Es la misma regla que en el navegador (web/barra.js, __cvLang, e
-//   haven/public/js/i18n.js, _detect), asi la pagina no cambia de idioma mientras carga.
+//   navegador es ingles; castellano, si es castellano (o catalan, gallego o vasco); y con otro (aleman, portugues...), segun
+//   se hable castellano o no en su pais, como en el foro. En el navegador, la barra (web/barra.js, __cvLang) e i18n.js
+//   (haven/public/js, _detect) siguen el idioma con que salio la pagina, asi no cambia mientras carga.
 // - Las paginas salen del servidor ya en ingles: cambia el texto de cada etiqueta, ni los ids ni la estructura.
 // - Los mensajes de error se escriben en castellano, como siempre, en cada modulo (dospasos.js, clave.js, email.js,
 //   identidad.js y vincular.js). Con la pantalla en ingles, las paginas piden con ?en=1 (web/login.js, codigo.js,
@@ -17,8 +18,9 @@ const idioma = require('./idioma.js');
 function quiere(req) {
   const elegido = idioma.leerCookie(req);
   if (elegido) return elegido === 'en';
-  const primero = String((req && req.headers && req.headers['accept-language']) || '').split(',')[0].split(';')[0];
-  return idioma.normalizar(primero) === 'en';
+  const acepta = String((req && req.headers && req.headers['accept-language']) || ''), primero = idioma.normalizar(acepta.split(',')[0].split(';')[0]);
+  if (primero) return primero === 'en';
+  return require('./traducciones.js').segunElPais(req) === 'en';
 }
 
 // ── Las paginas ──

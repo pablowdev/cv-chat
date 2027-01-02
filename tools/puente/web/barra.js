@@ -27,6 +27,7 @@ window.__cvLang = window.__cvLang || (function () {
     if (h.hasAttribute('data-otro')) return h.lang === 'en' ? 'en' : 'es';
     var c = elegido();
     if (c) return c;
+    if (h.lang === 'en') return 'en'; // (el servidor ya la mando en ingles: entrar-en.js, por el pais)
     try {
       var entrar = document.body && document.body.getAttribute('data-haven-page') === 'auth';
       if (!entrar && !/^(www\.|juegos\.)?circulovicioso\.club$/.test(location.hostname || '')) return 'es';

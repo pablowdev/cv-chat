@@ -58,11 +58,12 @@ const I18n = (() => {
   //   3. browser language
   //   4. DEFAULT ('es')
   // CV Chat: en la pantalla de entrar, sin haber elegido, un navegador en ingles gana sobre el idioma del servidor (el
-  // dueño, 22/12/2026). La misma regla que en el servidor, que ya la manda asi (tools/puente/entrar-en.js, quiere), y
-  // que la barra de CV (tools/puente/web/barra.js, __cvLang)
+  // dueño, 22/12/2026); y con otro idioma decide el servidor, por el pais, y ya la manda en ingles (1/1/2027;
+  // tools/puente/entrar-en.js, quiere). La barra de CV sigue la misma regla (tools/puente/web/barra.js, __cvLang)
   function _entrarEnIngles() {
     try {
       if (document.body.getAttribute('data-haven-page') !== 'auth') return false;
+      if (document.documentElement.lang === 'en') return true;
       const primero = (Array.isArray(navigator.languages) && navigator.languages[0]) || navigator.language || '';
       return String(primero).split('-')[0].toLowerCase() === 'en';
     } catch { return false; }
